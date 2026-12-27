@@ -8,7 +8,7 @@
 
 namespace pad {
 enum { L3 = 6, R3 = 7, LB = 8, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
-enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, ITEM = 0x40000000 }; // ITEM + id: use that bag item // pseudo keys, above the real virtual-key range
+enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, PETS, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
 struct Bind { int vk; bool shift, ctrl, alt; };
@@ -36,12 +36,13 @@ inline int vkFromName(const char* s) {
         {"LBRACKET",0xDB},{"BACKSLASH",0xDC},{"RBRACKET",0xDD},{"QUOTE",0xDE},
         {"=",0xBB},{",",0xBC},{"-",0xBD},{".",0xBE},{"/",0xBF},{"`",0xC0},{"[",0xDB},{"\\",0xDC},{"]",0xDD},{"'",0xDE},
         {"NUMADD",0x6B},{"NUMSUB",0x6D},{"NUMMUL",0x6A},{"NUMDIV",0x6F},{"NUMDOT",0x6E},{"NUMLOCK",0x90},
-        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"CHAT",CHAT},{"WRITE",WRITE},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT},{"TARGETBACK",TARGETBACK},{"TARGETMENU",TARGETMENU},{"PARTYPREV",PARTYPREV},{"PARTYNEXT",PARTYNEXT},{"FOCUS",FOCUS}};
+        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"CHAT",CHAT},{"WRITE",WRITE},{"PETS",PETS},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT},{"TARGETBACK",TARGETBACK},{"TARGETMENU",TARGETMENU},{"PARTYPREV",PARTYPREV},{"PARTYNEXT",PARTYNEXT},{"FOCUS",FOCUS}};
     for (auto& e : t) if (ieq(s, e.n)) return e.v;
     char* end; long n;
     if (lower(s[0]) == 'f' && s[1]) { n = strtol(s + 1, &end, 10); if (!*end && n >= 1 && n <= 24) return 0x70 + (int)n - 1; }
     if (strlen(s) == 4 && lower(s[0]) == 'n' && lower(s[1]) == 'u' && lower(s[2]) == 'm' && s[3] >= '0' && s[3] <= '9') return 0x60 + s[3] - '0';
     if (strlen(s) > 4 && strlen(s) < 14 && lower(s[0]) == 'i' && lower(s[1]) == 't' && lower(s[2]) == 'e' && lower(s[3]) == 'm') { n = strtol(s + 4, &end, 10); return !*end && n > 0 && n < ITEM ? ITEM + (int)n : 0; }
+    if (strlen(s) > 3 && strlen(s) < 12 && lower(s[0]) == 't' && lower(s[1]) == 'a' && lower(s[2]) == 'g') { n = strtol(s + 3, &end, 10); return !*end && n > 0 && n < 0x10000000 ? TAG + (int)n : 0; }
     if (s[0] == '0' && lower(s[1]) == 'x') { n = strtol(s + 2, &end, 16); if (!*end && n > 0 && n < 255) return (int)n; }
     if (s[0] && !s[1]) { int c = lower(s[0]); if (c >= 'a' && c <= 'z') return c - 32; if (c >= '0' && c <= '9') return c; }
     return 0;

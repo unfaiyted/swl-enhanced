@@ -3,10 +3,10 @@ import com.GameInterface.DistributedValue;
 class SwlPadHub {
     static var COLS:Number = 3; static var ROWS:Number = 4; static var W:Number = 600; static var H:Number = 286;
     static var PAGES:Array = ["Main", "Activities", "The game's own", "System"];
-    static var ITEMS:Array = [ // per page: label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window, m = mark for the debug log), value
-        [["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Return to Agartha", "r", 0], ["Pets and mounts", "k", "SHIFT+P"], ["Chat", "s", 15]],
-        [["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["Auction house", "k", "H"], ["Crafting", "k", "Y"], ["Agents", "k", "P"], ["Emotes", "k", "O"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"]],
-        [["Bags", "k", "I"], ["Journal", "k", "J"], ["Character sheet", "v", "character_sheet"], ["Ability window", "k", "N"], ["Teleport window", "k", "SHIFT+T"], ["Game menu", "k", "ESC"]],
+    static var ITEMS:Array = [ // per page: label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window, m = mark for the debug log, e = page of the mounts window), value
+        [["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Return to Agartha", "r", 0], ["Mounts and pets", "e", 0], ["Chat", "s", 15]],
+        [["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["Auction house", "k", "H"], ["Crafting", "k", "Y"], ["Agents", "k", "P"], ["Emotes", "e", 2], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"]],
+        [["Bags", "k", "I"], ["Journal", "k", "J"], ["Character sheet", "v", "character_sheet"], ["Ability window", "k", "N"], ["Teleport window", "k", "SHIFT+T"], ["Mounts and pets window", "k", "SHIFT+P"], ["Emotes window", "k", "O"], ["Game menu", "k", "ESC"]],
         [["Controller settings", "s", 1], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Reload the UI", "k", "CTRL+SHIFT+F1"], ["Mark for the debug log", "m", 0]]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var tiles:Array; var tabs:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
@@ -28,6 +28,7 @@ class SwlPadHub {
             var e:Array = ITEMS[page][sel]; if (e[1] == "s") { host.showScreen(e[2]); return; }
             if (e[1] == "a") { host.menu.page = host.menu.pages.length - 1; host.showScreen(1); return; }
             if (e[1] == "q") { host.quests.focus(e[2]); host.showScreen(4); return; }
+            if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
             if (e[1] == "r") SwlPadTravel.recall(host); if (e[1] == "m") SwlPadData.mark(host);
             if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
             host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE"); return;

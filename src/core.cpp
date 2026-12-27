@@ -90,6 +90,8 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk >= pad::TARGETPREV && vk <= pad::PARTYNEXT) { g_useId = 2 + vk - pad::TARGETPREV; g_uses++; } // 2 to 7, see SwlPadTarget.use
     else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
+    else if (vk == pad::PETS) g_wantMenu = 22;
+    else if (vk >= pad::TAG && vk < pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::TAG) + 0x40000000u; } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
 static void releaseAll() {
