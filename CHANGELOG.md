@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27, fourteenth round
+
+- New map window: a small map you can move and resize that stays open while you play, follows you and fades while you walk. Works with the controller (cursor, zoom with L1 + right stick, markers, quests, your own flag, floors) and the mouse. The game's full map is one press away (Triangle), or can be made the default under Settings > Map
+- Daily page: challenges with progress, rewards and time left, and the calendar of login rewards; Cross claims. The game's login reward window works with the controller, also when it opens by itself. The main menu shows a number when something can be claimed
+
+## 2026-12-27, thirteenth round
+
+- The game's loot window works with the controller: D-pad chooses, Cross takes, Triangle takes all, Circle closes, and you keep moving and aiming. The first ability closes it. Items that do not fit stay in it, with the reason
+- New option, off by default: "Take all loot when opening it" (Settings > HUD)
+
 ## 2026-12-27, twelfth round
 
 - The controller works from the first screen on: login, character list and the game's questions are marked in the game's own windows; character creation, renaming and the options use the pointer. Deleting a character always needs the pointer or keyboard. Needs a full restart of the game once
