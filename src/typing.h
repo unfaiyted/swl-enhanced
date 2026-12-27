@@ -11,29 +11,52 @@ namespace typing {
 enum { MOST = 240, PAST = 30 };
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::wstring g_text, g_line; static size_t g_at; static std::vector<std::wstring> g_past; static size_t g_back; // everything here under the lock
 static unsigned g_rev = 1, g_tabs, g_sent; static volatile LONG g_on, g_inside; static volatile bool g_eaten[256]; // keys whose press the game did not see, until they are let go
-static volatile bool g_ours, g_menu, g_pointer; // the UI has hidden the game's window; one of our screens is open; the game shows its pointer
+static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game's window; the game shows its pointer; R and Ctrl+T are ours
+static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
+static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
+static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
+static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
 static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
-static void open(const wchar_t* s) { AcquireSRWLockExclusive(&g_lock); g_text = s; g_at = g_text.size(); g_back = g_past.size(); g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
+static void open(const wchar_t* s, char how = 0, const char* why = "key") {
+    AcquireSRWLockExclusive(&g_lock); g_text = !*s && !how ? g_draft : s; g_draft.clear(); g_at = g_text.size(); g_back = g_past.size(); g_how = how; g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
+static void begin(const wchar_t* s) { // a command from the UI. What has been typed meanwhile goes behind it
+    if (!g_on) { open(s, 0, "command"); return; } AcquireSRWLockExclusive(&g_lock); if (g_text.empty() || g_text[0] != L'/') { g_text = s + g_text; g_at += wcslen(s); } else { g_text = s; g_at = g_text.size(); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
 static void close(bool send) {
     AcquireSRWLockExclusive(&g_lock); size_t a = g_text.find_first_not_of(L' '), b = g_text.find_last_not_of(L' ');
     if (send && a != std::wstring::npos) { g_line = g_text.substr(a, b - a + 1); g_sent++; if (g_past.empty() || g_past.back() != g_line) g_past.push_back(g_line); if (g_past.size() > PAST) g_past.erase(g_past.begin()); }
     g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock);
 }
+static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (g_how) g_text.clear(); g_draft = g_text; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
 static void put(const wchar_t* s, size_t n) { for (size_t i = 0; i < n && g_text.size() < MOST; i++) if (s[i] >= 32 && s[i] != 127) g_text.insert(g_at++, 1, s[i]); }
 static void paste() {
     if (!OpenClipboard(0)) return; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && p[n]) n++; put(p, n); GlobalUnlock(h); } CloseClipboard();
 }
 static bool real(int vk) { return (GetKeyState(vk) & 0x8000) && !g_holds(vk); } // held on the keyboard, not by the pad
+static int letter(int vk, LPARAM l, wchar_t* c) { // what the key writes, without the modifiers the pad holds
+    BYTE k[256]; if (!GetKeyboardState(k)) return 0; const int mods[] = {VK_CONTROL, VK_LCONTROL, VK_RCONTROL, VK_MENU, VK_LMENU, VK_RMENU, VK_SHIFT, VK_LSHIFT, VK_RSHIFT}; for (int m : mods) if (g_holds(m)) k[m] = 0;
+    return ToUnicodeEx(vk, l >> 16 & 0xFF, k, c, 8, 0, GetKeyboardLayout(0));
+}
+static bool slash(int vk, bool shift) { // the key the game binds, and wherever the player's keyboard has the sign
+    if (!shift && (vk == VK_OEM_2 || vk == VK_DIVIDE)) return true; SHORT k = VkKeyScanExW(L'/', GetKeyboardLayout(0)); return k != -1 && (k & 0xFF) == vk && (k >> 8 & 7) == (shift ? 1 : 0);
+}
+static bool never(int vk) { return vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT || vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_CAPITAL || vk == VK_NUMLOCK; } // screenshots, and keys that do nothing alone
 static bool key(int vk, LPARAM l) { // a key went down. true: the game must not see it
     bool again = l >> 30 & 1; if (again && g_eaten[vk & 255]) { if (!g_on) return true; } else if (again && g_on) return true; // held since before the bar opened
     if (!g_on) {
-        if (!g_ours || g_menu || again || real(VK_CONTROL) || real(VK_MENU) || real(VK_SHIFT)) return false;
-        if (vk == VK_OEM_2 || vk == VK_DIVIDE) open(L"/"); else if (vk == VK_RETURN && !g_pointer) open(L""); else return false; // with a pointer there may be a field of the game that wants Enter
-        return true;
+        if (!g_ours || again || g_field == 1 || real(VK_MENU)) return false; bool shift = real(VK_SHIFT);
+        if (real(VK_CONTROL)) { if (vk != 'T' || shift || !g_replies) return false; open(L"", 't', "whisper key"); }
+        else if (vk == VK_RETURN && !shift && (g_field == 0 || !g_pointer)) open(L""); // with a pointer there may be a field of the game that wants Enter
+        else if (slash(vk, shift)) open(L"/");
+        else if (g_screen) { // the controller is in the chat: writing begins with any letter, and no hotkey goes off by surprise
+            if (never(vk)) return false; wchar_t c[9]; if (vk == VK_ESCAPE) { g_leave = true; return true; } if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
+            int n = letter(vk, l, c); if (n <= 0 || c[0] <= 32 || c[0] == 127) return true; c[n < 8 ? n : 8] = 0; open(c);
+        } else if (vk == 'R' && !shift && g_replies) open(L"", 'r', "reply key"); else return false;
+        if (g_screen) g_leave = true; return true;
     }
-    if ((vk >= VK_F1 && vk <= VK_F24) || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT) return false;
+    if (vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT) return false; if (vk >= VK_F1 && vk <= VK_F24) return true;
     if (vk == VK_RETURN || vk == VK_ESCAPE) { if (again) return true; close(vk == VK_RETURN); return true; }
+    if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
     AcquireSRWLockExclusive(&g_lock); bool ctrl = real(VK_CONTROL), alt = real(VK_MENU);
     if (vk == VK_BACK) { do { if (!g_at) break; g_text.erase(--g_at, 1); } while (ctrl && g_at && g_text[g_at - 1] != L' '); }
     else if (vk == VK_DELETE) { if (g_at < g_text.size()) g_text.erase(g_at, 1); }
@@ -41,9 +64,7 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
     else if (vk == VK_UP || vk == VK_DOWN) { if (vk == VK_UP ? g_back > 0 : g_back < g_past.size()) { g_back += vk == VK_UP ? -1 : 1; g_text = g_back < g_past.size() ? g_past[g_back] : L""; g_at = g_text.size(); } }
     else if (vk == VK_TAB) g_tabs++; else if (ctrl && !alt && vk == 'V') paste();
     else if (ctrl == alt) { // plain, or AltGr
-        BYTE k[256]; wchar_t c[8]; if (GetKeyboardState(k)) { const int mods[] = {VK_CONTROL, VK_LCONTROL, VK_RCONTROL, VK_MENU, VK_LMENU, VK_RMENU, VK_SHIFT, VK_LSHIFT, VK_RSHIFT}; for (int m : mods) if (g_holds(m)) k[m] = 0;
-            int n = ToUnicodeEx(vk, l >> 16 & 0xFF, k, c, 8, 0, GetKeyboardLayout(0)); if (n > 0) put(c, n); }
-    }
+        wchar_t c[8]; int n = letter(vk, l, c); if (n > 0) put(c, n); }
     g_rev++; ReleaseSRWLockExclusive(&g_lock); return true;
 }
 
@@ -51,7 +72,18 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
 typedef BOOL (WINAPI *Peek)(LPMSG, HWND, UINT, UINT, UINT); typedef SHORT (WINAPI *Key)(int); typedef BOOL (WINAPI *Board)(PBYTE);
 static Peek oPeek; static Key oAsync, oKey; static Board oBoard; struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
 static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
+static bool over(const MSG* m) { // is this click on our chat window? Without a pointer it is not
+    if (g_area[2] <= g_area[0]) return false; CURSORINFO ci = {}; ci.cbSize = sizeof ci; if (!GetCursorInfo(&ci) || !(ci.flags & CURSOR_SHOWING)) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
+    int x = MulDiv((short)LOWORD(m->lParam), 10000, r.right), y = MulDiv((short)HIWORD(m->lParam), 10000, r.bottom); return x >= g_area[0] && x < g_area[2] && y >= g_area[1] && y < g_area[3];
+}
+static void click(MSG* m, bool taken) { // left and right belong to the UI. The others are hotkeys to the client, which must not go off over our window
+    UINT e = m->message; bool x = e == WM_XBUTTONDOWN || e == WM_XBUTTONUP || e == WM_XBUTTONDBLCLK, mid = e == WM_MBUTTONDOWN || e == WM_MBUTTONUP || e == WM_MBUTTONDBLCLK, up = e == WM_XBUTTONUP || e == WM_MBUTTONUP;
+    if (!g_ours || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return; int vk = mid ? VK_MBUTTON : HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
+    if (x || mid) { if (up ? g_eaten[vk] : over(m)) { if (taken) g_eaten[vk] = !up; m->message = WM_NULL; } return; }
+    if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
+}
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
+    if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
     bool down = m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN, up = m->message == WM_KEYUP || m->message == WM_SYSKEYUP; if (!down && !up) return;
     int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; // the pad
     if (up) { if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
@@ -80,8 +112,8 @@ static bool stop(void (*poke)(void**, void*)) { if (g_hook) UnhookWindowsHookEx(
 // ---------- for the UI ----------
 static std::string xml(const std::wstring& s) { std::string o; int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), 0, 0, 0, 0); std::string u(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &u[0], n, 0, 0); for (char c : u) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static unsigned publish() { // the number the UI is given, once the file is there
-    static unsigned told; AcquireSRWLockShared(&g_lock); unsigned r = g_rev; char n[96]; snprintf(n, sizeof n, "<T n=\"%u\" v=\"%d\" c=\"%u\" s=\"%u\" a=\"", r, (int)g_on, g_tabs, g_sent);
-    std::string t; if (r != told) t = n + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" l=\"" + xml(g_line) + "\"/>\n"; ReleaseSRWLockShared(&g_lock); if (r == told) return told;
+    static unsigned told; AcquireSRWLockShared(&g_lock); unsigned r = g_rev; char n[96], e[48]; snprintf(e, sizeof e, "\" o=\"%c\" r=\"%d\"/>\n", g_how ? g_how : '-', g_pages); snprintf(n, sizeof n, "<T n=\"%u\" v=\"%d\" c=\"%u\" s=\"%u\" a=\"", r, (int)g_on, g_tabs, g_sent);
+    std::string t; if (r != told) t = n + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" l=\"" + xml(g_line) + e; ReleaseSRWLockShared(&g_lock); if (r == told) return told;
     char tmp[MAX_PATH + 72]; snprintf(tmp, sizeof tmp, "%s.new", g_file); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, g_file, MOVEFILE_REPLACE_EXISTING)) told = r; } return told;
 }
 }
