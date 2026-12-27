@@ -37,6 +37,7 @@ const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1),
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 const fire = async (what, ms = 300) => { await js(`p.swlfire(${JSON.stringify(what)})`); await run(ms); }; // makes the stand-in game do something, see GameWindows.as
+const reload = async () => { const links = () => logs.filter(l => l.includes('link is up')).length, n = links(); await cdp('Page.reload'); for (let i = 0; i < 100 && links() === n; i++) await run(100); await run(900); }; // as after /reloadui: the UI starts anew, the DLL's side stays
 const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
@@ -45,6 +46,6 @@ try {
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);
