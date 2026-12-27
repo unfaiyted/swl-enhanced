@@ -21,7 +21,7 @@ The four Proton tests share `build/test`, so run them one after another; `test/u
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 
-`test/ui.sh gear` runs one scene; scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`.
+`test/ui.sh gear` runs one scene; scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`.
 
 ## Several pieces of work at once
 

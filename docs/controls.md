@@ -49,6 +49,10 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back. A gold mark shows the weapons you carry.
 - **Character (main menu):** L1 / R1 pages. Equipment: Cross picks from the bag items that fit the slot, Cross again equips, Triangle takes off, Square goes back. Stats: the game's values with explanations. Sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
+- **Shop (opens with a vendor):** Cross buys, sells or buys back, L1 / R1 pages, Triangle shows only what you can use and afford. Special currency, large sums and rare items ask first. Circle leaves.
+- **Conversation (opens when you talk to someone):** missions and topics; Cross takes a mission or asks, Circle ends the talk.
+- **Questions from the game:** Left / Right chooses, Cross answers, Square is no. They wait until the game shows its pointer.
+- Shop, conversation and questions can each be turned off under Settings > Game HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
 - **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Sticks. Square restores a default.
 
 Circle or Options closes any screen.

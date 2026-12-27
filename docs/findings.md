@@ -20,6 +20,12 @@
 - Waypoints with distances are in `_root.waypoints.m_CurrentPFInterface.m_Waypoints`.
 - The game's journal hides later tiers and the rewards of story quests.
 
+## Shops and conversations
+- Do not disconnect from a signal inside its own handler: `Emit` walks the live list and skips the next listener, which may be the game's window.
+- `SignalOpenMissionWindow` both opens and closes a conversation; ask the window's `IsLocked()`.
+- Topics arrive when you come near, before the talk starts. The game closes a conversation when aiming mode returns.
+- Vendor prices are in `m_TokenCurrencyType/Price1` and `2`, sell prices in `m_TokenCurrencySell...`.
+
 ## Abilities
 - The ability window is `SkillHiveSimple`; `SkillHive` loads only with `showAdvancedSkillHive`.
 - Abilities are in `FeatInterface.m_FeatList`, by `m_ClusterIndex`: weapon number (for example 4200 Blade) +10 unlock, +11 actives, +12 capstones, +21 passives. Actives and capstones cost `e_Anima_Point`, passives `e_Skill_Point`.

@@ -1,0 +1,3 @@
+import com.Utils.*;
+class com.GameInterface.DialogueBase { static var SignalNPCChatQuestionListReceived:Signal = new Signal(); static var SignalConversationInfoReceived:Signal = new Signal(); static var SignalVoiceStarted:Signal = new Signal(); static var SignalVoiceFinished:Signal = new Signal(); static var SignalVoiceAborted:Signal = new Signal();
+  static function JumpToTopic(i:ID32, t:Number, d:Number) { flash.external.ExternalInterface.call("swllog", "TOPIC " + t + " part " + d); _global["setTimeout"](function() { com.GameInterface.DialogueBase.SignalVoiceStarted.Emit(7); }, 100); } static function StartConversation(i:ID32) { flash.external.ExternalInterface.call("swllog", "STARTTALK"); } }

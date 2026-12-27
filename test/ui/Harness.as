@@ -6,4 +6,4 @@ class Harness { static function main(mc:MovieClip):Void {
   Stage.scaleMode = "noScale"; Stage.align = "TL"; Stage["visibleRect"] = {x:0, y:0, width:1200, height:750};
   _root.createEmptyMovieClip("abilitybar", 5000); setInterval(function() { flash.external.ExternalInterface.call("swllog", "stockbar visible=" + _root["abilitybar"]._visible); _root["abilitybar"]._visible = true; }, 400); // the client re-showing it
   GearStub.watch(); // does nothing until the gear scene asks for it
-  var l = com.GameInterface.LogBase; SwlPadBar.run(mc == undefined ? _root : mc); } }
+  var l = com.GameInterface.LogBase; GameWindows.init(); var beat:MovieClip = _root.createEmptyMovieClip("beat", 4999); var frames:Number = 0; beat.onEnterFrame = function() { frames++; }; flash.external.ExternalInterface.addCallback("swlframes", null, function() { return frames; }); _global.com.GameInterface.Game.Dynel = {GetDynel:function(i) { return {GetName:function() { return "Deputy Andy"; }, HasDialogue:function() { return true; }}; }}; SwlPadBar.run(mc == undefined ? _root : mc); _global["setTimeout"](GameWindows.start, 500); } }

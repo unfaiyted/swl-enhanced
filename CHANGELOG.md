@@ -8,6 +8,7 @@
 - Abilities window: equip, unequip, swap and learn abilities, passives and capstones
 - Quest window: completed quests by region, cooldowns, all reached tiers, recommended level, rewards, attached media, sharing, sorting; mission reports can be handed in with the controller. Pausing moved to Triangle, "Pause this quest"
 - Quest list: distance, timers, goal progress and notices; new `[Quests]` settings `Max`, `Distance`, `Notices`, `Sort`
+- Shop and conversation screens that open by themselves, and the game's yes / no questions, all answered with the controller; each can be turned off
 
 ## 2026-12-27, second round
 
