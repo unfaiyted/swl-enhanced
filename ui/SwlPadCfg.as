@@ -30,11 +30,12 @@ class SwlPadCfg {
         ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["RECALL", "Return to Agartha", "AGARTHA"], ["GEAR", "Character and gear", "GEAR"], ["SKILLS", "Abilities and passives", "SKILLS"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["M", "Map", "MAP"],
         ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
         ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "Emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
+    static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
     static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
     static function def(key:String):String {
-        var all:Array = [LOOK, HUD, QUESTS, STICKS, BUTTONS];
+        var all:Array = [LOOK, HUD, QUESTS, STICKS, BUTTONS, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) return String(all[p][i][3]);
         for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
         return "";
@@ -53,7 +54,8 @@ class SwlPadCfg {
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;
-        var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v);
+        ADDONS.splice(0); SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
+        var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); if (c.attributes.t != undefined) ADDONS.push([c.attributes.t, c.attributes.k, "b", 0]); }
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
         values = v; return true;
     }

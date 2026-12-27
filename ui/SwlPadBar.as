@@ -240,7 +240,7 @@ class SwlPadBar {
     function frame():Void {
         tick++; SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
-        if (tick % 15 == 0) refresh(); if (tick % 20 == 7 && linked) tracker.redraw();
+        if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
         for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }

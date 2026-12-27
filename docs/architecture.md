@@ -22,6 +22,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
 | `settings.h` | menu state, ini writing, both halves of the bridge |
 | `pointer.h` | reads and resizes the game's cursor, draws it |
+| `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 
 Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
@@ -36,6 +37,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 - `set <n> Section.Key=Value` saves a setting
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
+- `data <n> key=text` tells addons about the game
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report).
@@ -61,6 +63,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | conversations, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
+| `SwlPadData.as` | live game data for addons |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |
 

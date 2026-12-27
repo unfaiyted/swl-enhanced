@@ -83,6 +83,14 @@ static const DWORD PTR_PS[] = {
     0x1000c2,0x0,0x4002,0x0,0x0,0x0,0x0,0x700002d,0x1020f2,0x0,0x100e46,0x0,0x107e46,0x0,0x100003e};
 
 template <class T> static void drop(T*& p) { if (p) p->Release(); p = 0; }
+inline bool isLinear(DXGI_FORMAT f) { return f == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB || f == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB || f == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB || f == DXGI_FORMAT_R16G16B16A16_FLOAT; }
+inline float unit(UINT height) { float k = height / 900.f; return k < 1 ? 1 : k > 4 ? 4 : k; } // cursors are drawn for screens of about this height
+inline HRESULT texture(ID3D11Device* dev, const Image& img, bool linear, ID3D11ShaderResourceView** out) {
+    // on an sRGB (or float) target the GPU blends linear light, so there the texture is marked sRGB and comes out right as well
+    D3D11_TEXTURE2D_DESC d = {}; d.Width = img.w; d.Height = img.h; d.MipLevels = d.ArraySize = d.SampleDesc.Count = 1; d.Format = linear ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
+    d.Usage = D3D11_USAGE_IMMUTABLE; d.BindFlags = D3D11_BIND_SHADER_RESOURCE; D3D11_SUBRESOURCE_DATA s = {img.px.data(), (UINT)img.w * 4, 0};
+    ID3D11Texture2D* t = 0; HRESULT r = dev->CreateTexture2D(&d, &s, &t); if (SUCCEEDED(r)) { r = dev->CreateShaderResourceView(t, 0, out); t->Release(); } return r;
+}
 struct Painter {
     ID3D11Device* dev = 0; // only compared; the objects below keep it alive
     ID3D11VertexShader* vs = 0; ID3D11PixelShader* ps = 0; ID3D11BlendState* blend = 0; ID3DDeviceContextState* state = 0; ID3D11ShaderResourceView* tex = 0;
@@ -99,22 +107,22 @@ struct Painter {
         t.SrcBlendAlpha = D3D11_BLEND_ZERO; t.DestBlendAlpha = D3D11_BLEND_ONE; t.RenderTargetWriteMask = 7; // the frame's own alpha stays
         if (SUCCEEDED(r)) r = d->CreateBlendState(&b, &blend); return r;
     }
+    bool ready(ID3D11Device* d) { if (d != dev) { err = open(d); cur = 0; k = 0; } return SUCCEEDED(err); }
     HRESULT upload() {
         drop(tex); own = !readCursor(cur, img); if (own) arrow(img, k); else scale(img, k);
-        // on an sRGB (or float) target the GPU blends linear light, so there the texture is marked sRGB and comes out right as well
-        D3D11_TEXTURE2D_DESC d = {}; d.Width = img.w; d.Height = img.h; d.MipLevels = d.ArraySize = d.SampleDesc.Count = 1; d.Format = linear ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
-        d.Usage = D3D11_USAGE_IMMUTABLE; d.BindFlags = D3D11_BIND_SHADER_RESOURCE; D3D11_SUBRESOURCE_DATA s = {img.px.data(), (UINT)img.w * 4, 0};
-        ID3D11Texture2D* t = 0; HRESULT r = dev->CreateTexture2D(&d, &s, &t); if (SUCCEEDED(r)) { r = dev->CreateShaderResourceView(t, 0, &tex); t->Release(); } return r;
+        return texture(dev, img, linear, &tex);
     }
     // Draws with a whole pipeline of our own swapped in, so nothing the game has set is touched. False = use the simple arrow.
     bool draw(ID3D11Device* d, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, DXGI_FORMAT fmt, HCURSOR want, float scale, int x, int y) {
-        if (d != dev) { err = open(d); cur = 0; k = 0; } if (FAILED(err)) return false;
-        bool lin = fmt == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB || fmt == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB || fmt == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB || fmt == DXGI_FORMAT_R16G16B16A16_FLOAT;
+        if (!ready(d)) return false; bool lin = isLinear(fmt);
         if (!want) want = cur; // between two cursors: keep the last picture
         if (!tex || want != cur || scale != k || lin != linear) { cur = want; k = scale; linear = lin; if (FAILED(err = upload())) return false; }
+        return quad(c, rtv, tex, (float)(x - img.hx), (float)(y - img.hy), (float)img.w, (float)img.h);
+    }
+    bool quad(ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* what, float x, float y, float w, float h) {
         ID3DDeviceContextState* game = 0; c->SwapDeviceContextState(state, &game); if (!game) return false;
-        D3D11_VIEWPORT v = {(float)(x - img.hx), (float)(y - img.hy), (float)img.w, (float)img.h, 0, 1};
-        c->VSSetShader(vs, 0, 0); c->PSSetShader(ps, 0, 0); c->PSSetShaderResources(0, 1, &tex); c->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+        D3D11_VIEWPORT v = {x, y, w, h, 0, 1};
+        c->VSSetShader(vs, 0, 0); c->PSSetShader(ps, 0, 0); c->PSSetShaderResources(0, 1, &what); c->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         c->OMSetBlendState(blend, 0, ~0u); c->RSSetViewports(1, &v); c->OMSetRenderTargets(1, &rtv, 0); c->Draw(4, 0);
         c->OMSetRenderTargets(0, 0, 0); // or our state would keep the back buffer alive and the game could not resize it
         c->SwapDeviceContextState(game, 0); game->Release(); return true;

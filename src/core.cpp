@@ -15,6 +15,7 @@
 #include "hidpad.h"
 #include "host.h"
 #include "pointer.h"
+#include "addons.h"
 
 
 static char g_ini[MAX_PATH + 16];
@@ -29,7 +30,7 @@ static void loadConfig() {
     static char text[32768]; size_t n = 0;
     if (FILE* f = fopen(g_ini, "rb")) { n = fread(text, 1, sizeof text - 1, f); fclose(f); }
     text[n] = 0;
-    static char xml[24576]; int len = pad::exportConfig(text, xml, sizeof xml); // for the Flash UI
+    static char xml[24576], more[8192]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "bar.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
     if (FILE* f = fopen(tmp, "wb")) { fwrite(xml, 1, len, f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("bar.xml not written (%lu)", GetLastError()); }
     g_cfgId = GetTickCount();
@@ -111,6 +112,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
         line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
+        char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) nc++; n = 0; skip = false;
     }
     if (!nc) return false;
@@ -172,8 +174,8 @@ static DWORD WINAPI padThread(void*) {
         if (dt > 0.05f) dt = 0.05f;
         DWORD tick = GetTickCount();
         if ((LONG)(tick - nextIni) >= 0) { // live reload
-            nextIni = tick + 1000; WIN32_FILE_ATTRIBUTE_DATA a;
-            if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
+            nextIni = tick + 1000; WIN32_FILE_ATTRIBUTE_DATA a; bool found = InterlockedExchange(&addons::g_changed, 0); // addons for the settings menu to list
+            if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && (CompareFileTime(&a.ftLastWriteTime, &iniTime) || found)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
             }
         }
@@ -277,7 +279,7 @@ static void blockyArrow(ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, co
 static void drawPointer(HWND w, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
     POINT p; RECT cl; if (!GetCursorPos(&p) || !ScreenToClient(w, &p) || !GetClientRect(w, &cl) || cl.right <= 0 || cl.bottom <= 0) return;
     int px = MulDiv(p.x, d.Width, cl.right), py = MulDiv(p.y, d.Height, cl.bottom);
-    float k = d.Height / 900.f; k = k < 1 ? 1 : k > 4 ? 4 : k; // cursors are drawn for screens of about this height
+    float k = ptr::unit(d.Height);
     static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, g_gameCursor, k, px, py);
     if (!ok) { if (told != g_painter.err) logf_("pointer: cannot blend (%08lx), simple arrow instead", told = g_painter.err); blockyArrow(c, rtv, d, px, py); }
     else if ((was != g_painter.cur || !lines) && lines < 20) { lines++; logf_("pointer: %s, %dx%d, format %d, %u samples", g_painter.own ? "our arrow (the game's cursor is not readable)" : "the game's cursor", g_painter.img.w, g_painter.img.h, d.Format, d.SampleDesc.Count); }
@@ -319,6 +321,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
                 box(x + 17 + sx * 17 / 32768, y + 17 - sy * 17 / 32768, 10, 10, 1, d ? .3f : 1, d ? .3f : 1); };
             stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
         }
+        if (c && rtv && addons::g_active) addons::draw(g_painter, sc, dev, c, rtv, d);
         if (c && rtv && pointer) drawPointer(w, dev, c, rtv, d); // last, so it is on top
     }
     if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
@@ -327,7 +330,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
-    LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
+    LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -337,11 +340,11 @@ static bool coreHolds(int vk) {
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
     unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
-    g_painter.release(); CloseHandle(g_thread); return true; // the loader has already stopped calling present
+    bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    hookCursor(); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
 }

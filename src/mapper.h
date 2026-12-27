@@ -70,7 +70,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             sec = -1; settings = false; char* e = strchr(s, ']'); if (e) *e = 0; s = trim(s + 1);
             if (ieq(s, "Settings")) { settings = true; continue; }
             if (ieq(s, "Buttons")) { sec = 0; continue; }
-            if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests")) continue; // for the on-screen UI, see settings.h
+            if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
             if (ieq(s, "Cursor")) {
                 if (!c->cursorLayer && c->layers < MAXLAYER) { c->cursorLayer = c->layers++; Layer& L = c->layer[c->cursorLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "Cursor"); } // bit 31 is no button, so it never matches by itself
                 sec = c->cursorLayer ? c->cursorLayer : -1; continue;

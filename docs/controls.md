@@ -53,6 +53,6 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Conversation (opens when you talk to someone):** missions and topics; Cross takes a mission or asks, Circle ends the talk.
 - **Questions from the game:** Left / Right chooses, Cross answers, Square is no. They wait until the game shows its pointer.
 - Shop, conversation and questions can each be turned off under Settings > Game HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
-- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Sticks. Square restores a default.
+- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Sticks, Addons. Square restores a default.
 
 Circle or Options closes any screen.

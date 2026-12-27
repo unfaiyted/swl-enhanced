@@ -7,10 +7,10 @@ class SwlPadMenu {
 
     function SwlPadMenu(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; row = 0; top = 0; mc._visible = false; tabs = []; lines = []; picking = "";
-        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["Game HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Sticks", SwlPadCfg.STICKS]];
+        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["Game HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
         SwlPadArt.panel(mc, W, H, "Controller settings");
         SwlPadArt.text(mc, "hint", W - 222, 16, 200, 12, "right", false, 0x8FA3BD).text = "L1 / R1 change page";
-        for (var i:Number = 0; i < pages.length; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 94, 44, 90, pages[i][0]));
+        for (var i:Number = 0; i < pages.length; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 80, 44, 78, pages[i][0]));
         for (var r:Number = 0; r < ROWS; r++) {
             var l:MovieClip = SwlPadArt.clip(mc, "row" + r); l._x = 20; l._y = 78 + r * RH; var h:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(h, 0, 0, W - 40, RH - 2, 6, 0x27415F, 100);
             var art:MovieClip = SwlPadArt.clip(l, "art"); art._x = 6; art._y = 2; art._xscale = art._yscale = 52;
@@ -51,7 +51,7 @@ class SwlPadMenu {
             else if (b == TRIANGLE) { host.carried = -1; host.put(host.cursor, "NONE"); }
             redraw(); return;
         }
-        var L:Array = list(); var n:Number = L.length;
+        var L:Array = list(); var n:Number = L.length; if (n == 0) return;
         if (b == UP) row = (row + n - 1) % n; else if (b == DOWN) row = (row + 1) % n;
         else if (picking != "") { if (b == CROSS) { choose(); return; } else if (b == SQUARE) { picking = ""; row = back; } else if (b == LEFT) row = Math.max(0, row - ROWS); else if (b == RIGHT) row = Math.min(n - 1, row + ROWS); }
         else adjust(L[row], b);
@@ -83,7 +83,7 @@ class SwlPadMenu {
             host.setIcon(l, picking != "" ? SwlPadBar.path(host.look(host.describe(r[1])).icon) : ""); l.name._x = picking != "" ? 36 : 12; l.name._width = picking != "" ? 500 : 250;
         }
         thumb._visible = n > ROWS; thumb._yscale = 100 * ROWS * RH * ROWS / n / 100; thumb._y = 78 + (ROWS * RH) * top / n;
-        big._visible = note._visible = bars;
+        big._visible = note._visible = bars || n == 0; if (n == 0 && !bars) { big.text = "No addons found"; note.text = "Addons go in the game folder, in swlpad\\addons."; }
         if (bars) {
             big.text = host.title(host.slots[host.cursor].key);
             note.text = host.carried >= 0 ? "Moving " + host.title(host.slots[host.carried].key) + ".\nGo to another slot and press Cross to put it there. If that slot is in use, the two swap." : "The yellow frame on the hotbar below shows the selected slot.\nMove it with the d-pad or left stick.";

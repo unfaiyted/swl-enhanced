@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27, fourth round
+
+- Addons: DLLs in `swlpad/addons`, switched under Settings > Addons, reloaded live, with panels, text and live game data. `status` is the first one and the example
+
 ## 2026-12-27, third round
 
 - Pointer mode shows the game's real cursor, smooth and scaled to the screen; fixed cases where the pointer vanished or doubled

@@ -7,7 +7,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Settings"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Settings", "Addons"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -19,7 +19,7 @@ inline int iniLine(const char* p, const char* end, char* a, char* b, int cap) {
     char* v = strchr(s, '='); if (!v) return 0; *v++ = 0; if (char* c = strstr(v, " ;")) *c = 0;
     snprintf(a, cap, "%s", trim(s)); snprintf(b, cap, "%s", trim(v)); return 2;
 }
-inline int exportConfig(const char* ini, char* out, int cap) {
+inline int exportConfig(const char* ini, char* out, int cap, const char* extra = "") { // extra: the addons found, which replace that section
     int n = 0; char sec[48] = "", a[48], b[48];
     auto raw = [&](const char* s) { while (*s && n < cap - 1) out[n++] = *s++; };
     auto esc = [&](const char* s) { for (; *s; s++) { char c[2] = {*s, 0}; raw(*s == '&' ? "&amp;" : *s == '<' ? "&lt;" : *s == '"' ? "&quot;" : c); } };
@@ -29,10 +29,10 @@ inline int exportConfig(const char* ini, char* out, int cap) {
         const char* e = strchr(p, '\n'); if (!e) e = p + strlen(p);
         int k = iniLine(p, e, a, b, sizeof a);
         if (k == 1) snprintf(sec, sizeof sec, "%s", a);
-        else if (k == 2 && uiSection(sec)) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
+        else if (k == 2 && uiSection(sec) && !ieq(sec, "Addons")) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
         p = *e ? e + 1 : e;
     }
-    raw("</Config>\n"); out[n] = 0; return n;
+    raw(extra); raw("</Config>\n"); out[n] = 0; return n;
 }
 // Changes one value, leaving comments and everything else alone. False (text untouched) if refused or it does not fit.
 inline bool setIni(char* text, int cap, const char* sec, const char* key, const char* val) {
@@ -71,6 +71,13 @@ inline bool parsePress(const char* s, Bind* b) {
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     return (*s == 0 || *s == '\r') && n >= 2 && n <= 10 ? n : 0;
+}
+// "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
+inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
+    if (!(s = uiCommand(s, "data"))) return false; int n = 0;
+    for (; *s && *s != '='; s++) { int l = lower(*s); if (!((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9')) || n >= kcap - 1) return false; key[n++] = *s; }
+    key[n] = 0; if (!n || *s++ != '=') return false; n = 0; for (; *s && *s != '\r' && n < vcap - 1; s++) if ((unsigned char)*s >= 32) val[n++] = *s;
+    val[n] = 0; return true;
 }
 struct Change { char sec[24], key[32], val[24]; };
 inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Value", for a known section with a sane value
