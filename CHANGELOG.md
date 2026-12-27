@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27, thirteenth round
+
+- The game's loot window works with the controller: D-pad chooses, Cross takes, Triangle takes all, Circle closes, and you keep moving and aiming. The first ability closes it. Items that do not fit stay in it, with the reason
+- New option, off by default: "Take all loot when opening it" (Settings > HUD)
+
 ## 2026-12-27, twelfth round
 
 - The controller works from the first screen on: login, character list and the game's questions are marked in the game's own windows; character creation, renaming and the options use the pointer. Deleting a character always needs the pointer or keyboard. Needs a full restart of the game once

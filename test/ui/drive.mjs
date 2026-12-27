@@ -27,7 +27,7 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
-  const a = l.match(/^screen \d+ (\d+)$/); if (a && !st.m) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
+  const a = l.match(/^screen \d+ (\d+)(\+?)$/); if (a && (!st.m || st.light)) { st.m = +a[1]; st.light = !!a[2]; } else if (/^press \d+ /.test(l)) st.m = st.light = 0; } }; // press and screen lines get the DLL's answers
 const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between
   const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(9, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
@@ -45,6 +45,8 @@ const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/` }); for (let i = 0; i < 100 && !saw('link is up'); i++) await run(100);
+  if (await js(`!!p.shadowRoot?.getElementById('panic')`)) { // Ruffle itself gave up: say why, and spare the rest
+    await js(`[...p.shadowRoot.querySelectorAll('a,button')].find(x=>/Details/.test(x.innerText))?.click()`); await sleep(300); console.log('Ruffle stopped:', await js(`(p.shadowRoot.querySelector('textarea')?.value||p.shadowRoot.getElementById('panic').innerText).slice(0,2500)`)); console.log(logs.slice(-5).join('\n')); console.log(scene + ': UI FAILED'); throw new Error('Ruffle stopped'); }
   check('starts and links', saw('started') && saw('link is up')); await run(900); await shot('1-idle');
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame

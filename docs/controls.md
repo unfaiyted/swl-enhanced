@@ -75,6 +75,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Questions from the game:** in the game's own window. Left / Right chooses, Cross answers, Square is no, Circle closes. They wait until the game shows its pointer.
 - Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
 - **Mounts, pets and emotes (main menu, or R2 + D-pad down):** L1 / R1 pages. Cross rides, calls or plays; Triangle marks a favourite; Square puts it on the hotbar; L2 hides what you do not have; R2 on Mounts chooses what sprinting uses; Left / Right on Emotes changes the kind. Circle closes.
+- **Loot (the game's window):** D-pad chooses, Cross takes one, Triangle takes all, Circle closes. Sticks, L2 / R2 abilities, dodge and sprint go on working; the first ability closes the window and the loot stays where it is. Settings > HUD: "Take all loot when opening it". See [loot.md](loot.md).
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.

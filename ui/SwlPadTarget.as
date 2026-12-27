@@ -61,7 +61,8 @@ class SwlPadTarget {
     }
 
     // ---- using the chosen one. The game's own key only knows whoever is under the reticle ----
-    function act():Void { goal = undefined; turn = undefined; var id:ID32 = current(); if (!real(id) || (real(aimed) && aimed.Equal(id)) || id.IsPlayer() || host.shown > 0) return; var c:Object = Character.GetCharacter(id); if (c == undefined || c.IsEnemy() || c.IsDead()) return; goal = id; goalAt = getTimer(); }
+    function act():Void { goal = undefined; turn = undefined; if (real(aimed) && aimed.GetType() == _global.Enums.TypeID.e_Type_GC_LootBag) return; // loot under the reticle: the game's key has it
+        var id:ID32 = current(); if (!real(id) || (real(aimed) && aimed.Equal(id)) || id.IsPlayer() || host.shown > 0) return; var c:Object = Character.GetCharacter(id); if (c == undefined || c.IsEnemy() || c.IsDead()) return; goal = id; goalAt = getTimer(); }
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
     function follow():Void {
         if (turn != undefined) { face(); return; } if (goal == undefined || getTimer() - goalAt < 150) return; // that key may have opened something meanwhile
