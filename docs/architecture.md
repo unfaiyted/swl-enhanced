@@ -22,6 +22,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
 | `settings.h` | menu state, ini writing, both halves of the bridge |
 | `pointer.h` | reads and resizes the game's cursor, draws it |
+| `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 
@@ -64,6 +65,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | conversations, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
+| `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadData.as` | live game data for addons |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |

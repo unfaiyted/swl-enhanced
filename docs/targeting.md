@@ -10,9 +10,11 @@ Goal: choose enemies with left / right as in FFXIV or WoW instead of aiming with
 - There are separate commands for turning (`Movement_TurnLeft` / `Right`, cursor keys) and strafing (A / D).
 
 ## What is built
-`TabTarget=1` puts targeting on the D-pad (see controls.md). `ui/SwlPadTarget.as` picks from the characters with name tags and hands the choice to `TargetingInterface.SetTarget`. Each step is logged to `ClientLog.txt` (`target: ...`): who was found, who was picked, and whether it was still the target a second later.
+`TabTarget=1` puts targeting on the D-pad (see controls.md). `ui/SwlPadTarget.as` picks from the characters the game reports as near (`VicinitySystem`), those with name tags, those fighting you and the one under the reticle, and hands the choice to `TargetingInterface.SetTarget`. Each step is logged to `ClientLog.txt` (`target: ...`): who was found, who was picked, and whether it was still the target a second later.
 
-Touchpad + D-pad left / right tries the game's own previous / next enemy instead, through F6 / F7. `./tabkeys.sh` binds those in a custom copy of the hotkey file (restart the game); `./tabkeys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption.
+Touchpad + D-pad left / right tries the game's own previous / next enemy instead, through F6 / F7. `./keys.sh`, run by the installer, binds those in a custom copy of the hotkey file (restart the game); `./keys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption.
+
+First try in the game (2026-12-27): the list was always empty, because the client only gives name tags to other characters if an option is on, and it is off by default. Group targeting and letting go worked. Each step now also logs how many characters were near and why they were passed over, for example `(7 near, dead 1, far 1, hidden 1)`.
 
 Not built: moving independently of the aim. With aiming off the client shows its pointer, and the left stick then moves that. It needs the answers below first.
 

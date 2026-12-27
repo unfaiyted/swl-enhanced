@@ -1,0 +1,40 @@
+// Writing in the chat with the controller: a keyboard on the screen. The finished line goes into the game's own chat input, and one tap of Enter sends it.
+class SwlPadWrite {
+    static var W:Number = 560; static var H:Number = 342; static var COLS:Number = 10; static var K:Number = 48;
+    static var KEYS:Array = ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?"]; static var SIGNS:Array = ["!@#$%&*()-", "+=/\\:;\"<>_", "[]{}~^|`  ", "          "];
+    static var LAST:Array = [["Shift", 2], ["Signs", 2], ["Space", 2], ["Delete", 2], ["Send", 2]]; // bottom row: caption, width in keys
+    static var WAYS:Array = [["Say", "SayCommand_Name"], ["Group", "GroupCommand_Name"], ["Raid", "RaidCommand_Name"], ["Cabal", "GuildSayCommand_Name"], ["Shout", "ShoutCommand_Name"], ["Reply", "ReplyCommand_Name"], ["Whisper", "TellCommand_Name"], ["Command", ""]]; // name, the game's word for the command
+    static var PHRASES:Array = ["Hello!", "Thank you!", "Ready!", "One moment, please.", "Can we group up?", "Well done!", "Sorry!", "Goodbye!"]; static var MAX:Number = 200;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var text:String; var way:Number; var row:Number; var col:Number; var upper:Boolean; var signs:Boolean; var phrase:Number; var keys:Array; var low:Array; var line:TextField; var to:TextField;
+    function SwlPadWrite(m:MovieClip, b:SwlPadBar) {
+        mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); to = SwlPadArt.text(mc, "to", 150, 14, W - 172, 14, "right", true, 0xFFD98A);
+        SwlPadArt.box(mc, 38, 44, W - 76, 32, 6, 0x1A212D, 100); line = SwlPadArt.text(mc, "line", 46, 50, W - 92, 14, "left", false, 0xFFFFFF);
+        for (var r:Number = 0; r < 4; r++) for (var c:Number = 0; c < COLS; c++) keys.push(key("k" + r + "_" + c, 40 + c * K, 86 + r * 40, K - 4));
+        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadArt.text(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC).text = "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"; SwlPadArt.text(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC).text = "L1 / R1: to whom   L3: ready-made lines   Touchpad: next   Circle: close";
+    }
+    function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, w, 36, 6, 0x1A212D, 90); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.box(hot, 0, 0, w, 36, 6, 0x2F6FC4, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, 0xFFFFFF)}; }
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
+    static function word(token:String):String { var s = _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", token); return s == undefined || s == "" || String(s).indexOf(" ") >= 0 ? undefined : String(s); }
+    function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
+    function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }
+    function result():String { var w:Array = WAYS[way]; if (w[1] == "") return text.charAt(0) == "/" ? text : "/" + text; return "/" + word(w[1]) + " " + (w[0] == "Whisper" ? whom() + " " : "") + text; }
+    function send():Void { if (text == "" || !possible(way)) return; _global.com.GameInterface.Chat.SetChatInput(result()); SwlPadBar.say("chat: sent " + text.length + " letters by " + WAYS[way][0]); text = ""; host.showScreen(0); SwlPadCfg.tap("ENTER"); }
+    function type(s:String):Void { if (text.length + s.length <= MAX) text += s; }
+    function choose(d:Number):Void { var n:Number = WAYS.length; do { way = (way + d + n) % n; } while (!possible(way)); } // Command always is
+    function press(b:Number):Void {
+        if (b == SwlPadMenu.UP) move(-1); else if (b == SwlPadMenu.DOWN) move(1); else if (b == SwlPadMenu.LEFT) side(-1); else if (b == SwlPadMenu.RIGHT) side(1);
+        else if (b == SwlPadMenu.L1) choose(-1); else if (b == SwlPadMenu.R1) choose(1); else if (b == SwlPadMenu.SQUARE) text = text.substr(0, text.length - 1); else if (b == SwlPadMenu.TRIANGLE) type(" "); else if (b == 16) upper = !upper; else if (b == 17) { send(); if (!open) return; }
+        else if (b == 6) { phrase = (phrase + 1) % PHRASES.length; text = PHRASES[phrase]; }
+        else if (b == SwlPadMenu.CROSS) { if (row < 4) { var s:String = letter(row, col); if (s != " ") type(s); upper = false; } else if (col < 2) upper = !upper; else if (col < 4) signs = !signs; else if (col < 6) type(" "); else if (col < 8) text = text.substr(0, text.length - 1); else { send(); if (!open) return; } }
+        redraw();
+    }
+    function move(d:Number):Void { row = (row + d + 5) % 5; }
+    function side(d:Number):Void { if (row == 4) col = (Math.floor(col / 2) * 2 + d * 2 + COLS) % COLS; else col = (col + d + COLS) % COLS; }
+    function letter(r:Number, c:Number):String { var s:String = (signs ? SIGNS : KEYS)[r].charAt(c); return upper ? s.toUpperCase() : s; }
+    function redraw():Void {
+        if (!open) return; if (!possible(way)) way = 0; to.text = "<  " + (WAYS[way][0] == "Whisper" ? "Whisper to " + whom() : WAYS[way][0]) + "  >"; var s:String = text; line.text = s + "_"; while (line.textWidth > W - 110 && s.length) { s = s.substr(1); line.text = "..." + s + "_"; }
+        for (var i:Number = 0; i < 40; i++) { var r:Number = Math.floor(i / COLS); keys[i].t.text = letter(r, i % COLS); keys[i].hot._visible = r == row && i % COLS == col; }
+        for (var j:Number = 0; j < 5; j++) { low[j].t.text = LAST[j][0]; low[j].t.textColor = (j == 0 && upper) || (j == 1 && signs) ? 0xFFD98A : 0xFFFFFF; low[j].hot._visible = row == 4 && Math.floor(col / 2) == j; }
+    }
+    function frame():Void {}
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27, seventh round
+
+- Tab targeting finds enemies and people: it asks the game who is near instead of relying on name tags, which are off by default. The log says who was passed over and why
+- Addons in Lua: a `main.lua` instead of a DLL, reloaded on save, shut off from files and programs, stopped safely on errors and endless loops. `notes` is the example (`/note`)
+- Addons can write to the chat window. Interface version 3, so native addons need a rebuild
+- The Addons page lists the built-in features too, tab targeting first
+- Writing in the chat with the controller: on-screen keyboard, channels, whisper to the target, ready-made lines (`/padchat`, main menu, or the touchpad's last stop)
+- `/` opens the chat like Enter. `tabkeys.sh` became `keys.sh` and is run by the installer
+
 ## 2026-12-27, sixth round
 
 - Tab targeting as a switch (Settings > Targeting): D-pad for enemies, people, yourself and the group; Square target menu or map, Circle lets go, touchpad goes through the HUD

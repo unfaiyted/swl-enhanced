@@ -70,7 +70,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 1 && n <= 13 ? n : 0;
+    return (*s == 0 || *s == '\r') && n >= 1 && n <= 14 ? n : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -99,7 +99,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }
@@ -117,8 +117,8 @@ struct Menu {
     }
 };
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId);
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId, line);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

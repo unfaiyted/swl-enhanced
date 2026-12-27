@@ -69,7 +69,7 @@ class SwlPadMenu {
     }
     function value(r:Array):String {
         if (r[2] == "k") return host.title(SwlPadCfg.str(r[1]).toUpperCase());
-        var v:Number = SwlPadCfg.num(r[1]); if (r[2] == "h") return v != 0 ? "Shown" : "Hidden"; if (r[2] == "b") return v == 0 ? "Off" : r[8] == 2 ? "On, but it did not start" : "On";
+        var v:Number = SwlPadCfg.num(r[1]); if (r[2] == "h") return v != 0 ? "Shown" : "Hidden"; if (r[2] == "b") return v == 0 ? "Off" : r[8] == 2 ? "Stopped by an error" : "On";
         return r[2] == "e" ? r[4][v] : "<  " + v + r[7] + "  >";
     }
     function redraw():Void {

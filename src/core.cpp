@@ -88,7 +88,10 @@ static void releaseAll() {
 
 // ---------- talking to the Flash UI ----------
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
-    static char was[200]; char s[200]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId); if (!strcmp(s, was)) return;
+    static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
+        static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
+        if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
+    static char was[240]; char s[240]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round

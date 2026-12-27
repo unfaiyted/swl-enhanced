@@ -1,11 +1,11 @@
 // Controller main menu. Our own screens open directly; the game's windows open through their hotkey, tapped once by the DLL.
 import com.GameInterface.DistributedValue;
 class SwlPadHub {
-    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 452;
+    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 492;
     static var ITEMS:Array = [ // label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window), value
         ["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
         ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"], ["The game's own journal", "k", "J"], ["Mission reports", "q", "reports"], ["Return to Agartha", "r", 0], ["The game's character sheet", "v", "character_sheet"], ["The game's ability window", "k", "N"],
-        ["Controller settings", "s", 1], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Game menu", "k", "ESC"]];
+        ["Controller settings", "s", 1], ["Write in the chat", "s", 14], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Game menu", "k", "ESC"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var tiles:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; tiles = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Menu");

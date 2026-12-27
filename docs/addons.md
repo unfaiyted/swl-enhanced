@@ -1,25 +1,67 @@
 # Addons
 
-An addon is a 32-bit Windows DLL in its own folder. It can draw on the screen and read live game data, and it reloads while the game runs.
+An addon is a folder with a Lua script or a DLL. It can draw on the screen, read live game data and add chat commands, and it reloads while the game runs.
 
 ```
-<game>/swlpad/addons/<name>/addon.dll    <name>: lower-case letters and digits only
+<game>/swlpad/addons/<name>/main.lua     <name>: lower-case letters and digits only
+                            addon.dll    instead of main.lua, for what Lua cannot do
                             addon.ini    [Addon] Title=..., and the addon's own [Settings]
                             options.ini  what the settings menu offers (optional)
                             saved.ini    written by the addon
 ```
 
-New addons are off. Switch them on under Settings > Addons, or in `swlpad.ini` under `[Addons]`. Replacing `addon.dll` or saving `addon.ini` restarts the addon within a second. Messages go to `swlpad.log`.
+New addons are off. Switch them on under Settings > Addons, or in `swlpad.ini` under `[Addons]`. Saving a `.lua` file or `addon.ini`, or replacing `addon.dll`, restarts the addon within a second. Messages go to `swlpad.log`.
 
-**Addons are native code and can do anything the game can. Only install ones you trust.**
+The Addons page also lists the built-in features (tab targeting, hotbar, quest list and so on). Those are part of the UI, not files.
 
-## Making one
+Which kind? **Start with Lua.** It needs no compiler, and a mistake stops the script instead of the game. A DLL is for hooks, calls into the game or Windows, and heavy drawing. **A DLL can do anything the game can, so only install ones you trust.**
+
+## Lua addons
+
+Copy `addons/notes`, the example, into the game's `swlpad/addons/<yourname>`, switch it on, and edit `main.lua` there: every save restarts it. Lua is version 5.4.
+
+```lua
+local x = swl.setting("X", 100)                     -- from [Settings]; the default decides the type
+swl.command("hello", "says hello", function(all, first) print("Hello " .. first) end)
+swl.on("zone", function(now, before) print("Now in " .. now) end)
+swl.frame(function(c)
+  c:panel(x, 100, 200, 30)
+  c:box(0, 0, 200, 30, 0x90101318, 8)               -- colour as 0xAARRGGBB, corner radius
+  c:text(10, 6, 14, 0xffffffff, swl.data("target") or "no target")
+end)
+```
+
+| Call | |
+|---|---|
+| `swl.data(key)` | game data, see below; nil if unknown |
+| `swl.on(key, f)` | `f(now, before)` when that data changes, and once at the start |
+| `swl.every(seconds, f)` | repeats, from 0.05 s |
+| `swl.frame(f)` | `f(canvas)` every frame; `canvas.width`, `canvas.height` |
+| `canvas:panel(x, y, w, h)` | first; `box` and `text` are inside it |
+| `canvas:box(x, y, w, h, colour, radius)` | |
+| `canvas:text(x, y, size, colour, text, "left" / "middle" / "right")` | |
+| `canvas:textwidth(size, text)` | |
+| `swl.command(name, help, f)` | `f(all, word1, word2, ...)`; an empty command gives `all == ""` and no words. False if the name is taken |
+| `swl.setting(key, default)` | from `[Settings]` |
+| `swl.save(key, value)`, `swl.saved(key, default)` | the addon's own memory; `save(key)` deletes |
+| `print(text)` | a line in the chat window, seen only by you |
+| `swl.log(text)` | a line in `swlpad.log` |
+| `swl.clock()` | seconds since the addon started |
+| `swl.stop(f)` | before the addon stops |
+| `require("part")` | `part.lua` in the same folder |
+
+The standard `string`, `table`, `math`, `utf8`, `coroutine` and the time functions of `os` are there. Files, programs, the network, `load`, `debug` and prepared bytecode are not, and memory is limited to 32 MB. An error, or a call that takes too long (0.1 s per frame), stops the script; the reason is in the chat, the menu and the log. One gap: a single slow library call, such as a badly built search pattern on a very long text, cannot be interrupted. At most 8 Lua addons run at a time, with 16 commands each.
+
+A script can read, draw and answer. It cannot press buttons or use abilities, on purpose: one press, one action.
+
+## Native addons
 
 Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every folder there and `./install.sh` installs them. An existing `addon.ini` in the game is kept. `src/addon.h` is the whole interface:
 
 - `swlpad_addon(host)` is called at the start and returns the addon: title, `frame` and `stop`. Addons made for an older interface are refused; build them again.
 - `frame(canvas)` runs every frame on the game's drawing thread, so no files, network or waiting there. Above 3 ms a frame the log says so. Call `panel` first, then `box` and `text` inside it. Panels are repainted only when their content changes, so keep them small.
 - `host->data(host, key, ...)` reads game data; `setting`, `save` and `saved` handle the addon's own values.
+- `host->print` writes a line to the chat window.
 - `stop` must end every thread and undo every hook the addon made.
 
 Positions are in units of a screen at least 900 high, so they fit every resolution.
@@ -31,7 +73,7 @@ static void command(const char* words) { if (!strcmp(words, "reset")) ...; }
 host->command(host, "status", "what it does, for /padhelp", command);   // in swlpad_addon
 ```
 
-Typing `/status reset` calls `command("reset")`, up to four words. It never runs at the same time as `frame`, so the two can share data. Names are up to 20 lower-case letters and digits; `command` returns false if the name is taken. The command disappears when the addon stops.
+Typing `/status reset` calls `command("reset")`, up to nine words. It never runs at the same time as `frame`, so the two can share data. Names are up to 20 lower-case letters and digits; `command` returns false if the name is taken. The command disappears when the addon stops.
 
 Under the hood the core writes a chat script to `<game>/Scripts/<name>`, which sets a variable the UI watches. Scripts of your own with the same name are never overwritten.
 

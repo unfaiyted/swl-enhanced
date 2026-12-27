@@ -26,7 +26,7 @@ Settings > Targeting, `/padtarget` in the chat, or `TabTarget=1` under `[Setting
 | Square | target menu; without a target, the map |
 | Circle | let go of the target |
 | L3 | sprint, held: autorun |
-| Touchpad click | quest list, then minimap, then out again |
+| Touchpad click | quest list, then minimap, then chat keyboard, then out again |
 | Touchpad + D-pad up / down | zoom |
 
 Cross still interacts and Triangle still jumps. See [targeting.md](targeting.md) for what is proven so far.
@@ -76,6 +76,10 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Targeting, Sticks, Addons. Square restores a default.
 
 Circle or Options closes any screen.
+
+## Chat
+
+`/` opens the chat like Enter (after a restart of the game). `/padchat`, "Write in the chat" in the main menu, or the touchpad's last stop opens a keyboard: Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time. Reading older messages and changing tabs still needs the mouse.
 
 ## Chat commands
 

@@ -33,6 +33,8 @@ class SwlPadCfg {
     static var TARGET:Array = [
         ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People too, outside a fight", "Settings.TargetNpcs", "b", 1],
         ["D-pad up", "TabTarget.DpadUp", "k", "PARTYPREV"], ["D-pad down", "TabTarget.DpadDown", "k", "PARTYNEXT"], ["D-pad left", "TabTarget.DpadLeft", "k", "TARGETPREV"], ["D-pad right", "TabTarget.DpadRight", "k", "TARGETNEXT"], ["Square", "TabTarget.X", "k", "TARGETMENU"], ["Circle", "TabTarget.B", "k", "TARGETBACK"], ["L3", "TabTarget.L3", "k", "X"], ["Touchpad", "TabTarget.Touch", "k", "FOCUS"]]; // these apply only while it is on
+    static var BUILTIN:Array = [ // on the Addons page too, below the real ones
+        ["Built in: tab targeting", "Settings.TabTarget", "b", 0], ["      People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Built in: cross hotbar", "Bar.Show", "b", 1], ["Built in: quest list", "Quests.Show", "b", 1], ["Built in: shop window", "Settings.OurShop", "b", 1], ["Built in: conversation window", "Settings.OurTalk", "b", 1], ["Built in: the game's questions", "Settings.OurPrompts", "b", 1]];
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
@@ -59,6 +61,7 @@ class SwlPadCfg {
         if (r == null) return false;
         ADDONS.splice(0); SwlPadChat.LIST = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r)] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h});
+        for (var u:Number = 0; u < BUILTIN.length; u++) ADDONS.push(BUILTIN[u]);
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
         values = v; return true;
     }

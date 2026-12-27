@@ -9,10 +9,12 @@
 - DualSense over Bluetooth, and an Xbox-style pad
 
 - Tab targeting: whether chosen targets stay and get hit, see targeting.md
-- Chat commands, and whether the words after them arrive
+- `/` opening the chat, and whether the slash itself lands in it
+- Writing with the controller: that one Enter sends the line
 - Target menu, minimap settings, HUD layout
 
 ## Next
+- Chat tabs and scrolling with the controller. The chat window is native code without a UI interface; its messages would have to be read by a hook in the DLL
 - Movement independent of the aim, once targeting is confirmed
 - More stops for the touchpad
 - Controller versions of the other windows: abilities, character, shops, dialogue
