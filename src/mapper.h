@@ -16,7 +16,7 @@ struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
+    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -104,6 +104,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
+            else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
