@@ -12,6 +12,7 @@
 #include <string.h>
 #include "mapper.h"
 #include "settings.h"
+#include "front.h"
 #include "hidpad.h"
 #include "host.h"
 #include "pointer.h"
@@ -93,18 +94,24 @@ static void releaseAll() {
 }
 
 // ---------- talking to the Flash UI ----------
+static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
 static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[280]; char s[280]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish(), g_hit); if (!strcmp(s, was)) return;
+    static char was[280]; char s[280]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish(), g_hit, g_link); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
     DWORD w; if (WriteFile(h, s, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
 }
 static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
+static void findFront() { // where the game is, from what this session's log says so far: a new core may start in the middle of it
+    FILETIME made, x, y, z, wrote; if (!GetProcessTimes(GetCurrentProcess(), &made, &x, &y, &z) || !GetFileTime(g_tail, 0, 0, &wrote) || CompareFileTime(&wrote, &made) < 0) return; // the last session's
+    static char buf[16384], line[256]; int n = 0; DWORD got; while (ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
+        if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; continue; } line[n] = 0; n = 0; g_front.line(pad::parseFront(line)); }
+}
 static void tailOpen() {
     static DWORD next; static bool told; DWORD now = GetTickCount();
     if (g_tail != INVALID_HANDLE_VALUE) { // the client may start the file over
@@ -114,7 +121,7 @@ static void tailOpen() {
     if ((LONG)(now - next) < 0) return; next = now + 1000;
     char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sClientLog.txt", g_host->dir);
     g_tail = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0);
-    if (g_tail == INVALID_HANDLE_VALUE) { if (!told) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); told = true; } else SetFilePointer(g_tail, 0, 0, FILE_END);
+    if (g_tail == INVALID_HANDLE_VALUE) { if (!told) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); told = true; } else { findFront(); SetFilePointer(g_tail, 0, 0, FILE_END); }
 }
 static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
 static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
@@ -122,11 +129,11 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
+        line[n] = 0; if (!skip) g_front.line(pad::parseFront(line)); pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot;
-        if (!skip && !menu.open && g_focused && !typing::g_on && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { tapKey(VK_RETURN); at = GetTickCount(); } }
+        if (!skip && !menu.open && g_focused && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && !menu.open && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::open(w); }
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
@@ -188,7 +195,7 @@ static DWORD WINAPI padThread(void*) {
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
-    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; };
+    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; }; sendState(0, menu); // the file may be from the last session
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -200,6 +207,7 @@ static DWORD WINAPI padThread(void*) {
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             zoom::update(g_cfg.zoomOut);
         }
+        g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_menu = menu.open; typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             static unsigned told, rev; static int was; int state = typing::g_on | (typing::g_ours ? 2 : 0); if (told != chat::g_told || was != state || rev != typing::g_rev) { told = chat::g_told; was = state; rev = typing::g_rev; if (!g_connected || !g_focused) sendState(0, menu); } }
@@ -208,8 +216,8 @@ static DWORD WINAPI padThread(void*) {
             ds::State d;
             if (hid.poll(&d)) { s.Gamepad.wButtons = d.buttons; s.Gamepad.bLeftTrigger = d.lt; s.Gamepad.bRightTrigger = d.rt;
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
-            else { logf_("DualSense disconnected"); g_connected = 0; g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
-        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+            else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
@@ -228,11 +236,13 @@ static DWORD WINAPI padThread(void*) {
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
         { static bool shut; bool b = btn >> 13 & 1; if (b && typing::g_on && !shut) { typing::close(false); shut = true; } else if (!b) shut = false; if (shut) btn &= ~(1u << 13); } // Circle leaves the typing bar, and does nothing else
-        bool was = menu.open != 0;
+        bool was = menu.open != 0; static bool front;
         tailOpen(); // always: the UI may ask for a screen at any time
         if (g_tail != INVALID_HANDLE_VALUE) {
             if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
         }
+        if (bool f = g_cfg.frontEnd && g_front.on(); f != front) { front = f; reset(); menu.hide(); g_wantMenu = 0; g_pressing = false; was = false; g_link = f ? g_front.link() : 0; sendState(0, menu); logf_(f ? "before the world: login screens" : "in the world"); }
+        mapper.front = front; if (front) g_wantMenu = 0;
         bool quiet = menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         if (was != (menu.open != 0)) logf_("menu closed");
         if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer
@@ -241,21 +251,24 @@ static DWORD WINAPI padThread(void*) {
             if (b.vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
             else if (b.vk < 0x100) { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); hold(b.vk, true); Sleep(60); hold(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); logf_("menu: tapped key %02X%s", b.vk, b.shift ? " with shift" : b.ctrl ? " with ctrl" : ""); }
         }
+        const uint32_t raw = btn; bool marks = false; if (front) {
+            btn = g_front.route(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, tick, menu); g_link = g_front.link(); marks = g_link == 2; }
         static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
             static DWORD next, since; if ((LONG)(tick - next) >= 0) {
-                next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = g_cfg.pointer && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
+                next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = (g_cfg.pointer || front) && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
                 if (v == pointer) since = tick; else if (tick - since >= 100) { pointer = v; static int lines; if (lines++ < 200) logf_("pointer mode: %s", v ? "on" : "off"); }
             }
         }
         { // who moves the pointer decides whose is shown
             static POINT lastPos; static DWORD padAt, onAt, movedAt; static bool wasOn; static int steps, dist; POINT p; GetCursorPos(&p);
             int lx = abs(s.Gamepad.sThumbLX), ly = abs(s.Gamepad.sThumbLY), rx = abs(s.Gamepad.sThumbRX), ry = abs(s.Gamepad.sThumbRY);
-            bool used = btn || lx > 8000 || ly > 8000 || rx > 8000 || ry > 8000; if (used || pushed) padAt = tick; pushed = false;
+            bool used = raw || lx > 8000 || ly > 8000 || rx > 8000 || ry > 8000; if (used || pushed) padAt = tick; pushed = false;
             if (pointer && !wasOn) onAt = tick; wasOn = pointer;
             // the real mouse moves in many small steps; a single jump is the game or the desktop putting the pointer somewhere
             int by = abs(p.x - lastPos.x) + abs(p.y - lastPos.y); if (tick - movedAt > 200) steps = dist = 0; if (by) { movedAt = tick; steps++; dist += by; }
             if (tick - padAt <= 400 || tick - onAt <= 600 || tick - *g_host->lastRecentre <= 400) steps = dist = 0;
             if (!pointer || g_cannotDraw) g_ptr = PTR_GAME;
+            else if (marks) { if (used || g_ptr == PTR_OURS) g_ptr = PTR_NONE; else if (steps >= 4 && dist > 12) g_ptr = PTR_GAME; }
             else if (used || tick - onAt < 50 || g_ptr == PTR_NONE) g_ptr = PTR_OURS;
             else if (steps >= 4 && dist > 12) g_ptr = PTR_GAME;
             lastPos = p;
@@ -263,9 +276,9 @@ static DWORD WINAPI padThread(void*) {
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; mapper.still = x * x + y * y <= g_cfg.moveDz * g_cfg.moveDz; }
         typing::g_pointer = pointer; mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d)", menu.open); sendState(0, menu); continue; }
-        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; sendState(side, menu); }
+        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
-        bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer; float m = sqrtf(lx * lx + ly * ly);
+        bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
         bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};
         static const int wasd[4] = {'W','S','A','D'};
         for (int i = 0; i < 4; i++) if (want[i] != move[i]) { move[i] = want[i]; hold(wasd[i], want[i]); }
@@ -276,13 +289,13 @@ static DWORD WINAPI padThread(void*) {
         if (zooming) { // up is closer; the further the stick, the faster
             float n = (fabsf(ry) - .3f) / .7f; if (n > 1) n = 1; ax = ay = 0;
             if (n > 0 && (LONG)(tick - zoomAt) >= 0) { wheel(ry > 0 ? WHEEL_DELTA : -WHEEL_DELTA); zoomAt = tick + (DWORD)(g_cfg.wheelMs * (2 - 1.5f * n)); }
-        } else if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
+        } else if (marks) ax = ay = 0; else if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
             auto push = [&](float x, float y, float dz, float speed) { float l = sqrtf(x * x + y * y); if (l <= dz) return;
                 float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };
             push(lx, ly, .15f, g_cfg.ptrSpeed); push(rx, ry, g_cfg.lookDz, g_cfg.ptrSpeed * .35f);
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
             if (ix || iy) { pushed = true; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
-        } else if (r > g_cfg.lookDz) {
+        } else if (r > g_cfg.lookDz && !front) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
             float k = powf(n, g_cfg.curve) / r;
             ax += (g_cfg.invertX ? -rx : rx) * k * g_cfg.lookX * dt; ay += (g_cfg.invertY ? ry : -ry) * k * g_cfg.lookY * dt;

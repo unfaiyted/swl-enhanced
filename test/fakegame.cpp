@@ -11,6 +11,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
+    if (m == WM_LBUTTONDOWN) printf("click\n");
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     return DefWindowProcA(h, m, w, l); }
 static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }

@@ -1,5 +1,6 @@
 // Button mapping: config parsing, layers, tap/hold. No Windows calls, so it can be unit-tested natively.
 #pragma once
+#include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +16,7 @@ struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
 struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
+    Layer front; int frontEnd;                        // [FrontEnd], the only one in use before the world, see front.h
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
     float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
@@ -61,8 +63,10 @@ inline char* trim(char* s) {
 inline void parseConfig(char* text, Config* c, LogFn log) {
     memset(c, 0, sizeof *c); c->layers = 1; snprintf(c->layer[0].name, sizeof c->layer[0].name, "Buttons");
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
+    c->frontEnd = 1; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
+        char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
     c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120; c->zoomStick = 1; c->zoomOut = 200;
-    int sec = -1; bool settings = false; // sec: layer index, -1 = none
+    enum { FRONT = 100 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
         next = strchr(line, '\n'); if (next) *next++ = 0;
@@ -72,6 +76,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s, "Settings")) { settings = true; continue; }
             if (ieq(s, "Buttons")) { sec = 0; continue; }
             if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Chat") || ieq(s, "Cast") || ieq(s, "CastTarget") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
+            if (ieq(s, "FrontEnd")) { sec = FRONT; continue; }
             if (ieq(s, "TabTarget")) {
                 if (!c->tabLayer && c->layers < MAXLAYER) { c->tabLayer = c->layers++; Layer& L = c->layer[c->tabLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "TabTarget"); }
                 sec = c->tabLayer ? c->tabLayer : -1; continue;
@@ -101,7 +106,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"LookSpeedX")) c->lookX = f; else if (ieq(s,"LookSpeedY")) c->lookY = f;
             else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
-            else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f;
+            else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
@@ -110,7 +115,8 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
             if (!*v) continue;
             Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
-            (hold ? c->layer[sec].hold : c->layer[sec].tap)[b] = k;
+            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
+            Layer& L = sec == FRONT ? c->front : c->layer[sec]; (hold ? L.hold : L.tap)[b] = k;
         }
     }
 }
@@ -123,9 +129,10 @@ public:
     int layer() const { return cur; }
     bool cursor = false; // the game is showing a pointer
     bool still = false;  // the left stick is at rest
+    bool front = false;  // before the world: [FrontEnd] and nothing else. Reset when this changes
     // L1 is both a key of its own (dodge) and, with the right stick, the zoom. True once it may be the zoom: at once if its key is waiting, a moment later if it went out already.
     bool canZoom(const Config& c, uint32_t down, uint32_t now) const {
-        const Btn& b = st[LB]; if (!c.zoomStick || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
+        const Btn& b = st[LB]; if (!c.zoomStick || front || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
         return b.used || b.phase == PENDING || (int32_t)(now - b.at) >= 250;
     }
     void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
@@ -134,7 +141,7 @@ public:
         prev = 0; cur = 0;
     }
     void update(const Config& c, uint32_t down, uint32_t now) {
-        cur = pick(c, down);
+        cur = front ? 0 : pick(c, down);
         // layer buttons first, so pressing a layer button and another together works
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < NBTN; i++) {
             uint32_t bit = 1u << i; if (((c.layerKeys & bit) != 0) != (pass == 0)) continue;
@@ -168,6 +175,8 @@ private:
         Btn& b = st[i]; if (b.phase == PULSE) key(b.active, false);
         uint32_t others = down & ~(1u << i); b = Btn(); b.at = now;
         // look through every matching layer, most specific first, ending at [Buttons]
+        if (front) { b.tap = c.front.tap[i]; b.hold = c.front.hold[i]; if (!cursor && b.tap.vk == 1) b.tap.vk = 0x1B; // without a pointer there is nothing to click, but Esc may skip a film
+            if (b.hold.vk) b.phase = PENDING; else if (b.tap.vk) start(b, b.tap, HELD, now); return; }
         for (uint32_t seen = 0;;) {
             int best = -1; for (int l = 0; l < c.layers; l++)
                 if (!(seen >> l & 1) && (others & c.layer[l].mask) == c.layer[l].mask && (best < 0 || bits(c.layer[l].mask) > bits(c.layer[best].mask))) best = l;
