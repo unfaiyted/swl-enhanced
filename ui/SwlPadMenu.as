@@ -7,7 +7,7 @@ class SwlPadMenu {
 
     function SwlPadMenu(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; row = 0; top = 0; mc._visible = false; tabs = []; lines = []; picking = "";
-        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Chat", SwlPadCfg.CHAT], ["Casts", SwlPadCfg.CAST], ["Map", SwlPadCfg.MAP], ["Targets", SwlPadCfg.TARGET], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
+        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Chat", SwlPadCfg.CHAT], ["Casts", SwlPadCfg.CAST], ["Map", SwlPadCfg.MAP], ["Party", SwlPadCfg.PARTY], ["Targets", SwlPadCfg.TARGET], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
         SwlPadArt.panel(mc, W, H, "Controller settings");
         var names:Array = []; for (var i:Number = 0; i < pages.length; i++) names.push(pages[i][0]); tabs = SwlPadArt.strip(mc, "tab", 12, 44, W - 24, 1, names);
         for (var r:Number = 0; r < ROWS; r++) {

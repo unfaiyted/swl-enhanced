@@ -1,0 +1,20 @@
+// Mounts, pets and emotes as tags, and the two archives in which the game's own windows keep favourites. Kept as text, so nothing is shared by accident.
+import com.GameInterface.*;
+class PetsStub {
+  static var kids:Object = {}; static var tags:Object = {}; static var deny:Boolean = false; static var box:Object = {}; static var buffs:Object; static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static function tag(up:Number, id:Number, type:Number, name:String, locked:Boolean, text:String, mount:Number):Void { tags["t" + id] = {name:name, type:type, parent:up, locked:locked, text:text, icon:type == 63 ? 0 : id, rank:1 + id % 5, mount:mount == undefined ? 0 : mount}; if (kids["k" + up] == undefined) kids["k" + up] = []; kids["k" + up].push(id); }
+  static function mount(id:Number):Void { log("MOUNT " + id); if (deny) return; if (id == undefined) delete buffs[7481588]; else setTimeout(function() { PetsStub.buffs[7481588] = {}; }, 300); }
+  static function start(how:String):Void {
+    if (how == "deny") { deny = true; return; } if (how == "window") { DistributedValue.SetDValue("petInventory_window", true); return; } if (how == "allow") { deny = false; return; } if (how == "off") { buffs[7481588] = undefined; delete buffs[7481588]; return; } if (how == "learn") { tags.t7201.locked = false; LoreBase.SignalTagAdded.Emit(7201); return; } if (how == "state") { log("KEPT pets " + show("PetInventory") + " emotes " + show("Emotes")); return; }
+    var E:Object = _global.Enums.LoreNodeType; E.e_HeaderMounts = 501; E.e_HeaderPets = 502; E.e_HeaderEmotes = 503; E.e_Mounts = 61; E.e_Pets = 62; E.e_Emotes = 63; _global.Enums.RDBID = {e_RDB_FlashFile:1000636}; buffs = SwlPadBar.inst.character.m_InvisibleBuffList; var i:Number;
+    if (how != "none") {
+      tag(501, 7913, 61, "Sprint", false, "Plain running.", 1); var M:Array = ["Velocipede", "Hover Board", "Broomstick", "Ghost Horse", "Moped", "Magic Carpet", "Shadow Wolf", "Unicycle"]; for (i = 0; i < 24; i++) tag(501, 7100 + i, 61, M[i % 8] + (i > 7 ? " " + (1 + Math.floor(i / 8)) : ""), i % 3 == 2, "Goes faster than you do.\nA prize of the summer race.", 1 + i % 2);
+      var P:Array = ["Cat", "Raven", "Small Golem", "Tcho-Tcho Doll", "Fox"]; for (i = 0; i < 62; i++) tag(502, 7200 + i, 62, P[i % 5] + " " + (i + 1), i % 4 == 1, "It follows you around and is afraid of nothing, except loud noises, water and the dark between the stars.\nFound in Kingsmouth.", 0);
+      var C:Array = ["Actions", "Dances", "Moods"]; var N:Array = [["Wave", "Bow", "Point", "Salute", "Sit", "Kneel", "Read a book", "Play the violin", "Meditate"], ["Dance", "Robot", "Twist"], ["Laugh", "Cry"]]; for (i = 0; i < 3; i++) { tag(503, 7300 + i, 60, C[i], false, "", 0); for (var j:Number = 0; j < N[i].length; j++) tag(7300 + i, 7310 + i * 20 + j, 63, N[i][j], j % 4 == 2, "/" + N[i][j].toLowerCase() + "\nSold by a pirate.", j == 7 ? 7201 : 0); }
+    }
+    box = {PetInventory:{WindowX:[12], SprintFeat:[77], Favorites:[7103]}, Emotes:{WindowX:[5]}}; if (how == "nostore") { _global.com.GameInterface.GUIModuleIF = undefined; _global.com.Utils.Archive = undefined; return; }
+    _global.com.GameInterface.GUIModuleIF = {FindModuleIF:function(n) { return {LoadConfig:function() { return PetsStub.archive(PetsStub.box[n]); }, StoreConfig:function(a) { PetsStub.box[n] = PetsStub.copy(a.d); PetsStub.log("STORED " + n); }}; }}; }
+  static function copy(o:Object):Object { var r:Object = {}; for (var k:String in o) r[k] = o[k].slice(); return r; }
+  static function archive(from:Object):Object { var a:Object = {d:copy(from)}; a.FindEntry = function(k, other) { return this.d[k].length ? this.d[k][0] : other; }; a.FindEntryArray = function(k) { return this.d[k]; }; a.DeleteEntry = function(k) { delete this.d[k]; }; a.AddEntry = function(k, v) { if (this.d[k] == undefined) this.d[k] = []; this.d[k].push(v); }; return a; }
+  static function show(n:String):String { var a:Array = []; for (var k:String in box[n]) a.push(k + "=" + box[n][k].join("+")); a.sort(); return a.join(","); }
+}

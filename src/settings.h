@@ -9,7 +9,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -72,7 +72,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 1 && n <= 20 ? n : 0;
+    return (*s == 0 || *s == '\r') && n >= 1 && n <= 24 ? n : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -87,6 +87,10 @@ inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && 
 inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
+// "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
+inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
+inline bool parseChatArea(const char* s, int* a) { char e; int n = (s = uiCommand(s, "chatarea")) ? sscanf(s, "%d %d %d %d%c", a, a + 1, a + 2, a + 3, &e) : 0; if (n != 4 && !(n == 5 && e == '\r')) return false; for (int i = 0; i < 4; i++) if (a[i] < 0 || a[i] > 10000) return false; return a[0] <= a[2] && a[1] <= a[3]; }
 // "look <n> <dx> <dy>" turns the view a little towards a person the player chose, "look <n> use" then presses the use key. 0 no, 1 turn, 2 use.
 inline int parseLook(const char* s, int* dx, int* dy) {
     if (!(s = uiCommand(s, "look"))) return 0; if (!strncmp(s, "use", 3) && (!s[3] || s[3] == '\r')) return 2;
@@ -112,7 +116,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 22 mounts, pets and emotes (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false; // the sticks, for the map only: left x and y, right x and y from 00 to 20 (10 is the middle), and 1 while L1 is held
     void rest() { strcpy(z, "101010100"); }
@@ -140,8 +144,8 @@ struct Menu {
 // Place on the cross hotbar of a button pressed while a trigger is held, in the UI's order (SwlPadCfg.SLOTS), or -1. side: 1 left, 2 right.
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" z=\"%s\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.z);
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" z=\"%s\" l=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.z, front);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <xinput.h>
 #include <string.h>
+#include <stdio.h>
 // scripted pad: left stick up + right stick right throughout, one button step every 150 ms
 extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     if (i) return ERROR_DEVICE_NOT_CONNECTED;
@@ -8,6 +9,9 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     static const WORD step[] = {0,0,0,0,0,0, XINPUT_GAMEPAD_A,0, XINPUT_GAMEPAD_B,0, XINPUT_GAMEPAD_X,0, XINPUT_GAMEPAD_Y,0, XINPUT_GAMEPAD_DPAD_UP,0,
         XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_A, 0, XINPUT_GAMEPAD_START,0,0, XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,0};
     char mode[8]; if (GetEnvironmentVariableA("FAKE_PAD", mode, sizeof mode)) { // open the menu, press down, wait for test/menu.sh, close it, press A, hold R2
+        if (*mode == 'f') { // front.sh drives it: buttons, left and right stick sideways in percent
+            static char was[64]; if (HANDLE h = CreateFileA("pad.txt", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); h != INVALID_HANDLE_VALUE) { char b[64]; DWORD got = 0; if (ReadFile(h, b, 63, &got, 0) && got) { b[got] = 0; strcpy(was, b); } CloseHandle(h); }
+            int k = 0, l = 0, r = 0; sscanf(was, "%x %d %d", &k, &l, &r); ZeroMemory(s, sizeof *s); s->Gamepad.wButtons = (WORD)k; s->Gamepad.sThumbLX = (SHORT)(l * 327); s->Gamepad.sThumbRX = (SHORT)(r * 327); return 0; }
         if (!strcmp(mode, "unplug") && n >= 20) return ERROR_DEVICE_NOT_CONNECTED;
         if (*mode == 'p' || *mode == 'u') { ZeroMemory(s, sizeof *s); if (n >= 12 && n < 14) s->Gamepad.sThumbLX = 32767; return 0; } // pointer.sh: a short push to the right
         const WORD BK = XINPUT_GAMEPAD_BACK, ST = XINPUT_GAMEPAD_START; ZeroMemory(s, sizeof *s);

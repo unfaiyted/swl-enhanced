@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-27, twelfth round
+
+- The controller works from the first screen on: login, character list and the game's questions are marked in the game's own windows; character creation, renaming and the options use the pointer. Deleting a character always needs the pointer or keyboard. Needs a full restart of the game once
+- Mounts, pets and emotes in one window for the controller: icons, favourites shared with the game's own windows, a random one, what sprinting uses, and any of them on the cross hotbar
+- The chat works with the mouse: wheel, tabs, scrollbar, typing bar, and clicking a name to whisper. Names, channels and words are easier to tell apart, with better contrast and optional times. R and Ctrl+T open our typing bar, and function keys no longer fire while you type. The game's own chat window is hidden again at once whenever the game brings it back. Ready-made lines no longer erase what you typed. On narrow screens the chat keeps clear of the hotbar
+- Fixed: lines and commands written in our chat were never sent. The UI remembered how to send in a value the game had not been told about, lost it, and tried again for ever, pressing Enter each second. The values are declared now and nothing depends on them
+
+## 2026-12-27, eleventh round
+
+- Party list on the HUD in place of the game's team window: role, level, health, barrier, buffs and debuffs, who leads, who is away, far or dead. The member chosen with the D-pad is marked. Compact in raids, movable in the HUD layout, and shown alone if wanted (Settings > Party)
+- Keep the chosen enemy (Settings > Targets, off by default): the reticle no longer replaces or clears the enemy you chose
+- Free camera (Settings > Sticks, off by default): the camera moves freely and the character walks where the left stick points, also towards you. Abilities turn it to the middle of the screen, where the reticle is
+- Currency and mission icons from the game, taken from the installation when the UI is built: prices, wallet and details in the shop, kinds of quest in the quest window and on the HUD, rewards, bags and abilities
+- The quest window shows tiers as a bar. The quest list on the HUD uses the same buttons as the quest window and hides behind large windows. Larger text in these windows
+- Watch: free memory is measured correctly under Wine
+
 ## 2026-12-27, tenth round
 
 - Typing in the chat window no longer sets off hotkeys. The game acts on letting go of a key too, and that still got through; now a key typed here is the typing bar's until it is up again. Messages fetched by other parts of the game, such as its built-in browser, are covered as well

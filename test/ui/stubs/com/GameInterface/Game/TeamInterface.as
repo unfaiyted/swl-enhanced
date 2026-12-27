@@ -1,5 +1,5 @@
 import com.Utils.*;
-class com.GameInterface.Game.TeamInterface { static var grouped:Boolean = false; static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
-  static function GetClientTeamInfo():Object { return grouped ? {GetTeamMemberID:function(i) { return [new ID32(50000, 21), new ID32(5, 77), undefined, new ID32(50000, 22), new ID32(0, 0)][i]; }} : undefined; }
+class com.GameInterface.Game.TeamInterface { static var grouped:Boolean = false; static var team:Object; static var raid:Object; static var SignalClientJoinedTeam:Signal = new Signal(); static var SignalClientLeftTeam:Signal = new Signal(); static var SignalClientJoinedRaid:Signal = new Signal(); static var SignalClientLeftRaid:Signal = new Signal(); static function GetClientRaidInfo():Object { return raid; } static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static function GetClientTeamInfo():Object { return team != undefined ? team : grouped ? {GetTeamMemberID:function(i) { return [new ID32(50000, 21), new ID32(5, 77), undefined, new ID32(50000, 22), new ID32(0, 0)][i]; }} : undefined; }
   static function IsInTeam(i:ID32):Boolean { return true; } static function IsInClientTeam(i:ID32):Boolean { return grouped; } static function IsClientTeamLeader():Boolean { return true; } static function CanLeaveTeam():Boolean { return grouped; }
   static function LeaveTeam():Void { log("LEFT"); } static function PromoteToLeader(i:ID32):Void { log("LEADER " + i.b); } }

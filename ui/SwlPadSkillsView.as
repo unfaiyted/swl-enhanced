@@ -5,16 +5,16 @@ class SwlPadSkillsView {
     static var W:Number = 760; static var H:Number = 486; static var RX:Number = 476; static var RW:Number = 260;
     static var FACES:Array = ["D-pad up", "D-pad right", "D-pad down", "D-pad left", "Triangle", "Circle", "Cross", "Square"]; // same order as SwlPadCfg.SLOTS
     var mc:MovieClip; var s:SwlPadSkills; var list:SwlPadList; var pages:Array; var tabs:Array; var dots:Array; var cells:Array; var big:Object; var shownText:String;
-    var pts:TextField; var name:TextField; var type:TextField; var state:TextField; var desc:TextField; var ask:MovieClip; var words:SwlPadHint; var info:TextField; var help:SwlPadHint;
+    var pts:SwlPadHint; var name:TextField; var type:TextField; var state:SwlPadHint; var desc:TextField; var ask:MovieClip; var words:SwlPadHint; var info:TextField; var help:SwlPadHint;
     function SwlPadSkillsView(m:MovieClip, owner:SwlPadSkills) {
         mc = m; s = owner; pages = []; tabs = []; dots = []; cells = []; SwlPadArt.panel(mc, W, H, "Abilities"); var S:Number = SwlPadBar.SIZE;
-        pages = SwlPadArt.strip(mc, "page", 140, 11, 246, 5, ["Active", "Passive"]); pts = SwlPadArt.text(mc, "points", W - 322, 13, 300, 14, "right", false, 0xFFD98A);
+        pages = SwlPadArt.strip(mc, "page", 140, 11, 246, 5, ["Active", "Passive"]); pts = new SwlPadHint(mc, "points", W - 322, 13, 300, 14, "right", false, 0xFFD98A);
         var arms:Array = []; for (var a:Number = 0; a < SwlPadSkills.WEAPONS.length; a++) arms.push(SwlPadSkills.WEAPONS[a][0]); tabs = SwlPadArt.strip(mc, "w", 16, 46, W - 32, 2, arms, "D-pad left", "D-pad right"); // 9 weapons
         for (var w:Number = 0; w < tabs.length; w++) { var t:MovieClip = tabs[w]; var d:MovieClip = SwlPadArt.clip(t, "dot"); SwlPadArt.box(d, 35, 26, 7, 3, 1, 0xFFD24A, 100); dots.push(d); } // the mark: a weapon you carry
         list = new SwlPadList(mc, "list", s.host, 24, 84, 426, 10, 27, 76);
         big = cell(SwlPadArt.clip(mc, "big"), RX, 86); big.pick._visible = false;
         name = lines("name", RX + 52, 83, RW - 52, 16, 2, true, 0xFFFFFF); type = SwlPadArt.text(mc, "type", RX, 134, RW, 13, "left", false, 0xFFFFFF);
-        state = lines("state", RX, 156, RW, 13, 4, false, 0xE6EDF7); desc = lines("desc", RX, 234, RW, 12, 7, false, 0x9FB2CC);
+        state = new SwlPadHint(mc, "state", RX, 156, RW, 13, "left", false, 0xE6EDF7); desc = lines("desc", RX, 234, RW, 12, 7, false, 0x9FB2CC);
         ask = SwlPadArt.clip(mc, "ask"); ask._x = RX - 4; ask._y = 230; SwlPadArt.box(ask, 0, 0, RW + 8, 122, 8, 0x2A2412, 100); SwlPadArt.ring(ask, 0, 0, RW + 8, 122, 8, 2, 0xFFD24A, 100);
         words = new SwlPadHint(ask, "t", 12, 10, RW - 16, 14, "left", false, 0xFFFFFF);
         for (var c:Number = 0; c < SwlPadSkills.ACTIVE_SLOTS; c++) {
@@ -35,14 +35,15 @@ class SwlPadSkillsView {
         return {n:"Permanent bonus", c:0x8FD6C0};
     }
     function button(pos:Number):String { for (var i:Number = 0; i < 16; i++) if (s.host.slots[i].kind == "spell" && s.host.slots[i].pos == pos) return (i < 8 ? "L2 + " : "R2 + ") + FACES[i % 8]; return ""; }
+    function unit():String { return SwlPadIcon.coin(SwlPadSkills.token(s.page)); }
     function row(f:FeatData, cap:Object):Object {
         var at:Number = cap == undefined && s.canEquip(f) ? s.slotOf(f.m_Spell) : -1; var open:Boolean = !f.m_Trained && f.m_CanTrain && s.unlock() == undefined;
         return {id:f.m_Id, name:cap == undefined ? f.m_Name : "Capstone " + (cap.have < cap.all ? cap.have + 1 : cap.all) + " of " + cap.all, icon:SwlPadBar.path(f.m_IconID), colour:cap == undefined ? kind(f).c : 0x8FD6C0, dim:!f.m_Trained && !open, mark:at >= 0, faded:!f.m_Trained,
-            value:at >= 0 ? "slot " + (at + 1) : f.m_Trained ? "learned" : open ? f.m_Cost + " " + SwlPadSkills.unit(s.page) : "locked"};
+            coins:!f.m_Trained && open ? f.m_Cost + " " + unit() : "", value:at >= 0 ? "slot " + (at + 1) : f.m_Trained ? "learned" : "locked"};
     }
     function draw():Void {
         var i:Number; for (i = 0; i < 2; i++) SwlPadArt.lit(pages[i], i == s.page); for (i = 0; i < tabs.length; i++) { SwlPadArt.lit(tabs[i], i == s.weapon); dots[i]._visible = s.worn(i) > 0; }
-        var unit:String = SwlPadSkills.unit(s.page); var have:Number = s.points(); pts.text = have + " " + unit + " to spend"; var cap:Object = s.capstones();
+        var unit:String = this.unit(); var have:Number = s.points(); pts.text = have + " " + unit + " to spend"; var cap:Object = s.capstones();
         var a:Array = []; for (i = 0; i < s.ids.length; i++) { var g:FeatData = SwlPadSkills.feat(s.ids[i]); if (g != undefined) a.push(row(g)); } if (!s.page && cap.feat != undefined) a.push(row(cap.feat, cap));
         list.set(a); for (i = 0; i < list.rows; i++) list.lines[i].art._alpha = list.items[list.top + i].faded ? 45 : 100; list.mc._alpha = s.placing ? 45 : 100;
         for (i = 0; i < cells.length; i++) { var c:Object = cells[i]; c.mc._visible = i < s.slots(); if (!c.mc._visible) continue; var l:Object = s.slotLook(i); s.host.setIcon(c, l == undefined ? "" : SwlPadBar.path(l.icon)); c.name.text = l == undefined ? "Empty" : l.name; c.name.textColor = l == undefined ? 0x76839A : 0xE6EDF7;
@@ -57,7 +58,7 @@ class SwlPadSkillsView {
         var can:Boolean = s.canEquip(f); var at:Number = can ? s.slotOf(f.m_Spell) : -1; var lock:FeatData = s.unlock(); var t:String; var act:String = "";
         if (f.m_Trained) { t = !can ? (top ? "All capstones learned." : "Learned, always active.") : at < 0 ? "Learned, not equipped." : "Equipped in slot " + (at + 1) + "."; if (can) act = at < 0 ? "Cross: equip     " : "Cross: move     Triangle: unequip     ";
             if (!s.page && can && s.worn(s.weapon) == 0) t += "\nYou do not carry this weapon now, so it will not work."; }
-        else if (lock != undefined) { t = "This weapon is still locked. Unlocking it costs " + lock.m_Cost + " " + SwlPadSkills.marks() + ", in the game's own window."; act = "Cross: open the game's window     "; }
+        else if (lock != undefined) { t = "This weapon is still locked. Unlocking it costs " + lock.m_Cost + " " + SwlPadIcon.named(201, SwlPadSkills.marks()) + ", in the game's own window."; act = "Cross: open the game's window     "; }
         else if (!f.m_CanTrain) { var need:FeatData = SwlPadSkills.feat(f.m_DependencyId1); t = "Locked. " + (need != undefined && !need.m_Trained ? "Needs " + need.m_Name + " first." : "The game does not let you learn it yet.") + "\nIt costs " + f.m_Cost + " " + unit + "."; }
         else { t = "You can learn this for " + f.m_Cost + " " + unit + "." + (have < f.m_Cost ? "\nYou have " + have + ", so " + (f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = "Cross: learn     "; }
         state.text = t; state.textColor = f.m_Trained ? 0x9BE3B0 : f.m_CanTrain && lock == undefined ? 0xFFD98A : 0xB4C2D6;
