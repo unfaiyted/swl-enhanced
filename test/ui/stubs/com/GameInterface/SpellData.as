@@ -1,1 +1,1 @@
-class com.GameInterface.SpellData { var m_Icon:com.Utils.ID32; }
+class com.GameInterface.SpellData { var m_Icon:com.Utils.ID32; var m_Name:String; }

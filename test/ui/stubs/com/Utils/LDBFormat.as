@@ -1,0 +1,1 @@
+class com.Utils.LDBFormat { static function LDBGetText(c, i):String { return i == "SkillPointsAbbreviation" ? "SP" : i == "AnimaPointsAbbreviation" ? "AP" : i == "Token201_Plural" ? "Marks of Favour" : ""; } static function Translate(s:String):String { return s; } }
