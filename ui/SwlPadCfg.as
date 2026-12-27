@@ -12,7 +12,7 @@ class SwlPadCfg {
         ["Team", "HUD.Team", "h", 1, ["team_gui"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]]];
     static var QUESTS:Array = [
-        ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];
+        ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Most quests on the list", "Quests.Max", "n", 8, 1, 20, 1, ""], ["Distance to the waypoint", "Quests.Distance", "b", 1], ["Announce new and finished quests", "Quests.Notices", "b", 1], ["Sort by", "Quests.Sort", "e", 0, ["Type", "On this map first", "Level", "Name"]], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];
     static var STICKS:Array = [
         ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
         ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0], ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
