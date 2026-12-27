@@ -18,7 +18,7 @@ class SwlPadQuestData {
     }
     static function entry(q:Object, i:Number, k:Array):Object { // k: kinds(), passed in because completed lists are long
         var n:Number = kind(q.m_MissionType); var task:Object = q.m_CurrentTask; var level:Number = Number(task.m_PlayerLevel);
-        return {id:q.m_ID, name:plain(q.m_MissionName), kind:n < 0 ? "Mission" : k[n][0], detail:detail(q.m_MissionType), colour:n < 0 ? 0xD5DCE6 : k[n][1], order:(n < 0 ? 5.5 : n) * 1000 + i, area:n == k.length - 1, tier:task.m_Tier, tiers:q.m_TierMax, map:q.m_CanLocateOnMap == true, level:level > 0 ? level : 0, night:q.m_MissionIsNightmare == true, quest:q};
+        return {id:q.m_ID, pic:SwlPadIcon.mission(q.m_MissionType), name:plain(q.m_MissionName), kind:n < 0 ? "Mission" : k[n][0], detail:detail(q.m_MissionType), colour:n < 0 ? 0xD5DCE6 : k[n][1], order:(n < 0 ? 5.5 : n) * 1000 + i, area:n == k.length - 1, tier:task.m_Tier, tiers:q.m_TierMax, map:q.m_CanLocateOnMap == true, level:level > 0 ? level : 0, night:q.m_MissionIsNightmare == true, quest:q};
     }
     static function list(paused:Boolean, sort:Number):Array {
         var src:Array = paused ? QuestsBase.GetAllAbandonedQuests() : QuestsBase.GetAllActiveQuests(); var out:Array = []; var k:Array = kinds();
@@ -57,10 +57,10 @@ class SwlPadQuestData {
     }
     static function number(n:Number):String { var s:String = String(Math.round(n)); for (var i:Number = s.length - 3; i > 0; i -= 3) s = s.substring(0, i) + "," + s.substring(i); return s; }
     static function member():Boolean { return Character.GetClientCharacter()["IsMember"]() == true; }
-    static function money(xp:Number, cash:Number):String { // with what members get on top
-        var out:Array = []; var a:Array = [[xp, "XP", "SubscriberBonusXPPercent"], [cash, "money", "SubscriberBonusPaxPercent"]];
-        for (var i:Number = 0; i < 2; i++) if (a[i][0] > 0) { var more:Number = Math.ceil(a[i][0] * com.GameInterface.Utils.GetGameTweak(a[i][2]) / 100); out.push(number(a[i][0]) + " " + a[i][1] + (more > 0 ? "  +" + number(more) + (member() ? " as a member" : " for members only") : "")); }
-        return out.join("      ");
+    static function money(xp:Number, cash:Number):String { // with what members get on top; a text with icons
+        var out:Array = []; var a:Array = [[xp, "{Icon_XP}", "SubscriberBonusXPPercent"], [cash, "{Icon_Cash}", "SubscriberBonusPaxPercent"]];
+        for (var i:Number = 0; i < 2; i++) if (a[i][0] > 0) { var more:Number = Math.ceil(a[i][0] * com.GameInterface.Utils.GetGameTweak(a[i][2]) / 100); out.push(number(a[i][0]) + " " + a[i][1] + (more > 0 ? "  {#" + (member() ? "FFD98A" : "8C8778") + "}+" + number(more) + (SwlPadIcon.ok("Icon_Member") ? " {Icon_Member}" : member() ? " as a member" : "") + (member() ? "" : " members only") + "{#}" : "")); }
+        return out.join("          ");
     }
     static function items(r:Array):Array { var out:Array = []; for (var i:Number = 0; i < r.length; i++) { var it:Object = r[i].m_InventoryItem != undefined ? r[i].m_InventoryItem : r[i]; if (it.m_Name != undefined || it.m_Icon != undefined) out.push(it); } return out; } // quests wrap their items, reports do not
     static function media(q:Object, last:Number):Array { // pictures, recordings and films attached to the tiers you have seen
@@ -87,13 +87,13 @@ class SwlPadQuestData {
     static function waiting():Number { // reports ready to hand in; asked for by the HUD all the time, so remembered for a few seconds
         if (counted == undefined || getTimer() - counted > 4000) { counted = getTimer(); var n:Number = QuestsBase.GetAllRewards().length; count = n > 0 ? n : QuestsBase.AnyUnsentReports() ? 1 : 0; } return count;
     }
-    static function nameOf(main:Number):String { // the finished quest, looked up once
+    static function finished(main:Number):Object { // {name, pic} of a finished quest, looked up once
         if (names["q" + main] != undefined) return names["q" + main]; var a:Array = QuestsBase.GetAllActiveQuests().concat(QuestsBase.GetAllCompletedQuests());
-        for (var i:Number = 0; i < a.length; i++) if (a[i].m_ID == main) return names["q" + main] = plain(a[i].m_MissionName); return "Mission report";
+        for (var i:Number = 0; i < a.length; i++) if (a[i].m_ID == main) return names["q" + main] = {name:plain(a[i].m_MissionName), pic:SwlPadIcon.mission(a[i].m_MissionType)}; return {name:"Mission report", pic:""};
     }
     static function reports():Array {
         var src:Array = QuestsBase.GetAllRewards(); var out:Array = []; counted = undefined;
-        for (var i:Number = 0; i < src.length; i++) { var r:Object = src[i]; var main:Number = QuestsBase.GetMainQuestIDByQuestID(r.m_QuestTaskID); out.push({id:r.m_QuestTaskID, name:nameOf(main), text:plain(String(QuestsBase.GetSolvedTextForQuest(main, r.m_QuestTaskID))), xp:r.m_Xp, cash:r.m_Cash, items:items(r.m_Rewards), first:items(r.m_OptionalRewards)}); }
+        for (var i:Number = 0; i < src.length; i++) { var r:Object = src[i]; var main:Number = QuestsBase.GetMainQuestIDByQuestID(r.m_QuestTaskID); var f:Object = finished(main); out.push({id:r.m_QuestTaskID, name:f.name, pic:f.pic, text:plain(String(QuestsBase.GetSolvedTextForQuest(main, r.m_QuestTaskID))), xp:r.m_Xp, cash:r.m_Cash, items:items(r.m_Rewards), first:items(r.m_OptionalRewards)}); }
         return out;
     }
 
