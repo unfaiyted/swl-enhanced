@@ -13,6 +13,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (m == WM_LBUTTONDOWN) printf("click\n");
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
+    if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
     return DefWindowProcA(h, m, w, l); }
 static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }
 static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns
@@ -84,7 +85,9 @@ int main(int c, char**) {
         if (is("FAKE_DO", "chat")) { static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
-            else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
+            else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle
+                else { bool mid = v & 2; mouse_event(kd ? mid ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_LEFTUP : mid ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); if (kd) ki++; kd = !kd; } }
+            else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x400 && !kd) keybd_event(VK_CONTROL, 0, 0, 0); if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (vk & 0x400 && kd) keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
             static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); }
         float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
     }

@@ -87,6 +87,10 @@ inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && 
 inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
+// "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
+inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
+inline bool parseChatArea(const char* s, int* a) { char e; int n = (s = uiCommand(s, "chatarea")) ? sscanf(s, "%d %d %d %d%c", a, a + 1, a + 2, a + 3, &e) : 0; if (n != 4 && !(n == 5 && e == '\r')) return false; for (int i = 0; i < 4; i++) if (a[i] < 0 || a[i] > 10000) return false; return a[0] <= a[2] && a[1] <= a[3]; }
 // "look <n> <dx> <dy>" turns the view a little towards a person the player chose, "look <n> use" then presses the use key. 0 no, 1 turn, 2 use.
 inline int parseLook(const char* s, int* dx, int* dy) {
     if (!(s = uiCommand(s, "look"))) return 0; if (!strncmp(s, "use", 3) && (!s[3] || s[3] == '\r')) return 2;

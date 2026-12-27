@@ -8,6 +8,7 @@ export default async ({ st, conf, logs, run, check, saw, press, fire, shot }) =>
   await open(); await key(L3); await press('r1'); await key(R2); await run(700); check('write: ready-made line to the group', last('CHATINPUT') === 'CHATINPUT /group Hello!');
   await open(); await press('r1'); await key(L3); await shot('112-write-cabal'); await key(R2); await run(700); check('write: a channel the game does not name is skipped', last('CHATINPUT') === 'CHATINPUT /cabal Thank you!');
   await open(); await press('l1', 'l1', 'l1', 'cross'); await press('circle'); st.m = 0; await run(300); await open(); await key(R2); await run(700); check('write: an unfinished line stays', count('CHATINPUT') === 4);
+  await open(); await press('cross'); await key(L3); await key(L3); await shot('113-write-phrase'); await key(R2); await run(700); check('write: a ready-made line goes behind the text, the next one takes its place', / \S+ One moment, please\.$/.test(last('CHATINPUT')) && !/Ready!|Thank/.test(last('CHATINPUT')));
   st.say = [[41, 'old one']]; st.o = 41; await run(500); check('print: nothing from before', !saw('CHAT old'));
   st.say.push([42, 'Salt &amp; vinegar'], [43, 'second']); st.o = 43; await run(600); await run(400); check('print: each new line once', count('CHAT Salt & vinegar') === 1 && count('CHAT second') === 1 && !saw('CHAT old'));
 };

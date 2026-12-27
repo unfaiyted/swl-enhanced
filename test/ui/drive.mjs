@@ -8,9 +8,9 @@ const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': '
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" l="${st.l || 0}" k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
-  else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}"/>\n`;
+  else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}" o="${st.ty.o || '-'}" r="${st.ty.r || 0}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
-  else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t]) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}"/>`).join('\n') + '\n</Chat>\n';
+  else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t, h = '21:07']) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}" h="${h}"/>`).join('\n') + '\n</Chat>\n';
   else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
   else if (u === '/') { type = 'text/html'; body = `<body style="margin:0;background:#4b4a3a url(bg.png)"><script>window.L=[];window.swllog=s=>{L.push(s)};window.RufflePlayer={config:{allowScriptAccess:true,wmode:'transparent',autoplay:'on',unmuteOverlay:'hidden',splashScreen:false,preferredRenderer:'webgl',logLevel:'warn'}}</script><script src="/r/ruffle.js"></script><script>const p=RufflePlayer.newest().createPlayer();p.style.cssText='width:1200px;height:750px;display:block';document.body.append(p);p.load({url:'t.swf',allowScriptAccess:true,wmode:'transparent',base:'/'});</script>`; }
   else { const f = u.startsWith('/r/') ? path.join(ruffle, path.basename(u)) : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } body = fs.readFileSync(f); type = types[path.extname(f)] || 'application/octet-stream'; }
@@ -38,6 +38,9 @@ const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; aw
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 const fire = async (what, ms = 300) => { await js(`p.swlfire(${JSON.stringify(what)})`); await run(ms); }; // makes the stand-in game do something, see GameWindows.as
 const reload = async () => { const links = () => logs.filter(l => l.includes('link is up')).length, n = links(); await cdp('Page.reload'); for (let i = 0; i < 100 && links() === n; i++) await run(100); await run(900); }; // as after /reloadui: the UI starts anew, the DLL's side stays
+const mouse = async (x, y, what = 'move', d = 0) => { const at = { x, y, button: 'none', buttons: 0 }, e = (type, o = {}) => cdp('Input.dispatchMouseEvent', { ...at, type, ...o }), left = { button: 'left', buttons: 1, clickCount: 1 };
+  if (what !== 'up') await e('mouseMoved', what === 'drag' ? { button: 'left', buttons: 1 } : {}); if (what === 'wheel') { await run(60); await e('mouseWheel', { deltaX: 0, deltaY: d }); } if (what === 'down' || what === 'click') { await run(80); await e('mousePressed', left); await run(80); } if (what === 'up' || what === 'click') await e('mouseReleased', { ...left, buttons: 0 }); await run(200); };
+const scenery = css => js(`document.body.style.background = ${JSON.stringify(css)}`);
 const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
@@ -46,6 +49,6 @@ try {
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, scenery });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);

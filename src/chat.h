@@ -9,7 +9,7 @@
 #include <vector>
 namespace chat {
 enum { KEEP = 200, NEWS = 40, LONGEST = 400 };
-struct Line { unsigned n; std::string tab, channel, from, text; };
+struct Line { unsigned n; std::string tab, channel, from, text, at; }; // at: the time of day
 static std::vector<Line> g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; static volatile LONG g_changed; static void (*g_log)(const char*, ...);
 static void** g_slot; typedef void (__fastcall *Handler)(void*, void*, void*, void*); static Handler g_was;
 
@@ -31,7 +31,8 @@ static std::string plain(const std::string& s) { // no markup, no control charac
     while (!o.empty() && o.back() == ' ') o.pop_back(); return o;
 }
 static void add(const std::string& tab, const std::string& channel, const std::string& from, const std::string& text) {
-    AcquireSRWLockExclusive(&g_lock); g_lines.push_back({++g_count, tab, channel, from, text}); if (g_lines.size() > KEEP) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
+    SYSTEMTIME c; GetLocalTime(&c); char at[8]; snprintf(at, sizeof at, "%02u:%02u", c.wHour % 100u, c.wMinute % 100u);
+    AcquireSRWLockExclusive(&g_lock); g_lines.push_back({++g_count, tab, channel, from, text, at}); if (g_lines.size() > KEEP) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
 }
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
@@ -62,13 +63,13 @@ static void** find(HMODULE m) {
 static std::string xml(const std::string& s) { std::string o; for (char c : s) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
 static void write(const char* path, size_t most) {
-    std::string t = "<Chat>\n"; char n[32]; AcquireSRWLockShared(&g_lock); for (size_t i = g_lines.size() > most ? g_lines.size() - most : 0; i < g_lines.size(); i++) { auto& l = g_lines[i]; snprintf(n, sizeof n, "<L n=\"%u\" w=\"", l.n); t += n + xml(l.tab) + "\" c=\"" + xml(l.channel) + "\" f=\"" + xml(l.from) + "\" t=\"" + xml(l.text) + "\"/>\n"; } ReleaseSRWLockShared(&g_lock); t += "</Chat>\n";
+    std::string t = "<Chat>\n"; char n[32]; AcquireSRWLockShared(&g_lock); for (size_t i = g_lines.size() > most ? g_lines.size() - most : 0; i < g_lines.size(); i++) { auto& l = g_lines[i]; snprintf(n, sizeof n, "<L n=\"%u\" w=\"", l.n); t += n + xml(l.tab) + "\" c=\"" + xml(l.channel) + "\" f=\"" + xml(l.from) + "\" t=\"" + xml(l.text) + "\" h=\"" + xml(l.at) + "\"/>\n"; } ReleaseSRWLockShared(&g_lock); t += "</Chat>\n";
     char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok) MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING); }
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
     WIN32_FILE_ATTRIBUTE_DATA a; FILETIME born, x, y, z; if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a)) return; if (!GetProcessTimes(GetCurrentProcess(), &born, &x, &y, &z) || CompareFileTime(&a.ftLastWriteTime, &born) < 0) { DeleteFileA(path); return; }
     FILE* f = fopen(path, "rb"); if (!f) return; static char l[8192]; while (fgets(l, sizeof l, f)) { std::string s = l; auto at = [&](const char* k) { std::string q = std::string(" ") + k + "=\""; size_t i = s.find(q); if (i == std::string::npos) return std::string(); i += q.size(); size_t e = s.find('"', i); return e == std::string::npos ? std::string() : unxml(s.substr(i, e - i)); };
-        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count) { g_count = n; g_lines.push_back({n, at("w"), at("c"), at("f"), at("t")}); } } fclose(f);
+        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count) { g_count = n; g_lines.push_back({n, at("w"), at("c"), at("f"), at("t"), at("h")}); } } fclose(f);
 }
 static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static unsigned g_told; // the number the UI is given, once the file is there
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {

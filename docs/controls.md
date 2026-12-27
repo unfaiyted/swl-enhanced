@@ -2,6 +2,10 @@
 
 Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the settings menu.
 
+## Before the world
+
+D-pad or left stick chooses, Cross plays or presses, Circle back, Options the game's menu, right stick the pointer. In character creation: sticks move the pointer, Cross clicks (hold it and move to turn the character), L2 / R2 zoom, names need the keyboard. Keys are in `[FrontEnd]`; `FrontEnd=0` turns it off. See [login.md](login.md).
+
 ## Always
 
 | Button | Action | Button | Action |
@@ -70,6 +74,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Conversation (opens when you talk to someone):** the game's own window. Up / down goes through missions and topics, Cross takes a mission or asks, again if it would replace a mission. Circle ends the talk.
 - **Questions from the game:** in the game's own window. Left / Right chooses, Cross answers, Square is no, Circle closes. They wait until the game shows its pointer.
 - Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
+- **Mounts, pets and emotes (main menu, or R2 + D-pad down):** L1 / R1 pages. Cross rides, calls or plays; Triangle marks a favourite; Square puts it on the hotbar; L2 hides what you do not have; R2 on Mounts chooses what sprinting uses; Left / Right on Emotes changes the kind. Circle closes.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
@@ -86,6 +91,8 @@ Our chat window sits at the lower left with the tabs of the game's chat; a tab a
 - **On-screen keyboard:** Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time.
 
 Place, size, darkness and fading are under Settings > Chat, and so is keeping the game's window. If the game's chat ever stays hidden after the mod is removed, type `/setoption chat_group_windows_force_off false`.
+
+Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / Down scroll while writing or while the controller is in the chat; there, any letter starts writing. Mouse, while the game shows a pointer: wheel, tabs, scrollbar, the typing bar, and a click on a name to whisper.
 
 ## Chat commands
 

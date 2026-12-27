@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27, twelfth round
+
+- The controller works from the first screen on: login, character list and the game's questions are marked in the game's own windows; character creation, renaming and the options use the pointer. Deleting a character always needs the pointer or keyboard. Needs a full restart of the game once
+- Mounts, pets and emotes in one window for the controller: icons, favourites shared with the game's own windows, a random one, what sprinting uses, and any of them on the cross hotbar
+- The chat works with the mouse: wheel, tabs, scrollbar, typing bar, and clicking a name to whisper. Names, channels and words are easier to tell apart, with better contrast and optional times. R and Ctrl+T open our typing bar, and function keys no longer fire while you type. The game's own chat window is hidden again at once whenever the game brings it back. Ready-made lines no longer erase what you typed. On narrow screens the chat keeps clear of the hotbar
+
 ## 2026-12-27, eleventh round
 
 - Party list on the HUD in place of the game's team window: role, level, health, barrier, buffs and debuffs, who leads, who is away, far or dead. The member chosen with the D-pad is marked. Compact in raids, movable in the HUD layout, and shown alone if wanted (Settings > Party)
