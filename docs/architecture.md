@@ -21,6 +21,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `hidpad.h`, `dualsense.h` | read the DualSense directly, since Steam creates no virtual pad for this game |
 | `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
 | `settings.h` | menu state, ini writing, both halves of the bridge |
+| `pointer.h` | reads and resizes the game's cursor, draws it |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 
 Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
@@ -43,7 +44,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 ## The mouse pointer
 
-In pointer mode the core blanks the game's pointer (it wraps the client's `SetCursor` import) and draws its own arrow at `GetCursorPos` in the finished frame. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. When the real mouse moves, the game's pointer comes back.
+In pointer mode the core blanks the game's pointer (it wraps the client's `SetCursor` import) and draws the game's current cursor picture (`pointer.h`) at `GetCursorPos` in the finished frame, alpha blended, with a pipeline state of its own swapped in and out so the game's is untouched. An unreadable cursor becomes an arrow made in code; a device that refuses our shaders gets a simple ClearView arrow. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. The real mouse takes over after several small movements, not after one jump.
 
 ## UI (`ui/`)
 

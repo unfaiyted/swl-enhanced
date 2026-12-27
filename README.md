@@ -13,7 +13,8 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Settings menu, hiding the game's own displays | in use in game |
 | Invert look, each axis separately | in use in game |
 | Pointer mode, bag window, main menu, bag items in hotbar slots | in use in game |
-| Our own pointer arrow, quest list, quest window, teleport list | tested off-screen, not yet confirmed in game |
+| Quest list and quest window | in use in game, being extended |
+| Our own pointer with the game's cursor picture, teleport list | tested off-screen, not yet confirmed in game |
 | DualSense over USB | in use |
 | Xbox-style pads (XInput) | tested with a fake pad only |
 | DualSense over Bluetooth | untested |

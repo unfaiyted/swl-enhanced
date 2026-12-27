@@ -14,7 +14,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | five core swaps, one of them a broken file |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
-| `test/pointer.sh` | our arrow is drawn exactly at the pointer in a rendered frame, and the game's is blanked |
+| `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
 The four Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.

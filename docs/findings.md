@@ -10,6 +10,8 @@
 
 - Under XWayland a pointer moved by software does not move the pointer you see on the desktop; clicks land right but the arrow stays behind. Hence our own arrow.
 - Ctrl+R sends the mission report.
+- The game's cursors are 32x32 `.cur` files in `Data/Gui/Default/gfx/MousePointers`.
+- A back buffer reference kept between frames can make `ResizeBuffers` fail.
 
 ## Quests and teleports
 - `QuestsBase.GetAllActiveQuests()`, `GetAllAbandonedQuests()` (paused), `GetQuest(id, true, false)` for goals. Open goals are those of `m_CurrentTask.m_CurrentPhase`.

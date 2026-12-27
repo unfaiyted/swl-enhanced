@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27, third round
+
+- Pointer mode shows the game's real cursor, smooth and scaled to the screen; fixed cases where the pointer vanished or doubled
+- "Return to Agartha" action
+
 ## 2026-12-27, second round
 
 - Our own mouse pointer in pointer mode, because the desktop's pointer did not follow
