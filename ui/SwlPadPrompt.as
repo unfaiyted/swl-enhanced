@@ -1,0 +1,102 @@
+// The game's windows that ask for something: after dying, a resurrection offer, group finder, PvP, the reason for a vote to remove someone, a mission report. One press marks, the next answers; nothing is marked beforehand where the answer matters.
+import com.GameInterface.Game.CharacterBase;
+import com.GameInterface.Game.Character;
+import com.GameInterface.QuestsBase;
+class SwlPadPrompt {
+    var pop:SwlPadPopup; var kind:String; var w:Object; var sel:Number; var since:Number; var shownAt:Number; var did:Number; var hits:Number; var held:Boolean; var easy:Boolean; var mark:MovieClip; var drawn:String; var note:String; var noteAt:Number;
+    function SwlPadPrompt(p:SwlPadPopup) { pop = p; easy = true; held = false; sel = -1; since = shownAt = did = noteAt = 0; note = drawn = ""; } // easy: only ever takes a few buttons
+
+    // ---- which window is up. After dying comes before everything else ----
+    static function up(c:Object):Boolean { return c != undefined && c._parent != undefined && c._visible != false; }
+    static function windows():Array {
+        var o:Array = []; var d:Object = _root["deathwindowcontroller"]["m_CurrentWindow"]; if (up(d)) o.push({k:d._name == "i_BigWindow" ? "fallen" : "offer", w:d});
+        var a:Array = [["ready", "groupfinderreadyprompt"], ["roles", "groupfinderroleselection"], ["pvp", "joinminigameprompt"]]; for (var i:Number = 0; i < a.length; i++) { var c:Object = _root[a[i][1]]["m_Window"]; if (up(c) && up(c.m_Content)) o.push({k:a[i][0], w:c.m_Content}); }
+        var v:Object = _root["teamgui"]["m_VoteKickPrompt"]; if (up(v)) o.push({k:"kick", w:v});
+        var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; if (r.length > 0) { var t:Object = r[0]; for (var j:Number = 1; j < r.length; j++) if (r[j].getDepth() > t.getDepth()) t = r[j]; if (up(t) && up(t.GetContent())) o.push({k:"reward", w:t.GetContent()}); } // the one in front
+        return o;
+    }
+    static function top():Object { // the first one we understand; they need a moment to build themselves
+        var a:Array = windows(); for (var i:Number = 0; i < a.length; i++) { var w:Object = a[i].w; var c:Array = choices(a[i].k, w); var ok:Boolean = c.length > 0; for (var j:Number = 0; j < c.length; j++) if (c[j].b == undefined) ok = false; if (ok) return a[i];
+            if (w.swlpadseen == undefined) w.swlpadseen = getTimer(); else if (!w.swlpadodd && getTimer() - w.swlpadseen > 1000) { w.swlpadodd = true; SwlPadBar.say("popup: the game's window (" + a[i].k + ") is not as expected, leaving it alone"); } }
+        return undefined;
+    }
+    static function choices(k:String, w:Object):Array { // b: the button, do: what it is
+        if (k == "fallen") return [{b:w.i_ReleaseButton, a:"release"}]; if (k == "offer") return [{b:w.i_YesButton, a:"release"}, {b:w.i_NoButton, a:"release"}];
+        if (k == "ready") return [{b:w.m_AcceptButton, a:"AcceptClickHandler"}, {b:w.m_CancelButton, a:"CancelClickHandler"}];
+        if (k == "roles") return [{b:w.m_TankRole, a:"role"}, {b:w.m_DPSRole, a:"role"}, {b:w.m_HealRole, a:"role"}, {b:w.m_AcceptButton, a:"AcceptClickHandler"}, {b:w.m_CancelButton, a:"CancelClickHandler"}];
+        if (k == "kick") return [{b:w.m_OfflineButton, a:"one"}, {b:w.m_AFKButton, a:"one"}, {b:w.m_HarassmentButton, a:"one"}, {b:w.m_ConfirmButton, a:"ConfirmEventHandler"}, {b:w.m_CancelButton, a:"CancelEventHandler"}];
+        if (k == "reward") return [{b:w.m_CollectButton, a:"collect"}];
+        var o:Array = []; var u:Object = w.m_UniformTypes; if (u != undefined) o.push({b:u.m_HighPoweredWeaponryRadioButton, a:"one"}, {b:u.m_ReinforcedArmorRadioButton, a:"one"}, {b:u.m_IntegratedAnimaConduitsRadioButton, a:"one"});
+        o.push({b:w.m_JoinButton, a:"JoinEventHandler"}, {b:w.m_DeclineButton, a:"DeclineEventHandler"}); return o;
+    }
+
+    // ---- what SwlPadPopup asks ----
+    function find():Boolean { if (SwlPadCfg.num("Settings.OurPopups") == 0) return false; var t:Object = top(); if (t == undefined) return false; kind = t.k; w = t.w; return true; }
+    function alive():Boolean { return SwlPadCfg.num("Settings.OurPopups") != 0 && top().w == w; }
+    function begin():Void {
+        since = pop.n; sel = -1; did = 0; note = drawn = ""; mark = undefined; if (w.swlpadlater) pop.later = true; held = pop.aimed && (kind == "ready" || kind == "roles" || kind == "pvp"); // these take the aim away without giving it back
+        SwlPadBar.say("popup: " + kind + " window, " + (pop.aimed ? "aiming before" : "pointer before") + ", " + (CharacterBase.IsInReticuleMode() ? "aiming" : "pointer") + " now" + (fight() ? ", in a fight" : ""));
+    }
+    static function dead():Boolean { return Character.GetClientCharacter().IsDead() == true; }
+    function fight():Boolean { return kind != "fallen" && kind != "offer" && Character.GetClientCharacter().IsInCombat() == true; }
+    function over():Boolean { return dead() && (kind == "fallen" || kind == "offer"); } // may come up over another screen of ours
+    function ready():Boolean { return wants() && (pop.mine || !fight()); }
+    function wants():Boolean { return !(kind == "ready" && off(w.m_AcceptButton) && off(w.m_CancelButton)); } // answered: it stays up until the others have answered too
+    function ours():Boolean { return false; }
+    function shown():Void { shownAt = pop.n; hits = pop.host.hits; if (kind == "reward") sel = 0; look(); }
+    function end(shut:Boolean):Void {
+        unmark(); sel = -1; if (kind != "reward" || !shut) return; // the report keeps waiting on our list
+        var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; var c:Array = []; for (var i:Number = 0; i < r.length; i++) c.push(r[i].GetContent()); for (var j:Number = 0; j < c.length; j++) c[j].Close();
+    }
+    function box(m:MovieClip):Object { var c:Object = kind == "ready" || kind == "roles" || kind == "pvp" ? w._parent : kind == "reward" ? w._parent : w; return c.getBounds(m); }
+    function tick(open:Boolean):Void {
+        if (note != "" && pop.n - noteAt > 4000) note = ""; if (!open) return;
+        var h:Boolean = pop.host.hits != hits && pop.host.slots[pop.host.hits % 16].kind == "spell"; hits = pop.host.hits; if (!wants() || h || (fight() && !pop.mine)) { pop.leave(); return; } // a fight needs all buttons; the window stays up
+        look();
+    }
+
+    // ---- choosing ----
+    static function off(b:Object):Boolean { return b.disabled == true; }
+    static function middle(b:Object):Object { var r:Object = b.getBounds(_root); return {x:(r.xMin + r.xMax) / 2, y:(r.yMin + r.yMax) / 2}; }
+    function wells():Number { return kind == "fallen" && w.m_DropdownMenu._visible ? _root["deathwindowcontroller"]["m_DataWellArray"].length : 0; }
+    function first(c:Array):Number { if (kind == "roles" && !off(w.m_AcceptButton)) return 3; if (kind == "kick") for (var i:Number = 0; i < 3; i++) if (c[i].b.selected) return i; return 0; }
+    function press(b:Number):Void {
+        if (pop.n - shownAt < 400 || pop.n - did < 700 || (dead() && pop.n - since < 1200) || !alive()) return; // presses meant for the fight, and a second one for the same answer
+        var c:Array = choices(kind, w); var way:Boolean = b == SwlPadMenu.UP || b == SwlPadMenu.DOWN || b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT; var side:Boolean = b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT;
+        if (way) { note = ""; if (sel < 0) sel = c.length == 2 && b == SwlPadMenu.RIGHT ? 1 : first(c); else if (side && wells() > 1) well(b == SwlPadMenu.LEFT ? -1 : 1); else go(c, b); look(); return; }
+        if (b != SwlPadMenu.CROSS) return; if (sel < 0) { say("Choose with the D-pad first"); return; } answer(c[sel]);
+    }
+    function go(c:Array, b:Number):Void {
+        var at:Object = middle(c[sel].b); var best:Number = -1; var score:Number = 1e9;
+        for (var i:Number = 0; i < c.length; i++) { if (i == sel) continue; var m:Object = middle(c[i].b); var x:Number = m.x - at.x; var y:Number = m.y - at.y; var a:Number = b == SwlPadMenu.UP ? -y : b == SwlPadMenu.DOWN ? y : b == SwlPadMenu.LEFT ? -x : x; var o:Number = Math.abs(b == SwlPadMenu.UP || b == SwlPadMenu.DOWN ? x : y); if (a > 6 && (o < 12 || b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) && a + o * 2 < score) { score = a + o * 2; best = i; } }
+        if (best >= 0) sel = best;
+    }
+    function well(d:Number):Void { var n:Number = wells(); var m:Object = w.m_DropdownMenu; m.selectedIndex = (Number(m.selectedIndex) + d + n) % n; _root["deathwindowcontroller"]["DropdownMenuSelectHandler"](); } // tells the server if it already waits for the next wave
+    function answer(c:Object):Void {
+        var b:Object = c.b; if (off(b)) { say(kind == "roles" ? "Choose a role first" : dead() ? "Not while you are dead" : "Not possible right now"); return; }
+        if (c.a == "role") { b.selected = !b.selected; w.RoleButtonClickHandler(); return; }
+        if (c.a == "one") { var all:Array = choices(kind, w); for (var i:Number = 0; i < all.length; i++) if (all[i].a == "one" && all[i].b != b) all[i].b.selected = false; b.selected = true; return; }
+        SwlPadBar.say("popup: " + kind + ", answered " + (kind == "reward" ? "collect" : c.a == "release" ? b._name : c.a)); did = pop.n; unmark(); var win:Object = w; if (kind != "reward") sel = -1;
+        if (c.a == "release") b.onRelease(); else if (c.a == "collect") { QuestsBase.AcceptQuestReward(win.m_QuestID, win.m_OptionalSelectedIcon.index); win.Close(); } else win[c.a](); // the game's collect button would also open its bag window and take the aim away
+    }
+
+    // ---- telling ----
+    function say(s:String):Void { note = s; noteAt = pop.n; }
+    static function plain(s:String):String { return s == undefined ? "" : s; }
+    function label(c:Object):String { var b:Object = c.b; if (kind == "fallen") return plain(b.i_ReleaseText.text) + (wells() ? ": " + plain(_root["deathwindowcontroller"]["m_DataWellArray"][w.m_DropdownMenu.selectedIndex].m_Name) : ""); if (kind == "offer") return plain(b == w.i_YesButton ? b.i_YesText.text : b.i_NoText.text);
+        if (c.a == "role") return plain((b == w.m_TankRole ? w.m_TankLabel : b == w.m_DPSRole ? w.m_DPSLabel : w.m_HealLabel).text); if (kind == "reward") return plain(w.m_SubjectText.text); if (c.a == "ConfirmEventHandler" || c.a == "JoinEventHandler") { var o:Array = choices(kind, w); for (var i:Number = 0; i < o.length; i++) if (o[i].a == "one" && o[i].b.selected) return plain(b.label) + ": " + plain(o[i].b.label); } return plain(b.label); }
+    function title():String { return note != "" ? note : !pop.open ? "This window waits for you" : sel < 0 ? "Nothing chosen yet" : label(choices(kind, w)[sel]); }
+    function colour():Number { return note != "" ? 0xFFD24A : 0xFFFFFF; }
+    function hint():String {
+        if (!pop.open) return SwlPadPopup.key() + ": answer"; if (sel < 0) return "D-pad: choose     Circle: later"; var a:String = choices(kind, w)[sel].a;
+        return "Cross: " + (kind == "reward" ? "collect     Circle: later" : (a == "role" || a == "one" ? "choose" : "confirm") + (wells() > 1 ? "     Left / Right: other place" : "") + "     Circle: later");
+    }
+
+    // ---- drawing, in the game's window ----
+    function look():Void {
+        if (sel < 0) { unmark(); return; } var m:MovieClip = MovieClip(w); var b:Object = choices(kind, w)[sel].b.getBounds(m); if (b == undefined || b.xMin > 100000) return; var s:String = sel + " " + b.xMin + " " + b.yMin + " " + b.xMax; if (s == drawn && mark._parent != undefined) return; unmark(); drawn = s;
+        mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); var wide:Number = b.xMax - b.xMin; var tall:Number = b.yMax - b.yMin; mark._x = b.xMin; mark._y = b.yMin; SwlPadArt.box(mark, -2, -2, wide + 4, tall + 4, 6, 0x5CC8FF, 16); SwlPadArt.ring(mark, -2, -2, wide + 4, tall + 4, 6, 2, 0xBFE6FF, 95);
+        var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = -2; g._y = tall / 2; SwlPadArt.box(g, -10, -10, 20, 20, 10, 0x0A0C10, 95); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.3);
+    }
+    function unmark():Void { if (mark != undefined) mark.removeMovieClip(); mark = undefined; drawn = ""; }
+}

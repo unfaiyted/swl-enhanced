@@ -14,7 +14,7 @@ class SwlPadCfg {
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1],
         ["Login rewards with the controller", "Settings.OurDaily", "b", 1],
-        ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
+        ["Death, group and reward windows with the controller", "Settings.OurPopups", "b", 1], ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
     static var QUESTS:Array = [
         ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Most quests on the list", "Quests.Max", "n", 8, 1, 20, 1, ""], ["Distance to the waypoint", "Quests.Distance", "b", 1], ["Announce new and finished quests", "Quests.Notices", "b", 1], ["Sort by", "Quests.Sort", "e", 0, ["Type", "On this map first", "Level", "Name"]], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];
     static var CHAT:Array = [
