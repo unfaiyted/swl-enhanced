@@ -5,15 +5,15 @@ class SwlPadWrite {
     static var LAST:Array = [["Shift", 2], ["Signs", 2], ["Space", 2], ["Delete", 2], ["Send", 2]]; // bottom row: caption, width in keys
     static var WAYS:Array = [["Say", "SayCommand_Name"], ["Group", "GroupCommand_Name"], ["Raid", "RaidCommand_Name"], ["Cabal", "GuildSayCommand_Name"], ["Shout", "ShoutCommand_Name"], ["Reply", "ReplyCommand_Name"], ["Whisper", "TellCommand_Name"], ["Command", ""]]; // name, the game's word for the command
     static var PHRASES:Array = ["Hello!", "Thank you!", "Ready!", "One moment, please.", "Can we group up?", "Well done!", "Sorry!", "Goodbye!"]; static var MAX:Number = 200;
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var text:String; var way:Number; var row:Number; var col:Number; var upper:Boolean; var signs:Boolean; var phrase:Number; var keys:Array; var low:Array; var line:TextField; var to:TextField;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var text:String; var way:Number; var row:Number; var col:Number; var upper:Boolean; var signs:Boolean; var phrase:Number; var added:String; var keys:Array; var low:Array; var line:TextField; var to:TextField;
     function SwlPadWrite(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); SwlPadArt.key(mc, "from", 205, 11, "L1"); SwlPadArt.key(mc, "next", W - 51, 11, "R1"); to = SwlPadArt.text(mc, "to", 238, 14, W - 290, 14, "center", true, 0xFFD98A);
         SwlPadArt.box(mc, 38, 44, W - 76, 32, 6, 0x1A212D, 100); line = SwlPadArt.text(mc, "line", 46, 50, W - 92, 14, "left", false, 0xFFFFFF);
         for (var r:Number = 0; r < 4; r++) for (var c:Number = 0; c < COLS; c++) keys.push(key("k" + r + "_" + c, 40 + c * K, 86 + r * 40, K - 4));
-        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadHint.line(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC, "L3: ready-made lines   Circle: close");
+        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadHint.line(mc, "help", 10, H - 48, W - 20, 13, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(mc, "help2", 10, H - 28, W - 20, 13, "center", false, 0x9FB2CC, "L3: ready-made lines   Circle: close");
     }
     function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, w, 36, 6, 0x1A212D, 90); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.box(hot, 0, 0, w, 36, 6, 0x2F6FC4, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, 0xFFFFFF)}; }
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { added = undefined; SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
     static function word(token:String):String { var s = _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", token); return s == undefined || s == "" || String(s).indexOf(" ") >= 0 ? undefined : String(s); }
     function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
     function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }
@@ -24,9 +24,12 @@ class SwlPadWrite {
     function press(b:Number):Void {
         if (b == SwlPadMenu.UP) move(-1); else if (b == SwlPadMenu.DOWN) move(1); else if (b == SwlPadMenu.LEFT) side(-1); else if (b == SwlPadMenu.RIGHT) side(1);
         else if (b == SwlPadMenu.L1) choose(-1); else if (b == SwlPadMenu.R1) choose(1); else if (b == SwlPadMenu.SQUARE) text = text.substr(0, text.length - 1); else if (b == SwlPadMenu.TRIANGLE) type(" "); else if (b == 16) upper = !upper; else if (b == 17) { send(); if (!open) return; }
-        else if (b == 6) { phrase = (phrase + 1) % PHRASES.length; text = PHRASES[phrase]; }
+        else if (b == 6) { ready(); redraw(); return; }
         else if (b == SwlPadMenu.CROSS) { if (row < 4) { var s:String = letter(row, col); if (s != " ") type(s); upper = false; } else if (col < 2) upper = !upper; else if (col < 4) signs = !signs; else if (col < 6) type(" "); else if (col < 8) text = text.substr(0, text.length - 1); else { send(); if (!open) return; } }
-        redraw();
+        added = undefined; redraw();
+    }
+    function ready():Void { // a ready-made line goes behind what is there; pressed again at once, the next one takes its place
+        if (added != undefined) text = added; else added = text; phrase = (phrase + 1) % PHRASES.length; type((text == "" || text.charAt(text.length - 1) == " " ? "" : " ") + PHRASES[phrase]);
     }
     function move(d:Number):Void { row = (row + d + 5) % 5; }
     function side(d:Number):Void { if (row == 4) col = (Math.floor(col / 2) * 2 + d * 2 + COLS) % COLS; else col = (col + d + COLS) % COLS; }

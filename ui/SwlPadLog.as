@@ -1,42 +1,65 @@
-// Our chat window: what the game's chat tabs show, with a history the controller can go through (screen 15). The lines come from the DLL (src/chat.h).
+// Our chat window: what the game's chat tabs show, with a history to go through with the controller (screen 15) or the mouse. The lines come from the DLL (src/chat.h).
 // The game's own window is hidden meanwhile, but only after a test line has shown that the lines still arrive without it.
 import com.GameInterface.DistributedValue;
+import com.GameInterface.Game.CharacterBase;
 class SwlPadLog {
-    static var OFF:String = "chat_group_windows_force_off"; static var PROVEN:String = "SwlPadChatProven"; static var WAY:String = "SwlPadChatWay"; static var KEEP:Number = 300; // for this session of the game: lines arrive without its window; how a line can be sent ("hidden", or "shown" if it has to be there)
-    static var SHOWN:Number = 120; static var seq:Number = 0;
+    static var OFF:String = "chat_group_windows_force_off"; static var PROVEN:String = "SwlPadChatProven"; static var HID:String = "SwlPadChatHid"; static var WAY:String = "SwlPadChatWay"; static var KEEP:Number = 300; // for this session of the game: lines arrive without its window; it was hidden when we last ran; how a line can be sent ("hidden", or "shown" if it has to be there)
+    static var SHOWN:Number = 120; static var seq:Number = 0; static var LEFT:Number = 20; static var TOP:Number = 6; static var PATIENCE:Number = 12000;
     static var HELLO:Array = ["Controller chat is ready. The touchpad or /padchat goes through it.", "The game's own chat window is hidden while you are not writing."];
-    static var COLOURS:Array = [["combat", 0xFF9A8A], ["damage", 0xFF9A8A], ["tell", 0xFF9BD2], ["whisper", 0xFF9BD2], ["private", 0xFF9BD2], ["raid", 0xFFB070], ["group", 0x9FC7FF], ["team", 0x9FC7FF], ["cabal", 0x8FD18A], ["guild", 0x8FD18A], ["system", 0xFFE08A], ["trade", 0xC6E6A0], ["global", 0xC6E6A0], ["region", 0xC6E6A0], ["shout", 0xFFC98A]];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var back:MovieClip; var strip:MovieClip; var thumb:MovieClip; var body:TextField; var help:SwlPadHint; var lines:Array; var tabs:Array; var tab:Number; var last:Number; var told:Number; var busy:Boolean;
-    var W:Number; var H:Number; var size:Number; var phase:Number; var since:Number; var hidden:Boolean; var until:Number; var typing:Boolean; var bar:MovieClip; var entry:TextField; var where:TextField; var rev:Number; var tabbed:Number; var sent:Number; var before:String; var after:String; var jobs:Array; var step:Number; var echoed:Boolean; var ours:Boolean; var checked:Number; var fade:Number; var fresh:Number;
+    // Part of the game's channel name, our short mark, colour, 1 if people speak there. The first match counts. The colours are the game's own hues, lightened until they read well on our dark background (checked in test/ui/scenes/chatlog.mjs).
+    static var KINDS:Array = [["tell", "Whisper", 0xFF9BE8, 1], ["whisper", "Whisper", 0xFF9BE8, 1], ["private", "Whisper", 0xFF9BE8, 1],
+        ["incoming", "", 0xEDAC9B, 0], ["outgoing", "", 0xD9BE93, 0], ["combat", "", 0xD0B3A6, 0], ["damage", "", 0xEDAC9B, 0], ["kills", "", 0xD0B3A6, 0], ["pvp", "", 0xD0B3A6, 0], ["loot", "", 0xD9C58A, 0], ["levelup", "", 0xE6B87A, 0], ["improvement", "", 0xE6B87A, 0], ["efficiency", "", 0xE6B87A, 0], ["quest", "", 0xBFD0A0, 0], ["announcement", "Cabal", 0x8FD69A, 0], ["fifo", "", 0xC3CBD6, 0], ["system", "", 0xCFC7A4, 0], ["gamelog", "", 0xC3CBD6, 0],
+        ["raid", "Raid", 0xFFB070, 1], ["team", "Group", 0x8FBEFF, 1], ["group", "Group", 0x8FBEFF, 1], ["officer", "Officers", 0xE8BE4A, 1], ["guild", "Cabal", 0x79E079, 1], ["cabal", "Cabal", 0x79E079, 1], ["clan", "Cabal", 0x79E079, 1], ["lfg", "Group finder", 0x7FDDE8, 1], ["trade", "Trade", 0xC6E6A0, 1], ["faction", "Faction", 0xC9B6FF, 1], ["general", "General", 0xB5BFFF, 1], ["global", "Global", 0xB5BFFF, 1], ["region", "Area", 0xB5BFFF, 1], ["playfield", "Area", 0xB5BFFF, 1], ["shout", "Shout", 0xFFC98A, 1], ["vicinity", "Say", 0xFFD98A, 1], ["say", "Say", 0xFFD98A, 1]];
+    static var SPOKEN:Number = 0xF4F7FB; static var QUIET:Number = 0xC3CBD6; static var DIM:Number = 0xA9B7CB;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var all:MovieClip; var hit:MovieClip; var back:MovieClip; var strip:MovieClip; var thumb:MovieClip; var view:MovieClip; var page:MovieClip; var hover:MovieClip; var probe:TextField; var help:SwlPadHint; var lines:Array; var tabs:Array; var tab:Number; var last:Number; var told:Number; var busy:Boolean;
+    var W:Number; var H:Number; var size:Number; var timed:Boolean; var off:Number; var total:Number; var unread:Number; var names:Array; var spots:Array; var pop:MovieClip; var choices:Array; var dragging:Boolean; var grip:Number; var under:String; // off: how far above the newest line we are, in pixels
+    var phase:Number; var since:Number; var hidden:Boolean; var until:Number; var typing:Boolean; var bar:MovieClip; var entry:TextField; var where:TextField; var rev:Number; var tabbed:Number; var sent:Number; var pages:Number; var before:String; var after:String; var jobs:Array; var step:Number; var echoed:Boolean; var ours:Boolean; var checked:Number; var fade:Number; var fresh:Number;
+    var born:Number; var asked:Number; var force:DistributedValue; var undone:Boolean; var burst:Number; var burstAt:Number; var focus:String; var area:String; var writing:Boolean; var home:Number; var moaned:Boolean;
     function SwlPadLog(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; lines = []; tabs = []; tab = 0; busy = false; phase = 0; since = 0; hidden = false; until = 0; typing = false; before = after = ""; jobs = []; step = 0; echoed = false; ours = false; checked = 0; fade = 0; fresh = 0; W = H = size = 0; mc._visible = false;
-        back = SwlPadArt.clip(mc, "back"); thumb = SwlPadArt.clip(mc, "thumb"); strip = SwlPadArt.clip(mc, "strip"); bar = SwlPadArt.clip(mc, "bar");
-        if (String(DistributedValue.GetDValue(PROVEN, "")) == "yes") phase = 4; else if (Boolean(DistributedValue.GetDValue(OFF, false))) DistributedValue.SetDValue(OFF, false); // left over from a crash
+        mc = m; host = b; open = false; lines = []; tabs = []; tab = 0; busy = false; phase = 0; since = 0; hidden = false; until = 0; typing = writing = false; before = after = ""; jobs = []; step = 0; echoed = false; ours = false; checked = 0; fade = 0; fresh = 0; W = H = size = 0; timed = false; off = total = unread = 0; names = []; spots = []; choices = []; dragging = false; grip = 0; born = asked = burstAt = getTimer(); undone = false; burst = 0; moaned = false; mc._visible = false;
+        all = SwlPadArt.clip(mc, "all"); back = SwlPadArt.clip(all, "back"); thumb = SwlPadArt.clip(all, "thumb"); view = SwlPadArt.clip(all, "view"); hover = SwlPadArt.clip(all, "hover"); strip = SwlPadArt.clip(all, "strip"); bar = SwlPadArt.clip(all, "bar"); var self:SwlPadLog = this;
+        // One invisible sheet over everything takes the mouse, and we look at the place ourselves. The client gives a click or a turn of the wheel to the world only if no clip with handlers is there.
+        hit = SwlPadArt.clip(mc, "hit"); hit.useHandCursor = false; hit.onPress = function() { self.down(self.mc._xmouse, self.mc._ymouse); }; hit.onRelease = hit.onReleaseOutside = function() { self.dragging = false; }; hit._visible = false; mc["onMouseWheel"] = function(d:Number) { self.wheel(d); };
+        if (String(DistributedValue.GetDValue(PROVEN, "")) == "yes") phase = 4; force = DistributedValue.Create(OFF); force.SignalChanged.Connect(forced, this);
+        if (phase == 4 && String(DistributedValue.GetDValue(HID, "")) == "yes") hide(true); // we were only reloaded, for example by a change of area: not even a glimpse of it
+        else if (Boolean(DistributedValue.GetDValue(OFF, false))) DistributedValue.SetDValue(OFF, false); // left over from a crash
     }
-    function stop():Void { hide(false); }
+    function stop():Void { force.SignalChanged.Disconnect(forced, this); hide(false); line("chatarea", "0 0 0 0"); }
     function wanted():Boolean { return SwlPadCfg.num("Chat.Show") != 0 && last != undefined; }
+    static function line(verb:String, s:String):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", verb + " " + seq + " " + s); } // to the DLL
 
     // ---- lines ----
     function news(h:Number, w:Number):Void { // from state.xml: the newest line, and whether somebody is writing (1) and whether the DLL knows the game's window is hidden (2)
-        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h == last || busy) return;
-        var all:Boolean = last == 0 || h < last || h - last > 30; if (h < last) { lines = []; last = 0; } busy = true; var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild); }; x.load(all ? "SwlPad/chatall.xml" : "SwlPad/chat.xml");
+        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); if (ours && (w & 2) == 0) asked = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h == last || busy) return;
+        var whole:Boolean = last == 0 || h < last || h - last > 30; if (h < last) { lines = []; last = 0; } busy = true; var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild); }; x.load(whole ? "SwlPad/chatall.xml" : "SwlPad/chat.xml");
     }
     function take(r:XMLNode):Void {
-        var some:Boolean = false; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; add(a.w == "" ? "Chat" : a.w, a.c, a.f, a.t); some = true; }
+        var some:Boolean = false; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; add(a.w == "" ? "Chat" : a.w, a.c, a.f, a.t, a.h == undefined ? "" : a.h); some = true; }
         if (some) redraw();
     }
-    function add(where:String, channel:String, who:String, text:String):Void {
-        var i:Number; for (i = 0; i < HELLO.length; i++) if (text.indexOf(HELLO[i]) >= 0) told = i; var at:Number = -1; for (i = 0; i < tabs.length; i++) if (tabs[i] == where) at = i; if (at < 0) { at = tabs.length; tabs.push(where); }
-        var known:Boolean = who == "" || text.indexOf(who) >= 0; lines.push({w:where, text:(known ? "" : who + ": ") + text, col:colour(channel)}); if (lines.length > KEEP) lines.shift(); if (at == tab) fresh = getTimer();
+    function add(place:String, channel:String, who:String, text:String, clock:String):Void {
+        var i:Number; for (i = 0; i < HELLO.length; i++) if (text.indexOf(HELLO[i]) >= 0) told = i; var at:Number = -1; for (i = 0; i < tabs.length; i++) if (tabs[i] == place) at = i; if (at < 0) { at = tabs.length; tabs.push(place); }
+        var l:Object = sort(channel, who, text); l.w = place; l.at = clock; compose(l); lines.push(l); if (lines.length > KEEP) lines.shift(); if (at == tab) { fresh = getTimer(); if (off > 0) { off += measure(l); unread++; } }
     }
-    static function colour(c:String):Number { c = c.toLowerCase(); for (var i:Number = 0; i < COLOURS.length; i++) if (c.indexOf(COLOURS[i][0]) >= 0) return COLOURS[i][1]; return 0xE6EDF7; }
+    static function bare(c:String):String { c = c.toLowerCase(); if (c.substr(0, 9) == "chatgroup") c = c.substr(9); return c.charAt(0) == "_" ? c.substr(1) : c; } // the game calls every channel "ChatGroup..."
+    static function kind(c:String):Array { c = bare(c); for (var i:Number = 0; i < KINDS.length; i++) if (c.indexOf(KINDS[i][0]) >= 0) return KINDS[i]; return ["", "", c == "" ? QUIET : 0xFFD98A, 1]; }
+    static function sort(channel:String, who:String, text:String):Object { // who speaks, and where: the name and the words apart, whichever way the game wrote them
+        var k:Array = kind(channel); if (who == "" || k[3] == 0) return {say:false, who:"", mark:"", pre:"", text:text, col:k[3] == 0 ? k[2] : k[2] == 0xFFD98A ? QUIET : k[2], words:k[3] == 0 ? k[2] : k[2] == 0xFFD98A ? QUIET : k[2]};
+        var at:Number = text.indexOf(who); var pre:String = ""; var post:String = ": "; if (at == 0 || (at == 1 && text.charAt(0) == "[")) { var r:String = text.substr(at + who.length); if (r.charAt(0) == "]") r = r.substr(1); if (r.charAt(0) == ":") { r = r.substr(1); while (r.charAt(0) == " ") r = r.substr(1); } else post = ""; text = r; } else if (at > 0) { pre = text.substr(0, at); text = text.substr(at + who.length); post = ""; }
+        return {say:true, who:who, mark:k[1], pre:pre, text:post + text, col:k[2], words:k[1] == "Whisper" ? 0xFFE3FA : SPOKEN};
+    }
+    function compose(l:Object):Void { l.clock = timed && l.at != "" ? l.at + " " : ""; l.lead = l.clock + (l.mark == "" ? "" : l.mark + "  ") + l.pre; l.s = l.lead + l.who + l.text; l.h = undefined; }
 
     // ---- the game's own window ----
-    function hide(v:Boolean):Void { if (v == hidden && (!v || Boolean(DistributedValue.GetDValue(OFF, false)))) return; // the game may have reset it, when changing areas for example
-        hidden = v; DistributedValue.SetDValue(OFF, v); tell(); }
-    function tell():Void { checked = getTimer(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "hidden " + seq + " " + (hidden ? 2 : 0)); } // 2: hidden, and we have a typing bar, so Enter and / open that. An older UI says 1 and gets none
+    function hide(v:Boolean):Void { if (v != hidden) { hidden = v; if (v) asked = getTimer(); tell(); } cover(); }
+    function cover():Void { // Hidden only as long as the DLL confirms that Enter and / open our bar. Without that the game's chat line would be written into unseen
+        var v:Boolean = hidden && (ours || getTimer() - asked < PATIENCE); if (Boolean(DistributedValue.GetDValue(OFF, false)) != v) DistributedValue.SetDValue(OFF, v);
+        if (hidden && !v && !moaned) { moaned = true; SwlPadBar.say("chat: the typing bar does not answer, so the game's window is back"); } if (v && ours) moaned = false;
+    }
+    function forced():Void { if (hidden && !Boolean(DistributedValue.GetDValue(OFF, false))) undone = true; } // the game itself brings it back at times: put right on the next frame, not inside its own call
+    function tell():Void { checked = getTimer(); line("hidden", hidden ? "2" : "0"); focus = area = undefined; } // 2: hidden, and we have a typing bar, so Enter and / open that. An older UI says 1 and gets none
     function guard():Void {
-        var n:Number = getTimer(); var want:Boolean = wanted() && SwlPadCfg.num("Chat.HideGame") != 0;
+        var n:Number = getTimer(); var want:Boolean = wanted() && SwlPadCfg.num("Chat.HideGame") != 0; if (phase == 4 || phase == 9) { var h:String = want && phase == 4 ? "yes" : "no"; if (String(DistributedValue.GetDValue(HID, "")) != h) DistributedValue.SetDValue(HID, h); }
         if (!want || phase == 9) { hide(false); if (!want && phase < 4) phase = 0; }
         else if (phase == 0) { told = undefined; phase = 1; since = n; SwlPadChat.print(HELLO[0]); }
         else if (phase == 1) { if (told == 0) { phase = 2; since = n; hide(true); } else if (n - since > 6000) fail("lines printed by the UI do not reach us"); }
@@ -52,10 +75,14 @@ class SwlPadLog {
         if (isNaN(y) || y == rev) return; rev = y; var self:SwlPadLog = this; var x:XML = new XML(); x.onLoad = function(ok:Boolean) { if (ok) self.text(x.firstChild.attributes); }; x.load("SwlPad/typed.xml");
     }
     function text(a:Object):Void {
-        if (a.a == undefined) return; var c:Number = parseInt(a.c, 10); var n:Number = parseInt(a.s, 10); before = a.a; after = a.b; typing = a.v == "1";
-        if (tabbed != undefined && c > tabbed) { host.write.choose(1); if (SwlPadWrite.WAYS[host.write.way][1] == "") host.write.choose(1); } tabbed = c; // Tab: the next channel
-        if (sent != undefined && n > sent) send(host.write.full(String(a.l))); sent = n; draw();
+        if (a.a == undefined) return; var c:Number = parseInt(a.c, 10); var n:Number = parseInt(a.s, 10); var now:Boolean = a.v == "1"; before = a.a; after = a.b; typing = now;
+        if (now && !writing) { if (a.o == "r" && host.write.possible(REPLY)) { home = host.write.way; host.write.way = REPLY; } else if (a.o == "r" || a.o == "t") { var to:String = a.o == "t" ? host.write.whom() : undefined; var cmd:String = SwlPadWrite.word(SwlPadWrite.WAYS[a.o == "t" ? WHISPER : REPLY][1]); line("type", "/" + (cmd == undefined ? a.o == "t" ? "tell" : "reply" : cmd) + " " + (to == undefined ? "" : to + " ")); } } // the name is written out, so a new target changes nothing
+        if (tabbed != undefined && c > tabbed) channel(); tabbed = c; // Tab
+        if (sent != undefined && n > sent) send(host.write.full(String(a.l))); sent = n; if (!now && home != undefined) { host.write.way = home; home = undefined; } writing = now; // answering is for one line
+        var p:Number = parseInt(a.r, 10); if (pages != undefined && !isNaN(p) && p != pages) scroll((p - pages) * (high() - 20)); if (!isNaN(p)) pages = p; draw();
     }
+    static var REPLY:Number = 5; static var WHISPER:Number = 6; // in SwlPadWrite.WAYS
+    function channel():Void { host.write.choose(1); if (SwlPadWrite.WAYS[host.write.way][1] == "") host.write.choose(1); draw(); }
     function send(s:String):Void { jobs.push(s); }
     function echo():Void { echoed = true; }
     static function put(s:String):Void { _global.com.GameInterface.Chat.SetChatInput(s); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "enter " + seq + " now"); }
@@ -66,35 +93,92 @@ class SwlPadLog {
         else if (n - since > 450) { step = 0; since = n + 500; put(String(jobs.shift())); }
     }
     function draw():Void { // the typing bar
-        if (entry == undefined) return; var on1:Boolean = typing; var w:Array = SwlPadWrite.WAYS[host.write.way]; var cmd:Boolean = before.charAt(0) == "/"; where.text = cmd ? "Command" : w[0] == "Whisper" ? "To " + host.write.whom() : w[0]; where.textColor = on1 ? 0xFFD98A : 0x8FA3BD; bar._alpha = on1 ? 100 : 55;
-        if (!on1) { entry.text = "Press / to write"; entry.textColor = 0x8FA3BD; return; } entry.textColor = 0xFFFFFF; var s:String = before; var t:String = after; entry.text = s + "|" + t; while (entry.textWidth > entry._width - 8 && (s.length > 1 || t.length)) { if (t.length > s.length / 3) t = t.substr(0, t.length - 1); else s = s.substr(1); entry.text = s + "|" + t; }
+        if (entry == undefined) return; var w:Array = SwlPadWrite.WAYS[host.write.way]; var cmd:Boolean = before.charAt(0) == "/"; where.text = cmd ? "Command" : w[0] == "Whisper" ? "To " + host.write.whom() : w[0]; where.textColor = !typing ? DIM : cmd ? 0xFFD98A : kind(w[0] == "Reply" ? "tell" : w[0])[2]; bar._alpha = typing ? 100 : 80; entry._x = 14 + where.textWidth + 14; entry._width = W - 14 - entry._x;
+        if (!typing) { entry.text = "Press Enter to write, or click here"; entry.textColor = DIM; return; } entry.textColor = 0xFFFFFF; var s:String = before; var t:String = after; entry.text = s + "|" + t; while (entry.textWidth > entry._width - 8 && (s.length > 1 || t.length)) { if (t.length > s.length / 3) t = t.substr(0, t.length - 1); else s = s.substr(1); entry.text = s + "|" + t; }
+    }
+
+    // ---- the mouse ----
+    // Only while the game shows a pointer. The client then hands clicks and the wheel to the clip under it and to nothing else, so the camera stays still over our window.
+    static function pointer():Boolean { return !CharacterBase.IsInReticuleMode(); }
+    function wheel(d:Number):Void { if (hit._visible) scroll((d > 0 ? 3 : -3) * step1()); }
+    static function within(r:Object, x:Number, y:Number):Boolean { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
+    function down(x:Number, y:Number):Void {
+        var i:Number; if (pop != undefined) { for (i = 0; i < choices.length; i++) if (within(choices[i], x, y)) { var c:Object = choices[i]; shut(); act(c); return; } shut(); return; }
+        if (y >= H - 29) { if (!typing) line("chatfocus", "open"); else if (x < entry._x && before.charAt(0) != "/") channel(); return; }
+        for (i = 0; i < spots.length; i++) if (within(spots[i], x, y)) { if (spots[i].tab < 0) newest(); else turn(spots[i].tab); return; }
+        if (x < LEFT - 6 && total > high()) { var t:Object = grab(); dragging = true; grip = y >= t.y && y < t.y + t.h ? y - t.y : t.h / 2; drag(); return; }
+        for (i = 0; i < names.length; i++) if (within(names[i], x, y)) { offer(names[i].who, x, y); return; }
+    }
+    function drag():Void { var t:Object = grab(); var room:Number = high() - t.h; if (room <= 0) return; var at:Number = Math.max(0, Math.min(1, (mc._ymouse - grip - TOP) / room)); var to:Number = Math.round((1 - at) * (total - high())); if (to != off) { off = to; if (off == 0) unread = 0; rows(); } }
+    function offer(who:String, x:Number, y:Number):Void { // what to do with a person whose name was clicked
+        var id = near(who); choices = [{label:"Whisper to " + who, who:who}]; if (id != undefined) choices.push({label:"Player menu", who:who, id:id}); choices.push({label:"Cancel"}); pop = SwlPadArt.clip(all, "pop"); var n:Number = choices.length; var w:Number = 120; var i:Number; var f:Array = []; for (i = 0; i < n; i++) { f.push(SwlPadArt.text(pop, "t" + i, 12, 6 + i * 24, 300, 13, "left", true, 0xFFFFFF)); f[i].text = choices[i].label; w = Math.max(w, f[i].textWidth + 30); }
+        var h:Number = n * 24 + 8; pop._x = Math.max(4, Math.min(W - w - 4, x - 10)); pop._y = Math.max(2, Math.min(H - h - 2, y + 6)); var b:MovieClip = pop.createEmptyMovieClip("b", -100); SwlPadArt.box(b, 0, 0, w, h, 7, 0x141A24, 100); SwlPadArt.ring(b, 0, 0, w, h, 7, 1, 0x9FC7FF, 60); var on1:MovieClip = pop.createEmptyMovieClip("on1", -50); SwlPadArt.box(on1, 4, 0, w - 8, 24, 5, 0x2F6FC4, 100); on1._visible = false;
+        for (i = 0; i < n; i++) { choices[i].x = pop._x; choices[i].w = w; choices[i].y = pop._y + 4 + i * 24; choices[i].h = 24; }
+    }
+    function shut():Void { pop.removeMovieClip(); pop = undefined; }
+    function near(who:String) { var a:Object = host.target.seen; for (var k:String in a) if (a[k].IsPlayer() && SwlPadTarget.named(a[k]) == who) return a[k]; return undefined; } // the game's menu needs more than a name, and that we know of people around us only
+    function act(c:Object):Void { if (c.who == undefined) return; if (c.id == undefined) SwlPadCfg.whisper(c.who); else _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(c.id, c.who, false); }
+    function point():Void { // every frame while the pointer may be here: what it is on
+        var x:Number = mc._xmouse; var y:Number = mc._ymouse; var i:Number; if (dragging) drag(); if (pop != undefined) { var o:MovieClip = pop["on1"]; o._visible = false; for (i = 0; i < choices.length; i++) if (within(choices[i], x, y)) { o._visible = true; o._y = choices[i].y - pop._y; } }
+        var now:String = ""; var r:Object; if (pop == undefined && !dragging && y < H - 56) for (i = 0; i < names.length; i++) if (within(names[i], x, y)) { r = names[i]; now = r.x + "," + r.y; } if (now == under) return; under = now; hover.clear(); if (r != undefined && r.y + r.h - 3 < H - 58) SwlPadArt.box(hover, r.x, r.y + r.h - 3, r.w, 1.5, 0, 0xFFFFFF, 90);
+    }
+    static function field():Boolean { var p:String = Selection.getFocus(); if (p == undefined || p == null || p == "") return false; var t = eval(p); if (t == undefined || t["type"] != "input") return false; for (; t != undefined; t = t._parent) if (t._visible == false) return false; return true; } // a text field of the game has the keyboard. One in a closed window does not count
+    function report():Void { // tells the DLL whose keyboard it is and where our window is
+        var f:Boolean = field(); var s:String = String((f ? 1 : 0) + (SwlPadCfg.num("Chat.ReplyKeys") != 0 ? 2 : 0)); if (s != focus) { focus = s; line("chatfocus", s); if (f && typing) line("chatfocus", "leave"); }
+        var v:Object = Stage["visibleRect"]; var k:Number = mc._xscale / 100; s = "0 0 0 0"; if (mc._visible && W > 0) { var a:Array = [(mc._x - v.x) / v.width, (mc._y - v.y) / v.height, (mc._x - v.x + W * k) / v.width, (mc._y - v.y + H * k) / v.height]; for (var i:Number = 0; i < 4; i++) a[i] = Math.max(0, Math.min(10000, Math.round(a[i] * 10000))); s = a.join(" "); } if (s != area) { area = s; line("chatarea", s); }
     }
 
     // ---- drawing ----
+    function place(k:Number):Object { // Left alone in its corner the window makes room for the cross hotbar: narrower, or above it where that leaves too little
+        var v:Object = Stage["visibleRect"]; var x:Number = SwlPadCfg.num("Chat.X"); var y:Number = SwlPadCfg.num("Chat.Y"); var w:Number = SwlPadCfg.num("Chat.Width"); if (x > 40 || y < -60 || SwlPadCfg.num("Bar.Show") == 0) return {x:x, y:y, w:w};
+        var b:Number = SwlPadCfg.num("Bar.Scale") / 100; var edge:Number = v.width / 2 + SwlPadCfg.num("Bar.X") - 330 * b; var top:Number = SwlPadCfg.num("Bar.Y") - 100 * b; if (x + w * k <= edge) return {x:x, y:y, w:w}; if (edge - x >= 380 * k) return {x:x, y:y, w:Math.floor((edge - x) / k)};
+        y = Math.min(y, top); for (var i:Number = 0; i < 2; i++) { var p:String = i ? "CastTarget" : "Cast"; if (SwlPadCfg.num(p + ".Show") != 0) w = Math.min(w, (v.width / 2 + SwlPadCfg.num(p + ".X") - 165 * SwlPadCfg.num(p + ".Scale") / 100 - x) / k); } return {x:x, y:y, w:Math.max(260, Math.floor(w))};
+    }
     function apply():Void {
-        var v:Object = Stage["visibleRect"]; var k:Number = SwlPadCfg.num("Chat.Scale") / 100; var w:Number = SwlPadCfg.num("Chat.Width"); var h:Number = SwlPadCfg.num("Chat.Height"); var s:Number = SwlPadCfg.num("Chat.Text"); mc._xscale = mc._yscale = k * 100; mc._x = v.x + SwlPadCfg.num("Chat.X"); mc._y = v.y + v.height + SwlPadCfg.num("Chat.Y") - h * k; mc._visible = wanted() || open;
-        if (w == W && h == H && s == size) { redraw(); return; } W = w; H = h; size = s; back.clear(); SwlPadArt.box(back, 0, 0, W, H, 8, 0x05070B, 100); body.removeTextField(); help.mc.removeMovieClip(); bar.clear(); SwlPadArt.box(bar, 8, H - 27, W - 16, 21, 5, 0x000000, 60); where.removeTextField(); entry.removeTextField(); where = SwlPadArt.text(bar, "where", 14, H - 25, 88, 12, "left", true, 0x8FA3BD); entry = SwlPadArt.text(bar, "entry", 104, H - 25, W - 120, 12, "left", false, 0xFFFFFF); draw();
-        body = SwlPadArt.text(mc, "bodytext", 16, 5, W - 24, size, "left", false, 0xE6EDF7); body.multiline = true; body.wordWrap = true; body._height = H - 62; help = new SwlPadHint(mc, "help", 8, -20, W - 8, 12, "left", false, 0xDDE6F2); redraw();
+        var v:Object = Stage["visibleRect"]; var k:Number = SwlPadCfg.num("Chat.Scale") / 100; var p:Object = place(k); var w:Number = p.w; var h:Number = SwlPadCfg.num("Chat.Height"); var s:Number = SwlPadCfg.num("Chat.Text"); var t:Boolean = SwlPadCfg.num("Chat.Time") != 0; mc._xscale = mc._yscale = k * 100; mc._x = v.x + p.x; mc._y = v.y + v.height + p.y - h * k; mc._visible = wanted() || open;
+        if (w == W && h == H && s == size && t == timed) { redraw(); return; } var i:Number; W = w; H = h; size = s; timed = t; shut(); back.clear(); SwlPadArt.box(back, 0, 0, W, H, 8, 0x05070B, 100); hit.clear(); SwlPadArt.box(hit, 0, 0, W, H, 8, 0, 0); help.mc.removeMovieClip(); bar.clear(); SwlPadArt.box(bar, 8, H - 27, W - 16, 21, 5, 0x000000, 60); where.removeTextField(); entry.removeTextField(); where = SwlPadArt.text(bar, "where", 14, H - 26, 220, 13, "left", true, DIM); entry = SwlPadArt.text(bar, "entry", 104, H - 26, W - 120, 13, "left", false, 0xFFFFFF);
+        var m:MovieClip = view["mask"]; if (m == undefined) m = SwlPadArt.clip(view, "mask"); m.clear(); SwlPadArt.box(m, 0, TOP, W, high(), 0, 0xFFFFFF, 100); probe.removeTextField(); probe = SwlPadArt.text(view, "probe", 0, 0, W - LEFT - 10, size, "left", false, SPOKEN); probe.multiline = probe.wordWrap = true; probe._visible = false; for (i = 0; i < lines.length; i++) compose(lines[i]); off = 0;
+        help = new SwlPadHint(all, "help", 8, -22, 900, 13, "left", false, 0xDDE6F2); if (open) help.text = HELP; draw(); redraw();
     }
-    function redraw():Void {
-        if (!mc._visible || body == undefined) return; if (tab >= tabs.length) tab = 0; var end:Boolean = !open || body.maxscroll <= 1 || body.scroll >= body.maxscroll; var was:Number = body.scroll; var all:Array = []; var i:Number; for (i = 0; i < lines.length; i++) if (lines[i].w == tabs[tab]) all.push(lines[i]); if (all.length > SHOWN) all = all.slice(all.length - SHOWN);
-        var t:String = ""; var at:Array = []; for (i = 0; i < all.length; i++) { at.push(t.length); t += all[i].text + (i + 1 < all.length ? "\n" : ""); } at.push(t.length); body.text = t; for (i = 0; i < all.length; i++) if (at[i + 1] > at[i]) { var f:TextFormat = new TextFormat(); f.color = all[i].col; body.setTextFormat(at[i], at[i + 1], f); }
-        body.scroll = end ? body.maxscroll : was;
-        for (var c:String in strip) if (typeof(strip[c]) == "movieclip") strip[c].removeMovieClip(); var x:Number = 12; var two:Boolean = open && tabs.length > 1; if (two) { SwlPadArt.key(strip, "from", x, H - 54, "L1"); x += 38; } for (i = 0; i < tabs.length && x < W - (two ? 70 : 40); i++) { var m:MovieClip = SwlPadArt.clip(strip, "tab" + i); m._x = x; m._y = H - 52; var l:TextField = SwlPadArt.text(m, "t", 0, 2, 200, 12, "left", true, i == tab ? 0xFFFFFF : 0x8FA3BD); l.text = tabs[i]; if (i == tab) SwlPadArt.box(m, 0, 20, l.textWidth + 4, 2, 0, 0x5CC8FF, 100); x += l.textWidth + 20; } if (two) SwlPadArt.key(strip, "to", x - 8, H - 54, "R1");
-        slide();
+    static var HELP:String = "Up / Down: scroll   Square: newest   Cross: write   Triangle: on-screen keyboard   Circle: done";
+    function high():Number { return H - 64; } // of the part with the lines
+    function step1():Number { return Math.round(size * 1.35); }
+    function paint(t:TextField, l:Object, shadow:Boolean):Void { // mark and time small, the name heavy in the colour of its channel, the words nearly white
+        t.text = l.s; var n:Number = l.lead.length; var e:Number = n + l.who.length; var o:Array = [[0, l.clock.length, DIM, false], [l.clock.length, n - l.pre.length, l.col, false], [n - l.pre.length, n, l.words, false], [n, e, l.col, true], [e, l.s.length, l.words, false]];
+        var heavy:Boolean = SwlPadArt.heavy[1] == SwlPadArt.regular[1]; for (var i:Number = 0; i < o.length; i++) if (o[i][1] > o[i][0]) { var f:TextFormat = new TextFormat(); f.color = shadow ? 0x000000 : o[i][2]; f.size = i < 2 ? Math.max(13, size - 1) : size; if (o[i][3] && heavy) { f.font = SwlPadArt.heavy[0]; f.bold = SwlPadArt.heavy[2]; } t.setTextFormat(o[i][0], o[i][1], f); }
     }
-    function slide():Void { // the thin bar on the left
-        thumb.clear(); if (body.maxscroll <= 1) return; var h:Number = H - 66; var see:Number = Math.max(1, Math.floor(body._height / (size * 1.35))); var t:Number = Math.max(16, h * see / (body.maxscroll + see - 1)); SwlPadArt.box(thumb, 7, 8, 3, h, 1, 0xFFFFFF, 12); SwlPadArt.box(thumb, 7, 8 + (h - t) * (body.scroll - 1) / (body.maxscroll - 1), 3, t, 1, 0xDDE6F2, 85);
+    function measure(l:Object):Number {
+        if (l.h != undefined) return l.h; if (probe == undefined) return 0; if (l.say) { probe.text = l.lead; l.nx = 0; if (l.lead != "") { paint(probe, {s:l.lead + ".", lead:l.lead, who:"", clock:l.clock, pre:l.pre, col:0, words:0}, false); l.nx = probe.textWidth; probe.text = "."; l.nx -= probe.textWidth; } paint(probe, {s:l.who, lead:"", who:l.who, clock:"", pre:"", col:0, words:0}, false); l.nw = probe.textWidth; }
+        paint(probe, l, false); l.h = Math.ceil(probe.textHeight) + (l.say ? 5 : 3); return l.h;
     }
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = wanted() || v; help.text = v ? "Up / Down: scroll   Cross: write   Triangle: on-screen keyboard   Circle: done" : ""; if (!v) body.scroll = body.maxscroll; redraw(); }
+    function redraw():Void { if (!mc._visible || probe == undefined) return; if (tab >= tabs.length) tab = 0; rows(); marks(); }
+    function rows():Void { // only the lines in sight are ever drawn
+        var a:Array = []; var i:Number; for (i = lines.length - 1; i >= 0 && a.length < SHOWN; i--) if (lines[i].w == tabs[tab]) a.unshift(lines[i]); total = 0; for (i = 0; i < a.length; i++) total += measure(a[i]); var most:Number = Math.max(0, total - high()); if (off > most) off = most; if (off < 0) off = 0; if (off == 0) unread = 0;
+        page.removeMovieClip(); page = SwlPadArt.clip(view, "page"); page.setMask(view["mask"]); names = []; under = undefined; hover.clear(); var y:Number = TOP + high() - total + off; var n:Number = 0;
+        for (i = 0; i < a.length; i++) { var l:Object = a[i]; if (y + l.h > TOP && y < TOP + high()) { for (var d:Number = 1; d >= 0; d--) { var t:TextField = SwlPadArt.text(page, "t" + (n++), LEFT + d - 2, y + d - 2, W - LEFT - 10, size, "left", false, SPOKEN); t.multiline = t.wordWrap = true; t._height = l.h + 8; paint(t, l, d == 1); } if (l.say) { SwlPadArt.box(page, LEFT - 5, y + 2, 2, l.h - 5, 1, l.col, 90); names.push({x:LEFT + l.nx, y:y, w:l.nw, h:size * 1.45, who:l.who}); } } y += l.h; }
+        slide(); if ((off > 0) != (strip["newest"] != undefined) || unread != strip["count"]) marks();
+    }
+    function marks():Void { // the tabs, and the way back to the newest line
+        for (var c:String in strip) if (typeof(strip[c]) == "movieclip") strip[c].removeMovieClip(); spots = []; var x:Number = 12; var two:Boolean = open && tabs.length > 1; var right:Number = W - 12; strip["count"] = unread;
+        if (off > 0) { var b:MovieClip = SwlPadArt.clip(strip, "newest"); var t:TextField = SwlPadArt.text(b, "t", 10, 1, 160, 13, "left", true, 0xFFFFFF); t.text = unread > 0 ? "Newest (" + unread + ")" : "Newest"; var w:Number = t.textWidth + 24; right -= w; b._x = right; b._y = H - 54; var g:MovieClip = b.createEmptyMovieClip("g", -10); SwlPadArt.box(g, 0, 0, w, 22, 7, 0x2F6FC4, 100); spots.push({x:right, y:H - 56, w:w, h:26, tab:-1}); right -= 8; }
+        if (two) { SwlPadArt.key(strip, "from", x, H - 54, "L1"); x += 38; right -= 34; } for (var i:Number = 0; i < tabs.length; i++) { var m:MovieClip = SwlPadArt.clip(strip, "tab" + i); var l:TextField = SwlPadArt.text(m, "t", 0, 1, 200, 13, "left", true, i == tab ? 0xFFFFFF : DIM); l.text = tabs[i]; if (x + l.textWidth + 4 > right) { m.removeMovieClip(); break; } m._x = x; m._y = H - 53; if (i == tab) SwlPadArt.box(m, 0, 20, l.textWidth + 4, 2, 0, 0x5CC8FF, 100); spots.push({x:x - 8, y:H - 56, w:l.textWidth + 20, h:26, tab:i}); x += l.textWidth + 20; } if (two) SwlPadArt.key(strip, "to", x - 8, H - 54, "R1");
+    }
+    function grab():Object { var h:Number = high(); var t:Number = Math.max(20, h * h / Math.max(h, total)); return {y:TOP + (h - t) * (1 - off / Math.max(1, total - h)), h:t}; }
+    function slide():Void { thumb.clear(); if (total <= high()) return; var t:Object = grab(); SwlPadArt.box(thumb, 6, TOP, 4, high(), 2, 0xFFFFFF, 14); SwlPadArt.box(thumb, 6, t.y, 4, t.h, 2, 0xDDE6F2, 90); } // the bar on the left
+    function scroll(d:Number):Void { shut(); var was:Number = off; off += d; if (off < 0) off = 0; rows(); if (off != was) fresh = getTimer(); }
+    function newest():Void { off = 0; unread = 0; rows(); }
+    function turn(i:Number):Void { tab = i; off = 0; unread = 0; shut(); redraw(); }
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = wanted() || v; help.text = v ? HELP : ""; if (!v) { off = 0; unread = 0; } redraw(); }
     function press(b:Number):Void {
-        var c:Number = tabs.length; if (b == SwlPadMenu.UP) body.scroll -= 3; else if (b == SwlPadMenu.DOWN) body.scroll += 3; else if (b == SwlPadMenu.SQUARE) body.scroll = body.maxscroll;
-        else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 || b == SwlPadMenu.RIGHT || b == SwlPadMenu.R1) && c > 0) { tab = (tab + (b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 ? c - 1 : 1)) % c; body.scroll = body.maxscroll; body.text = ""; redraw(); }
-        else if (b == SwlPadMenu.CROSS) { host.showScreen(0); SwlPadCfg.tap("WRITE"); return; } else if (b == SwlPadMenu.TRIANGLE) { host.showScreen(14); return; } slide();
+        var c:Number = tabs.length; if (b == SwlPadMenu.UP) scroll(3 * step1()); else if (b == SwlPadMenu.DOWN) scroll(-3 * step1()); else if (b == SwlPadMenu.SQUARE) newest();
+        else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 || b == SwlPadMenu.RIGHT || b == SwlPadMenu.R1) && c > 0) turn((tab + (b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 ? c - 1 : 1)) % c);
+        else if (b == SwlPadMenu.CROSS) { host.showScreen(0); SwlPadCfg.tap("WRITE"); } else if (b == SwlPadMenu.TRIANGLE) host.showScreen(14);
     }
     function frame():Void {}
     function always():Void { // every frame, open or not
-        work(); if (last == undefined) return; if (host.tick % 10 == 4) guard(); if (!mc._visible) return; var lively:Boolean = open || typing || getTimer() - fresh < 12000;
-        fade += ((lively ? 100 : SwlPadCfg.num("Chat.Idle")) - fade) * .15; body._alpha = strip._alpha = fade; thumb._alpha = open ? 100 : 40; back._alpha = open ? Math.max(75, SwlPadCfg.num("Chat.Back")) : SwlPadCfg.num("Chat.Back") * fade / 100;
+        var n:Number = getTimer(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
+        work(); if (last == undefined) { if (hidden && n - born > 6000) hide(false); return; } if (host.tick % 10 == 4) { guard(); cover(); report(); }
+        var free:Boolean = mc._visible && pointer(); if (free != hit._visible) { hit._visible = free; if (!free) { dragging = false; shut(); hover.clear(); under = undefined; } } if (!mc._visible) return; var over:Boolean = free && mc._xmouse >= 0 && mc._xmouse < W && mc._ymouse >= 0 && mc._ymouse < H; if (free && (over || dragging || under != "")) point();
+        var lively:Boolean = open || typing || over || off > 0 || n - fresh < 12000; fade += ((lively ? 100 : SwlPadCfg.num("Chat.Idle")) - fade) * .15; view._alpha = strip._alpha = fade; thumb._alpha = open || over || off > 0 ? 100 : 40; back._alpha = open ? Math.max(75, SwlPadCfg.num("Chat.Back")) : SwlPadCfg.num("Chat.Back") * fade / 100;
     }
 }
