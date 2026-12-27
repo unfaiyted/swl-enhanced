@@ -138,7 +138,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot && typing::g_ready; // so the UI learns whether there is a typing bar at all
-        if (!skip && !menu.open && g_focused && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { tapKey(VK_RETURN); at = GetTickCount(); } }
+        if (!skip && !menu.open && g_focused && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && !menu.open && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }

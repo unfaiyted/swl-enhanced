@@ -13,7 +13,7 @@ class SwlPadLog {
     static var SPOKEN:Number = 0xF4F7FB; static var QUIET:Number = 0xC3CBD6; static var DIM:Number = 0xA9B7CB;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var all:MovieClip; var hit:MovieClip; var back:MovieClip; var strip:MovieClip; var thumb:MovieClip; var view:MovieClip; var page:MovieClip; var hover:MovieClip; var probe:TextField; var help:SwlPadHint; var lines:Array; var tabs:Array; var tab:Number; var last:Number; var told:Number; var busy:Boolean;
     var W:Number; var H:Number; var size:Number; var timed:Boolean; var off:Number; var total:Number; var unread:Number; var names:Array; var spots:Array; var pop:MovieClip; var choices:Array; var dragging:Boolean; var grip:Number; var under:String; // off: how far above the newest line we are, in pixels
-    var phase:Number; var since:Number; var hidden:Boolean; var until:Number; var typing:Boolean; var bar:MovieClip; var entry:TextField; var where:TextField; var rev:Number; var tabbed:Number; var sent:Number; var pages:Number; var before:String; var after:String; var jobs:Array; var step:Number; var echoed:Boolean; var ours:Boolean; var checked:Number; var fade:Number; var fresh:Number;
+    var phase:Number; var since:Number; var hidden:Boolean; var until:Number; var typing:Boolean; var bar:MovieClip; var entry:TextField; var where:TextField; var rev:Number; var tabbed:Number; var sent:Number; var pages:Number; var before:String; var after:String; var jobs:Array; var way:String; var step:Number; var echoed:Boolean; var ours:Boolean; var checked:Number; var fade:Number; var fresh:Number;
     var born:Number; var asked:Number; var force:DistributedValue; var undone:Boolean; var burst:Number; var burstAt:Number; var focus:String; var area:String; var writing:Boolean; var home:Number; var moaned:Boolean;
     function SwlPadLog(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; lines = []; tabs = []; tab = 0; busy = false; phase = 0; since = 0; hidden = false; until = 0; typing = writing = false; before = after = ""; jobs = []; step = 0; echoed = false; ours = false; checked = 0; fade = 0; fresh = 0; W = H = size = 0; timed = false; off = total = unread = 0; names = []; spots = []; choices = []; dragging = false; grip = 0; born = asked = burstAt = getTimer(); undone = false; burst = 0; moaned = false; mc._visible = false;
@@ -87,9 +87,9 @@ class SwlPadLog {
     function echo():Void { echoed = true; }
     static function put(s:String):Void { _global.com.GameInterface.Chat.SetChatInput(s); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "enter " + seq + " now"); }
     function work():Void { // one line at a time. The first one finds out whether the game takes it while its window is hidden, with a command of ours that does nothing
-        if (jobs.length == 0) return; var n:Number = getTimer(); var way:String = String(DistributedValue.GetDValue(WAY, "")); // empty: not known yet
+        if (jobs.length == 0) return; var n:Number = getTimer(); if (way == undefined) { var w:String = String(DistributedValue.GetDValue(WAY, "")); if (w == "hidden" || w == "shown") way = w; } // the game keeps this over a reload only if CharPrefs.xml has declared it, so we never rely on it
         if (step == 0) { if (n < since + 400) return; since = n; if (!hidden || way == "hidden") { put(String(jobs.shift())); return; } if (way == "shown") { step = 2; until = n + 1300; hide(false); } else { step = 1; echoed = false; put("/padecho"); } }
-        else if (step == 1) { if (echoed || n - since > 1200) { DistributedValue.SetDValue(WAY, echoed ? "hidden" : "shown"); SwlPadBar.say("chat: lines are sent " + (echoed ? "without" : "through") + " the game's window"); step = 0; since = 0; } }
+        else if (step == 1) { if (echoed || n - since > 1200) { way = echoed ? "hidden" : "shown"; DistributedValue.SetDValue(WAY, way); SwlPadBar.say("chat: lines are sent " + (echoed ? "without" : "through") + " the game's window"); step = 0; since = 0; } }
         else if (n - since > 450) { step = 0; since = n + 500; put(String(jobs.shift())); }
     }
     function draw():Void { // the typing bar
