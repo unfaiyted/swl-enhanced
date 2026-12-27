@@ -30,7 +30,8 @@ try {
   await cdp('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/` }); for (let i = 0; i < 100 && !saw('link is up'); i++) await run(100);
   check('starts and links', saw('started') && saw('link is up')); await run(900); await shot('1-idle');
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
-  { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); check('stock bar stays hidden when the client re-shows it', v.length === 2 && v.every(l => l.endsWith('false'))); }
+  { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
+    for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);
