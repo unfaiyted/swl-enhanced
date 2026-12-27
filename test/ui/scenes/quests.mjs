@@ -1,0 +1,8 @@
+// One scenario for drive.mjs. t: st (DLL state), conf (settings), logs, press(...buttons), run(ms), shot(name), check(what, ok), saw(text)
+export default async ({ st, conf, logs, press, run, shot, check, saw }) => {
+  await run(600); await shot('20-tracker'); st.m = 5; await run(300); await press('down', 'down', 'down'); await shot('21-tracker-focus'); await press('square'); await run(200); check('tracker: square tracks', saw('dv ActiveQuestID=102')); await shot('22-tracked');
+  await press('cross'); await run(300); await shot('23-quests'); check('tracker: cross opens the quest without acting on it', !saw('MAP') && !saw('PAUSE')); await press('triangle'); check('quests: pause asks first', !saw('PAUSE')); await shot('24-sure'); await press('triangle'); check('quests: pause', saw('PAUSE 102'));
+  await press('r1'); await shot('25-paused'); await press('r1', 'down', 'square'); check('quests: map', logs.filter(l => l.startsWith('MAP')).length === 1); st.m = 0; await run(300);
+  st.m = 5; await run(300); await press('up', 'up', 'up', 'up', 'up', 'up'); st.m = 0; await run(200); st.m = 5; await run(300); await press('cross'); check('tracker: sends the report', logs.some(l => /^press \d+ CTRL\+R$/.test(l))); st.m = 0; await run(300);
+  st.m = 6; await run(300); await shot('26-travel'); await press('cross'); check('teleport: the hub is on top', saw('TELEPORT 31')); st.m = 0; await run(200); st.m = 6; await run(200); for (let i = 0; i < 4; i++) await press('down'); await press('cross'); check('teleport: locked place refused', logs.filter(l => l.startsWith('TELEPORT')).length === 1); st.m = 0; await run(200);
+};

@@ -1,10 +1,10 @@
 // Controller main menu. Our own screens open directly; the game's windows open through their hotkey, tapped once by the DLL.
 import com.GameInterface.DistributedValue;
 class SwlPadHub {
-    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 412;
+    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 452;
     static var ITEMS:Array = [ // label, kind (s = our screen, k = hotkey, v = window variable), value
-        ["Bags", "s", 2], ["Character", "v", "character_sheet"], ["Abilities", "k", "N"], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
-        ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"], ["The game's own journal", "k", "J"], ["Send mission report", "k", "CTRL+R"],
+        ["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
+        ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"], ["The game's own journal", "k", "J"], ["Send mission report", "k", "CTRL+R"], ["Return to Agartha", "r", 0], ["The game's character sheet", "v", "character_sheet"], ["The game's ability window", "k", "N"],
         ["Controller settings", "s", 1], ["Game menu", "k", "ESC"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var tiles:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
@@ -22,6 +22,7 @@ class SwlPadHub {
         else if (b == SwlPadMenu.UP) sel = Math.min(n - 1, (row == 0 ? last : row - 1) * COLS + c); else if (b == SwlPadMenu.DOWN) sel = Math.min(n - 1, (row == last ? 0 : row + 1) * COLS + c);
         else if (b == SwlPadMenu.CROSS) {
             var e:Array = ITEMS[sel]; if (e[1] == "s") { host.showScreen(e[2]); return; }
+            if (e[1] == "r") SwlPadTravel.recall(host);
             if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
             host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE"); return;
         }

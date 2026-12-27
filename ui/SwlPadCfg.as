@@ -25,7 +25,7 @@ class SwlPadCfg {
         ["NONE", "Empty", ""], ["MOUSE1", "Basic attack", ""], ["MOUSE2", "Power attack", ""], ["Q", "Ability 1", ""], ["1", "Ability 3", ""], ["2", "Ability 5", ""], ["E", "Ability 6", ""], ["Z", "Ultimate", ""],
         ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", ""], ["SHIFT+2", "Quick item 2", ""], ["SHIFT+3", "Quick item 3", ""], ["SHIFT+R", "Swap weapons", "SWAP"],
         ["F", "Interact", "USE"], ["SPACE", "Jump", "JUMP"], ["SHIFT", "Dodge", "DODGE"], ["X", "Sprint", "SPRINT"], ["CTRL", "Auto-aim", "AIM"], ["ALT", "Reticle / cursor", "CURSOR"], ["MOUSE3", "Autorun", "RUN"],
-        ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["M", "Map", "MAP"],
+        ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["RECALL", "Return to Agartha", "AGARTHA"], ["GEAR", "Character and gear", "GEAR"], ["SKILLS", "Abilities and passives", "SKILLS"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["M", "Map", "MAP"],
         ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
         ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "Emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
@@ -47,6 +47,7 @@ class SwlPadCfg {
         queue = {};
     }
     static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
+    static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;

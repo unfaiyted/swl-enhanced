@@ -29,11 +29,12 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
-**UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt` while a screen is open:
+**UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
 - `set <n> Section.Key=Value` saves a setting
+- `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report).
@@ -58,7 +59,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |
 
-A screen has `show(bool)`, `press(button)` and `frame()`, and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing (Circle and Options always work); the UI may switch between screens by itself.
+A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect game signals), and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing (Circle and Options always work); the UI may switch between screens by itself.
 
 ## Bag items
 

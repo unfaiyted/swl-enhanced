@@ -18,6 +18,10 @@ class SwlPadTravel {
         out.sortOn("order", Array.NUMERIC); return out;
     }
     static function add(out:Array, id:Number, region:String):Void { if (!LoreBase.HasPlayerFaction(id)) return; var n:String = LoreBase.GetTagName(id); var hub:Boolean = (region + n).toLowerCase().indexOf("agartha") >= 0; out.push({id:id, name:n, region:region, order:(hub ? 0 : 1000) + out.length}); }
+    static function recall(host:SwlPadBar):Void { // the first Agartha entry that is ready
+        var p:Array = places(); for (var i:Number = 0; i < p.length; i++) if (p[i].order < 1000 && host.screens[6].state(p[i].id) == "") { SpellBase.CastTeleportFromTag(p[i].id); return; }
+        SwlPadBar.say("Agartha is on cooldown or not unlocked");
+    }
     function state(id:Number):String { var ch:Object = host.character; return LoreBase.IsLocked(id) ? "not unlocked" : ch.m_InvisibleBuffList[LoreBase.GetTagTeleportLockout(id)] != undefined ? "on cooldown" : ""; }
     function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); list = places(); if (sel >= list.length) sel = 0; redraw(); } }
     function press(b:Number):Void {

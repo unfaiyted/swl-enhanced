@@ -74,7 +74,8 @@ static void mapped(int vk, bool down) { // Mapper output
     if (vk < 0x100) hold(vk, down);
     else if (vk == pad::WHEELUP) wheel(WHEEL_DELTA); else if (vk == pad::WHEELDOWN) wheel(-WHEEL_DELTA);
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
-    else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6;
+    else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
+    else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
 static void releaseAll() {
@@ -91,10 +92,15 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
 }
 static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
 static void tailOpen() {
-    if (g_tail != INVALID_HANDLE_VALUE) return;
+    static DWORD next; static bool told; DWORD now = GetTickCount();
+    if (g_tail != INVALID_HANDLE_VALUE) { // the client may start the file over
+        if ((LONG)(now - next) >= 0) { next = now + 1000; DWORD at = SetFilePointer(g_tail, 0, 0, FILE_CURRENT); if (GetFileSize(g_tail, 0) < at) SetFilePointer(g_tail, 0, 0, FILE_BEGIN); }
+        return;
+    }
+    if ((LONG)(now - next) < 0) return; next = now + 1000;
     char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sClientLog.txt", g_host->dir);
     g_tail = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0);
-    if (g_tail == INVALID_HANDLE_VALUE) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); else SetFilePointer(g_tail, 0, 0, FILE_END);
+    if (g_tail == INVALID_HANDLE_VALUE) { if (!told) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); told = true; } else SetFilePointer(g_tail, 0, 0, FILE_END);
 }
 static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
 static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
@@ -102,7 +108,8 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; pad::Bind b; if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
+        line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
+        if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) nc++; n = 0; skip = false;
     }
     if (!nc) return false;
@@ -147,7 +154,7 @@ static DWORD WINAPI padThread(void*) {
     static HidPad hid;
     timeBeginPeriod(1);
     static pad::Mapper mapper(mapped); bool move[4] = {};
-    static pad::Menu menu; DWORD tailUntil = 0, nextTail = 0;
+    static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; };
@@ -185,10 +192,9 @@ static DWORD WINAPI padThread(void*) {
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
         bool was = menu.open != 0;
-        if (menu.open) { tailUntil = tick + 3000; tailOpen(); }
-        if (g_tail != INVALID_HANDLE_VALUE) { // the UI may still be sending its last change just after closing
+        tailOpen(); // always: the UI may ask for a screen at any time
+        if (g_tail != INVALID_HANDLE_VALUE) {
             if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
-            if ((LONG)(tick - tailUntil) >= 0) tailClose();
         }
         bool quiet = menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         if (was != (menu.open != 0)) logf_("menu closed");

@@ -21,12 +21,18 @@ The four Proton tests share `build/test`, so run them one after another; `test/u
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 
+`test/ui.sh gear` runs one scene; scenes are files in `test/ui/scenes`.
+
+## Several pieces of work at once
+
+`./worktree.sh <name>` makes a copy on its own branch in `../swl-controller-wt/<name>`, sharing the downloaded compilers. Install into the game from the main folder only, after merging.
+
 ## Adding things
 
 - **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as`, a default in `src/swlpad.ini`.
 - **An action for slots and buttons:** a row in `SwlPadCfg.ACTIONS`.
 - **A main menu entry:** a row in `SwlPadHub.ITEMS`.
-- **A screen:** a class with `show/press/frame`, added to `SwlPadBar.screens`; a pseudo key in `mapper.h` handled in `core.cpp`.
+- **A screen:** a class with `show/press/frame/stop`, added to `SwlPadBar.screens`; a pseudo key in `mapper.h` handled in `core.cpp`. `SwlPadList` gives it a scrolling list. If the game opens something by itself, call `host.request(<screen number>)`.
 - **More game API in tests:** extend `test/ui/stubs`.
 
 ## Rules we keep

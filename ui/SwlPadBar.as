@@ -46,13 +46,14 @@ class SwlPadBar {
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
-        screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this));
+        screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this)); // 4, 5, 6; the order is shared with settings.h
+        screens.push(new SwlPadGear(root.createEmptyMovieClip("gear", 25), this), new SwlPadSkills(root.createEmptyMovieClip("skills", 26), this), new SwlPadShop(root.createEmptyMovieClip("shop", 27), this), new SwlPadTalk(root.createEmptyMovieClip("talk", 28), this)); // 7 to 10
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
         readConfig();
     }
     function stop():Void {
-        SwlPadCfg.flush();
+        SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
         gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
@@ -113,6 +114,8 @@ class SwlPadBar {
             var c:MovieClip = _root[row[5]]; if (c != undefined && c._visible) c._visible = false;
         }
     }
+    // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
+    function request(n:Number):Void { if (shown == 0) SwlPadCfg.ask(n); else showScreen(n); }
     function showScreen(n:Number):Void { if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
     function poll():Void {
         if (busy > 0 && tick - busy < 60) return; busy = tick;
@@ -143,7 +146,7 @@ class SwlPadBar {
         if (key == "TAB") return {kind:"potion"};
         if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && Number(key.charAt(6)) >= 1 && Number(key.charAt(6)) <= 3) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
         if (key.substr(0, 4) == "ITEM") return {kind:"item", id:Number(key.substr(4))};
-        return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
+        if (key == "RECALL") return {kind:"key"}; return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
     }
     // Live {icon, count, name} for a described binding
     function look(d:Object):Object {
@@ -183,6 +186,7 @@ class SwlPadBar {
         }
     }
     function useItem(id:Number):Void {
+        if (id == 1) { SwlPadTravel.recall(this); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) slots[i].flash._alpha = 70;
     }
