@@ -7,11 +7,20 @@ class SwlPadData {
         var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100);
         if (last[k] === s) return; last[k] = s; seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "data " + seq + " " + k + "=" + s);
     }
+    // For the "watch" addon, which writes a debug log: which screens and which of the game's windows come and go.
+    static var there:Object; static var screen:Number = 0; static var marks:Number = 0;
+    static function follow(host:SwlPadBar):Void {
+        if (SwlPadCfg.num("Addons.watch") == 0) { there = undefined; return; } if (screen != host.shown) { screen = host.shown; SwlPadBar.say("watch: our screen " + screen); }
+        var now:Object = {}; var n:Number = 0; var plus:Array = []; var minus:Array = []; for (var k:String in _root) if (typeof(_root[k]) == "movieclip" && _root[k]._parent == _root) { now[k] = true; n++; if (there[k] == undefined) plus.push(k); }
+        for (var o:String in there) if (now[o] == undefined) minus.push(o); there = now;
+        while (plus.length) SwlPadBar.say("watch: loaded " + plus.splice(0, 12).join(" ") + ", " + n + " in all"); if (minus.length) SwlPadBar.say("watch: unloaded " + minus.join(" ").substr(0, 300) + ", " + n + " left");
+    }
+    static function mark(host:SwlPadBar):Void { var works:Boolean = SwlPadCfg.num("Addons.watch") != 0; if (works) SwlPadBar.say("watch: MARK " + (++marks) + " by the player"); _global.com.GameInterface.UtilsBase.PrintChatText(works ? "Marked in the debug log." : "The debug log is off. Switch on \"Watch\" on the Addons page first."); }
     static function person(p:String, c:Character):Void { // GetStat's 2: with everything that changes it
         var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; send(p + "name", any ? c.GetName() : ""); send(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); send(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); send(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : "");
     }
     static function frame(host:SwlPadBar):Void {
-        if (!wanted()) { last = {}; return; }
+        follow(host); if (!wanted()) { last = {}; return; }
         if (getTimer() - again > 20000) { again = getTimer(); last = {}; } // in case the DLL missed some, as it does while the game is in the background
         var c:Character = Character.GetClientCharacter(); if (c == undefined) return; person("", c); send("combat", c.IsInCombat() ? 1 : 0);
         var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-27, tenth round
+
+- Typing in the chat window no longer sets off hotkeys. The game acts on letting go of a key too, and that still got through; now a key typed here is the typing bar's until it is up again. Messages fetched by other parts of the game, such as its built-in browser, are covered as well
+- After an update of only the DLL, `/` goes to the game's own chat line until the UI has been reloaded, instead of to a typing bar that is not there yet
+- Bank window: bags on the left, bank or cabal bank on the right, items go across with one press, or to a chosen space. Merging of split stacks. R3 hands over to the game's window (for selling and more room)
+- The game's own menu for a player (interact, or Square on a target) works with the controller, with all its entries. "Send a message" starts a whisper in our typing bar
+- The main menu has pages: Main, Activities, The game's own, System
+- L1 and R1 are drawn at the ends of every row of tabs (d-pad left / right for the weapons on the Abilities screen)
+- Cross hotbar: the pressed slot dips and lights up at once, whatever is on it, also when the game does nothing with it
+- Addon "Watch": a debug log with memory, frame rate, slow frames, screens and windows opened, and errors of the game. `/watch`, `/watch some note`, `/watch show`, or "Mark for the debug log" in the menu
+
 ## 2026-12-27, ninth round
 
 - The chat window has its own typing bar. `/` and Enter open it, Tab changes the channel, up / down brings back earlier lines; the character does not react to the keyboard meanwhile, the pad goes on. Before, `/` brought up the game's window, which closed again at once

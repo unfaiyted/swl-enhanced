@@ -1,0 +1,22 @@
+// Bank: opening with the game's window, moving both ways, merging, the cabal's bank, a server that refuses, and every way out. Also the menu's pages.
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
+  const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length; let k = 0; const state = async () => { await fire('bankstate:' + ++k, 200); return last('BANK shown'); };
+  await fire('marker'); st.m = 3; await run(300); await shot('140-menu'); await press('r1'); await shot('141-menu-activities'); await press('r1', 'r1'); await shot('142-menu-system'); await press('left', 'cross'); await run(200); check('menu: mark says when the log is off', saw('CHAT The debug log is off')); 
+  st.m = 0; await run(200); st.m = 3; await run(300); await press('left', 'cross'); await run(200); check('menu: reload the UI', /^press \d+ CTRL\+SHIFT\+F1$/.test(last('press '))); st.m = 0; await run(200);
+  conf.set('Addons.watch', '1'); st.c++; await run(1500); check('watch: tells which windows are loaded', saw('watch: loaded')); await fire('tips'); await fire('bank', 900);
+  check('bank: asks for the pad', logs.some(l => /^screen \d+ 16$/.test(l)) && st.m === 16); check('bank: the game\'s window is hidden, not closed', (await state()).startsWith('BANK shown=false open=true')); check('watch: sees the bank come', saw('watch: loaded bank')); await shot('143-bank');
+  await run(400); await double('cross'); await run(700); check('bank: goes onto the stack there, once', last('MOVE') === 'MOVE 2:0 to 5:1' && count('MOVE') === 1); await shot('144-bank-merged');
+  await press('right', 'cross'); await run(600); check('bank: otherwise into the first free space', last('MOVE') === 'MOVE 2:1 to 5:2');
+  for (let i = 0; i < 5; i++) await press('right'); await press('cross'); await run(600); check('bank: and back again, across the middle', last('MOVE') === 'MOVE 5:0 to 2:0');
+  await press('down', 'up', 'right', 'square'); await shot('145-bank-carry'); await press('down', 'cross'); await run(600); check('bank: to a chosen space', last('MOVE') === 'MOVE 5:1 to 5:7');
+  { const n = count('MOVE'); await press('cross'); await run(400); check('bank: not what is in a letter', count('MOVE') === n); }
+  await press('left', 'left'); await fire('bank', 600); await press('triangle'); await run(1500); check('bank: merges stacks, never bound with unbound', last('MOVE') === 'MOVE 2:3 to 2:0'); await shot('146-bank-tidy');
+  await press('r1'); await run(300); await shot('147-bank-cabal'); await press('up', 'up', 'left', 'left', 'left', 'left', 'left', 'left'); await run(200); await press('cross'); await run(600); check('bank: to the cabal', / to 6:0$/.test(last('MOVE 2:')));
+  await fire('bank:newbie', 600); { const n = count('MOVE'); await double('cross'); await run(200); check('bank: asks when it cannot be taken out again, a double press is no answer', count('MOVE') === n); await shot('148-bank-ask'); await run(300); await press('cross'); await run(300); check('bank: then does it', count('MOVE') === n + 1); }
+  await run(600); await fire('bank', 400); await fire('bankstate:deny', 100); await press('cross'); await run(2200); await shot('149-bank-refused'); { const n = count('MOVE'); await press('cross'); await run(100); check('bank: can be tried again after a refusal', count('MOVE') === n + 1); }
+  await fire('ask:3:Sure?', 700); check('bank: a question does not close it', !saw('BANKWINDOW gone')); await press('left', 'cross'); await run(1200); check('bank: and it comes back', st.m === 16 && saw('ANSWER 3') && !saw('BANKWINDOW gone'));
+  st.m = 0; await run(500); check('bank: Circle closes the game\'s window too', saw('BANKWINDOW gone'));
+  await run(300); await fire('bank:alone', 900); { const n = count('press '); await fire('bankstate:close', 600); check('bank: closed by the game', st.m === 0 && count('press ') > n); }
+  await fire('bank', 900); st.k = [...st.k.slice(1), 7]; st.n++; await run(500); check('bank: R3 hands over the game\'s window', st.m === 0 && (await state()).startsWith('BANK shown=true open=true')); await run(3500); check('bank: and leaves it alone', st.m === 0); await fire('bankstate:close', 500);
+  conf.set('Settings.OurBank', '0'); st.c++; await run(1200); await fire('bank', 900); check('bank: turned off, the game\'s window stays', st.m === 0 && (await state()).startsWith('BANK shown=true'));
+};

@@ -11,6 +11,7 @@ class SwlPadHint {
     function set textColor(c:Number):Void { if (c == col) return; col = c; draw(); }
     function get visible():Boolean { return mc._visible; }
     function set visible(v:Boolean):Void { mc._visible = v; }
+    static function find(s:String):Array { for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return KEYS[i]; return undefined; }
     static function known(s:String):Boolean { for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return true; return false; }
     static function starts(s:String, at:Number):Array { // is there a button at this place? The shapes are also ordinary words, so those need a sign that the button is meant
         if (at > 0 && s.charAt(at - 1) != " " && s.charAt(at - 1) != "\n") return undefined;

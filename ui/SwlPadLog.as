@@ -34,7 +34,7 @@ class SwlPadLog {
     // ---- the game's own window ----
     function hide(v:Boolean):Void { if (v == hidden && (!v || Boolean(DistributedValue.GetDValue(OFF, false)))) return; // the game may have reset it, when changing areas for example
         hidden = v; DistributedValue.SetDValue(OFF, v); tell(); }
-    function tell():Void { checked = getTimer(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "hidden " + seq + " " + (hidden ? 1 : 0)); } // while it is hidden, Enter and / open our typing bar
+    function tell():Void { checked = getTimer(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "hidden " + seq + " " + (hidden ? 2 : 0)); } // 2: hidden, and we have a typing bar, so Enter and / open that. An older UI says 1 and gets none
     function guard():Void {
         var n:Number = getTimer(); var want:Boolean = wanted() && SwlPadCfg.num("Chat.HideGame") != 0;
         if (!want || phase == 9) { hide(false); if (!want && phase < 4) phase = 0; }
@@ -80,13 +80,13 @@ class SwlPadLog {
         if (!mc._visible || body == undefined) return; if (tab >= tabs.length) tab = 0; var end:Boolean = !open || body.maxscroll <= 1 || body.scroll >= body.maxscroll; var was:Number = body.scroll; var all:Array = []; var i:Number; for (i = 0; i < lines.length; i++) if (lines[i].w == tabs[tab]) all.push(lines[i]); if (all.length > SHOWN) all = all.slice(all.length - SHOWN);
         var t:String = ""; var at:Array = []; for (i = 0; i < all.length; i++) { at.push(t.length); t += all[i].text + (i + 1 < all.length ? "\n" : ""); } at.push(t.length); body.text = t; for (i = 0; i < all.length; i++) if (at[i + 1] > at[i]) { var f:TextFormat = new TextFormat(); f.color = all[i].col; body.setTextFormat(at[i], at[i + 1], f); }
         body.scroll = end ? body.maxscroll : was;
-        for (var c:String in strip) if (typeof(strip[c]) == "movieclip") strip[c].removeMovieClip(); var x:Number = 12; for (i = 0; i < tabs.length && x < W - 40; i++) { var m:MovieClip = SwlPadArt.clip(strip, "tab" + i); m._x = x; m._y = H - 52; var l:TextField = SwlPadArt.text(m, "t", 0, 2, 200, 12, "left", true, i == tab ? 0xFFFFFF : 0x8FA3BD); l.text = tabs[i]; if (i == tab) SwlPadArt.box(m, 0, 20, l.textWidth + 4, 2, 0, 0x5CC8FF, 100); x += l.textWidth + 20; }
+        for (var c:String in strip) if (typeof(strip[c]) == "movieclip") strip[c].removeMovieClip(); var x:Number = 12; var two:Boolean = open && tabs.length > 1; if (two) { SwlPadArt.key(strip, "from", x, H - 54, "L1"); x += 38; } for (i = 0; i < tabs.length && x < W - (two ? 70 : 40); i++) { var m:MovieClip = SwlPadArt.clip(strip, "tab" + i); m._x = x; m._y = H - 52; var l:TextField = SwlPadArt.text(m, "t", 0, 2, 200, 12, "left", true, i == tab ? 0xFFFFFF : 0x8FA3BD); l.text = tabs[i]; if (i == tab) SwlPadArt.box(m, 0, 20, l.textWidth + 4, 2, 0, 0x5CC8FF, 100); x += l.textWidth + 20; } if (two) SwlPadArt.key(strip, "to", x - 8, H - 54, "R1");
         slide();
     }
     function slide():Void { // the thin bar on the left
         thumb.clear(); if (body.maxscroll <= 1) return; var h:Number = H - 66; var see:Number = Math.max(1, Math.floor(body._height / (size * 1.35))); var t:Number = Math.max(16, h * see / (body.maxscroll + see - 1)); SwlPadArt.box(thumb, 7, 8, 3, h, 1, 0xFFFFFF, 12); SwlPadArt.box(thumb, 7, 8 + (h - t) * (body.scroll - 1) / (body.maxscroll - 1), 3, t, 1, 0xDDE6F2, 85);
     }
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = wanted() || v; help.text = v ? "Up / Down: scroll   Left / Right: tab   Cross: write   Triangle: on-screen keyboard   Circle: done" : ""; if (!v) body.scroll = body.maxscroll; redraw(); }
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = wanted() || v; help.text = v ? "Up / Down: scroll   Cross: write   Triangle: on-screen keyboard   Circle: done" : ""; if (!v) body.scroll = body.maxscroll; redraw(); }
     function press(b:Number):Void {
         var c:Number = tabs.length; if (b == SwlPadMenu.UP) body.scroll -= 3; else if (b == SwlPadMenu.DOWN) body.scroll += 3; else if (b == SwlPadMenu.SQUARE) body.scroll = body.maxscroll;
         else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 || b == SwlPadMenu.RIGHT || b == SwlPadMenu.R1) && c > 0) { tab = (tab + (b == SwlPadMenu.LEFT || b == SwlPadMenu.L1 ? c - 1 : 1)) % c; body.scroll = body.maxscroll; body.text = ""; redraw(); }

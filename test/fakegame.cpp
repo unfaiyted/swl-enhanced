@@ -9,6 +9,7 @@ extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 static int spaces, ws, moves;
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
+    if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     return DefWindowProcA(h, m, w, l); }
@@ -69,7 +70,8 @@ int main(int c, char**) {
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (!once || !frames) SetCursor(arrow);
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
-        MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
+        MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
+        { TranslateMessage(&m); DispatchMessageA(&m); }
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once

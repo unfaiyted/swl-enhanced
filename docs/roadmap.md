@@ -12,6 +12,9 @@
 - `/` opening the chat, and whether the slash itself lands in it
 - Writing with the controller: that one Enter sends the line
 - Target menu, minimap settings, HUD layout
+- Bank: moving in and out, the cabal bank, whether the server accepts merging
+- The game's player menu with the controller (`_root.friendlymenu`)
+- Hotkeys while typing
 - Typing bar: whether a line can be sent while the game's window is hidden (the first line finds out; the client log says "lines are sent without" or "through")
 - Questions marked on the game's own buttons, the smaller target menu
 - Chat window: whether lines still arrive while the game's is hidden (the UI tests this itself and shows the game's window again if not), and what the tabs and channels are called

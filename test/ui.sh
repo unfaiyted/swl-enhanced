@@ -9,4 +9,4 @@ python3 -I ui/addfonts.py "$HOME/.local/share/Steam/steamapps/common/Secret Worl
 printf '#include "../src/mapper.h"\n#include "../src/settings.h"\nint main(){static char t[32768],x[32768];fread(t,1,32767,stdin);pad::exportConfig(t,x,sizeof x);fputs(x,stdout);}' > build/export.cpp && g++ -w -o build/export build/export.cpp && build/export < src/swlpad.ini | sed 's#</Config>#<V k="Addons.status" v="0" t="Status: clock, frame rate, target"/>\n&#' > "$B/bar.xml"
 for i in $(seq 0 11); do [ -f "$B/icon$i.png" ] || magick -size 100x100 "xc:hsl($((i*30)),55%,38%)" -fill white -draw 'circle 50,50 50,20' "$B/icon$i.png"; done
 [ $# -gt 0 ] || set -- $(basename -s .mjs test/ui/scenes/*.mjs)
-printf '%s\n' "$@" | nice -n 10 xargs -P 2 -I{} sh -c 'timeout 100 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; exit $r' "$B" "$R"
+printf '%s\n' "$@" | nice -n 10 xargs -P 2 -I{} sh -c 'timeout 200 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 200 s"; exit $r' "$B" "$R"

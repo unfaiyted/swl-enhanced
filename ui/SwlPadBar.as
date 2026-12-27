@@ -17,7 +17,7 @@ class SwlPadBar {
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast;
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean;
+    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number;
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -48,7 +48,7 @@ class SwlPadBar {
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
         screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this)); // 4, 5, 6; the order is shared with settings.h
         screens.push(new SwlPadGear(root.createEmptyMovieClip("gear", 25), this), new SwlPadSkills(root.createEmptyMovieClip("skills", 26), this), new SwlPadShop(root.createEmptyMovieClip("shop", 27), this), new SwlPadTalk(root.createEmptyMovieClip("talk", 28), this)); // 7 to 10
-        screens.push(new SwlPadMap(root.createEmptyMovieClip("map", 29), this), new SwlPadTargetMenu(root.createEmptyMovieClip("targetmenu", 30), this), new SwlPadLayout(root.createEmptyMovieClip("layout", 31), this));; write = new SwlPadWrite(root.createEmptyMovieClip("write", 32), this); screens.push(write); log = new SwlPadLog(root.createEmptyMovieClip("chatlog", 8), this); screens.push(log); // 11 to 15
+        screens.push(new SwlPadMap(root.createEmptyMovieClip("map", 29), this), new SwlPadTargetMenu(root.createEmptyMovieClip("targetmenu", 30), this), new SwlPadLayout(root.createEmptyMovieClip("layout", 31), this));; write = new SwlPadWrite(root.createEmptyMovieClip("write", 32), this); screens.push(write); log = new SwlPadLog(root.createEmptyMovieClip("chatlog", 8), this); screens.push(log, new SwlPadBank(root.createEmptyMovieClip("bankwindow", 33), this), new SwlPadPerson(root.createEmptyMovieClip("person", 34), this)); // 11 to 17
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
         target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); chat = new SwlPadChat(this); readConfig();
@@ -85,8 +85,9 @@ class SwlPadBar {
         var edge:MovieClip = m.createEmptyMovieClip("edge", 4); SwlPadArt.ring(edge, 0, 0, S, S, 6, 2, 0xC9D3E0, 80);
         var pick:MovieClip = m.createEmptyMovieClip("pick", 5); SwlPadArt.ring(pick, -3, -3, S + 6, S + 6, 8, 3, 0xFFD24A, 100); pick._visible = false;
         var badge:MovieClip = m.createEmptyMovieClip("badge", 6); badge._x = S - 5; badge._y = S - 5; SwlPadArt.box(badge, -8, -8, 16, 16, 8, 0x0A0C10, 92); SwlPadArt.glyph(SwlPadArt.clip(badge, "g"), face, i, 1);
+        var hit:MovieClip = m.createEmptyMovieClip("hit", 8); SwlPadArt.box(hit, 0, 0, S, S, 6, 0xBFE6FF, 35); SwlPadArt.ring(hit, -1, -1, S + 2, S + 2, 7, 3, 0xFFFFFF, 100); hit._visible = false; // the button was pressed, whatever the game makes of it
         var top:MovieClip = m.createEmptyMovieClip("top", 7);
-        return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge,
+        return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge, hit:hit, push:0, left:m._x, top:m._y,
             name:SwlPadArt.text(top, "name", -4, 13, S + 8, 9, "center", true, 0xDDE6F2), time:SwlPadArt.text(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:SwlPadArt.text(top, "count", 2, -1, 30, 11, "left", true, 0xFFFFFF),
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
@@ -140,7 +141,7 @@ class SwlPadBar {
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m); } // screens may also switch among themselves while the DLL keeps the menu open
         if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) press(parseInt(a.k.substr(i * 2, 2), 10)); }
-        presses = n;
+        presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) slots[p % 16].push = 1; if (!isNaN(p)) hits = p;
     }
 
     function press(b:Number):Void {
@@ -271,6 +272,7 @@ class SwlPadBar {
                 var f:Number = left / (s.t1 - s.t0); s.cd._visible = true; s.cd._yscale = 100 * (f > 1 ? 1 : f);
                 s.time.text = (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10);
             } else if (s.cd._visible) { s.cd._visible = false; s.time.text = ""; }
+            if (s.push > 0 || s.hit._visible) { s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
             if (s.flash._alpha > 0) s.flash._alpha = (s.flash._alpha < 8) ? 0 : s.flash._alpha - 7;
         }
         if (shown > 0) screens[shown].frame();

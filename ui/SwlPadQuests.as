@@ -10,7 +10,7 @@ class SwlPadQuests {
     var regions:Array; var region:String; var sent:Object; var handed:Boolean; var stale:Boolean;
     function SwlPadQuests(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; tabs = []; cells = []; prizes = []; look = -1; still = 0; asking = false; sure = false; sent = {}; handed = false; stale = false; said = ""; mc._visible = false; SwlPadArt.panel(mc, W, H, "Quests");
-        for (var i:Number = 0; i < 4; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 112, 44, 108, TABS[i])); count = SwlPadArt.text(mc, "count", W - 482, 48, 460, 12, "right", false, 0x8FA3BD);
+        tabs = SwlPadArt.strip(mc, "tab", 20, 44, 500, 4, TABS); count = SwlPadArt.text(mc, "count", W - 482, 48, 460, 12, "right", false, 0x8FA3BD);
         list = new SwlPadList(mc, "list", b, 20, 84, LW, ROWS, 28, 60);
         name = SwlPadArt.text(mc, "name", X, 82, TW, 19, "left", true, 0xFFFFFF); meta = SwlPadArt.text(mc, "meta", X, 111, TW, 13, "left", false, 0xFFFFFF); status = SwlPadArt.text(mc, "status", X, 130, TW, 13, "left", false, 0xB4C2D6);
         body = SwlPadArt.text(mc, "bodytext", X, 158, TW - 6, 14, "left", false, 0xD3DCE8); body.multiline = true; body.wordWrap = true; body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; bar = SwlPadArt.clip(mc, "bar"); SwlPadArt.box(bar, W - 20, 0, 3, 100, 1, 0x9FC7FF, 60);
@@ -163,7 +163,7 @@ class SwlPadQuests {
         else {
             if (tab == REPORTS) { if (e != undefined) { a.push("Cross: hand in and collect"); if (prizes.length) a.push("Square: look at the items"); } if (SwlPadQuestData.waiting() > 0) a.push("Triangle: the game's window"); }
             else if (e.region != undefined) a.push(region == e.region ? "Cross: close" : "Cross: open"); else if (e != undefined) { if (tab == ACTIVE && !e.q.area && !e.mark) a.push("Cross: track"); if (e.q.map) a.push("Square: map"); }
-            if (tab != REPORTS) a.push("Triangle: more"); if (body.maxscroll > 1) a.push("Left / Right: scroll"); a.push("L1 / R1: page");
+            if (tab != REPORTS) a.push("Triangle: more"); if (body.maxscroll > 1) a.push("Left / Right: scroll");
         }
         a.push("Circle: close"); help.text = a.join("     ");
     }

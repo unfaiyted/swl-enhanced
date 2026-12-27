@@ -26,7 +26,7 @@ class SwlPadGearStats {
     function press(b:Number):Void { if (!list.items.length) return; list.move(b); if (list.current().head) list.move(b); }
     function redraw():Void {
         var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; a[i].name = gear.short(a[i].name, 200); } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); name.text = e == undefined ? "" : e.full; value.text = e == undefined ? "" : e.value; var t:String = about(e); if (t != body.text) body.text = t;
-        gear.info.text = ""; gear.help.text = "Up / Down: explain     L1 / R1: page     Circle: close";
+        gear.info.text = ""; gear.help.text = "Up / Down: explain     Circle: close";
     }
     static function about(e:Object):String {
         if (e.skill == undefined) return e.about == undefined || e.about == "" ? "" : SwlPadGear.ldb("CharacterSkillsGUI", e.about, ""); var L:Object = _global.com.Utils.LDBFormat; var t:String = L.LDBGetText("SkillTypeDescriptions", e.skill);

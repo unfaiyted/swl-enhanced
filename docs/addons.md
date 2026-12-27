@@ -102,3 +102,9 @@ A crash takes the game with it. If it happens within the first 120 frames, the a
 ## Limits
 
 The server decides damage, cooldowns and loot, so addons change how the game looks and feels, not its rules. This project does not include automated play: one press, one action.
+
+## Watch, the debug log
+
+`addons/watch` writes `watch.log` in its folder (and `watch.old.log` once that is over 3 MB): every 30 seconds the memory and frame rate, and as they happen slow frames, our screens, which of the game's UI windows are loaded and unloaded, and what our UI reports. Chat text and typed words are left out, except a note given to `/watch` itself.
+
+The number to look at is **MB free**. The game is a 32-bit program and can use 4096 MB of addresses, however much memory the computer has. Below 350 MB free, or 64 MB in one piece, it warns in the chat.

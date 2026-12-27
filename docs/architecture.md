@@ -32,7 +32,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -42,6 +42,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1` says whether the game's chat window is hidden
 - `enter <n> now` sends the line the UI has put into the game's chat input
+- `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
@@ -55,7 +56,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 The UI hides the game's window only after two test lines: one with it visible, one without.
 
-**Typing** (`typing.h`): the client gets keys from `PeekMessageA` and asks `GetAsyncKeyState`, `GetKeyState` and `GetKeyboardState`. The core wraps those four imports. While the typing bar is open, keys from the keyboard become text and the game sees none of them; keys the pad presses carry our tag and pass. The text goes to the UI in `typed.xml` (number `y` in `state.xml`). A finished line goes to `Chat.SetChatInput`, then the UI asks for one Enter (`enter <n> now`). The first line of a session is preceded by `/padecho`, a command of ours that does nothing, to learn whether this works with the game's window hidden. Typed text is not logged.
+**Typing** (`typing.h`): the client gets keys from `PeekMessageA` and asks `GetAsyncKeyState`, `GetKeyState` and `GetKeyboardState`. The core wraps those four imports. While the typing bar is open, keys from the keyboard become text and the game sees none of them; keys the pad presses carry our tag and pass. A `WH_GETMESSAGE` hook sees messages fetched by other modules too. The game has hotkeys that act on key-up, so a key whose press was taken is kept from it until it is up. The text goes to the UI in `typed.xml` (number `y` in `state.xml`). A finished line goes to `Chat.SetChatInput`, then the UI asks for one Enter (`enter <n> now`). The first line of a session is preceded by `/padecho`, a command of ours that does nothing, to learn whether this works with the game's window hidden. Typed text is not logged.
 
 ## The camera's limit
 

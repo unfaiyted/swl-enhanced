@@ -11,7 +11,7 @@ class SwlPadShop {
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; sure = said = ""; still = 0; mc._visible = false; SwlPadArt.panel(mc, W, H, "Shop"); money = SwlPadArt.text(mc, "money", 130, 16, W - 152, 12, "right", false, 0xFFD98A);
-        for (var i:Number = 0; i < 3; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 24 + i * 119, 44, 114, TABS[i]));
+        tabs = SwlPadArt.strip(mc, "tab", 24, 44, 410, 5, TABS);
         list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 10, 29, 215);
         name = SwlPadArt.text(mc, "name", 24, 374, W - 48, 17, "left", true, 0xFFFFFF); info = new SwlPadHint(mc, "info", 24, 402, W - 48, 13, "left", false, 0xB4C2D6); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
         sold = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BuybackInventory, b.me.GetInstance())); ShopInterface.SignalOpenShop.Connect(onOpen, this);
@@ -91,13 +91,13 @@ class SwlPadShop {
         if (tab == BUY) shop.BuyItem(e.pos); else if (tab == SELL) shop.SellItem(host.bag.GetInventoryID(), e.pos); else shop["UndoSell"](e.pos); // the declaration leaves out the position the game passes
     }
     function redraw():Void {
-        if (!open || shop == undefined) return; if (tab >= pages()) tab = BUY; list.set(gather()); for (var t:Number = 0; t < 3; t++) { tabs[t]._visible = t < pages(); SwlPadArt.lit(tabs[t], t == tab); }
+        if (!open || shop == undefined) return; if (tab >= pages()) tab = BUY; list.set(gather()); tabs["ends"][0]._visible = tabs["ends"][1]._visible = pages() > 1; for (var t:Number = 0; t < 3; t++) { tabs[t]._visible = t < pages(); SwlPadArt.lit(tabs[t], t == tab); }
         var e:Object = list.current(); var o:Array = []; var p:Array = e == undefined || !e.price.length ? [[_global.Enums.Token.e_Cash, 0]] : e.price; for (var i:Number = 0; i < p.length; i++) o.push(count(have(p[i][0])) + " " + coin(p[i][0])); money.text = "You have " + o.join(" and ");
         var it:InventoryItem = e.item; var asking:Boolean = e != undefined && sure == e.id + it.m_Name; if (!asking) sure = ""; var verb:String = tab == BUY ? "buy" : tab == SELL ? "sell" : "buy back";
         name.text = e == undefined ? (tab == BUY ? (picky ? "Nothing here you can use and afford" : "Nothing for sale") : tab == SELL ? "Nothing this vendor would buy" : "Nothing sold yet") : e.name; name.textColor = e == undefined ? 0x8FA3BD : e.colour;
         info.text = said != "" ? said : asking ? "Press Cross again to " + verb + " this for " + (e.cost == "" ? "nothing" : e.cost) + "." : e == undefined ? "" : (e.cost == "" ? "" : (tab == SELL ? "You get " : "Costs ") + e.cost + ".  ") + (tab != BUY ? "" : !sellable(it) ? "Not for sale to you." : (afford(e.price) ? "" : "You cannot afford this.  ") + (it.m_CanUse == false ? "You cannot use this." : ""));
         info.textColor = asking ? 0xFFD24A : said != "" ? 0xFF9A8A : 0xB4C2D6;
-        help.text = (e == undefined ? "" : "Cross: " + verb + "     ") + (asking ? "Square: no     " : "") + (tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") + "     " : "") + (pages() > 1 ? "L1 / R1: page     " : "") + "Circle: leave";
+        help.text = (e == undefined ? "" : "Cross: " + verb + "     ") + (asking ? "Square: no     " : "") + (tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") + "     " : "") + (pages() > 1 ? "" : "") + "Circle: leave";
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;

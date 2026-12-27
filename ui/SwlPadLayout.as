@@ -7,7 +7,7 @@ class SwlPadLayout {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var parts:Array; var frame_:MovieClip; var box:MovieClip; var head:TextField; var sub:SwlPadHint;
     function SwlPadLayout(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; mc._visible = false; frame_ = SwlPadArt.clip(mc, "frame"); box = SwlPadArt.clip(mc, "box"); SwlPadArt.box(box, 0, 0, 470, 92, 12, 0x0B0E14, 88);
-        head = SwlPadArt.text(box, "head", 10, 8, 450, 18, "center", true, 0xFFFFFF); sub = new SwlPadHint(box, "sub", 10, 38, 450, 13, "center", false, 0xC4D0E0);
+        head = SwlPadArt.text(box, "head", 10, 8, 450, 18, "center", true, 0xFFFFFF); SwlPadArt.key(box, "from", 14, 7, "L1"); SwlPadArt.key(box, "next", 427, 7, "R1"); sub = new SwlPadHint(box, "sub", 10, 38, 450, 13, "center", false, 0xC4D0E0);
     }
     static function num(k:String, other:Number):Number { var n:Number = Number(DistributedValue.GetDValue(k)); return isNaN(n) ? other : n; }
     static function module(n:String):MovieClip { return n == "" ? undefined : _global.com.Utils.HUDController.GetModule(n); }
@@ -49,7 +49,7 @@ class SwlPadLayout {
     }
     function redraw():Void {
         if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); frame_.clear(); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, 0xFFD24A, 100);
-        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = "D-pad: move     L1 / R1: next part     Triangle / Cross: larger / smaller\nSquare: standard place and size     Circle: done";
+        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = "D-pad: move     Triangle / Cross: larger / smaller\nSquare: standard place and size     Circle: done";
     }
     function frame():Void { if (host.tick % 10 == 0) redraw(); }
 }

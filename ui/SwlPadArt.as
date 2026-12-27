@@ -30,6 +30,12 @@ class SwlPadArt {
     static function tab(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):MovieClip {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; var hot:MovieClip = clip(t, "hot"); box(hot, 0, 0, w, 25, 7, 0x2F6FC4, 100); text(t, "t", 0, 3, w, 13, "center", true, 0xFFFFFF).text = label; return t;
     }
+    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
+    // A row of tabs with the buttons that go through them drawn at its ends. x and w include those buttons. The result's "ends" are the two pictures.
+    static function strip(m:MovieClip, n:String, x:Number, y:Number, w:Number, gap:Number, labels:Array, a:String, b:String):Array {
+        var room:Number = 33; var each:Number = (w - 2 * room + gap) / labels.length; var o:Array = []; for (var i:Number = 0; i < labels.length; i++) o.push(tab(m, n + i, x + room + i * each, y, each - gap, labels[i]));
+        o["ends"] = [key(m, n + "from", x, y, a == undefined ? "L1" : a), key(m, n + "to", x + w - 28.8, y, b == undefined ? "R1" : b)]; return o;
+    }
     static function lit(t:MovieClip, v:Boolean):Void { t.hot._visible = v; t.t._alpha = v ? 100 : 60; }
     static function scale():Number { return Math.max(.7, Math.min(1, Stage["visibleRect"].height / 850)) * SwlPadCfg.num("HUD.MenuSize") / 100; } // of our menus: as large as the game draws its own, never blown up
     static function place(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = scale(); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; m._y = v.y + Math.max(20, (v.height - h * k) * .3); }

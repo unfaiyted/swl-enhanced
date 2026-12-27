@@ -9,6 +9,7 @@ class SwlPadTargetMenu {
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
         id = host.target.current(); if (!SwlPadTarget.real(id)) { host.showScreen(0); SwlPadCfg.tap("M"); return; }
+        if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
         open = true; sure = ""; who = SwlPadTarget.named(id); head.text = who; list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
     }
     function spot():Void { // beside the target if it is on the screen, else beside the middle
@@ -36,7 +37,7 @@ class SwlPadTargetMenu {
         if (k == "bags" || k == "gear") { host.showScreen(k == "bags" ? 2 : 7); return; }
         var T:Object = TeamInterface; var F:Object = Friends; var G:Object = _global.com.GameInterface; host.showScreen(0);
         if (k == "leave") T.LeaveTeam(); else if (k == "inspect") _global.com.Utils.GlobalSignal.SignalShowInspectWindow.Emit(id, who); else if (k == "trade") G.Utils.StartTrade(id); else if (k == "meet") F.MeetUp(id);
-        else if (k == "tell") G.Chat.SetChatInput("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " ");
+        else if (k == "tell" && host.log.hidden) { SwlPadCfg.whisper(who); return; } else if (k == "tell") G.Chat.SetChatInput("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " ");
         else if (k == "invite") F.InviteToGroup(id); else if (k == "lead") T.PromoteToLeader(id); else if (k == "kick") F.KickFromGroup(id); else if (k == "friend") F.AddFriend(who); else if (k == "unfriend") F.RemoveFriend(who); else if (k == "ignore") F.Ignore(who);
         else if (k == "clear") host.target.back();
         SwlPadCfg.tap(k == "map" ? "M" : k == "use" ? "F" : "NONE");

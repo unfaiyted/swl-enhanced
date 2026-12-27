@@ -7,10 +7,10 @@ class SwlPadWrite {
     static var PHRASES:Array = ["Hello!", "Thank you!", "Ready!", "One moment, please.", "Can we group up?", "Well done!", "Sorry!", "Goodbye!"]; static var MAX:Number = 200;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var text:String; var way:Number; var row:Number; var col:Number; var upper:Boolean; var signs:Boolean; var phrase:Number; var keys:Array; var low:Array; var line:TextField; var to:TextField;
     function SwlPadWrite(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); to = SwlPadArt.text(mc, "to", 150, 14, W - 172, 14, "right", true, 0xFFD98A);
+        mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); SwlPadArt.key(mc, "from", 205, 11, "L1"); SwlPadArt.key(mc, "next", W - 51, 11, "R1"); to = SwlPadArt.text(mc, "to", 238, 14, W - 290, 14, "center", true, 0xFFD98A);
         SwlPadArt.box(mc, 38, 44, W - 76, 32, 6, 0x1A212D, 100); line = SwlPadArt.text(mc, "line", 46, 50, W - 92, 14, "left", false, 0xFFFFFF);
         for (var r:Number = 0; r < 4; r++) for (var c:Number = 0; c < COLS; c++) keys.push(key("k" + r + "_" + c, 40 + c * K, 86 + r * 40, K - 4));
-        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadHint.line(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC, "L1 / R1: to whom   L3: ready-made lines   Circle: close");
+        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadHint.line(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC, "L3: ready-made lines   Circle: close");
     }
     function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, w, 36, 6, 0x1A212D, 90); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.box(hot, 0, 0, w, 36, 6, 0x2F6FC4, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, 0xFFFFFF)}; }
     function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
@@ -32,7 +32,7 @@ class SwlPadWrite {
     function side(d:Number):Void { if (row == 4) col = (Math.floor(col / 2) * 2 + d * 2 + COLS) % COLS; else col = (col + d + COLS) % COLS; }
     function letter(r:Number, c:Number):String { var s:String = (signs ? SIGNS : KEYS)[r].charAt(c); return upper ? s.toUpperCase() : s; }
     function redraw():Void {
-        if (!open) return; if (!possible(way)) way = 0; to.text = "<  " + (WAYS[way][0] == "Whisper" ? "Whisper to " + whom() : WAYS[way][0]) + "  >"; var s:String = text; line.text = s + "_"; while (line.textWidth > W - 110 && s.length) { s = s.substr(1); line.text = "..." + s + "_"; }
+        if (!open) return; if (!possible(way)) way = 0; to.text = WAYS[way][0] == "Whisper" ? "Whisper to " + whom() : WAYS[way][0]; var s:String = text; line.text = s + "_"; while (line.textWidth > W - 110 && s.length) { s = s.substr(1); line.text = "..." + s + "_"; }
         for (var i:Number = 0; i < 40; i++) { var r:Number = Math.floor(i / COLS); keys[i].t.text = letter(r, i % COLS); keys[i].hot._visible = r == row && i % COLS == col; }
         for (var j:Number = 0; j < 5; j++) { low[j].t.text = LAST[j][0]; low[j].t.textColor = (j == 0 && upper) || (j == 1 && signs) ? 0xFFD98A : 0xFFFFFF; low[j].hot._visible = row == 4 && Math.floor(col / 2) == j; }
     }

@@ -37,12 +37,12 @@ class SwlPadGearSets {
         stale = true;
     }
     function redraw():Void {
-        if (G() == undefined || !G().IsLoaded()) { list.set([]); parts.set([]); name.text = "The game has not loaded your sets yet"; more.text = ""; gear.info.text = ""; gear.help.text = "L1 / R1: page     Circle: close"; stale = true; return; }
+        if (G() == undefined || !G().IsLoaded()) { list.set([]); parts.set([]); name.text = "The game has not loaded your sets yet"; more.text = ""; gear.info.text = ""; gear.help.text = "Circle: close"; stale = true; return; }
         if (stale || gear.host.tick % 60 == 0) load(); var e:Object = list.current(); var b:Object = e == undefined || e.id == NEW ? builds.now : builds["_" + e.id];
         var a:Array = b.m_ItemArray; var T:Object = _global.Enums.ItemType; var out:Array = []; for (var i:Number = 0; i < a.length; i++) { var it:Object = a[i].m_InventoryItem; if (it != undefined) out.push({id:i, name:gear.short(it.m_Name, 220), icon:SwlPadBar.path(it.m_Icon), colour:SwlPadGear.colour(it), value:it.m_Rank > 1 ? "Level " + it.m_Rank : "", order:(it.m_ItemType == T.e_ItemType_Weapon ? 0 : it.m_ItemType == T.e_ItemType_Gadget ? 100 : 200) + i}); }
         out.sort(function(p:Object, q:Object):Number { return p.order - q.order; }); parts.set(out); for (var r:Number = 0; r < parts.lines.length; r++) parts.lines[r].hot._visible = false;
         name.text = e == undefined ? "No saved sets" : e.id == NEW ? "What you wear now" : e.id; var n:Number = SwlPadGear.num(b.m_AbilityArray.length); more.text = n ? "and " + n + (n == 1 ? " ability or passive" : " abilities and passives") : "";
         var used:Number = list.items.length - (list.items[list.items.length - 1].id == NEW ? 1 : 0); gear.info.text = gear.said != "" ? gear.said : used + " of " + space() + " places used"; gear.info.textColor = gear.said != "" ? 0xFFD98A : 0xB4C2D6;
-        gear.help.text = (e == undefined ? "" : e.id == NEW ? "Cross: save     " : "Cross: equip     Square: overwrite     ") + "L1 / R1: page     Circle: close";
+        gear.help.text = (e == undefined ? "" : e.id == NEW ? "Cross: save     " : "Cross: equip     Square: overwrite     ") + "Circle: close";
     }
 }

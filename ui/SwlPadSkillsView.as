@@ -8,8 +8,9 @@ class SwlPadSkillsView {
     var pts:TextField; var name:TextField; var type:TextField; var state:TextField; var desc:TextField; var ask:MovieClip; var words:SwlPadHint; var info:TextField; var help:SwlPadHint;
     function SwlPadSkillsView(m:MovieClip, owner:SwlPadSkills) {
         mc = m; s = owner; pages = []; tabs = []; dots = []; cells = []; SwlPadArt.panel(mc, W, H, "Abilities"); var S:Number = SwlPadBar.SIZE;
-        pages.push(SwlPadArt.tab(mc, "page0", 140, 11, 90, "Active"), SwlPadArt.tab(mc, "page1", 236, 11, 90, "Passive")); pts = SwlPadArt.text(mc, "points", W - 322, 13, 300, 14, "right", false, 0xFFD98A);
-        for (var w:Number = 0; w < SwlPadSkills.WEAPONS.length; w++) { var t:MovieClip = SwlPadArt.tab(mc, "w" + w, 24 + w * 79.3, 46, 77, SwlPadSkills.WEAPONS[w][0]); tabs.push(t); var d:MovieClip = SwlPadArt.clip(t, "dot"); SwlPadArt.box(d, 35, 26, 7, 3, 1, 0xFFD24A, 100); dots.push(d); } // the mark: a weapon you carry
+        pages = SwlPadArt.strip(mc, "page", 140, 11, 246, 5, ["Active", "Passive"]); pts = SwlPadArt.text(mc, "points", W - 322, 13, 300, 14, "right", false, 0xFFD98A);
+        var arms:Array = []; for (var a:Number = 0; a < SwlPadSkills.WEAPONS.length; a++) arms.push(SwlPadSkills.WEAPONS[a][0]); tabs = SwlPadArt.strip(mc, "w", 16, 46, W - 32, 2, arms, "D-pad left", "D-pad right"); // 9 weapons
+        for (var w:Number = 0; w < tabs.length; w++) { var t:MovieClip = tabs[w]; var d:MovieClip = SwlPadArt.clip(t, "dot"); SwlPadArt.box(d, 35, 26, 7, 3, 1, 0xFFD24A, 100); dots.push(d); } // the mark: a weapon you carry
         list = new SwlPadList(mc, "list", s.host, 24, 84, 426, 10, 27, 76);
         big = cell(SwlPadArt.clip(mc, "big"), RX, 86); big.pick._visible = false;
         name = lines("name", RX + 52, 83, RW - 52, 16, 2, true, 0xFFFFFF); type = SwlPadArt.text(mc, "type", RX, 134, RW, 13, "left", false, 0xFFFFFF);
@@ -51,7 +52,7 @@ class SwlPadSkillsView {
     }
     function detail(f:FeatData, cap:Object, have:Number, unit:String):Void {
         big.mc._visible = f != undefined; ask._visible = s.asking != undefined; desc._visible = !ask._visible;
-        if (f == undefined) { name.text = type.text = desc.text = ""; state.text = "The game lists nothing here yet."; help.text = "Left / Right: weapon     L1 / R1: active / passive     Circle: close"; return; }
+        if (f == undefined) { name.text = type.text = desc.text = ""; state.text = "The game lists nothing here yet."; help.text = "Circle: close"; return; }
         s.host.setIcon(big, SwlPadBar.path(f.m_IconID)); var top:Boolean = s.capstone(f); name.text = f.m_Name; var k:Object = top ? {n:"Capstone, " + cap.have + " of " + cap.all + " learned", c:0x8FD6C0} : kind(f); type.text = SwlPadSkills.WEAPONS[s.weapon][0] + "   " + k.n; type.textColor = k.c;
         var can:Boolean = s.canEquip(f); var at:Number = can ? s.slotOf(f.m_Spell) : -1; var lock:FeatData = s.unlock(); var t:String; var act:String = "";
         if (f.m_Trained) { t = !can ? (top ? "All capstones learned." : "Learned, always active.") : at < 0 ? "Learned, not equipped." : "Equipped in slot " + (at + 1) + "."; if (can) act = at < 0 ? "Cross: equip     " : "Cross: move     Triangle: unequip     ";
@@ -62,6 +63,6 @@ class SwlPadSkillsView {
         state.text = t; state.textColor = f.m_Trained ? 0x9BE3B0 : f.m_CanTrain && lock == undefined ? 0xFFD98A : 0xB4C2D6;
         var d:String = isNaN(f.m_Spell) || !can ? "" : SwlPadQuestData.plain(SpellBase.GetSpellDescription(f.m_Spell)); if (d != shownText) { shownText = d; desc.text = d; }
         if (ask._visible) words.text = "Learn " + (top ? "the next capstone" : f.m_Name) + "?\nIt costs " + s.asking.cost + " " + unit + ". You have " + have + " and keep " + (have - s.asking.cost) + ".\n\nCross: learn it     Square: no";
-        help.text = ask._visible ? "Cross: spend " + s.asking.cost + " " + unit + "     Square: do not spend" : s.placing ? "Left / Right: slot     Cross: put here     " + (s.spellAt(s.slot) ? "Triangle: empty this slot     " : "") + "Square: back" : act + "Left / Right: weapon     L1 / R1: active / passive     Circle: close";
+        help.text = ask._visible ? "Cross: spend " + s.asking.cost + " " + unit + "     Square: do not spend" : s.placing ? "Left / Right: slot     Cross: put here     " + (s.spellAt(s.slot) ? "Triangle: empty this slot     " : "") + "Square: back" : act + "Circle: close";
     }
 }

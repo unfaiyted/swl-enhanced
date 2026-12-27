@@ -90,3 +90,17 @@ Place, size, darkness and fading are under Settings > Chat, and so is keeping th
 ## Chat commands
 
 `/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included.
+
+## Bank
+
+Opens with the game's bank window. Left / Right goes across the middle.
+
+- **Cross** puts the item in, or takes it out. It joins a stack there if one has room
+- **Square** picks it up; go to a space on either side, Cross puts it down
+- **Triangle** merges split stacks on that side, never bound with unbound, and not in the cabal's bank
+- **L1 / R1** changes between your bank and the cabal's. If you may not take things out of it again, a second press is needed
+- **R3** gives you the game's own window, **Circle** closes the bank
+
+## The menu for a player
+
+The game's own menu, from interacting with a player or Square on one you have targeted. Up / Down chooses, Cross does it, Circle closes. Leaving, kicking, ignoring and the like need a second press.

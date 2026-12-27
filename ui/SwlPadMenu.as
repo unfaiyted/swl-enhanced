@@ -9,8 +9,7 @@ class SwlPadMenu {
         mc = m; host = b; open = false; page = 0; row = 0; top = 0; mc._visible = false; tabs = []; lines = []; picking = "";
         pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Chat", SwlPadCfg.CHAT], ["Casts", SwlPadCfg.CAST], ["Targeting", SwlPadCfg.TARGET], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
         SwlPadArt.panel(mc, W, H, "Controller settings");
-        SwlPadHint.line(mc, "hint", W - 222, 16, 200, 12, "right", false, 0x8FA3BD, "L1 / R1: change page");
-        for (var i:Number = 0; i < pages.length; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 64, 44, 62, pages[i][0]));
+        var names:Array = []; for (var i:Number = 0; i < pages.length; i++) names.push(pages[i][0]); tabs = SwlPadArt.strip(mc, "tab", 12, 44, W - 24, 1, names);
         for (var r:Number = 0; r < ROWS; r++) {
             var l:MovieClip = SwlPadArt.clip(mc, "row" + r); l._x = 20; l._y = 78 + r * RH; var h:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(h, 0, 0, W - 40, RH - 2, 6, 0x27415F, 100);
             var art:MovieClip = SwlPadArt.clip(l, "art"); art._x = 6; art._y = 2; art._xscale = art._yscale = 52;

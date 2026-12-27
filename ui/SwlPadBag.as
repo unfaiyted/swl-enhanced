@@ -9,7 +9,7 @@ class SwlPadBag {
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; sel = 0; top = 0; tabs = []; cells = []; list = []; moving = -1; placing = false; said = ""; still = 0; mc._visible = false;
         SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", W - 262, 16, 240, 12, "right", false, 0x8FA3BD);
-        for (var i:Number = 0; i < 4; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 24 + i * 119, 44, 114, TABS[i]));
+        tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, TABS);
         for (var c:Number = 0; c < COLS * ROWS; c++) {
             var k:MovieClip = SwlPadArt.clip(mc, "c" + c); k._x = 27 + (c % COLS) * CELL; k._y = 82 + Math.floor(c / COLS) * CELL; var S:Number = SwlPadBar.SIZE;
             SwlPadArt.box(k, 0, 0, S, S, 5, 0x1A212D, 80); var art:MovieClip = SwlPadArt.clip(k, "art"); var edge:MovieClip = SwlPadArt.clip(k, "edge");
@@ -76,7 +76,7 @@ class SwlPadBag {
         var rows:Number = Math.ceil(list.length / COLS); thumb._visible = rows > ROWS; thumb._yscale = ROWS * CELL * ROWS / rows; thumb._y = 82 + ROWS * CELL * top / rows;
         var s:InventoryItem = moving >= 0 ? host.bag.GetItemAt(moving) : current(); name.text = s == undefined ? (list.length ? "Empty space" : "Nothing here") : s.m_Name; name.textColor = s == undefined ? 0x8FA3BD : rarity(s);
         info.text = said != "" ? said : placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving >= 0 ? "Go to the space where it should go." : s == undefined ? "" : (s.m_StackSize > 1 ? s.m_StackSize + " in this stack.  " : "") + (onBar(idOf(s)) ? "On your hotbar." : "");
-        help.text = placing ? "D-pad: pick a slot     Cross: place     Square: back" : moving >= 0 ? "Cross: put down     Square: cancel" : "Cross: use / equip     Square: to hotbar     Triangle: move     L1 / R1: page     Circle: close";
+        help.text = placing ? "D-pad: pick a slot     Cross: place     Square: back" : moving >= 0 ? "Cross: put down     Square: cancel" : "Cross: use / equip     Square: to hotbar     Triangle: move     Circle: close";
     }
     function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }
     static function rarity(it:InventoryItem):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return c == undefined ? 0xFFFFFF : c; }

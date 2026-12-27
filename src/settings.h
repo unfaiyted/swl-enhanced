@@ -72,7 +72,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 1 && n <= 15 ? n : 0;
+    return (*s == 0 || *s == '\r') && n >= 1 && n <= 17 ? n : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -81,10 +81,12 @@ inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
     key[n] = 0; if (!n || *s++ != '=') return false; n = 0; for (; *s && *s != '\r' && n < vcap - 1; s++) if ((unsigned char)*s >= 32) val[n++] = *s;
     val[n] = 0; return true;
 }
-// "hidden <n> 0|1": whether the UI has hidden the game's chat window. -1 if it is another line.
-inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "hidden <n> 0|1|2": whether the UI has hidden the game's chat window; 2 if it also draws our typing bar. -1 if it is another line.
+inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && *s >= '0' && *s <= '2' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "enter <n> now": the UI has put a finished line into the game's chat input; one tap of Enter sends it.
 inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
+// "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.
+inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
 // "look <n> <dx> <dy>" turns the view a little towards a person the player chose, "look <n> use" then presses the use key. 0 no, 1 turn, 2 use.
 inline int parseLook(const char* s, int* dx, int* dy) {
     if (!(s = uiCommand(s, "look"))) return 0; if (!strncmp(s, "use", 3) && (!s[3] || s[3] == '\r')) return 2;
@@ -110,7 +112,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }
@@ -127,9 +129,11 @@ struct Menu {
         return true;
     }
 };
+// Place on the cross hotbar of a button pressed while a trigger is held, in the UI's order (SwlPadCfg.SLOTS), or -1. side: 1 left, 2 right.
+inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed);
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

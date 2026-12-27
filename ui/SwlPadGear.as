@@ -13,7 +13,7 @@ class SwlPadGear {
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; sel = 0; inside = false; tabs = []; rows = []; slots = []; cut = {}; pow = {}; todo = []; said = sure = tipKey = ""; still = 0; acted = -1000; told = false; mc._visible = false;
         SwlPadArt.panel(mc, W, H, "Character"); who = SwlPadArt.text(mc, "who", W - 422, 16, 400, 12, "right", false, 0x8FA3BD); gauge = SwlPadArt.text(mc, "gauge", 20, 20, 600, 13, "left", false, 0); gauge._visible = false;
-        for (var i:Number = 0; i < 3; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 110, 44, 105, TABS[i]));
+        tabs = SwlPadArt.strip(mc, "tab", 20, 44, 390, 5, TABS);
         body = SwlPadArt.clip(mc, "wear");
         for (var r:Number = 0; r < PLACES.length; r++) {
             var l:MovieClip = SwlPadArt.clip(body, "slot" + r); l._x = 20; l._y = 78 + r * RH; SwlPadArt.box(l, 0, 0, LW, RH - 3, 6, 0x1A212D, 70); var hot:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(hot, 0, 0, LW, RH - 3, 6, 0x27415F, 100); var pick:MovieClip = SwlPadArt.clip(l, "pick"); SwlPadArt.ring(pick, 0, 0, LW, RH - 3, 6, 2, 0xFFD24A, 100);
@@ -107,7 +107,7 @@ class SwlPadGear {
         }
         it = inside ? host.bag.GetItemAt(list.current().id) : worn(sel); var place:Object = slots[sel]; info.text = said != "" ? said : it != undefined ? about(it) : place.hint;
         info.textColor = said != "" ? 0xFFD98A : 0xB4C2D6;
-        help.text = inside ? "Cross: equip     Square: back to the slots     L1 / R1: page     Circle: close" : (list.items.length ? "Cross: choose from your bag     " : "") + (worn(sel) != undefined ? "Triangle: take off     " : "") + "L1 / R1: page     Circle: close";
+        help.text = inside ? "Cross: equip     Square: back to the slots     Circle: close" : (list.items.length ? "Cross: choose from your bag     " : "") + (worn(sel) != undefined ? "Triangle: take off     " : "") + "Circle: close";
     }
     static function about(it:Object):String {
         var a:Array = []; if (it.m_Rank > 0) a.push("Level " + it.m_Rank); if (it.m_Pips > 0) a.push(it.m_Pips + (it.m_Pips == 1 ? " pip" : " pips")); if (it.m_GlyphRank > 0) a.push("Glyph level " + it.m_GlyphRank); if (it.m_SignetRank > 0) a.push("Signet level " + it.m_SignetRank);

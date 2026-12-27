@@ -67,3 +67,7 @@
 ## Performance under Proton
 - Wine's `d3dcompiler_43` failed on tens of thousands of this game's shaders and made it crawl. Microsoft's DLLs fix it (`install-directx.sh`).
 - On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in the README.
+
+## Memory
+
+`SecretWorldLegendsDX11.exe` is 32-bit and already marked as able to use 4 GB. Measured in play on 2026-12-27: 2650 MB in use, largest gap 749 MB, 1.9 GB resident. Flash windows are small next to that (the largest of the HUD files is under 2 MB) and the game loads most of them only while they are open; what we hide through a game setting is unloaded by the game itself.
