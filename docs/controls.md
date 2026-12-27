@@ -15,6 +15,22 @@ Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the 
 | D-pad right | bags | Options | main menu |
 | Touchpad click | map | | |
 
+## With tab targeting on
+
+Settings > Targeting, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]`. While it is on, these replace the buttons above; the rest stays. They live in `[TabTarget]`.
+
+| Button | Action |
+|---|---|
+| D-pad up / down | yourself, then the members of your group |
+| D-pad left / right | the next enemy to that side; outside a fight also people within 20 m |
+| Square | target menu; without a target, the map |
+| Circle | let go of the target |
+| L3 | sprint, held: autorun |
+| Touchpad click | quest list, then minimap, then out again |
+| Touchpad + D-pad up / down | zoom |
+
+Cross still interacts and Triangle still jumps. See [targeting.md](targeting.md) for what is proven so far.
+
 ## Cross hotbar
 
 | | hold L2 | hold R2 |
@@ -32,7 +48,8 @@ Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the 
 
 - **Create:** Cross game's bags, Circle abilities, Square quests, Triangle lore, L1 `G`, R1 browser, R3 vanity camera, L3 Enter, **Options controller settings**
 - **Options:** D-pad up group finder, right friends, down cabal, left emotes, L1 teleport, R1 `K`, L3 test display
-- **Touchpad:** D-pad enemy targeting (experiment, see targeting.md), Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
+- **Create + D-pad:** left quest list, right bags
+- **Touchpad:** D-pad up / down zoom, left / right the game's own enemy cycling (a test, see targeting.md), Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
 
 A button that opens a layer does its own action when tapped alone, on release.
 
@@ -53,6 +70,13 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Conversation (opens when you talk to someone):** missions and topics; Cross takes a mission or asks, Circle ends the talk.
 - **Questions from the game:** Left / Right chooses, Cross answers, Square is no. They wait until the game shows its pointer.
 - Shop, conversation and questions can each be turned off under Settings > Game HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
-- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Sticks, Addons. Square restores a default.
+- **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
+- **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
+- **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar and quest list and for the game's displays.
+- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Targeting, Sticks, Addons. Square restores a default.
 
 Circle or Options closes any screen.
+
+## Chat commands
+
+`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included.

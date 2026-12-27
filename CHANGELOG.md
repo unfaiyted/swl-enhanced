@@ -1,8 +1,15 @@
 # Changelog
 
+## 2026-12-27, sixth round
+
+- Tab targeting as a switch (Settings > Targeting): D-pad for enemies, people, yourself and the group; Square target menu or map, Circle lets go, touchpad goes through the HUD
+- Target menu, minimap settings, and a HUD layout screen that moves and resizes our parts and the game's
+- Chat commands: `/pad`, `/padsettings`, `/padhud`, `/padaddons`, `/padtarget`, `/padhelp`
+- Addons can register chat commands and list options for the settings menu; the menu shows when one did not start. Interface version 2, so addons need a rebuild
+
 ## 2026-12-27, fifth round
 
-- Tab targeting, first experiment: hold the touchpad click and press the D-pad to step through enemies. Two ways side by side, ours (left / right) and the game's switched-off commands (up / down, after `./tabkeys.sh`). See `docs/targeting.md`
+- Tab targeting, first experiment, and `tabkeys.sh` for the game's switched-off commands
 
 ## 2026-12-27, fourth round
 

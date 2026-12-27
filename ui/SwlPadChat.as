@@ -1,0 +1,20 @@
+// Chat commands. Typing /name runs a small script the DLL wrote, which sets two variables of ours: the words after the command, then its number.
+import com.GameInterface.DistributedValue;
+class SwlPadChat {
+    static var LIST:Array = []; static var seq:Number = 0; // LIST from bar.xml: {name, help}
+    var host:SwlPadBar; var number:DistributedValue;
+    function SwlPadChat(b:SwlPadBar) { host = b; number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); }
+    function stop():Void { number.SignalChanged.Disconnect(typed, this); }
+    static function print(s:String):Void { _global.com.GameInterface.UtilsBase.PrintChatText(s); }
+    static function words():String { // places nobody filled stay as %2 and so on
+        var a:Array = String(DistributedValue.GetDValue("SwlPadArgs", "")).split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined" && a[i] != "none") o.push(a[i]); return o.join(" ");
+    }
+    function typed():Void {
+        var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); SwlPadBar.say("chat: command " + n + " with '" + w + "'");
+        if (n >= 100) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "command " + seq + " " + n + " " + w); return; } // an addon's
+        if (n == 1 && w != "") { var a:Object = {settings:2, hud:3, addons:4, target:5, help:6}; n = a[w.toLowerCase()]; if (n == undefined) { print("/pad knows: settings, hud, addons, target, help"); return; } }
+        if (n == 1) host.request(3); else if (n == 2) host.request(1); else if (n == 3) host.request(13); else if (n == 4) { host.menu.page = host.menu.pages.length - 1; host.request(1); }
+        else if (n == 5) { var v:Boolean = SwlPadCfg.num("Settings.TabTarget") == 0; SwlPadCfg.change("Settings.TabTarget", v ? "1" : "0"); print("Tab targeting is " + (v ? "on" : "off")); }
+        else if (n == 6) for (var i:Number = 0; i < LIST.length; i++) print("/" + LIST[i].name + "  " + LIST[i].help);
+    }
+}

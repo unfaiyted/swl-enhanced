@@ -5,11 +5,11 @@
 #include <string.h>
 #include "addon.h"
 
-static const AddonHost* g_host; static int X, Y; static bool clock_, fps_, ping_, zone_, target_;
+static const AddonHost* g_host; static int X, Y; static bool clock_, fps_, ping_, zone_, target_, hidden_;
 static int num(const char* key, const char* otherwise) { char b[16]; g_host->setting(g_host, key, otherwise, b, sizeof b); return atoi(b); }
 
 static void frame(const AddonCanvas* c) {
-    static DWORD since; static unsigned frames; static int fps; DWORD now = GetTickCount(); frames++;
+    if (hidden_) return; static DWORD since; static unsigned frames; static int fps; DWORD now = GetTickCount(); frames++;
     if (now - since >= 1000) { fps = since ? (int)(frames * 1000 / (now - since)) : 0; since = now; frames = 0; }
 
     char top[96] = "", b[128], zone[128] = "", who[128] = ""; int n = 0;
@@ -31,5 +31,12 @@ static void frame(const AddonCanvas* c) {
             c->box(c, 10, y + 20, 210, 6, 3, 0x60ffffff); c->box(c, 10, y + 20, 210 * part, 6, 3, 0xffd9534f); }
     }
 }
+static void command(const char* words) { // "/status" hides or shows it, "/status zone" one line of it, until the addon restarts
+    static const struct { const char* name; bool* what; } parts[] = {{"clock", &clock_}, {"fps", &fps_}, {"ping", &ping_}, {"zone", &zone_}, {"target", &target_}};
+    if (!*words) { hidden_ = !hidden_; return; }
+    for (auto& p : parts) if (!_stricmp(words, p.name)) { *p.what = !*p.what; return; }
+    g_host->log(g_host, "unknown: %s", words);
+}
 static const Addon g_addon = {ADDON_ABI, "Status", frame, 0};
-SWLPAD_ADDON { g_host = host; X = num("X", "12"); Y = num("Y", "130"); clock_ = num("Clock", "1"); fps_ = num("Fps", "1"); ping_ = num("Ping", "1"); zone_ = num("Zone", "1"); target_ = num("Target", "1"); return &g_addon; }
+SWLPAD_ADDON { g_host = host; X = num("X", "12"); Y = num("Y", "130"); clock_ = num("Clock", "1"); fps_ = num("Fps", "1"); ping_ = num("Ping", "1"); zone_ = num("Zone", "1"); target_ = num("Target", "1");
+    host->command(host, "status", "status display on or off; /status clock, fps, ping, zone, target", command); return &g_addon; }

@@ -38,6 +38,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `set <n> Section.Key=Value` saves a setting
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `data <n> key=text` tells addons about the game
+- `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report).

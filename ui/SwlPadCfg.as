@@ -27,15 +27,18 @@ class SwlPadCfg {
         ["NONE", "Empty", ""], ["MOUSE1", "Basic attack", ""], ["MOUSE2", "Power attack", ""], ["Q", "Ability 1", ""], ["1", "Ability 3", ""], ["2", "Ability 5", ""], ["E", "Ability 6", ""], ["Z", "Ultimate", ""],
         ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", ""], ["SHIFT+2", "Quick item 2", ""], ["SHIFT+3", "Quick item 3", ""], ["SHIFT+R", "Swap weapons", "SWAP"],
         ["F", "Interact", "USE"], ["SPACE", "Jump", "JUMP"], ["SHIFT", "Dodge", "DODGE"], ["X", "Sprint", "SPRINT"], ["CTRL", "Auto-aim", "AIM"], ["ALT", "Reticle / cursor", "CURSOR"], ["MOUSE3", "Autorun", "RUN"],
-        ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["RECALL", "Return to Agartha", "AGARTHA"], ["TARGETPREV", "Target to the left (test)", "TARGET <"], ["TARGETNEXT", "Target to the right (test)", "TARGET >"], ["F6", "The game's previous target (test)", "PREV"], ["F7", "The game's next target (test)", "NEXT"], ["GEAR", "Character and gear", "GEAR"], ["SKILLS", "Abilities and passives", "SKILLS"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["M", "Map", "MAP"],
+        ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["RECALL", "Return to Agartha", "AGARTHA"], ["TARGETPREV", "Target to the left", "TARGET <"], ["TARGETNEXT", "Target to the right", "TARGET >"], ["PARTYPREV", "Group: previous", "GROUP <"], ["PARTYNEXT", "Yourself and your group", "GROUP >"], ["TARGETMENU", "Target menu, or the map", "TARGET"], ["TARGETBACK", "Let go of the target", "BACK"], ["FOCUS", "Go through the HUD", "HUD"], ["F6", "The game's previous target (test)", "PREV"], ["F7", "The game's next target (test)", "NEXT"], ["GEAR", "Character and gear", "GEAR"], ["SKILLS", "Abilities and passives", "SKILLS"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["M", "Map", "MAP"],
         ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
         ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "Emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
+    static var TARGET:Array = [
+        ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People too, outside a fight", "Settings.TargetNpcs", "b", 1],
+        ["D-pad up", "TabTarget.DpadUp", "k", "PARTYPREV"], ["D-pad down", "TabTarget.DpadDown", "k", "PARTYNEXT"], ["D-pad left", "TabTarget.DpadLeft", "k", "TARGETPREV"], ["D-pad right", "TabTarget.DpadRight", "k", "TARGETNEXT"], ["Square", "TabTarget.X", "k", "TARGETMENU"], ["Circle", "TabTarget.B", "k", "TARGETBACK"], ["L3", "TabTarget.L3", "k", "X"], ["Touchpad", "TabTarget.Touch", "k", "FOCUS"]]; // these apply only while it is on
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
     static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
     static function def(key:String):String {
-        var all:Array = [LOOK, HUD, QUESTS, STICKS, BUTTONS, ADDONS];
+        var all:Array = [LOOK, HUD, QUESTS, STICKS, BUTTONS, TARGET, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) return String(all[p][i][3]);
         for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
         return "";
@@ -54,8 +57,8 @@ class SwlPadCfg {
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;
-        ADDONS.splice(0); SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
-        var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); if (c.attributes.t != undefined) ADDONS.push([c.attributes.t, c.attributes.k, "b", 0]); }
+        ADDONS.splice(0); SwlPadChat.LIST = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
+        var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r)] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h});
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
         values = v; return true;
     }

@@ -7,7 +7,7 @@
 
 namespace pad {
 enum { L3 = 6, R3 = 7, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
-enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, ITEM = 0x40000000 }; // ITEM + id: use that bag item // pseudo keys, above the real virtual-key range
+enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, ITEM = 0x40000000 }; // ITEM + id: use that bag item // pseudo keys, above the real virtual-key range
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
 struct Bind { int vk; bool shift, ctrl, alt; };
@@ -15,6 +15,7 @@ struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
 struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
+    int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
     float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs;
 };
 typedef void (*LogFn)(const char*, ...);
@@ -33,7 +34,7 @@ inline int vkFromName(const char* s) {
         {"LBRACKET",0xDB},{"BACKSLASH",0xDC},{"RBRACKET",0xDD},{"QUOTE",0xDE},
         {"=",0xBB},{",",0xBC},{"-",0xBD},{".",0xBE},{"/",0xBF},{"`",0xC0},{"[",0xDB},{"\\",0xDC},{"]",0xDD},{"'",0xDE},
         {"NUMADD",0x6B},{"NUMSUB",0x6D},{"NUMMUL",0x6A},{"NUMDIV",0x6F},{"NUMDOT",0x6E},{"NUMLOCK",0x90},
-        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT}};
+        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT},{"TARGETBACK",TARGETBACK},{"TARGETMENU",TARGETMENU},{"PARTYPREV",PARTYPREV},{"PARTYNEXT",PARTYNEXT},{"FOCUS",FOCUS}};
     for (auto& e : t) if (ieq(s, e.n)) return e.v;
     char* end; long n;
     if (lower(s[0]) == 'f' && s[1]) { n = strtol(s + 1, &end, 10); if (!*end && n >= 1 && n <= 24) return 0x70 + (int)n - 1; }
@@ -71,6 +72,10 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s, "Settings")) { settings = true; continue; }
             if (ieq(s, "Buttons")) { sec = 0; continue; }
             if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
+            if (ieq(s, "TabTarget")) {
+                if (!c->tabLayer && c->layers < MAXLAYER) { c->tabLayer = c->layers++; Layer& L = c->layer[c->tabLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "TabTarget"); }
+                sec = c->tabLayer ? c->tabLayer : -1; continue;
+            }
             if (ieq(s, "Cursor")) {
                 if (!c->cursorLayer && c->layers < MAXLAYER) { c->cursorLayer = c->layers++; Layer& L = c->layer[c->cursorLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "Cursor"); } // bit 31 is no button, so it never matches by itself
                 sec = c->cursorLayer ? c->cursorLayer : -1; continue;
@@ -89,7 +94,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         char* v = strchr(s, '='); if (!v) { log("config: ignoring '%s'", s); continue; }
         *v++ = 0; s = trim(s); v = trim(v); if (char* cm = strstr(v, " ;")) { *cm = 0; v = trim(v); }
         if (settings) {
-            if (ieq(s,"OurShop") || ieq(s,"OurTalk") || ieq(s,"OurPrompts")) continue; // only the on-screen UI uses these
+            if (ieq(s,"OurShop") || ieq(s,"OurTalk") || ieq(s,"OurPrompts") || ieq(s,"TargetNpcs")) continue; // only the on-screen UI uses these
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
             float f = (float)atof(v);
             if (ieq(s,"MoveDeadzone")) c->moveDz = f; else if (ieq(s,"LookDeadzone")) c->lookDz = f < .9f ? f : .9f;
@@ -97,7 +102,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f;
-            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
+            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
@@ -161,9 +166,10 @@ private:
             if (best < 0) break;
             seen |= 1u << best;
             if (!best && cursor && c.cursorLayer && (c.layer[c.cursorLayer].tap[i].vk || c.layer[c.cursorLayer].hold[i].vk)) best = c.cursorLayer;
+            else if (!best && c.tabTarget && c.tabLayer && (c.layer[c.tabLayer].tap[i].vk || c.layer[c.tabLayer].hold[i].vk)) best = c.tabLayer;
             const Layer& L = c.layer[best]; if (!L.tap[i].vk && !L.hold[i].vk) continue;
             b.tap = L.tap[i]; b.hold = L.hold[i];
-            for (int j = 0; j < NBTN; j++) if (L.mask >> j & 1) st[j].used = true;
+            for (int j = 0; j < NBTN; j++) if (j < NBTN && L.mask >> j & 1) st[j].used = true;
             break;
         }
         if (b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime

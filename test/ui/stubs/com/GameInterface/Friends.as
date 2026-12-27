@@ -1,0 +1,4 @@
+import com.Utils.*;
+class com.GameInterface.Friends { static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static function CanInviteToGroup(i:ID32):Boolean { return false; } static function CanKickFromGroup(i:ID32):Boolean { return true; } static function CanAddFriend(i:ID32):Boolean { return true; } static function CanRemoveFriend(i:ID32):Boolean { return false; } static function CanIgnore(n:String):Boolean { return true; }
+  static function InviteToGroup(i:ID32):Void { log("INVITE " + i.b); } static function KickFromGroup(i:ID32):Void { log("KICK " + i.b); } static function AddFriend(n:String):Void { log("FRIEND " + n); } static function RemoveFriend(n:String):Void {} static function Ignore(n:String):Boolean { return true; } static function MeetUp(i:ID32):Void { log("MEET " + i.b); } }

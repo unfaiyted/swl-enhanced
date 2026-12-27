@@ -10,4 +10,5 @@ static void frame(const AddonCanvas* c) {
 }
 static bool stop() { H->log(H, "goodbye"); return true; }
 static const Addon A = {ADDON_ABI, "Test", frame, stop};
-SWLPAD_ADDON { H = host; char b[16]; H->setting(H, "Word", "none", b, sizeof b); H->log(H, "hello %s", b); H->save(H, "Runs", "yes"); return &A; }
+static void typed(const char* w) { H->log(H, "typed <%s>", w); }
+SWLPAD_ADDON { H = host; H->log(H, "commands %d%d%d%d%d", H->command(H, "tester", "a test", typed), H->command(H, "tester", "", typed), H->command(H, "mine", "", typed), H->command(H, "../bad", "", typed), H->command(H, "pad", "", typed)); char b[16]; H->setting(H, "Word", "none", b, sizeof b); H->log(H, "hello %s", b); H->save(H, "Runs", "yes"); return &A; }

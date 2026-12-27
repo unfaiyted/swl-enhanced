@@ -8,10 +8,13 @@
 - The game's ability bar staying hidden after a UI reload
 - DualSense over Bluetooth, and an Xbox-style pad
 
-- Tab targeting: which of the two ways works, see targeting.md
+- Tab targeting: whether chosen targets stay and get hit, see targeting.md
+- Chat commands, and whether the words after them arrive
+- Target menu, minimap settings, HUD layout
 
 ## Next
-- Tab targeting as an option, with movement independent of the aim, once the experiment has answered
+- Movement independent of the aim, once targeting is confirmed
+- More stops for the touchpad
 - Controller versions of the other windows: abilities, character, shops, dialogue
 - Splitting stacks in the bag window
 

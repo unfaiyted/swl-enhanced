@@ -26,14 +26,14 @@ static HANDLE g_thread; static volatile LONG g_quit; static DWORD g_started;
 static pad::Config g_cfg; static volatile LONG g_overlay = 1;
 static unsigned g_cfgId; // tells the UI to re-read bar.xml
 static void uiFile(char* out, const char* name) { snprintf(out, MAX_PATH + 64, "%sData\\Gui\\Custom\\Flash\\SwlPad\\%s", g_host->dir, name); }
-static void loadConfig() {
+static void loadConfig(bool all = true) { // all = false: only tell the UI again, the buttons stay as they are
     static char text[32768]; size_t n = 0;
     if (FILE* f = fopen(g_ini, "rb")) { n = fread(text, 1, sizeof text - 1, f); fclose(f); }
     text[n] = 0;
-    static char xml[24576], more[8192]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
+    static char xml[49152], more[24576]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "bar.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
     if (FILE* f = fopen(tmp, "wb")) { fwrite(xml, 1, len, f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("bar.xml not written (%lu)", GetLastError()); }
-    g_cfgId = GetTickCount();
+    unsigned id = GetTickCount(); g_cfgId = id == g_cfgId ? id + 1 : id; if (!all) return;
     pad::parseConfig(text, &g_cfg, logf_); g_overlay = g_cfg.overlay;
     logf_("config loaded: %d layers", g_cfg.layers - 1);
 }
@@ -78,7 +78,8 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
-    else if (vk == pad::TARGETPREV || vk == pad::TARGETNEXT) { g_useId = vk == pad::TARGETPREV ? 2 : 3; g_uses++; }
+    else if (vk >= pad::TARGETPREV && vk <= pad::PARTYNEXT) { g_useId = 2 + vk - pad::TARGETPREV; g_uses++; } // 2 to 7, see SwlPadTarget.use
+    else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
 static void releaseAll() {
@@ -114,7 +115,8 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
-        if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) nc++; n = 0; skip = false;
+        if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);
+        if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else nc++; } n = 0; skip = false;
     }
     if (!nc) return false;
     static char text[32768]; size_t len = 0; FILE* f = fopen(g_ini, "rb"); if (!f) return false;
@@ -176,9 +178,9 @@ static DWORD WINAPI padThread(void*) {
         DWORD tick = GetTickCount();
         if ((LONG)(tick - nextIni) >= 0) { // live reload
             nextIni = tick + 1000; WIN32_FILE_ATTRIBUTE_DATA a; bool found = InterlockedExchange(&addons::g_changed, 0); // addons for the settings menu to list
-            if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && (CompareFileTime(&a.ftLastWriteTime, &iniTime) || found)) {
+            if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
-            }
+            } else if (found) loadConfig(false); // news about addons must not let go of held keys
         }
         XINPUT_STATE s = {};
         if (hid.isOpen()) {

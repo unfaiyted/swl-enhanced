@@ -9,17 +9,12 @@ Goal: choose enemies with left / right as in FFXIV or WoW instead of aiming with
 - The UI can set a target (`TargetingInterface.SetTarget`), leave aiming (`CharacterBase.ExitReticuleMode`), and knows the characters with name tags, their screen position and distance.
 - There are separate commands for turning (`Movement_TurnLeft` / `Right`, cursor keys) and strafing (A / D).
 
-## The experiment
-Hold the touchpad click, then:
+## What is built
+`TabTarget=1` puts targeting on the D-pad (see controls.md). `ui/SwlPadTarget.as` picks from the characters with name tags and hands the choice to `TargetingInterface.SetTarget`. Each step is logged to `ClientLog.txt` (`target: ...`): who was found, who was picked, and whether it was still the target a second later.
 
-| D-pad | Does |
-|---|---|
-| Left / Right | ours: the next enemy to that side on the screen, within 40 m |
-| Up / Down | the game's own previous / next enemy, through F6 / F7 |
+Touchpad + D-pad left / right tries the game's own previous / next enemy instead, through F6 / F7. `./tabkeys.sh` binds those in a custom copy of the hotkey file (restart the game); `./tabkeys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption.
 
-`./tabkeys.sh` writes a custom copy of the hotkey file, made from the installed one, that binds F6 / F7; `./tabkeys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption. Needs a restart of the game. A game patch that changes the hotkey file calls for running it again.
-
-Ours logs each step to `ClientLog.txt` (`target: ...`): the enemies found, the one picked, and whether it was still the target a second later.
+Not built: moving independently of the aim. With aiming off the client shows its pointer, and the left stick then moves that. It needs the answers below first.
 
 ## Open questions
 1. Does the target stay while aiming, or does the reticle take it back at once?

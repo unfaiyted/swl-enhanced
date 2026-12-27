@@ -7,8 +7,8 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Settings", "Addons"}) if (ieq(s, n)) return 1;
-    for (auto n : {"Buttons", "HoldLT", "HoldRT"}) if (ieq(s, n)) return 2;
+    for (auto n : {"Bar", "HUD", "Quests", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget"}) if (ieq(s, n)) return 2;
     return 0;
 }
 // Splits a copy of one ini line. Returns 1 for "[section]", 2 for "key=value", 0 for anything else.
@@ -29,7 +29,7 @@ inline int exportConfig(const char* ini, char* out, int cap, const char* extra =
         const char* e = strchr(p, '\n'); if (!e) e = p + strlen(p);
         int k = iniLine(p, e, a, b, sizeof a);
         if (k == 1) snprintf(sec, sizeof sec, "%s", a);
-        else if (k == 2 && uiSection(sec) && !ieq(sec, "Addons")) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
+        else if (k == 2 && uiSection(sec) && !ieq(sec, "Addons") && !ieq(sec, "Addon")) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
         p = *e ? e + 1 : e;
     }
     raw(extra); raw("</Config>\n"); out[n] = 0; return n;
@@ -67,10 +67,10 @@ inline bool parsePress(const char* s, Bind* b) {
     char v[24]; if (!(s = uiCommand(s, "press"))) return false;
     snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && (!b->ctrl || (b->vk == 'R' && !b->shift)) && (b->vk < 0x100 || b->vk == NONE);
 }
-// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. Our settings page is not among them.
+// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 2 && n <= 10 ? n : 0;
+    return (*s == 0 || *s == '\r') && n >= 1 && n <= 13 ? n : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -79,21 +79,27 @@ inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
     key[n] = 0; if (!n || *s++ != '=') return false; n = 0; for (; *s && *s != '\r' && n < vcap - 1; s++) if ((unsigned char)*s >= 32) val[n++] = *s;
     val[n] = 0; return true;
 }
-struct Change { char sec[24], key[32], val[24]; };
+// "command <n> <number> words": a chat command of ours was typed. The words are free text.
+inline int parseChat(const char* s, char* args, int cap) {
+    if (!(s = uiCommand(s, "command"))) return 0; int id = 0, n = 0; for (; *s >= '0' && *s <= '9' && id < 100000; s++) id = id * 10 + *s - '0';
+    if (*s == ' ') s++; else if (*s && *s != '\r') return 0;
+    for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) args[n++] = *s; args[n] = 0; return id;
+}
+struct Change { char sec[24], key[56], val[24]; };
 inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Value", for a known section with a sane value
     if (!(s = uiCommand(s, "set"))) return false;
     auto word = [&](char* o, int cap, const char* extra, char stop) {
         int n = 0; for (; *s && *s != stop && *s != '\r' && *s != '\n'; s++) {
             int l = lower(*s); if (!((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9') || strchr(extra, *s)) || n >= cap - 1) return false; o[n++] = *s; }
         o[n] = 0; return n > 0; };
-    if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
+    if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
     int kind = uiSection(c->sec); Bind b;
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }

@@ -10,6 +10,6 @@ if [ -f build/ui/SwlPad/SwlPadBar.swf ]; then
   U="Data/Gui/Custom/Flash/SwlPad"; [ -d "$G/$U" ] || echo "new UI mod: restart the game once"; mkdir -p "$G/$U"
   for f in build/ui/SwlPad/*; do n=$(basename "$f"); cmp -s "$f" "$G/$U/$n" || { put "$f" "$U/$n"; echo "ui: $n (type /reloadui)"; }; done
 fi
-for a in build/addons/*/; do n=$(basename "$a"); D="swlpad/addons/$n"; mkdir -p "$G/$D"; [ -e "$G/$D/addon.ini" ] || put "$a/addon.ini" "$D/addon.ini"; cmp -s "$a/addon.dll" "$G/$D/addon.dll" || { put "$a/addon.dll" "$D/addon.dll"; echo "addon: $n"; }; done
+for a in build/addons/*/; do n=$(basename "$a"); D="swlpad/addons/$n"; mkdir -p "$G/$D"; [ -e "$G/$D/addon.ini" ] || put "$a/addon.ini" "$D/addon.ini"; [ ! -e "$a/options.ini" ] || cmp -s "$a/options.ini" "$G/$D/options.ini" || put "$a/options.ini" "$D/options.ini"; cmp -s "$a/addon.dll" "$G/$D/addon.dll" || { put "$a/addon.dll" "$D/addon.dll"; echo "addon: $n"; }; done
 put build/swlpad_core.dll swlpad_core.dll && echo "core installed"
 cmp -s build/faultrep.dll "$G/faultrep.dll" || { put build/faultrep.dll faultrep.dll && echo "loader changed: restart the game once"; }

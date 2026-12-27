@@ -25,7 +25,7 @@ const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between
   const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(4, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
 const shot = async n => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 750, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
-const B = { up: 0, down: 1, left: 2, right: 3, l1: 8, r1: 9, cross: 12, circle: 13, square: 14, triangle: 15 };
+const B = { up: 0, down: 1, left: 2, right: 3, l1: 8, r1: 9, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15 };
 const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };

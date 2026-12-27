@@ -7,10 +7,10 @@ class SwlPadMenu {
 
     function SwlPadMenu(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; row = 0; top = 0; mc._visible = false; tabs = []; lines = []; picking = "";
-        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["Game HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
+        pages = [["Hotbar", undefined], ["Buttons", SwlPadCfg.BUTTONS], ["Look", SwlPadCfg.LOOK], ["Game HUD", SwlPadCfg.HUD], ["Quests", SwlPadCfg.QUESTS], ["Targeting", SwlPadCfg.TARGET], ["Sticks", SwlPadCfg.STICKS], ["Addons", SwlPadCfg.ADDONS]];
         SwlPadArt.panel(mc, W, H, "Controller settings");
         SwlPadArt.text(mc, "hint", W - 222, 16, 200, 12, "right", false, 0x8FA3BD).text = "L1 / R1 change page";
-        for (var i:Number = 0; i < pages.length; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 80, 44, 78, pages[i][0]));
+        for (var i:Number = 0; i < pages.length; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 20 + i * 70, 44, 68, pages[i][0]));
         for (var r:Number = 0; r < ROWS; r++) {
             var l:MovieClip = SwlPadArt.clip(mc, "row" + r); l._x = 20; l._y = 78 + r * RH; var h:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(h, 0, 0, W - 40, RH - 2, 6, 0x27415F, 100);
             var art:MovieClip = SwlPadArt.clip(l, "art"); art._x = 6; art._y = 2; art._xscale = art._yscale = 52;
@@ -69,7 +69,7 @@ class SwlPadMenu {
     }
     function value(r:Array):String {
         if (r[2] == "k") return host.title(SwlPadCfg.str(r[1]).toUpperCase());
-        var v:Number = SwlPadCfg.num(r[1]); if (r[2] == "h") return v != 0 ? "Shown" : "Hidden"; if (r[2] == "b") return v != 0 ? "On" : "Off";
+        var v:Number = SwlPadCfg.num(r[1]); if (r[2] == "h") return v != 0 ? "Shown" : "Hidden"; if (r[2] == "b") return v == 0 ? "Off" : r[8] == 2 ? "On, but it did not start" : "On";
         return r[2] == "e" ? r[4][v] : "<  " + v + r[7] + "  >";
     }
     function redraw():Void {
@@ -89,7 +89,7 @@ class SwlPadMenu {
             note.text = host.carried >= 0 ? "Moving " + host.title(host.slots[host.carried].key) + ".\nGo to another slot and press Cross to put it there. If that slot is in use, the two swap." : "The yellow frame on the hotbar below shows the selected slot.\nMove it with the d-pad or left stick.";
         }
         help.text = picking != "" ? "Cross: choose     Square: back     Left / Right: jump a page     Circle: close" : bars ? "Cross: " + (host.carried >= 0 ? "put down" : "move") + "     Square: choose what goes here     Triangle: empty     Circle: close"
-            : page == 1 ? "Cross: change     Square: default     Circle: close" : "Left / Right: change     Square: default     Circle: close";
+            : page == 1 || L[row][2] == "k" ? "Cross: change     Square: default     Circle: close" : "Left / Right: change     Square: default     Circle: close";
     }
     function frame():Void { if (open && host.tick % 30 == 0 && page == 0) redraw(); }
 }
