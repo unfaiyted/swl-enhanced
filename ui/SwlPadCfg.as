@@ -6,6 +6,7 @@ class SwlPadCfg {
         ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
         ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1]];
     static var HUD:Array = [
+        ["Controller test overlay (top left)", "Settings.Overlay", "b", 0],
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
         ["Weapon gauges", "HUD.WeaponGauges", "h", 1, ["left_weaponstatus", "right_weaponstatus"]], ["Shading behind the bars", "HUD.Backdrop", "h", 1, ["combat_background"]],
         ["Your health", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["Target health", "HUD.TargetInfo", "h", 1, ["target_info"]], ["Cast bars", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
@@ -17,7 +18,7 @@ class SwlPadCfg {
     static var STICKS:Array = [
         ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
         ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0], ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
-        ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""], ["Controller test display", "Settings.Overlay", "b", 1]];
+        ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""]];
     static var BUTTONS:Array = [
         ["Cross", "Buttons.A", "k", "F"], ["Circle", "Buttons.B", "k", "ESC"], ["Triangle", "Buttons.Y", "k", "SPACE"], ["Square", "Buttons.X", "k", "X"], ["L1", "Buttons.LB", "k", "SHIFT"], ["R1", "Buttons.RB", "k", "CTRL"],
         ["L3", "Buttons.L3", "k", "MOUSE3"], ["R3", "Buttons.R3", "k", "ALT"], ["D-pad up", "Buttons.DpadUp", "k", "WHEELUP"], ["D-pad right", "Buttons.DpadRight", "k", "BAGS"], ["D-pad down", "Buttons.DpadDown", "k", "WHEELDOWN"], ["D-pad left", "Buttons.DpadLeft", "k", "TRACKER"], ["Options", "Buttons.Start", "k", "MAINMENU"]];

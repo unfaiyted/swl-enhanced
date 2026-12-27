@@ -10,7 +10,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw }) => {
   console.log('     assigned:', JSON.stringify([...conf].filter(([k, v]) => b2.get(k) !== v))); check('bag item assigned', [...conf].some(([k, v]) => /^Hold/.test(k) && /^ITEM\d+$/.test(v))); await shot('7-item');
   await press('r1'); await shot('8-buttons'); await press('r1', 'down', 'right', 'right'); await shot('9-look'); await run(700); check('size changed', conf.get('Bar.Scale') === '110');
   await press('square'); await run(700); check('square restores default', conf.get('Bar.Scale') === '100');
-  await press('r1', 'down', 'cross'); await shot('10-hud'); await run(700); check('hud toggle', conf.get('HUD.WeaponEnergy') === '1' && saw('dv left_energy=true'));
+  await press('r1', 'down', 'down', 'cross'); await shot('10-hud'); await run(700); check('hud toggle', conf.get('HUD.WeaponEnergy') === '1' && saw('dv left_energy=true'));
   await press('r1'); await shot('19-questset'); await press('r1', 'right'); await shot('11-sticks'); st.m = 0; await run(700); check('saved on close', conf.get('Settings.LookSpeedX') === '1150'); await shot('12-closed');
   st.m = 2; await run(500); await shot('13-bags'); await press('right', 'cross'); check('bag: use', logs.filter(l => l === 'USED bag position 1').length === 1);
   await press('triangle', 'down', 'right', 'cross'); check('bag: move', saw('MOVE 1 to 12')); for (let i = 0; i < 8; i++) await press('down'); await shot('14-bags-end');
