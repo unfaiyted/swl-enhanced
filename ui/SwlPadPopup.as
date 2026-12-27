@@ -1,10 +1,10 @@
 // Windows of the game that open by themselves, used with the controller: the game's own window stays, the choice is marked in it, and a line below names the buttons.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPopup {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var toldAt:Number; var later:Boolean;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var toldAt:Number; var later:Boolean;
     var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; static var W:Number = 420;
     function SwlPadPopup(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = later = aimed = light = false; back = toldAt = 0; n = getTimer(); at = tries = 0; aimAt = -9999; loot = new SwlPadLoot(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
+        mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; aimAt = -9999; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
         name = SwlPadArt.text(plate, "name", 10, 5, W - 20, 15, "center", true, 0xFFFFFF); help = new SwlPadHint(plate, "help", 10, 29, W - 20, 14, "center", false, 0xC4D0E0);
         var self:SwlPadPopup = this; clock = b.root.createEmptyMovieClip("popupclock", 47); clock.onEnterFrame = function() { self.tick(); };
     }
@@ -14,14 +14,16 @@ class SwlPadPopup {
     function tick():Void {
         n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
-        if (now == undefined) { if (loot.find()) now = loot; if (now != undefined) { aimed = n - aimAt < 1500; tries = 0; later = false; if (!open) light = false; at = n; back = toldAt = 0; now.begin(); if (open) now.shown(); } }
-        if (now == undefined) { if (was != undefined) { plate._visible = false; if (open) leave(); else if (was.ours()) aim(); } return; }
+        if (now == undefined) { if (prompt.find()) now = prompt; else if (loot.find()) now = loot; if (now != undefined) start(); }
+        else if (now == prompt && !open && (later || !now.ready()) && loot.find()) { now.end(false); now = loot; start(); } // loot does not wait for a window that is waiting itself
+        if (now == undefined) { if (was == undefined) remind(); else { plate._visible = false; if (open) leave(); else if (was.ours()) aim(); } return; }
         if (now.held && aimed) steer(); now.tick(open); if (now == undefined) return;
-        if (open) { if (light && toldAt > 0 && !CharacterBase.IsInReticuleMode()) { light = false; SwlPadBar.say("popup: the pointer is up, the pad belongs to the window"); SwlPadCfg.ask(21); } draw(); return; } plate._visible = false;
-        if (later || !now.ready() || host.shown != 0 || tries > 2 || (tries > 0 && n - at < 3000)) return; // again if the DLL missed it
-        light = now.held && CharacterBase.IsInReticuleMode(); if (now.held && aimed && (light ? back > 0 && n - back < 150 : back == 0 || n - back < 500)) return; // aiming is on its way, and has to last
+        if (open) { if (light && !now.easy && toldAt > 0 && !CharacterBase.IsInReticuleMode()) { light = false; SwlPadBar.say("popup: the pointer is up, the pad belongs to the window"); SwlPadCfg.ask(21); } draw(); return; } plate._visible = false; if (now.easy && host.shown == 0 && now.wants() && (later || !now.ready())) draw(); // still up: say how to answer it
+        if (later || !now.ready() || (host.shown != 0 && !(now.over() && host.shown != 14 && host.shown != 15)) || tries > 2 || (tries > 0 && n - at < 3000)) return; // again if the DLL missed it
+        light = now.easy ? host.shown == 0 : now.held && CharacterBase.IsInReticuleMode(); if (!now.easy && now.held && aimed && (light ? back > 0 && n - back < 150 : back == 0 || n - back < 500)) return; // aiming is on its way, and has to last
         tries++; at = n; if (light) SwlPadCfg.askLight(21); else host.request(21);
     }
+    function start():Void { aimed = n - aimAt < 1500; tries = 0; later = mine = false; if (!open) light = false; at = n; back = toldAt = 0; now.begin(); if (open) now.shown(); }
     // The client lets go of the aim when it opens some windows. Back to it, once: if the client insists, the pointer stays and the pad drives the window alone.
     function steer():Void {
         var a:Boolean = CharacterBase.IsInReticuleMode(); if (back == 0) { if (!a && n - now.since < 1500) { back = n; CharacterBase.SetReticuleMode(); SwlPadBar.say("popup: aiming before, pointer now, going back to aiming"); } return; }
@@ -31,7 +33,18 @@ class SwlPadPopup {
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; if (v) { if (now == undefined) { open = false; leave(); return; } now.shown(); draw(); return; }
-        plate._visible = false; if (now != undefined) { now.end(host.next != 10); later = true; } if (host.next == 0) aim(); // Circle; a question of the game may also come up over it
+        plate._visible = false; if (now != undefined) { now.end(host.next != 10); later = true; mine = false; now.w.swlpadlater = true; } if (host.next == 0) aim(); // Circle; a question of the game may also come up over it
+    }
+    // The button for the quest list goes to a window of the game that still waits for an answer first. Returns the screen to show instead.
+    static function key():String { return SwlPadCfg.num("Settings.TabTarget") != 0 ? "Touchpad" : "D-pad left"; }
+    function summon():Number {
+        if (now.easy && !open && now.wants()) { later = false; mine = true; tries = 0; now.w.swlpadlater = false; SwlPadCfg.tap("NONE"); return 0; } // comes back at once with only a few buttons
+        return asks() ? 10 : 5;
+    }
+    function asks():Boolean { var a:Object = host.screens[10].ask; return a.now != undefined && a.now.d.m_Window._visible == true; } // yes / no questions wait while you aim
+    function remind():Void {
+        if (host.shown != 0 || !CharacterBase.IsInReticuleMode() || !asks()) { plate._visible = false; return; } var self:SwlPadPopup = this; var was:Object = now;
+        now = {box:function(m) { return self.host.screens[10].ask.now.d.m_Window.getBounds(m); }, title:function() { return "This question waits for you"; }, colour:function() { return 0xFFFFFF; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; draw(); now = was;
     }
     function press(b:Number):Void { if (now != undefined) now.press(b); if (open && now != undefined) draw(); }
     function draw():Void { // below the game's window, as ours lies under it

@@ -142,7 +142,7 @@ class SwlPadBar {
         chat.news(parseInt(a.o, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
-        var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m); } // screens may also switch among themselves while the DLL keeps the menu open
+        var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m == 5 ? screens[21].summon() : m); } // screens may also switch among themselves while the DLL keeps the menu open
         if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) press(parseInt(a.k.substr(i * 2, 2), 10)); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) slots[p % 16].push = 1; if (!isNaN(p)) hits = p;
     }

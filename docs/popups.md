@@ -1,0 +1,21 @@
+# Windows of the game that open by themselves
+
+`SwlPadPopup` (screen 21) finds them and shares out the buttons, `SwlPadPrompt` knows the windows, `SwlPadLoot` the loot (see [loot.md](loot.md)). All of this was read from the game's files; nothing here has been seen live yet unless it says so.
+
+| Window | Where | Its answers |
+|---|---|---|
+| after dying | `_root.deathwindowcontroller.m_CurrentWindow`, named `i_BigWindow` | `i_ReleaseButton.onRelease`; place: `m_DropdownMenu.selectedIndex`, names in `m_DataWellArray`; releases by itself after 120 s |
+| resurrection offer, anima well or own body near | the same variable, other names | `i_YesButton` / `i_NoButton.onRelease` |
+| group is ready | `_root.groupfinderreadyprompt.m_Window.m_Content` | `AcceptClickHandler`, `CancelClickHandler`; stays up after the answer, both buttons off |
+| choice of roles | `_root.groupfinderroleselection.m_Window.m_Content` | `m_TankRole`, `m_DPSRole`, `m_HealRole` (`selected`), then accept |
+| PvP | `_root.joinminigameprompt.m_Window.m_Content` | `JoinEventHandler`, `DeclineEventHandler`, sometimes three kinds of equipment to choose from |
+| reason for a vote to remove someone | `_root.teamgui.m_VoteKickPrompt` | three reasons, `ConfirmEventHandler`, `CancelEventHandler` |
+| mission reports | `_root.missionrewardcontroller.m_RewardWindows[i].GetContent()` | `m_CollectButton` |
+
+- Group and raid invitations and requests to join are ordinary questions (`DialogIF`), so `SwlPadTalkAsk` has them. Votes, duels, trades and summons come from the client itself; that they are `DialogIF` questions too is a guess.
+- Our party list hides only parts of the team window, not its module, so invitations and the vote window still come through.
+- The three group windows are marked `GMF_DROPRETICULENORETURN`: the game takes the aim away and does not give it back. We go back to it once, as for loot. The death and report windows have no such mark.
+- The windows only ever get the D-pad, Cross and Circle (`screen <n> 21+`). In a fight they get nothing, and a line below them names the button that goes there (`SwlPadPopup.summon`).
+- The game's collect button also opens its bag window, which would end aiming. Ours sends the same answer (`AcceptQuestReward`) and closes the report.
+- A resurrection offer replaces the window for releasing, and the game's script does not bring that one back after "No". Whether the client does is not known.
+- Log: `popup: <kind> window, aiming before, pointer now`, `popup: <kind>, answered ...`, `popup: the game's window (<kind>) is not as expected`.
