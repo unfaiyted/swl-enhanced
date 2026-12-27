@@ -46,6 +46,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page), L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen. Up / down selects, Cross opens the quest, Square tracks it. "Mission report ready" appears on top when there are rewards to collect; Cross sends it.
 - **Quests (Create + Square, or the main menu):** Cross tracks, Square shows on the map, Triangle twice pauses, Left / Right scrolls the text, L1 / R1 switches between active and paused.
+- **Character (main menu):** L1 / R1 pages. Equipment: Cross picks from the bag items that fit the slot, Cross again equips, Triangle takes off, Square goes back. Stats: the game's values with explanations. Sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
 - **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Sticks. Square restores a default.
 

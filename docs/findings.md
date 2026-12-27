@@ -30,6 +30,10 @@
 - Backpack: `new Inventory(new ID32(Enums.InvType.e_Type_GC_BackpackContainer, character instance))`.
 - `UseItem(pos)` uses or equips. `AddItem(bagId, from, to)` moves, swaps or merges.
 - Items in slots are remembered by `m_ACGItem.m_TemplateID0`.
+- `m_DefaultPosition` is the slot an item fits; first-weapon items also fit the second slot.
+- Equip weapons and gadgets with `AddItem` on the weapon container, talismans with `UseItem`. Using a worn item takes it off, but using a worn gadget fires it, so move that to the bag.
+- Item power is the tooltip's `m_GearScore` plus that of glyph and signet; the character's is stat `e_ZebraFactor`.
+- `GearManager` holds the saved builds; `CreateBuild(name, undefined)` saves everything and overwrites a build of the same name.
 - The game's own bag sorting only changes how its window looks, not item positions.
 
 ## Performance under Proton

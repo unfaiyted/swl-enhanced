@@ -4,6 +4,7 @@
 
 - Pointer mode shows the game's real cursor, smooth and scaled to the screen; fixed cases where the pointer vanished or doubled
 - "Return to Agartha" action
+- Character screen: equip and take off gear by slot with comparison tooltips, stats page, saved sets
 
 ## 2026-12-27, second round
 
