@@ -104,3 +104,15 @@ Opens with the game's bank window. Left / Right goes across the middle.
 ## The menu for a player
 
 The game's own menu, from interacting with a player or Square on one you have targeted. Up / Down chooses, Cross does it, Circle closes. Leaving, kicking, ignoring and the like need a second press.
+
+## Party list
+
+With tab targeting, D-pad up / down goes through it, yourself first, in a raid through everybody. Square opens the menu for the chosen member, also for one who is away. Circle lets go. Settings > Party: also when alone, buffs, size, opacity, and keeping the game's window.
+
+## Quest list on the HUD
+
+**Cross** tracks (opens the quest window if already tracked), **Square** shows it on the map, **Triangle** opens it in the quest window, **Circle** goes back.
+
+## Free camera and kept targets
+
+Both are off until switched on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
