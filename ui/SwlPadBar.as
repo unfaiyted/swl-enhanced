@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast;
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var party:SwlPadParty;
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number;
@@ -51,10 +51,10 @@ class SwlPadBar {
         screens.push(new SwlPadMap(root.createEmptyMovieClip("map", 29), this), new SwlPadTargetMenu(root.createEmptyMovieClip("targetmenu", 30), this), new SwlPadLayout(root.createEmptyMovieClip("layout", 31), this));; write = new SwlPadWrite(root.createEmptyMovieClip("write", 32), this); screens.push(write); log = new SwlPadLog(root.createEmptyMovieClip("chatlog", 8), this); screens.push(log, new SwlPadBank(root.createEmptyMovieClip("bankwindow", 33), this), new SwlPadPerson(root.createEmptyMovieClip("person", 34), this)); // 11 to 17
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
-        target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); chat = new SwlPadChat(this); readConfig();
+        target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); chat = new SwlPadChat(this); readConfig();
     }
     function stop():Void {
-        target.stop(); chat.stop(); cast.stop(); reticle(true);
+        target.stop(); chat.stop(); cast.stop(); party.stop(); reticle(true);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
@@ -108,7 +108,7 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0;
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
-        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply();
+        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); party.apply();
     }
     static function reticle(v:Boolean):Void { // the game has a kind of crosshair that draws nothing, though it does not offer it
         var now:Number = Number(DistributedValue.GetDValue("CrosshairType", 0)); var kept:Number = SwlPadCfg.num("HUD.ReticleKind");
@@ -253,7 +253,7 @@ class SwlPadBar {
     function frame():Void {
         tick++; SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
-        target.frame(); log.always(); cast.frame(); if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
+        target.frame(); log.always(); cast.frame(); if (linked) party.frame(); if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
         for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }
