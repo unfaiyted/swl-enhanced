@@ -21,12 +21,16 @@ static void line(const char* f, ...) { // any thread
     ReleaseSRWLockExclusive(&g_lock);
 }
 // The game is a 32-bit program: 4 GB of addresses is all it can use, however much memory the computer has. It ends when no large enough gap is left.
+// Wine reports open space above 2 GB as reserved. Whether it is open shows when a piece of it can be reserved; it is given back at once.
+static const DWORD PIECE = 16 << 20;
+static bool usable(ULONGLONG p) { void* v = VirtualAlloc((void*)(ULONG_PTR)p, PIECE, MEM_RESERVE, PAGE_NOACCESS); if (v) VirtualFree(v, 0, MEM_RELEASE); return v != 0; }
 static void measure() {
     ULONGLONG used = 0, held = 0, open = 0, gap = 0, image = 0, mapped = 0, heap = 0; unsigned areas = 0; LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
     MEMORY_BASIC_INFORMATION m; ULONGLONG run = 0;
     for (ULONGLONG p = 0; p < 0x100000000ull && VirtualQuery((void*)(ULONG_PTR)p, &m, sizeof m) && m.RegionSize; p = (ULONGLONG)(ULONG_PTR)m.BaseAddress + m.RegionSize) {
-        areas++; if (m.State == MEM_FREE) { open += m.RegionSize; run += m.RegionSize; if (run > gap) gap = run; continue; } run = 0;
-        if (m.State == MEM_RESERVE) held += m.RegionSize; else { used += m.RegionSize; (m.Type == MEM_IMAGE ? image : m.Type == MEM_MAPPED ? mapped : heap) += m.RegionSize; }
+        areas++; if (m.State == MEM_FREE) { open += m.RegionSize; run += m.RegionSize; if (run > gap) gap = run; continue; }
+        if (m.State == MEM_RESERVE) { ULONGLONG q = (ULONGLONG)(ULONG_PTR)m.BaseAddress, end = q + m.RegionSize; for (; q < end; q += PIECE) { ULONGLONG k = end - q < PIECE ? end - q : PIECE; if (k == PIECE && usable(q)) { open += k; run += k; if (run > gap) gap = run; } else { held += k; run = 0; } } continue; }
+        run = 0; { used += m.RegionSize; (m.Type == MEM_IMAGE ? image : m.Type == MEM_MAPPED ? mapped : heap) += m.RegionSize; }
     }
     QueryPerformanceCounter(&b); auto mb = [](ULONGLONG v) { return (unsigned)(v >> 20); }; g_free = mb(open); g_gap = mb(gap);
     char zone[128] = ""; g_host->data(g_host, "zone", zone, sizeof zone);

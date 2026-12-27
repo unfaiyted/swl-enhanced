@@ -45,3 +45,5 @@ Ruffle is more forgiving than the game (fonts especially), so look at UI changes
 - Funcom's UI source (`Data/Gui/Custom/Flash/Sources` in the game folder) is for reading only. Don't copy it here.
 - The game's process command line contains a login session key: never log or print it.
 - Add a line to `CHANGELOG.md` for each feature, and update the state table in the README.
+
+`test/wine.sh [test ...]` runs the tests of the real DLL one after another and waits if another copy of the repository is testing; `test/ui.sh` waits too. Feature branches live in git worktrees under `.worktrees/`, with `toolchain`, `toolchain-as2`, `vendor` and `ui/api` linked from the main folder. Only the main folder installs into the game.

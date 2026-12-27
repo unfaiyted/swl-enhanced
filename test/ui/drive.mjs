@@ -17,6 +17,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); r.end(body);
 }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
 const prof = fs.mkdtempSync(path.join(dir, 'prof-')); const br = spawn('chromium', ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1200,900', '--user-data-dir=' + prof, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+process.on('SIGTERM', () => { br.kill('SIGKILL'); setTimeout(() => { fs.rmSync(prof, { recursive: true, force: true }); process.exit(124); }, 500); }); // cut off by ui.sh: never leave a browser running
 const ws1 = await new Promise((r, j) => { let s = ''; br.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) r(m[0]); }); setTimeout(() => j(new Error('browser did not start: ' + s)), 15000); });
 const list = await (await fetch(ws1.replace(/^ws/, 'http').replace(/\/devtools.*/, '/json'))).json(); const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
 let id = 0; const wait = new Map(); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.consoleAPICalled' && /error/.test(d.params.type)) console.log('console:', d.params.args.map(a => a.value).join(' ').slice(0, 300)); wait.get(d.id)?.(d.result); };
