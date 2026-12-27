@@ -3,7 +3,7 @@
 # Screenshots and logs land in build/uitest. One run at a time on this machine, two scenes at once.
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; rm -rf "$B/src"; mkdir -p "$B/src"
 exec 9>"/tmp/swlpad-ui-$(id -u).lock"; flock -w 1700 9 || { echo "another UI test is still running"; exit 1; }
-cp ui/SwlPad*.as "$B/src/"; sed 's/static function main(/static function run(/' ui/SwlPadBar.as > "$B/src/SwlPadBar.as"
+cp ui/SwlPad*.as "$B/src/"; for f in Bar Login; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
 "$M/bin/mtasc" -cp $M/share/mtasc/std -cp $M/share/mtasc/std8 -cp test/ui/stubs -cp "$B/src" -cp test/ui -version 8 -header 1200:750:30 -main -swf "$B/t.swf" test/ui/Harness.as || exit 1
 F="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash"; python3 -I ui/addfonts.py "$F/gfxfontlib.swf" "$B/t.swf" || exit 1
 [ -n "$NOICONS" ] || python3 -I ui/addicons.py "$F" "$B/t.swf" || exit 1   # NOICONS=1: how it looks when the game's icons are not found
