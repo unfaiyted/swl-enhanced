@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27, second round
+
+- Our own mouse pointer in pointer mode, because the desktop's pointer did not follow
+- Quest list on the right edge in place of the game's tracker, selectable with the controller
+- Quest window: goals, story text, track, show on map, pause
+- Teleport list; mission reports can be sent from the quest list and the main menu
+
 ## 2026-12-27
 
 Everything so far was built on this day, before the repository existed; the first commits import it part by part.

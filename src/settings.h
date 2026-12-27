@@ -7,7 +7,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Settings"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Settings"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -62,10 +62,10 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
-// "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4.
+// "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4; Ctrl+R is the game's "send mission report".
 inline bool parsePress(const char* s, Bind* b) {
     char v[24]; if (!(s = uiCommand(s, "press"))) return false;
-    snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && !b->ctrl && (b->vk < 0x100 || b->vk == NONE);
+    snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && (!b->ctrl || (b->vk == 'R' && !b->shift)) && (b->vk < 0x100 || b->vk == NONE);
 }
 struct Change { char sec[24], key[32], val[24]; };
 inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Value", for a known section with a sane value
@@ -81,7 +81,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }

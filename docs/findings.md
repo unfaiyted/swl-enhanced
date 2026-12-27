@@ -8,6 +8,14 @@
 - Only three quick-item keys exist (Shift+1 to 3). Shift+P is the pets window, not a mount key.
 - Window keys: I bags, N abilities, J missions, M map, L lore, Y crafting, H auction, P agents, O emotes, B browser, V vanity camera; with Shift: P pets, T teleport, V group finder, C group search, J challenges, I dressing room, F friends, G cabal, L lockouts. The character sheet opens with `DistributedValue` `character_sheet`.
 
+- Under XWayland a pointer moved by software does not move the pointer you see on the desktop; clicks land right but the arrow stays behind. Hence our own arrow.
+- Ctrl+R sends the mission report.
+
+## Quests and teleports
+- `QuestsBase.GetAllActiveQuests()`, `GetAllAbandonedQuests()` (paused), `GetQuest(id, true, false)` for goals. Open goals are those of `m_CurrentTask.m_CurrentPhase`.
+- The tracked quest is the `DistributedValue` `ActiveQuestID`. The game's tracker follows it even while hidden, so leave that module running.
+- Teleports are lore tags under `e_HeaderTeleports`; `SpellBase.CastTeleportFromTag(id)` casts one.
+
 ## Flash and mtasc
 - Numbers with leading zeros are read as octal: always `parseInt(x, 10)`.
 - `on` is a reserved word, and `new X(..).method()` does not parse.

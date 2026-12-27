@@ -1,10 +1,10 @@
 // Controller main menu. Our own screens open directly; the game's windows open through their hotkey, tapped once by the DLL.
 import com.GameInterface.DistributedValue;
 class SwlPadHub {
-    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 372;
+    static var COLS:Number = 3; static var W:Number = 600; static var H:Number = 412;
     static var ITEMS:Array = [ // label, kind (s = our screen, k = hotkey, v = window variable), value
-        ["Bags", "s", 2], ["Character", "v", "character_sheet"], ["Abilities", "k", "N"], ["Missions", "k", "J"], ["Map", "k", "M"], ["Teleport", "k", "SHIFT+T"], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
-        ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"],
+        ["Bags", "s", 2], ["Character", "v", "character_sheet"], ["Abilities", "k", "N"], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
+        ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"], ["The game's own journal", "k", "J"], ["Send mission report", "k", "CTRL+R"],
         ["Controller settings", "s", 1], ["Game menu", "k", "ESC"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var tiles:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {

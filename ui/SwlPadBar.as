@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar;
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var asked:Number;
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack;
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean;
@@ -45,7 +45,10 @@ class SwlPadBar {
         character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this);
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
+        quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
+        screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this));
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
+        var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
         readConfig();
     }
     function stop():Void {
@@ -101,7 +104,7 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0;
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
-        refresh(); menu.redraw();
+        refresh(); menu.redraw(); tracker.apply(); tracker.redraw();
     }
     // The client shows every clip again once it has loaded, whatever its saved setting says, so hidden ones are kept hidden here.
     function keepHidden():Void {
@@ -110,7 +113,7 @@ class SwlPadBar {
             var c:MovieClip = _root[row[5]]; if (c != undefined && c._visible) c._visible = false;
         }
     }
-    function showScreen(n:Number):Void { if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); }
+    function showScreen(n:Number):Void { if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
     function poll():Void {
         if (busy > 0 && tick - busy < 60) return; busy = tick;
         var x:XML = new XML(); var self:SwlPadBar = this;
@@ -233,7 +236,7 @@ class SwlPadBar {
     function frame():Void {
         tick++; SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
-        if (tick % 15 == 0) refresh();
+        if (tick % 15 == 0) refresh(); if (tick % 20 == 7 && linked) tracker.redraw();
         var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
         for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }

@@ -24,8 +24,9 @@ int main(int c, char**) {
     ID3D11Texture2D *bb, *st; sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb); D3D11_TEXTURE2D_DESC td; bb->GetDesc(&td);
     td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.MiscFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d->CreateTexture2D(&td, 0, &st);
     ID3D11RenderTargetView* v; d->CreateRenderTargetView(bb, 0, &v); int async = 0, kbs = 0, ks = 0, frames = 0;
+    HCURSOR arrow = LoadCursorA(0, (LPCSTR)IDC_ARROW);
     for (DWORD t = GetTickCount(); GetTickCount() - t < (DWORD)(getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000); frames++) {
-        MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
+        SetCursor(arrow); MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); sc->Present(1, 0);
@@ -33,6 +34,7 @@ int main(int c, char**) {
     x->CopyResource(st, bb); D3D11_MAPPED_SUBRESOURCE m; x->Map(st, 0, D3D11_MAP_READ, 0, &m);
     FILE* o = fopen("frame.ppm", "wb"); fprintf(o, "P6 640 360 255\n");
     for (int y = 0; y < 360; y++) for (int i = 0; i < 640; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
+    CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
     printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
 }

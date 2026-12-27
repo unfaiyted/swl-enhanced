@@ -23,22 +23,26 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `settings.h` | menu state, ini writing, both halves of the bridge |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 
-Special bindings: `MENU`, `BAGS`, `MAINMENU` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
+Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
 
 ## The bridge
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt` while a screen is open:
 
 - `set <n> Section.Key=Value` saves a setting
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
-`<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl.
+`<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report).
 
 `swlpad.ini` is the only place settings are stored.
+
+## The mouse pointer
+
+In pointer mode the core blanks the game's pointer (it wraps the client's `SetCursor` import) and draws its own arrow at `GetCursorPos` in the finished frame. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. When the real mouse moves, the game's pointer comes back.
 
 ## UI (`ui/`)
 
@@ -48,6 +52,8 @@ ActionScript 2, drawn entirely in code.
 |---|---|
 | `SwlPadBar.as` | entry point: hotbar, link to the DLL, screen switching, hiding game displays |
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
+| `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
+| `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |

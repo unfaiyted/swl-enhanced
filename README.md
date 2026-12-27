@@ -11,9 +11,9 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Moving, looking, all buttons, layers, tap/hold | in use in game |
 | Cross hotbar, 16 slots, hold L2 / R2 | in use in game |
 | Settings menu, hiding the game's own displays | in use in game |
-| Invert look, each axis separately | in use for up/down; left/right is new |
-| Bag items in hotbar slots | tested off-screen, not yet confirmed in game |
-| Pointer mode, bag window, main menu | tested off-screen, not yet confirmed in game |
+| Invert look, each axis separately | in use in game |
+| Pointer mode, bag window, main menu, bag items in hotbar slots | in use in game |
+| Our own pointer arrow, quest list, quest window, teleport list | tested off-screen, not yet confirmed in game |
 | DualSense over USB | in use |
 | Xbox-style pads (XInput) | tested with a fake pad only |
 | DualSense over Bluetooth | untested |
