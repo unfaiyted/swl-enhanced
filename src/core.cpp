@@ -122,7 +122,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
+        line[n] = 0; pad::Bind b; if (int to = skip || (menu.open && !menu.light) ? 0 : pad::parseScreen(line)) g_wantMenu = to;
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot;
@@ -200,7 +200,7 @@ static DWORD WINAPI padThread(void*) {
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             zoom::update(g_cfg.zoomOut);
         }
-        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_menu = menu.open; typing::watch(g_wnd, logf_); // before the pad: typing must work without one
+        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_menu = menu.open && !menu.light; typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             static unsigned told, rev; static int was; int state = typing::g_on | (typing::g_ours ? 2 : 0); if (told != chat::g_told || was != state || rev != typing::g_rev) { told = chat::g_told; was = state; rev = typing::g_rev; if (!g_connected || !g_focused) sendState(0, menu); } }
         XINPUT_STATE s = {};
@@ -233,7 +233,7 @@ static DWORD WINAPI padThread(void*) {
         if (g_tail != INVALID_HANDLE_VALUE) {
             if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
         }
-        bool quiet = menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
+        btn = menu.share(btn, tick); bool quiet = !menu.light && menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         if (was != (menu.open != 0)) logf_("menu closed");
         if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
@@ -262,7 +262,7 @@ static DWORD WINAPI padThread(void*) {
         }
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; mapper.still = x * x + y * y <= g_cfg.moveDz * g_cfg.moveDz; }
         typing::g_pointer = pointer; mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
-        if (g_wantMenu) { reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d)", menu.open); sendState(0, menu); continue; }
+        if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }
         { uint32_t mask = g_cfg.layer[g_layer].mask; int side = mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer; float m = sqrtf(lx * lx + ly * ly);

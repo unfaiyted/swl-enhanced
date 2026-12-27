@@ -10,6 +10,7 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     char mode[8]; if (GetEnvironmentVariableA("FAKE_PAD", mode, sizeof mode)) { // open the menu, press down, wait for test/menu.sh, close it, press A, hold R2
         if (!strcmp(mode, "unplug") && n >= 20) return ERROR_DEVICE_NOT_CONNECTED;
         if (*mode == 'p' || *mode == 'u') { ZeroMemory(s, sizeof *s); if (n >= 12 && n < 14) s->Gamepad.sThumbLX = 32767; return 0; } // pointer.sh: a short push to the right
+        if (*mode == 'l') { ZeroMemory(s, sizeof *s); s->Gamepad.sThumbLY = 32767; const WORD A = XINPUT_GAMEPAD_A, B = XINPUT_GAMEPAD_B; s->Gamepad.bRightTrigger = n >= 22 && n < 25 ? 255 : 0; s->Gamepad.wButtons = n == 20 ? A : n == 23 ? XINPUT_GAMEPAD_X : n == 27 ? B : n == 29 ? A : n == 31 ? B : 0; return 0; } // light.sh: walks all the time
         const WORD BK = XINPUT_GAMEPAD_BACK, ST = XINPUT_GAMEPAD_START; ZeroMemory(s, sizeof *s);
         s->Gamepad.wButtons = n < 6 ? 0 : n < 7 ? BK : n < 8 ? BK | ST : n < 9 ? BK : n < 10 ? 0 : n < 11 ? XINPUT_GAMEPAD_DPAD_DOWN : n < 24 ? 0 : n < 25 ? XINPUT_GAMEPAD_B : n < 27 ? 0 : n < 28 ? XINPUT_GAMEPAD_A : 0;
         if (n >= 30) s->Gamepad.bRightTrigger = 255; return 0;

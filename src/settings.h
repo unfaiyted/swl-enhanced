@@ -69,10 +69,11 @@ inline bool parsePress(const char* s, Bind* b) {
     char v[24]; if (!(s = uiCommand(s, "press"))) return false;
     snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && (!b->ctrl || (b->vk == 'R' && !b->shift) || (b->vk == 0x70 && b->shift)) && (b->vk < 0x100 || b->vk == NONE || b->vk == WRITE);
 }
-// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
+// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result.
+enum { LIGHT = 0x100 };
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 1 && n <= 17 ? n : 0;
+    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= 24 ? n + light : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -112,11 +113,23 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 21 windows that open by themselves (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
-    void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }
-    void hide() { open = 0; waitRelease = true; } // closing buttons must not leak into the game
+    void show(uint32_t down, int which = 1) { light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; }
+    void hide() { open = 0; waitRelease = !light; light = false; } // closing buttons must not leak into the game
+    // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
+    // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
+    bool light = false; uint32_t owned = 0;
+    uint32_t share(uint32_t down, uint32_t now) {
+        static const uint32_t OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15, OTHER = 1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT;
+        owned &= down; if (!light) return down & ~owned;
+        uint32_t hit = down & ~prev & ~owned & (down & OTHER ? 0 : OWN); prev = down; owned |= hit;
+        if (hit >> 13 & 1) { hide(); return down & ~owned; }
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
+        if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 90; }
+        return down & ~owned;
+    }
     // Returns true while the game should see nothing.
     bool update(uint32_t down, float lx, float ly, uint32_t now) {
         if (!open) { if (waitRelease && !down) waitRelease = false; return waitRelease; }
