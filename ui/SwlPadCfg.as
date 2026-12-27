@@ -10,7 +10,8 @@ class SwlPadCfg {
         ["Weapon gauges", "HUD.WeaponGauges", "h", 1, ["left_weaponstatus", "right_weaponstatus"]], ["Shading behind the bars", "HUD.Backdrop", "h", 1, ["combat_background"]],
         ["Your health", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["Target health", "HUD.TargetInfo", "h", 1, ["target_info"]], ["Cast bars", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
         ["Team", "HUD.Team", "h", 1, ["team_gui"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
-        ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]]];
+        ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
+        ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our conversation window", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1]]; // rows without a display of the game
     static var QUESTS:Array = [
         ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];
     static var STICKS:Array = [

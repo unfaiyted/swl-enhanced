@@ -4,4 +4,4 @@ class Harness { static function main(mc:MovieClip):Void {
     ResourceType:{e_BloodResourceType:1, e_ChaosResourceType:2, e_ElementalResourceType:3, e_CutResourceType:4, e_StrikeResourceType:5, e_SlamResourceType:6, e_ClipResourceType:7, e_BulletResourceType:8, e_ShellResourceType:9}};
   Stage.scaleMode = "noScale"; Stage.align = "TL"; Stage["visibleRect"] = {x:0, y:0, width:1200, height:750};
   _root.createEmptyMovieClip("abilitybar", 5000); setInterval(function() { flash.external.ExternalInterface.call("swllog", "stockbar visible=" + _root["abilitybar"]._visible); _root["abilitybar"]._visible = true; }, 400); // the client re-showing it
-  var l = com.GameInterface.LogBase; SwlPadBar.run(mc == undefined ? _root : mc); } }
+  var l = com.GameInterface.LogBase; GameWindows.init(); _global.com.GameInterface.Game.Dynel = {GetDynel:function(i) { return {GetName:function() { return "Deputy Andy"; }, HasDialogue:function() { return true; }}; }}; SwlPadBar.run(mc == undefined ? _root : mc); _global["setTimeout"](GameWindows.start, 500); } }

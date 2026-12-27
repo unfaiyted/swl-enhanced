@@ -1,0 +1,1 @@
+class com.Utils.LDBFormat { static function LDBGetText(c, i):String { return c == "Tokens" ? (i == "Token10" ? "Anima Shards" : i == "Token201" ? "Marks of Favour" : "") : c == "GenericGUI" ? String(i) : c == "QuestUnavailableFeedback" ? "Finish the <b>story</b> here first." : undefined; } static function Translate(t:String):String { return t; } }

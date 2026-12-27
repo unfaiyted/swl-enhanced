@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar;
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack;
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack;
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean;
@@ -28,7 +28,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; asked = 0; linked = false; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; linked = false; }
     function start():Void {
         spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
@@ -116,7 +116,7 @@ class SwlPadBar {
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { if (shown == 0) SwlPadCfg.ask(n); else showScreen(n); }
-    function showScreen(n:Number):Void { if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
+    function showScreen(n:Number):Void { next = n; if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
     function poll():Void {
         if (busy > 0 && tick - busy < 60) return; busy = tick;
         var x:XML = new XML(); var self:SwlPadBar = this;

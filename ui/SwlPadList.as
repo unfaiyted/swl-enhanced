@@ -1,4 +1,4 @@
-// A scrolling list of rows with one selected. Items: {id, name, value, colour, dim, mark, icon (resource path)}; all but id and name optional.
+// A scrolling list of rows with one selected. Items: {id, name, value, colour, vcolour (of the value), dim, mark, icon (resource path)}; all but id and name optional.
 class SwlPadList {
     var mc:MovieClip; var host:SwlPadBar; var items:Array; var sel:Number; var top:Number; var rows:Number; var rh:Number; var lines:Array; var thumb:MovieClip;
     function SwlPadList(p:MovieClip, clipName:String, b:SwlPadBar, x:Number, y:Number, w:Number, rowCount:Number, rowHeight:Number, valueWidth:Number) {
@@ -19,7 +19,7 @@ class SwlPadList {
         var n:Number = items.length; if (sel < top) top = sel; if (sel >= top + rows) top = sel - rows + 1; if (top > Math.max(0, n - rows)) top = Math.max(0, n - rows);
         for (var r:Number = 0; r < rows; r++) { var l:Object = lines[r]; var e:Object = items[top + r]; l.mc._visible = e != undefined; if (e == undefined) continue;
             l.hot._visible = top + r == sel; l.star._visible = e.mark == true; host.setIcon(l, e.icon == undefined ? "" : e.icon); var in_:Number = e.icon == undefined || e.icon == "" ? 0 : rh; l.name._x = 17 + in_; l.name._width = l.full - in_;
-            l.name.text = e.name; l.name.textColor = e.dim ? 0x76839A : e.colour == undefined ? 0xE6EDF7 : e.colour; l.val.text = e.value == undefined ? "" : e.value; }
+            l.name.text = e.name; l.name.textColor = e.dim ? 0x76839A : e.colour == undefined ? 0xE6EDF7 : e.colour; l.val.text = e.value == undefined ? "" : e.value; l.val.textColor = e.vcolour == undefined ? 0xFFD98A : e.vcolour; }
         thumb._visible = n > rows; thumb._yscale = rows * rh * rows / n; thumb._y = rows * rh * top / n;
     }
 }

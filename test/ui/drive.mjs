@@ -18,12 +18,14 @@ const list = await (await fetch(ws1.replace(/^ws/, 'http').replace(/\/devtools.*
 let id = 0; const wait = new Map(); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.consoleAPICalled' && /error/.test(d.params.type)) console.log('console:', d.params.args.map(a => a.value).join(' ').slice(0, 300)); wait.get(d.id)?.(d.result); };
 const cdp = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const js = async e => (await cdp('Runtime.evaluate', { expression: e, returnByValue: true })).result.value;
-const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; } } };
+const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
+  const a = l.match(/^screen \d+ (\d+)$/); if (a && !st.m) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
 const run = async ms => { const end = Date.now() + ms; while (Date.now() < end) { await sleep(40); await pump(); } };
 const shot = async n => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 750, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
 const B = { up: 0, down: 1, left: 2, right: 3, l1: 8, r1: 9, cross: 12, circle: 13, square: 14, triangle: 15 };
 const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
+const fire = async (what, ms = 300) => { await js(`p.swlfire(${JSON.stringify(what)})`); await run(ms); }; // makes the stand-in game do something, see GameWindows.as
 const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
@@ -31,6 +33,6 @@ try {
   check('starts and links', saw('started') && saw('link is up')); await run(900); await shot('1-idle');
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); check('stock bar stays hidden when the client re-shows it', v.length === 2 && v.every(l => l.endsWith('false'))); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);
