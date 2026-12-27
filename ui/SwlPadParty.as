@@ -2,7 +2,7 @@
 // It looks at everybody a few times a second and draws only what changed, so a member who comes, goes or loads needs no special case.
 import com.GameInterface.Game.*; import com.GameInterface.ProjectUtils; import com.Utils.ID32;
 class SwlPadParty {
-    static var W:Number = 262; static var H:Number = 40; static var SMALL_W:Number = 200; static var SMALL_H:Number = 23; static var HEAD:Number = 22; static var BIG:Array = [1, 2, 3, 4, 6, 7, 8, 9, 14, 16, 22]; // BIG: screens with a large window
+    static var W:Number = 262; static var H:Number = 40; static var SMALL_W:Number = 200; static var SMALL_H:Number = 23; static var HEAD:Number = 22; static var BIG:Array = [1, 2, 3, 4, 6, 7, 8, 9, 14, 16, 22, 23]; // BIG: screens with a large window
      static var COLUMN:Number = 10; static var ICONS:Number = 8; static var FAR:Number = 40; static var DEAD:Number = 9212298; // the buff the game's own window goes by
     var mc:MovieClip; var host:SwlPadBar; var head:TextField; var body:MovieClip; var list:Array; var rows:Array; var was:String; var trying:Boolean; var hid:Boolean; var due:Number; var counted:Number; var fast:Number; var turn:Number; var active:Boolean; var seen:Number; var levels:Object; var roles:Array; var signals:Array;
     function SwlPadParty(m:MovieClip, b:SwlPadBar) {

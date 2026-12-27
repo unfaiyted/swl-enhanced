@@ -54,6 +54,7 @@ class SwlPadBar {
         screens[22] = new SwlPadPets(root.createEmptyMovieClip("petwindow", 36), this);
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts + ", game icons " + (SwlPadIcon.ok("T10") && SwlPadIcon.ok("Icon_Mission_Action")));
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
+        screens[23] = new SwlPadDaily(root.createEmptyMovieClip("daily", 37), this);
         target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); chat = new SwlPadChat(this); readConfig();
     }
     function stop():Void {
