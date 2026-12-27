@@ -1,0 +1,8 @@
+# fetched by setup.sh (other people's files, not ours to store)
+/toolchain/
+/toolchain-as2/
+/vendor/
+/ui/api/
+# build output; the finished SWF also contains the game's own fonts
+/build/
+*.log

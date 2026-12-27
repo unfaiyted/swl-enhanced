@@ -1,0 +1,3 @@
+LIBRARY faultrep
+EXPORTS
+  ReportFault=ReportFault@8

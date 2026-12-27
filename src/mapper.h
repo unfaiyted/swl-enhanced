@@ -1,0 +1,178 @@
+// Button mapping: config parsing, layers, tap/hold. No Windows calls, so it can be unit-tested natively.
+#pragma once
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+namespace pad {
+enum { L3 = 6, R3 = 7, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
+enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, ITEM = 0x40000000 }; // ITEM + id: use that bag item // pseudo keys, above the real virtual-key range
+static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
+                                       "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
+struct Bind { int vk; bool shift, ctrl, alt; };
+struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
+struct Config {
+    Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
+    int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
+    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs;
+};
+typedef void (*LogFn)(const char*, ...);
+
+inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+inline bool ieq(const char* a, const char* b) { while (*a && lower(*a) == lower(*b)) a++, b++; return lower(*a) == lower(*b); }
+inline int button(const char* s) { for (int i = 0; i < NBTN; i++) if (kBtn[i] && ieq(s, kBtn[i])) return i; return -1; }
+
+inline int vkFromName(const char* s) {
+    static const struct { const char* n; int v; } t[] = {
+        {"SPACE",0x20},{"SHIFT",0xA0},{"CTRL",0xA2},{"ALT",0xA4},{"TAB",0x09},{"ESC",0x1B},{"ENTER",0x0D},{"BACKSPACE",0x08},
+        {"UP",0x26},{"DOWN",0x28},{"LEFT",0x25},{"RIGHT",0x27},{"PGUP",0x21},{"PGDN",0x22},{"END",0x23},{"HOME",0x24},
+        {"INSERT",0x2D},{"DELETE",0x2E},{"CAPSLOCK",0x14},{"SCROLLLOCK",0x91},{"PAUSE",0x13},
+        {"MOUSE1",1},{"MOUSE2",2},{"MOUSE3",4},{"MOUSE4",5},{"MOUSE5",6},{"WHEELUP",WHEELUP},{"WHEELDOWN",WHEELDOWN},
+        {"SEMICOLON",0xBA},{"EQUALS",0xBB},{"COMMA",0xBC},{"MINUS",0xBD},{"PERIOD",0xBE},{"SLASH",0xBF},{"GRAVE",0xC0},
+        {"LBRACKET",0xDB},{"BACKSLASH",0xDC},{"RBRACKET",0xDD},{"QUOTE",0xDE},
+        {"=",0xBB},{",",0xBC},{"-",0xBD},{".",0xBE},{"/",0xBF},{"`",0xC0},{"[",0xDB},{"\\",0xDC},{"]",0xDD},{"'",0xDE},
+        {"NUMADD",0x6B},{"NUMSUB",0x6D},{"NUMMUL",0x6A},{"NUMDIV",0x6F},{"NUMDOT",0x6E},{"NUMLOCK",0x90},
+        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU}};
+    for (auto& e : t) if (ieq(s, e.n)) return e.v;
+    char* end; long n;
+    if (lower(s[0]) == 'f' && s[1]) { n = strtol(s + 1, &end, 10); if (!*end && n >= 1 && n <= 24) return 0x70 + (int)n - 1; }
+    if (strlen(s) == 4 && lower(s[0]) == 'n' && lower(s[1]) == 'u' && lower(s[2]) == 'm' && s[3] >= '0' && s[3] <= '9') return 0x60 + s[3] - '0';
+    if (strlen(s) > 4 && strlen(s) < 14 && lower(s[0]) == 'i' && lower(s[1]) == 't' && lower(s[2]) == 'e' && lower(s[3]) == 'm') { n = strtol(s + 4, &end, 10); return !*end && n > 0 && n < ITEM ? ITEM + (int)n : 0; }
+    if (s[0] == '0' && lower(s[1]) == 'x') { n = strtol(s + 2, &end, 16); if (!*end && n > 0 && n < 255) return (int)n; }
+    if (s[0] && !s[1]) { int c = lower(s[0]); if (c >= 'a' && c <= 'z') return c - 32; if (c >= '0' && c <= '9') return c; }
+    return 0;
+}
+inline bool parseBind(const char* in, Bind* out) {
+    Bind b = {}; char s[64]; snprintf(s, sizeof s, "%s", in); char* key = s;
+    for (char* p; (p = strchr(key, '+')) && p[1]; key = p + 1) {
+        *p = 0;
+        if (ieq(key, "SHIFT")) b.shift = true; else if (ieq(key, "CTRL")) b.ctrl = true; else if (ieq(key, "ALT")) b.alt = true;
+        else return false;
+    }
+    b.vk = vkFromName(key); *out = b; return b.vk != 0;
+}
+inline char* trim(char* s) {
+    while (*s == ' ' || *s == '\t') s++;
+    char* e = s + strlen(s); while (e > s && strchr(" \t\r\n", e[-1])) *--e = 0; return s;
+}
+// Parses ini text (modified in place). Bad lines are logged and skipped, never fatal.
+inline void parseConfig(char* text, Config* c, LogFn log) {
+    memset(c, 0, sizeof *c); c->layers = 1; snprintf(c->layer[0].name, sizeof c->layer[0].name, "Buttons");
+    c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 1;
+    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120;
+    int sec = -1; bool settings = false; // sec: layer index, -1 = none
+    if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
+    for (char *line = text, *next; line; line = next) {
+        next = strchr(line, '\n'); if (next) *next++ = 0;
+        char* s = trim(line); if (!*s || *s == ';' || *s == '#') continue;
+        if (*s == '[') {
+            sec = -1; settings = false; char* e = strchr(s, ']'); if (e) *e = 0; s = trim(s + 1);
+            if (ieq(s, "Settings")) { settings = true; continue; }
+            if (ieq(s, "Buttons")) { sec = 0; continue; }
+            if (ieq(s, "Bar") || ieq(s, "HUD")) continue; // for the on-screen UI, see settings.h
+            if (ieq(s, "Cursor")) {
+                if (!c->cursorLayer && c->layers < MAXLAYER) { c->cursorLayer = c->layers++; Layer& L = c->layer[c->cursorLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "Cursor"); } // bit 31 is no button, so it never matches by itself
+                sec = c->cursorLayer ? c->cursorLayer : -1; continue;
+            }
+            char nm[40]; snprintf(nm, sizeof nm, "%s", s); uint32_t mask = 0; bool ok = strlen(s) > 4; char* p = s + 4;
+            if (ok) { char k = s[4]; s[4] = 0; ok = ieq(s, "Hold"); s[4] = k; }
+            while (ok && p) { char* q = strchr(p, '+'); if (q) *q++ = 0; int b = button(trim(p)); if (b < 0) ok = false; else mask |= 1u << b; p = q; }
+            if (!ok) { log("config: unknown section [%s]", nm); continue; }
+            for (int i = 1; i < c->layers; i++) if (c->layer[i].mask == mask) sec = i;
+            if (sec < 0) {
+                if (c->layers == MAXLAYER) { log("config: too many layers, skipping [%s]", nm); continue; }
+                sec = c->layers++; c->layer[sec].mask = mask; c->layerKeys |= mask; snprintf(c->layer[sec].name, sizeof nm, "%s", nm);
+            }
+            continue;
+        }
+        char* v = strchr(s, '='); if (!v) { log("config: ignoring '%s'", s); continue; }
+        *v++ = 0; s = trim(s); v = trim(v); if (char* cm = strstr(v, " ;")) { *cm = 0; v = trim(v); }
+        if (settings) {
+            if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
+            float f = (float)atof(v);
+            if (ieq(s,"MoveDeadzone")) c->moveDz = f; else if (ieq(s,"LookDeadzone")) c->lookDz = f < .9f ? f : .9f;
+            else if (ieq(s,"LookSpeedX")) c->lookX = f; else if (ieq(s,"LookSpeedY")) c->lookY = f;
+            else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
+            else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
+            else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f;
+            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
+            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
+        } else if (sec >= 0) {
+            bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
+            int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
+            if (!*v) continue;
+            Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
+            (hold ? c->layer[sec].hold : c->layer[sec].tap)[b] = k;
+        }
+    }
+}
+
+// Turns button state into key events. sink(vk, down); wheel/overlay pseudo keys only get down events.
+class Mapper {
+public:
+    typedef void (*Sink)(int vk, bool down);
+    explicit Mapper(Sink s) : sink(s) {}
+    int layer() const { return cur; }
+    bool cursor = false; // the game is showing a pointer
+    void reset() { // forget everything; keys still down are released
+        for (auto& b : st) { if (b.phase == HELD || b.phase == PULSE) key(b.active, false); b = Btn(); }
+        prev = 0; cur = 0;
+    }
+    void update(const Config& c, uint32_t down, uint32_t now) {
+        cur = pick(c, down);
+        // layer buttons first, so pressing a layer button and another together works
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < NBTN; i++) {
+            uint32_t bit = 1u << i; if (((c.layerKeys & bit) != 0) != (pass == 0)) continue;
+            Btn& b = st[i]; bool d = down & bit, was = prev & bit;
+            if (b.phase == PULSE && (int32_t)(now - b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
+            if (d && !was) press(c, i, down, now);
+            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
+            else if (!d && was) release(c, b, now);
+            if (b.phase == HELD && isWheel(b.active) && (int32_t)(now - b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
+        }
+        prev = down;
+    }
+private:
+    enum Phase { IDLE, PENDING, HELD, PULSE };
+    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false; };
+    Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink;
+    static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
+    static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
+    static int pick(const Config& c, uint32_t down) { // most specific layer whose buttons are all held
+        int best = 0; for (int i = 1; i < c.layers; i++) if ((down & c.layer[i].mask) == c.layer[i].mask && bits(c.layer[i].mask) > bits(c.layer[best].mask)) best = i;
+        return best;
+    }
+    void key(const Bind& b, bool d) {
+        if (!b.vk || b.vk == NONE) return;
+        if (d) { if (b.shift) sink(0xA0, 1); if (b.ctrl) sink(0xA2, 1); if (b.alt) sink(0xA4, 1); }
+        if (d || b.vk < 0x100) sink(b.vk, d);
+        if (!d) { if (b.alt) sink(0xA4, 0); if (b.ctrl) sink(0xA2, 0); if (b.shift) sink(0xA0, 0); }
+    }
+    void start(Btn& b, const Bind& k, Phase p, uint32_t now) { b.active = k; b.phase = p; b.at = now; key(k, true); }
+    void press(const Config& c, int i, uint32_t down, uint32_t now) {
+        Btn& b = st[i]; if (b.phase == PULSE) key(b.active, false);
+        uint32_t others = down & ~(1u << i); b = Btn(); b.at = now;
+        // look through every matching layer, most specific first, ending at [Buttons]
+        for (uint32_t seen = 0;;) {
+            int best = -1; for (int l = 0; l < c.layers; l++)
+                if (!(seen >> l & 1) && (others & c.layer[l].mask) == c.layer[l].mask && (best < 0 || bits(c.layer[l].mask) > bits(c.layer[best].mask))) best = l;
+            if (best < 0) break;
+            seen |= 1u << best;
+            if (!best && cursor && c.cursorLayer && (c.layer[c.cursorLayer].tap[i].vk || c.layer[c.cursorLayer].hold[i].vk)) best = c.cursorLayer;
+            const Layer& L = c.layer[best]; if (!L.tap[i].vk && !L.hold[i].vk) continue;
+            b.tap = L.tap[i]; b.hold = L.hold[i];
+            for (int j = 0; j < NBTN; j++) if (L.mask >> j & 1) st[j].used = true;
+            break;
+        }
+        if (b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime
+        else if (b.tap.vk) start(b, b.tap, HELD, now);
+    }
+    void release(const Config& c, Btn& b, uint32_t now) {
+        if (b.phase == HELD) { key(b.active, false); b.phase = IDLE; }
+        else if (b.phase == PENDING) {
+            if (!b.used && b.tap.vk && (int32_t)(now - b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
+        }
+    }
+};
+}

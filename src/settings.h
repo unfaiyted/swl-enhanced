@@ -1,0 +1,107 @@
+// Settings shared with the Flash UI. No Windows calls, so it can be unit-tested natively.
+//   DLL -> UI : bar.xml (every setting the menu knows) and state.xml (held trigger, menu open, recent presses)
+//   UI -> DLL : numbered "set" lines in the game's own ClientLog.txt, checked here before they touch swlpad.ini
+#pragma once
+#include <initializer_list>
+#include "mapper.h"
+
+namespace pad {
+inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
+    for (auto n : {"Bar", "HUD", "Settings"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Buttons", "HoldLT", "HoldRT"}) if (ieq(s, n)) return 2;
+    return 0;
+}
+// Splits a copy of one ini line. Returns 1 for "[section]", 2 for "key=value", 0 for anything else.
+inline int iniLine(const char* p, const char* end, char* a, char* b, int cap) {
+    char l[256]; int n = (int)(end - p); if (n >= (int)sizeof l) return 0; memcpy(l, p, n); l[n] = 0; char* s = trim(l);
+    if (*s == '[') { char* e = strchr(s, ']'); if (!e) return 0; *e = 0; snprintf(a, cap, "%s", trim(s + 1)); return 1; }
+    if (!*s || *s == ';' || *s == '#') return 0;
+    char* v = strchr(s, '='); if (!v) return 0; *v++ = 0; if (char* c = strstr(v, " ;")) *c = 0;
+    snprintf(a, cap, "%s", trim(s)); snprintf(b, cap, "%s", trim(v)); return 2;
+}
+inline int exportConfig(const char* ini, char* out, int cap) {
+    int n = 0; char sec[48] = "", a[48], b[48];
+    auto raw = [&](const char* s) { while (*s && n < cap - 1) out[n++] = *s++; };
+    auto esc = [&](const char* s) { for (; *s; s++) { char c[2] = {*s, 0}; raw(*s == '&' ? "&amp;" : *s == '<' ? "&lt;" : *s == '"' ? "&quot;" : c); } };
+    if (!strncmp(ini, "\xEF\xBB\xBF", 3)) ini += 3;
+    raw("<Config>\n");
+    for (const char* p = ini; *p;) {
+        const char* e = strchr(p, '\n'); if (!e) e = p + strlen(p);
+        int k = iniLine(p, e, a, b, sizeof a);
+        if (k == 1) snprintf(sec, sizeof sec, "%s", a);
+        else if (k == 2 && uiSection(sec)) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
+        p = *e ? e + 1 : e;
+    }
+    raw("</Config>\n"); out[n] = 0; return n;
+}
+// Changes one value, leaving comments and everything else alone. False (text untouched) if refused or it does not fit.
+inline bool setIni(char* text, int cap, const char* sec, const char* key, const char* val) {
+    char cur[48] = "", a[48], b[48], line[128]; const char *at = 0, *atEnd = 0, *ins = 0; bool found = false;
+    const char* nl = strstr(text, "\r\n") ? "\r\n" : "\n";
+    for (const char* p = text; *p;) {
+        const char* e = strchr(p, '\n'); const char* next = e ? e + 1 : p + strlen(p); if (!e) e = next;
+        int k = iniLine(p, e, a, b, sizeof a);
+        if (k == 1) { snprintf(cur, sizeof cur, "%s", a); if (!found && ieq(cur, sec)) { found = true; ins = next; } }
+        else if (k == 2 && ieq(cur, sec)) { ins = next; if (ieq(a, key)) at = p, atEnd = next; } // last one wins, as in parseConfig
+        p = next;
+    }
+    bool openEnd = (at ? atEnd : ins ? ins : text + strlen(text)) == text + strlen(text) && *text && text[strlen(text) - 1] != '\n';
+    if (at) snprintf(line, sizeof line, "%s=%s%s", key, val, nl);
+    else if (found) snprintf(line, sizeof line, "%s%s=%s%s", openEnd ? nl : "", key, val, nl);
+    else { snprintf(line, sizeof line, "%s%s[%s]%s%s=%s%s", openEnd ? nl : "", nl, sec, nl, key, val, nl); ins = text + strlen(text); }
+    char* from = text + ((at ? at : ins) - text); const char* rest = at ? atEnd : ins;
+    int L = (int)strlen(line), R = (int)strlen(rest); if ((from - text) + L + R + 1 > cap) return false;
+    memmove(from + L, rest, R + 1); memcpy(from, line, L); return true;
+}
+// Returns what follows "<verb> <number> " in a line the UI's own logger produced, else null. Chat text cannot match the fixed prefix.
+inline const char* uiCommand(const char* s, const char* verb) {
+    if (*s != '[' || !(s = strchr(s, ']')) || strncmp(s, "] [ID:", 6)) return 0;
+    for (s += 6; *s >= '0' && *s <= '9'; s++) {}
+    static const char pre[] = "] WARNING: Scaleform.SwlPad - "; if (strncmp(s, pre, sizeof pre - 1)) return 0;
+    s += sizeof pre - 1; size_t n = strlen(verb); if (strncmp(s, verb, n) || s[n] != ' ') return 0;
+    for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
+    return *s == ' ' ? s + 1 : 0;
+}
+// "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4.
+inline bool parsePress(const char* s, Bind* b) {
+    char v[24]; if (!(s = uiCommand(s, "press"))) return false;
+    snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && !b->ctrl && (b->vk < 0x100 || b->vk == NONE);
+}
+struct Change { char sec[24], key[32], val[24]; };
+inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Value", for a known section with a sane value
+    if (!(s = uiCommand(s, "set"))) return false;
+    auto word = [&](char* o, int cap, const char* extra, char stop) {
+        int n = 0; for (; *s && *s != stop && *s != '\r' && *s != '\n'; s++) {
+            int l = lower(*s); if (!((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9') || strchr(extra, *s)) || n >= cap - 1) return false; o[n++] = *s; }
+        o[n] = 0; return n > 0; };
+    if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
+    int kind = uiSection(c->sec); Bind b;
+    return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
+}
+
+// Menu mode: the pad drives the settings menu instead of the game.
+struct Menu {
+    // open: 1 settings, 2 bags, 3 main menu
+    int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
+    void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
+    void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }
+    void hide() { open = 0; waitRelease = true; } // closing buttons must not leak into the game
+    // Returns true while the game should see nothing.
+    bool update(uint32_t down, float lx, float ly, uint32_t now) {
+        if (!open) { if (waitRelease && !down) waitRelease = false; return waitRelease; }
+        if (lx * lx + ly * ly > .36f) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
+        uint32_t hit = down & ~prev; prev = down;
+        if (hit & (1u << 13 | 1u << 4)) { hide(); return true; } // Circle or Options; handled here so the pad can never get stuck in the menu
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
+        if (!(down & rep)) rep = 0;
+        else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 70; }
+        return true;
+    }
+};
+// Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId);
+    for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
+    return n + snprintf(o + n, cap - n, "\"/>\n");
+}
+}

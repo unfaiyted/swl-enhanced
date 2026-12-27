@@ -1,0 +1,268 @@
+// swlpad core: controller, mapping and overlay. Loaded, and re-loaded live, by loader.cpp.
+#define WIN32_LEAN_AND_MEAN
+#define COBJMACROS
+#include <windows.h>
+#include <mmsystem.h>
+#include <xinput.h>
+#include <d3d11_1.h>
+#include <dxgi.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include "mapper.h"
+#include "settings.h"
+#include "hidpad.h"
+#include "host.h"
+
+
+static char g_ini[MAX_PATH + 16];
+static const Host* g_host; static void (*logf_)(const char*, ...);
+static HANDLE g_thread; static volatile LONG g_quit; static DWORD g_started;
+
+// ---------- config ----------
+static pad::Config g_cfg; static volatile LONG g_overlay = 1;
+static unsigned g_cfgId; // tells the UI to re-read bar.xml
+static void uiFile(char* out, const char* name) { snprintf(out, MAX_PATH + 64, "%sData\\Gui\\Custom\\Flash\\SwlPad\\%s", g_host->dir, name); }
+static void loadConfig() {
+    static char text[32768]; size_t n = 0;
+    if (FILE* f = fopen(g_ini, "rb")) { n = fread(text, 1, sizeof text - 1, f); fclose(f); }
+    text[n] = 0;
+    static char xml[24576]; int len = pad::exportConfig(text, xml, sizeof xml); // for the Flash UI
+    char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "bar.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
+    if (FILE* f = fopen(tmp, "wb")) { fwrite(xml, 1, len, f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("bar.xml not written (%lu)", GetLastError()); }
+    g_cfgId = GetTickCount();
+    pad::parseConfig(text, &g_cfg, logf_); g_overlay = g_cfg.overlay;
+    logf_("config loaded: %d layers", g_cfg.layers - 1);
+}
+
+// ---------- shared state for the overlay ----------
+static XINPUT_GAMEPAD g_pad; static volatile LONG g_connected, g_focused, g_layer;
+
+// ---------- output ----------
+static const ULONG_PTR TAG = 0x53574C50; // marks our own events
+static void inject(INPUT* i) {
+    static int fails; SetLastError(0);
+    if (i->type == INPUT_KEYBOARD) i->ki.dwExtraInfo = TAG; else i->mi.dwExtraInfo = TAG;
+    if (SendInput(1, i, sizeof *i) != 1 && fails++ < 5) logf_("SendInput failed, error %lu", GetLastError());
+}
+static void sendKey(int vk, bool down) {
+    INPUT i = {}; i.type = INPUT_MOUSE;
+    switch (vk) {
+    case VK_LBUTTON: i.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP; break;
+    case VK_RBUTTON: i.mi.dwFlags = down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP; break;
+    case VK_MBUTTON: i.mi.dwFlags = down ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_MIDDLEUP; break;
+    case VK_XBUTTON1: case VK_XBUTTON2:
+        i.mi.dwFlags = down ? MOUSEEVENTF_XDOWN : MOUSEEVENTF_XUP; i.mi.mouseData = vk == VK_XBUTTON1 ? XBUTTON1 : XBUTTON2; break;
+    default:
+        i.type = INPUT_KEYBOARD; i.ki.wVk = (WORD)vk; i.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+        i.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
+        if ((vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_INSERT || vk == VK_DELETE || vk == VK_DIVIDE || vk == VK_NUMLOCK)
+            i.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    inject(&i);
+}
+static void wheel(int delta) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dwFlags = MOUSEEVENTF_WHEEL; i.mi.mouseData = (DWORD)delta; inject(&i); }
+static volatile unsigned char g_held[256]; // reference counted, so two buttons can share a key
+static void hold(int vk, bool down) {
+    if (!vk) return;
+    if (down) { if (g_held[vk]++ == 0) sendKey(vk, true); }
+    else if (g_held[vk] && --g_held[vk] == 0) sendKey(vk, false);
+}
+static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
+static void mapped(int vk, bool down) { // Mapper output
+    if (vk < 0x100) hold(vk, down);
+    else if (vk == pad::WHEELUP) wheel(WHEEL_DELTA); else if (vk == pad::WHEELDOWN) wheel(-WHEEL_DELTA);
+    else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
+    else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
+}
+static void releaseAll() {
+    for (int i = 0; i < 256; i++) if (g_held[i]) { g_held[i] = 0; sendKey(i, false); }
+}
+
+// ---------- talking to the Flash UI ----------
+static void sendState(int side, const pad::Menu& menu) { // written only when something changed
+    static char was[200]; char s[200]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId); if (!strcmp(s, was)) return;
+    char path[MAX_PATH + 64]; uiFile(path, "state.xml");
+    HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
+    if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
+    DWORD w; if (WriteFile(h, s, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
+}
+static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
+static void tailOpen() {
+    if (g_tail != INVALID_HANDLE_VALUE) return;
+    char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sClientLog.txt", g_host->dir);
+    g_tail = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0);
+    if (g_tail == INVALID_HANDLE_VALUE) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); else SetFilePointer(g_tail, 0, 0, FILE_END);
+}
+static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
+static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
+    static char line[512]; static int n; static bool skip; char buf[4096]; DWORD got; pad::Change c[16]; int nc = 0;
+    if (g_tail == INVALID_HANDLE_VALUE) return false;
+    while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
+        if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
+        line[n] = 0; pad::Bind b; if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
+        if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) nc++; n = 0; skip = false;
+    }
+    if (!nc) return false;
+    static char text[32768]; size_t len = 0; FILE* f = fopen(g_ini, "rb"); if (!f) return false;
+    len = fread(text, 1, sizeof text - 1, f); bool whole = feof(f) || len < sizeof text - 1; fclose(f); text[len] = 0;
+    if (!whole || !len) { logf_("menu: swlpad.ini not usable, change ignored"); return false; }
+    for (int i = 0; i < nc; i++) { bool ok = pad::setIni(text, sizeof text, c[i].sec, c[i].key, c[i].val); logf_("menu: %s.%s=%s%s", c[i].sec, c[i].key, c[i].val, ok ? "" : " (file full)"); }
+    char tmp[MAX_PATH + 24]; snprintf(tmp, sizeof tmp, "%s.new", g_ini);
+    if (!(f = fopen(tmp, "wb"))) return false;
+    size_t want = strlen(text); bool ok = fwrite(text, 1, want, f) == want; ok = !fclose(f) && ok;
+    if (ok && MoveFileExA(tmp, g_ini, MOVEFILE_REPLACE_EXISTING)) return true;
+    logf_("menu: could not save swlpad.ini (%lu)", GetLastError()); return false;
+}
+
+// ---------- controller thread ----------
+typedef DWORD (WINAPI *XGetState)(DWORD, XINPUT_STATE*);
+static DWORD WINAPI padThread(void*) {
+    XGetState get = 0; const char* names[] = {"xinput1_4.dll","xinput1_3.dll","xinput9_1_0.dll"};
+    for (auto n : names) if (HMODULE m = LoadLibraryA(n)) if ((get = (XGetState)GetProcAddress(m, "XInputGetState"))) { logf_("using %s", n); break; }
+    if (!get) logf_("no XInput available");
+    static HidPad hid;
+    timeBeginPeriod(1);
+    static pad::Mapper mapper(mapped); bool move[4] = {};
+    static pad::Menu menu; DWORD tailUntil = 0, nextTail = 0;
+    int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
+    float ax = 0, ay = 0; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
+    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; };
+    for (; !g_quit; Sleep(4)) {
+        QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
+        if (dt > 0.05f) dt = 0.05f;
+        DWORD tick = GetTickCount();
+        if ((LONG)(tick - nextIni) >= 0) { // live reload
+            nextIni = tick + 1000; WIN32_FILE_ATTRIBUTE_DATA a;
+            if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
+                iniTime = a.ftLastWriteTime; reset(); loadConfig();
+            }
+        }
+        XINPUT_STATE s = {};
+        if (hid.isOpen()) {
+            ds::State d;
+            if (hid.poll(&d)) { s.Gamepad.wButtons = d.buttons; s.Gamepad.bLeftTrigger = d.lt; s.Gamepad.bRightTrigger = d.rt;
+                s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
+            else { logf_("DualSense disconnected"); g_connected = 0; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        if (!hid.isOpen() && slot < 0) {
+            if ((LONG)(tick - nextScan) < 0) continue;
+            nextScan = tick + 1000;
+            if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; continue; }
+            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; logf_("controller %d connected", i); break; }
+            if (slot < 0) continue;
+        }
+        g_pad = s.Gamepad;
+        DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+        bool foc = pid == GetCurrentProcessId();
+        if (foc != (bool)g_focused) { g_focused = foc; logf_("game focus: %d", foc); if (!foc) { reset(); sendState(0, menu); } focusAt = tick; }
+        if (!foc || tick - focusAt < 300) continue; // let Wine finish its focus-time key sync
+
+        uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
+        if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
+        if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
+        bool was = menu.open != 0;
+        if (menu.open) { tailUntil = tick + 3000; tailOpen(); }
+        if (g_tail != INVALID_HANDLE_VALUE) { // the UI may still be sending its last change just after closing
+            if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
+            if ((LONG)(tick - tailUntil) >= 0) tailClose();
+        }
+        bool quiet = menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
+        if (was != (menu.open != 0)) logf_("menu closed");
+        if (quiet) { sendState(0, menu); continue; }
+        if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
+            g_pressing = false; const pad::Bind& b = g_press;
+            if (b.vk < 0x100) { if (b.shift) hold(VK_LSHIFT, true); hold(b.vk, true); Sleep(60); hold(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); logf_("menu: tapped key %02X%s", b.vk, b.shift ? " with shift" : ""); }
+        }
+        static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
+            static DWORD next, since; if ((LONG)(tick - next) >= 0) {
+                next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = g_cfg.pointer && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
+                if (v == pointer) since = tick; else if (tick - since >= 100) { pointer = v; static int lines; if (lines++ < 200) logf_("pointer mode: %s", v ? "on" : "off"); }
+            }
+        }
+        mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
+        if (g_wantMenu) { reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d)", menu.open); sendState(0, menu); continue; }
+        { uint32_t mask = g_cfg.layer[g_layer].mask; sendState(mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0, menu); }
+        float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
+        bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer; float m = sqrtf(lx * lx + ly * ly);
+        bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};
+        static const int wasd[4] = {'W','S','A','D'};
+        for (int i = 0; i < 4; i++) if (want[i] != move[i]) { move[i] = want[i]; hold(wasd[i], want[i]); }
+
+        float rx = s.Gamepad.sThumbRX / 32767.f, ry = s.Gamepad.sThumbRY / 32767.f, r = sqrtf(rx * rx + ry * ry);
+        if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
+            auto push = [&](float x, float y, float dz, float speed) { float l = sqrtf(x * x + y * y); if (l <= dz) return;
+                float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };
+            push(lx, ly, .15f, g_cfg.ptrSpeed); push(rx, ry, g_cfg.lookDz, g_cfg.ptrSpeed * .35f);
+            int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
+            if (ix || iy) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
+        } else if (r > g_cfg.lookDz) {
+            float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
+            float k = powf(n, g_cfg.curve) / r;
+            ax += (g_cfg.invertX ? -rx : rx) * k * g_cfg.lookX * dt; ay += (g_cfg.invertY ? ry : -ry) * k * g_cfg.lookY * dt;
+            int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
+            if (ix || iy) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
+        } else ax = ay = 0;
+    }
+    reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
+}
+
+// ---------- overlay (ClearView fills only: touches no pipeline state) ----------
+static void drawOverlay(IDXGISwapChain* sc) {
+    ID3D11Texture2D* bb = 0; ID3D11Device* dev = 0; ID3D11DeviceContext* c0 = 0; ID3D11DeviceContext1* c = 0; ID3D11RenderTargetView* rtv = 0;
+    static bool logged;
+    if (SUCCEEDED(sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) && SUCCEEDED(sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) {
+        dev->GetImmediateContext(&c0);
+        HRESULT q = c0->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c), v = dev->CreateRenderTargetView(bb, 0, &rtv);
+        if (!logged) { logged = true; D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); logf_("overlay: %ux%u ctx1=%08lx rtv=%08lx", d.Width, d.Height, q, v); }
+        if (c && rtv) {
+            const int X = 24, Y = 24; XINPUT_GAMEPAD p = g_pad;
+            auto box = [&](int x, int y, int w, int h, float r, float g, float b) {
+                float col[4] = {r, g, b, 1}; D3D11_RECT rc = {X + x, Y + y, X + x + w, Y + y + h}; c->ClearView(rtv, col, &rc, 1); };
+            auto btn = [&](int x, int y, int mask, float r, float g, float b) {
+                bool d = p.wButtons & mask; float k = d ? 1.f : .28f; box(x, y, 16, 16, r * k, g * k, b * k); };
+            box(0, 0, 260, 130, .06f, .06f, .08f);
+            // status strip: red = no pad, amber = game unfocused, green = live, blue = layer held
+            if (GetTickCount() - g_started < 1000) box(0, 0, 260, 5, 1, 1, 1); // white flash = core just (re)loaded
+            else if (!g_connected) box(0, 0, 260, 5, .9f, .1f, .1f); else if (!g_focused) box(0, 0, 260, 5, .9f, .6f, .1f);
+            else if (g_layer) { // blue, plus one pip per layer number
+                box(0, 0, 260, 5, .2f, .5f, 1); for (int i = 0; i < g_layer; i++) box(82 + i * 6, 14, 4, 4, .2f, .5f, 1); } else box(0, 0, 260, 5, .1f, .9f, .2f);
+            // small square, top centre: lit while the client is re-centring the cursor (reticle mode)
+            bool ret = GetTickCount() - *g_host->lastRecentre < 250; box(124, 14, 12, 12, ret ? 1 : .2f, ret ? 1 : .2f, ret ? 1 : .2f);
+            box(16, 14, 52, 8, .2f, .2f, .2f); box(16, 14, 52 * p.bLeftTrigger / 255, 8, 1, 1, 1);
+            box(192, 14, 52, 8, .2f, .2f, .2f); box(192, 14, 52 * p.bRightTrigger / 255, 8, 1, 1, 1);
+            box(16, 26, 52, 8, (p.wButtons & XINPUT_GAMEPAD_LEFT_SHOULDER) ? 1 : .28f, .28f, .28f);
+            box(192, 26, 52, 8, (p.wButtons & XINPUT_GAMEPAD_RIGHT_SHOULDER) ? 1 : .28f, .28f, .28f);
+            btn(34, 40, XINPUT_GAMEPAD_DPAD_UP, 1, 1, 1); btn(34, 76, XINPUT_GAMEPAD_DPAD_DOWN, 1, 1, 1);
+            btn(16, 58, XINPUT_GAMEPAD_DPAD_LEFT, 1, 1, 1); btn(52, 58, XINPUT_GAMEPAD_DPAD_RIGHT, 1, 1, 1);
+            btn(210, 40, XINPUT_GAMEPAD_Y, 1, .9f, .2f); btn(210, 76, XINPUT_GAMEPAD_A, .2f, 1, .3f);
+            btn(192, 58, XINPUT_GAMEPAD_X, .3f, .5f, 1); btn(228, 58, XINPUT_GAMEPAD_B, 1, .25f, .25f);
+            btn(104, 34, XINPUT_GAMEPAD_BACK, 1, 1, 1); btn(140, 34, XINPUT_GAMEPAD_START, 1, 1, 1);
+            { bool d = p.wButtons & ds::TOUCH; float k = d ? 1.f : .28f; box(104, 56, 52, 10, k, k, k); } // touchpad click
+            auto stick = [&](int x, int y, SHORT sx, SHORT sy, int mask) {
+                box(x, y, 44, 44, .18f, .18f, .2f); bool d = p.wButtons & mask;
+                box(x + 17 + sx * 17 / 32768, y + 17 - sy * 17 / 32768, 10, 10, 1, d ? .3f : 1, d ? .3f : 1); };
+            stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
+        }
+    }
+    if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
+}
+
+// ---------- loader interface ----------
+static void corePresent(IDXGISwapChain* sc) { if (g_overlay) drawOverlay(sc); }
+static bool coreHolds(int vk) {
+    if (vk < 0 || vk > 255) return false;
+    if (vk == VK_SHIFT) vk = VK_LSHIFT; else if (vk == VK_CONTROL) vk = VK_LCONTROL; else if (vk == VK_MENU) vk = VK_LMENU;
+    return g_held[vk] != 0;
+}
+static bool coreStop() {
+    g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
+    CloseHandle(g_thread); return true;
+}
+static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
+extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
+    if (h->abi != SWLPAD_ABI) return 0;
+    g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
+    g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+}
