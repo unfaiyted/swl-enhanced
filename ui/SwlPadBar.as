@@ -36,7 +36,7 @@ class SwlPadBar {
         gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
         bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
         potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
-        var fonts:String = SwlPadArt.chooseFonts(root);
+        var fonts:String = SwlPadArt.chooseFonts(root); SwlPadIcon.probe = root;
         bar = root.createEmptyMovieClip("bar", 10); bar._visible = false; // shown once settings arrive
         for (var h:Number = 0; h < 2; h++) makeHalf(h);
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
@@ -49,7 +49,7 @@ class SwlPadBar {
         screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this)); // 4, 5, 6; the order is shared with settings.h
         screens.push(new SwlPadGear(root.createEmptyMovieClip("gear", 25), this), new SwlPadSkills(root.createEmptyMovieClip("skills", 26), this), new SwlPadShop(root.createEmptyMovieClip("shop", 27), this), new SwlPadTalk(root.createEmptyMovieClip("talk", 28), this)); // 7 to 10
         screens.push(new SwlPadMap(root.createEmptyMovieClip("map", 29), this), new SwlPadTargetMenu(root.createEmptyMovieClip("targetmenu", 30), this), new SwlPadLayout(root.createEmptyMovieClip("layout", 31), this));; write = new SwlPadWrite(root.createEmptyMovieClip("write", 32), this); screens.push(write); log = new SwlPadLog(root.createEmptyMovieClip("chatlog", 8), this); screens.push(log, new SwlPadBank(root.createEmptyMovieClip("bankwindow", 33), this), new SwlPadPerson(root.createEmptyMovieClip("person", 34), this)); // 11 to 17
-        say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
+        say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts + ", game icons " + (SwlPadIcon.ok("T10") && SwlPadIcon.ok("Icon_Mission_Action")));
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
         target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); chat = new SwlPadChat(this); readConfig();
     }

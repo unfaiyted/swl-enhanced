@@ -1,0 +1,19 @@
+# The game's own icons in our windows
+
+`ui/addicons.py` copies currency and mission icons from the installed game into our SWF when it is built; none are stored here. Per icon it takes the first frame with all its shapes and pictures, gives them new numbers, and leaves out code, sounds and invisible helpers. Icons are exported as `Swl_<name>`.
+
+| Name | Meaning | Taken from |
+|---|---|---|
+| `T<id>` | currency, by token id (`T10` shards, `T1` and `T2` ability and passive points, `T201` marks) | `WalletController`, `MainMenuWindow`, `AgentSystem` |
+| `Icon_Mission_<type>` | kind of quest | `MissionJournalWindow`, `ChallengeJournal` |
+| `Icon_Modifier_<state>` | small mark: `Paused`, `Cooldown`, `InProgress`, `Lock`, `Checked` | `MissionJournalWindow`, `DialogueController` |
+| `Icon_XP`, `Icon_Cash`, `Icon_Member` | rewards | `MissionJournalWindow` |
+
+In the UI:
+
+- `SwlPadIcon.put(clip, name, icon, x, y, height)` draws one and returns its width, 0 if it is missing.
+- Any `SwlPadHint` text may hold `{T10}`, `{Icon_XP}`, a colour `{#FF7A70}` and its end `{#}`. A missing icon becomes a word.
+- `SwlPadIcon.named(id)` is picture and name of a currency, for the places that should teach it.
+- `SwlPadList` rows take `coins` (such a text, on the right) and `pic` with `badge` (mission icon and mark, on the left).
+
+If a game update moves an icon, the build says what was left out and goes on. `NOICONS=1 test/ui.sh shop` shows how the UI looks without them. At start `ClientLog.txt` says `game icons true` or `false`.
