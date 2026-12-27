@@ -84,7 +84,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
     else if (vk >= pad::TARGETPREV && vk <= pad::PARTYNEXT) { g_useId = 2 + vk - pad::TARGETPREV; g_uses++; } // 2 to 7, see SwlPadTarget.use
-    else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
+    else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::MAPWINDOW) g_wantMenu = pad::Menu::MAP; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
@@ -98,7 +98,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[280]; char s[280]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish(), g_hit); if (!strcmp(s, was)) return;
+    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish(), g_hit); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -122,7 +122,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
+        line[n] = 0; pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open) g_wantMenu = to; else if (to == pad::Menu::MAP) { menu.open = to; menu.l1Used = true; } } // the map takes over from another screen: it needs the sticks
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot;
@@ -188,7 +188,7 @@ static DWORD WINAPI padThread(void*) {
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
-    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; };
+    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); };
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -233,6 +233,7 @@ static DWORD WINAPI padThread(void*) {
         if (g_tail != INVALID_HANDLE_VALUE) {
             if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
         }
+        menu.sticks(s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, btn >> pad::LB & 1, tick);
         bool quiet = menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         if (was != (menu.open != 0)) logf_("menu closed");
         if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer

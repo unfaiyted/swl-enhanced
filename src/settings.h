@@ -9,7 +9,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -72,7 +72,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    return (*s == 0 || *s == '\r') && n >= 1 && n <= 17 ? n : 0;
+    return (*s == 0 || *s == '\r') && n >= 1 && n <= 20 ? n : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -112,16 +112,24 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
+    enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false; // the sticks, for the map only: left x and y, right x and y from 00 to 20 (10 is the middle), and 1 while L1 is held
+    void rest() { strcpy(z, "101010100"); }
+    void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
+        if (open != MAP) { rest(); return; } if (l1 && rx * rx + ry * ry > .16f) l1Used = true; if (now - zAt < 30) return; zAt = now;
+        auto q = [](float a, float b) { float l = a * a + b * b; int v = l < .04f ? 10 : (int)(a * 10 + 10.5f); return v < 0 ? 0 : v > 20 ? 20 : v; };
+        snprintf(z, sizeof z, "%02d%02d%02d%02d%d", q(lx, ly), q(ly, lx), q(rx, ry), q(ry, rx), l1 ? 1 : 0);
+    }
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
-    void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; }
-    void hide() { open = 0; waitRelease = true; } // closing buttons must not leak into the game
+    void show(uint32_t down, int which = 1) { open = which; prev = down; rep = 0; l1Used = true; rest(); }
+    void hide() { open = 0; waitRelease = true; rest(); } // closing buttons must not leak into the game
     // Returns true while the game should see nothing.
     bool update(uint32_t down, float lx, float ly, uint32_t now) {
         if (!open) { if (waitRelease && !down) waitRelease = false; return waitRelease; }
-        if (lx * lx + ly * ly > .36f) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
-        uint32_t hit = down & ~prev; prev = down;
+        if (open != MAP && lx * lx + ly * ly > .36f) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
+        uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
+        if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) push(LB); } // there L1 is also half of the zoom, so on its own it counts when it is let go
         if (hit & (1u << 13 | 1u << 4)) { hide(); return true; } // Circle or Options; handled here so the pad can never get stuck in the menu
         for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
@@ -133,7 +141,7 @@ struct Menu {
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
 inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit);
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" z=\"%s\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.z);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
