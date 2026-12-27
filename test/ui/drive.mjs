@@ -7,7 +7,8 @@ const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0), ty: 
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.html': 'text/html', '.swf': 'application/x-shockwave-flash' };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
-  if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
+  if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
+  else if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
   else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t]) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}"/>`).join('\n') + '\n</Chat>\n';
@@ -27,14 +28,15 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
-  const a = l.match(/^screen \d+ (\d+)$/); if (a && !st.m) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
+  const a = l.match(/^screen \d+ (\d+)$/); if (a && (!st.m || +a[1] === 18)) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
 const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between
   const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(9, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
 const shot = async n => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 750, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
-const B = { up: 0, down: 1, left: 2, right: 3, l1: 8, r1: 9, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15 };
+const B = { up: 0, down: 1, left: 2, right: 3, r3: 7, l1: 8, r1: 9, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15, l2: 16, r2: 17 };
 const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
+const mouse = async (type, x, y, extra = {}) => { await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' || type === 'mouseWheel' ? 'none' : 'left', buttons: type === 'mousePressed' || extra.held ? 1 : 0, clickCount: type.endsWith('ed') && type !== 'mouseMoved' ? 1 : 0, deltaX: 0, deltaY: extra.wheel || 0 }); await run(150); };
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 const fire = async (what, ms = 300) => { await js(`p.swlfire(${JSON.stringify(what)})`); await run(ms); }; // makes the stand-in game do something, see GameWindows.as
 const saw = s => logs.some(l => l.includes(s));
@@ -45,6 +47,6 @@ try {
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, mouse });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);
