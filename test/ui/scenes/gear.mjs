@@ -1,10 +1,10 @@
 // The character screen, against test/ui/stubs/GearStub.as (switched on by Test.Gear)
-export default async ({ st, conf, logs, press, run, shot, check, saw }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw , double }) => {
   const count = s => logs.filter(l => l.startsWith(s)).length, last = s => logs.filter(l => l.startsWith(s)).pop(), openTips = () => count('TIP ') - count('TIPCLOSE');
   conf.set('Test.Gear', '1'); st.c++; await run(700); check('gear: stand-ins ready', saw('GEARSTUB ready'));
   st.m = 7; await run(900); await shot('30-gear'); check('gear: tooltip of the worn weapon', last('TIP ') === 'TIP Fiery Shotgun of Relentless Destruction Mk III'); check('gear: reports real values', saw('gear: 31 fits 31'));
   await press('cross'); await run(600); await shot('31-gear-choose'); check('gear: best item first, compared', last('TIP ').startsWith('TIP Hammer of Woe + WORN Fiery Shotgun')); check('gear: one tooltip at a time', openTips() === 1);
-  await press('cross', 'cross'); await run(700); check('gear: weapon goes to the chosen slot, once', count('ADD ') === 1 && saw('ADD 2:3 to 1:31')); await shot('32-gear-equipped');
+  await double('cross'); await run(700); check('gear: weapon goes to the chosen slot, once', count('ADD ') === 1 && saw('ADD 2:3 to 1:31')); await shot('32-gear-equipped');
   await press('square', 'down', 'cross'); await run(500); await press('cross'); await run(600); check('gear: second weapon slot', saw('ADD 2:3 to 1:32'));
   // now in the bag list of the second slot: find the unbound pistol (last), the refusing rifle and the asking axe
   await press('up', 'cross'); await run(200); await shot('33-gear-bind'); check('gear: unbound item asks first', count('ADD ') === 2); await press('down', 'up'); await press('cross'); check('gear: moving away cancels the question', count('ADD ') === 2); await press('cross'); await run(600); check('gear: second press equips it', count('ADD ') === 3 && saw('ADD 2:4 to 1:32'));

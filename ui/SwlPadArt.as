@@ -31,7 +31,8 @@ class SwlPadArt {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; var hot:MovieClip = clip(t, "hot"); box(hot, 0, 0, w, 25, 7, 0x2F6FC4, 100); text(t, "t", 0, 3, w, 13, "center", true, 0xFFFFFF).text = label; return t;
     }
     static function lit(t:MovieClip, v:Boolean):Void { t.hot._visible = v; t.t._alpha = v ? 100 : 60; }
-    static function place(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.8, Math.min(1.5, v.height / 850)); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; m._y = v.y + Math.max(20, (v.height - h * k) * .3); }
+    static function scale():Number { return Math.max(.7, Math.min(1, Stage["visibleRect"].height / 850)) * SwlPadCfg.num("HUD.MenuSize") / 100; } // of our menus: as large as the game draws its own, never blown up
+    static function place(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = scale(); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; m._y = v.y + Math.max(20, (v.height - h * k) * .3); }
     static function shadow(m:MovieClip, w:Number, h:Number):Void { // soft oval that is fully gone before its edge
         m.lineStyle(); m.beginGradientFill("radial", [0x05070B, 0x05070B, 0x05070B, 0x05070B], [78, 62, 22, 0], [0, 95, 175, 250], {matrixType:"box", x:-w / 2, y:-h / 2, w:w, h:h, r:0});
         m.moveTo(-w / 2, -h / 2); m.lineTo(w / 2, -h / 2); m.lineTo(w / 2, h / 2); m.lineTo(-w / 2, h / 2); m.lineTo(-w / 2, -h / 2); m.endFill();

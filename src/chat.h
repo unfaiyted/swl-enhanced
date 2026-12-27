@@ -1,6 +1,6 @@
 // Listens to the game's chat window. Each of its tabs has a handler the client calls for every message shown there; we put ours in front of it
 // (one entry of a table, put back when the core stops) and pass everything on unchanged. Nothing is sent, and nothing leaves this computer.
-// Also brings up the game's own line for typing while its window is hidden. See docs/findings.md.
+// See docs/findings.md. Typing is in typing.h.
 #pragma once
 #include <windows.h>
 #include <stdio.h>
@@ -82,17 +82,4 @@ static void publish(DWORD now) {
     if (all && (LONG)(now - nextAll) >= 0) { nextAll = now + 5000; all = false; write(g_all, KEEP); }
 }
 
-// ---------- typing: the game's own input line, whose window our UI hides at other times ----------
-static bool g_ours; static int g_typing; // g_ours: the UI says it has hidden that window; g_typing goes to the UI, which then shows it
-static DWORD g_openAt, g_closeAt; static bool g_slash, g_asked;
-static bool pressed(int vk) { return GetAsyncKeyState(vk) & 0x8000; }
-static void open(DWORD now, bool slash) { g_typing = 1; g_openAt = now + 350; g_asked = true; g_slash = slash; g_closeAt = 0; } // the window needs a moment to come up
-static void sent(DWORD now) { if (g_typing) g_closeAt = now + 500; }
-static void type(DWORD now, bool focused, bool menu, void (*tap)(int)) {
-    static bool ent, sl, esc; bool e = pressed(VK_RETURN), k = pressed(VK_OEM_2) || pressed(VK_DIVIDE), x = pressed(VK_ESCAPE), mod = pressed(VK_CONTROL) || pressed(VK_MENU) || pressed(VK_SHIFT);
-    bool he = e && !ent, hk = k && !sl, hx = x && !esc; ent = e; sl = k; esc = x; if (!focused) return; if (!g_ours) { g_typing = 0; g_asked = false; return; }
-    if (g_asked) { if ((LONG)(now - g_openAt) < 0 || e || k) return; g_asked = false; tap(VK_RETURN); if (g_slash) { Sleep(80); tap(VK_OEM_2); } g_log("chat: typing"); return; } // not while the key that asked is still down
-    if (g_typing) { if (he || hx) g_closeAt = now + 400; if (g_closeAt && (LONG)(now - g_closeAt) >= 0) { g_typing = 0; g_closeAt = 0; g_log("chat: done typing"); } return; }
-    if (!menu && !mod && (he || hk)) open(now, hk);
-}
 }

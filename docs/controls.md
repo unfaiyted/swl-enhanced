@@ -68,7 +68,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
 - **Shop (opens with a vendor):** Cross buys, sells or buys back, L1 / R1 pages, Triangle shows only what you can use and afford. Special currency, large sums and rare items ask first. Circle leaves.
 - **Conversation (opens when you talk to someone):** the game's own window. Up / down goes through missions and topics, Cross takes a mission or asks, again if it would replace a mission. Circle ends the talk.
-- **Questions from the game:** Left / Right chooses, Cross answers, Square is no. They wait until the game shows its pointer.
+- **Questions from the game:** in the game's own window. Left / Right chooses, Cross answers, Square is no, Circle closes. They wait until the game shows its pointer.
 - Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
@@ -79,10 +79,10 @@ Circle or Options closes any screen.
 
 ## Chat
 
-Our chat window sits at the lower left with the tabs of the game's chat; a tab appears with its first line. The game's own window is hidden while nobody writes.
+Our chat window sits at the lower left with the tabs of the game's chat; a tab appears with its first line. The game's own window is hidden; should the game not take lines without it, it appears for a moment while one is sent.
 
-- **`/` or Enter** brings up the game's input line. After sending, or Escape, it goes away again.
-- **`/padchat`, "Chat" in the main menu, or the touchpad** goes through the history: up / down scrolls, left / right changes the tab, Square jumps to the newest line, Cross opens the input line for your real keyboard, Triangle an on-screen one.
+- **`/` or Enter** opens the typing bar at the bottom of the window. Enter sends, Escape or Circle leaves, Tab changes the channel, up / down goes through what you wrote before, Ctrl+V pastes. Lines starting with `/` are commands. While the game shows a pointer only `/` opens it, as a field of the game may want Enter.
+- **`/padchat`, "Chat" in the main menu, or the touchpad** goes through the history: up / down scrolls, left / right changes the tab, Square jumps to the newest line, Cross opens the typing bar for your real keyboard, Triangle an on-screen one.
 - **On-screen keyboard:** Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time.
 
 Place, size, darkness and fading are under Settings > Chat, and so is keeping the game's window. If the game's chat ever stays hidden after the mod is removed, type `/setoption chat_group_windows_force_off false`.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27, ninth round
+
+- The chat window has its own typing bar. `/` and Enter open it, Tab changes the channel, up / down brings back earlier lines; the character does not react to the keyboard meanwhile, the pad goes on. Before, `/` brought up the game's window, which closed again at once
+- The game's chat window no longer appears when the UI is reloaded or the game resets its setting
+- The game's questions ("do you want to travel?") stay in the game's own window; the controller's choice is marked on its buttons. Our large window for them is gone
+- The target menu is as small as a context menu and opens beside the target; the teleport list is smaller; no menu of ours is blown up on large screens, and Settings > Look > Size of our menus changes them all
+- "Reload the UI" in the main menu
+
 ## 2026-12-27, zoom
 
 - L1 + right stick zooms, faster the further it is pushed. Standing still, a tap of L1 sends its own key on release; moving, at once

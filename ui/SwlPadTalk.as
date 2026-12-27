@@ -9,7 +9,7 @@ class SwlPadTalk {
 
     function SwlPadTalk(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); from = 0; sure = ""; cur = ""; setAt = 0; mc._visible = false; tag = SwlPadArt.clip(mc, "tag"); plate = SwlPadArt.clip(tag, "plate"); var g:MovieClip = SwlPadArt.clip(tag, "g"); g._x = 13; g._y = 12; SwlPadArt.glyph(g, true, 2, 1.2);
-        label = SwlPadArt.text(tag, "label", 24, 3, 300, 12, "left", true, 0xFFFFFF); wide = 0; ask = new SwlPadTalkAsk(SwlPadArt.clip(mc, "ask"), b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
+        label = SwlPadArt.text(tag, "label", 24, 3, 300, 12, "left", true, 0xFFFFFF); wide = 0; ask = new SwlPadTalkAsk(b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
         var self:SwlPadTalk = this; clock = b.root.createEmptyMovieClip("talkclock", 42); clock.onEnterFrame = function() { self.tick(); };
     }
     function stop():Void { QuestsBase.SignalOpenMissionWindow.Disconnect(onUse, this); dark(); npc = undefined; ask.stop(); clock.removeMovieClip(); }
@@ -26,14 +26,14 @@ class SwlPadTalk {
         }
         ask.tick(open, this); if (!open) return;
         if (npc == undefined && ask.now == undefined) { back(); return; }
-        ask.mc._visible = ask.now != undefined; tag._visible = !ask.mc._visible && npc != undefined; if (npc != undefined) settle(w);
+        tag._visible = ask.now == undefined && npc != undefined; if (npc != undefined) settle(w);
     }
     function back():Void { var f:Number = from; from = 0; if (f > 0 && f != 10) host.showScreen(f); else leave(); } // a question may have come up over another screen
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; sure = "";
-        if (v) { shownAt = n; ask.mc._visible = tag._visible = false; if (ask.now != undefined) ask.begin(); return; } // tick() picks which of the two to show
-        if (host.next == 0) ask.dismiss(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); from = 0;
+        if (v) { shownAt = n; tag._visible = false; if (ask.now != undefined) ask.begin(); return; } // tick() picks which of the two to show
+        if (host.next == 0) ask.dismiss(); ask.unmark(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); from = 0;
     }
     function end(aim:Boolean):Void { // the game's window closes itself when aiming comes back; the second call is for when it did not
         dark(); var w:MovieClip = gameWin(npc); npc = undefined; if (aim) CharacterBase.SetReticuleMode(); if (w["IsLocked"]()) w["SlotEnteredReticuleMode"]();

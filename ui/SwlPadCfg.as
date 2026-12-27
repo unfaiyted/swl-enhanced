@@ -4,7 +4,7 @@ class SwlPadCfg {
     static var LOOK:Array = [ // label, key, type, default, min, max, step, unit or names
         ["Show the cross hotbar", "Bar.Show", "b", 1], ["Size", "Bar.Scale", "n", 100, 60, 200, 5, "%"], ["Left / right", "Bar.X", "n", 0, -800, 800, 5, ""], ["Height", "Bar.Y", "n", -84, -900, -40, 4, ""],
         ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
-        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1]];
+        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["Size of our menus", "HUD.MenuSize", "n", 100, 60, 160, 5, "%"]];
     static var HUD:Array = [
         ["Controller test overlay (top left)", "Settings.Overlay", "b", 0],
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],

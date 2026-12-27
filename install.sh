@@ -3,7 +3,7 @@
 # ./install.sh remove   take it all back out
 cd "$(dirname "$0")"
 G="$HOME/.local/share/Steam/steamapps/common/Secret World Legends"
-if [ "$1" = remove ]; then ./keys.sh remove; rm -f "$G/faultrep.dll" "$G/swlpad_core.dll" "$G/swlpad.ini" "$G/swlpad.log"; rm -f "$G/Data/Gui/Custom/Flash/SwlPad/"{SwlPadBar.swf,Modules.xml,CharPrefs.xml,bar.xml,state.xml,say.xml,chat.xml,chatall.xml}; rmdir "$G/Data/Gui/Custom/Flash/SwlPad" 2>/dev/null; for a in addons/*/; do n=$(basename "$a"); rm -f "$G/swlpad/addons/$n/"{addon.dll,main.lua,addon.ini,options.ini,saved.ini,starting}; rmdir "$G/swlpad/addons/$n" 2>/dev/null; done; rmdir "$G/swlpad/addons" "$G/swlpad" 2>/dev/null; echo "removed. If the ability bar is still hidden, type in game: /setoption ability_bar_visibility true"; exit; fi
+if [ "$1" = remove ]; then ./keys.sh remove; rm -f "$G/faultrep.dll" "$G/swlpad_core.dll" "$G/swlpad.ini" "$G/swlpad.log"; rm -f "$G/Data/Gui/Custom/Flash/SwlPad/"{SwlPadBar.swf,Modules.xml,CharPrefs.xml,bar.xml,state.xml,say.xml,chat.xml,chatall.xml,typed.xml}; rmdir "$G/Data/Gui/Custom/Flash/SwlPad" 2>/dev/null; for a in addons/*/; do n=$(basename "$a"); rm -f "$G/swlpad/addons/$n/"{addon.dll,main.lua,addon.ini,options.ini,saved.ini,starting}; rmdir "$G/swlpad/addons/$n" 2>/dev/null; done; rmdir "$G/swlpad/addons" "$G/swlpad" 2>/dev/null; echo "removed. If the ability bar is still hidden, type in game: /setoption ability_bar_visibility true"; exit; fi
 put() { cp "$1" "$G/$2.new" && mv "$G/$2.new" "$G/$2"; }
 [ -e "$G/swlpad.ini" ] || put src/swlpad.ini swlpad.ini
 if [ -f build/ui/SwlPad/SwlPadBar.swf ]; then

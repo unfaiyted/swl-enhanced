@@ -3,11 +3,12 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const [dir, ruffle, barFile, scene] = process.argv.slice(2); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const titles = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="[^"]*" t="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const conf = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="([^"]*)"/g)].map(m => [m[1], m[2]]));
-const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0) }; const p10 = n => String(n).padStart(10, '0'); const logs = []; let fails = 0;
+const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0), ty: { v: 0 } }; const p10 = n => String(n).padStart(10, '0'); const logs = []; let fails = 0;
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.html': 'text/html', '.swf': 'application/x-shockwave-flash' };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
-  if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
+  if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
+  else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t]) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}"/>`).join('\n') + '\n</Chat>\n';
   else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
@@ -24,10 +25,11 @@ const js = async e => (await cdp('Runtime.evaluate', { expression: e, returnByVa
 const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
+  if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
   const a = l.match(/^screen \d+ (\d+)$/); if (a && !st.m) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
 const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between
-  const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(4, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
+  const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(9, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
 const shot = async n => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 750, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
 const B = { up: 0, down: 1, left: 2, right: 3, l1: 8, r1: 9, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15 };
 const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };

@@ -17,8 +17,8 @@ class SwlPadWrite {
     static function word(token:String):String { var s = _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", token); return s == undefined || s == "" || String(s).indexOf(" ") >= 0 ? undefined : String(s); }
     function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
     function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }
-    function result():String { var w:Array = WAYS[way]; if (w[1] == "") return text.charAt(0) == "/" ? text : "/" + text; return "/" + word(w[1]) + " " + (w[0] == "Whisper" ? whom() + " " : "") + text; }
-    function send():Void { if (text == "" || !possible(way)) return; var s:String = result(); SwlPadBar.say("chat: sent " + text.length + " letters by " + WAYS[way][0]); text = ""; host.showScreen(0); host.log.send(s); }
+    function full(s:String):String { if (!possible(way)) way = 0; var w:Array = WAYS[way]; if (s.charAt(0) == "/") return s; if (w[1] == "") return "/" + s; var c:String = word(w[1]); return c == undefined ? s : "/" + c + " " + (w[0] == "Whisper" ? whom() + " " : "") + s; }
+    function send():Void { if (text == "" || !possible(way)) return; var s:String = full(text); SwlPadBar.say("chat: sent " + text.length + " letters by " + WAYS[way][0]); text = ""; host.showScreen(0); SwlPadCfg.tap("NONE"); host.log.send(s); }
     function type(s:String):Void { if (text.length + s.length <= MAX) text += s; }
     function choose(d:Number):Void { var n:Number = WAYS.length; do { way = (way + d + n) % n; } while (!possible(way)); } // Command always is
     function press(b:Number):Void {

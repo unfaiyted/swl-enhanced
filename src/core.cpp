@@ -16,6 +16,7 @@
 #include "host.h"
 #include "pointer.h"
 #include "chat.h"
+#include "typing.h"
 #include "zoom.h"
 #include "addons.h"
 
@@ -83,7 +84,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
     else if (vk >= pad::TARGETPREV && vk <= pad::PARTYNEXT) { g_useId = 2 + vk - pad::TARGETPREV; g_uses++; } // 2 to 7, see SwlPadTarget.use
-    else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::WRITE) chat::open(GetTickCount(), false);
+    else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
@@ -96,7 +97,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[280]; char s[280]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, chat::g_typing | (chat::g_ours ? 2 : 0)); if (!strcmp(s, was)) return;
+    static char was[280]; char s[280]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish()); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -123,7 +124,8 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         line[n] = 0; pad::Bind b; if (int to = skip || menu.open ? 0 : pad::parseScreen(line)) g_wantMenu = to;
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
-        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) chat::g_ours = h && chat::g_slot;
+        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h && chat::g_slot;
+        if (!skip && !menu.open && g_focused && !typing::g_on && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { tapKey(VK_RETURN); at = GetTickCount(); } }
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
         if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);
@@ -156,16 +158,19 @@ static void keepBlank(HWND w, bool ours) {
     else if (g_blank) { oSetCursor(g_gameCursor); g_blank = false; }
 }
 static void pokeSlot(void** at, void* v) { DWORD o; if (VirtualProtect(at, sizeof v, PAGE_READWRITE, &o)) { *at = v; VirtualProtect(at, sizeof v, o, &o); } }
-static void hookCursor() {
+static void** importSlot(const char* name) { // where the client keeps the address of a function of USER32
     BYTE* b = (BYTE*)GetModuleHandleA(0); auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew);
-    auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]; if (!dir.VirtualAddress) return;
+    auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]; if (!dir.VirtualAddress) return 0;
     for (auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + dir.VirtualAddress); d->Name; d++) {
         if (_stricmp((char*)b + d->Name, "USER32.dll") || !d->OriginalFirstThunk) continue;
         auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk), a = (IMAGE_THUNK_DATA*)(b + d->FirstThunk);
-        for (; n->u1.AddressOfData; n++, a++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal) && !strcmp((char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name, "SetCursor")) {
-            g_curSlot = (void**)&a->u1.Function; oSetCursor = (SetCursorFn)*g_curSlot; pokeSlot(g_curSlot, (void*)hSetCursor); return; }
+        for (; n->u1.AddressOfData; n++, a++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal) && !strcmp((char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name, name)) return (void**)&a->u1.Function;
     }
-    logf_("pointer: SetCursor import not found, the game's pointer stays visible");
+    return 0;
+}
+static void hookCursor() {
+    if (!(g_curSlot = importSlot("SetCursor"))) { logf_("pointer: SetCursor import not found, the game's pointer stays visible"); return; }
+    oSetCursor = (SetCursorFn)*g_curSlot; pokeSlot(g_curSlot, (void*)hSetCursor);
 }
 static void unhookCursor() { if (g_curSlot) { pokeSlot(g_curSlot, (void*)oSetCursor); g_curSlot = 0; Sleep(50); } } // let a call in progress finish
 
@@ -193,9 +198,9 @@ static DWORD WINAPI padThread(void*) {
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             zoom::update(g_cfg.zoomOut);
         }
-        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); chat::type(tick, p == GetCurrentProcessId(), menu.open, tapKey); // before the pad: typing must work without one
+        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_menu = menu.open; // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
-            static unsigned told; static int typing; int state = chat::g_typing | (chat::g_ours ? 2 : 0); if (told != chat::g_told || typing != state) { told = chat::g_told; typing = state; if (!g_connected || !g_focused) sendState(0, menu); } }
+            static unsigned told, rev; static int was; int state = typing::g_on | (typing::g_ours ? 2 : 0); if (told != chat::g_told || was != state || rev != typing::g_rev) { told = chat::g_told; was = state; rev = typing::g_rev; if (!g_connected || !g_focused) sendState(0, menu); } }
         XINPUT_STATE s = {};
         if (hid.isOpen()) {
             ds::State d;
@@ -220,6 +225,7 @@ static DWORD WINAPI padThread(void*) {
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
+        { static bool shut; bool b = btn >> 13 & 1; if (b && typing::g_on && !shut) { typing::close(false); shut = true; } else if (!b) shut = false; if (shut) btn &= ~(1u << 13); } // Circle leaves the typing bar, and does nothing else
         bool was = menu.open != 0;
         tailOpen(); // always: the UI may ask for a screen at any time
         if (g_tail != INVALID_HANDLE_VALUE) {
@@ -230,8 +236,7 @@ static DWORD WINAPI padThread(void*) {
         if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
             g_pressing = false; const pad::Bind& b = g_press;
-            if (b.vk == pad::WRITE) { if (chat::g_ours) chat::open(tick, false); else tapKey(VK_RETURN); }
-            else if (b.vk == VK_RETURN && chat::g_ours) { chat::g_typing = 1; sendState(0, menu); tapKey(VK_RETURN); chat::sent(GetTickCount()); } // the UI has brought the window up and filled the line, see SwlPadLog
+            if (b.vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L""); else tapKey(VK_RETURN); }
             else if (b.vk < 0x100) { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); hold(b.vk, true); Sleep(60); hold(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); logf_("menu: tapped key %02X%s", b.vk, b.shift ? " with shift" : b.ctrl ? " with ctrl" : ""); }
         }
         static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
@@ -254,7 +259,7 @@ static DWORD WINAPI padThread(void*) {
             lastPos = p;
         }
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; mapper.still = x * x + y * y <= g_cfg.moveDz * g_cfg.moveDz; }
-        mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
+        typing::g_pointer = pointer; mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d)", menu.open); sendState(0, menu); continue; }
         { uint32_t mask = g_cfg.layer[g_layer].mask; sendState(mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
@@ -364,12 +369,12 @@ static bool coreHolds(int vk) {
 }
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    chat::stop(); zoom::stop(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
-    bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
+    bool idle = typing::stop(pokeSlot); chat::stop(); zoom::stop(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok && idle; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); } zoom::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } zoom::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
 }

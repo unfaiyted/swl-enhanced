@@ -79,7 +79,10 @@ int main(int c, char**) {
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
             if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
         if (is("FAKE_DO", "chat")) { static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
-            if (FILE* q = fopen("press.txt", "rb")) { int vk = 0; fscanf(q, "%x", &vk); fclose(q); remove("press.txt"); if (vk) { keybd_event((BYTE)vk, 0, 0, 0); Sleep(120); keybd_event((BYTE)vk, 0, KEYEVENTF_KEYUP, 0); } } }
+            static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
+            if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
+            else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
+            static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); }
         float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
     }
     { // wipe the block and draw it once more after the last Present

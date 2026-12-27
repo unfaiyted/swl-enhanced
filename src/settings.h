@@ -64,10 +64,10 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
-// "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4; Ctrl+R is the game's "send mission report".
+// "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4; Ctrl+R is the game's "send mission report", Ctrl+Shift+F1 reloads the UI.
 inline bool parsePress(const char* s, Bind* b) {
     char v[24]; if (!(s = uiCommand(s, "press"))) return false;
-    snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && (!b->ctrl || (b->vk == 'R' && !b->shift)) && (b->vk < 0x100 || b->vk == NONE || b->vk == WRITE);
+    snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && !b->alt && (!b->ctrl || (b->vk == 'R' && !b->shift) || (b->vk == 0x70 && b->shift)) && (b->vk < 0x100 || b->vk == NONE || b->vk == WRITE);
 }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad.
 inline int parseScreen(const char* s) {
@@ -83,6 +83,8 @@ inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
 }
 // "hidden <n> 0|1": whether the UI has hidden the game's chat window. -1 if it is another line.
 inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "enter <n> now": the UI has put a finished line into the game's chat input; one tap of Enter sends it.
+inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "look <n> <dx> <dy>" turns the view a little towards a person the player chose, "look <n> use" then presses the use key. 0 no, 1 turn, 2 use.
 inline int parseLook(const char* s, int* dx, int* dy) {
     if (!(s = uiCommand(s, "look"))) return 0; if (!strncmp(s, "use", 3) && (!s[3] || s[3] == '\r')) return 2;
@@ -126,8 +128,8 @@ struct Menu {
     }
 };
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing);
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
