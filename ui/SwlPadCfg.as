@@ -12,7 +12,8 @@ class SwlPadCfg {
         ["Your health", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["Target health", "HUD.TargetInfo", "h", 1, ["target_info"]], ["The game's cast bars, if ours are off", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
         ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
-        ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1]]; // rows without a display of the game
+        ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1],
+        ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
     static var QUESTS:Array = [
         ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Most quests on the list", "Quests.Max", "n", 8, 1, 20, 1, ""], ["Distance to the waypoint", "Quests.Distance", "b", 1], ["Announce new and finished quests", "Quests.Notices", "b", 1], ["Sort by", "Quests.Sort", "e", 0, ["Type", "On this map first", "Level", "Name"]], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];
     static var CHAT:Array = [
@@ -63,6 +64,7 @@ class SwlPadCfg {
     static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
     static function whisper(who:String):Void { tap("NONE"); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "type " + seq + " /" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); } // opens our typing bar
     static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }
+    static function askLight(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n + "+"); } // D-pad, Cross, Circle and Triangle only: the player goes on moving and fighting
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;
