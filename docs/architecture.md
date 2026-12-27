@@ -56,6 +56,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: equipment, stats, saved sets |
+| `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
 | `SwlPadArt.as` | shapes, text, font choice |

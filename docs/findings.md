@@ -13,9 +13,20 @@
 - The game's cursors are 32x32 `.cur` files in `Data/Gui/Default/gfx/MousePointers`.
 - A back buffer reference kept between frames can make `ResizeBuffers` fail.
 
-## Quests and teleports
+## Quests
 - `QuestsBase.GetAllActiveQuests()`, `GetAllAbandonedQuests()` (paused), `GetQuest(id, true, false)` for goals. Open goals are those of `m_CurrentTask.m_CurrentPhase`.
 - The tracked quest is the `DistributedValue` `ActiveQuestID`. The game's tracker follows it even while hidden, so leave that module running.
+- The game's reward window sends no choice; "optional" rewards are first-time rewards. Quest rewards are wrapped in `m_InventoryItem`, report rewards are not.
+- Waypoints with distances are in `_root.waypoints.m_CurrentPFInterface.m_Waypoints`.
+- The game's journal hides later tiers and the rewards of story quests.
+
+## Abilities
+- The ability window is `SkillHiveSimple`; `SkillHive` loads only with `showAdvancedSkillHive`.
+- Abilities are in `FeatInterface.m_FeatList`, by `m_ClusterIndex`: weapon number (for example 4200 Blade) +10 unlock, +11 actives, +12 capstones, +21 passives. Actives and capstones cost `e_Anima_Point`, passives `e_Skill_Point`.
+- Active slots start at `e_PrimaryShortcutBarFirstSlot` (6 used), passive slots at 0 (5 used).
+- `eq` is a reserved word in mtasc.
+
+## Teleports
 - Teleports are lore tags under `e_HeaderTeleports`; `SpellBase.CastTeleportFromTag(id)` casts one.
 
 ## Flash and mtasc

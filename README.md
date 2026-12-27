@@ -13,7 +13,8 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Settings menu, hiding the game's own displays | in use in game |
 | Invert look, each axis separately | in use in game |
 | Pointer mode, bag window, main menu, bag items in hotbar slots | in use in game |
-| Quest list and quest window | in use in game, being extended |
+| Quest list and quest window | first version in use in game; the richer one (completed quests, rewards, mission reports) tested off-screen, not yet confirmed in game |
+| Abilities and passives window | tested off-screen, not yet confirmed in game |
 | Our own pointer with the game's cursor picture, teleport list | tested off-screen, not yet confirmed in game |
 | Character screen: gear, stats, saved sets | tested off-screen, not yet confirmed in game |
 | DualSense over USB | in use |

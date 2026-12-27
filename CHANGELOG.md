@@ -5,6 +5,9 @@
 - Pointer mode shows the game's real cursor, smooth and scaled to the screen; fixed cases where the pointer vanished or doubled
 - "Return to Agartha" action
 - Character screen: equip and take off gear by slot with comparison tooltips, stats page, saved sets
+- Abilities window: equip, unequip, swap and learn abilities, passives and capstones
+- Quest window: completed quests by region, cooldowns, all reached tiers, recommended level, rewards, attached media, sharing, sorting; mission reports can be handed in with the controller. Pausing moved to Triangle, "Pause this quest"
+- Quest list: distance, timers, goal progress and notices; new `[Quests]` settings `Max`, `Distance`, `Notices`, `Sort`
 
 ## 2026-12-27, second round
 

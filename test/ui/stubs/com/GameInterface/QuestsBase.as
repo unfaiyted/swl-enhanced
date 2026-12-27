@@ -12,7 +12,7 @@ class com.GameInterface.QuestsBase {
     _global.GUI = {Mission:{MissionSignals:{SignalMissionReportWindowClosed:{Emit:function() { com.GameInterface.QuestsBase.log("REPORTS CLOSED"); }}}}};
     var way:MovieClip = _root.createEmptyMovieClip("waypoints", 5001); way.m_CurrentPFInterface = {m_Waypoints:{a:{m_IsScreenWaypoint:true, m_WaypointType:9, m_WaypointState:1, m_DistanceToCam:3, m_Radius:0}, b:{m_IsScreenWaypoint:true, m_WaypointType:3, m_WaypointState:2, m_DistanceToCam:20, m_Radius:0}, c:{m_IsScreenWaypoint:true, m_WaypointType:3, m_WaypointState:1, m_DistanceToCam:362.4, m_Radius:15}}};
     if (_global.com.GameInterface.Tooltip == undefined) _global.com.GameInterface.Tooltip = {}; var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipDataProvider == undefined) T.TooltipDataProvider = {}; if (T.TooltipInterface == undefined) T.TooltipInterface = {e_OrientationHorizontal:1};
-    T.TooltipDataProvider.GetACGItemTooltip = function(a, r) { return {id:a.m_TemplateID0}; }; if (T.TooltipManager == undefined) T.TooltipManager = {GetInstance:function() { return {ShowTooltip:function(m, o, d, x) { com.GameInterface.QuestsBase.log("TIP " + x.id); return {Close:function() { com.GameInterface.QuestsBase.log("TIP closed"); }}; }}; }};
+    T.TooltipDataProvider.GetACGItemTooltip = function(a, r) { return {id:a.m_TemplateID0}; }; if (T.TooltipManager == undefined) T.TooltipManager = {GetInstance:function() { return {ShowTooltip:function(m, o, d, x) { com.GameInterface.QuestsBase.log("TIP " + x.id); return {Close:function() { com.GameInterface.QuestsBase.log("TIPCLOSE"); }}; }}; }};
     setInterval(function() { com.GameInterface.QuestsBase.event(); }, 60);
   }
   static function event():Void {
