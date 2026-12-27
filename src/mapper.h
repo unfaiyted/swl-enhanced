@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 namespace pad {
-enum { L3 = 6, R3 = 7, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
+enum { L3 = 6, R3 = 7, LB = 8, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
 enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, ITEM = 0x40000000 }; // ITEM + id: use that bag item // pseudo keys, above the real virtual-key range
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
@@ -16,7 +16,7 @@ struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs;
+    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -61,7 +61,7 @@ inline char* trim(char* s) {
 inline void parseConfig(char* text, Config* c, LogFn log) {
     memset(c, 0, sizeof *c); c->layers = 1; snprintf(c->layer[0].name, sizeof c->layer[0].name, "Buttons");
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
-    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120;
+    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120; c->zoomStick = 1; c->zoomOut = 200;
     int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -103,6 +103,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
+            else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
@@ -121,6 +122,13 @@ public:
     explicit Mapper(Sink s) : sink(s) {}
     int layer() const { return cur; }
     bool cursor = false; // the game is showing a pointer
+    bool still = false;  // the left stick is at rest
+    // L1 is both a key of its own (dodge) and, with the right stick, the zoom. True once it may be the zoom: at once if its key is waiting, a moment later if it went out already.
+    bool canZoom(const Config& c, uint32_t down, uint32_t now) const {
+        const Btn& b = st[LB]; if (!c.zoomStick || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
+        return b.used || b.phase == PENDING || (int32_t)(now - b.at) >= 250;
+    }
+    void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
     void reset() { // forget everything; keys still down are released
         for (auto& b : st) { if (b.phase == HELD || b.phase == PULSE) key(b.active, false); b = Btn(); }
         prev = 0; cur = 0;
@@ -133,7 +141,7 @@ public:
             Btn& b = st[i]; bool d = down & bit, was = prev & bit;
             if (b.phase == PULSE && (int32_t)(now - b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
             if (d && !was) press(c, i, down, now);
-            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
+            else if (d && b.phase == PENDING) { if (i == LB && b.waits && !b.used && !still) start(b, b.tap, HELD, now); else if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
             else if (!d && was) release(c, b, now);
             if (b.phase == HELD && isWheel(b.active) && (int32_t)(now - b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
         }
@@ -141,7 +149,7 @@ public:
     }
 private:
     enum Phase { IDLE, PENDING, HELD, PULSE };
-    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false; };
+    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false; };
     Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink;
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
@@ -172,7 +180,8 @@ private:
             for (int j = 0; j < NBTN; j++) if (j < NBTN && L.mask >> j & 1) st[j].used = true;
             break;
         }
-        if (b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime
+        b.waits = i == LB && c.zoomStick && still && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
+        if (b.waits || b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime
         else if (b.tap.vk) start(b, b.tap, HELD, now);
     }
     void release(const Config& c, Btn& b, uint32_t now) {

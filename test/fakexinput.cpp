@@ -15,5 +15,7 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
         if (n >= 30) s->Gamepad.bRightTrigger = 255; return 0;
     }
     ZeroMemory(s, sizeof *s); s->Gamepad.wButtons = n < ARRAYSIZE(step) ? step[n] : 0;
-    s->Gamepad.sThumbLY = 32767; s->Gamepad.sThumbRX = 32767; return 0;
+    s->Gamepad.sThumbLY = 32767; s->Gamepad.sThumbRX = 32767;
+    if (n >= 28 && n < 33 && !GetEnvironmentVariableA("FAKE_DO", 0, 0)) { s->Gamepad.wButtons = XINPUT_GAMEPAD_LEFT_SHOULDER; if (n > 28) { s->Gamepad.sThumbRX = 0; s->Gamepad.sThumbRY = -32767; } } // L1, then the right stick down: zoom out
+    return 0;
 }

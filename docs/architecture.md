@@ -54,6 +54,10 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 The UI hides the game's window only after two test lines: one with it visible, one without. When Enter or `/` is pressed, or the pad wants to write, the DLL has the UI show the window and then opens its input line.
 
+## The camera's limit
+
+`zoom.h` finds the code that reads `Camera_MaxZoom` in the running program, and through it the table of the client's constants and the camera's own copy of the limit. About once a second it makes sure both hold the wanted value, and puts them back when the core stops. A limit the game has set itself, for scenes that force a view, is left alone. If the place is not found, nothing is changed. This is the only game value we write.
+
 ## The mouse pointer
 
 In pointer mode the core blanks the game's pointer (it wraps the client's `SetCursor` import) and draws the game's current cursor picture (`pointer.h`) at `GetCursorPos` in the finished frame, alpha blended, with a pipeline state of its own swapped in and out so the game's is untouched. An unreadable cursor becomes an arrow made in code; a device that refuses our shaders gets a simple ClearView arrow. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. The real mouse takes over after several small movements, not after one jump.

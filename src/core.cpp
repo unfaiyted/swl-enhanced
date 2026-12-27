@@ -16,6 +16,7 @@
 #include "host.h"
 #include "pointer.h"
 #include "chat.h"
+#include "zoom.h"
 #include "addons.h"
 
 
@@ -190,6 +191,7 @@ static DWORD WINAPI padThread(void*) {
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
+            zoom::update(g_cfg.zoomOut);
         }
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); chat::type(tick, p == GetCurrentProcessId(), menu.open, tapKey); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
@@ -251,6 +253,7 @@ static DWORD WINAPI padThread(void*) {
             else if (steps >= 4 && dist > 12) g_ptr = PTR_GAME;
             lastPos = p;
         }
+        { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; mapper.still = x * x + y * y <= g_cfg.moveDz * g_cfg.moveDz; }
         mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d)", menu.open); sendState(0, menu); continue; }
         { uint32_t mask = g_cfg.layer[g_layer].mask; sendState(mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0, menu); }
@@ -261,7 +264,12 @@ static DWORD WINAPI padThread(void*) {
         for (int i = 0; i < 4; i++) if (want[i] != move[i]) { move[i] = want[i]; hold(wasd[i], want[i]); }
 
         float rx = s.Gamepad.sThumbRX / 32767.f, ry = s.Gamepad.sThumbRY / 32767.f, r = sqrtf(rx * rx + ry * ry);
-        if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
+        static bool zooming; static DWORD zoomAt; bool can = mapper.canZoom(g_cfg, btn, tick); if (!can) zooming = false;
+        if (can && !zooming && fabsf(ry) > .5f && fabsf(ry) > fabsf(rx)) { zooming = true; zoomAt = tick; mapper.zoomed(); } // sideways it still looks around
+        if (zooming) { // up is closer; the further the stick, the faster
+            float n = (fabsf(ry) - .3f) / .7f; if (n > 1) n = 1; ax = ay = 0;
+            if (n > 0 && (LONG)(tick - zoomAt) >= 0) { wheel(ry > 0 ? WHEEL_DELTA : -WHEEL_DELTA); zoomAt = tick + (DWORD)(g_cfg.wheelMs * (2 - 1.5f * n)); }
+        } else if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
             auto push = [&](float x, float y, float dz, float speed) { float l = sqrtf(x * x + y * y); if (l <= dz) return;
                 float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };
             push(lx, ly, .15f, g_cfg.ptrSpeed); push(rx, ry, g_cfg.lookDz, g_cfg.ptrSpeed * .35f);
@@ -356,12 +364,12 @@ static bool coreHolds(int vk) {
 }
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    chat::stop(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    chat::stop(); zoom::stop(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
     bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); } g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); } zoom::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
 }

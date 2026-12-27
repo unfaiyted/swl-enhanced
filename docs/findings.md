@@ -59,6 +59,11 @@
 - Casts: `SignalCommandStarted(name, type, uninterruptible)`, `Ended`, `Aborted` and `GetCommandProgress()` on a character, after `ConnectToCommandQueue()`.
 - The dialogue window opens and closes on the same signal, and closes itself when aiming comes back.
 
+## Camera
+- Constants such as `Camera_MaxZoom`, `Camera_MinZoom`, `Camera_ZoomSpeed` are in a `std::map` in memory, keyed by an ELF hash of the name. The third-person camera copies the limit when it is made.
+- `CameraFollow` (CharPrefs): 0 auto, 1 auto level, 2 never. `camera_mode` is `CAMERA_3RD_LOCK`. Both are candidates for free camera movement, untested.
+- `Target_AutoAim` (Ctrl) is labelled as the simple ground target: it places ground abilities at the target.
+
 ## Performance under Proton
 - Wine's `d3dcompiler_43` failed on tens of thousands of this game's shaders and made it crawl. Microsoft's DLLs fix it (`install-directx.sh`).
 - On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in the README.

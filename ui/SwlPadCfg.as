@@ -22,9 +22,9 @@ class SwlPadCfg {
     static var STICKS:Array = [
         ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
         ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0], ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
-        ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""]];
+        ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""], ["Zoom with L1 and the right stick", "Settings.ZoomStick", "b", 1], ["Furthest zoom", "Settings.ZoomOut", "n", 200, 100, 400, 25, "%"]];
     static var BUTTONS:Array = [
-        ["Cross", "Buttons.A", "k", "F"], ["Circle", "Buttons.B", "k", "ESC"], ["Triangle", "Buttons.Y", "k", "SPACE"], ["Square", "Buttons.X", "k", "X"], ["L1", "Buttons.LB", "k", "SHIFT"], ["R1", "Buttons.RB", "k", "CTRL"],
+        ["Cross", "Buttons.A", "k", "F"], ["Circle", "Buttons.B", "k", "ESC"], ["Triangle", "Buttons.Y", "k", "SPACE"], ["Square", "Buttons.X", "k", "X"], ["L1", "Buttons.LB", "k", "CTRL"], ["R1", "Buttons.RB", "k", "SHIFT"],
         ["L3", "Buttons.L3", "k", "MOUSE3"], ["R3", "Buttons.R3", "k", "ALT"], ["D-pad up", "Buttons.DpadUp", "k", "WHEELUP"], ["D-pad right", "Buttons.DpadRight", "k", "BAGS"], ["D-pad down", "Buttons.DpadDown", "k", "WHEELDOWN"], ["D-pad left", "Buttons.DpadLeft", "k", "TRACKER"], ["Options", "Buttons.Start", "k", "MAINMENU"]];
     static var SLOT_DEFAULTS:Array = ["SHIFT+1", "SHIFT+3", "TAB", "SHIFT+2", "2", "C", "Z", "1", "NONE", "NONE", "SHIFT+P", "SHIFT+R", "MOUSE2", "E", "Q", "MOUSE1"];
     static var ACTIONS:Array = [ // key, full name, short caption for a slot without an icon

@@ -20,6 +20,7 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Addons in Lua or as DLLs, with drawing, live game data, chat commands and menu options ([docs/addons.md](docs/addons.md)) | DLL and commands confirmed in game; Lua tested off-screen |
 | Writing in the chat with the controller, `/` opens the chat | tested off-screen, not yet confirmed in game |
 | Tab targeting with the D-pad, target menu, minimap settings, HUD layout, `/pad` chat commands | tested off-screen, not yet confirmed in game |
+| Zoom on L1 + right stick, camera further away than the game allows | tested off-screen, not yet confirmed in game |
 | Our own pointer with the game's cursor picture, teleport list | tested off-screen, not yet confirmed in game |
 | Character screen: gear, stats, saved sets | tested off-screen, not yet confirmed in game |
 | DualSense over USB | in use |

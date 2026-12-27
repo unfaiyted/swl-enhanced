@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27, zoom
+
+- L1 + right stick zooms, faster the further it is pushed. Standing still, a tap of L1 sends its own key on release; moving, at once
+- The camera can go twice as far away as the game allows, up to four times (Settings > Sticks > Furthest zoom). 100% is the game's own limit
+- Dodge is on R1 and auto-aim on L1. Existing settings files keep what they have
+
 ## 2026-12-27, eighth round
 
 - Conversations stay in the game's own small window. The controller chooses there, and a tag beside the choice says what Cross does. Our large window is gone
