@@ -1,0 +1,59 @@
+# How it works
+
+```
+DualSense (HID) / XInput
+        |
+faultrep.dll      loader: loaded by the game, owns all hooks, rarely changes
+        |
+swlpad_core.dll   core: pad -> keys and mouse, pointer mode, settings. Hot-swapped
+        |  ^
+state.xml, bar.xml   |  numbered lines in ClientLog.txt
+        v  |
+SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
+```
+
+## Loader and core (`src/`)
+
+The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
+
+| File | Job |
+|---|---|
+| `hidpad.h`, `dualsense.h` | read the DualSense directly, since Steam creates no virtual pad for this game |
+| `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
+| `settings.h` | menu state, ini writing, both halves of the bridge |
+| `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
+
+Special bindings: `MENU`, `BAGS`, `MAINMENU` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
+
+## The bridge
+
+Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
+
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+
+**UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt` while a screen is open:
+
+- `set <n> Section.Key=Value` saves a setting
+- `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
+
+`<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl.
+
+`swlpad.ini` is the only place settings are stored.
+
+## UI (`ui/`)
+
+ActionScript 2, drawn entirely in code.
+
+| File | Job |
+|---|---|
+| `SwlPadBar.as` | entry point: hotbar, link to the DLL, screen switching, hiding game displays |
+| `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
+| `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
+| `SwlPadArt.as` | shapes, text, font choice |
+| `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |
+
+A screen has `show(bool)`, `press(button)` and `frame()`, and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing (Circle and Options always work); the UI may switch between screens by itself.
+
+## Bag items
+
+The DLL cannot use items. For an `ITEM<id>` slot it raises the counter, and the UI calls the game's `UseItem` once, only if the game allows that item on a shortcut bar.

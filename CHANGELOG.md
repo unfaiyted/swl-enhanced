@@ -1,0 +1,16 @@
+# Changelog
+
+## 2026-12-27
+
+Everything so far was built on this day, before the repository existed; the first commits import it part by part.
+
+- Loader (`faultrep.dll`) with a hot-swappable core, and a test display in the game
+- DualSense over HID, XInput as fallback
+- Bindings with layers, tap/hold, combos and mouse wheel, reloaded live from `swlpad.ini`
+- FFXIV-style layout and a single 16-slot cross hotbar
+- Settings menu, hiding of the game's own displays, slot editor, bag items in slots
+- Soft shadow behind the held side in place of a bordered panel; font self-test after text drew as boxes
+- Look inversion for left/right as well as up/down
+- Pointer mode: the stick moves the mouse pointer whenever the game shows one
+- Controller bag window and main menu
+- `setup.sh`, documentation and this repository

@@ -1,0 +1,37 @@
+# Development
+
+`./setup.sh` once, then `./dev.sh`: it builds, runs the logic tests and pushes the result into the running game. Reload the UI with Ctrl+Shift+F1. Look at `swlpad.log` in the game folder (`core: RELOADED`) and at `SwlPad` lines in `ClientLog.txt`.
+
+Needs a game restart: changes to `loader.cpp` / `host.h`, and to `Modules.xml` / `CharPrefs.xml`.
+
+## Tests
+
+All are invisible and never touch the desktop's focus or pointer.
+
+| Command | Checks |
+|---|---|
+| `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
+| `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
+| `test/reload.sh` | five core swaps, one of them a broken file |
+| `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
+| `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
+
+The three Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.
+
+Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
+
+## Adding things
+
+- **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as`, a default in `src/swlpad.ini`.
+- **An action for slots and buttons:** a row in `SwlPadCfg.ACTIONS`.
+- **A main menu entry:** a row in `SwlPadHub.ITEMS`.
+- **A screen:** a class with `show/press/frame`, added to `SwlPadBar.screens`; a pseudo key in `mapper.h` handled in `core.cpp`.
+- **More game API in tests:** extend `test/ui/stubs`.
+
+## Rules we keep
+
+- One press, one action. No combat automation.
+- No game file is changed; `install.sh remove` undoes everything it installed.
+- Funcom's UI source (`Data/Gui/Custom/Flash/Sources` in the game folder) is for reading only. Don't copy it here.
+- The game's process command line contains a login session key: never log or print it.
+- Add a line to `CHANGELOG.md` for each feature, and update the state table in the README.
