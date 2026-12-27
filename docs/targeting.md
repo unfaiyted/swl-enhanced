@@ -1,0 +1,28 @@
+# Tab targeting: what is there, and the experiment
+
+Goal: choose enemies with left / right as in FFXIV or WoW instead of aiming with the reticle, and move independently of the aim.
+
+## Found in the client (read, not yet proven in the game)
+- The old commands still have names in the executable: `Target_HostileNext`, `Target_HostilePrevious`, `LockTarget`. Their lines in `Data/Gui/Default/Hotkeys.xml` are commented out. The friendly ones are still active.
+- The settings for them remain: `TabTargetRange`, `TabTargetConeSize`, `TabTargetIgnoreConeRange`, `TabTargetResetTime` (Options.xml, CharPrefs.xml). So do `AutofacingTarget` and `AutoTarget`.
+- `ReticuleModeEnabled` is in the executable but in none of the settings files read. What it does, and whether it can be set, is unknown.
+- The UI can set a target (`TargetingInterface.SetTarget`), leave aiming (`CharacterBase.ExitReticuleMode`), and knows the characters with name tags, their screen position and distance.
+- There are separate commands for turning (`Movement_TurnLeft` / `Right`, cursor keys) and strafing (A / D).
+
+## The experiment
+Hold the touchpad click, then:
+
+| D-pad | Does |
+|---|---|
+| Left / Right | ours: the next enemy to that side on the screen, within 40 m |
+| Up / Down | the game's own previous / next enemy, through F6 / F7 |
+
+`./tabkeys.sh` writes a custom copy of the hotkey file, made from the installed one, that binds F6 / F7; `./tabkeys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption. Needs a restart of the game. A game patch that changes the hotkey file calls for running it again.
+
+Ours logs each step to `ClientLog.txt` (`target: ...`): the enemies found, the one picked, and whether it was still the target a second later.
+
+## Open questions
+1. Does the target stay while aiming, or does the reticle take it back at once?
+2. With aiming off (R3), do abilities hit the chosen target, also when it is not in front of the character?
+3. Does the server accept that, or does it insist on the aim?
+4. Can the character run in one direction while the camera looks in another with aiming off?

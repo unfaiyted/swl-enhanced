@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27, fifth round
+
+- Tab targeting, first experiment: hold the touchpad click and press the D-pad to step through enemies. Two ways side by side, ours (left / right) and the game's switched-off commands (up / down, after `./tabkeys.sh`). See `docs/targeting.md`
+
 ## 2026-12-27, fourth round
 
 - Addons: DLLs in `swlpad/addons`, switched under Settings > Addons, reloaded live, with panels, text and live game data. `status` is the first one and the example

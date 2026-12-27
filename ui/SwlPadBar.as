@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar;
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack;
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget;
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean;
@@ -50,9 +50,10 @@ class SwlPadBar {
         screens.push(new SwlPadGear(root.createEmptyMovieClip("gear", 25), this), new SwlPadSkills(root.createEmptyMovieClip("skills", 26), this), new SwlPadShop(root.createEmptyMovieClip("shop", 27), this), new SwlPadTalk(root.createEmptyMovieClip("talk", 28), this)); // 7 to 10
         say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
-        readConfig();
+        target = new SwlPadTarget(this); readConfig();
     }
     function stop():Void {
+        target.stop();
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
@@ -186,7 +187,7 @@ class SwlPadBar {
         }
     }
     function useItem(id:Number):Void {
-        if (id == 1) { SwlPadTravel.recall(this); return; }
+        if (id == 1) { SwlPadTravel.recall(this); return; } if (id == 2 || id == 3) { target.step(id == 2 ? -1 : 1); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) slots[i].flash._alpha = 70;
     }
@@ -240,7 +241,7 @@ class SwlPadBar {
     function frame():Void {
         tick++; SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
-        if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
+        target.frame(); if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
         for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }

@@ -78,6 +78,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
+    else if (vk == pad::TARGETPREV || vk == pad::TARGETNEXT) { g_useId = vk == pad::TARGETPREV ? 2 : 3; g_uses++; }
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
 static void releaseAll() {

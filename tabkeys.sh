@@ -1,0 +1,14 @@
+#!/bin/bash
+# Gives the client's own, switched-off "previous / next enemy" commands the keys F6 and F7, in a custom copy of its hotkey file.
+# ./tabkeys.sh [remove]   takes effect at the next start of the game
+G="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui"; O="$G/Custom/Hotkeys.xml"; M="made by swl-controller"
+if [ -e "$O" ] && ! grep -q "$M" "$O"; then echo "a custom Hotkeys.xml of someone else is there, leaving it alone"; exit 1; fi
+if [ "$1" = remove ]; then rm -f "$O"; echo "removed"; exit; fi
+python3 -I - "$G/Default/Hotkeys.xml" "$O" "$M" <<'P'
+import sys, xml.dom.minidom as x
+src, out, mark = sys.argv[1:]; s = open(src, encoding='utf-8-sig').read(); a = '<HotKeyGroup label="Hotkeys_Targeting">'
+if s.count(a) != 1: sys.exit('the hotkey file looks different, nothing done')
+label = 'label="&lt;localized token=Hotkeys_Combat_Targetlock /&gt;"'
+s = s.replace(a, a + f'\n    <HotKey id="Target_HostilePrevious" key1="F6" {label}/>\n    <HotKey id="Target_HostileNext" key1="F7" {label}/>') + f'<!-- {mark} -->\n'
+x.parseString(s.encode()); open(out, 'w', encoding='utf-8').write(s); print('hotkeys written: F6 previous enemy, F7 next enemy')
+P

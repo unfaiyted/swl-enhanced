@@ -32,7 +32,7 @@ Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the 
 
 - **Create:** Cross game's bags, Circle abilities, Square quests, Triangle lore, L1 `G`, R1 browser, R3 vanity camera, L3 Enter, **Options controller settings**
 - **Options:** D-pad up group finder, right friends, down cabal, left emotes, L1 teleport, R1 `K`, L3 test display
-- **Touchpad:** Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
+- **Touchpad:** D-pad enemy targeting (experiment, see targeting.md), Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
 
 A button that opens a layer does its own action when tapped alone, on release.
 
