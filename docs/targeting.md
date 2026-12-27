@@ -16,6 +16,8 @@ Touchpad + D-pad left / right tries the game's own previous / next enemy instead
 
 First try in the game (2026-12-27): the list was always empty, because the client only gives name tags to other characters if an option is on, and it is off by default. Group targeting and letting go worked. Each step now also logs how many characters were near and why they were passed over, for example `(7 near, dead 1, far 1, hidden 1)`.
 
+People can be used without the reticle on them: conversations open by leaving the aim and sending the same signal the game's use key ends in (`QuestsBase.SignalOpenMissionWindow`). Vendors have no such door, so the view is turned to them in measured steps and the use key pressed once.
+
 Not built: moving independently of the aim. With aiming off the client shows its pointer, and the left stick then moves that. It needs the answers below first.
 
 ## Open questions

@@ -8,7 +8,7 @@ class SwlPadGear {
         ["e_Chakra_4", "Major talisman 1", "HeartChakra_shorttext"], ["e_Chakra_5", "Major talisman 2", "CreationChakra_shorttext"], ["e_Chakra_6", "Major talisman 3", "ProphecyChakra_shorttext"],
         ["e_Chakra_1", "Minor talisman 1", "BodyChakra_shorttext"], ["e_Chakra_2", "Minor talisman 2", "InstinctChakra_shorttext"], ["e_Chakra_3", "Minor talisman 3", "MightChakra_shorttext"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var rows:Array; var slots:Array; var sel:Number; var inside:Boolean; var list:SwlPadList; var stats:SwlPadGearStats; var sets:SwlPadGearSets;
-    var who:TextField; var room:TextField; var info:TextField; var help:TextField; var gauge:TextField; var cut:Object; var said:String; var sure:String; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean;
+    var who:TextField; var room:TextField; var info:SwlPadHint; var help:SwlPadHint; var gauge:TextField; var cut:Object; var said:String; var sure:String; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean;
 
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; sel = 0; inside = false; tabs = []; rows = []; slots = []; cut = {}; pow = {}; todo = []; said = sure = tipKey = ""; still = 0; acted = -1000; told = false; mc._visible = false;
@@ -23,7 +23,7 @@ class SwlPadGear {
         }
         room = SwlPadArt.text(body, "room", 346, 78, W - 370, 13, "left", true, 0xB4C2D6); list = new SwlPadList(body, "fits", b, 340, 104, W - 370, 11, 30, 92);
         stats = new SwlPadGearStats(SwlPadArt.clip(mc, "stats"), this); sets = new SwlPadGearSets(SwlPadArt.clip(mc, "sets"), this);
-        info = SwlPadArt.text(mc, "info", 24, 444, W - 48, 13, "left", false, 0xFFD98A); help = SwlPadArt.text(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        info = new SwlPadHint(mc, "info", 24, 444, W - 48, 13, "left", false, 0xFFD98A); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; hideTip(); said = sure = ""; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;

@@ -4,7 +4,7 @@ class SwlPadQuests {
     static var W:Number = 980; static var H:Number = 560; static var ROWS:Number = 15; static var LW:Number = 330; static var X:Number = 390; static var TW:Number = 562; static var CELL:Number = 36; static var SLOTS:Number = 15;
     static var ACTIVE:Number = 0; static var PAUSED:Number = 1; static var DONE:Number = 2; static var REPORTS:Number = 3; static var TABS:Array = ["Active", "Paused", "Completed", "Reports"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var tabs:Array; var list:SwlPadList; var want; var said:String; var count:TextField;
-    var name:TextField; var meta:TextField; var status:TextField; var body:TextField; var bar:MovieClip; var pay:TextField; var prize:TextField; var help:TextField; var cells:Array; var prizes:Array; var firstAt:Number; var shownText:String; var shownId;
+    var name:TextField; var meta:TextField; var status:TextField; var body:TextField; var bar:MovieClip; var pay:TextField; var prize:TextField; var help:SwlPadHint; var cells:Array; var prizes:Array; var firstAt:Number; var shownText:String; var shownId;
     var menu:MovieClip; var paper:MovieClip; var lineH:Number; var acts:SwlPadList; var asking:Boolean; var sure:Boolean; // the list of further actions
     var look:Number; var still:Number; var tip:Object; // walking along the reward items; -1 when not
     var regions:Array; var region:String; var sent:Object; var handed:Boolean; var stale:Boolean;
@@ -14,7 +14,7 @@ class SwlPadQuests {
         list = new SwlPadList(mc, "list", b, 20, 84, LW, ROWS, 28, 60);
         name = SwlPadArt.text(mc, "name", X, 82, TW, 19, "left", true, 0xFFFFFF); meta = SwlPadArt.text(mc, "meta", X, 111, TW, 13, "left", false, 0xFFFFFF); status = SwlPadArt.text(mc, "status", X, 130, TW, 13, "left", false, 0xB4C2D6);
         body = SwlPadArt.text(mc, "bodytext", X, 158, TW - 6, 14, "left", false, 0xD3DCE8); body.multiline = true; body.wordWrap = true; body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; bar = SwlPadArt.clip(mc, "bar"); SwlPadArt.box(bar, W - 20, 0, 3, 100, 1, 0x9FC7FF, 60);
-        pay = SwlPadArt.text(mc, "pay", X, 446, TW, 13, "left", false, 0xFFD98A); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 12, "left", false, 0xB4C2D6); help = SwlPadArt.text(mc, "help", 14, H - 29, W - 28, 12, "center", false, 0x9FB2CC);
+        pay = SwlPadArt.text(mc, "pay", X, 446, TW, 13, "left", false, 0xFFD98A); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 12, "left", false, 0xB4C2D6); help = new SwlPadHint(mc, "help", 14, H - 29, W - 28, 12, "center", false, 0x9FB2CC);
         for (var c:Number = 0; c < SLOTS; c++) {
             var k:MovieClip = SwlPadArt.clip(mc, "cell" + c); k._x = X + 2 + c * CELL; k._y = 470; k._xscale = k._yscale = 76; var S:Number = SwlPadBar.SIZE; SwlPadArt.box(k, 0, 0, S, S, 5, 0x1A212D, 80); var art:MovieClip = SwlPadArt.clip(k, "art"); var edge:MovieClip = SwlPadArt.clip(k, "edge");
             var pick:MovieClip = SwlPadArt.clip(k, "pick"); SwlPadArt.ring(pick, -2, -2, S + 4, S + 4, 7, 3, 0xFFD24A, 100); cells.push({mc:k, art:art, edge:edge, pick:pick, icon:undefined, path:"", colour:-1, count:SwlPadArt.text(k, "n", 0, S - 20, S - 2, 13, "right", true, 0xFFFFFF)});
@@ -75,7 +75,7 @@ class SwlPadQuests {
             if (q.map) out.push({id:"map", name:"Show on the map"}); if (prizes.length) out.push({id:"look", name:"Look at the reward items"});
             var m:Array = SwlPadQuestData.media(q.quest, seen(q)); for (var i:Number = 0; i < m.length; i++) out.push({id:"media" + i, name:m[i].label, value:"Tier " + m[i].tier, media:m[i]});
             if (tab == ACTIVE && !q.area) out.push(SwlPadQuestData.inTeam(host.me) ? {id:"share", name:"Share with your team"} : {id:"share", name:"Share with your team", value:"Not in a team", dim:true});
-            if (q.pause) out.push({id:"pause", name:sure ? "Press Cross again to pause it" : "Pause this quest", colour:sure ? 0xFFD24A : undefined});
+            if (q.pause) out.push({id:"pause", name:sure ? "Press again to pause it" : "Pause this quest", colour:sure ? 0xFFD24A : undefined});
         }
         if (tab == DONE) { if (region != undefined) out.push({id:"shut", name:"Close this region"}); } else out.push({id:"sort", name:"Sort by", value:SwlPadQuestData.SORTS[SwlPadCfg.num("Quests.Sort")]});
         return out;
@@ -119,7 +119,7 @@ class SwlPadQuests {
     }
     function blank(e:Object):Void {
         prizes = []; pay.text = meta.text = status.text = ""; if (e.region != undefined) { name.text = e.name; meta.textColor = 0xB4C2D6; meta.text = e.value + (e.value == "1" ? " quest" : " quests"); fill([], e.id); return; }
-        name.text = ["No active quests", "No paused quests", "No completed quests", "No mission reports"][tab]; fill(tab == REPORTS ? [[SwlPadQuestData.waiting() > 0 ? "The game has a report it does not list yet. Triangle opens its own window." : "Finish a quest, and its report and rewards wait here.", 0xD3DCE8]] : [], undefined);
+        name.text = ["No active quests", "No paused quests", "No completed quests", "No mission reports"][tab]; fill(tab == REPORTS ? [[SwlPadQuestData.waiting() > 0 ? "The game has a report it does not list yet. Its own window has it, see below." : "Finish a quest, and its report and rewards wait here.", 0xD3DCE8]] : [], undefined);
     }
     function quest(q:Object):Void {
         var d:Object = q.quest; var g:Array = tab == ACTIVE ? SwlPadQuestData.goals(q.id) : []; var l:Object = SwlPadQuestData.level(q.level); var bits:Array = [];
@@ -134,7 +134,7 @@ class SwlPadQuests {
         var about:String = SwlPadQuestData.plain(d.m_MissionDesc); if (about != "") s.push([(s.length ? "\n" : "") + "About\n", 0x9FC7FF], [about + "\n", 0xC4D0E0]);
         for (i = (now > 0 ? now - 1 : d.m_Tiers.length); i >= 1; i--) { var td2:String = SwlPadQuestData.plain(d.m_Tiers[i - 1].m_TierDesc); if (td2 != "") s.push(["\nTier " + i + (now > 0 ? ", done" : "") + "\n", 0x9FC7FF], [td2 + "\n", 0x9FB0C4]); }
         if (tab == DONE) { var end2:String = SwlPadQuestData.plain(d.m_SolvedText); if (end2 != "") s.push(["\nReport\n", 0x9FC7FF], [end2 + "\n", 0xC4D0E0]); }
-        if (media.length) s.push(["\nAttached: " + media.length + (media.length > 1 ? " items" : " item") + ", see Triangle\n", 0x8FA3BD]); fill(s, list.current().id);
+        if (media.length) s.push(["\nAttached: " + media.length + (media.length > 1 ? " items" : " item") + ", under More\n", 0x8FA3BD]); fill(s, list.current().id);
     }
     function report(r:Object):Void {
         name.text = r.name; meta.textColor = 0xFFD24A; meta.text = "Mission report"; prizes = r.items.concat(r.first); firstAt = r.items.length; pay.text = SwlPadQuestData.money(r.xp, r.cash);

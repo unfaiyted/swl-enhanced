@@ -12,12 +12,15 @@
 - `/` opening the chat, and whether the slash itself lands in it
 - Writing with the controller: that one Enter sends the line
 - Target menu, minimap settings, HUD layout
+- Chat window: whether lines still arrive while the game's is hidden (the UI tests this itself and shows the game's window again if not), and what the tabs and channels are called
+- Talking to the chosen person, and turning towards a vendor
+- Cast bars: whether the game reports your casts and those of a friendly target
+- Hiding the reticle, conversations in the game's window
 
 ## Next
-- Chat tabs and scrolling with the controller. The chat window is native code without a UI interface; its messages would have to be read by a hook in the DLL
-- Movement independent of the aim, once targeting is confirmed
+- **Camera and movement as in FFXIV's legacy mode** (wanted, next after the eighth round is tried out): the camera turns freely around the character; the character turns and walks where the stick points, so pulling back turns around and walks towards the screen instead of stepping backwards. As an option, with settings. To find out first: whether the client can move and look separately with aiming off (`Movement_TurnLeft` / `Right`, `ReticuleModeEnabled`, `CurrentMovementMode`), and what abilities then hit
 - More stops for the touchpad
-- Controller versions of the other windows: abilities, character, shops, dialogue
+- Controller versions of the other windows: those still opened through hotkeys
 - Splitting stacks in the bag window
 
 ## Later ideas

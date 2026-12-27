@@ -1,0 +1,20 @@
+#!/bin/bash
+# The chat in the real DLL: heard, passed on, cleaned, kept over a reload of the core, and the game's own line brought up for Enter and /.
+cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; rm -rf "$T/Data"; mkdir -p "$U"; rm -f "$T/swlpad.log" "$T/press.txt" "$T/go.txt"; echo '<Chat><L n="900" w="Old" c="" f="" t="yesterday"/></Chat>' > "$U/chatall.xml"; cp test/test.ini "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll build/faultrep.dll "$T/"; sleep 1.1
+say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$@" >> "$T/ClientLog.txt"; }
+till() { local i=0; until eval "$1" 2>/dev/null || [ $i -ge 120 ]; do sleep .1; i=$((i+1)); done; [ $i -lt 120 ] || { echo "gave up waiting for: $1"; tail -5 "$T/swlpad.log"; kill $H; wait $H 2>/dev/null; exit 1; }; }; key() { echo "$1" > "$T/p.new"; mv "$T/p.new" "$T/press.txt"; }
+FAKE_DO=chat FAKE_MS=17000 ./test/headless.sh > /dev/null & H=$!
+till 'grep -q "line 4" $U/chat.xml'; cp "$U/chat.xml" "$T/chat.first"; key 0D; sleep 1.2; none=$(grep -c "chat: typing" "$T/swlpad.log")
+say "hidden 1 1"; till 'grep -q "w=\"2\"" $U/state.xml'; two=$(grep -c 'w="2"' "$U/state.xml"); key 0D; till 'grep -q "w=\"3\"" $U/state.xml'; three=$(grep -c 'w="3"' "$U/state.xml"); till 'grep -q "chat: typing" $T/swlpad.log'; sleep .5; key 0D; till 'grep -q "done typing" $T/swlpad.log'; till 'grep -q "w=\"2\"" $U/state.xml'; back=$(grep -c 'w="2"' "$U/state.xml")
+till 'grep -q "line 6" $U/chat.xml'; cp build/swlpad_core.dll "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll"; till '[ $(grep -c "chat: listening" $T/swlpad.log) -ge 2 ]'; : > "$T/go.txt"; till 'grep -q "line 12" $U/chat.xml'; sleep .4; say "hidden 2 1"; till 'grep -q "w=\"2\"" $U/state.xml'; key BF; till '[ $(grep -c "chat: typing" $T/swlpad.log) -ge 2 ]'; sleep .4; key 1B
+wait $H; bad=0; L="$T/swlpad.log"; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
+ck "heard, with tab, channel and sender" 'grep -q "w=\"General\" c=\"Say\" f=\"Ann\" t=\"line 1 of the talk\"" $T/chat.first && grep -q "w=\"Combat\" c=\"Combat\" f=\"\" t=\"You hit Zombie for a rather long 1234 points\"" $T/chat.first'
+ck "markup is gone, letters are right" 'grep -q "t=\"a &lt;b> &amp; c grüß é\"" $T/chat.first'
+ck "every message still reaches the game" 'grep -q "chat passed on 16" $T/out.txt'
+ck "what an earlier run left is dropped" '! grep -q yesterday $T/chat.first $U/chatall.xml'
+ck "history survives a reload of the core, nothing twice" '[ $(grep -c "line 1 of" $U/chatall.xml) = 1 ] && [ $(grep -c "line 12 of" $U/chatall.xml) = 1 ] && [ $(grep -c "<L " $U/chatall.xml) = 16 ]'
+ck "no message is in the log" '! grep -q "of the talk\|Zombie" $L && grep -q "tab .General." $L'
+ck "Enter is left alone while the game shows its window" '[ $none = 0 ]'
+ck "Enter: shown, typed, hidden again" '[ "$two$three$back" = 111 ]'
+ck "/ opens the line with a slash" '[ $(tr -d "\r" < $T/out.txt | grep -c "^key BF") -ge 2 ]'
+rm -rf "$T/Data" "$T/ClientLog.txt" "$T/chat.first" "$T/press.txt" "$T/go.txt"; [ $bad = 0 ] && echo "PASS chat" || { cat "$L"; tr -d '\r' < "$T/out.txt" | tail -20; exit 1; }

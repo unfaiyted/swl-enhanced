@@ -7,13 +7,13 @@ import com.Utils.LDBFormat;
 class SwlPadShop {
     static var W:Number = 600; static var H:Number = 476; static var BUY:Number = 0; static var SELL:Number = 1; static var BACK:Number = 2; static var TABS:Array = ["Buy", "Sell", "Buy back"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
-    var tab:Number; var tabs:Array; var list:SwlPadList; var money:TextField; var name:TextField; var info:TextField; var help:TextField; var sure:String; var sureAt:Number; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
+    var tab:Number; var tabs:Array; var list:SwlPadList; var money:TextField; var name:TextField; var info:SwlPadHint; var help:SwlPadHint; var sure:String; var sureAt:Number; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; sure = said = ""; still = 0; mc._visible = false; SwlPadArt.panel(mc, W, H, "Shop"); money = SwlPadArt.text(mc, "money", 130, 16, W - 152, 12, "right", false, 0xFFD98A);
         for (var i:Number = 0; i < 3; i++) tabs.push(SwlPadArt.tab(mc, "tab" + i, 24 + i * 119, 44, 114, TABS[i]));
         list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 10, 29, 215);
-        name = SwlPadArt.text(mc, "name", 24, 374, W - 48, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 24, 402, W - 48, 13, "left", false, 0xB4C2D6); help = SwlPadArt.text(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        name = SwlPadArt.text(mc, "name", 24, 374, W - 48, 17, "left", true, 0xFFFFFF); info = new SwlPadHint(mc, "info", 24, 402, W - 48, 13, "left", false, 0xB4C2D6); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
         sold = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BuybackInventory, b.me.GetInstance())); ShopInterface.SignalOpenShop.Connect(onOpen, this);
         var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }

@@ -15,7 +15,8 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Pointer mode, bag window, main menu, bag items in hotbar slots | in use in game |
 | Quest list and quest window | first version in use in game; the richer one (completed quests, rewards, mission reports) tested off-screen, not yet confirmed in game |
 | Abilities and passives window | tested off-screen, not yet confirmed in game |
-| Shop, conversation and question screens | tested off-screen, not yet confirmed in game |
+| Chat window with tabs and history, cast bars, talking to the chosen person, hidden reticle | tested off-screen, not yet confirmed in game |
+| Shop and question screens, the controller in conversations | tested off-screen, not yet confirmed in game |
 | Addons in Lua or as DLLs, with drawing, live game data, chat commands and menu options ([docs/addons.md](docs/addons.md)) | DLL and commands confirmed in game; Lua tested off-screen |
 | Writing in the chat with the controller, `/` opens the chat | tested off-screen, not yet confirmed in game |
 | Tab targeting with the D-pad, target menu, minimap settings, HUD layout, `/pad` chat commands | tested off-screen, not yet confirmed in game |

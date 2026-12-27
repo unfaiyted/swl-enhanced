@@ -25,6 +25,15 @@ static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns
     for (int i = 0; i < 128; i++) m[i] = i % 4 / 2 ? 255 : 0;
     ICONINFO ii = {FALSE, 5, 7, CreateBitmap(32, 32, 1, 1, m), col}; return CreateIconIndirect(&ii); }
 static HRESULT STDMETHODCALLTYPE noShader(ID3D11Device*, const void*, SIZE_T, ID3D11ClassLinkage*, ID3D11PixelShader**) { return E_FAIL; }
+// A chat tab as the client has it: the class name and the two tables MSVC would write, a slot that leads to the tab, and strings of its kind.
+#define CHATCLASS ".?AV?$SlotFull2@VChatWindowNode_c@@U?$SignalSignatureObj2@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@VChatWindowNode_c@@@@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@@@"
+static struct { void* a; void* b; char name[sizeof CHATCLASS + 4]; } kType __attribute__((used)) = {0, 0, CHATCLASS}; static struct { DWORD sig, off, cd; void* type; void* h; } kLoc __attribute__((used)) = {0, 0, 0, &kType, 0};
+static volatile int g_passed; __attribute__((thiscall, noinline)) static void chatTab(void*, void* g, void* m) { if (g && m) g_passed = g_passed + 1; }
+static struct { void* loc; void* f[3]; } kTable __attribute__((used)) = {&kLoc, {0, 0, (void*)chatTab}};
+static void put(char* o, int at, const char* s) { DWORD n = (DWORD)strlen(s); if (n < 16) { strcpy(o + at, s); *(DWORD*)(o + at + 20) = 15; } else { *(char**)(o + at) = _strdup(s); *(DWORD*)(o + at + 20) = n; } *(DWORD*)(o + at + 16) = n; }
+static void chat(const char* tab, const char* channel, const char* from, const char* text) {
+    static char node[0x100], group[0x100], msg[0x100], slot[0x40]; memset(node, 0, 256); memset(group, 0, 256); memset(msg, 0, 256); put(node, 0x30, tab); put(node, 0x4C, "x"); put(group, 0x1C, channel); put(group, 0x38, ""); put(msg, 0x24, from); put(msg, 0x40, text);
+    *(void**)slot = kTable.f; *(char**)(slot + 8) = node + 0x10; typedef void (__attribute__((thiscall)) *Fn)(void*, void*, void*); ((Fn volatile*)kTable.f)[2](slot, group, msg); }
 int main(int c, char**) {
     if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
@@ -69,6 +78,8 @@ int main(int c, char**) {
         if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
             if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
+        if (is("FAKE_DO", "chat")) { static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
+            if (FILE* q = fopen("press.txt", "rb")) { int vk = 0; fscanf(q, "%x", &vk); fclose(q); remove("press.txt"); if (vk) { keybd_event((BYTE)vk, 0, 0, 0); Sleep(120); keybd_event((BYTE)vk, 0, KEYEVENTF_KEYUP, 0); } } }
         float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
     }
     { // wipe the block and draw it once more after the last Present
@@ -84,5 +95,5 @@ int main(int c, char**) {
     for (int y = 0; y < H; y++) for (int i = 0; i < W; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
     RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
-    printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
+    printf("chat passed on %d\n", g_passed); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
 }

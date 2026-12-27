@@ -16,9 +16,11 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
+| `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; Enter and `/` bring up the game's input line |
+| `test/findchat.sh` | the chat handler is still found in the installed client; run it after a game update |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
-The four Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.
+The Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 

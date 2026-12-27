@@ -53,6 +53,12 @@
 - `GearManager` holds the saved builds; `CreateBuild(name, undefined)` saves everything and overwrites a build of the same name.
 - The game's own bag sorting only changes how its window looks, not item positions.
 
+## Chat, reticle, casts
+- The chat window is native. `ChatWindowNode_c` is a tab, `ChatGroupNode_c` a channel, `ChatGroupMessage_c` a message; offsets are in `src/chat.h`.
+- `chat_group_windows_force_off` hides the chat window. `CrosshairType` 11 draws no crosshair, though the options stop before it.
+- Casts: `SignalCommandStarted(name, type, uninterruptible)`, `Ended`, `Aborted` and `GetCommandProgress()` on a character, after `ConnectToCommandQueue()`.
+- The dialogue window opens and closes on the same signal, and closes itself when aiming comes back.
+
 ## Performance under Proton
 - Wine's `d3dcompiler_43` failed on tens of thousands of this game's shaders and made it crawl. Microsoft's DLLs fix it (`install-directx.sh`).
 - On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in the README.

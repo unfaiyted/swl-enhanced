@@ -3,12 +3,12 @@ import com.GameInterface.LoreBase;
 import com.GameInterface.SpellBase;
 class SwlPadTravel {
     static var W:Number = 520; static var H:Number = 470; static var ROWS:Number = 13; static var RH:Number = 27;
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var top:Number; var list:Array; var lines:Array; var help:TextField; var thumb:MovieClip;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var top:Number; var list:Array; var lines:Array; var help:SwlPadHint; var thumb:MovieClip;
     function SwlPadTravel(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; top = 0; list = []; lines = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Teleport");
         for (var r:Number = 0; r < ROWS; r++) { var l:MovieClip = SwlPadArt.clip(mc, "row" + r); l._x = 20; l._y = 50 + r * RH; var h:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(h, 0, 0, W - 40, RH - 2, 6, 0x27415F, 100);
             lines.push({mc:l, hot:h, name:SwlPadArt.text(l, "n", 12, 3, 260, 14, "left", false, 0xE6EDF7), val:SwlPadArt.text(l, "v", 270, 4, W - 322, 12, "right", false, 0x8FA3BD)}); }
-        thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60); help = SwlPadArt.text(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC);
+        thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60); help = new SwlPadHint(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC);
     }
     static function places():Array {
         var out:Array = []; var regions:Array = LoreBase.GetTagChildrenIdArray(LoreBase.GetHeaderNodeId(_global.Enums.LoreNodeType.e_HeaderTeleports), 0); if (regions == undefined) return out;

@@ -26,10 +26,10 @@ Settings > Targeting, `/padtarget` in the chat, or `TabTarget=1` under `[Setting
 | Square | target menu; without a target, the map |
 | Circle | let go of the target |
 | L3 | sprint, held: autorun |
-| Touchpad click | quest list, then minimap, then chat keyboard, then out again |
+| Touchpad click | quest list, then chat, then minimap, then out again |
 | Touchpad + D-pad up / down | zoom |
 
-Cross still interacts and Triangle still jumps. See [targeting.md](targeting.md) for what is proven so far.
+Cross still interacts and Triangle still jumps. If nobody is under the reticle, Cross uses the person you have chosen, within 5 m: it opens the conversation, or turns the view to a vendor and presses the use key once. Never for enemies or players. See [targeting.md](targeting.md) for what is proven so far.
 
 ## Cross hotbar
 
@@ -67,19 +67,25 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Character (main menu):** L1 / R1 pages. Equipment: Cross picks from the bag items that fit the slot, Cross again equips, Triangle takes off, Square goes back. Stats: the game's values with explanations. Sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
 - **Shop (opens with a vendor):** Cross buys, sells or buys back, L1 / R1 pages, Triangle shows only what you can use and afford. Special currency, large sums and rare items ask first. Circle leaves.
-- **Conversation (opens when you talk to someone):** missions and topics; Cross takes a mission or asks, Circle ends the talk.
+- **Conversation (opens when you talk to someone):** the game's own window. Up / down goes through missions and topics, Cross takes a mission or asks, again if it would replace a mission. Circle ends the talk.
 - **Questions from the game:** Left / Right chooses, Cross answers, Square is no. They wait until the game shows its pointer.
-- Shop, conversation and questions can each be turned off under Settings > Game HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
+- Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as loot, previews, repairs and real-money windows always do.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
-- **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar and quest list and for the game's displays.
-- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, Game HUD, Quests, Targeting, Sticks, Addons. Square restores a default.
+- **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
+- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, HUD, Quests, Chat, Casts, Targeting, Sticks, Addons. Square restores a default.
 
 Circle or Options closes any screen.
 
 ## Chat
 
-`/` opens the chat like Enter (after a restart of the game). `/padchat`, "Write in the chat" in the main menu, or the touchpad's last stop opens a keyboard: Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time. Reading older messages and changing tabs still needs the mouse.
+Our chat window sits at the lower left with the tabs of the game's chat; a tab appears with its first line. The game's own window is hidden while nobody writes.
+
+- **`/` or Enter** brings up the game's input line. After sending, or Escape, it goes away again.
+- **`/padchat`, "Chat" in the main menu, or the touchpad** goes through the history: up / down scrolls, left / right changes the tab, Square jumps to the newest line, Cross opens the input line for your real keyboard, Triangle an on-screen one.
+- **On-screen keyboard:** Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time.
+
+Place, size, darkness and fading are under Settings > Chat, and so is keeping the game's window. If the game's chat ever stays hidden after the mod is removed, type `/setoption chat_group_windows_force_off false`.
 
 ## Chat commands
 

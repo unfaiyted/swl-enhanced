@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27, eighth round
+
+- Conversations stay in the game's own small window. The controller chooses there, and a tag beside the choice says what Cross does. Our large window is gone
+- Chat window with history, tabs and scrolling, fed by the game's own chat; the game's window is hidden while nobody writes. `/` and Enter still open the game's input line. `/padchat` and the touchpad go through it
+- With tab targeting on, Cross talks to the chosen person without the reticle on them, within 5 m. For shops and the like it turns the view to them first, then presses the game's use key once
+- People the game refuses as targets are skipped after the first try
+- The reticle can be hidden (Settings > HUD)
+- Cast bars for you and your target, movable, instead of the game's
+- Help lines show the buttons as pictures instead of their names
+
 ## 2026-12-27, seventh round
 
 - Tab targeting finds enemies and people: it asks the game who is near instead of relying on name tags, which are off by default. The log says who was passed over and why
@@ -32,7 +42,7 @@
 - Abilities window: equip, unequip, swap and learn abilities, passives and capstones
 - Quest window: completed quests by region, cooldowns, all reached tiers, recommended level, rewards, attached media, sharing, sorting; mission reports can be handed in with the controller. Pausing moved to Triangle, "Pause this quest"
 - Quest list: distance, timers, goal progress and notices; new `[Quests]` settings `Max`, `Distance`, `Notices`, `Sort`
-- The controller test overlay is switched under Settings > Game HUD, and is off on new installs
+- The controller test overlay is switched under Settings > HUD, and is off on new installs
 - Shop and conversation screens that open by themselves, and the game's yes / no questions, all answered with the controller; each can be turned off
 
 ## 2026-12-27, second round

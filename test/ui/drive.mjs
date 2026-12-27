@@ -7,8 +7,9 @@ const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0) }; co
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.html': 'text/html', '.swf': 'application/x-shockwave-flash' };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
-  if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
+  if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
+  else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t]) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}"/>`).join('\n') + '\n</Chat>\n';
   else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
   else if (u === '/') { type = 'text/html'; body = `<body style="margin:0;background:#4b4a3a url(bg.png)"><script>window.L=[];window.swllog=s=>{L.push(s)};window.RufflePlayer={config:{allowScriptAccess:true,wmode:'transparent',autoplay:'on',unmuteOverlay:'hidden',splashScreen:false,preferredRenderer:'webgl',logLevel:'warn'}}</script><script src="/r/ruffle.js"></script><script>const p=RufflePlayer.newest().createPlayer();p.style.cssText='width:1200px;height:750px;display:block';document.body.append(p);p.load({url:'t.swf',allowScriptAccess:true,wmode:'transparent',base:'/'});</script>`; }
   else { const f = u.startsWith('/r/') ? path.join(ruffle, path.basename(u)) : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } body = fs.readFileSync(f); type = types[path.extname(f)] || 'application/octet-stream'; }
@@ -21,6 +22,8 @@ let id = 0; const wait = new Map(); ws.onmessage = m => { const d = JSON.parse(m
 const cdp = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const js = async e => (await cdp('Runtime.evaluate', { expression: e, returnByValue: true })).result.value;
 const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
+  const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
+  if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   const a = l.match(/^screen \d+ (\d+)$/); if (a && !st.m) st.m = +a[1]; else if (/^press \d+ /.test(l)) st.m = 0; } }; // press and screen lines get the DLL's answers
 const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between

@@ -32,7 +32,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `w` 1 while somebody writes plus 2 while the game's chat window is hidden. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -40,11 +40,19 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `data <n> key=text` tells addons about the game
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
+- `hidden <n> 0|1` says whether the game's chat window is hidden
+- `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report).
 
 `swlpad.ini` is the only place settings are stored.
+
+## The chat
+
+`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. The latest 40 lines go to `chat.xml`, up to 200 to `chatall.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
+
+The UI hides the game's window only after two test lines: one with it visible, one without. When Enter or `/` is pressed, or the pad wants to write, the DLL has the UI show the window and then opens its input line.
 
 ## The mouse pointer
 
@@ -62,10 +70,12 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadGear.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: equipment, stats, saved sets |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
 | `SwlPadShop.as` | vendors |
-| `SwlPadTalk.as`, `SwlPadTalkAsk.as` | conversations, and the yes / no questions of the game |
+| `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
+| `SwlPadLog.as`, `SwlPadCast.as` | chat window, cast bars |
+| `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadData.as` | live game data for addons |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |

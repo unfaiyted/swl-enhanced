@@ -5,7 +5,7 @@ class SwlPadHub {
     static var ITEMS:Array = [ // label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window), value
         ["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "k", "M"], ["Teleport", "s", 6], ["Pets and mounts", "k", "SHIFT+P"], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"],
         ["Group finder", "k", "SHIFT+V"], ["Challenges", "k", "SHIFT+J"], ["Agents", "k", "P"], ["Crafting", "k", "Y"], ["Auction house", "k", "H"], ["Emotes", "k", "O"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["The game's own bags", "k", "I"], ["The game's own journal", "k", "J"], ["Mission reports", "q", "reports"], ["Return to Agartha", "r", 0], ["The game's character sheet", "v", "character_sheet"], ["The game's ability window", "k", "N"],
-        ["Controller settings", "s", 1], ["Write in the chat", "s", 14], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Game menu", "k", "ESC"]];
+        ["Controller settings", "s", 1], ["Chat", "s", 15], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Game menu", "k", "ESC"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var tiles:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; tiles = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Menu");
@@ -13,7 +13,7 @@ class SwlPadHub {
             var t:MovieClip = SwlPadArt.clip(mc, "t" + i); t._x = 20 + (i % COLS) * 189; t._y = 50 + Math.floor(i / COLS) * 40; SwlPadArt.box(t, 0, 0, 182, 34, 7, 0x1A212D, 90);
             var hot:MovieClip = SwlPadArt.clip(t, "hot"); SwlPadArt.box(hot, 0, 0, 182, 34, 7, 0x2F6FC4, 100); SwlPadArt.text(t, "t", 0, 6, 182, 14, "center", true, 0xFFFFFF).text = ITEMS[i][0]; tiles.push(t);
         }
-        SwlPadArt.text(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC).text = "Cross: open     Circle: close";
+        SwlPadHint.line(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC, "Cross: open     Circle: close");
     }
     function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } }
     function press(b:Number):Void {

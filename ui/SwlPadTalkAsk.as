@@ -4,10 +4,10 @@ import com.GameInterface.Game.CharacterBase;
 import com.Utils.LDBFormat;
 class SwlPadTalkAsk {
     static var W:Number = 540; static var H:Number = 250;
-    var mc:MovieClip; var host:SwlPadBar; var wait:Array; var now:Object; var n:Number; var drawn:Number; var at:Number; var sel:Number; var body:TextField; var help:TextField; var buttons:Array; var labels:Array; var said:String;
+    var mc:MovieClip; var host:SwlPadBar; var wait:Array; var now:Object; var n:Number; var drawn:Number; var at:Number; var sel:Number; var body:TextField; var help:SwlPadHint; var buttons:Array; var labels:Array; var said:String;
     function SwlPadTalkAsk(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; wait = []; n = getTimer(); drawn = 0; buttons = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "The game asks");
-        body = SwlPadArt.text(mc, "bodytext", 30, 50, W - 60, 15, "center", false, 0xE6EDF7); body.multiline = true; body.wordWrap = true; body._height = 112; help = SwlPadArt.text(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        body = SwlPadArt.text(mc, "bodytext", 30, 50, W - 60, 15, "center", false, 0xE6EDF7); body.multiline = true; body.wordWrap = true; body._height = 112; help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
         for (var i:Number = 0; i < 2; i++) buttons.push(SwlPadArt.tab(mc, "b" + i, 60 + i * 215, 174, 205, "")); DialogIF.SignalShowDialog.Connect(onAsk, this);
     }
     function onAsk(d:DialogIF):Void { wait.push({d:d, seen:false, tries:0, at:n}); if (wait.length > 10) wait.shift(); } // the game's window queues them too and shows one at a time

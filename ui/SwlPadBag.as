@@ -3,7 +3,7 @@ import com.GameInterface.InventoryItem;
 class SwlPadBag {
     static var COLS:Number = 10; static var ROWS:Number = 6; static var CELL:Number = 47; static var W:Number = 522; static var H:Number = 476;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var sel:Number; var top:Number; var tabs:Array; var cells:Array; var list:Array; var moving:Number; var placing:Boolean; var said:String;
-    var name:TextField; var info:TextField; var help:TextField; var room:TextField; var thumb:MovieClip; var tip:Object; var still:Number;
+    var name:TextField; var info:TextField; var help:SwlPadHint; var room:TextField; var thumb:MovieClip; var tip:Object; var still:Number;
     static var TABS:Array = ["All", "Usable", "Gear", "Other"];
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
@@ -18,7 +18,7 @@ class SwlPadBag {
         }
         thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60);
         name = SwlPadArt.text(mc, "name", 24, 372, W - 48, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 24, 399, W - 48, 13, "left", false, 0xB4C2D6);
-        help = SwlPadArt.text(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; moving = -1; placing = false; said = ""; host.edit(false); hideTip();

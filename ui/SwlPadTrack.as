@@ -74,7 +74,7 @@ class SwlPadTrack {
             var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 20 + (q.full ? 18 : 0) + (q.id < 0 ? 16 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 42 ? 36 : 20;
             if (n > first && (y + tall > room || n >= most + first)) break; // the first one is always there
             y = line(words, "q" + n, y, q.name, main ? 16 : 13, main || q.id < 0, main ? 0xFFFFFF : q.colour);
-            if (q.id < 0) y = line(words, "k" + n, y - 2, open ? "Cross: see and collect the rewards" : "Select this list to collect the rewards", 11, false, 0xC4D0E0);
+            if (q.id < 0) y = open ? hint("k" + n, y - 2, "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, "Select this list to collect the rewards", 11, false, 0xC4D0E0);
             else {
                 if (q.full) { y = line(words, "k" + n, y - 2, "x", 11, false, q.colour); live.push({t:words["k" + n], q:q, main:main}); }
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 13, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g], e.colour, e.fresh); }
@@ -83,8 +83,9 @@ class SwlPadTrack {
             y += main ? 10 : 4;
         }
         end = n; if (n < rows.length) y = line(words, "more", y, (rows.length - n) + " more", 12, false, 0xC4D0E0);
-        if (open) line(words, "help", y + 4, !rows.length ? "Circle: back" : rows[sel].id < 0 ? "Cross: open     Circle: back" : "Cross: open    " + (rows[sel].area || rows[sel].id == t ? "" : "Square: track    ") + (rows[sel].map ? "Triangle: map    " : "") + "Circle: back", 11, false, 0xC4D0E0);
+        if (open) hint("help", y + 4, !rows.length ? "Circle: back" : rows[sel].id < 0 ? "Cross: open     Circle: back" : "Cross: open    " + (rows[sel].area || rows[sel].id == t ? "" : "Square: track    ") + (rows[sel].map ? "Triangle: map    " : "") + "Circle: back");
     }
+    function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W, 11, "right", false, 0xDDE6F2); h.text = s; return y + h.high; } // not among the words: their glow would blur the pictures
     function line(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, col:Number):Number {
         var t:TextField = SwlPadArt.text(p, n, 0, y, W, size, "right", bold, col); t.multiline = true; t.wordWrap = true; t.text = s; t._height = t.textHeight + 6; return y + t.textHeight + 4;
     }

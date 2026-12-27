@@ -10,7 +10,7 @@ class SwlPadWrite {
         mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); to = SwlPadArt.text(mc, "to", 150, 14, W - 172, 14, "right", true, 0xFFD98A);
         SwlPadArt.box(mc, 38, 44, W - 76, 32, 6, 0x1A212D, 100); line = SwlPadArt.text(mc, "line", 46, 50, W - 92, 14, "left", false, 0xFFFFFF);
         for (var r:Number = 0; r < 4; r++) for (var c:Number = 0; c < COLS; c++) keys.push(key("k" + r + "_" + c, 40 + c * K, 86 + r * 40, K - 4));
-        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadArt.text(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC).text = "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"; SwlPadArt.text(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC).text = "L1 / R1: to whom   L3: ready-made lines   Touchpad: next   Circle: close";
+        for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); SwlPadHint.line(mc, "help", 10, H - 48, W - 20, 12, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(mc, "help2", 10, H - 28, W - 20, 12, "center", false, 0x9FB2CC, "L1 / R1: to whom   L3: ready-made lines   Circle: close");
     }
     function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, w, 36, 6, 0x1A212D, 90); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.box(hot, 0, 0, w, 36, 6, 0x2F6FC4, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, 0xFFFFFF)}; }
     function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
@@ -18,7 +18,7 @@ class SwlPadWrite {
     function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
     function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }
     function result():String { var w:Array = WAYS[way]; if (w[1] == "") return text.charAt(0) == "/" ? text : "/" + text; return "/" + word(w[1]) + " " + (w[0] == "Whisper" ? whom() + " " : "") + text; }
-    function send():Void { if (text == "" || !possible(way)) return; _global.com.GameInterface.Chat.SetChatInput(result()); SwlPadBar.say("chat: sent " + text.length + " letters by " + WAYS[way][0]); text = ""; host.showScreen(0); SwlPadCfg.tap("ENTER"); }
+    function send():Void { if (text == "" || !possible(way)) return; var s:String = result(); SwlPadBar.say("chat: sent " + text.length + " letters by " + WAYS[way][0]); text = ""; host.showScreen(0); host.log.send(s); }
     function type(s:String):Void { if (text.length + s.length <= MAX) text += s; }
     function choose(d:Number):Void { var n:Number = WAYS.length; do { way = (way + d + n) % n; } while (!possible(way)); } // Command always is
     function press(b:Number):Void {

@@ -19,7 +19,7 @@ class SwlPadChat {
         if (n == 1 && w != "") { var a:Object = {settings:2, hud:3, addons:4, target:5, help:6, chat:7}; n = a[w.toLowerCase()]; if (n == undefined) { print("/pad knows: settings, hud, addons, target, chat, help"); return; } }
         if (n == 1) host.request(3); else if (n == 2) host.request(1); else if (n == 3) host.request(13); else if (n == 4) { host.menu.page = host.menu.pages.length - 1; host.request(1); }
         else if (n == 5) { var v:Boolean = SwlPadCfg.num("Settings.TabTarget") == 0; SwlPadCfg.change("Settings.TabTarget", v ? "1" : "0"); print("Tab targeting is " + (v ? "on" : "off")); }
-        else if (n == 7) host.request(14);
+        else if (n == 7) host.request(15);
         else if (n == 6) for (var i:Number = 0; i < LIST.length; i++) print("/" + LIST[i].name + "  " + LIST[i].help);
     }
 }

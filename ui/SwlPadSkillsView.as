@@ -5,7 +5,7 @@ class SwlPadSkillsView {
     static var W:Number = 760; static var H:Number = 486; static var RX:Number = 476; static var RW:Number = 260;
     static var FACES:Array = ["D-pad up", "D-pad right", "D-pad down", "D-pad left", "Triangle", "Circle", "Cross", "Square"]; // same order as SwlPadCfg.SLOTS
     var mc:MovieClip; var s:SwlPadSkills; var list:SwlPadList; var pages:Array; var tabs:Array; var dots:Array; var cells:Array; var big:Object; var shownText:String;
-    var pts:TextField; var name:TextField; var type:TextField; var state:TextField; var desc:TextField; var ask:MovieClip; var info:TextField; var help:TextField;
+    var pts:TextField; var name:TextField; var type:TextField; var state:TextField; var desc:TextField; var ask:MovieClip; var words:SwlPadHint; var info:TextField; var help:SwlPadHint;
     function SwlPadSkillsView(m:MovieClip, owner:SwlPadSkills) {
         mc = m; s = owner; pages = []; tabs = []; dots = []; cells = []; SwlPadArt.panel(mc, W, H, "Abilities"); var S:Number = SwlPadBar.SIZE;
         pages.push(SwlPadArt.tab(mc, "page0", 140, 11, 90, "Active"), SwlPadArt.tab(mc, "page1", 236, 11, 90, "Passive")); pts = SwlPadArt.text(mc, "points", W - 322, 13, 300, 14, "right", false, 0xFFD98A);
@@ -15,12 +15,12 @@ class SwlPadSkillsView {
         name = lines("name", RX + 52, 83, RW - 52, 16, 2, true, 0xFFFFFF); type = SwlPadArt.text(mc, "type", RX, 134, RW, 13, "left", false, 0xFFFFFF);
         state = lines("state", RX, 156, RW, 13, 4, false, 0xE6EDF7); desc = lines("desc", RX, 234, RW, 12, 7, false, 0x9FB2CC);
         ask = SwlPadArt.clip(mc, "ask"); ask._x = RX - 4; ask._y = 230; SwlPadArt.box(ask, 0, 0, RW + 8, 122, 8, 0x2A2412, 100); SwlPadArt.ring(ask, 0, 0, RW + 8, 122, 8, 2, 0xFFD24A, 100);
-        var q:TextField = SwlPadArt.text(ask, "t", 12, 10, RW - 16, 14, "left", false, 0xFFFFFF); q.multiline = q.wordWrap = true; q._height = 106;
+        words = new SwlPadHint(ask, "t", 12, 10, RW - 16, 14, "left", false, 0xFFFFFF);
         for (var c:Number = 0; c < SwlPadSkills.ACTIVE_SLOTS; c++) {
             var k:MovieClip = SwlPadArt.clip(mc, "slot" + c); var e:Object = cell(k, 26 + c * 119, 368);
-            e.name = SwlPadArt.text(k, "n", S + 5, -2, 70, 11, "left", false, 0xE6EDF7); e.name.multiline = e.name.wordWrap = true; e.name._height = 32; e.key = SwlPadArt.text(k, "k", S + 5, 27, 74, 10, "left", false, 0x8FC1FF); cells.push(e);
+            e.name = SwlPadArt.text(k, "n", S + 5, -2, 70, 11, "left", false, 0xE6EDF7); e.name.multiline = e.name.wordWrap = true; e.name._height = 32; e.key = new SwlPadHint(k, "k", S + 5, 25, 74, 11, "left", false, 0x8FC1FF); cells.push(e);
         }
-        info = SwlPadArt.text(mc, "info", 24, 424, W - 48, 13, "center", false, 0xFFD98A); help = SwlPadArt.text(mc, "help", 14, H - 32, W - 28, 12, "center", false, 0x9FB2CC);
+        info = SwlPadArt.text(mc, "info", 24, 424, W - 48, 13, "center", false, 0xFFD98A); help = new SwlPadHint(mc, "help", 14, H - 32, W - 28, 12, "center", false, 0x9FB2CC);
     }
     function lines(n:String, x:Number, y:Number, w:Number, size:Number, count:Number, bold:Boolean, col:Number):TextField { var t:TextField = SwlPadArt.text(mc, n, x, y, w, size, "left", bold, col); t.multiline = t.wordWrap = true; t._height = size * 1.33 * count + 5; return t; }
     function cell(k:MovieClip, x:Number, y:Number):Object {
@@ -61,7 +61,7 @@ class SwlPadSkillsView {
         else { t = "You can learn this for " + f.m_Cost + " " + unit + "." + (have < f.m_Cost ? "\nYou have " + have + ", so " + (f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = "Cross: learn     "; }
         state.text = t; state.textColor = f.m_Trained ? 0x9BE3B0 : f.m_CanTrain && lock == undefined ? 0xFFD98A : 0xB4C2D6;
         var d:String = isNaN(f.m_Spell) || !can ? "" : SwlPadQuestData.plain(SpellBase.GetSpellDescription(f.m_Spell)); if (d != shownText) { shownText = d; desc.text = d; }
-        if (ask._visible) ask.t.text = "Learn " + (top ? "the next capstone" : f.m_Name) + "?\nIt costs " + s.asking.cost + " " + unit + ". You have " + have + " and keep " + (have - s.asking.cost) + ".\n\nCross: learn it     Square: no";
+        if (ask._visible) words.text = "Learn " + (top ? "the next capstone" : f.m_Name) + "?\nIt costs " + s.asking.cost + " " + unit + ". You have " + have + " and keep " + (have - s.asking.cost) + ".\n\nCross: learn it     Square: no";
         help.text = ask._visible ? "Cross: spend " + s.asking.cost + " " + unit + "     Square: do not spend" : s.placing ? "Left / Right: slot     Cross: put here     " + (s.spellAt(s.slot) ? "Triangle: empty this slot     " : "") + "Square: back" : act + "Left / Right: weapon     L1 / R1: active / passive     Circle: close";
     }
 }

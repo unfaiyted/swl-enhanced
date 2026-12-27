@@ -2,9 +2,9 @@
 import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadTargetMenu {
     static var W:Number = 360; static var H:Number = 382;
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:TextField; var sure:String; var at:Number;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:String; var at:Number;
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; mc._visible = false; SwlPadArt.panel(mc, W, H, ""); head = mc["head"]; list = new SwlPadList(mc, "list", b, 20, 48, W - 44, 10, 28, 10); help = SwlPadArt.text(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC);
+        mc = m; host = b; open = false; mc._visible = false; SwlPadArt.panel(mc, W, H, ""); head = mc["head"]; list = new SwlPadList(mc, "list", b, 20, 48, W - 44, 10, 28, 10); help = new SwlPadHint(mc, "help", 14, H - 32, W - 28, 13, "center", false, 0x9FB2CC);
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
@@ -15,7 +15,7 @@ class SwlPadTargetMenu {
         var a:Array = []; var T:Object = TeamInterface; var F:Object = Friends; var mine:Boolean = id.Equal(Character.GetClientCharID()); var c:Object = Character.GetCharacter(id);
         var add = function(k:String, n:String, ok:Boolean) { if (ok) a.push({id:k, name:n}); };
         if (mine) { add("bags", "Bags", true); add("gear", "Character and gear", true); add("leave", "Leave the group", T.IsInTeam(id) && T.CanLeaveTeam()); }
-        else if (!id.IsPlayer()) add("use", "Talk or interact (as Cross does)", !c.IsEnemy());
+        else if (!id.IsPlayer()) add("use", "Talk or interact", !c.IsEnemy());
         else {
             add("tell", "Whisper", true); add("inspect", "Inspect", true); add("trade", "Trade", true); add("meet", "Meet up", true); add("invite", "Invite to your group", F.CanInviteToGroup(id)); add("lead", "Make group leader", T.IsInClientTeam(id) && T.IsClientTeamLeader());
             add("kick", "Remove from the group", F.CanKickFromGroup(id)); add("friend", "Add as a friend", F.CanAddFriend(id)); add("unfriend", "Remove from your friends", F.CanRemoveFriend(id)); add("ignore", "Ignore", F.CanIgnore(who));
