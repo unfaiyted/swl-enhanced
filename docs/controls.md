@@ -13,7 +13,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | Left stick | move | Right stick | look |
 | Cross | interact | Circle | cancel (Esc) |
 | Triangle | jump | Square | sprint |
-| L1 | auto-aim; with the right stick up / down: zoom | R1 | dodge |
+| L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | dodge |
 | L3 | autorun | R3 | reticle / cursor |
 | D-pad up / down | zoom | D-pad left | select the quest list |
 | D-pad right | bags | Options | main menu |

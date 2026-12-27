@@ -1,6 +1,7 @@
 // Does src/chat.h find the chat handler in the installed client? The file is mapped, none of its code runs. usage: findchat.exe <client>
 #include "../src/chat.h"
 #include "../src/zoom.h"
+#include "../src/loot.h"
 #include "../src/keep.h"
 #include "../src/legacy.h"
 #include <stdarg.h>
@@ -46,6 +47,15 @@ static int freeMove() {
     walk(0, -1, true, k); ok("walks on in the stick's way", !k[0] && k[1] && !k[2] && !k[3]); vtStat[11] = (void*)(bool (THISCALL*)(void*, int, int))[](void*, int, int) THISCALL { return false; }; g_attacked = false; walk(0, -1, true, k); run(true); ok("stunned: does not turn", near_(yaw(), 1));
     g_on = false; o = run(true); ok("off: as the game does it", o.flag); if (!bad) puts("ok   free camera"); return bad;
 }
+// A bag opens: with the controller and while aiming, the call must vanish without a trace; otherwise it must arrive untouched
+static int g_left; static bool THISCALL leaveAim(void* c, int to) { g_left++; *(int*)((char*)c + loot::MODE) = to; return true; }
+static int lootAim() {
+    static char ctrl[0x60]; using loot::swlpad_lootWas; void* was = swlpad_lootWas; swlpad_lootWas = (void*)leaveAim; loot::g_log = say; int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL loot: %s\n", w); } };
+    auto open = [&](int mode) { *(int*)(ctrl + loot::MODE) = mode; ctrl[loot::OPEN] = 1; g_left = 0; int c = (int)ctrl, d, a, before, after; __asm__ volatile("movl %%esp,%[p]; pushl $0; call *%[t]; movl %%esp,%[q]" : "+c"(c), "=d"(d), "=a"(a), [p] "=&S"(before), [q] "=&D"(after) : [t] "b"((void*)loot::onOpen) : "memory", "cc"); ok("stack", before == after); };
+    loot::g_on = true; loot::g_usedAt = GetTickCount(); open(5); ok("aiming goes on", !g_left && !ctrl[loot::OPEN] && ctrl[loot::MODE] == 5); open(0); ok("with a pointer: the game's way", g_left == 1 && ctrl[loot::OPEN] == 1);
+    loot::g_usedAt = GetTickCount() - 9000; open(5); ok("with the keyboard: the game's way", g_left == 1 && ctrl[loot::OPEN] == 1 && !ctrl[loot::MODE]); loot::g_on = false; loot::g_usedAt = GetTickCount(); open(5); ok("off", g_left == 1); swlpad_lootWas = was; if (!bad) puts("ok   loot leaves the aim alone"); return bad;
+}
+
 int main(int c, char** v) {
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
@@ -55,5 +65,6 @@ int main(int c, char** v) {
     keep::g_log = legacy::g_log = tell; bool k = keep::find((HMODULE)b); if (k) for (auto& c : keep::g_calls) printf("found: keep site %08lx\n", (unsigned long)((char*)c.at - b)); else puts("KEEP NOT FOUND");
     bool y = legacy::find((HMODULE)b); if (y) printf("found: move site %08lx, camera %08lx, position %08lx\n", (unsigned long)((char*)legacy::g_call.at - b), (unsigned long)(legacy::g_cam - b), legacy::g_pos ? (unsigned long)((char*)legacy::g_pos - b) : 0); else puts("MOVE NOT FOUND");
     if (k && y) { patch::Call* all[] = {keep::g_calls, keep::g_calls + 1, keep::g_calls + 2, &legacy::g_call}; for (auto c : all) { patch::U8 was[5]; memcpy(was, c->at, 5); if (!patch::lead(*c) || c->at + 5 + *(int*)(c->at + 1) != c->to) { puts("FAIL led through"); k = false; } patch::undo(*c); if (memcmp(was, c->at, 5)) { puts("FAIL put back"); k = false; } } } // only in this mapped copy
-    int bad = limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
+    int bad = !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }

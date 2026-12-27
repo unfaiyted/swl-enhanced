@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27, fifteenth round
+
+- Loot opened with the controller no longer ends aiming: the pointer does not come up at all. With the keyboard it is as the game has it
+- Loot window: the buttons are a small column at the left of the window, where the item's details do not cover them
+- L1 waits for the right stick before it sends auto-aim, also while you walk, so zooming no longer picks a target. A short tap is auto-aim
+- The windows after dying, resurrection offers, group finder, role choice, PvP invitations, votes and mission reports work with the controller, in the game's own windows. In a fight they wait, and a line names the button that goes to them
+
 ## 2026-12-27, fourteenth round
 
 - Zoom with L1 + right stick changes the distance in the camera itself instead of turning a pretended mouse wheel, which did nothing in the game. It is smooth now, and reaches the further limit

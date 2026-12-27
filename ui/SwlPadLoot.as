@@ -27,9 +27,9 @@ class SwlPadLoot {
     function shown():Void { shownAt = pop.n; still = pop.n; hits = pop.host.hits; w.m_LootHelpText._visible = false; look(); }
     function end(shut:Boolean):Void { hideTip(); unmark(); if (w.m_LootHelpText != undefined) w.m_LootHelpText._visible = true; if (shut && w == bag()) w.CloseLootbag(); if (shut || w != bag()) w = undefined; }
     function box(m:MovieClip):Object { return w.m_LootbagBackground.getBounds(m); }
+    function side():String { return "Cross: take\nTriangle: take all\nCircle: close"; } // the item's tooltip opens below and to the right, so the buttons go to the left
     function title():String { return note != "" ? note : item(sel).m_Name; }
     function colour():Number { return note != "" ? 0xFFD24A : SwlPadBag.rarity(item(sel)); }
-    function hint():String { return "Cross: take     Triangle: take all     Circle: close"; }
     function tick(open:Boolean):Void {
         if (held && gone()) { SwlPadBar.say("loot: left behind"); w.CloseLootbag(); return; } if (open && pop.light && pop.host.hits != hits) { hits = pop.host.hits; if (pop.host.slots[hits % 16].kind == "spell") { pop.leave(); return; } } // the first ability closes it: a fight needs all buttons, and the loot stays where it is
         if (!auto && SwlPadCfg.num("Settings.AutoLoot") != 0 && pop.n - since > 250) { auto = true; takeAll(); } // the game's own option should have done it; this is for when it only opened the window

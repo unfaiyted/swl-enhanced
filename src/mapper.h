@@ -18,7 +18,7 @@ struct Config {
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     Layer front; int frontEnd;                        // [FrontEnd], the only one in use before the world, see front.h
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
+    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget, ourLoot; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -66,7 +66,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
-    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120; c->zoomStick = 1; c->zoomOut = 200;
+    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = 1; c->zoomStick = 1; c->zoomOut = 200;
     enum { FRONT = 100 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -101,7 +101,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         *v++ = 0; s = trim(s); v = trim(v); if (char* cm = strstr(v, " ;")) { *cm = 0; v = trim(v); }
         if (settings) {
             if (ieq(s,"OurShop") || ieq(s,"OurBank") || ieq(s,"OurTalk") || ieq(s,"OurPrompts") || ieq(s,"OurDaily") || ieq(s,"TargetNpcs")) continue; // only the on-screen UI uses these
-            if (ieq(s,"OurLoot") || ieq(s,"AutoLoot")) continue; // the same
+            if (ieq(s,"AutoLoot")) continue; // the same
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
             float f = (float)atof(v);
             if (ieq(s,"MoveDeadzone")) c->moveDz = f; else if (ieq(s,"LookDeadzone")) c->lookDz = f < .9f ? f : .9f;
@@ -111,7 +111,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
-            else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f;
+            else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
@@ -131,7 +131,6 @@ public:
     explicit Mapper(Sink s) : sink(s) {}
     int layer() const { return cur; }
     bool cursor = false; // the game is showing a pointer
-    bool still = false;  // the left stick is at rest
     bool front = false;  // before the world: [FrontEnd] and nothing else. Reset when this changes
     // L1 is both a key of its own (dodge) and, with the right stick, the zoom. True once it may be the zoom: at once if its key is waiting, a moment later if it went out already.
     bool canZoom(const Config& c, uint32_t down, uint32_t now) const {
@@ -151,7 +150,7 @@ public:
             Btn& b = st[i]; bool d = down & bit, was = prev & bit;
             if (b.phase == PULSE && (int32_t)(now - b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
             if (d && !was) press(c, i, down, now);
-            else if (d && b.phase == PENDING) { if (i == LB && b.waits && !b.used && !still) start(b, b.tap, HELD, now); else if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
+            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
             else if (!d && was) release(c, b, now);
             if (b.phase == HELD && isWheel(b.active) && (int32_t)(now - b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
         }
@@ -192,7 +191,7 @@ private:
             for (int j = 0; j < NBTN; j++) if (j < NBTN && L.mask >> j & 1) st[j].used = true;
             break;
         }
-        b.waits = i == LB && c.zoomStick && still && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
+        b.waits = i == LB && c.zoomStick && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
         if (b.waits || b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime
         else if (b.tap.vk) start(b, b.tap, HELD, now);
     }
