@@ -1,6 +1,8 @@
 #include "../src/mapper.h"
 #include "../src/settings.h"
+#include "../src/front.h"
 #include "../src/dualsense.h"
+#include "../src/steer.h"
 #include <string>
 #include <stdarg.h>
 using namespace pad;
@@ -64,6 +66,8 @@ int main(int, char** a) {
       ok("quoted in chat", !P(L "Chat: hi WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84") && !P("WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84") && !P(L "Chat] [ID:0] WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84"));
       ok("bad section/key/value", !P(L "WARNING: Scaleform.SwlPad - set 3 Foo.Y=1") && !P(L "WARNING: Scaleform.SwlPad - set 3 HoldLT.Nope=Q") && !P(L "WARNING: Scaleform.SwlPad - set 3 HoldLT.X=WAT") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=1;2") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=1 2") && !P("")); }
     ok("item names", vkFromName("ITEM7654321") == ITEM + 7654321 && !vkFromName("ITEM") && !vkFromName("ITEMx") && !vkFromName("ITEM9999999999"));
+    ok("mount, pet and emote names", vkFromName("TAG7103") == TAG + 7103 && vkFromName("tab") == 9 && vkFromName("PETS") == PETS && !vkFromName("TAG") && !vkFromName("TAG0") && !vkFromName("TAG-5") && !vkFromName("TAGx") && !vkFromName("TAG999999999"));
+    cfg("[HoldRT]\nX=TAG42\n"); m.reset(); ev.clear(); at(B("RT"),9); at(B("RT")|B("X"),9); eq("mount, pet or emote used once", "+2000002A "); at(B("RT")|B("X"),2000); at(0,9); eq("no repeat, no release either", "");
     cfg("[Buttons]\nDpadUp=WHEELUP\n[HoldRT]\nDpadUp=NONE\nX=ITEM42\n"); m.reset(); ev.clear(); at(B("RT"),9); at(B("RT")|B("DpadUp"),9); eq("empty slot does nothing", ""); at(B("RT"),9); at(B("RT")|B("X"),9); eq("item used once", "+4000002A "); at(B("RT")|B("X"),2000); at(0,9); eq("no repeat, no release", "");
     cfg("[Buttons]\nA=F\nY=SPACE\n[HoldRT]\nA=Q\n[Cursor]\nA=MOUSE1\n[Settings]\nInvertX=1\nInvertY=1\nPointerSpeed=500\n"); ok("both axes invert", logs == 0 && C.invertX == 1 && C.invertY == 1 && C.ptrSpeed == 500 && C.pointer == 1); m.reset(); ev.clear();
     at(B("A"),9); at(0,9); eq("no pointer: interact", "+46 -46 "); m.cursor = true; at(B("A"),9); at(0,9); eq("pointer: click", "+1 -1 "); at(B("Y"),9); at(0,9); eq("pointer: rest falls through", "+20 -20 ");
@@ -77,18 +81,36 @@ int main(int, char** a) {
       ok("press", P("SHIFT+P\r") && p.shift && p.vk == 'P' && P("NONE") && P("ESC")); ok("enter", parseEnter("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - enter 7 now\r") && !parseEnter("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - enter 7 nowhere") && !parseEnter("enter 7 now")); ok("press: write", P("WRITE") && !P("CHAT")); ok("press: report", P("CTRL+R") && p.ctrl && !P("CTRL+SHIFT+R") && P("CTRL+SHIFT+F1") && !P("CTRL+F1") && !P("ALT+R") && !P("QUESTS")); { auto S = [&](const char* v) { return parseScreen((std::string("[2026-12-27 16:52:07Z #3978] [ID:0] WARNING: Scaleform.SwlPad - screen 7 ") + v).c_str()); }; ok("screen", S("9\r") == 9 && S("10") == 10 && S("1") == 1 && S("24") == 24 && S("21+\r") == 21 + LIGHT && !S("21+x") && !S("+") && !S("0") && !S("25") && !S("9x") && !S("") && !parseScreen("screen 7 9")); }
       ok("hotbar place", barSlot(B("DpadRight"), 1) == 1 && barSlot(B("Y"), 1) == 4 && barSlot(B("X"), 2) == 15 && barSlot(B("DpadUp"), 2) == 8 && barSlot(B("X"), 0) == -1 && barSlot(0, 1) == -1 && barSlot(B("LB"), 2) == -1);
       { char o[64]; ok("type", parseType("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - type 3 /tell Ann \r", o, sizeof o) && !strcmp(o, "/tell Ann ") && !parseType("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - type 3 hello", o, sizeof o)); }
+      { auto F = [&](const char* v) { return parseChatFocus((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - chatfocus 3 ") + v).c_str()); }; ok("chat focus", F("0\r") == 0 && F("3") == 3 && F("4") == -1 && F("open\r") == 4 && F("leave") == 5 && F("opened") == -1 && F("") == -1 && parseChatFocus("chatfocus 3 1") == -1);
+        int a[4]; auto A = [&](const char* v) { return parseChatArea((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - chatarea 3 ") + v).c_str(), a); }; ok("chat area", A("10 20 3000 4000\r") && a[3] == 4000 && A("0 0 0 0") && !A("1 2 3") && !A("5 2 3 4") && !A("0 0 1 10001") && !A("1 2 3 4 5")); }
       { auto H = [&](const char* v) { return parseHidden((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - hidden 3 ") + v).c_str()); }; ok("chat window hidden", H("1\r") == 1 && H("0") == 0 && H("2") == 2 && H("3") == -1 && H("") == -1 && H("11") == -1);
         int x = 0, y = 0; auto K = [&](const char* v) { return parseLook((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - look 3 ") + v).c_str(), &x, &y); }; ok("look", K("-12 40\r") == 1 && x == -12 && y == 40 && K("use") == 2 && !K("251 0") && !K("1") && !K("1 2 3") && !K("users") && !K("")); }
       ok("press refuses", !P("ALT+F4") && !P("CTRL+B") && !P("ITEM123") && !P("MENU") && !P("WAT") && !P("") && !parsePress("press 7 P", &p)); }
+    { // before the world
+      auto F = [&](const char* v) { return parseFront((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - ") + v).c_str()); };
+      ok("front lines", F("front 81234 1\r") == 1 && F("front 5 0") == 0 && F("front 5 3") == 3 && F("front 5 4") == -1 && F("front 5 11") == -1 && F("controller link is up\r") == 0 && F("controller link is up or so") == -1 && parseFront("Chat: ] WARNING: Scaleform.SwlPad - front 1 0") == -1);
+      Front f; ok("unknown counts as before the world", f.on() && f.link() == 1); f.look(true, 100); f.look(true, 900); ok("a moment of aiming proves nothing", f.on()); f.look(true, 1200); ok("aiming is the world", !f.on() && f.link() == 0);
+      f.line(3); f.look(false, 2000); f.look(false, 4000); f.line(0); f.look(false, 9000); ok("UI only reloaded", !f.on()); f.line(3); f.look(false, 10000); f.look(false, 13500); ok("UI gone for good", f.on() && f.link() == 1);
+      f.line(1); ok("login screen speaks", f.link() == 2); f.line(3); f.look(false, 14000); f.look(false, 20000); ok("the world's goodbye may come late", f.told == 1); f.line(-1); ok("other lines", f.told == 1);
+      Menu m; auto R = [&](uint32_t d, float lx = 0, float rx = 0, uint32_t t = 0) { return f.route(d, lx, 0, rx, 0, t, m); };
+      R(B("A"), 0, 0, 100); ok("held button means nothing on a new screen", m.count == 0); R(0, 0, 0, 110); ok("Cross goes to the UI", R(B("A"), 0, 0, 120) == 0 && m.count == 1 && m.last[7] == 12); R(0, 0, 0, 130);
+      R(B("DpadDown"), 0, 0, 200); R(B("DpadDown"), 0, 0, 560); ok("d-pad repeats", m.count == 3 && m.last[7] == 1); R(0, 0, 0, 570); R(0, 1, 0, 600); ok("so does the stick", m.count == 4 && m.last[7] == 3); R(0, 0, 0, 610);
+      R(0, 0, 1, 700); ok("right stick takes the pointer", f.link() == 1); ok("then Cross clicks", R(B("A"), 0, 0, 720) == B("A") && m.count == 4); R(0, 0, 0, 730); ok("Circle still goes to the UI", R(B("B"), 0, 0, 740) == 0 && m.count == 5); R(0, 0, 0, 750);
+      R(B("DpadUp"), 0, 0, 760); ok("d-pad brings the mark back", f.link() == 2 && m.count == 5); R(0, 0, 0, 770); f.line(2); ok("pointer screens get everything", R(B("DpadUp"), 0, 0, 780) == 0 && R(0, 0, 0, 785) == 0 && R(B("DpadUp") | B("B"), 0, 0, 790) == (B("DpadUp") | B("B")) && m.count == 5);
+      f.line(1); ok("a button carried over is ignored", R(B("B"), 0, 0, 800) == 0 && m.count == 5); f.line(0); ok("off", !f.on() && f.link() == 0);
+      static char t[] = "[FrontEnd]\nA=ENTER\nB=0x0D\nY=MAINMENU\nX=NONE\nLB=PGUP\n[Buttons]\nA=I\nL3=G\nLB=CTRL\n[HoldLT]\nA=1\n[HoldStart]\nA=2\n"; static Config c; parseConfig(t, &c, lg); Mapper w(sink); w.front = true; w.cursor = true;
+      auto K = [&](uint32_t d, uint32_t at) { ev.clear(); w.update(c, d, at); return ev; };
+      ok("Enter cannot be bound there", c.front.tap[button("A")].vk == 1 && c.front.tap[button("B")].vk == 0x1B); ok("Cross clicks", K(B("A"), 10) == "+1 "); ok("lets go", K(0, 20) == "-1 "); ok("no keys of the world", K(B("L3"), 30) == ""); K(0, 40); ok("no layers, no waiting", K(B("Start"), 50) == "+1B "); ok("still none", K(B("Start") | B("A"), 60) == "+1 ");
+      K(0, 70); ok("own binding", K(B("LB"), 80) == "+21 "); K(0, 90); w.reset(); w.cursor = false; ok("no pointer: Cross is Esc", K(B("A"), 100) == "+1B "); w.reset(); w.front = false; ok("the world's keys are back", K(B("A"), 200) == "+49 "); }
     { Menu u; auto b = [](std::initializer_list<const char*> l) { uint32_t m = 0; for (auto n : l) m |= 1u << button(n); return m; }; u.show(b({"A"}), 21 + LIGHT);
       ok("light: the button that opened it stays the game's", u.open == 21 && u.light && u.share(b({"A"}), 0) == b({"A"}) && u.count == 0 && u.share(0, 10) == 0);
       ok("light: D-pad and Cross are the screen's, dodge and sprint the game's", u.share(b({"DpadUp", "RB", "X"}), 20) == b({"RB", "X"}) && u.count == 1 && u.last[7] == 0 && !u.share(0, 30) && !u.share(b({"A"}), 40) && u.last[7] == 12 && !u.share(0, 50));
       ok("light: abilities on L2 and R2 work", u.share(b({"RT", "A"}), 60) == b({"RT", "A"}) && u.share(b({"A"}), 70) == b({"A"}) && u.count == 2 && !u.share(0, 80));
       ok("light: Circle closes and does not reach the game", !u.share(b({"B"}), 90) && !u.open && !u.light && !u.share(b({"B"}), 100) && u.share(b({"B", "Y"}), 110) == b({"Y"}) && !u.update(0, 0, 0, 115) && !u.share(0, 120) && u.share(b({"B"}), 130) == b({"B"})); }
-    { Menu u; char s1[200], s2[200]; int n1 = writeState(s1, 200, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
+    { Menu u; char s1[240], s2[240]; int n1 = writeState(s1, 240, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
       u.show(B("Back")|B("Start")); ok("opening buttons ignored", u.update(B("Back")|B("Start"), 0, 0, 110) && u.count == 0); u.update(0, 0, 0, 120);
       u.update(B("DpadDown"), 0, 0, 130); ok("press", u.count == 1 && u.last[7] == 1); u.update(B("DpadDown"), 0, 0, 470); ok("no repeat yet", u.count == 1); u.update(B("DpadDown"), 0, 0, 480); u.update(B("DpadDown"), 0, 0, 550); ok("repeats", u.count == 3); u.update(0, 0, 0, 560);
-      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 200, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
+      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 240, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
       ok("circle closes, press swallowed", u.update(B("B"), 0, 0, 590) && !u.open && u.update(B("B"), 0, 0, 600)); ok("then game input resumes", !u.update(0, 0, 0, 610)); }
     { uint8_t u[64] = {1, 128,0,255,128, 10,200, 0, 0x28, 0x10, 0x02}; ds::State s; // USB: stick up, right stick right, cross, create, touch
       ok("usb", ds::parse(u, 64, false, &s) && s.ly == 32767 && s.lx == 0 && s.rx > 32000 && s.ry == 0 && s.lt == 10 && s.rt == 200 && s.buttons == (0x1000|0x20|ds::TOUCH));
@@ -96,5 +118,11 @@ int main(int, char** a) {
       uint8_t b[78] = {0x31, 0, 128,128,128,128, 0,0, 0, 0x88, 0x21, 0}; ok("bt full", ds::parse(b, 78, true, &s) && s.buttons == (0x8000|0x100|0x10) && !s.lx && !s.ly);
       uint8_t c[10] = {1, 0,128,128,128, 0x48, 0x02, 0, 5, 6}; ok("bt basic", ds::parse(c, 10, true, &s) && s.lx == -32768 && s.buttons == (0x2000|0x200) && s.lt == 5 && s.rt == 6);
       ok("short/unknown rejected", !ds::parse(u, 5, false, &s)); }
+    { using namespace steer; auto is = [](float a, float b) { return fabsf(wrap(a - b)) < 1e-3f; }; auto K = [](bool* k) { std::string s; for (int i = 0; i < 4; i++) if (k[i]) s += "WSAD"[i]; return s; }; bool k[4]; float q[4];
+      bool good = true; for (float a = -3; a < 3; a += .25f) { quatOf(a, q); good &= is(yawOf(q), a); float p[4] = {q[3] * .2f, q[1] * .98f, -q[1] * .2f, q[3] * .98f}; good &= is(yawOf(p), a); } ok("heading of a rotation, also looking down", good); ok("wrap", is(wrap(7), 7 - 2 * PI) && wrap(-PI) > 0);
+      ok("turns the short way", is(towards(3, -3, .1f), 3.1f) && is(towards(3.1f, -3.1f, 1), -3.1f) && is(towards(0, 1, 5), 1) && is(towards(0, -1, .25f), -.25f));
+      keys(0, k); ok("keys ahead", K(k) == "W"); keys(PI, k); ok("keys back", K(k) == "S"); keys(PI / 2, k); ok("keys right", K(k) == "D"); keys(-PI * .75f, k); ok("keys back left", K(k) == "SA");
+      walk(PI, 1, 2, false, k); ok("free: always ahead", K(k) == "W"); walk(PI, 1, 1, true, k); ok("facing the camera's way: as the game", K(k) == "S"); walk(PI / 2, 0, PI / 2, true, k); ok("facing right, stick right", K(k) == "W"); walk(0, 0, PI / 2, true, k); ok("facing right, stick ahead: sideways", K(k) == "A"); ok("ability keys", attack('Q') && attack(1) && !attack('F') && !attack('W') && !attack(9));
+      cfg("[Settings]\nFreeCamera=1\nKeepTarget=1\n"); ok("free camera settings", !logs && C.freeCam == 1 && C.keepTarget == 1); cfg(""); ok("both off by default", !C.freeCam && !C.keepTarget); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

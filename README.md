@@ -23,6 +23,8 @@ A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the 
 | Zoom on L1 + right stick, camera further away than the game allows | tested off-screen, not yet confirmed in game |
 | Our own pointer with the game's cursor picture, teleport list | tested off-screen, not yet confirmed in game |
 | Character screen: gear, stats, saved sets | tested off-screen, not yet confirmed in game |
+| Party list, kept enemy, free camera, icons of the game | tested off-screen; the party list is in use in game, the rest not yet confirmed there |
+| Loot window, login screens, mounts / pets / emotes, mouse in the chat | tested off-screen, not yet confirmed in game |
 | DualSense over USB | in use |
 | Xbox-style pads (XInput) | tested with a fake pad only |
 | DualSense over Bluetooth | untested |
@@ -66,6 +68,7 @@ Everything lives in `swlpad.ini` in the game folder. The in-game menu edits that
 - [docs/architecture.md](docs/architecture.md): how the parts work and talk to each other
 - [docs/development.md](docs/development.md): building, testing, adding things
 - [docs/findings.md](docs/findings.md): what we learned about the game, including the traps
+- [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/loot.md](docs/loot.md): how single parts work
 - [docs/roadmap.md](docs/roadmap.md): what is unconfirmed and what comes next
 
 ## Not in this repository

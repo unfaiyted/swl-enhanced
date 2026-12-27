@@ -3,22 +3,23 @@ import com.GameInterface.InventoryItem;
 class SwlPadBag {
     static var COLS:Number = 10; static var ROWS:Number = 6; static var CELL:Number = 47; static var W:Number = 522; static var H:Number = 476;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var sel:Number; var top:Number; var tabs:Array; var cells:Array; var list:Array; var moving:Number; var placing:Boolean; var said:String;
-    var name:TextField; var info:TextField; var help:SwlPadHint; var room:TextField; var thumb:MovieClip; var tip:Object; var still:Number;
+    var name:TextField; var info:TextField; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var worth:SwlPadHint; var thumb:MovieClip; var tip:Object; var still:Number;
     static var TABS:Array = ["All", "Usable", "Gear", "Other"];
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; sel = 0; top = 0; tabs = []; cells = []; list = []; moving = -1; placing = false; said = ""; still = 0; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", W - 262, 16, 240, 12, "right", false, 0x8FA3BD);
+        SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", 80, 15, 160, 13, "left", false, 0x8FA3BD); money = new SwlPadHint(mc, "money", W - 282, 14, 258, 13, "right", false, 0xFFD98A);
         tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, TABS);
         for (var c:Number = 0; c < COLS * ROWS; c++) {
             var k:MovieClip = SwlPadArt.clip(mc, "c" + c); k._x = 27 + (c % COLS) * CELL; k._y = 82 + Math.floor(c / COLS) * CELL; var S:Number = SwlPadBar.SIZE;
             SwlPadArt.box(k, 0, 0, S, S, 5, 0x1A212D, 80); var art:MovieClip = SwlPadArt.clip(k, "art"); var edge:MovieClip = SwlPadArt.clip(k, "edge");
             var pick:MovieClip = SwlPadArt.clip(k, "pick"); SwlPadArt.ring(pick, -2, -2, S + 4, S + 4, 7, 3, 0xFFD24A, 100);
-            cells.push({mc:k, art:art, edge:edge, pick:pick, icon:undefined, path:"", colour:-1, count:SwlPadArt.text(k, "n", 0, S - 18, S - 3, 11, "right", true, 0xFFFFFF)});
+            cells.push({mc:k, art:art, edge:edge, pick:pick, icon:undefined, path:"", colour:-1, count:SwlPadArt.text(k, "n", 0, S - 21, S - 3, 13, "right", true, 0xFFFFFF)});
         }
         thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60);
-        name = SwlPadArt.text(mc, "name", 24, 372, W - 48, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 24, 399, W - 48, 13, "left", false, 0xB4C2D6);
-        help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        name = SwlPadArt.text(mc, "name", 24, 372, W - 48, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 24, 399, W - 48, 14, "left", false, 0xB4C2D6);
+        worth = new SwlPadHint(mc, "worth", W - 204, 399, 180, 14, "right", false, 0xB4C2D6);
+        help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, 0x9FB2CC);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; moving = -1; placing = false; said = ""; host.edit(false); hideTip();
@@ -76,6 +77,8 @@ class SwlPadBag {
         var rows:Number = Math.ceil(list.length / COLS); thumb._visible = rows > ROWS; thumb._yscale = ROWS * CELL * ROWS / rows; thumb._y = 82 + ROWS * CELL * top / rows;
         var s:InventoryItem = moving >= 0 ? host.bag.GetItemAt(moving) : current(); name.text = s == undefined ? (list.length ? "Empty space" : "Nothing here") : s.m_Name; name.textColor = s == undefined ? 0x8FA3BD : rarity(s);
         info.text = said != "" ? said : placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving >= 0 ? "Go to the space where it should go." : s == undefined ? "" : (s.m_StackSize > 1 ? s.m_StackSize + " in this stack.  " : "") + (onBar(idOf(s)) ? "On your hotbar." : "");
+        var t:Object = _global.Enums.Token; var c:Array = [t.e_Cash, t.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadQuestData.number(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
+        worth.text = s == undefined || said != "" || placing || moving >= 0 || !(s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0) ? "" : "Sells for " + SwlPadQuestData.number(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1);
         help.text = placing ? "D-pad: pick a slot     Cross: place     Square: back" : moving >= 0 ? "Cross: put down     Square: cancel" : "Cross: use / equip     Square: to hotbar     Triangle: move     Circle: close";
     }
     function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }

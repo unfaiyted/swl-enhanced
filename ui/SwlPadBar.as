@@ -29,14 +29,15 @@ class SwlPadBar {
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
     function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; linked = false; }
+    static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
-        spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
+        front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
         loader = new MovieClipLoader(); character = Character.GetClientCharacter(); me = Character.GetClientCharID();
         gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
         bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
         potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
-        var fonts:String = SwlPadArt.chooseFonts(root);
+        var fonts:String = SwlPadArt.chooseFonts(root); SwlPadIcon.probe = root;
         bar = root.createEmptyMovieClip("bar", 10); bar._visible = false; // shown once settings arrive
         for (var h:Number = 0; h < 2; h++) makeHalf(h);
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
@@ -50,12 +51,13 @@ class SwlPadBar {
         screens.push(new SwlPadGear(root.createEmptyMovieClip("gear", 25), this), new SwlPadSkills(root.createEmptyMovieClip("skills", 26), this), new SwlPadShop(root.createEmptyMovieClip("shop", 27), this), new SwlPadTalk(root.createEmptyMovieClip("talk", 28), this)); // 7 to 10
         screens.push(new SwlPadMap(root.createEmptyMovieClip("map", 29), this), new SwlPadTargetMenu(root.createEmptyMovieClip("targetmenu", 30), this), new SwlPadLayout(root.createEmptyMovieClip("layout", 31), this));; write = new SwlPadWrite(root.createEmptyMovieClip("write", 32), this); screens.push(write); log = new SwlPadLog(root.createEmptyMovieClip("chatlog", 8), this); screens.push(log, new SwlPadBank(root.createEmptyMovieClip("bankwindow", 33), this), new SwlPadPerson(root.createEmptyMovieClip("person", 34), this)); // 11 to 17
         screens[21] = new SwlPadPopup(root.createEmptyMovieClip("popups", 35), this);
-        say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
+        screens[22] = new SwlPadPets(root.createEmptyMovieClip("petwindow", 36), this);
+        say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts + ", game icons " + (SwlPadIcon.ok("T10") && SwlPadIcon.ok("Icon_Mission_Action")));
         var to:Array = SwlPadTravel.places(); var names:Array = []; for (var i:Number = 0; i < to.length; i++) names.push(to[i].region + "/" + to[i].name); say("quests: " + SwlPadQuestData.list(false).length + " active, tracking " + SwlPadQuestData.tracked() + ", " + to.length + " teleports: " + names.join(", ").substr(0, 900));
         target = new SwlPadTarget(this); cast = new SwlPadCast(root.createEmptyMovieClip("cast", 11), this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); chat = new SwlPadChat(this); readConfig();
     }
     function stop():Void {
-        target.stop(); chat.stop(); cast.stop(); party.stop(); reticle(true);
+        front(3); target.stop(); chat.stop(); cast.stop(); party.stop(); reticle(true);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
@@ -160,6 +162,7 @@ class SwlPadBar {
         if (key == "TAB") return {kind:"potion"};
         if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && Number(key.charAt(6)) >= 1 && Number(key.charAt(6)) <= 3) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
         if (key.substr(0, 4) == "ITEM") return {kind:"item", id:Number(key.substr(4))};
+        if (key.substr(0, 3) == "TAG" && Number(key.substr(3)) > 0) return {kind:"tag", id:Number(key.substr(3))}; // a mount, pet or emote
         if (key == "RECALL") return {kind:"key"}; return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
     }
     // Live {icon, count, name} for a described binding
@@ -172,12 +175,14 @@ class SwlPadBar {
         } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
         else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
         else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
+        else if (d.kind == "tag") { r.icon = SwlPadPets.pictures(d.id); r.name = SwlPadPets.title(d.id); }
         return r;
     }
     function title(key:String):String {
         var a:Array = SwlPadCfg.action(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
         var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
         if (d.kind == "item") return n;
+        if (d.kind == "tag") return n == undefined ? "Mount, pet or emote" : n;
         var base:String = a == undefined ? "Key " + key : a[1]; return n == undefined || a == undefined ? base : base + ": " + n;
     }
     static function path(id:ID32):String { return id == undefined ? "" : Utils.CreateResourceString(id); }
@@ -200,6 +205,7 @@ class SwlPadBar {
         }
     }
     function useItem(id:Number):Void {
+        if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) slots[t].flash._alpha = 70; return; }
         if (id == 1) { SwlPadTravel.recall(this); return; } if (id <= 8) { target.use(id); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) slots[i].flash._alpha = 70;
@@ -207,6 +213,7 @@ class SwlPadBar {
     function refresh():Void {
         var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need) scanBag();
         for (var i:Number = 0; i < 16; i++) {
+            if (slots[i].kind == "tag") slots[i].caption = SwlPadPets.caption(slots[i].id); // the names may arrive after the bindings
             var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
             s.count.text = l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count); s.name.text = s.path == "" ? s.caption : "";
             var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined) { s.t0 = c.a; s.t1 = c.b; }
@@ -254,6 +261,7 @@ class SwlPadBar {
     function frame():Void {
         tick++; SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
+        if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); if (linked) party.frame(); if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
         for (var h:Number = 0; h < 2; h++) {

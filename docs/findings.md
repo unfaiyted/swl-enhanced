@@ -55,6 +55,7 @@
 
 ## Chat, reticle, casts
 - The chat window is native. `ChatWindowNode_c` is a tab, `ChatGroupNode_c` a channel, `ChatGroupMessage_c` a message; offsets are in `src/chat.h`.
+- The game drops a `DistributedValue` that no `CharPrefs.xml` / `LoginPrefs.xml` declared: `SetDValue` says nothing and `GetDValue` keeps giving the default. New declarations count from the next start of the game. The test stand-in does the same for our chat values.
 - `chat_group_windows_force_off` hides the chat window. `CrosshairType` 11 draws no crosshair, though the options stop before it.
 - Casts: `SignalCommandStarted(name, type, uninterruptible)`, `Ended`, `Aborted` and `GetCommandProgress()` on a character, after `ConnectToCommandQueue()`.
 - The dialogue window opens and closes on the same signal, and closes itself when aiming comes back.

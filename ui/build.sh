@@ -1,5 +1,9 @@
 #!/bin/sh
 # Compiles the controller UI. In game, /reloadui picks up a new build.
-cd "$(dirname "$0")" || exit 1; M=../toolchain-as2/x/usr; mkdir -p ../build/ui/SwlPad; O=../build/ui/SwlPad/SwlPadBar.swf
-"$M/bin/mtasc" -cp "$M/share/mtasc/std" -cp "$M/share/mtasc/std8" -cp api/flash/src -cp api/secretworldlegends/src -cp . -version 8 -header 800:600:30 -main -swf $O SwlPadBar.as || exit 1
-python3 -I addfonts.py "$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash/gfxfontlib.swf" $O && cp SwlPad/*.xml ../build/ui/SwlPad/ && echo "ui built: $(stat -c %s $O) bytes"
+cd "$(dirname "$0")" || exit 1; M=../toolchain-as2/x/usr; F="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash"; mkdir -p ../build/ui/SwlPad; O=../build/ui/SwlPad/SwlPadBar.swf; L=../build/ui/SwlPad/SwlPadLogin.swf
+make() { "$M/bin/mtasc" -cp "$M/share/mtasc/std" -cp "$M/share/mtasc/std8" -cp api/flash/src -cp api/secretworldlegends/src -cp "$1" -version 8 -header 800:600:30 -main -swf "$2" "$1/$3.as" || return 1; [ "$3" != SwlPadBar ] || python3 -I addicons.py "$F" "$2" || echo "without the game's icons, the UI writes words instead"; python3 -I addfonts.py "$F/gfxfontlib.swf" "$2"; }
+make . $O SwlPadBar || exit 1
+# The login screens' own clip. All clips share one space for class names, so its copies of our drawing classes get names of their own: it must never replace those of the world's UI.
+S=../build/ui-login; rm -rf $S; mkdir -p $S; for f in Login Art Hint Icon; do sed 's/SwlPadCfg\.num("HUD\.MenuSize")/100/; s/SwlPadArt/SwlPadLoginArt/g; s/SwlPadHint/SwlPadLoginHint/g; s/SwlPadIcon/SwlPadLoginIcon/g' SwlPad$f.as > $S/SwlPadLogin${f#Login}.as; done
+! grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Login(Art|Hint|Icon)?|Bar)?$' || { echo "the login clip may only use its own classes"; exit 1; }
+make $S $L SwlPadLogin && cp SwlPad/*.xml ../build/ui/SwlPad/ && echo "ui built: $(stat -c %s $O) and $(stat -c %s $L) bytes"
