@@ -1,0 +1,1 @@
+class com.GameInterface.FeatData { var m_Id:Number; var m_Name:String; var m_IconID:com.Utils.ID32; var m_Spell:Number; var m_SpellType:Number; var m_Trained:Boolean; var m_CanTrain:Boolean; var m_Cost:Number; var m_ClusterIndex:Number; var m_CellIndex:Number; var m_AbilityIndex:Number; var m_DependencyId1:Number; }
