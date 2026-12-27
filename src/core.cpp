@@ -83,7 +83,7 @@ static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static 
 static void mapped(int vk, bool down) { // Mapper output
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk < 0x100) { hold(vk, down); if (vk == 'F' && down && g_cfg.tabTarget) { g_useId = 8; g_uses++; } } // the game's key needs the reticle on somebody; the UI does it for the chosen target
-    else if (vk == pad::WHEELUP) wheel(WHEEL_DELTA); else if (vk == pad::WHEELDOWN) wheel(-WHEEL_DELTA);
+    else if (vk == pad::WHEELUP || vk == pad::WHEELDOWN) { bool in = vk == pad::WHEELUP; if (typing::g_pointer || !zoom::nudge(in ? -1.f : 1.f)) wheel(in ? WHEEL_DELTA : -WHEEL_DELTA); } // with a pointer it scrolls windows
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
@@ -294,11 +294,12 @@ static DWORD WINAPI padThread(void*) {
         for (int i = 0; i < 4; i++) if (want[i] != move[i]) { move[i] = want[i]; hold(wasd[i], want[i]); }
 
         float rx = s.Gamepad.sThumbRX / 32767.f, ry = s.Gamepad.sThumbRY / 32767.f, r = sqrtf(rx * rx + ry * ry);
-        static bool zooming; static DWORD zoomAt; bool can = mapper.canZoom(g_cfg, btn, tick); if (!can) zooming = false;
-        if (can && !zooming && fabsf(ry) > .5f && fabsf(ry) > fabsf(rx)) { zooming = true; zoomAt = tick; mapper.zoomed(); } // sideways it still looks around
+        static bool zooming; static DWORD zoomAt; static float zoomWas; static int zoomLines; bool can = mapper.canZoom(g_cfg, btn, tick); if (!can) { if (zooming && zoomLines++ < 20) logf_("zoom: from %.1f to %.1f, the camera is at %.1f", zoomWas, zoom::distance(), zoom::seen()); zooming = false; }
+        if (can && !zooming && fabsf(ry) > .5f && fabsf(ry) > fabsf(rx)) { zooming = true; zoomWas = zoom::distance(); zoomAt = tick; mapper.zoomed(); } // sideways it still looks around
         if (zooming) { // up is closer; the further the stick, the faster
             float n = (fabsf(ry) - .3f) / .7f; if (n > 1) n = 1; ax = ay = 0;
-            if (n > 0 && (LONG)(tick - zoomAt) >= 0) { wheel(ry > 0 ? WHEEL_DELTA : -WHEEL_DELTA); zoomAt = tick + (DWORD)(g_cfg.wheelMs * (2 - 1.5f * n)); }
+            if (n > 0 && zoom::nudge((ry > 0 ? -1 : 1) * n * n * dt * 9)) {} // smoothly, about a second from one end to the other
+            else if (n > 0 && (LONG)(tick - zoomAt) >= 0) { wheel(ry > 0 ? WHEEL_DELTA : -WHEEL_DELTA); zoomAt = tick + (DWORD)(g_cfg.wheelMs * (2 - 1.5f * n)); }
         } else if (marks) ax = ay = 0; else if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
             auto push = [&](float x, float y, float dz, float speed) { float l = sqrtf(x * x + y * y); if (l <= dz) return;
                 float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };

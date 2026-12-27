@@ -22,9 +22,9 @@ static bool find(HMODULE m) {
             for (int j = 5; j < 0x60; j++) if (!memcmp(p + k + j, "\xF3\x0F\x11\x05", 4)) { char *t = *(char**)(f + 7), *c = *(char**)(p + k + j + 4); if (inside(t) && inside(c)) { g_table = (char**)t; g_max = (float*)c; return true; } } } }
     return false;
 }
-static double* entry() { // a red-black tree, as std::map keeps it; empty until the client has loaded it
+static double* entry(const char* name = NAME) { // a red-black tree, as std::map keeps it; empty until the client has loaded it
     if (!readable(g_table, 4)) return 0; char* t = *g_table; if (!readable(t, MAP + 8)) return 0; char* head = *(char**)(t + MAP + 4); if (!readable(head, NIL + 1)) return 0;
-    unsigned h = hash(NAME); char* n = *(char**)(head + 4); for (int i = 0; i < 64 && readable(n, NIL + 1) && !n[NIL]; i++) { unsigned k = *(unsigned*)(n + KEY); if (k == h) return (double*)(n + VALUE); n = *(char**)(n + (k < h ? 8 : 0)); } return 0;
+    unsigned h = hash(name); char* n = *(char**)(head + 4); for (int i = 0; i < 64 && readable(n, NIL + 1) && !n[NIL]; i++) { unsigned k = *(unsigned*)(n + KEY); if (k == h) return (double*)(n + VALUE); n = *(char**)(n + (k < h ? 8 : 0)); } return 0;
 }
 static void put(double v) { // the camera has its own copy; one that differs is a scene that forces a view, so leave it alone
     float was = (float)*g_entry, *z = (float*)((char*)g_max + CAM_ZOOM); *g_entry = v; if (*g_max == was || *g_max == (float)g_orig) { *g_max = (float)v; if (*z > (float)v) *z = (float)v; }
@@ -34,6 +34,14 @@ static void update(int percent) { // about once a second
     if (e != g_entry || v != g_set) { g_entry = e; g_orig = v; } // first time, or the client loaded it again
     double want = g_orig * percent / 100; if (want == v && *g_max == (float)v) { g_set = v; return; } bool news = want != v; put(want); g_set = want; static int lines; if (news && lines++ < 20) g_log("zoom: limit %.1f instead of %.1f", want, g_orig);
 }
+// The distance the player asked for; the client moves the camera there by itself, and a turn of the wheel does nothing but change this number. So we change it directly, which works
+// wherever the pointer is. by: 1 is one step further away, about a seventh of the way at a middle distance. False: not possible now (a scene forces the view, or no camera), use the wheel.
+static bool nudge(float by) {
+    if (!g_max || !g_entry || entry() != g_entry) return false; float top = *g_max, *z = (float*)((char*)g_max + CAM_ZOOM), was = *z; if (top != (float)*g_entry || !(was >= 0 && was <= top + .01f)) return false;
+    double* e = entry("Camera_MinZoom"); float low = e && *e >= 0 && *e < top ? (float)*e : 1, v = was + by * (.4f + was * .12f); *z = v < low ? low : v > top ? top : v; return true;
+}
+static float distance() { return g_max ? *(volatile float*)((char*)g_max + CAM_ZOOM) : -1; }
+static float seen() { return g_max ? *(volatile float*)((char*)g_max + CAM_ZOOM + 4) : -1; } // where the camera is on its way there
 static void start(void (*log)(const char*, ...)) { g_log = log; if (!find(GetModuleHandleA(0))) log("zoom: the camera's limit was not found, so it stays as it is"); }
 static void stop() { if (g_entry && g_set != g_orig && entry() == g_entry && *g_entry == g_set) put(g_orig); g_entry = 0; }
 }

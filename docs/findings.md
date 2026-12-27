@@ -61,7 +61,7 @@
 - The dialogue window opens and closes on the same signal, and closes itself when aiming comes back.
 
 ## Camera
-- Constants such as `Camera_MaxZoom`, `Camera_MinZoom`, `Camera_ZoomSpeed` are in a `std::map` in memory, keyed by an ELF hash of the name. The third-person camera copies the limit when it is made.
+- Constants such as `Camera_MaxZoom`, `Camera_MinZoom`, `Camera_ZoomSpeed` are in a `std::map` in memory, keyed by an ELF hash of the name. The third-person camera copies the limit when it is made. Eight bytes before that copy is the distance the player asked for: a turn of the wheel only does `wanted -= Camera_ZoomSpeed * amount`, between `Camera_MinZoom` and the limit, and the camera eases there (function at 0x4d5820). `zoom::nudge` does the same.
 - `CameraFollow` (CharPrefs): 0 auto, 1 auto level, 2 never. `camera_mode` is `CAMERA_3RD_LOCK`. Both are candidates for free camera movement, untested.
 - `Target_AutoAim` (Ctrl) is labelled as the simple ground target: it places ground abilities at the target.
 

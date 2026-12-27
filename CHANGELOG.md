@@ -2,6 +2,8 @@
 
 ## 2026-12-27, fourteenth round
 
+- Zoom with L1 + right stick changes the distance in the camera itself instead of turning a pretended mouse wheel, which did nothing in the game. It is smooth now, and reaches the further limit
+
 - New map window: a small map you can move and resize that stays open while you play, follows you and fades while you walk. Works with the controller (cursor, zoom with L1 + right stick, markers, quests, your own flag, floors) and the mouse. The game's full map is one press away (Triangle), or can be made the default under Settings > Map
 - Daily page: challenges with progress, rewards and time left, and the calendar of login rewards; Cross claims. The game's login reward window works with the controller, also when it opens by itself. The main menu shows a number when something can be claimed
 
