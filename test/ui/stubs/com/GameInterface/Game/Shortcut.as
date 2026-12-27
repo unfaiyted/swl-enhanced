@@ -1,0 +1,5 @@
+import com.Utils.*; import com.GameInterface.Game.ShortcutData;
+class com.GameInterface.Game.Shortcut { static var SignalCooldownTime:Signal = new Signal(); static var SignalShortcutEnabled:Signal = new Signal(); static var SignalShortcutRangeEnabled:Signal = new Signal(); static var SignalShortcutUsed:Signal = new Signal();
+  static var m_ShortcutList:Object = make();
+  static function make():Object { var o:Object = {}; var n:Array = ["Savage Sweep", "Ripper", "Wild Howl", "Eviscerate", "Invigorate", "Berserk"]; for (var i:Number = 0; i < 6; i++) { var s:ShortcutData = new ShortcutData(); s.m_Icon = new ID32(1, i); s.m_Name = n[i]; o[100 + i] = s; } var u = new ShortcutData(); u.m_Icon = new ID32(1, 6); u.m_Name = "Primal Wrath"; o[1000] = u; var p = new ShortcutData(); p.m_InventoryId = new ID32(2, 0); p.m_InventoryPos = 0; o[200] = p; return o; }
+  static function RefreshShortcuts(p:Number, c:Number):Void { if (p == 105) { SignalCooldownTime.Emit(p, com.GameInterface.Utils.GetGameTime() - 8, com.GameInterface.Utils.GetGameTime() + 14, 1); } if (p == 100) SignalShortcutRangeEnabled.Emit(p, false); } }

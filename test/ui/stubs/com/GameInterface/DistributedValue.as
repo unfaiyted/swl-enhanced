@@ -1,0 +1,1 @@
+class com.GameInterface.DistributedValue { static var v:Object = {}; static function GetDValue(n:String) { return v[n] == undefined ? true : v[n]; } static function SetDValue(n:String, x):Void { v[n] = x; flash.external.ExternalInterface.call("swllog", "dv " + n + "=" + x); } }

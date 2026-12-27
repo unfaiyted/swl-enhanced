@@ -1,0 +1,1 @@
+class com.GameInterface.Spell { static function GetSpellData(n:Number):com.GameInterface.SpellData { var s = new com.GameInterface.SpellData(); s.m_Icon = new com.Utils.ID32(1, 8); return s; } static function GetBuffData(n:Number):com.GameInterface.SpellData { return undefined; } }

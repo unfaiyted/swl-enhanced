@@ -1,0 +1,1 @@
+class com.Utils.ID32 { var a:Number; var b:Number; function ID32(x:Number, y:Number) { a = x; b = y; } function GetType():Number { return a; } function GetInstance():Number { return b; } function Equal(o:ID32):Boolean { return o.b == b; } }

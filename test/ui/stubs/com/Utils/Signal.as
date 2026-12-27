@@ -1,0 +1,1 @@
+class com.Utils.Signal { var l:Array; function Signal() { l = []; } function Connect(f:Function, o:Object) { l.push([f, o]); return undefined; } function Disconnect(f:Function, o:Object):Boolean { return true; } function Emit():Void { for (var i:Number = 0; i < l.length; i++) l[i][0].apply(l[i][1], arguments); } }

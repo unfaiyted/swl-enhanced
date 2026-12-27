@@ -1,0 +1,79 @@
+#include "../src/mapper.h"
+#include "../src/settings.h"
+#include "../src/dualsense.h"
+#include <string>
+#include <stdarg.h>
+using namespace pad;
+static std::string ev; static int fails, checks, logs;
+static void sink(int vk, bool d) { char b[16]; snprintf(b, sizeof b, "%c%X ", d ? '+' : '-', vk); ev += b; }
+static void lg(const char*, ...) { logs++; }
+static void eq(const char* what, const std::string& want) { checks++; if (ev != want) { fails++; printf("FAIL %s: got '%s' want '%s'\n", what, ev.c_str(), want.c_str()); } ev.clear(); }
+static void ok(const char* what, bool v) { checks++; if (!v) { fails++; printf("FAIL %s\n", what); } }
+static Config C; static void cfg(const char* t) { static char b[32768]; snprintf(b, sizeof b, "%s", t); logs = 0; parseConfig(b, &C, lg); }
+#define B(n) (1u << button(n))
+int main(int, char** a) {
+    // every documented key name
+    struct { const char* n; int v; } k[] = {{"GRAVE",0xC0},{"`",0xC0},{",",0xBC},{"COMMA",0xBC},{".",0xBE},{"PERIOD",0xBE},{"/",0xBF},{"NUM0",0x60},{"num9",0x69},
+        {"NUMDIV",0x6F},{"F1",0x70},{"F24",0x87},{"F25",0},{"f",'F'},{"MOUSE4",5},{"WHEELUP",WHEELUP},{"0xC0",0xC0},{"!",0},{"7",'7'},{"-",0xBD},{"BOGUS",0}};
+    for (auto& e : k) ok(e.n, vkFromName(e.n) == e.v);
+    Bind b; ok("combo", parseBind("CTRL+SHIFT+TAB", &b) && b.ctrl && b.shift && !b.alt && b.vk == 9); ok("bad combo", !parseBind("FOO+A", &b));
+
+    cfg("[Buttons]\nA=SPACE\nLB=Q\nX=F\nX.hold=K\nLT=MOUSE2\nR3=WHEELUP\nY=SHIFT+R\nB=SHIFT\n[HoldLB]\nA=I\nX=NONE\n[HoldLB+LT]\nA=M\n[HoldBack]\nA=J\nB.hold=L\n");
+    ok("clean config", logs == 0 && C.layers == 4);
+    Mapper m(sink); uint32_t t = 1000; auto at = [&](uint32_t d, int adv) { t += adv; m.update(C, d, t); };
+    at(B("A"),4); eq("instant press", "+20 "); at(0,4); eq("release", "-20 ");
+    at(B("Y"),4); eq("combo down", "+A0 +52 "); at(0,4); eq("combo up", "-52 -A0 ");
+    at(B("X"),4); eq("tap/hold waits", ""); at(0,100); eq("tap on release", "+46 "); at(0,30); eq("pulse lasts", ""); at(0,40); eq("pulse ends", "-46 ");
+    at(B("X"),4); at(B("X"),299); eq("not yet", ""); at(B("X"),1); eq("hold fires", "+4B "); at(B("X"),900); at(0,4); eq("hold ends", "-4B ");
+    at(B("X"),4); at(0,50); at(B("X"),10); at(0,50); eq("double tap", "+46 -46 +46 "); at(0,70); eq("", "-46 ");
+    at(B("LB"),4); at(0,80); eq("layer key alone taps", "+51 "); at(0,70); ev.clear();
+    at(B("LB"),4); at(B("LB")|B("A"),50); eq("layer", "+49 "); ok("layer idx", m.layer() == 1); at(B("A"),50); eq("used layer key has no tap", ""); at(0,4); eq("releases layer's key", "-49 ");
+    at(B("LB"),4); at(B("LB"),600); at(0,4); eq("long lone hold is not a tap", "");
+    at(B("LB")|B("A"),4); eq("same-frame layer", "+49 "); at(0,4); ev.clear();
+    at(B("LB"),4); at(B("LB")|B("LT"),4); at(B("LB")|B("LT")|B("A"),4); eq("two-button layer wins", "+4D "); at(0,4); eq("no taps after", "-4D ");
+    at(B("LB"),4); at(B("LB")|B("X"),4); at(0,50); eq("NONE blocks", ""); at(0,70); ev.clear();
+    at(B("LB"),4); at(B("LB")|B("Y"),4); eq("fallback to Buttons", "+A0 +52 "); at(0,4); ev.clear(); at(0,99); ev.clear();
+    at(B("Back"),4); at(B("Back")|B("B"),4); at(B("Back")|B("B"),300); eq("hold inside layer", "+4C "); at(0,4); eq("", "-4C ");
+    at(B("R3"),4); eq("wheel", "+100 "); at(B("R3"),120); eq("wheel repeats", "+100 "); at(0,4); eq("wheel no up", "");
+    at(B("A"),4); m.reset(); eq("reset releases", "+20 -20 ");
+    t = 0xFFFFFFF0u; m.update(C, B("X"), t); t += 320; m.update(C, B("X"), t); eq("tick wraparound", "+4B "); m.reset(); ev.clear();
+    cfg("junk\n[Nope]\nA=Q\n[HoldFoo]\nA=Q\n[Buttons]\nQ=A\nA=WAT\nA.dbl=B\nB=N ; note\r\n[Settings]\nLookSpeedX=5\nWhat=1\n"); ok("bad lines logged", logs == 7); ok("good lines kept", C.layer[0].tap[13].vk == 'N' && C.lookX == 5);
+    static char f[32768]; FILE* h = fopen(a[1], "rb"); f[fread(f, 1, sizeof f - 1, h)] = 0; cfg(f); ok("shipped ini is clean", logs == 0 && C.layers == 7 && C.cursorLayer && C.holdMs == 300 && C.layerKeys == (B("Back")|B("Start")|B("Touch")|B("LT")|B("RT")));
+    at(B("RT"),4); eq("R2 alone does nothing", ""); at(B("RT")|B("X"),9); eq("R2+Square", "+1 "); at(B("RT")|B("X")|B("LB"),9); eq("dodge while R2 held", "+A0 "); m.reset(); ev.clear();
+    at(B("Back"),4); at(B("Back")|B("Start"),9); at(B("Back"),90); eq("Create+Options opens the menu", "+104 "); m.reset(); ev.clear();
+    { static char x[24576], i[600], big[600]; h = fopen(a[1], "rb"); f[fread(f, 1, sizeof f - 1, h)] = 0; fclose(h); exportConfig(f, x, sizeof x); std::string s = x; if (a[2]) puts(x);
+      ok("export", s.find("<V k=\"HoldRT.X\" v=\"MOUSE1\"/>") != s.npos && s.find("k=\"HUD.AbilityBar\" v=\"0\"") != s.npos && s.find("HoldBack") == s.npos && s.find("</Config>") != s.npos);
+      ok("set in shipped ini", setIni(f, sizeof f, "HoldRT", "X", "SHIFT+3")); cfg(f); int rt = -1; for (int l = 1; l < C.layers; l++) if (C.layer[l].mask == B("RT")) rt = l;
+      ok("only that binding changed", logs == 0 && C.layers == 7 && C.layer[rt].tap[14].vk == '3' && C.layer[rt].tap[14].shift && C.layer[rt].tap[15].vk == 2 && C.layer[0].tap[14].vk == 'X');
+      auto set = [&](const char* t, const char* sec, const char* k, const char* v) { snprintf(i, sizeof i, "%s", t); ok("setIni", setIni(i, sizeof i, sec, k, v)); return std::string(i); };
+      auto same = [&](const char* w, std::string g, const char* e) { checks++; if (g != e) { fails++; printf("FAIL %s: '%s'\n", w, g.c_str()); } };
+      same("replace", set("; c\n[Bar]\nX=1 ; n\nY=2\n", "Bar", "X", "9"), "; c\n[Bar]\nX=9\nY=2\n"); same("insert", set("[Bar]\nX=1\n\n[HUD]\nA=1\n", "bar", "Z", "3"), "[Bar]\nX=1\nZ=3\n\n[HUD]\nA=1\n");
+      same("other section untouched", set("[HUD]\nX=1\n[Bar]\nX=2", "Bar", "X", "5"), "[HUD]\nX=1\n[Bar]\nX=5\n"); same("new section", set("[HUD]\nX=1", "Bar", "X", "5"), "[HUD]\nX=1\n\n[Bar]\nX=5\n");
+      same("no newline at end", set("[Bar]\nX=2", "Bar", "Y", "5"), "[Bar]\nX=2\nY=5\n"); same("crlf", set("[Bar]\r\nX=2\r\n", "Bar", "X", "5"), "[Bar]\r\nX=5\r\n"); same("empty section", set("[Bar]\n", "Bar", "X", "5"), "[Bar]\nX=5\n"); same("commented-out key", set("[Bar]\n;X=1\n", "Bar", "X", "5"), "[Bar]\nX=5\n;X=1\n");
+      snprintf(big, sizeof big, "[Bar]\nX=1\n"); ok("too full is refused", !setIni(big, 12, "Bar", "Y", "5") && !strcmp(big, "[Bar]\nX=1\n")); }
+    { Change c; auto P = [&](const char* s) { return parseCommand(s, &c); };
+#define L "[2026-12-27 16:52:07Z #3978] [ID:0] "
+      ok("command", P(L "WARNING: Scaleform.SwlPad - set 12 HoldLT.X=SHIFT+3\r") && !strcmp(c.sec, "HoldLT") && !strcmp(c.key, "X") && !strcmp(c.val, "SHIFT+3"));
+      ok("negative number", P(L "WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84") && !strcmp(c.val, "-84"));
+      ok("quoted in chat", !P(L "Chat: hi WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84") && !P("WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84") && !P(L "Chat] [ID:0] WARNING: Scaleform.SwlPad - set 3 Bar.Y=-84"));
+      ok("bad section/key/value", !P(L "WARNING: Scaleform.SwlPad - set 3 Foo.Y=1") && !P(L "WARNING: Scaleform.SwlPad - set 3 HoldLT.Nope=Q") && !P(L "WARNING: Scaleform.SwlPad - set 3 HoldLT.X=WAT") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=1;2") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=") && !P(L "WARNING: Scaleform.SwlPad - set 3 Bar.X=1 2") && !P("")); }
+    ok("item names", vkFromName("ITEM7654321") == ITEM + 7654321 && !vkFromName("ITEM") && !vkFromName("ITEMx") && !vkFromName("ITEM9999999999"));
+    cfg("[Buttons]\nDpadUp=WHEELUP\n[HoldRT]\nDpadUp=NONE\nX=ITEM42\n"); m.reset(); ev.clear(); at(B("RT"),9); at(B("RT")|B("DpadUp"),9); eq("empty slot does nothing", ""); at(B("RT"),9); at(B("RT")|B("X"),9); eq("item used once", "+4000002A "); at(B("RT")|B("X"),2000); at(0,9); eq("no repeat, no release", "");
+    cfg("[Buttons]\nA=F\nY=SPACE\n[HoldRT]\nA=Q\n[Cursor]\nA=MOUSE1\n[Settings]\nInvertX=1\nInvertY=1\nPointerSpeed=500\n"); ok("both axes invert", logs == 0 && C.invertX == 1 && C.invertY == 1 && C.ptrSpeed == 500 && C.pointer == 1); m.reset(); ev.clear();
+    at(B("A"),9); at(0,9); eq("no pointer: interact", "+46 -46 "); m.cursor = true; at(B("A"),9); at(0,9); eq("pointer: click", "+1 -1 "); at(B("Y"),9); at(0,9); eq("pointer: rest falls through", "+20 -20 ");
+    at(B("RT"),9); at(B("RT")|B("A"),9); at(0,9); eq("hotbar still wins", "+51 -51 "); m.cursor = false; at(B("A"),9); m.cursor = true; at(0,9); eq("pointer appearing mid-press releases the same key", "+46 -46 "); m.cursor = false;
+    { Bind p; const char* L0 = "[2026-12-27 16:52:07Z #3978] [ID:0] WARNING: Scaleform.SwlPad - press 7 "; auto P = [&](const char* k) { return parsePress((std::string(L0) + k).c_str(), &p); };
+      ok("press", P("SHIFT+P\r") && p.shift && p.vk == 'P' && P("NONE") && P("ESC")); ok("press refuses", !P("ALT+F4") && !P("CTRL+B") && !P("ITEM123") && !P("MENU") && !P("WAT") && !P("") && !parsePress("press 7 P", &p)); }
+    { Menu u; char s1[200], s2[200]; int n1 = writeState(s1, 200, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
+      u.show(B("Back")|B("Start")); ok("opening buttons ignored", u.update(B("Back")|B("Start"), 0, 0, 110) && u.count == 0); u.update(0, 0, 0, 120);
+      u.update(B("DpadDown"), 0, 0, 130); ok("press", u.count == 1 && u.last[7] == 1); u.update(B("DpadDown"), 0, 0, 470); ok("no repeat yet", u.count == 1); u.update(B("DpadDown"), 0, 0, 480); u.update(B("DpadDown"), 0, 0, 550); ok("repeats", u.count == 3); u.update(0, 0, 0, 560);
+      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 200, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
+      ok("circle closes, press swallowed", u.update(B("B"), 0, 0, 590) && !u.open && u.update(B("B"), 0, 0, 600)); ok("then game input resumes", !u.update(0, 0, 0, 610)); }
+    { uint8_t u[64] = {1, 128,0,255,128, 10,200, 0, 0x28, 0x10, 0x02}; ds::State s; // USB: stick up, right stick right, cross, create, touch
+      ok("usb", ds::parse(u, 64, false, &s) && s.ly == 32767 && s.lx == 0 && s.rx > 32000 && s.ry == 0 && s.lt == 10 && s.rt == 200 && s.buttons == (0x1000|0x20|ds::TOUCH));
+      u[8] = 3; u[9] = 0; u[10] = 0; ok("hat SE", ds::parse(u, 64, false, &s) && s.buttons == (2|8));
+      uint8_t b[78] = {0x31, 0, 128,128,128,128, 0,0, 0, 0x88, 0x21, 0}; ok("bt full", ds::parse(b, 78, true, &s) && s.buttons == (0x8000|0x100|0x10) && !s.lx && !s.ly);
+      uint8_t c[10] = {1, 0,128,128,128, 0x48, 0x02, 0, 5, 6}; ok("bt basic", ds::parse(c, 10, true, &s) && s.lx == -32768 && s.buttons == (0x2000|0x200) && s.lt == 5 && s.rt == 6);
+      ok("short/unknown rejected", !ds::parse(u, 5, false, &s)); }
+    printf("%d checks, %d failed\n", checks, fails); return fails != 0;
+}

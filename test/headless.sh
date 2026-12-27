@@ -1,0 +1,12 @@
+#!/bin/sh
+# End-to-end test on an invisible gamescope display: never touches the desktop's focus or cursor.
+cd "$(dirname "$0")/../build/test" || exit 1
+W="$HOME/.local/share/Steam/steamapps/common/Proton - Experimental/files"
+export WINEPREFIX="${TESTPFX:-$PWD/pfx}" WINEDEBUG=-all DXVK_LOG_LEVEL=none WINEDLLOVERRIDES="d3d11,dxgi,xinput1_4=n;mscoree,mshtml="
+for f in d3d11 dxgi; do [ -f $f.dll ] || cp "$W/lib/wine/dxvk/i386-windows/$f.dll" . || exit 1; done # DXVK, as the real game gets it
+mkdir -p "$WINEPREFIX"; rm -f swlpad.log out.txt
+env -u DISPLAY -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE nice -n 15 timeout 40 gamescope --backend headless -W 640 -H 360 -- sh -c '"$0/wine" fakegame.exe >out.txt 2>&1; "$0/wineserver" -k' "$W/bin" >gamescope.txt 2>&1
+want="key BC ext0,key 65 ext0,xbutton 1,key 21 ext1,wheel 120,wheel 120,key C0 ext0,key 1B ext0,key 4D ext0"
+got=$(grep -E '^(key|xbutton|wheel|UP)' out.txt | tr -d '\r' | paste -sd,)
+grep frames out.txt
+if [ "$got" = "$want" ]; then echo "PASS input sequence"; else echo "FAIL got: $got"; exit 1; fi
