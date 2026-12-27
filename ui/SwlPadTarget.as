@@ -55,6 +55,11 @@ class SwlPadTarget {
     function choose(id:ID32):Void { before = current(); picked = id; goal = undefined; turn = undefined; TargetingInterface.SetTarget(id); due = host.tick + 30; }
     function back():Void { if (!real(current())) return; SwlPadBar.say("target: let go of " + named(current())); choose(new ID32(0, 0)); }
 
+    function lost():Void { // the reticle cannot take a kept target away (src/keep.h), so let go of one that is of no more use
+        var foe:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); if (!real(foe) || !foe.Equal(picked)) return; var c:Object = Character.GetCharacter(foe); if (c == undefined) return; var far:Number = c.GetDistanceToPlayer();
+        if (!c.IsDead() && far <= RANGE + 5) return; SwlPadBar.say("target: let go of " + named(foe) + ", " + (c.IsDead() ? "dead" : Math.round(far) + "m away")); picked = undefined; due = 0; TargetingInterface.SetTarget(new ID32(0, 0));
+    }
+
     // ---- using the chosen one. The game's own key only knows whoever is under the reticle ----
     function act():Void { goal = undefined; turn = undefined; var id:ID32 = current(); if (!real(id) || (real(aimed) && aimed.Equal(id)) || id.IsPlayer() || host.shown > 0) return; var c:Object = Character.GetCharacter(id); if (c == undefined || c.IsEnemy() || c.IsDead()) return; goal = id; goalAt = getTimer(); }
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
@@ -78,7 +83,7 @@ class SwlPadTarget {
     static function step1(d:Number):Number { return Math.round(Math.max(-250, Math.min(250, d * .8))); }
     static function learn(g:Number, sent:Number, moved:Number):Number { if (Math.abs(sent) < 4 || Math.abs(moved) < 3) return g; var r:Number = sent / moved; return Math.max(-4, Math.min(4, r)); }
     function frame():Void { // did it stick?
-        follow();
+        follow(); if (host.tick % 6 == 0 && real(picked) && SwlPadCfg.num("Settings.KeepTarget") != 0) lost();
         if (cross == undefined) { cross = _global.com.Utils.GlobalSignal.SignalCrosshairTargetUpdated; cross.Connect(aim, this); } if (!asked && host.tick > 60 && SwlPadCfg.num("Settings.TabTarget") != 0) ask(); if (tags > 0 && host.tick - tags > 15) untag();
         if (due == 0 || host.tick < due) return; due = 0; var now:ID32 = current(); var kept:Boolean = real(picked) ? real(now) && now.Equal(picked) : !real(now); if (!kept && real(picked) && (real(now) ? real(before) && now.Equal(before) : true)) refused[key(picked)] = true; // some cannot be targets, skip them next time
         SwlPadBar.say("target: a second later it is " + named(now) + (kept ? ", kept" : ", not kept") + ", aiming " + CharacterBase.IsInReticuleMode());

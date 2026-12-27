@@ -1,6 +1,7 @@
 #include "../src/mapper.h"
 #include "../src/settings.h"
 #include "../src/dualsense.h"
+#include "../src/steer.h"
 #include <string>
 #include <stdarg.h>
 using namespace pad;
@@ -91,5 +92,11 @@ int main(int, char** a) {
       uint8_t b[78] = {0x31, 0, 128,128,128,128, 0,0, 0, 0x88, 0x21, 0}; ok("bt full", ds::parse(b, 78, true, &s) && s.buttons == (0x8000|0x100|0x10) && !s.lx && !s.ly);
       uint8_t c[10] = {1, 0,128,128,128, 0x48, 0x02, 0, 5, 6}; ok("bt basic", ds::parse(c, 10, true, &s) && s.lx == -32768 && s.buttons == (0x2000|0x200) && s.lt == 5 && s.rt == 6);
       ok("short/unknown rejected", !ds::parse(u, 5, false, &s)); }
+    { using namespace steer; auto is = [](float a, float b) { return fabsf(wrap(a - b)) < 1e-3f; }; auto K = [](bool* k) { std::string s; for (int i = 0; i < 4; i++) if (k[i]) s += "WSAD"[i]; return s; }; bool k[4]; float q[4];
+      bool good = true; for (float a = -3; a < 3; a += .25f) { quatOf(a, q); good &= is(yawOf(q), a); float p[4] = {q[3] * .2f, q[1] * .98f, -q[1] * .2f, q[3] * .98f}; good &= is(yawOf(p), a); } ok("heading of a rotation, also looking down", good); ok("wrap", is(wrap(7), 7 - 2 * PI) && wrap(-PI) > 0);
+      ok("turns the short way", is(towards(3, -3, .1f), 3.1f) && is(towards(3.1f, -3.1f, 1), -3.1f) && is(towards(0, 1, 5), 1) && is(towards(0, -1, .25f), -.25f));
+      keys(0, k); ok("keys ahead", K(k) == "W"); keys(PI, k); ok("keys back", K(k) == "S"); keys(PI / 2, k); ok("keys right", K(k) == "D"); keys(-PI * .75f, k); ok("keys back left", K(k) == "SA");
+      walk(PI, 1, 2, false, k); ok("free: always ahead", K(k) == "W"); walk(PI, 1, 1, true, k); ok("facing the camera's way: as the game", K(k) == "S"); walk(PI / 2, 0, PI / 2, true, k); ok("facing right, stick right", K(k) == "W"); walk(0, 0, PI / 2, true, k); ok("facing right, stick ahead: sideways", K(k) == "A"); ok("ability keys", attack('Q') && attack(1) && !attack('F') && !attack('W') && !attack(9));
+      cfg("[Settings]\nFreeCamera=1\nFaceTarget=0\nKeepTarget=1\n"); ok("free camera settings", !logs && C.freeCam == 1 && C.faceTarget == 0 && C.keepTarget == 1); cfg(""); ok("both off by default", !C.freeCam && C.faceTarget == 1 && !C.keepTarget); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

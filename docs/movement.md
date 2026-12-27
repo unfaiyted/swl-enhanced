@@ -1,0 +1,47 @@
+# Free camera and kept targets
+
+Two settings, both off until tried: `FreeCamera` (with `FaceTarget`) and `KeepTarget`. Everything below about the client was read from the installed program file, not seen in the running game, unless it says so. Addresses are those of the file, base 0x400000.
+
+## What the client does
+- **The camera hangs on the character.** The action camera (0x270C9B0) keeps an angle relative to the character's heading (+0x5C); the view is heading, then that angle, then the tilt. A swing back to 0 while walking exists and is held off by +0x64.
+- **While aiming, the character is glued to it.** The movement code (0xA2E830, once a frame) asks whether the client is in its aiming state (5). If so it copies the camera's rotation as the goal, and while walking turns the character to it with one function (0x8353C0) and sets the angle to 0. Standing, it turns the character only once the angle is large, and takes the same amount off the camera's angle, so that the view stands still.
+- **When not aiming it does none of that**: the character walks along its own heading and the camera goes round it. So a free camera is a part of the client; it is just never on while the reticle is.
+- **The reticle picks the target.** The mouse handler of the aiming state (0xAB1510) looks for what is under the reticle. An enemy who is not the target becomes it (call at 0xAB1A42). When the reticle has left the enemy, a timer starts and then the target is dropped (call at 0xAB24E8). Both use the function that sets the enemy target (0x6217B0); the UI's `SetTarget` ends in it too (through 0x6223F0, called at 0xBE812E). For friends the client has a flag "chosen by the player"; for enemies it has none. This explains the 6 of 16 targets lost in the live game.
+- Asked for the current enemy target while aiming, the client answers with that same target (0x9C5540), not with whoever is under the reticle. So abilities *should* go to a kept target. What the server demands (facing, a cone around the aim) cannot be read here.
+
+## What is built
+`src/patch.h` finds places by their exact bytes, each of which must exist exactly once, and leads single calls through our code. If one byte differs, nothing is touched and the log says so. With both settings off nothing in the client is changed at all. Switching off, or a new core, puts the calls back and waits until no game thread is in our code.
+
+**Free camera** (`src/legacy.h`, arithmetic in `src/steer.h`): one call in the movement code (0xA2F2D7), after the client's own checks whether the character may move. There we clear its "turn to the camera" flag for this frame and, if the stick is out, turn the character towards camera + stick with the client's own function, taking the same angle off the camera. The controller then holds only W. Positions and speeds are never written.
+- Turning takes about a quarter of a second for half a turn. On a mount the client's own turning speed applies.
+- Where the client itself would not turn somebody (stunned, scenes, special vehicles) we do not either.
+- Fighting changes nothing by itself. An ability key turns the character at once to the chosen enemy (`FaceTarget=1`) or to the middle of the screen (0, or without a target); it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
+- The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse.
+- Real keyboard keys keep their meaning, but relative to the character: S walks backwards.
+
+**Kept target** (`src/keep.h`): the three calls named above. The one behind `SetTarget` tells what the player chose. While that is the target, the reticle's two calls are skipped. Choosing another replaces it, Circle lets go. If the game changes the target in another way, for instance on a successful cast, the choice is forgotten and the reticle works as always. The UI lets go of an enemy who is dead or more than 45 m away; it never chooses the next one. It works for targets chosen with the D-pad; without tab targeting the setting has hardly any effect.
+
+## How sure is it
+| Part | Confidence | Why |
+| --- | --- | --- |
+| The places are found, led through and put back | high | `test/wine.sh findchat` does it on a mapped copy of the installed client |
+| Our code keeps to the client's conventions | high for the calls, medium for the whole | the same test runs all four with a made-up character and target; the client's turning function is replaced there |
+| The reticle no longer replaces the target | high | these are the only two calls in the reticle's code that change an enemy target |
+| Camera free, character walks to the stick | good | the same state the client is in when not aiming, and its own turning function |
+| Other players see it properly, no jerks | unknown | the function also reports the new heading, as it does when aiming |
+| Abilities hit a kept target outside the reticle | unknown | the client passes on the kept one; the server decides |
+| 0.7 s and "casting" are right for all abilities | guess | the list of running commands with type 4 is read as "casting" |
+
+## Trying it
+Changes: Controller settings (hold Create, press Options), page Sticks for the free camera, page Targeting for the kept enemy. Then look at `swlpad.log` (`move:`, `keep:`) and `ClientLog.txt` (`target:`) in the game folder. Best in a quiet place, one setting at a time.
+
+1. **Free camera on.** `move: free camera on`. If it says `this client is not as expected`, nothing was changed.
+2. Stand and turn the right stick: the camera circles, the character does not turn.
+3. Pull the left stick towards yourself for two seconds: the character turns round and walks towards the screen. `move: stick 180, character 0 off, walked 3.0 m 0 off, camera moved 0`. "off" means degrees away from where the stick points; anything under about 10 is right. If "character" is far off, something turns it back; if only "walked" is, the server or another part of the client disagrees; if "camera moved" is large without the right stick, the camera follows.
+4. Then left, right, and in circles; the camera must not jump.
+5. Use an ability with a target behind you: `move: attack, facing the target, turned 170, 0 left`. "0 left" means that it was turned before the ability started. If the ability does not go off, that is the answer to the open question; try once more with "Abilities turn you to your target" off and the enemy in the middle.
+6. **Keep the chosen enemy on**, with tab targeting: `keep: on`. Choose an enemy with the D-pad (`keep: chosen`), then move the reticle over another: `keep: the reticle is on another, yours kept`, and the target display does not change. Look away for some seconds: `keep: the reticle left your target, still kept`.
+7. Attack while the reticle is on somebody else: who loses health?
+8. Kill it: `target: let go of ..., dead`. If `keep: your target is gone or was changed by the game` appears earlier, tell us what you did just before.
+
+After a game update run `test/wine.sh findchat` first.
