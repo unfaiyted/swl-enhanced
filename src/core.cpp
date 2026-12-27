@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "hidpad.h"
 #include "host.h"
+#include "pointer.h"
 
 
 static char g_ini[MAX_PATH + 16];
@@ -130,7 +131,15 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
 enum { PTR_GAME, PTR_OURS, PTR_NONE }; static volatile LONG g_ptr;
 typedef HCURSOR (WINAPI *SetCursorFn)(HCURSOR);
 static SetCursorFn oSetCursor; static void** g_curSlot; static HCURSOR volatile g_gameCursor;
-static HCURSOR WINAPI hSetCursor(HCURSOR c) { HCURSOR was = g_gameCursor; g_gameCursor = c; HCURSOR r = oSetCursor(g_ptr != PTR_GAME ? 0 : c); return was ? was : r; }
+static volatile bool g_blank, g_cannotDraw; static HWND volatile g_wnd; static const char KEPT[] = "swlpad.cursor"; // window property: hands the game's cursor to the next core
+static HCURSOR WINAPI hSetCursor(HCURSOR c) { HCURSOR was = g_gameCursor; g_gameCursor = c; bool b = g_ptr != PTR_GAME; g_blank = b; HCURSOR r = oSetCursor(b ? 0 : c); return was ? was : r; }
+// Compares with what is really set, every frame: a switch there and back between two frames, or Windows setting the window's own cursor, would slip through otherwise.
+static void keepBlank(HWND w, bool ours) {
+    if (!oSetCursor || (!ours && !g_blank && g_wnd) || GetWindowThreadProcessId(w, 0) != GetCurrentThreadId()) return; // only the window's own thread can
+    if (!g_wnd) { g_wnd = w; if (HANDLE h = RemovePropA(w, KEPT)) { if (!g_gameCursor) g_gameCursor = (HCURSOR)h; g_blank = true; } }
+    if (ours) { if (HCURSOR c = GetCursor()) { oSetCursor(0); if (!g_gameCursor) g_gameCursor = c; } g_blank = true; }
+    else if (g_blank) { oSetCursor(g_gameCursor); g_blank = false; }
+}
 static void pokeSlot(void** at, void* v) { DWORD o; if (VirtualProtect(at, sizeof v, PAGE_READWRITE, &o)) { *at = v; VirtualProtect(at, sizeof v, o, &o); } }
 static void hookCursor() {
     BYTE* b = (BYTE*)GetModuleHandleA(0); auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew);
@@ -156,7 +165,7 @@ static DWORD WINAPI padThread(void*) {
     static pad::Mapper mapper(mapped); bool move[4] = {};
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
-    float ax = 0, ay = 0; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
+    float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; };
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
@@ -173,8 +182,8 @@ static DWORD WINAPI padThread(void*) {
             ds::State d;
             if (hid.poll(&d)) { s.Gamepad.wButtons = d.buttons; s.Gamepad.bLeftTrigger = d.lt; s.Gamepad.bRightTrigger = d.rt;
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
-            else { logf_("DualSense disconnected"); g_connected = 0; memset(&g_pad, 0, sizeof g_pad); reset(); }
-        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; memset(&g_pad, 0, sizeof g_pad); reset(); }
+            else { logf_("DualSense disconnected"); g_connected = 0; g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
@@ -185,7 +194,8 @@ static DWORD WINAPI padThread(void*) {
         g_pad = s.Gamepad;
         DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
         bool foc = pid == GetCurrentProcessId();
-        if (foc != (bool)g_focused) { g_focused = foc; logf_("game focus: %d", foc); if (!foc) { reset(); sendState(0, menu); } focusAt = tick; if (!foc) g_ptr = PTR_GAME; }
+        if (foc != (bool)g_focused) { g_focused = foc; logf_("game focus: %d", foc); if (!foc) { reset(); sendState(0, menu); } focusAt = tick;
+            static bool ours; if (!foc) { ours = g_ptr == PTR_OURS; g_ptr = PTR_GAME; } else if (ours) g_ptr = PTR_OURS; } // back as it was
         if (!foc || tick - focusAt < 300) continue; // let Wine finish its focus-time key sync
 
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
@@ -210,13 +220,16 @@ static DWORD WINAPI padThread(void*) {
             }
         }
         { // who moves the pointer decides whose is shown
-            static POINT lastPos; static DWORD padAt, onAt; static bool wasOn; POINT p; GetCursorPos(&p);
+            static POINT lastPos; static DWORD padAt, onAt, movedAt; static bool wasOn; static int steps, dist; POINT p; GetCursorPos(&p);
             int lx = abs(s.Gamepad.sThumbLX), ly = abs(s.Gamepad.sThumbLY), rx = abs(s.Gamepad.sThumbRX), ry = abs(s.Gamepad.sThumbRY);
-            bool used = btn || lx > 8000 || ly > 8000 || rx > 8000 || ry > 8000; if (used) padAt = tick;
+            bool used = btn || lx > 8000 || ly > 8000 || rx > 8000 || ry > 8000; if (used || pushed) padAt = tick; pushed = false;
             if (pointer && !wasOn) onAt = tick; wasOn = pointer;
-            if (!pointer) g_ptr = PTR_GAME;
+            // the real mouse moves in many small steps; a single jump is the game or the desktop putting the pointer somewhere
+            int by = abs(p.x - lastPos.x) + abs(p.y - lastPos.y); if (tick - movedAt > 200) steps = dist = 0; if (by) { movedAt = tick; steps++; dist += by; }
+            if (tick - padAt <= 400 || tick - onAt <= 600 || tick - *g_host->lastRecentre <= 400) steps = dist = 0;
+            if (!pointer || g_cannotDraw) g_ptr = PTR_GAME;
             else if (used || tick - onAt < 50 || g_ptr == PTR_NONE) g_ptr = PTR_OURS;
-            else if (abs(p.x - lastPos.x) + abs(p.y - lastPos.y) > 3 && tick - padAt > 400 && tick - onAt > 600 && tick - *g_host->lastRecentre > 400) g_ptr = PTR_GAME; // the real mouse
+            else if (steps >= 4 && dist > 12) g_ptr = PTR_GAME;
             lastPos = p;
         }
         mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
@@ -234,7 +247,7 @@ static DWORD WINAPI padThread(void*) {
                 float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };
             push(lx, ly, .15f, g_cfg.ptrSpeed); push(rx, ry, g_cfg.lookDz, g_cfg.ptrSpeed * .35f);
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
-            if (ix || iy) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
+            if (ix || iy) { pushed = true; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else if (r > g_cfg.lookDz) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
             float k = powf(n, g_cfg.curve) / r;
@@ -246,30 +259,37 @@ static DWORD WINAPI padThread(void*) {
     reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
 }
 
-// ---------- overlay (ClearView fills only: touches no pipeline state) ----------
-static void drawOverlay(IDXGISwapChain* sc) {
+// ---------- overlay (ClearView fills, which touch no pipeline state; the pointer swaps in a state of its own) ----------
+static ptr::Painter g_painter;
+static void blockyArrow(ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d, int px, int py) { // only if the painter cannot work on this device
+    static const char* art[] = {"#","##","#.#","#..#","#...#","#....#","#.....#","#......#","#.......#","#........#","#.........#","#......#####","#...#..#","#..##..#","#.# #..#","##  #..#","#    #..#","     #..#","      ##"};
+    int k = (int)(d.Height / 600.f + .5f); if (k < 1) k = 1; D3D11_RECT r[2][64]; int n[2] = {};
+    for (int y = 0; y < (int)(sizeof art / sizeof *art); y++) for (int x = 0; art[y][x];) {
+        char t = art[y][x]; int e = x; while (art[y][e] == t) e++; int w = t == '.';
+        if (t != ' ' && n[w] < 64) { D3D11_RECT q = {px + x * k, py + y * k, px + e * k, py + (y + 1) * k};
+            if (q.right > (LONG)d.Width) q.right = d.Width; if (q.bottom > (LONG)d.Height) q.bottom = d.Height;
+            if (q.left >= 0 && q.top >= 0 && q.left < q.right && q.top < q.bottom) r[w][n[w]++] = q; }
+        x = e;
+    }
+    const float ink[4] = {.02f, .03f, .05f, 1}, fill[4] = {1, 1, 1, 1};
+    if (n[0]) c->ClearView(rtv, ink, r[0], n[0]); if (n[1]) c->ClearView(rtv, fill, r[1], n[1]);
+}
+static void drawPointer(HWND w, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
+    POINT p; RECT cl; if (!GetCursorPos(&p) || !ScreenToClient(w, &p) || !GetClientRect(w, &cl) || cl.right <= 0 || cl.bottom <= 0) return;
+    int px = MulDiv(p.x, d.Width, cl.right), py = MulDiv(p.y, d.Height, cl.bottom);
+    float k = d.Height / 900.f; k = k < 1 ? 1 : k > 4 ? 4 : k; // cursors are drawn for screens of about this height
+    static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, g_gameCursor, k, px, py);
+    if (!ok) { if (told != g_painter.err) logf_("pointer: cannot blend (%08lx), simple arrow instead", told = g_painter.err); blockyArrow(c, rtv, d, px, py); }
+    else if ((was != g_painter.cur || !lines) && lines < 20) { lines++; logf_("pointer: %s, %dx%d, format %d, %u samples", g_painter.own ? "our arrow (the game's cursor is not readable)" : "the game's cursor", g_painter.img.w, g_painter.img.h, d.Format, d.SampleDesc.Count); }
+}
+static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
     ID3D11Texture2D* bb = 0; ID3D11Device* dev = 0; ID3D11DeviceContext* c0 = 0; ID3D11DeviceContext1* c = 0; ID3D11RenderTargetView* rtv = 0;
     static bool logged;
     if (SUCCEEDED(sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) && SUCCEEDED(sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) {
-        dev->GetImmediateContext(&c0);
+        dev->GetImmediateContext(&c0); D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d);
         HRESULT q = c0->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c), v = dev->CreateRenderTargetView(bb, 0, &rtv);
-        if (!logged) { logged = true; D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); logf_("overlay: %ux%u ctx1=%08lx rtv=%08lx", d.Width, d.Height, q, v); }
-        if (c && rtv && g_ptr == PTR_OURS) {
-            static const char* art[] = {"#","##","#.#","#..#","#...#","#....#","#.....#","#......#","#.......#","#........#","#.........#","#......#####","#...#..#","#..##..#","#.# #..#","##  #..#","#    #..#","     #..#","      ##"};
-            D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); DXGI_SWAP_CHAIN_DESC sd; sc->GetDesc(&sd); POINT p; RECT cl;
-            if (GetCursorPos(&p) && ScreenToClient(sd.OutputWindow, &p) && GetClientRect(sd.OutputWindow, &cl) && cl.right > 0 && cl.bottom > 0) {
-                int k = (int)(d.Height / 600.f + .5f); if (k < 1) k = 1; int px = p.x * (int)d.Width / cl.right, py = p.y * (int)d.Height / cl.bottom; D3D11_RECT r[2][64]; int n[2] = {};
-                for (int y = 0; y < (int)(sizeof art / sizeof *art); y++) for (int x = 0; art[y][x];) {
-                    char t = art[y][x]; int e = x; while (art[y][e] == t) e++; int w = t == '.';
-                    if (t != ' ' && n[w] < 64) { D3D11_RECT q = {px + x * k, py + y * k, px + e * k, py + (y + 1) * k};
-                        if (q.right > (LONG)d.Width) q.right = d.Width; if (q.bottom > (LONG)d.Height) q.bottom = d.Height;
-                        if (q.left >= 0 && q.top >= 0 && q.left < q.right && q.top < q.bottom) r[w][n[w]++] = q; }
-                    x = e;
-                }
-                const float ink[4] = {.02f, .03f, .05f, 1}, fill[4] = {1, 1, 1, 1};
-                if (n[0]) c->ClearView(rtv, ink, r[0], n[0]); if (n[1]) c->ClearView(rtv, fill, r[1], n[1]);
-            }
-        }
+        if (!logged) { logged = true; logf_("overlay: %ux%u ctx1=%08lx rtv=%08lx", d.Width, d.Height, q, v); }
+        g_cannotDraw = !c || !rtv; // then the game keeps its own pointer
         if (c && rtv && g_overlay) {
             const int X = 24, Y = 24; XINPUT_GAMEPAD p = g_pad;
             auto box = [&](int x, int y, int w, int h, float r, float g, float b) {
@@ -299,16 +319,15 @@ static void drawOverlay(IDXGISwapChain* sc) {
                 box(x + 17 + sx * 17 / 32768, y + 17 - sy * 17 / 32768, 10, 10, 1, d ? .3f : 1, d ? .3f : 1); };
             stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
         }
+        if (c && rtv && pointer) drawPointer(w, dev, c, rtv, d); // last, so it is on top
     }
     if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
 }
 
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
-    static LONG shown; LONG now = g_ptr; // blank or restore the game's pointer at once instead of at its next change; only the window's own thread can
-    if ((now != PTR_GAME) != (shown != PTR_GAME) && oSetCursor) { DXGI_SWAP_CHAIN_DESC sd; sc->GetDesc(&sd);
-        if (GetWindowThreadProcessId(sd.OutputWindow, 0) == GetCurrentThreadId()) { if (now != PTR_GAME) { HCURSOR was = oSetCursor(0); if (!g_gameCursor) g_gameCursor = was; } else oSetCursor(g_gameCursor); } }
-    shown = now; if (g_overlay || now == PTR_OURS) drawOverlay(sc);
+    DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
+    LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -317,7 +336,8 @@ static bool coreHolds(int vk) {
 }
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    unhookCursor(); CloseHandle(g_thread); return true;
+    unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    g_painter.release(); CloseHandle(g_thread); return true; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {

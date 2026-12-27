@@ -1,8 +1,10 @@
 #include <windows.h>
-#include <d3d11.h>
+#include <d3d11_1.h>
+#include "../src/pointer.h"
 #include <dxgi.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 static int spaces, ws, moves;
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -10,31 +12,77 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     return DefWindowProcA(h, m, w, l); }
+static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }
+static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns
+    if (is("FAKE_CUR", "bad")) return (HCURSOR)0x1234;
+    if (is("FAKE_CUR", "file")) return LoadCursorFromFileA("cursor.cur");
+    if (is("FAKE_CUR", "mono")) { BYTE a[128], x[128]; for (int i = 0; i < 128; i++) { a[i] = i % 4 / 2 ? 255 : 0; x[i] = i < 64 ? 0 : 255; } // black, clear / white, inverted
+        return CreateCursor(0, 5, 7, 32, 32, a, x); }
+    bool alpha = is("FAKE_CUR", "argb"); if (!alpha && !is("FAKE_CUR", "noalpha")) return LoadCursorA(0, (LPCSTR)IDC_ARROW);
+    BITMAPINFO b = {}; b.bmiHeader.biSize = sizeof b.bmiHeader; b.bmiHeader.biWidth = 32; b.bmiHeader.biHeight = -32; b.bmiHeader.biPlanes = 1; b.bmiHeader.biBitCount = 32;
+    BYTE* p; HBITMAP col = CreateDIBSection(0, &b, DIB_RGB_COLORS, (void**)&p, 0, 0); BYTE m[128];
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++, p += 4) { bool clear = !alpha && x >= 16; p[0] = clear ? 0 : 40; p[1] = clear ? 0 : y * 8; p[2] = clear ? 0 : 200; p[3] = alpha ? x * 8 : 0; }
+    for (int i = 0; i < 128; i++) m[i] = i % 4 / 2 ? 255 : 0;
+    ICONINFO ii = {FALSE, 5, 7, CreateBitmap(32, 32, 1, 1, m), col}; return CreateIconIndirect(&ii); }
+static HRESULT STDMETHODCALLTYPE noShader(ID3D11Device*, const void*, SIZE_T, ID3D11ClassLinkage*, ID3D11PixelShader**) { return E_FAIL; }
 int main(int c, char**) {
     if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
     SetForegroundWindow(h); SetFocus(h); SetCursorPos(200, 200);
+    int W = 640, H = 360; if (getenv("FAKE_SIZE")) sscanf(getenv("FAKE_SIZE"), "%dx%d", &W, &H);
+    bool srgb = is("FAKE_FMT", "srgb"), msaa = is("FAKE_FMT", "msaa");
     IDXGIFactory* f; CreateDXGIFactory(__uuidof(IDXGIFactory), (void**)&f);
     ID3D11Device* d; ID3D11DeviceContext* x; HRESULT r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, 0, 0, 0, D3D11_SDK_VERSION, &d, 0, &x);
     printf("device %08lx\n", r); if (FAILED(r)) return 1;
-    DXGI_SWAP_CHAIN_DESC s = {}; s.BufferDesc.Width = 640; s.BufferDesc.Height = 360; s.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    s.SampleDesc.Count = 1; s.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; s.BufferCount = 1; s.OutputWindow = h; s.Windowed = TRUE;
+    DXGI_SWAP_CHAIN_DESC s = {}; s.BufferDesc.Width = W; s.BufferDesc.Height = H; s.BufferDesc.Format = srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
+    s.SampleDesc.Count = msaa ? 4 : 1; s.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; s.BufferCount = 1; s.OutputWindow = h; s.Windowed = TRUE;
     IDXGISwapChain* sc; r = f->CreateSwapChain(d, &s, &sc); printf("swapchain %08lx\n", r);
-    ID3D11Texture2D *bb, *st; sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb); D3D11_TEXTURE2D_DESC td; bb->GetDesc(&td);
-    td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.MiscFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d->CreateTexture2D(&td, 0, &st);
-    ID3D11RenderTargetView* v; d->CreateRenderTargetView(bb, 0, &v); int async = 0, kbs = 0, ks = 0, frames = 0;
-    HCURSOR arrow = LoadCursorA(0, (LPCSTR)IDC_ARROW);
-    for (DWORD t = GetTickCount(); GetTickCount() - t < (DWORD)(getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000); frames++) {
-        SetCursor(arrow); MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
+    ID3D11Texture2D* bb; ID3D11RenderTargetView* v; auto target = [&] { sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb); d->CreateRenderTargetView(bb, 0, &v); }; target();
+
+    // The game's own drawing: an orange block whose pipeline is set up once and never again, so anything our Present hook leaves behind shows.
+    ID3D11VertexShader* vs = 0; ID3D11PixelShader* ps = 0; ID3D11Texture2D* t; ID3D11ShaderResourceView* sr = 0; ID3D11BlendState* bl = 0; ID3D11RasterizerState* rs = 0; ID3D11DepthStencilState* dss = 0;
+    { d->CreateVertexShader(ptr::PTR_VS, sizeof ptr::PTR_VS, 0, &vs); d->CreatePixelShader(ptr::PTR_PS, sizeof ptr::PTR_PS, 0, &ps);
+        DWORD px = 0xff0080ff; D3D11_TEXTURE2D_DESC o = {1, 1, 1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, {1, 0}, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0}; D3D11_SUBRESOURCE_DATA q = {&px, 4, 0};
+        d->CreateTexture2D(&o, &q, &t); d->CreateShaderResourceView(t, 0, &sr);
+        D3D11_BLEND_DESC b = {}; b.RenderTarget[0] = {TRUE, D3D11_BLEND_BLEND_FACTOR, D3D11_BLEND_ZERO, D3D11_BLEND_OP_ADD, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, D3D11_BLEND_OP_ADD, 15}; d->CreateBlendState(&b, &bl);
+        D3D11_RASTERIZER_DESC a = {D3D11_FILL_SOLID, D3D11_CULL_NONE, FALSE, 0, 0, 0, TRUE, TRUE, FALSE, FALSE}; d->CreateRasterizerState(&a, &rs);
+        D3D11_DEPTH_STENCIL_DESC z = {}; z.DepthFunc = D3D11_COMPARISON_ALWAYS; d->CreateDepthStencilState(&z, &dss); }
+    const float bf[4] = {1, 1, 1, 1}; D3D11_VIEWPORT vp = {20, 300, 40, 30, 0, 1}; D3D11_RECT cut = {25, 300, 60, 330};
+    { x->VSSetShader(vs, 0, 0); x->PSSetShader(ps, 0, 0); x->PSSetShaderResources(0, 1, &sr); x->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+        x->OMSetBlendState(bl, bf, 0xffffff); x->OMSetDepthStencilState(dss, 3); x->RSSetState(rs); x->RSSetViewports(1, &vp); x->RSSetScissorRects(1, &cut); x->OMSetRenderTargets(1, &v, 0); }
+
+    if (is("FAKE_DO", "noshader")) { void** slot = &(*(void***)d)[15]; DWORD o; VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &o); *slot = (void*)noShader; } // ID3D11Device::CreatePixelShader
+
+    int async = 0, kbs = 0, ks = 0, frames = 0, step = 0, seen = 0; const DWORD ms = getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000;
+    HCURSOR arrow = makeCursor(); bool once = is("FAKE_DO", "once"); if (is("FAKE_DO", "class")) SetClassLongA(h, GCL_HCURSOR, (LONG)LoadCursorA(0, (LPCSTR)IDC_ARROW));
+    auto rawPos = (BOOL (WINAPI*)(int, int))GetProcAddress(GetModuleHandleA("user32.dll"), "SetCursorPos"); // not through the import, so the loader does not see it
+    for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
+        if (!once || !frames) SetCursor(arrow);
+        if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
+        MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
-        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); sc->Present(1, 0);
+        if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once
+        if (is("FAKE_DO", "mouse") && n > 3200 && step < 20) { step++; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = -2; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); }
+        if (is("FAKE_DO", "focus") && step == (n > 3200) + (n > 3500) - 1) { step++; SetForegroundWindow(step == 1 ? GetDesktopWindow() : h); }
+        if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
+            x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
+            if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
+        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
     }
-    x->CopyResource(st, bb); D3D11_MAPPED_SUBRESOURCE m; x->Map(st, 0, D3D11_MAP_READ, 0, &m);
-    FILE* o = fopen("frame.ppm", "wb"); fprintf(o, "P6 640 360 255\n");
-    for (int y = 0; y < 360; y++) for (int i = 0; i < 640; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
-    CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
+    { // wipe the block and draw it once more after the last Present
+        ID3D11DeviceContext1* x1; x->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&x1); float k[4] = {0, 0, 0, 1}; D3D11_RECT q = {20, 300, 60, 330}; x1->ClearView(v, k, &q, 1); x->Draw(4, 0);
+        ID3D11VertexShader* a; ID3D11PixelShader* b; ID3D11ShaderResourceView* e; ID3D11BlendState* i; ID3D11RasterizerState* j; ID3D11DepthStencilState* l; ID3D11RenderTargetView* o; D3D11_PRIMITIVE_TOPOLOGY tp; D3D11_VIEWPORT w; D3D11_RECT z; UINT n = 1, n2 = 1, mask, ref; float fa[4];
+        x->VSGetShader(&a, 0, 0); x->PSGetShader(&b, 0, 0); x->PSGetShaderResources(0, 1, &e); x->OMGetBlendState(&i, fa, &mask); x->RSGetState(&j); x->OMGetDepthStencilState(&l, &ref); x->OMGetRenderTargets(1, &o, 0); x->IAGetPrimitiveTopology(&tp); x->RSGetViewports(&n, &w); x->RSGetScissorRects(&n2, &z);
+        printf("state kept %d\n", a == vs && b == ps && e == sr && i == bl && !memcmp(fa, bf, sizeof bf) && mask == 0xffffff && j == rs && l == dss && ref == 3 && o == v && tp == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP && n == 1 && !memcmp(&w, &vp, sizeof w) && n2 == 1 && !memcmp(&z, &cut, sizeof z)); }
+    D3D11_TEXTURE2D_DESC td; bb->GetDesc(&td); ID3D11Texture2D *st, *one = bb;
+    if (msaa) { td.SampleDesc.Count = 1; td.Usage = D3D11_USAGE_DEFAULT; td.BindFlags = D3D11_BIND_RENDER_TARGET; td.MiscFlags = 0; d->CreateTexture2D(&td, 0, &one); x->ResolveSubresource(one, 0, bb, 0, td.Format); }
+    td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.MiscFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d->CreateTexture2D(&td, 0, &st);
+    x->CopyResource(st, one); D3D11_MAPPED_SUBRESOURCE m; x->Map(st, 0, D3D11_MAP_READ, 0, &m);
+    FILE* o = fopen("frame.ppm", "wb"); fprintf(o, "P6 %d %d 255\n", W, H);
+    for (int y = 0; y < H; y++) for (int i = 0; i < W; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
+    RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
     printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
 }
