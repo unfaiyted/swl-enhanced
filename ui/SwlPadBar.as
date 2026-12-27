@@ -1,0 +1,259 @@
+// Controller UI for Secret World Legends: cross hotbar, plus the settings menu (SwlPadMenu).
+// The DLL reports the held trigger, menu presses and item uses through state.xml, and all settings through bar.xml.
+import com.GameInterface.Game.Shortcut;
+import com.GameInterface.Game.ShortcutData;
+import com.GameInterface.Game.Character;
+import com.GameInterface.Inventory;
+import com.GameInterface.InventoryItem;
+import com.GameInterface.ProjectUtils;
+import com.GameInterface.Resource;
+import com.GameInterface.Utils;
+import com.GameInterface.DistributedValue;
+import com.Utils.ID32;
+
+class SwlPadBar {
+    static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
+    static var inst:SwlPadBar;
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var asked:Number;
+    var editing:Boolean; var cursor:Number; var carried:Number;
+    var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
+    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean;
+
+    static function main(mc:MovieClip):Void {
+        if (mc == undefined) mc = _root;
+        mc.onLoad = function() { SwlPadBar.boot(mc); };
+        mc.onUnload = function() { SwlPadBar.inst.stop(); SwlPadBar.inst = undefined; };
+        mc.onEnterFrame = function() { if (SwlPadBar.inst == undefined) SwlPadBar.boot(mc); else SwlPadBar.inst.frame(); };
+    }
+    static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
+    static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
+
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; asked = 0; linked = false; }
+    function start():Void {
+        spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
+        ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
+        loader = new MovieClipLoader(); character = Character.GetClientCharacter(); me = Character.GetClientCharID();
+        gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
+        bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
+        potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
+        var fonts:String = SwlPadArt.chooseFonts(root);
+        bar = root.createEmptyMovieClip("bar", 10); bar._visible = false; // shown once settings arrive
+        for (var h:Number = 0; h < 2; h++) makeHalf(h);
+        Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
+        Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
+        gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
+        character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this);
+        menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
+        screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
+        say("started, potion icon " + (potionIcon != undefined) + ", " + bag.GetMaxItems() + " bag slots, fonts: " + fonts);
+        readConfig();
+    }
+    function stop():Void {
+        SwlPadCfg.flush();
+        Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
+        Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
+        gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
+        character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this);
+    }
+
+    // ---- building ----
+    function makeHalf(h:Number):Void {
+        var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = 100; m.fade = 85;
+        var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 370, 215); glow._alpha = 0;
+        for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++)
+            slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
+        var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -66, 34, 18, 6, 0x101318, 80); SwlPadArt.ring(tag, -17, -66, 34, 18, 6, 1, 0xFFFFFF, 35);
+        SwlPadArt.text(tag, "t", -20, -66, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
+        var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 40; var pips:Array = [];
+        for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 18, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
+        energy.push({mc:e, pips:pips, num:SwlPadArt.text(e, "n", -20, -3, 40, 13, "center", true, h ? 0xFFCB85 : 0xA5E1FF), was:-1});
+    }
+    function makeSlot(p:MovieClip, n:Number, x:Number, y:Number, face:Boolean, i:Number):Object {
+        var m:MovieClip = SwlPadArt.clip(p, "s" + n); m._x = x - SIZE / 2; m._y = y - SIZE / 2; var S:Number = SIZE;
+        var back:MovieClip = m.createEmptyMovieClip("back", 1); SwlPadArt.box(back, 0, 0, S, S, 6, 0x0D1016, 62); SwlPadArt.ring(back, .5, .5, S - 1, S - 1, 6, 1, 0xFFFFFF, 22);
+        var art:MovieClip = m.createEmptyMovieClip("art", 2); var icon:MovieClip = art.createEmptyMovieClip("icon", 1);
+        var dim:MovieClip = art.createEmptyMovieClip("dim", 2); SwlPadArt.box(dim, 0, 0, S, S, 0, 0x05070A, 62); dim._visible = false;
+        var cd:MovieClip = art.createEmptyMovieClip("cd", 3); SwlPadArt.box(cd, 0, 0, S, S, 0, 0x05070A, 68); cd._visible = false;
+        var fl:MovieClip = art.createEmptyMovieClip("flash", 4); SwlPadArt.box(fl, 0, 0, S, S, 0, 0xFFFFFF, 100); fl._alpha = 0;
+        var mask:MovieClip = m.createEmptyMovieClip("mask", 3); SwlPadArt.box(mask, 0, 0, S, S, 6, 0xFFFFFF, 100); art.setMask(mask);
+        var edge:MovieClip = m.createEmptyMovieClip("edge", 4); SwlPadArt.ring(edge, 0, 0, S, S, 6, 2, 0xC9D3E0, 80);
+        var pick:MovieClip = m.createEmptyMovieClip("pick", 5); SwlPadArt.ring(pick, -3, -3, S + 6, S + 6, 8, 3, 0xFFD24A, 100); pick._visible = false;
+        var badge:MovieClip = m.createEmptyMovieClip("badge", 6); badge._x = S - 5; badge._y = S - 5; SwlPadArt.box(badge, -8, -8, 16, 16, 8, 0x0A0C10, 92); SwlPadArt.glyph(SwlPadArt.clip(badge, "g"), face, i, 1);
+        var top:MovieClip = m.createEmptyMovieClip("top", 7);
+        return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge,
+            name:SwlPadArt.text(top, "name", -4, 13, S + 8, 9, "center", true, 0xDDE6F2), time:SwlPadArt.text(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:SwlPadArt.text(top, "count", 2, -1, 30, 11, "left", true, 0xFFFFFF),
+            key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
+    }
+
+    // ---- settings and controller state from the DLL ----
+    function readConfig():Void {
+        var x:XML = new XML(); x.ignoreWhite = true; var self:SwlPadBar = this;
+        x.onLoad = function(ok:Boolean) { if (ok && SwlPadCfg.load(x)) self.applyConfig(); else SwlPadBar.say("bar.xml not readable"); };
+        x.load("SwlPad/bar.xml");
+    }
+    function applyConfig():Void {
+        var v:Object = Stage["visibleRect"];
+        bar._x = v.x + v.width / 2 + SwlPadCfg.num("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.num("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.num("Bar.Scale");
+        bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
+        for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i));
+        for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
+            var row:Array = SwlPadCfg.HUD[h]; if (SwlPadCfg.values[row[1]] == undefined) continue;
+            var show:Boolean = SwlPadCfg.num(row[1]) != 0;
+            for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
+        }
+        refresh(); menu.redraw();
+    }
+    // The client shows every clip again once it has loaded, whatever its saved setting says, so hidden ones are kept hidden here.
+    function keepHidden():Void {
+        for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) {
+            var row:Array = SwlPadCfg.HUD[h]; if (row[5] == undefined || SwlPadCfg.values[row[1]] == undefined || SwlPadCfg.num(row[1]) != 0) continue;
+            var c:MovieClip = _root[row[5]]; if (c != undefined && c._visible) c._visible = false;
+        }
+    }
+    function showScreen(n:Number):Void { if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); }
+    function poll():Void {
+        if (busy > 0 && tick - busy < 60) return; busy = tick;
+        var x:XML = new XML(); var self:SwlPadBar = this;
+        x.onLoad = function(ok:Boolean) { self.busy = 0; if (ok) self.onState(x.firstChild.attributes); };
+        x.load("SwlPad/state.xml");
+    }
+    function onState(a:Object):Void {
+        if (a.k == undefined || a.k.length != 16) return;
+        if (!linked) { linked = true; say("controller link is up"); }
+        side = parseInt(a.t, 10); // always say decimal: Flash takes a leading zero to mean octal
+        if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
+        var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
+        // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
+        if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
+        var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m); } // screens may also switch among themselves while the DLL keeps the menu open
+        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) screens[shown].press(parseInt(a.k.substr(i * 2, 2), 10)); }
+        presses = n;
+    }
+
+    // ---- slots ----
+    // What a binding shows: {kind, pos, id}
+    function describe(key:String):Object {
+        var ab:Object = {Q:0, MOUSE1:1, MOUSE2:3, E:5}; ab["1"] = 2; ab["2"] = 4;
+        if (ab[key] != undefined) return {kind:"spell", pos:spellBase + ab[key]};
+        if (key == "Z") return {kind:"spell", pos:ultBase};
+        if (key == "C") return {kind:"gadget"};
+        if (key == "TAB") return {kind:"potion"};
+        if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && Number(key.charAt(6)) >= 1 && Number(key.charAt(6)) <= 3) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
+        if (key.substr(0, 4) == "ITEM") return {kind:"item", id:Number(key.substr(4))};
+        return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
+    }
+    // Live {icon, count, name} for a described binding
+    function look(d:Object):Object {
+        var r:Object = {}; var it:InventoryItem;
+        if (d.kind == "spell" || d.kind == "pocket") {
+            var s:ShortcutData = Shortcut.m_ShortcutList[d.pos]; if (s == undefined) return r;
+            r.icon = s.m_Icon; r.name = s.m_Name;
+            if (d.kind == "pocket") { var inv:Inventory = new Inventory(s.m_InventoryId); it = inv.GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
+        } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
+        else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
+        else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
+        return r;
+    }
+    function title(key:String):String {
+        var a:Array = SwlPadCfg.action(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
+        var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
+        if (d.kind == "item") return n;
+        var base:String = a == undefined ? "Key " + key : a[1]; return n == undefined || a == undefined ? base : base + ": " + n;
+    }
+    static function path(id:ID32):String { return id == undefined ? "" : Utils.CreateResourceString(id); }
+    function setIcon(s:Object, p:String):Void { // s needs icon, art, path
+        if (p == s.path) return; s.path = p; s.icon.removeMovieClip(); s.icon = s.art.createEmptyMovieClip("icon", 1);
+        if (p != "") { loader.loadClip(p, s.icon); s.icon._xscale = s.icon._yscale = SIZE; }
+    }
+    function assign(s:Object, key:String):Void {
+        if (s.key == key) return;
+        var d:Object = describe(key); var a:Array = SwlPadCfg.action(key);
+        s.key = key; s.kind = d.kind; s.pos = d.pos == undefined ? -1 : d.pos; s.id = d.id; s.t0 = s.t1 = 0; s.ena = s.range = true; s.dim._visible = false; s.cd._visible = false; s.time.text = "";
+        s.caption = a == undefined ? (d.kind == "key" ? key : "") : a[2];
+        if (d.kind == "spell" || d.kind == "pocket") Shortcut.RefreshShortcuts(s.pos, 1); // have the game announce cooldown and range again
+    }
+    function scanBag():Void { // stacks of the same item count together
+        items = {}; for (var i:Number = 0; i < bag.GetMaxItems(); i++) {
+            var it:InventoryItem = bag.GetItemAt(i); if (it == undefined || !bag["CanAddItemToShortcuts"](i)) continue;
+            var id:Number = it.m_ACGItem.m_TemplateID0; if (!(id > 0) || id >= 1073741824) continue;
+            var e:Object = items["i" + id]; if (e == undefined) items["i" + id] = {id:id, item:it, pos:i, count:it.m_StackSize > 0 ? it.m_StackSize : 1}; else e.count += it.m_StackSize > 0 ? it.m_StackSize : 1;
+        }
+    }
+    function useItem(id:Number):Void {
+        scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
+        bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) slots[i].flash._alpha = 70;
+    }
+    function refresh():Void {
+        var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need) scanBag();
+        for (var i:Number = 0; i < 16; i++) {
+            var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
+            s.count.text = l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count); s.name.text = s.path == "" ? s.caption : "";
+            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined) { s.t0 = c.a; s.t1 = c.b; }
+            if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0);
+            s.filled = s.path != "" || s.name.text != "";
+        }
+        for (var h:Number = 0; h < 2; h++) {
+            var e:Object = energy[h]; var it:InventoryItem = gadgets.GetItemAt(h ? _global.Enums.ItemEquipLocation.e_Wear_Second_WeaponSlot : _global.Enums.ItemEquipLocation.e_Wear_First_WeaponSlot);
+            var t:Number = it == undefined ? 0 : resourceOf(it.m_Type); e.mc._visible = t > 0 && SwlPadCfg.num("Bar.Energy") != 0; e.type = t;
+        }
+    }
+    static function resourceOf(type:Number):Number {
+        var f:Object = _global.Enums.WeaponTypeFlag; var r:Object = _global.Enums.ResourceType;
+        var t:Array = [f.e_WeaponType_Death, r.e_BloodResourceType, f.e_WeaponType_Jinx, r.e_ChaosResourceType, f.e_WeaponType_Fire, r.e_ElementalResourceType, f.e_WeaponType_Sword, r.e_CutResourceType, f.e_WeaponType_Fist, r.e_StrikeResourceType,
+            f.e_WeaponType_Club, r.e_SlamResourceType, f.e_WeaponType_AssaultRifle, r.e_ClipResourceType, f.e_WeaponType_Handgun, r.e_BulletResourceType, f.e_WeaponType_Shotgun, r.e_ShellResourceType];
+        for (var i:Number = 0; i < t.length; i += 2) if ((type & t[i]) != 0) return t[i + 1]; return 0;
+    }
+    function find(pos:Number, f:Function):Void { for (var i:Number = 0; i < 16; i++) if (slots[i].pos == pos) f(slots[i]); } // the same ability may sit in two slots
+    static function shade(s:Object):Void { s.dim._visible = !(s.ena && s.range); }
+    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
+    function onEnabled(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.ena = v; SwlPadBar.shade(s); }); }
+    function onRange(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.range = v; SwlPadBar.shade(s); }); }
+    function onUsed(pos:Number):Void { find(pos, function(s:Object) { s.flash._alpha = 70; }); }
+    function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; }
+    function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
+    function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
+    function onBagCd(inv:ID32, pos:Number, sec:Number):Void { var id:Number = bag.GetItemAt(pos).m_ACGItem.m_TemplateID0; if (id > 0) cool("i" + id, sec); }
+    function onPotionCd(sec:Number):Void { if (sec > 0) cool("potion", sec); }
+    function onPotionCdEnd():Void { cool("potion", 0); }
+
+    // ---- editing, driven by the menu ----
+    function edit(v:Boolean):Void { editing = v; if (!v) carried = -1; bar._visible = v || SwlPadCfg.num("Bar.Show") != 0; }
+    function moveCursor(dx:Number, dy:Number):Void { // nearest slot in that direction
+        var c:Object = slots[cursor]; var best:Number = -1; var score:Number = 1e9;
+        for (var i:Number = 0; i < 16; i++) { var s:Object = slots[i]; var a:Number = (s.x - c.x) * dx + (s.y - c.y) * dy; var o:Number = Math.abs((s.x - c.x) * dy) + Math.abs((s.y - c.y) * dx); if (a > 5 && a + o * 1.5 < score && o <= a * 1.6) { score = a + o * 1.5; best = i; } }
+        if (best >= 0) cursor = best;
+    }
+    function put(i:Number, key:String):Void { SwlPadCfg.change(SwlPadCfg.slotKey(i), key); assign(slots[i], key); refresh(); }
+    function pickOrDrop():Void {
+        if (carried < 0) { if (slots[cursor].kind != "empty") carried = cursor; return; }
+        if (carried != cursor) { var a:String = slots[carried].key; var b:String = slots[cursor].key; put(cursor, a); put(carried, b); }
+        carried = -1;
+    }
+
+    function frame():Void {
+        tick++; SwlPadCfg.age++; poll(); keepHidden();
+        if (SwlPadCfg.age == 10) SwlPadCfg.flush();
+        if (tick % 15 == 0) refresh();
+        var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
+        for (var h:Number = 0; h < 2; h++) {
+            var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }
+            var g:Number = SwlPadCfg.num("Bar.Grow"); m.grow += ((mine ? 100 + g : other ? 100 - g / 3 : 100) - m.grow) * .35; m.fade += ((mine || editing ? 100 : other ? SwlPadCfg.num("Bar.Fade") : SwlPadCfg.num("Bar.Idle")) - m.fade) * .35;
+            m._xscale = m._yscale = m.grow; m._alpha = m.fade; m._y = -(m.grow - 100) * .5; m._x = (h ? 1 : -1) * (HALF + (m.grow - 100) * .9);
+            m.glow._alpha += ((mine ? SwlPadCfg.num("Bar.Glow") : 0) - m.glow._alpha) * .35;
+            var e:Object = energy[h]; if (e.mc._visible) { var v:Number = Resource.GetResourceAmount(e.type, me); if (v != e.was) { e.was = v; e.num.text = String(v); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; } }
+        }
+        if (side != 0 && halves[side - 1].getDepth() < halves[2 - side].getDepth()) halves[side - 1].swapDepths(halves[2 - side]); // the grown side sits on top
+        for (var i:Number = 0; i < 16; i++) {
+            var s:Object = slots[i]; var left:Number = s.t1 - now; var held:Boolean = side == (i < 8 ? 1 : 2);
+            s.mc._visible = s.filled || editing || empties == 2 || (empties == 1 && held);
+            s.edge._visible = s.filled; s.back._alpha = s.filled ? 100 : 60; s.badge._alpha = s.filled || held ? 100 : 45;
+            s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i ? 45 : 100;
+            if (left > 0) {
+                var f:Number = left / (s.t1 - s.t0); s.cd._visible = true; s.cd._yscale = 100 * (f > 1 ? 1 : f);
+                s.time.text = (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10);
+            } else if (s.cd._visible) { s.cd._visible = false; s.time.text = ""; }
+            if (s.flash._alpha > 0) s.flash._alpha = (s.flash._alpha < 8) ? 0 : s.flash._alpha - 7;
+        }
+        if (shown > 0) screens[shown].frame();
+    }
+}

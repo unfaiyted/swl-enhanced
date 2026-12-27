@@ -1,0 +1,56 @@
+// Settings live in swlpad.ini. The DLL hands them to us in bar.xml; changes go back as numbered log lines it watches for.
+class SwlPadCfg {
+    static var SLOTS:Array = ["DpadUp", "DpadRight", "DpadDown", "DpadLeft", "Y", "B", "A", "X"]; // drawing order within one side
+    static var LOOK:Array = [ // label, key, type, default, min, max, step, unit or names
+        ["Show the cross hotbar", "Bar.Show", "b", 1], ["Size", "Bar.Scale", "n", 100, 60, 200, 5, "%"], ["Left / right", "Bar.X", "n", 0, -800, 800, 5, ""], ["Height", "Bar.Y", "n", -84, -900, -40, 4, ""],
+        ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
+        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1]];
+    static var HUD:Array = [
+        ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
+        ["Weapon gauges", "HUD.WeaponGauges", "h", 1, ["left_weaponstatus", "right_weaponstatus"]], ["Shading behind the bars", "HUD.Backdrop", "h", 1, ["combat_background"]],
+        ["Your health", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["Target health", "HUD.TargetInfo", "h", 1, ["target_info"]], ["Cast bars", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
+        ["Team", "HUD.Team", "h", 1, ["team_gui"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
+        ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]]];
+    static var STICKS:Array = [
+        ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
+        ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0], ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
+        ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""], ["Controller test display", "Settings.Overlay", "b", 1]];
+    static var BUTTONS:Array = [
+        ["Cross", "Buttons.A", "k", "F"], ["Circle", "Buttons.B", "k", "ESC"], ["Triangle", "Buttons.Y", "k", "SPACE"], ["Square", "Buttons.X", "k", "X"], ["L1", "Buttons.LB", "k", "SHIFT"], ["R1", "Buttons.RB", "k", "CTRL"],
+        ["L3", "Buttons.L3", "k", "MOUSE3"], ["R3", "Buttons.R3", "k", "ALT"], ["D-pad up", "Buttons.DpadUp", "k", "WHEELUP"], ["D-pad right", "Buttons.DpadRight", "k", "BAGS"], ["D-pad down", "Buttons.DpadDown", "k", "WHEELDOWN"], ["D-pad left", "Buttons.DpadLeft", "k", "J"], ["Options", "Buttons.Start", "k", "MAINMENU"]];
+    static var SLOT_DEFAULTS:Array = ["SHIFT+1", "SHIFT+3", "TAB", "SHIFT+2", "2", "C", "Z", "1", "NONE", "NONE", "SHIFT+P", "SHIFT+R", "MOUSE2", "E", "Q", "MOUSE1"];
+    static var ACTIONS:Array = [ // key, full name, short caption for a slot without an icon
+        ["NONE", "Empty", ""], ["MOUSE1", "Basic attack", ""], ["MOUSE2", "Power attack", ""], ["Q", "Ability 1", ""], ["1", "Ability 3", ""], ["2", "Ability 5", ""], ["E", "Ability 6", ""], ["Z", "Ultimate", ""],
+        ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", ""], ["SHIFT+2", "Quick item 2", ""], ["SHIFT+3", "Quick item 3", ""], ["SHIFT+R", "Swap weapons", "SWAP"],
+        ["F", "Interact", "USE"], ["SPACE", "Jump", "JUMP"], ["SHIFT", "Dodge", "DODGE"], ["X", "Sprint", "SPRINT"], ["CTRL", "Auto-aim", "AIM"], ["ALT", "Reticle / cursor", "CURSOR"], ["MOUSE3", "Autorun", "RUN"],
+        ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "Mission journal", "QUESTS"], ["M", "Map", "MAP"],
+        ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["SHIFT+T", "Teleport", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
+        ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "Emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
+    static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
+
+    static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
+    static function def(key:String):String {
+        var all:Array = [LOOK, HUD, STICKS, BUTTONS];
+        for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) return String(all[p][i][3]);
+        for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
+        return "";
+    }
+    static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
+    static function num(key:String):Number { var n:Number = Number(str(key)); return isNaN(n) ? Number(def(key)) : n; }
+    static function slot(i:Number):String { return values[slotKey(i)] == undefined ? "NONE" : values[slotKey(i)].toUpperCase(); }
+    static function change(key:String, v:String):Void { values[key] = v; queue[key] = v; dirty = true; age = 0; }
+    static function flush():Void {
+        if (!dirty) return; dirty = false;
+        for (var k:String in queue) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "set " + seq + " " + k + "=" + queue[k]); }
+        queue = {};
+    }
+    static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
+    static function load(x:XML):Boolean {
+        var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
+        if (r == null) return false;
+        var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v);
+        for (var q:String in queue) v[q] = queue[q]; // not sent yet
+        values = v; return true;
+    }
+    static function action(key:String):Array { for (var i:Number = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] == key) return ACTIONS[i]; return undefined; }
+}
