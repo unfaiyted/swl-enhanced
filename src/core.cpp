@@ -201,7 +201,7 @@ static DWORD WINAPI padThread(void*) {
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0, g_cfg.faceTarget != 0);
+            zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0);
         }
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_menu = menu.open; typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }

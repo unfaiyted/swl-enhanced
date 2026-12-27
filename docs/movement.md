@@ -1,6 +1,6 @@
 # Free camera and kept targets
 
-Two settings, both off until tried: `FreeCamera` (with `FaceTarget`) and `KeepTarget`. Everything below about the client was read from the installed program file, not seen in the running game, unless it says so. Addresses are those of the file, base 0x400000.
+Two settings, both off until tried: `FreeCamera` and `KeepTarget`. Everything below about the client was read from the installed program file, not seen in the running game, unless it says so. Addresses are those of the file, base 0x400000.
 
 ## What the client does
 - **The camera hangs on the character.** The action camera (0x270C9B0) keeps an angle relative to the character's heading (+0x5C); the view is heading, then that angle, then the tilt. A swing back to 0 while walking exists and is held off by +0x64.
@@ -15,7 +15,7 @@ Two settings, both off until tried: `FreeCamera` (with `FaceTarget`) and `KeepTa
 **Free camera** (`src/legacy.h`, arithmetic in `src/steer.h`): one call in the movement code (0xA2F2D7), after the client's own checks whether the character may move. There we clear its "turn to the camera" flag for this frame and, if the stick is out, turn the character towards camera + stick with the client's own function, taking the same angle off the camera. The controller then holds only W. Positions and speeds are never written.
 - Turning takes about a quarter of a second for half a turn. On a mount the client's own turning speed applies.
 - Where the client itself would not turn somebody (stunned, scenes, special vehicles) we do not either.
-- Fighting changes nothing by itself. An ability key turns the character at once to the chosen enemy (`FaceTarget=1`) or to the middle of the screen (0, or without a target); it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
+- Fighting changes nothing by itself. An ability key turns the character at once to the middle of the screen, where the reticle is; it is never turned to an enemy, the aim stays the player's; it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
 - The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse.
 - Real keyboard keys keep their meaning, but relative to the character: S walks backwards.
 
@@ -39,7 +39,7 @@ Changes: Controller settings (hold Create, press Options), page Sticks for the f
 2. Stand and turn the right stick: the camera circles, the character does not turn.
 3. Pull the left stick towards yourself for two seconds: the character turns round and walks towards the screen. `move: stick 180, character 0 off, walked 3.0 m 0 off, camera moved 0`. "off" means degrees away from where the stick points; anything under about 10 is right. If "character" is far off, something turns it back; if only "walked" is, the server or another part of the client disagrees; if "camera moved" is large without the right stick, the camera follows.
 4. Then left, right, and in circles; the camera must not jump.
-5. Use an ability with a target behind you: `move: attack, facing the target, turned 170, 0 left`. "0 left" means that it was turned before the ability started. If the ability does not go off, that is the answer to the open question; try once more with "Abilities turn you to your target" off and the enemy in the middle.
+5. Walk towards the screen and use an ability: `move: attack, facing the middle of the screen, turned 170, 0 left`. "0 left" means that it was turned before the ability started.
 6. **Keep the chosen enemy on**, with tab targeting: `keep: on`. Choose an enemy with the D-pad (`keep: chosen`), then move the reticle over another: `keep: the reticle is on another, yours kept`, and the target display does not change. Look away for some seconds: `keep: the reticle left your target, still kept`.
 7. Attack while the reticle is on somebody else: who loses health?
 8. Kill it: `target: let go of ..., dead`. If `keep: your target is gone or was changed by the game` appears earlier, tell us what you did just before.
