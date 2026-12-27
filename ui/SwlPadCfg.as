@@ -10,7 +10,7 @@ class SwlPadCfg {
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
         ["Weapon gauges", "HUD.WeaponGauges", "h", 1, ["left_weaponstatus", "right_weaponstatus"]], ["Shading behind the bars", "HUD.Backdrop", "h", 1, ["combat_background"]],
         ["Your health", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["Target health", "HUD.TargetInfo", "h", 1, ["target_info"]], ["The game's cast bars, if ours are off", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
-        ["Team", "HUD.Team", "h", 1, ["team_gui"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
+        ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1]]; // rows without a display of the game
     static var QUESTS:Array = [
@@ -19,9 +19,13 @@ class SwlPadCfg {
         ["Show our chat window", "Chat.Show", "b", 1], ["Hide the game's own while not writing", "Chat.HideGame", "b", 1], ["Left / right", "Chat.X", "n", 40, 0, 3000, 8, ""], ["Up / down", "Chat.Y", "n", -60, -1800, 0, 8, ""], ["Size", "Chat.Scale", "n", 100, 60, 200, 5, "%"], ["Width", "Chat.Width", "n", 470, 260, 1200, 10, ""], ["Height of the window", "Chat.Height", "n", 230, 100, 900, 10, ""], ["Text size", "Chat.Text", "n", 14, 10, 24, 1, ""], ["Darkness behind the text", "Chat.Back", "n", 45, 0, 100, 5, "%"], ["Opacity when nothing is new", "Chat.Idle", "n", 70, 0, 100, 5, "%"]];
     static var CAST:Array = [
         ["Show your casts", "Cast.Show", "b", 1], ["      Left / right", "Cast.X", "n", 0, -2000, 2000, 8, ""], ["      Up / down", "Cast.Y", "n", -190, -2000, -20, 8, ""], ["      Size", "Cast.Scale", "n", 100, 50, 200, 5, "%"], ["Show your target's casts", "CastTarget.Show", "b", 1], ["      Left / right", "CastTarget.X", "n", 0, -2000, 2000, 8, ""], ["      Up / down", "CastTarget.Y", "n", -250, -2000, -20, 8, ""], ["      Size", "CastTarget.Scale", "n", 100, 50, 200, 5, "%"]];
+    static var PARTY:Array = [
+        ["Show our party list", "Party.Show", "b", 1], ["Also when you are alone", "Party.Alone", "b", 0], ["Hide the game's team window", "Party.HideGame", "b", 1], ["Buffs and debuffs", "Party.Buffs", "e", 2, ["None", "Debuffs only", "Both"]], ["Left / right", "Party.X", "n", 16, 0, 3000, 8, ""], ["Up / down", "Party.Y", "n", 150, 0, 2000, 8, ""], ["Size", "Party.Scale", "n", 100, 60, 200, 5, "%"], ["Opacity", "Party.Opacity", "n", 100, 20, 100, 5, "%"], ["Darkness behind it", "Party.Back", "n", 45, 0, 100, 5, "%"]];
     static var STICKS:Array = [
         ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
-        ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0], ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
+        ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0],
+        ["Free camera: walk where the stick points", "Settings.FreeCamera", "b", 0],
+        ["Left stick dead zone", "Settings.MoveDeadzone", "n", .3, .05, .6, .05, ""], ["Right stick dead zone", "Settings.LookDeadzone", "n", .15, .05, .6, .05, ""],
         ["Left stick moves the pointer", "Settings.PointerMode", "b", 1], ["Pointer speed", "Settings.PointerSpeed", "n", 900, 200, 3000, 50, ""], ["Hold time (ms)", "Settings.HoldTime", "n", 300, 150, 800, 25, ""], ["Zoom with L1 and the right stick", "Settings.ZoomStick", "b", 1], ["Furthest zoom", "Settings.ZoomOut", "n", 200, 100, 400, 25, "%"]];
     static var BUTTONS:Array = [
         ["Cross", "Buttons.A", "k", "F"], ["Circle", "Buttons.B", "k", "ESC"], ["Triangle", "Buttons.Y", "k", "SPACE"], ["Square", "Buttons.X", "k", "X"], ["L1", "Buttons.LB", "k", "CTRL"], ["R1", "Buttons.RB", "k", "SHIFT"],
@@ -35,16 +39,16 @@ class SwlPadCfg {
         ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
         ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "Emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
     static var TARGET:Array = [
-        ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People too, outside a fight", "Settings.TargetNpcs", "b", 1],
+        ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Keep the chosen enemy", "Settings.KeepTarget", "b", 0],
         ["D-pad up", "TabTarget.DpadUp", "k", "PARTYPREV"], ["D-pad down", "TabTarget.DpadDown", "k", "PARTYNEXT"], ["D-pad left", "TabTarget.DpadLeft", "k", "TARGETPREV"], ["D-pad right", "TabTarget.DpadRight", "k", "TARGETNEXT"], ["Square", "TabTarget.X", "k", "TARGETMENU"], ["Circle", "TabTarget.B", "k", "TARGETBACK"], ["L3", "TabTarget.L3", "k", "X"], ["Touchpad", "TabTarget.Touch", "k", "FOCUS"]]; // these apply only while it is on
     static var BUILTIN:Array = [ // on the Addons page too, below the real ones
-        ["Built in: tab targeting", "Settings.TabTarget", "b", 0], ["      People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Built in: cross hotbar", "Bar.Show", "b", 1], ["Built in: quest list", "Quests.Show", "b", 1], ["Built in: shop window", "Settings.OurShop", "b", 1], ["Built in: bank window", "Settings.OurBank", "b", 1], ["Built in: conversations", "Settings.OurTalk", "b", 1], ["Built in: chat window", "Chat.Show", "b", 1], ["Built in: cast bars, yours", "Cast.Show", "b", 1], ["Built in: cast bars, your target's", "CastTarget.Show", "b", 1], ["Built in: reticle in the middle", "HUD.Reticle", "b", 1], ["Built in: the game's questions and player menu", "Settings.OurPrompts", "b", 1]];
+        ["Built in: tab targeting", "Settings.TabTarget", "b", 0], ["      People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Built in: cross hotbar", "Bar.Show", "b", 1], ["Built in: quest list", "Quests.Show", "b", 1], ["Built in: shop window", "Settings.OurShop", "b", 1], ["Built in: bank window", "Settings.OurBank", "b", 1], ["Built in: conversations", "Settings.OurTalk", "b", 1], ["Built in: chat window", "Chat.Show", "b", 1], ["Built in: party list", "Party.Show", "b", 1], ["Built in: cast bars, yours", "Cast.Show", "b", 1], ["Built in: cast bars, your target's", "CastTarget.Show", "b", 1], ["Built in: reticle in the middle", "HUD.Reticle", "b", 1], ["Built in: the game's questions and player menu", "Settings.OurPrompts", "b", 1]];
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
     static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
     static function def(key:String):String {
-        var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, STICKS, BUTTONS, TARGET, ADDONS];
+        var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) return String(all[p][i][3]);
         for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
         return "";

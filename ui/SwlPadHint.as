@@ -1,4 +1,4 @@
-// A line of help in which the names of buttons are drawn as the buttons: "Cross: open     L1 / R1: page". Used like a text field: text, textColor.
+// A line of help in which the names of buttons are drawn as the buttons: "Cross: open     L1 / R1: page". Used like a text field: text, textColor. Also takes the game's icons and colours, see SwlPadIcon.
 class SwlPadHint {
     static var KEYS:Array = [["Up / Down", "d", 5], ["Left / Right", "d", 10], ["D-pad up", "d", 1], ["D-pad right", "d", 2], ["D-pad down", "d", 4], ["D-pad left", "d", 8], ["D-pad", "d", 15], // name, kind, what: arms lit, 1 up 2 right 4 down 8 left
         ["Triangle", "f", 0], ["Circle", "f", 1], ["Cross", "f", 2], ["Square", "f", 3], ["L1", "s", 0], ["R1", "s", 0], ["L2", "s", 0], ["R2", "s", 0], ["L3", "r", 0], ["R3", "r", 0], ["Touchpad", "t", 0], ["Options", "o", 0]];
@@ -20,12 +20,13 @@ class SwlPadHint {
         return undefined;
     }
     function draw():Void {
-        for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); count = 0; var s:String = said; var space:Number = size * .3; var x:Number = 0; var row:Array = []; var y:Number = 0; var i:Number = 0; var n:Number = s.length; var gap:Number = 0; var wasKey:Boolean = false;
+        for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); count = 0; var s:String = said; var space:Number = size * .3; var x:Number = 0; var row:Array = []; var y:Number = 0; var i:Number = 0; var n:Number = s.length; var gap:Number = 0; var wasKey:Boolean = false; var now:Number = col;
         while (i < n) {
             var ch:String = s.charAt(i); if (ch == "\n") { finish(row, x); row = []; x = 0; gap = 0; y += size * 1.5; i++; wasKey = false; continue; } if (ch == " ") { gap += space; i++; continue; }
-            var k:Array = starts(s, i); var m:MovieClip = SwlPadArt.clip(mc, "p" + (count++)); var wide:Number; var key:Boolean = k != undefined;
-            if (key) { i += k[0].length; if (s.charAt(i) == ":") i++; wide = icon(m, k, size); } // the picture stands for "Cross:" with its colon
-            else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n") e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, col); t.text = word; wide = t.textWidth; i = e; }
+            var k:Array = SwlPadIcon.starts(s, i); if (k == undefined) k = starts(s, i); if (k[1] == "c") { now = k[2] == undefined ? col : k[2]; i += k[0].length; continue; }
+            var m:MovieClip = SwlPadArt.clip(mc, "p" + (count++)); var wide:Number; var key:Boolean = k != undefined;
+            if (key) { i += k[0].length; if (k[1] != "i" && s.charAt(i) == ":") i++; wide = icon(m, k, size, now); } // the picture stands for "Cross:" with its colon
+            else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n" && (e == i || SwlPadIcon.starts(s, e) == undefined)) e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, now); t.text = word; wide = t.textWidth; i = e; }
             if (row.length && x + gap + wide > w) { finish(row, x); row = []; x = 0; gap = 0; y += size * 1.5; } if (row.length) x += Math.max(gap, key || wasKey ? space * 1.2 : 0); m._x = x; m._y = y; row.push(m); x += wide; gap = 0; wasKey = key;
         }
         finish(row, x); high = y + size * 1.6;
@@ -33,8 +34,9 @@ class SwlPadHint {
     function finish(row:Array, wide:Number):Void { var d:Number = align == "center" ? (w - wide) / 2 : align == "right" ? w - wide : 0; for (var i:Number = 0; i < row.length; i++) row[i]._x += d; }
 
     // ---- the pictures, drawn. m's left edge, about as high as a line of text; returns the width ----
-    static function icon(m:MovieClip, k:Array, size:Number):Number {
-        var r:Number = size * .72; var y:Number = size * .72 + 2 - size * .1; if (k[1] == "f") { SwlPadArt.box(m, 0, y - r, r * 2, r * 2, r, 0x0A0C10, 95); SwlPadArt.ring(m, 0, y - r, r * 2, r * 2, r, 1, 0xFFFFFF, 25); var g:MovieClip = SwlPadArt.clip(m, "g"); g._x = r; g._y = y; SwlPadArt.glyph(g, true, k[2], r / 7); return r * 2; }
+    static function icon(m:MovieClip, k:Array, size:Number, col:Number):Number {
+        var r:Number = size * .72; var y:Number = size * .72 + 2 - size * .1; if (k[1] == "i") { var room:Number = SwlPadIcon.put(m, "i", k[2], 0, y - size * .68, size * 1.36); if (room) return room; var t:TextField = SwlPadArt.text(m, "t", -2, 0, 300, size, "left", false, col); t.text = SwlPadIcon.word(k[2]); return t.textWidth; }
+        if (k[1] == "f") { SwlPadArt.box(m, 0, y - r, r * 2, r * 2, r, 0x0A0C10, 95); SwlPadArt.ring(m, 0, y - r, r * 2, r * 2, r, 1, 0xFFFFFF, 25); var g:MovieClip = SwlPadArt.clip(m, "g"); g._x = r; g._y = y; SwlPadArt.glyph(g, true, k[2], r / 7); return r * 2; }
         if (k[1] == "d") { var a:Number = r * .36; var X:Array = [0, a, 0, -r]; var Y:Array = [-r, 0, a, 0]; var D:Array = [[-a, -r, 2 * a, r - a], [a, -a, r - a, 2 * a], [-a, a, 2 * a, r - a], [-r, -a, r - a, 2 * a]]; SwlPadArt.box(m, r - a, y - a, 2 * a, 2 * a, 0, 0x75849A, 100); for (var i:Number = 0; i < 4; i++) SwlPadArt.box(m, r + D[i][0], y + D[i][1], D[i][2], D[i][3], 1.5, (k[2] >> i & 1) ? 0xFFFFFF : 0x75849A, 100); return r * 2; }
         if (k[1] == "o") { SwlPadArt.box(m, 0, y - r, r * 1.5, r * 2, r * .6, 0x2B3442, 100); for (var l:Number = -1; l < 2; l++) SwlPadArt.box(m, r * .35, y + l * r * .5 - .75, r * .8, 1.5, 0, 0xFFFFFF, 100); return r * 1.5; }
         var wide:Number = k[1] == "t" ? r * 3.2 : k[1] == "r" ? r * 2 : r * 2.5; var h:Number = k[1] == "r" ? r * 2 : r * 1.75; SwlPadArt.box(m, 0, y - h / 2, wide, h, k[1] == "r" ? r : k[1] == "t" ? 3 : r * .55, 0x2B3442, 100); SwlPadArt.ring(m, 0, y - h / 2, wide, h, k[1] == "r" ? r : k[1] == "t" ? 3 : r * .55, 1, 0xFFFFFF, 55);
