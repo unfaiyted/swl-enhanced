@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <xinput.h>
+#include <string.h>
 // scripted pad: left stick up + right stick right throughout, one button step every 150 ms
 extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     if (i) return ERROR_DEVICE_NOT_CONNECTED;
@@ -7,7 +8,8 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     static const WORD step[] = {0,0,0,0,0,0, XINPUT_GAMEPAD_A,0, XINPUT_GAMEPAD_B,0, XINPUT_GAMEPAD_X,0, XINPUT_GAMEPAD_Y,0, XINPUT_GAMEPAD_DPAD_UP,0,
         XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_A, 0, XINPUT_GAMEPAD_START,0,0, XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,0};
     char mode[8]; if (GetEnvironmentVariableA("FAKE_PAD", mode, sizeof mode)) { // open the menu, press down, wait for test/menu.sh, close it, press A, hold R2
-        if (*mode == 'p') { ZeroMemory(s, sizeof *s); if (n >= 12 && n < 14) s->Gamepad.sThumbLX = 32767; return 0; } // pointer.sh: a short push to the right
+        if (!strcmp(mode, "unplug") && n >= 20) return ERROR_DEVICE_NOT_CONNECTED;
+        if (*mode == 'p' || *mode == 'u') { ZeroMemory(s, sizeof *s); if (n >= 12 && n < 14) s->Gamepad.sThumbLX = 32767; return 0; } // pointer.sh: a short push to the right
         const WORD BK = XINPUT_GAMEPAD_BACK, ST = XINPUT_GAMEPAD_START; ZeroMemory(s, sizeof *s);
         s->Gamepad.wButtons = n < 6 ? 0 : n < 7 ? BK : n < 8 ? BK | ST : n < 9 ? BK : n < 10 ? 0 : n < 11 ? XINPUT_GAMEPAD_DPAD_DOWN : n < 24 ? 0 : n < 25 ? XINPUT_GAMEPAD_B : n < 27 ? 0 : n < 28 ? XINPUT_GAMEPAD_A : 0;
         if (n >= 30) s->Gamepad.bRightTrigger = 255; return 0;
