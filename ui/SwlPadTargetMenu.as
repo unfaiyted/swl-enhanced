@@ -8,7 +8,7 @@ class SwlPadTargetMenu {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
-        id = host.target.current(); if (!SwlPadTarget.real(id)) { host.showScreen(0); SwlPadCfg.tap("M"); return; }
+        id = host.target.current(); if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
         if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
         open = true; sure = ""; who = SwlPadTarget.named(id); head.text = who; list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
     }
@@ -29,18 +29,18 @@ class SwlPadTargetMenu {
     }
     static function serious(k:String):Boolean { return k == "leave" || k == "lead" || k == "kick" || k == "unfriend" || k == "ignore"; }
     function press(b:Number):Void {
-        if (list.move(b)) { sure = ""; redraw(); return; } if (b != SwlPadMenu.CROSS) return;
+        if (list.move(b)) { sure = ""; redraw(); return; } if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; } if (b != SwlPadMenu.CROSS) return;
         var k:String = list.current().id; if (serious(k) && sure != k) { sure = k; at = getTimer(); redraw(); return; } if (serious(k) && getTimer() - at < 500) return; // a double press is no answer
         act(k);
     }
     function act(k:String):Void {
-        if (k == "bags" || k == "gear") { host.showScreen(k == "bags" ? 2 : 7); return; }
+        if (k == "map") { SwlPadMapWin.start(); return; } if (k == "bags" || k == "gear") { host.showScreen(k == "bags" ? 2 : 7); return; }
         var T:Object = TeamInterface; var F:Object = Friends; var G:Object = _global.com.GameInterface; host.showScreen(0);
         if (k == "leave") T.LeaveTeam(); else if (k == "inspect") _global.com.Utils.GlobalSignal.SignalShowInspectWindow.Emit(id, who); else if (k == "trade") G.Utils.StartTrade(id); else if (k == "meet") F.MeetUp(id);
         else if (k == "tell" && host.log.hidden) { SwlPadCfg.whisper(who); return; } else if (k == "tell") G.Chat.SetChatInput("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " ");
         else if (k == "invite") F.InviteToGroup(id); else if (k == "lead") T.PromoteToLeader(id); else if (k == "kick") F.KickFromGroup(id); else if (k == "friend") F.AddFriend(who); else if (k == "unfriend") F.RemoveFriend(who); else if (k == "ignore") F.Ignore(who);
         else if (k == "clear") host.target.back();
-        SwlPadCfg.tap(k == "map" ? "M" : k == "use" ? "F" : "NONE");
+        SwlPadCfg.tap(k == "use" ? "F" : "NONE");
     }
     function redraw():Void { help.text = sure != "" ? "Cross: yes, really     Circle: no" : "Cross: choose     Circle: back"; help.textColor = sure != "" ? 0xFFD98A : 0x9FB2CC; }
     function frame():Void { if (host.tick % 15 == 0 && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
