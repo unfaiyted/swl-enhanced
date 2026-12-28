@@ -138,7 +138,7 @@ class SwlPadQuests {
         if (now > 0) { if (!q.area && q.tiers > 1) s.push(["Tier " + now + " of " + q.tiers + ", you are here\n", SwlPadArt.TEXT]); var td:String = SwlPadQuestData.plain(d.m_CurrentTask.m_TierDesc); if (td != "") s.push([td + "\n", SwlPadArt.SOFT]); }
         for (i = 0; i < g.length; i++) { var end:Number = g[i].done ? 0 : SwlPadQuestData.until(g[i].end); s.push([(g[i].done ? "Done:  " : "-  ") + SwlPadQuestData.goalText(g[i]) + "\n", g[i].done ? SwlPadArt.OFF : SwlPadArt.COIN]); }
         var about:String = SwlPadQuestData.plain(d.m_MissionDesc); if (about != "") s.push([(s.length ? "\n" : "") + "About\n", SwlPadArt.TEXT], [about + "\n", SwlPadArt.SOFT]);
-        for (i = (now > 0 ? now - 1 : d.m_Tiers.length); i >= 1; i--) { var td2:String = SwlPadQuestData.plain(d.m_Tiers[i - 1].m_TierDesc); if (td2 != "") s.push(["\nTier " + i + (now > 0 ? ", done" : "") + "\n", SwlPadArt.TEXT], [td2 + "\n", SwlPadArt.FAINT]); }
+        for (i = (now > 0 ? now - 1 : d.m_Tiers.length); i > 0; i--) { var td2:String = SwlPadQuestData.plain(d.m_Tiers[i - 1].m_TierDesc); if (td2 != "") s.push(["\nTier " + i + (now > 0 ? ", done" : "") + "\n", SwlPadArt.TEXT], [td2 + "\n", SwlPadArt.FAINT]); }
         if (tab == DONE) { var end2:String = SwlPadQuestData.plain(d.m_SolvedText); if (end2 != "") s.push(["\nReport\n", SwlPadArt.TEXT], [end2 + "\n", SwlPadArt.SOFT]); }
         if (media.length) s.push(["\nAttached: " + media.length + (media.length > 1 ? " items" : " item") + ", under More\n", SwlPadArt.FAINT]); fill(s, list.current().id);
     }

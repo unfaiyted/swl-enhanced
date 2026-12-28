@@ -25,7 +25,7 @@ class SwlPadLoot {
     function ready():Boolean { return SwlPadCfg.num("Settings.OurLoot") != 0 && (SwlPadCfg.num("Settings.AutoLoot") == 0 || (auto && !asked.length)); } // with everything being taken, the pad is needed only for what is left
     function ours():Boolean { return auto; }
     function shown():Void { shownAt = pop.n; still = pop.n; hits = pop.host.hits; w.m_LootHelpText._visible = false; look(); }
-    function end(shut:Boolean):Void { hideTip(); unmark(); if (w.m_LootHelpText != undefined) w.m_LootHelpText._visible = true; if (shut && w == bag()) w.CloseLootbag(); if (shut || w != bag()) w = undefined; }
+    function end(shut:Boolean):Void { hideTip(); unmark(); if (w.m_LootHelpText != undefined) w.m_LootHelpText._visible = true; if (shut && w == bag()) w.CloseLootbag(); else if (held && w != undefined && w == bag()) CharacterBase.SignalCharacterEnteredReticuleMode.Connect(w.CloseLootbag, w); held = false; if (shut || w != bag()) w = undefined; }
     function box(m:MovieClip):Object { return w.m_LootbagBackground.getBounds(m); }
     function side():String { return "Cross: take\nTriangle: take all\nCircle: close"; } // the item's tooltip opens below and to the right, so the buttons go to the left
     function title():String { return note != "" ? note : item(sel).m_Name; }

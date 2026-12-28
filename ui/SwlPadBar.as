@@ -44,7 +44,7 @@ class SwlPadBar {
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
         gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
         var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (var q:Number = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
-        character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this);
+        potions(true); Object(Character).SignalClientCharacterAlive.Connect(alive, this);
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
@@ -67,14 +67,16 @@ class SwlPadBar {
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); chat = new SwlPadChat(this); readConfig();
     }
+    function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
+    function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
     function stop():Void {
-        front(3); target.stop(); chat.stop(); cast.stop(); party.stop(); keys.stop(); reticle(true);
+        front(3); target.stop(); chat.stop(); cast.stop(); party.stop(); keys.stop(); reticle(true); for (var n:Number = 0; n < hide.length; n++) _root[hide[n]]._visible = true; hide = []; Object(Character).SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
         gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
         for (var q:Number = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this);
-        character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this);
+        potions(false);
     }
 
     // ---- building ----

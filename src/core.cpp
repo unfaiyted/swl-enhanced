@@ -82,11 +82,13 @@ static void hold(int vk, bool down) {
 enum { PTR_GAME, PTR_OURS, PTR_NONE }; static volatile LONG g_ptr; // whose pointer is on the screen, see below
 static void tapKey(int vk) { hold(vk, true); Sleep(60); hold(vk, false); }
 static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
+static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
+static bool inWorld() { return !g_front.on() && !g_front.gone; } // not while the client loads a zone: it may be rebuilding the tables we look into
 static void mapped(int vk, bool down) { // Mapper output
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
     if (vk < 0x100) { hold(vk, down); if (vk == 'F' && down && g_cfg.tabTarget) { g_useId = 8; g_uses++; } } // the game's key needs the reticle on somebody; the UI does it for the chosen target
-    else if (vk == pad::WHEELUP || vk == pad::WHEELDOWN) { bool in = vk == pad::WHEELUP; if (typing::g_pointer || !zoom::nudge(in ? -1.f : 1.f)) wheel(in ? WHEEL_DELTA : -WHEEL_DELTA); } // with a pointer it scrolls windows
+    else if (vk == pad::WHEELUP || vk == pad::WHEELDOWN) { bool in = vk == pad::WHEELUP; if (typing::g_pointer || !(inWorld() && zoom::nudge(in ? -1.f : 1.f))) wheel(in ? WHEEL_DELTA : -WHEEL_DELTA); } // with a pointer it scrolls windows
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
     else if (vk == pad::QUESTS) g_wantMenu = 4; else if (vk == pad::TRACKER) g_wantMenu = 5; else if (vk == pad::TELEPORT) g_wantMenu = 6; else if (vk == pad::GEAR) g_wantMenu = 7; else if (vk == pad::SKILLS) g_wantMenu = 8;
     else if (vk == pad::RECALL) { g_useId = 1; g_uses++; } // id 1: the UI casts the teleport to Agartha
@@ -102,7 +104,6 @@ static void releaseAll() {
 }
 
 // ---------- talking to the Flash UI ----------
-static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
 static volatile LONG g_picW, g_picH; static HWND volatile g_picWnd; // the picture and its window
 static void jumps(uint32_t& btn, bool stick, uint32_t tick) { // way 2 on the login screens, only while our clip has not spoken
     static pad::Hops hop; static int was = -2, lines, way; if (g_front.told == 1 || g_front.told == 2) { if (way != 1) { way = 1; logf_("login way 1, our own clip: has the controller, way 2 rests"); } hop.off(); return; }
@@ -227,7 +228,7 @@ static DWORD WINAPI padThread(void*) {
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
         g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
@@ -314,7 +315,7 @@ static DWORD WINAPI padThread(void*) {
         if (can && !zooming && fabsf(ry) > .5f && fabsf(ry) > fabsf(rx)) { zooming = true; zoomWas = zoom::distance(); zoomAt = tick; mapper.zoomed(); } // sideways it still looks around
         if (zooming) { // up is closer; the further the stick, the faster
             float n = (fabsf(ry) - .3f) / .7f; if (n > 1) n = 1; ax = ay = 0;
-            if (n > 0 && zoom::nudge((ry > 0 ? -1 : 1) * n * n * dt * 9)) {} // smoothly, about a second from one end to the other
+            if (n > 0 && inWorld() && zoom::nudge((ry > 0 ? -1 : 1) * n * n * dt * 9)) {} // smoothly, about a second from one end to the other
             else if (n > 0 && (LONG)(tick - zoomAt) >= 0) { wheel(ry > 0 ? WHEEL_DELTA : -WHEEL_DELTA); zoomAt = tick + (DWORD)(g_cfg.wheelMs * (2 - 1.5f * n)); }
         } else if (marks) ax = ay = 0; else if (pointer) { // left stick moves the pointer, right stick moves it slowly for small targets; look speed and inversion do not apply
             auto push = [&](float x, float y, float dz, float speed) { float l = sqrtf(x * x + y * y); if (l <= dz) return;

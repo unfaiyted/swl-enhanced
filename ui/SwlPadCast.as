@@ -12,7 +12,7 @@ class SwlPadCast {
         }
     }
     function alive():Void { bars[0].id = ""; }
-    function stop():Void { Object(Character).SignalClientCharacterAlive.Disconnect(alive, this); for (var i:Number = 0; i < 2; i++) follow(bars[i], undefined, ""); if (hid) game(true); }
+    function stop():Void { Object(Character).SignalClientCharacterAlive.Disconnect(alive, this); for (var i:Number = 0; i < 2; i++) follow(bars[i], undefined, ""); if (hid) game(SwlPadCfg.num("HUD.CastBars") != 0); }
     static function game(v:Boolean):Void { var D:Object = com.GameInterface.DistributedValue; D.SetDValue("player_cast_bar", v); D.SetDValue("target_cast_bar", v); }
     function shows(i:Number):Boolean { return SwlPadCfg.num(PARTS[i] + ".Show") != 0; }
     function apply():Void {

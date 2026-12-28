@@ -6,9 +6,9 @@ import com.Utils.ID32;
 class SwlPadTravel {
     static var W:Number = 528; static var H:Number = 398; static var PW:Number = 160; static var PH:Number = 92; static var LOW:Number = 266; // the size of the picture, and where the lower part begins
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var list:Array; var groups:Array; var areas:SwlPadList; var spots:SwlPadList; var money:SwlPadHint; var frameOf:MovieClip; var pic:MovieClip; var picId:Number; var noPic:Object; var loader:MovieClipLoader; var none:TextField;
-    var name:TextField; var cost:SwlPadHint; var note:SwlPadHint; var text:TextField; var help:SwlPadHint; var sure:SwlPadSure; var why:Boolean; var written:String; var told:Boolean;
+    var name:TextField; var cost:SwlPadHint; var note:SwlPadHint; var text:TextField; var help:SwlPadHint; var sure:SwlPadSure; var why:Boolean; var written:String; var told:Boolean; var prices:Object;
     function SwlPadTravel(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; sel = 0; list = []; groups = []; why = false; noPic = {}; told = false; mc._visible = false; SwlPadArt.panel(mc, W, H, "Teleport"); money = new SwlPadHint(mc, "money", 180, 14, W - 202, 14, "right", false, SwlPadArt.COIN);
+        mc = m; host = b; open = false; sel = 0; list = []; groups = []; why = false; noPic = {}; prices = {}; told = false; mc._visible = false; SwlPadArt.panel(mc, W, H, "Teleport"); money = new SwlPadHint(mc, "money", 180, 14, W - 202, 14, "right", false, SwlPadArt.COIN);
         SwlPadArt.key(mc, "from", 80, 43, "L1"); areas = new SwlPadList(mc, "areas", b, 18, 66, 154, 7, 25, 0, 14); SwlPadArt.key(mc, "to", 80, 241, "R1"); for (var i:Number = 0; i < areas.lines.length; i++) areas.lines[i].hot._alpha = 55; // the brighter bar is where you are choosing
         var rules:MovieClip = SwlPadArt.clip(mc, "rules"); SwlPadArt.rule(rules, 184, 48, 1, 208, 55); SwlPadArt.rule(rules, 22, LOW - 3, W - 44, 1, 55); spots = new SwlPadList(mc, "spots", b, 194, 47, W - 218, 8, 26, 116, 14); none = SwlPadArt.text(mc, "none", 24, 100, W - 48, 14, "center", false, SwlPadArt.FAINT);
         frameOf = SwlPadArt.clip(mc, "pic"); frameOf._x = 22; frameOf._y = LOW + 7; SwlPadArt.box(frameOf, 0, 0, PW, PH, 6, SwlPadArt.CELL, 80); var hold:MovieClip = SwlPadArt.clip(frameOf, "hold"); var mask:MovieClip = SwlPadArt.clip(frameOf, "mask"); SwlPadArt.box(mask, 0, 0, PW, PH, 6, 0xFFFFFF, 100); hold.setMask(mask); SwlPadArt.ring(SwlPadArt.clip(frameOf, "edge"), 0, 0, PW, PH, 6, 1, SwlPadArt.LINE, 40);
@@ -41,7 +41,9 @@ class SwlPadTravel {
         var s:Number = Math.floor(lockout(id).m_TotalTime / 1000 - Number(_global.com.GameInterface.Utils.GetNormalTime())); if (!(s > 0 && s < 1e7)) return "";
         var m:Number = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
     }
-    function price(id:Number):Object { // {sum, type}; sum undefined if the game does not say, type 0 if it does not say in what
+    // Asked once for each opening: for some places the client writes two lines of errors into its log every time.
+    function price(id:Number):Object { var k:String = "p" + id; if (prices[k] == undefined) prices[k] = ask(id); return prices[k]; }
+    function ask(id:Number):Object { // {sum, type}; sum undefined if the game does not say, type 0 if it does not say in what
         var p:Object = _global.com.GameInterface.ShopInterface.GetTagPriceInfo(id); var n:Number = p == undefined || p[1] == undefined ? NaN : Number(p[1]); var t:Number = Number(p[0]); if (!(t > 0)) t = 0;
         if (SwlPadQuestData.member()) return {sum:0, type:t, member:n > 0}; if ((!(n >= 0) || (n > 0 && !t)) && !told) { told = true; SwlPadBar.say("teleport: no usable price for " + id + ", type " + p[0]); }
         return {sum:n >= 0 ? n : undefined, type:t};
@@ -60,7 +62,7 @@ class SwlPadTravel {
     }
 
     // ---- the picture, which the game has for every place ----
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; sure.no(); why = false; if (v) { SwlPadArt.place(mc, W, H); load(); redraw(); } else picture(0); }
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; sure.no(); why = false; if (v) { prices = {}; SwlPadArt.place(mc, W, H); load(); redraw(); } else picture(0); }
     function load():Void {
         var was:Number = list[sel].id; list = places(); groups = []; for (var i:Number = 0; i < list.length; i++) { var g:Object = groups[groups.length - 1]; if (g == undefined || g.id != list[i].group) groups.push(g = {id:list[i].group, name:list[i].region, from:i, n:0}); g.n++; list[i].at = groups.length - 1; if (list[i].id == was) sel = i; } if (sel >= list.length) sel = 0;
     }
@@ -88,7 +90,7 @@ class SwlPadTravel {
         return poor(p) ? "You cannot pay for this. You need " + SwlPadShop.count(p.sum - have(p.type)) + " " + SwlPadIcon.coin(p.type) + " more." : "";
     }
     function go():Boolean {
-        var e:Object = list[sel]; var p:Object = price(e.id); if (against(e, p) != "") { sure.no(); why = true; SwlPadSound.play("refuse"); return false; }
+        var e:Object = list[sel]; delete prices["p" + e.id]; var p:Object = price(e.id); if (against(e, p) != "") { sure.no(); why = true; SwlPadSound.play("refuse"); return false; }
         if (p.sum !== 0 && !sure.yes(asks(e, p))) return false;
         SpellBase.CastTeleportFromTag(e.id); host.showScreen(0); SwlPadCfg.tap("NONE"); return true;
     }

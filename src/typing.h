@@ -30,8 +30,8 @@ static void close(bool send) {
 }
 static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (g_how) g_text.clear(); g_draft = g_text; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
 static void put(const wchar_t* s, size_t n) { for (size_t i = 0; i < n && g_text.size() < MOST; i++) if (s[i] >= 32 && s[i] != 127) g_text.insert(g_at++, 1, s[i]); }
-static void paste() {
-    if (!OpenClipboard(0)) return; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && p[n]) n++; put(p, n); GlobalUnlock(h); } CloseClipboard();
+static std::wstring clip() { // asks another program, which may be slow: never while holding the lock
+    std::wstring o; if (!OpenClipboard(0)) return o; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && n < MOST && p[n]) n++; o.assign(p, n); GlobalUnlock(h); } CloseClipboard(); return o;
 }
 static bool real(int vk) { return (GetKeyState(vk) & 0x8000) && !g_holds(vk); } // held on the keyboard, not by the pad
 static int letter(int vk, LPARAM l, wchar_t* c) { // what the key writes, without the modifiers the pad holds
@@ -58,12 +58,12 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
     if (vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT) return false; if (vk >= VK_F1 && vk <= VK_F24) return true;
     if (vk == VK_RETURN || vk == VK_ESCAPE) { if (again) return true; close(vk == VK_RETURN); return true; }
     if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
-    AcquireSRWLockExclusive(&g_lock); bool ctrl = real(VK_CONTROL), alt = real(VK_MENU);
+    bool ctrl = real(VK_CONTROL), alt = real(VK_MENU); std::wstring pasted; if (ctrl && !alt && vk == 'V') pasted = clip(); AcquireSRWLockExclusive(&g_lock);
     if (vk == VK_BACK) { do { if (!g_at) break; g_text.erase(--g_at, 1); } while (ctrl && g_at && g_text[g_at - 1] != L' '); }
     else if (vk == VK_DELETE) { if (g_at < g_text.size()) g_text.erase(g_at, 1); }
     else if (vk == VK_LEFT) { if (g_at) g_at--; } else if (vk == VK_RIGHT) { if (g_at < g_text.size()) g_at++; } else if (vk == VK_HOME) g_at = 0; else if (vk == VK_END) g_at = g_text.size();
     else if (vk == VK_UP || vk == VK_DOWN) { if (vk == VK_UP ? g_back > 0 : g_back < g_past.size()) { g_back += vk == VK_UP ? -1 : 1; g_text = g_back < g_past.size() ? g_past[g_back] : L""; g_at = g_text.size(); } }
-    else if (vk == VK_TAB) g_tabs++; else if (ctrl && !alt && vk == 'V') paste();
+    else if (vk == VK_TAB) g_tabs++; else if (ctrl && !alt && vk == 'V') put(pasted.data(), pasted.size());
     else if (ctrl == alt) { // plain, or AltGr
         wchar_t c[8]; int n = letter(vk, l, c); if (n > 0) put(c, n); }
     g_rev++; ReleaseSRWLockExclusive(&g_lock); return true;
