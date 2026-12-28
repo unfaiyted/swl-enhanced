@@ -5,7 +5,7 @@ class SwlPadHub {
     static var PAGES:Array = ["Main", "Activities", "The game's own", "System"];
     static var ITEMS:Array = [ // per page: label, kind (s = our screen, c = crafting, k = hotkey, v = window variable, q = page of the quest window, w = the map, m = mark for the debug log, e = page of the mounts window), value
         [["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "w", 0], ["Teleport", "s", 6], ["Return to Agartha", "r", 0], ["Mounts and pets", "e", 0], ["Chat", "s", 15], ["Daily rewards", "s", 23]],
-        [["Group finder", "k", "SHIFT+V"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "s", 25], ["Auction house", "k", "H"], ["Crafting", "c", 0], ["Agents", "k", "P"], ["Emotes", "e", 2], ["Dressing room", "s", 29], ["Achievements and lore", "s", 20]],
+        [["Group finder", "k", "SHIFT+V"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "s", 25], ["Auction house", "k", "H"], ["Crafting", "c", 0], ["Agents", "s", 19], ["Emotes", "e", 2], ["Dressing room", "s", 29], ["Achievements and lore", "s", 20]],
         [["Bags", "k", "I"], ["Journal", "k", "J"], ["Character sheet", "v", "character_sheet"], ["Ability window", "k", "N"], ["Teleport window", "k", "SHIFT+T"], ["Full map", "k", "M"], ["Mounts and pets window", "k", "SHIFT+P"], ["Emotes window", "k", "O"], ["Challenges", "k", "SHIFT+J"], ["Login rewards", "v", "dailyLogin_window"], ["Game menu", "k", "ESC"]],
         [["Controller settings", "s", 1], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Reload the UI", "k", "CTRL+SHIFT+F1"], ["Mark for the debug log", "m", 0]]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var tiles:Array; var tabs:Array;
@@ -20,7 +20,7 @@ class SwlPadHub {
         SwlPadHint.line(mc, "help", 14, H - 34, W - 28, 13, "center", false, 0x9FB2CC, "Cross: open     Square: map     Circle: close");
     }
     static function badge(t:MovieClip, x:Number, y:Number):Void { var b:MovieClip = SwlPadArt.clip(t, "badge"); b._x = x; b._y = y; SwlPadArt.box(b, 0, 0, 17, 16, 8, 0xFFD24A, 100); SwlPadArt.text(b, "t", -6, -2, 29, 12, "center", true, 0x14181F); }
-    static function waiting(e:Array):Number { return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : 0; } // things to claim behind this entry
+    static function waiting(e:Array):Number { return e[1] != "s" ? 0 : e[2] == 23 ? SwlPadDailyData.waiting() : e[2] == 19 ? SwlPadAgentsData.waiting() : 0; } // things to claim behind this entry
     static function mark(t:MovieClip, n:Number):Void { t.badge._visible = n > 0; t.badge.t.text = String(n); }
     function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } }
     function press(b:Number):Void {
