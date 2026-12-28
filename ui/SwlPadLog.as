@@ -114,6 +114,7 @@ class SwlPadLog {
     // ---- the mouse ----
     // Only while the game shows a pointer. The client then hands clicks and the wheel to the clip under it and to nothing else, so the camera stays still over our window.
     static function pointer():Boolean { return !CharacterBase.IsInReticuleMode(); }
+    var near_:Boolean; // the mouse may be used here: by the game's pointer, or as the DLL tells it
     function wheel(d:Number):Void { if (hit._visible) scroll((d > 0 ? 3 : -3) * step1()); }
     static function within(r:Object, x:Number, y:Number):Boolean { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
     function down(x:Number, y:Number):Void {
@@ -123,7 +124,7 @@ class SwlPadLog {
         if (x < LEFT - 6 && total > high()) { var t:Object = grab(); dragging = true; grip = y >= t.y && y < t.y + t.h ? y - t.y : t.h / 2; drag(); return; }
         for (i = 0; i < names.length; i++) if (within(names[i], x, y)) { offer(names[i].who, x, y); return; }
     }
-    function drag():Void { var t:Object = grab(); var room:Number = high() - t.h; if (room <= 0) return; var at:Number = Math.max(0, Math.min(1, (mc._ymouse - grip - TOP) / room)); var to:Number = Math.round((1 - at) * (total - high())); if (to != off) { off = to; if (off == 0) unread = 0; rows(); } }
+    function drag():Void { var t:Object = grab(); var room:Number = high() - t.h; if (room <= 0) return; var at:Number = Math.max(0, Math.min(1, (host.mouse.at(mc).y - grip - TOP) / room)); var to:Number = Math.round((1 - at) * (total - high())); if (to != off) { off = to; if (off == 0) unread = 0; rows(); } }
     function offer(who:String, x:Number, y:Number):Void { // what to do with a person whose name was clicked
         var id = near(who); choices = [{label:"Whisper to " + who, who:who}]; if (id != undefined) choices.push({label:"Player menu", who:who, id:id}); choices.push({label:"Cancel"}); pop = SwlPadArt.clip(all, "pop"); keys(); var n:Number = choices.length; var w:Number = 120; var i:Number; var f:Array = []; for (i = 0; i < n; i++) { f.push(SwlPadArt.text(pop, "t" + i, 12, 6 + i * 24, 300, 13, "left", true, SwlPadArt.TEXT)); f[i].text = choices[i].label; w = Math.max(w, f[i].textWidth + 30); }
         var h:Number = n * 24 + 8; pop._x = Math.max(4, Math.min(W - w - 4, x - 10)); pop._y = Math.max(2, Math.min(H - h - 2, y + 6)); var b:MovieClip = pop.createEmptyMovieClip("b", -100); SwlPadArt.glass(b, 0, 0, w, h, 6, 97); var on1:MovieClip = pop.createEmptyMovieClip("on1", -50); SwlPadArt.chosen(on1, 4, 0, w - 8, 24, 100); on1._visible = false;
@@ -133,9 +134,9 @@ class SwlPadLog {
     function back():Void { shut(); }
     function shut():Void { if (pop == undefined) return; pop.removeMovieClip(); pop = undefined; keys(); }
     function near(who:String) { var a:Object = host.target.seen; for (var k:String in a) if (a[k].IsPlayer() && SwlPadTarget.named(a[k]) == who) return a[k]; return undefined; } // the game's menu needs more than a name, and that we know of people around us only
-    function act(c:Object):Void { if (c.who == undefined) return; if (c.id == undefined) SwlPadCfg.whisper(c.who); else _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(c.id, c.who, false); }
+    function act(c:Object):Void { if (c.who == undefined) return; if (c.id == undefined) SwlPadCfg.whisper(c.who); else if (host.mouse.live) host.mouse.person(c.id); else _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(c.id, c.who, false); }
     function point():Void { // every frame while the pointer may be here: what it is on
-        var x:Number = mc._xmouse; var y:Number = mc._ymouse; var i:Number; if (dragging) drag(); if (pop != undefined) { var o:MovieClip = pop["on1"]; o._visible = false; for (i = 0; i < choices.length; i++) if (within(choices[i], x, y)) { o._visible = true; o._y = choices[i].y - pop._y; } }
+        var p:Object = host.mouse.at(mc); var x:Number = p.x; var y:Number = p.y; var i:Number; if (dragging) drag(); if (pop != undefined) { var o:MovieClip = pop["on1"]; o._visible = false; for (i = 0; i < choices.length; i++) if (within(choices[i], x, y)) { o._visible = true; o._y = choices[i].y - pop._y; } }
         var now:String = ""; var r:Object; if (pop == undefined && !dragging && y < H - 56) for (i = 0; i < names.length; i++) if (within(names[i], x, y)) { r = names[i]; now = r.x + "," + r.y; } if (now == under) return; under = now; SwlPadArt.wipe(hover); if (r != undefined && r.y + r.h - 3 < H - 58) SwlPadArt.box(hover, r.x, r.y + r.h - 3, r.w, 1.5, 0, SwlPadArt.TEXT, 90);
     }
     static function field():Boolean { var p:String = Selection.getFocus(); if (p == undefined || p == null || p == "") return false; var t = eval(p); if (t == undefined || t["type"] != "input") return false; for (; t != undefined; t = t._parent) if (t._visible == false) return false; return true; } // a text field of the game has the keyboard. One in a closed window does not count
@@ -198,7 +199,7 @@ class SwlPadLog {
     function always():Void { // every frame, open or not
         var n:Number = getTimer(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
         work(); if (last == undefined) { if (hidden && n - born > 6000) hide(false); return; } if (host.tick % 10 == 4) { guard(); cover(); report(); }
-        var free:Boolean = mc._visible && pointer(); if (free != hit._visible) { hit._visible = free; if (!free) { dragging = false; shut(); SwlPadArt.wipe(hover); under = undefined; } } if (!mc._visible) return; var over:Boolean = free && mc._xmouse >= 0 && mc._xmouse < W && mc._ymouse >= 0 && mc._ymouse < H; if (free && (over || dragging || under != "")) point();
+        var up_:Boolean = mc._visible && pointer(); if (up_ != hit._visible) hit._visible = up_; var free:Boolean = up_ || (mc._visible && (host.mouse.live || pop != undefined)); if (free != near_) { near_ = free; if (!free) { dragging = false; shut(); SwlPadArt.wipe(hover); under = undefined; } } if (!mc._visible) return; var p:Object = host.mouse.at(mc); var over:Boolean = free && p.x >= 0 && p.x < W && p.y >= 0 && p.y < H; if (free && (over || dragging || under != "")) point();
         var lively:Boolean = open || typing || over || off > 0 || n - fresh < 12000; var to:Number = lively ? 100 : SwlPadCfg.num("Chat.Idle"); if (fade != to) fade = Math.abs(to - fade) < 1 ? to : fade + (to - fade) * .15;
         var now:Number = fade + (open ? 1000 : over || off > 0 ? 2000 : 0); if (now == shade) return; shade = now; view._alpha = strip._alpha = fade; thumb._alpha = shade >= 1000 ? 100 : 40; ground._alpha = open ? Math.max(75, SwlPadCfg.num("Chat.Back")) : SwlPadCfg.num("Chat.Back") * fade / 100; // only while it changes
     }

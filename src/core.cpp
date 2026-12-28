@@ -85,7 +85,7 @@ static void hold(int vk, bool down) {
 }
 enum { PTR_GAME, PTR_OURS, PTR_NONE }; static volatile LONG g_ptr; // whose pointer is on the screen, see below
 static void tapKey(int vk) { hold(vk, true); Sleep(60); hold(vk, false); }
-static HWND volatile g_wnd; static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
+static HWND volatile g_wnd; static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static pad::Bind g_act; static DWORD g_actAt; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
 static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
 static bool inWorld() { return !g_front.on() && !g_front.gone; } // not while the client loads a zone: it may be rebuilding the tables we look into
 static void mapped(int vk, bool down) { // Mapper output
@@ -136,7 +136,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up); if (!strcmp(s, was)) return;
+    static char was[400]; char s[400]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount())); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -170,6 +170,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
+        if (!skip && (!menu.open || menu.light) && front && !(g_cfg.frontEnd && g_front.on()) && pad::parseAct(line, &b)) { g_act = b; g_actAt = GetTickCount(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
         if (!skip && (!menu.open || menu.light || !pad::Menu::asks(menu.open)) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
@@ -327,6 +328,9 @@ static DWORD WINAPI padThread(void*) {
             lastPos = p;
         }
         typing::g_pointer = pointer; mapper.cursor = pointer; const uint32_t pressed = btn;
+        if (g_act.vk) { pad::Bind b = g_act; g_act = {}; bool click = b.vk == VK_LBUTTON || b.vk == VK_RBUTTON || b.vk == VK_MBUTTON; // with a pointer up, a mouse button would click where the pointer is: on the hotbar again
+            if ((LONG)(tick - g_actAt) < 400 && !(click && pointer)) { static int lines; if (lines++ < 20) logf_("mouse: a click for key %X", b.vk); if (b.vk >= pad::PAGE1 && b.vk <= pad::PAGE4) mapper.page = b.vk - pad::PAGE1; else if (b.vk >= 0x100) mapped(b.vk, true);
+                else { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); mapped(b.vk, true); Sleep(60); mapped(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); } } }
         if (place::step(g_cfg, btn, mapper.page, !front && inWorld(), g_picWnd, tick) && !g_held[VK_LBUTTON]) { mapped(VK_LBUTTON, true); Sleep(60); mapped(VK_LBUTTON, false); } // short, however long the button is held
         mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }

@@ -37,5 +37,12 @@ ok = (box is not None and abs(box[0] - x * W / int(c[1])) < 5 and abs(box[1] - y
 print('ok  ' if ok else 'FAIL', f'{n}: ' + ('an arrow at the real mouse' if n == 'moving' else 'no arrow'), box, (x, y)); sys.exit(not ok)
 P
 }
-go free 1 0; go stick 1 40 4000; go game 0 0; seen moving 3000 1; seen resting 5200 1; seen theirs 3000 0
+clicks() { # our UI hears of the click the game does not, and its answer becomes one press
+    local U="$T/Data/Gui/Custom/Flash/SwlPad" n=0 H; rm -rf "$T/Data"; mkdir -p "$U"; : > "$T/ClientLog.txt"; rm -f "$T/told"; say() { printf '[2026-12-28 16:00:00Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$1" >> "$T/ClientLog.txt"; }; ck() { if eval "$2"; then echo "ok   clicks: $1"; else echo "FAIL clicks: $1"; bad=1; fi; }
+    sed "s/^FreeCamera/FreeMouse=1\nIgnoreMouseButtons=1\nFreeCamera/" test/test.ini > "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; FAKE_KEEP=1 FAKE_PAD=front FAKE_DO=aim FAKE_MS=5500 ./test/headless.sh > /dev/null & H=$!
+    until grep -qE ' f="[0-9]+,[0-9]+,[01],1,0,0,[0-9]+,[0-9]+"' "$U/state.xml" 2>/dev/null || ! kill -0 $H 2>/dev/null; do sleep .02; done; cp "$U/state.xml" "$T/told" 2>/dev/null; sleep .4; say "act 1 Q"; sleep .3; say "act 2 MOUSE1"; sleep .3; say "act 3 PAGE3"; say "act 4 ALT+Q"; sleep 1.6; cp "$U/state.xml" "$T/told.later"; wait $H
+    ck "the UI is told where and that it was one" 'grep -qE " f=\"[1-9][0-9]*,[1-9][0-9]*,[01],1,0,0,[1-9][0-9]*,[1-9][0-9]*\"" $T/told'; ck "one press of a key" '[ $(grep -c "^key 51" $T/out.txt) = 1 ]'; ck "and of a mouse button" '[ $(grep -c "^click" $T/out.txt) = 1 ]'; ck "turns the page" 'grep -q " j=\"2\"" $T/told.later'; ck "and rests" 'grep -q " f=\"\"" $T/told.later'
+    [ $bad = 0 ] || { cat "$T/told" "$T/told.later"; grep -E "mouse|page" "$T/swlpad.log"; grep -vE "^frames" "$T/out.txt" | tail -12; }; rm -rf "$T/Data" "$T/ClientLog.txt" "$T/told" "$T/told.later"
+}
+clicks; go free 1 0; go stick 1 40 4000; go game 0 0; seen moving 3000 1; seen resting 5200 1; seen theirs 3000 0
 rm -f "$T/pad.txt"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS mouse" || { echo "FAIL mouse"; exit 1; }

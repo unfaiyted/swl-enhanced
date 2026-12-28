@@ -35,9 +35,17 @@ class GameWindows {
     var h:SwlPadBar = SwlPadBar.inst; if (how == "map") h.map.appear(); if (how == "nomap") h.map.close(); var o:Array = []; var add = function(n:String, r:Object) { o.push(n + ":" + [Math.round(r.xMin), Math.round(r.yMin), Math.round(r.xMax), Math.round(r.yMax)].join(",")); };
     var N:Array = [["Bar", "", "Bar"], ["Minimap", "", "Minimap"], ["Quests", "", "Quests"], ["Chat", "", "Chat"]]; for (var i:Number = 0; i < 4; i++) add(N[i][0], h.screens[13].area(N[i])); if (h.party.mc._visible) add("Party", h.party.place()); if (h.map.open) add("Map", h.map.back.getBounds(_root));
     add("Health", h.frames.me.mc.getBounds(_root)); if (h.frames.foe.mc._visible) add("Target", h.frames.foe.mc.getBounds(_root)); for (var c:Number = 0; c < 2; c++) if (h.cast.bars[c].mc._visible) add("Cast" + c, h.cast.bars[c].mc.getBounds(_root)); log("BOXES " + o.join(" ")); }
+  static function mid(m:MovieClip):String { var b:Object = m.getBounds(_root); return "[" + (b.xMin + b.xMax) / 2 + "," + (b.yMin + b.yMax) / 2 + "]"; }
+  static function spots():String { // where the mouse finds our displays
+    var h:SwlPadBar = SwlPadBar.inst; var i:Number; var s:Array = []; var p:Array = []; var r:Array = []; var q:Array = []; for (i = 0; i < 16; i++) s.push(mid(h.slots[i].back)); for (i = 0; i < 4; i++) p.push(mid(h.pages.marks[i].mc)); for (i = 0; i < h.party.rows.length; i++) r.push(mid(h.party.rows[i].mc["back"]));
+    var T:SwlPadTrack = h.tracker; for (i = 0; i < T.spans.length; i++) { var o:Object = {x:SwlPadTrack.W - T.col - 20, y:(T.spans[i].y0 + T.spans[i].y1) / 2}; T.body.localToGlobal(o); q.push("[" + o.x + "," + o.y + "," + T.rows[T.spans[i].n].id + "," + (SwlPadTrack.canTrack(T.rows[T.spans[i].n]) ? 1 : 0) + "]"); }
+    return "{\"slots\":[" + s + "],\"keys\":[\"" + keysOf(h).join("\",\"") + "\"],\"pages\":[" + p + "],\"party\":[" + r + "],\"quests\":[" + q + "],\"over\":\"" + h.mouse.over + "\"}";
+  }
+  static function keysOf(h:SwlPadBar):Array { var a:Array = []; for (var i:Number = 0; i < 16; i++) a.push(h.slots[i].kind + ":" + h.slots[i].key); return a; }
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "dodge") { var hidden:Object = SwlPadBar.inst.character.m_InvisibleBuffList; if (a[1] == "ready") delete hidden[9901]; else { var from:Number = getTimer(); SwlPadFrames.now = function() { return 5000 + (getTimer() - from) / 1000; }; hidden[9901] = {m_TotalTime:(5000 + Number(a[1])) * 1000}; } }
+    if (what == "mouse?") { log("MOUSE " + spots()); return; }
     if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
     if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));

@@ -79,6 +79,10 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 
 A button that opens a layer does its own action when tapped alone, on release.
 
+## The mouse beside the controller
+
+While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach.
+
 ## Pointer mode
 
 While the game shows a mouse pointer (its own windows, shops, dialogue), the left stick moves the pointer and the right stick moves it slowly. Cross clicks, Square right-clicks, Circle is Esc, D-pad up / down scrolls. Look inversion does not apply. The arrow is drawn by us; moving the real mouse brings back the normal one. Bindings are in `[Cursor]`; `PointerMode=0` turns it off.

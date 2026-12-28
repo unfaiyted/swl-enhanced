@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, thirty-second round
+
+- The real mouse works on our displays while you play with the controller, without leaving the fight: a click on a slot of the hotbar uses it, on the page marks turns the page, on somebody in the party list (or your own health) chooses them, a right click there opens their menu, on a quest tracks it, on the tracked one opens it, and in the chat window everything works, with the wheel scrolling. A light frame shows what a click would reach. A click on the world still does nothing
+- The same clicks work while the game shows a pointer
+
 ## 2026-12-28, thirty-first round
 
 - Your dodge has a bar above the hotbar: bright when it is ready, with the seconds left while it recharges, and it lights up once when it is back. Settings, HUD: always, only in fights and while it recharges, or not at all; "Move the HUD" moves and resizes it
