@@ -32,7 +32,7 @@ class SwlPadSkillPanel {
         var t:String = facts.text; if (top) { var c:Object = s.capstones(); t += "\n\n" + c.have + " of " + c.all + " capstones learned. They add up."; } SwlPadArt.words(desc, t); cut = desc.maxscroll > 1; var i:Number; for (i = 0; i < facts.marks.length; i++) tint(facts.marks[i][0], facts.marks[i][1], facts.marks[i][2]);
         if (cut) { var short:String = t; while (desc.maxscroll > 1 && short.length > 20) { short = short.substr(0, Math.max(20, short.length - 12)); desc.text = short + "..."; } for (i = 0; i < facts.marks.length; i++) if (facts.marks[i][1] <= short.length) tint(facts.marks[i][0], facts.marks[i][1], facts.marks[i][2]); }
     }
-    function tint(a:Number, b:Number, col:Number):Void { var f:TextFormat = new TextFormat(); f.color = col; if (desc.text.charAt(b) == " ") b++; if (b > a) desc.setTextFormat(a, b, f); }
+    function tint(a:Number, b:Number, col:Number):Void { var f:TextFormat = new TextFormat(); f.color = col; if (desc.text.charAt(a - 1) == " ") a--; if (b > a) desc.setTextFormat(a, b, f); } // from the space before it: a run that begins a line lost its first word (seen off-screen)
     function how(node:Object, f:FeatData, top:Boolean, can:Boolean, at:Number, cap:Object):String { // how it stands, and why
         var N:Object = SwlPadSkillNode; var st:Number = node.state; var have:Number = s.points(); var lock:FeatData = s.unlock(); var good:String = "{#9BE3B0}"; var here:String = s.page == 0 && can && s.worn(s.weapon) == 0 ? "\n{#FFFFFF}You do not carry this weapon now, so it cannot be used." : "";
         if (st == N.ON) { var b:String = s.page ? "" : s.view.button(s.first() + at); return good + "Equipped in slot " + (at + 1) + "{#}" + (b == "" ? "" : "     " + b) + here; }
