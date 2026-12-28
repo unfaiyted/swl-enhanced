@@ -15,7 +15,7 @@ Screen 19, `SwlPadAgents.as` (window and controller), `SwlPadAgentsView.as` (row
 
 None of these calls answers. We look whether the wanted state has come, and say so if it has not after 4 seconds.
 
-## Left to the game's window (Triangle)
+## Left to the game's window (R3)
 - Finishing a mission early and healing an agent. Both cost Marks of Favour and the game asks nothing before it takes them.
 - Buying agents, moving and deleting items in the agents' bag, filters.
 - The window for a new agent opens by itself and works with the pointer.

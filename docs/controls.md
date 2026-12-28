@@ -63,11 +63,11 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
-- **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys.
+- **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house.
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page), L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
-- **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square shows the map, or looks at a report's items; Triangle: more (reward items, attached media, share, pause, sort), or the game's own window on Reports; Left / Right scrolls the text.
-- **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back. A gold mark shows the weapons you carry.
+- **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.
+- **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back, R3 is the game's window. A gold mark shows the weapons you carry.
 - **Character (main menu):** L1 / R1 pages. Equipment: the D-pad goes through your talismans, weapons and buttons the way they are laid out. Cross picks from the bag items that fit (green or red: item power won or lost), Cross again equips. Square opens the menu of a place (upgrade, hide the weapon and so on), Triangle takes off. In a list Square or left goes back. Up from the head is your title. All stats: the game's values with explanations. Gear sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
 - **Shop (opens with a vendor):** Cross buys, sells or buys back, L1 / R1 pages, Triangle shows only what you can use and afford. Special currency, large sums and rare items ask first. Circle leaves.
@@ -78,13 +78,15 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Mounts, pets and emotes (main menu, or R2 + D-pad down):** L1 / R1 pages. Cross rides, calls or plays; Triangle marks a favourite; Square puts it on the hotbar; L2 hides what you do not have; R2 on Mounts chooses what sprinting uses; Left / Right on Emotes changes the kind. Circle closes.
 - **Loot (the game's window):** D-pad chooses, Cross takes one, Triangle takes all, Circle closes. Sticks, L2 / R2 abilities, dodge and sprint go on working; the first ability closes the window and the loot stays where it is. Settings > HUD: "Take all loot when opening it". See [loot.md](loot.md).
 - **Map window:** Square without a target (tab targeting) or Map in the main menu. Right stick cursor (at the edge the map moves along), D-pad next marker, L1 + right stick zoom, R3 back to you, Cross track quest or flag, L1 / R1 filter, L2 / R2 floor, Triangle the game's full map, the left stick walks: the map stays open, see-through, and lets go of the controller; so does Square. Square takes it again, Circle closes it, also while you play (with tab targeting; Circle lets go of your target once the map is closed). See [map.md](map.md).
-- **Daily rewards (main menu):** L1 / R1 challenges / login reward, D-pad choose, Cross claim, L2 / R2 other calendar, Triangle the game's own window, Circle close. In the game's login window: Cross the marked button, L1 / R1 or left / right other page, Circle close.
+- **Daily rewards (main menu):** L1 / R1 challenges / login reward, D-pad choose, Cross claim, L2 / R2 other calendar, R3 the game's own window, Circle close. In the game's login window: Cross the marked button, L1 / R1 or left / right other page, Circle close.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
-- **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
+- **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. The mark for the debug log is the last entry of the Controls tab. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
 
-Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross again is yes (Triangle in crafting), Square or Circle is no. On the map, keyboard, keypad, computer and target menu Circle closes at once.
+Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
+
+**The same everywhere:** Square opens the menu with everything else you can do with the chosen thing, R3 hands over to the game's own window where there is one, and Triangle is one extra that the line at the bottom names.
 
 ## Chat
 
@@ -141,7 +143,7 @@ Both are off until switched on. With the free camera (Settings > Sticks) the lef
 
 ## Cabal and friends
 
-L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online, Cross opens the menu for a person, Square leaves the cabal (overview) or goes back (menus), Triangle the game's window, Circle closes.
+L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online, Cross opens the menu for a person, Square on the overview opens a small menu with "Leave this cabal", which asks first, R3 the game's window, Circle closes.
 
 ## Effects
 
@@ -149,19 +151,19 @@ Touchpad until the effects are marked. Left / right choose, up / down switch bet
 
 ## Crafting
 
-Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Triangle again is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
+Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Cross is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
 
 ## Achievements and lore
 
-L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right turns the page, L2 the other side of the story, R2 the next new one, Triangle the game's window, Circle closes.
+L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right turns the page, L2 the other side of the story, R2 the next new one, R3 the game's window, Circle closes.
 
 ## Dressing room
 
-L1 / R1 kind of clothing, up / down piece, left / right colour or group, Cross wears or takes off, Square undoes trying on, L2 only yours or all, Triangle the game's window, Circle closes.
+L1 / R1 kind of clothing, up / down piece, left / right colour or group, Cross wears or takes off, Square undoes trying on, L2 only yours or all, R3 the game's window, Circle closes.
 
 ## Agents
 
-L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross collects, chooses or sends, L2 / R2 sorts your agents, Square back, Triangle the game's window, Circle closes.
+L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross collects, chooses or sends, L2 / R2 sorts your agents, Square back, R3 the game's window, Circle closes.
 
 ## Keypads, computers, pictures and films
 
@@ -175,15 +177,15 @@ L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross coll
 
 | Where | Buttons |
 |---|---|
-| Group finder | L1 / R1 page, left / right kind, Cross chooses, Square roles and joining, Triangle the game's window, Circle closes |
+| Group finder | L1 / R1 page, left / right kind, Cross chooses, Square roles and joining, R3 the game's window, Circle closes |
 | Scenario setup | Up / down line, left / right changes it, Cross to the start button, then twice to start |
 | Scenario result | Cross twice leaves, Circle puts it aside |
 | Trade | Cross offers or takes back, L1 / R1 bags or table, Triangle looks and confirms, then Cross. Circle cancels the trade |
 
 ## Teleport
 
-Options + L1, or the main menu. Up / down goes through all places, L1 / R1 or left / right jumps from region to region. Cross teleports, and asks first if it costs something (Square: no). Triangle opens the game's own window, Circle closes.
+Options + L1, or the main menu. Up / down goes through all places, L1 / R1 or left / right jumps from region to region. Cross teleports, and asks first if it costs something (Square: no). R3 opens the game's own window, Circle closes.
 
 ## Item menus
 
-Bags and bank: Square opens the item's menu (move, split and more). Split: left / right 1, up / down 10, L1 / R1 least, half, most, Cross splits, Circle back. Gear sets: Square, then Cross overwrites.
+Bags and bank: Square opens the item's menu (move, split and more). Split: left / right 1, up / down 10, L1 / R1 least, half, most, Cross splits, Circle back. Gear sets: Square opens a menu with "Overwrite this set", which asks first.

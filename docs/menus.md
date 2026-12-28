@@ -14,6 +14,7 @@
 - A setting that `PAGES` does not mention appears on a tab "More", which exists only then. The scene `hub` fails if one cannot be reached or is there twice.
 - Left / right and up / down positions (`X`, `Y`) of parts that `SwlPadLayout` moves are left out on purpose.
 - `DEFAULTS` holds the values of `swlpad.ini` where `SwlPadCfg` notes how the game is without the file. The scene checks that a fresh file shows no changed value.
+- `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log.
 - A setting with names in the fourth column is shown as a choice: `OURS` gives "The game's" / "Ours".
 
 ## Scenes

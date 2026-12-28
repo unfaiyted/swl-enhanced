@@ -64,14 +64,23 @@ brighter chosen row with a golden edge, because without a mouse pointer the row 
 | Tabs | `strip(...)`, `lit(tab, on)` | with the pictures of the buttons at both ends and the line below |
 | Button | `button(m, name, x, y, w, h, text)`, `lit(b, on)`, `able(b, false)` | |
 | Chosen row or tile | `chosen(m, x, y, w, h, 100)`; at rest `plate(m, x, y, w, h, 3, 100)` | draw once in a clip of its own, then only show and hide it |
-| List | `SwlPadList` | rows, scroll bar, dots after long names; `edge` and `line` of an item give its picture the slot look |
+| List | `SwlPadList` | rows, scroll bar, dots after long names; the chosen row is always white (`SOFT` if it is `dim`), whatever its colour otherwise; `cold` while the cursor is elsewhere; `edge` and `line` of an item give its picture the slot look |
 | Item or ability | `SwlPadSlot`: `item(host, it)`, `dress(frame, line, cuts)`, `pick._visible` | frame, ground and cut corners as in the game |
 | Scroll bar | `scroller(m, name, x, y, h)`, `slide(bar, first, seen, all)` | hides itself when everything fits |
 | Long names | `SwlPadArt.short(field, text)` | dots; remembers its results |
 | Press again | `SwlPadSure`: `yes(key)`, `no()`, `asks(key)`, `show(words)` | golden bar, the words begin with "Cross again: ..." and name the price; answers within 350 ms do not count |
 | Appearing | `place()` does it | 0.1 seconds, stops by itself |
 | Sound | `SwlPadSound.play(kind)` | see below |
-| Line of help | `host.help(["Cross: open", ok ? "Square: more" : "", "L1 / R1: page"])` | puts the parts in the usual order (Cross, Square, Triangle, L and R, d-pad, Options, Circle) with the usual space and ends with "Circle: back" or "Circle: close"; empty parts are left out. Call it when the texts are drawn |
+| Line of help | `host.help(["Cross: open", ok ? "Square: more" : "", "L1 / R1: page"])` | puts the parts in the usual order (Cross, Square, Triangle, L and R, d-pad, Options, Circle) with the usual space and ends with "Circle: back" or "Circle: close"; empty parts are left out, and a part of your own beginning with "Circle:" takes that place. Call it when the texts are drawn |
+| Line under a question | `host.helpAsk("equip")` | "Cross: equip, Square: no, Circle: back", the same for every question |
+| Numbers | `SwlPadQuestData.number(n)` | 12,345; no full stop after the picture of a currency |
+
+**Buttons.** Cross does the obvious thing and answers every question with yes. Square opens the menu with the rest (`SwlPadPick`), and
+nothing that costs or destroys starts straight from it. R3 is the game's own window, wherever there is one. Triangle is one extra of
+the screen. L1 / R1 stand at the tabs, so the line of help leaves them out there. A button is only named when it does something now.
+
+**Messages** have a line of their own; the line of help never gives way to them. `BAD` for what was refused, `GOOD` for what was done,
+`TEXT` for what is still going on, `COIN` only for amounts. An empty page says why it is empty and what to do about it.
 
 **Sounds.** `SwlPadBar.press` gives every press in a menu its click and Circle its own, so a screen has nothing to do. It calls
 `play("refuse")` when it says no, `play("done")` when something took effect, `play("learn")` for abilities; that replaces the click.
