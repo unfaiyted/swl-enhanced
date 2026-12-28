@@ -4,7 +4,7 @@
 # What cannot be found or copied is left out; the UI then writes words.
 import sys, os, re, zlib, struct
 WANT = [('WalletController', r'T\d+'), ('MainMenuWindow', r'T\d+|MailIcon'), ('AgentSystem', r'T\d+'), ('MissionJournalWindow', r'_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)'),
-        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+'), ('TargetInfo', r'MT_\w+'),
+        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+'), ('TargetInfo', r'MT_\w+'), ('Achievement', r'NewNotification|checkmark|RewardIcon|FilthFilter'),
         ('CharacterSheet2D', r'Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+'), ('DressingRoom', r'Slot_\d+'), ('SkillHiveSimple', r'(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon'), ('InspectionController', r'Logo(Templar|Illuminati|Dragon)|Cloth_\w+')] # the first file that has a name wins
 INSIDE = {'CharacterSheet2D': dict([('Sheet_Hint%d' % i, ('Equipment', 'icon_chakra_%d' % i, 'm_Watermark')) for i in range(1, 8)], Sheet_HintW=('Equipment', 'icon_firstweapon', 'm_Watermark'), Sheet_Ground=('Equipment', 1), Sheet_Level=('CharacterSheet2DContent', 'm_NameBox', 1)),
     'InspectionController': {'Cloth_' + n: ('InspectionWindow', 'm_ClothingIcon' + n) for n in ('Headgear1', 'Headgear2', 'Hats', 'Neck', 'Chest', 'Back', 'Leg', 'Hands', 'Feet', 'Multislot')}} # parts without a name of their own: where they sit in one that has a name, by name or by order

@@ -70,4 +70,4 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 
 ## The view drifts up or down
 
-Three things can do it. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), which we do not touch.
+Three things can do it. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), held at 2 by `SwlPadBar.follow` unless `CameraFollow=1` in `[Settings]`. The client listens to that value (0x4D5390): 0 sets the camera's flag +0x69, 1 also +0x6A, 2 clears both, at once.

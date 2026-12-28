@@ -13,6 +13,21 @@
 - A map moved with the mouse goes along with you again as soon as you walk on
 - Fixed: a click on a tracked quest on the small map opened the quest window without giving it the controller
 
+## 2026-12-28, forty-third round
+
+- The game no longer moves the camera by itself: its option "Camera follow", hidden deep in its own menu and on by default, is held at "never". Settings, Camera, "The game moves the camera too" gives it back.
+
+## 2026-12-28, forty-second round
+
+- Each page begins with an overview: how far you are in everything and in every region or group, with bars and numbers, what is closest to done (Cross goes there), and what you found last
+- Lore shows its parts as numbered marks: lit when found, with a padlock when missing, with a red mark when new, and framed while you read them. The Buzzing and the Filth have a line and a colour each, and the Filth grows over the picture as in the game
+- Achievements have their pictures in the list and large beside it: dark with a padlock, bright with a wheel when under way, with a tick when done. The list shows counters, steps, points and whether there is a reward
+- Bars in the game's blue, green when nothing is missing. The window is a little larger
+
+## 2026-12-28, forty-first round
+
+- The quest list shows for every active quest what has to be done next, with its kind and tier, not only for the one you track. Of the others at most three steps each. Settings, Quest list, "Steps of all quests" switches it off.
+
 ## 2026-12-28, fortieth round
 
 - The view no longer wanders up or down while you turn sideways: the little that a thumb pushes up or down with it is left out (`LookStraight`, 15 %; Settings, Camera, "Keep the view level").

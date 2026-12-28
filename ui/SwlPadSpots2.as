@@ -10,10 +10,7 @@ class SwlPadSpots2 {
         if (s.tab == 2 && s.mode != "") return undefined; var big:Boolean = s.tab == 0 || s.tab == 1 && s.mode != "send"; var v:Object = s.tab == 0 ? s.work : s.tab == 2 ? s.crew : big ? s.fresh : s.fit; var a:Array = big ? s.cards : s.rows;
         var z:Object = many("a", a, v.top, v.items.length, v.sel, x, y, function(i:Number) { s.sure.no(); s.past = undefined; s.said = ""; s.still = 0; s.hideTip(); v.sel = i; s.redraw(); }); if (z != undefined) z.wheel = SwlPadSpots.steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN); return z;
     }
-    static function s20(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // achievements and lore: the wheel moves the text, or the parts
-        var z:Object = SwlPadSpots.text(s, s.body, x, y, function() { s.moveBar(); }); if (z != undefined && s.body.maxscroll > 1) return z;
-        for (var i:Number = 0; i < s.subs.length; i++) if (SwlPadSpot.seen(s.subs[i].mc) && SwlPadSpot.hit(s.subs[i].mc, x, y)) return {key:"", wheel:function(d:Number) { if (typeof(s.roll) == "function") { s.roll(d > 0 ? -2 : 2); return; } var f:Number = Math.max(0, Math.min(s.items.length - s.room, s.from + (d > 0 ? -1 : 1))); if (s.items.length > s.room && f != s.from) { s.from = f; s.steps(); } }}; return z;
-    }
+    static function s20(h:SwlPadBar, s:Object, x:Number, y:Number):Object { return SwlPadSpots.text(s, s.body, x, y, undefined); } // achievements and lore: the wheel reads on, by roll()
     static function s21(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // questions of the game and what lies in a bag, on the game's own windows
         var o:Object = s.now; if (o == undefined || !o.alive()) return undefined; var i:Number; if (o instanceof SwlPadPrompt) { var C:Array = SwlPadPrompt.choices(o.kind, o.w); for (i = 0; i < C.length; i++) if (SwlPadSpot.hit(C[i].b, x, y) && SwlPadSpot.seen(C[i].b)) return one(s, o, i, C[i].b); return undefined; }
         for (i = 0; i < o.w.m_ItemSlots.length; i++) { var m:MovieClip = o.w.m_LootBagMC["slot_" + i]; if (o.item(i) != undefined && SwlPadSpot.hit(m, x, y)) return one(s, o, i, m); } return undefined;

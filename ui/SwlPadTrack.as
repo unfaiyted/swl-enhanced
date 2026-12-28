@@ -1,7 +1,7 @@
 // Quest list on the right edge of the HUD. Selecting it with the controller (screen 5) lets you open or track a quest.
 import com.GameInterface.QuestsBase;
 class SwlPadTrack {
-    static var W:Number = 308; static var COL:Number = 28; static var FRESH:Number = 6000; static var NOTE:Number = 8000; // how long news stays, in ms
+    static var W:Number = 308; static var COL:Number = 28; static var FRESH:Number = 6000; static var NOTE:Number = 8000; static var FEW:Number = 3; /* steps of a quest that is not tracked */ // how long news stays, in ms
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var body:MovieClip; var sel:Number; var first:Number; var rows:Array; var was:String; var end:Number; var signals:Array;
     var known:Object; var born:Number; var notes:Array; var news:Object; var names:Object; var col:Number; var pulses:Array; var live:Array; var dirty:Boolean; var inset:Number; var barTop:Number; var broad:Number; // known: quests seen so far; news: goals that just moved
     function SwlPadTrack(m:MovieClip, b:SwlPadBar) {
@@ -60,8 +60,8 @@ class SwlPadTrack {
         if (!mc._visible) return;
         var keep:Number = rows[sel].id; var next:Array = gather(); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }
-        rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
-        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name; continue; } r.full = r.id == t || r.area; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
+        var all:Boolean = SwlPadCfg.num("Quests.Steps") != 0; rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
+        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
         sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
         for (i = 0; i < live.length; i++) { var f:String = facts(live[i].q = newer(live[i].q), live[i].main); if (f != live[i].was) { live[i].was = f; var L:Array = live[i].t; for (var j:Number = 0; j < L.length; j++) L[j].text = f; } }
     }
@@ -82,12 +82,12 @@ class SwlPadTrack {
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g].hint != undefined ? words["g" + n + "_" + g].hint : words["g" + n + "_" + g], e.colour, e.fresh); }
             }
             if (open && n == sel) { SwlPadArt.box(marks, -10, from - 3, W + 18, y - from + 6, 3, SwlPadArt.GROUND, 85); SwlPadArt.box(marks, -10, from - 3, 3, y - from + 6, 0, SwlPadArt.GOLD, 100); } // dark, as the scenery may be bright
-            spans.push({n:n, y0:from, y1:y}); y += main ? 10 : 4;
+            spans.push({n:n, y0:from, y1:y}); y += main || q.full ? 10 : 4;
         }
         var hit:MovieClip = SwlPadArt.clip(body, "hit"); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.box(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0, 0, 0, 0); if (spans.length) host.mouse.take(hit); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
         if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
-        if (y > 0) SwlPadArt.shade(dark, W - col - broad + 8, 10, broad + col - 8, Math.max(0, y - 20), 34, SwlPadCfg.num("Quests.Back")); // one soft darkness behind all of it, selected or not: no box, and hardly there in dark places
+        if (y > 0) SwlPadArt.shade(dark, W - col - broad, 10, broad + col, Math.max(0, y - 20), 34, SwlPadCfg.num("Quests.Back")); // one soft darkness behind all of it, selected or not: no box, and hardly there in dark places
     }
     function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W - col, 13, "right", false, SwlPadArt.SOFT); h.edge = true; h.text = s; broad = Math.max(broad, h.wide()); return y + h.high; }
     function area():Object { // of the texts and pictures, without the soft darkness around them

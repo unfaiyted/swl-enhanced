@@ -4,10 +4,10 @@ import com.Utils.ID32;
 class SwlPadLoreData {
     static var LORE:Number = 0; static var DEEDS:Number = 1; static var SEASON:Number = 2; static var NAMES:Array = ["Lore", "Achievements", "Seasonal"];
     static var BUDGET:Number = 3; static var MOST:Number = 150; // counting: milliseconds and tags for one frame
-    static var all:Object = {}; static var roots:Array = []; static var work:Array = []; static var queued:Array = []; static var news:Array = []; static var latest:Number; static var version:Number = 0; // news: found but not read, the last one found first
+    static var all:Object = {}; static var roots:Array = []; static var work:Array = []; static var queued:Array = []; static var news:Array = []; static var recent:Array = []; static var latest:Number; static var version:Number = 0; // news: found but not read, the last one found first; recent: found since the UI started, or read since then
     // A node: id, page, up, kids (undefined until asked for), type, locked, isNew, have and need (single ones below it), fresh (new ones below it), counted
 
-    static function reset():Void { all = {}; roots = []; work = []; queued = []; news = []; version++; }
+    static function reset():Void { all = {}; roots = []; work = []; queued = []; news = []; recent = []; version++; SwlPadLoreNear.best = []; }
     static var ear:Object = new Object(); // whom the signals belong to; never a class, see SwlPadGroupData
     static function start():Void { var L:Object = LoreBase; L.SignalTagAdded.Connect(onTag, ear); L.SignalTagsReceived.Connect(reset, ear); }
     static function stop():Void { var L:Object = LoreBase; L.SignalTagAdded.Disconnect(onTag, ear); L.SignalTagsReceived.Disconnect(reset, ear); reset(); }
@@ -60,10 +60,11 @@ class SwlPadLoreData {
     static function onTag(id:Number, who:ID32):Void {
         if (who != undefined && !who.Equal(com.GameInterface.Game.Character.GetClientCharID())) return; if (pageOf(id) < 0) return; latest = id; version++;
         var n:Object = all["t" + id]; if (n == undefined) { var up:Object = all["t" + LoreBase.GetTagParent(id)]; if (up.kids != undefined && !deed(up)) reset(); return; } // one the game had kept from us until now
-        if (n.type == undefined || !n.locked) return; n.locked = false; if (!single(n)) return; n.isNew = true; if (n.counted && !n.need) for (var u:Object = n; u != undefined; u = u.counted ? u.up : undefined) u.need++; if (n.counted) add(n, 1, 1); if (!listed(n)) news.unshift(n);
+        if (n.type == undefined || !n.locked) return; n.locked = false; if (!single(n)) return; n.isNew = true; if (n.counted && !n.need) for (var u:Object = n; u != undefined; u = u.counted ? u.up : undefined) u.need++; if (n.counted) add(n, 1, 1); if (!listed(n)) news.unshift(n); remember(n, true);
     }
+    static function remember(n:Object, first:Boolean):Void { for (var i:Number = 0; i < recent.length; i++) if (recent[i] == n) { if (!first) return; recent.splice(i, 1); break; } if (first) recent.unshift(n); else recent.push(n); if (recent.length > 12) recent.pop(); }
     static function seen(n:Object):Void { // it has been on the screen
-        for (var i:Number = news.length - 1; i >= 0; i--) if (news[i] == n) news.splice(i, 1); if (!n.isNew) return; n.isNew = false; var L:Object = LoreBase; L.MarkAsOld(n.id); if (n.counted && n.fresh > 0 && single(n)) add(n, 0, -1);
+        for (var i:Number = news.length - 1; i >= 0; i--) if (news[i] == n) news.splice(i, 1); if (!n.isNew) return; n.isNew = false; remember(n, false); var L:Object = LoreBase; L.MarkAsOld(n.id); if (n.counted && n.fresh > 0 && single(n)) add(n, 0, -1);
     }
 
     // ---- what a page says ----
@@ -76,6 +77,12 @@ class SwlPadLoreData {
     }
     static function steps(n:Object):Array { var o:Array = []; var a:Array = kids(n); for (var i:Number = 0; i < a.length; i++) o.push({name:title(a[i]), done:!read(a[i]).locked}); return o; }
     static function counter(n:Object):Object { var L:Object = LoreBase; if (L.HasCounter(n.id) != true) return undefined; var need:Number = L.GetCounterTargetValue(n.id); var have:Number = L.GetCounterCurrentValue(n.id); if (!(need > 0)) return undefined; return {have:!(have > 0) ? 0 : have > need ? need : have, need:need}; }
+    static function progress(n:Object):Object { // of an achievement: {have, need} from its counter or its steps, undefined if it has neither. Kept for a while, as every step is a question to the client
+        var t:Number = getTimer(); if (n.went != undefined && n.went.version == version && t - n.went.at < 10000) return n.went.need > 0 ? n.went : undefined; var c:Object = counter(n); if (c == undefined) { var a:Array = kids(n); c = {have:0, need:a.length, steps:true}; for (var i:Number = 0; i < a.length; i++) if (LoreBase.IsLocked(a[i].id) == false) c.have++; } c.version = version; c.at = t; n.went = c; return c.need > 0 ? c : undefined;
+    }
+    static function gifted(n:Object):Boolean { if (n.gift == undefined) { var L:Object = LoreBase; var a:Array = L.GetRewardIdArray(n.id, _global.Enums.LoreRewardType.e_Item); n.gift = a != undefined && a.length > 0; } return n.gift; }
+    static function points_(n:Object):Number { if (n.worth == undefined) { var v:Number = LoreBase["GetPointsValue"](n.id); n.worth = v > 0 ? v : 0; } return n.worth; }
+    static function face(n:Object):String { if (n.face == undefined) n.face = icon(n); return n.face; }
     static function rewards(n:Object):Array { var L:Object = LoreBase; var a:Array = L.GetRewardIdArray(n.id, _global.Enums.LoreRewardType.e_Item); var o:Array = []; if (a == undefined) return o; for (var i:Number = 0; i < a.length; i++) { var it:Object = SwlPadDailyData.make(a[i]); if (it != undefined && it.m_Name != undefined) o.push(it); } return o; }
     static function picture(n:Object):String { // of the tag itself or of the one above it
         var L:Object = LoreBase; var kind:Number = _global.Enums.LoreMediaType.e_Image; var m:Number = L.GetMediaId(n.id, kind); if (!(m > 0) && n.up != undefined) m = L.GetMediaId(n.up.id, kind); return m > 0 ? SwlPadBar.path(new ID32(_global.Enums.RDBID.e_RDB_GUI_Image, m)) : "";

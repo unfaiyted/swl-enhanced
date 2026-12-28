@@ -202,7 +202,7 @@ Cross puts in or takes out, L1 / R1 changes the kind of work (empowerment, fusio
 
 ## Achievements and lore
 
-L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right turns the page, L2 the other side of the story, R2 the next new one, R3 the game's window, Circle closes.
+The first row of each page is the overview: how far you are, what is closest to done (Cross goes there) and what you found last. L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right turns the page, the right stick scrolls, L2 the other side of the story, R2 the next new one, R3 the game's window, Circle closes.
 
 ## Dressing room
 
