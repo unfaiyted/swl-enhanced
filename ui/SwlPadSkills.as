@@ -109,7 +109,7 @@ class SwlPadSkills {
         if (placing) return "put it in slot " + (slot + 1); if (wait != undefined || node == undefined || closed() != "") return ""; var N:Object = SwlPadSkillNode; return node.state == N.ON ? "move to another slot" : node.state == N.HAVE ? (canEquip(f) ? "equip" : "") : node.state == N.CAN ? "learn" : "";
     }
     function helps(node:Object, f:FeatData):Array { // the line of help
-        if (placing) return ["Cross: put here", spellAt(slot) ? "Triangle: empty this slot" : "", "Left / Right: slot"]; var v:String = verb(node, f); return [v == "" ? "" : "Cross: " + v, node.state == SwlPadSkillNode.ON ? "Triangle: unequip" : "", "Square: saved builds", "L2 / R2: weapon", "R3: the game's window"];
+        if (placing) return ["Cross: put here", spellAt(slot) ? "Triangle: empty this slot" : "", "Left / Right: slot"]; var v:String = verb(node, f); return [v == "" ? "" : "Cross: " + v, node.state == SwlPadSkillNode.ON ? "Triangle: unequip" : "", view.panel.cut ? "Right stick: scroll" : "", "Square: saved builds", "L2 / R2: weapon", "R3: the game's window"];
     }
     function busy():Boolean { if (wait != undefined) said = "Still waiting for the game to answer the last one."; return wait != undefined; } // until then the slots and points we read are old
     function learn(a:Object):Void {
@@ -152,6 +152,7 @@ class SwlPadSkills {
         else if (f != undefined && view.panel.cut) d = canEquip(f) ? T.TooltipDataProvider.GetSpellTooltip(f.m_Spell, 0) : T.TooltipDataProvider.GetFeatTooltip(f.m_Id, false);
         if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
     }
+    function roll(d:Number):Boolean { if (page == 2 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
         if (page == 2) { anima.frame(); if (host.tick % 5 == 0) view.help.text = anima.help(); return; }

@@ -157,6 +157,7 @@ class SwlPadQuests {
         if (txt != shownText || id != shownId) { var at:Number = id == shownId ? body.scroll : 1; shownText = txt; shownId = id; body.text = txt; var p:Number = 0; for (var j:Number = 0; j < s.length; j++) { tint(body, p, p + s[j][0].length, s[j][1]); p += s[j][0].length; } body.scroll = at; }
         moveBar();
     }
+    function roll(d:Number):Boolean { if (asking || !SwlPadScroll.field(body, d)) return false; moveBar(); return true; }
     function moveBar():Void { var n:Number = body.maxscroll; var see:Number = body.bottomScroll - body.scroll + 1; SwlPadArt.slide(bar, body.scroll - 1, see, n > 1 ? n + see - 1 : see, body._height); }
     function drawPrizes():Void {
         var n:Number = prizes.length; pay.mc._y = n ? 444 : 494; prize._visible = n > 0;
@@ -172,7 +173,7 @@ class SwlPadQuests {
         else {
             if (tab == REPORTS) { if (e != undefined) { a.push("Cross: hand in and collect"); if (prizes.length) a.push("Square: look at the items"); } if (SwlPadQuestData.waiting() > 0) a.push("R3: the game's window"); }
             else if (e.region != undefined) a.push(region == e.region ? "Cross: fold up" : "Cross: unfold"); else if (e != undefined) { if (tab == ACTIVE && !e.q.area && !e.mark) a.push("Cross: track"); }
-            if (tab != REPORTS) a.push("Square: more"); if (body.maxscroll > 1) a.push("Left / Right: scroll");
+            if (tab != REPORTS) a.push("Square: more"); if (body.maxscroll > 1) a.push("Right stick: scroll");
         }
         help.text = host.help(a);
     }

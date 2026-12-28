@@ -331,7 +331,7 @@ class SwlPadBar {
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
-        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep();
+        if (awake || editing) hotbar(); if (shown > 0) { SwlPadScroll.frame(this); screens[shown].frame(); } tip.frame(); tellDeep();
     }
     static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
     function hotbar():Void { // only while something moves, runs down or has changed

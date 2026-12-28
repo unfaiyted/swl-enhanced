@@ -254,13 +254,14 @@ class SwlPadTrade {
         if (e == undefined) { show_(undefined, mine ? "You have nothing up for sale" : "Nothing is waiting here", "", "", mine ? "Choose something from your bags on the page Sell." : "What you buy waits here until you take it into your bags."); return []; }
         var p:Object = e.price; show_(e.item, e.name, worth(e.item), mine ? (p.m_TokenType1_Amount > 0 ? "For sale at  " + SwlPadTradeData.long(p.m_TokenType1_Amount) : "") : "", mine ? "The money comes by mail once it is sold." : free ? "" : SwlPadDetail.red(far())); return [mine ? "Cross: take back" : free ? "Cross: take it" : ""];
     }
+    function roll(d:Number):Boolean { if (tab != MAIL || !SwlPadScroll.field(body, d)) return false; var see:Number = body.bottomScroll - body.scroll + 1; SwlPadArt.slide(bar, body.scroll - 1, see, body.maxscroll + see - 1); return true; }
     function drawMail():Array {
         var a:Array = mails(); letters.set(a); var unread:Number = 0; for (var i:Number = 0; i < a.length; i++) if (a[i].mark) unread++; SwlPadArt.label(note, unread ? unread + " not read" : a.length + (a.length == 1 ? " letter" : " letters")); var e:Object = letters.current(); var m:Object = e.mail; var read:Boolean = m.m_IsRead == true; var things:Array = SwlPadTradeData.things(m);
         for (var g:Number = 0; g < gifts.length; g++) { gifts[g].mc._visible = things[g] != undefined; if (things[g] != undefined) { host.setIcon(gifts[g], SwlPadBar.path(things[g])); gifts[g].dress(SwlPadArt.FAINT, undefined, 0); } }
         letters.fit(from, e == undefined ? "" : e.name); var txt:String = e == undefined ? "" : read ? SwlPadQuestData.plain(m.m_MessageBody).split("\r\n").join("\n").split("\r").join("\n") : "Not read yet."; if (e.id + txt != shownText) { shownText = e.id + txt; body.text = txt; body.scroll = 1; } body.textColor = read ? SwlPadArt.SOFT : SwlPadArt.FAINT;
         var over:Number = body.maxscroll; var see:Number = body.bottomScroll - body.scroll + 1; SwlPadArt.slide(bar, body.scroll - 1, see, over > 1 ? over + see - 1 : see);
         if (e == undefined) { show_(undefined, "No letters", "", "", "To write one, use the game's window."); return []; } var fat:Boolean = SwlPadTradeData.full(m); show_(undefined, e.name, SwlPadTradeData.date(m.m_SendTime), fat ? "Holds  " + SwlPadTradeData.inside(m) : "", SwlPadTradeData.days(m.m_TimeLeft) + (m.m_IsSendByTradepost ? "." : ".  To answer, use the game's window."), SwlPadArt.TEXT);
-        return [!read ? "Cross: read" : fat ? "Cross: take everything" : "", "Triangle: delete", over > 1 ? "Left / Right: scroll" : ""];
+        return [!read ? "Cross: read" : fat ? "Cross: take everything" : "", "Triangle: delete", over > 1 ? "Right stick: scroll" : ""];
     }
 
     // The game's own tooltip, with what is worn in that place beside it, as the game's window shows it.

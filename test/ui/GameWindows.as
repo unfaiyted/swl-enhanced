@@ -46,6 +46,7 @@ class GameWindows {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "dodge") { var hidden:Object = SwlPadBar.inst.character.m_InvisibleBuffList; if (a[1] == "ready") delete hidden[9901]; else { var from:Number = getTimer(); SwlPadFrames.now = function() { return 5000 + (getTimer() - from) / 1000; }; hidden[9901] = {m_TotalTime:(5000 + Number(a[1])) * 1000}; } }
     if (what == "mouse?") { log("MOUSE " + spots()); return; }
+    if (what == "scroll?") { var S:Object = SwlPadBar.inst.screens[SwlPadBar.inst.shown]; var n:Number = SwlPadBar.inst.shown; if (n == 15) { log("SCROLL " + S.off + " 0 0"); return; } var T:TextField = n == 8 ? S.view.panel.desc : n == 25 ? S.note : n == 23 || n == 27 ? S.about : S.body; log("SCROLL " + T.scroll + " " + T.maxscroll + " " + T.text.length); return; }
     if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"says\":\"" + g.time.text + "\",\"back\":" + g.back._visible + ",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
     if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));

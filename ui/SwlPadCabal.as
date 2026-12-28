@@ -108,13 +108,14 @@ class SwlPadCabal {
         quit.show("Cross again: leave " + (C.name() == "" ? "your cabal" : C.name()) + ". You lose its chat and its bank, and need a new invitation to come back.");
         news.text = quit.key != "" ? "" : said; news.textColor = bad ? SwlPadArt.BAD : wait != undefined ? SwlPadArt.SOFT : SwlPadArt.GOOD; ask();
     }
+    function roll(d:Number):Boolean { if (page != INFO || !SwlPadScroll.field(note, d)) return false; SwlPadArt.slide(noteBar, note.scroll - 1, 14, note.maxscroll + 13); return true; }
     function overview(on_:Number):Array {
         var C:Object = SwlPadCabalData; var p:MovieClip = parts[INFO]; var in_:Boolean = C.member(); var i:Number; for (i = 0; i < 4; i++) p["f" + i]._visible = in_; var g:Object = C.guild(); var m:Object = C.mine(); title.textColor = SwlPadArt.TEXT; p.t._visible = in_;
         var s:String; if (!in_) { SwlPadArt.label(title, "You are not in a cabal"); s = DistributedValue.GetDValue("Cabal_Allowed", true) == false ? "The game does not open cabals to you yet." : "A cabal is a lasting group of players with its own chat and bank.\n\nTo join one, somebody in it has to invite you. The invitation comes up by itself.\n\nTo found your own, use the game's window. It asks for a name and says what is needed."; for (i = 0; i < 4; i++) facts[i].text = ""; }
         else { SwlPadArt.label(title, C.name() == "" ? "Your cabal" : C.name()); s = C.message(); if (s == "") s = g.m_MessageOfTheDay == undefined ? "Waiting for the game..." : "There is no message today."; var c:Number = all.length ? all.length : g.m_NumMembers; SwlPadArt.label(facts[0], c > 0 ? c + (all.length ? ", " + on_ + " online" : "") : "..."); SwlPadArt.label(facts[1], m == undefined ? "..." : m.name + "  (" + m.no + " of " + C.ranks()[0].no + ")"); SwlPadArt.label(facts[2], C.government() == "" ? "..." : C.government());
             var a:Array = C.rights(); var o:Array = []; for (i = 0; i < a.length; i++) if (m != undefined && (m.access & a[i].id) != 0) o.push(a[i].name); SwlPadArt.words(facts[3], !a.length || m == undefined ? "..." : o.length == a.length ? "Everything" : o.length > 5 ? o.slice(0, 4).join("\n") + "\nand " + (o.length - 4) + " more, see Ranks" : o.length ? o.join("\n") : "Nothing beyond being a member"); }
         paper._xscale = in_ ? 100 : 159; note._width = in_ ? 346 : 566; if (note.text != s && note.text != s.split("\n").join("\r")) { note.text = s; note.scroll = 1; } var most:Number = note.maxscroll; SwlPadArt.slide(noteBar, note.scroll - 1, 14, most + 13);
-        return [can() ? "Square: more" : "", most > 1 ? "Up / Down: scroll" : ""];
+        return [can() ? "Square: more" : "", most > 1 ? "Right stick: scroll" : ""];
     }
     function people():Array {
         var f:Boolean = page == FRIENDS; var N:Array = f ? ["Name", "Society", "", "Last seen"] : ["Name", "Rank", "Place", "Last seen"]; for (var h:Number = 0; h < 4; h++) { heads[h].text = N[h]; heads[h].textColor = h == by ? SwlPadArt.TEXT : SwlPadArt.FAINT; }
