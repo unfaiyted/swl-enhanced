@@ -36,7 +36,7 @@ class SwlPadWardrobe {
     function original():Void { given = getTimer(); if (there()) _root[CLIP]._visible = true; else DistributedValue.SetDValue(VAR, true); leave(); }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } open = v; mc._visible = v; if (!v) { undress(); return; }
-        given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; came = there(); if (!came) DistributedValue.SetDValue(VAR, true); var s:Object = Stage["visibleRect"]; SwlPadArt.place(mc, W, H); var k:Number = mc._yscale / 100; mc._x = s.x + s.width * .05; mc._y = s.y + Math.max(20, (s.height - H * k) / 2); strips(); turn(slot);
+        given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; came = there(); if (!came) DistributedValue.SetDValue(VAR, true); var s:Object = Stage["visibleRect"]; SwlPadArt.place(mc, W, H); var k:Number = mc._yscale / 100; mc._x = Math.min(mc._x, s.x + s.width * .05); mc._y = s.y + (s.height - H * k) / 2; strips(); turn(slot);
     }
     function undress():Void { // back to what you wear, and to the game
         if (any()) DressingRoom.ClearPreview(); tried = {}; came = false; if (!(given > 0)) { if (there()) backAt = getTimer() + 250; DistributedValue.SetDValue(VAR, false); }

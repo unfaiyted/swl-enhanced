@@ -2,8 +2,8 @@
 class SwlPadHint {
     static var KEYS:Array = [["Up / Down", "d", 5], ["Left / Right", "d", 10], ["D-pad up", "d", 1], ["D-pad right", "d", 2], ["D-pad down", "d", 4], ["D-pad left", "d", 8], ["D-pad", "d", 15], // name, kind, what: arms lit, 1 up 2 right 4 down 8 left
         ["Triangle", "f", 0], ["Circle", "f", 1], ["Cross", "f", 2], ["Square", "f", 3], ["L1", "s", 0], ["R1", "s", 0], ["L2", "s", 0], ["R2", "s", 0], ["L3", "r", 0], ["R3", "r", 0], ["Touchpad", "t", 0], ["Options", "o", 0]];
-    var mc:MovieClip; var w:Number; var size:Number; var align:String; var bold:Boolean; var col:Number; var said:String; var count:Number; var high:Number;
-    function SwlPadHint(p:MovieClip, n:String, x:Number, y:Number, wide:Number, s:Number, a:String, b:Boolean, c:Number) { mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; w = wide; size = s; align = a; bold = b; col = c; said = ""; high = 0; }
+    var mc:MovieClip; var w:Number; var size:Number; var align:String; var bold:Boolean; var col:Number; var said:String; var count:Number; var high:Number; var rows:Number; var room:Number; // rows: how many lines it took; room: how high it may become, if that matters
+    function SwlPadHint(p:MovieClip, n:String, x:Number, y:Number, wide:Number, s:Number, a:String, b:Boolean, c:Number) { mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; w = wide; size = s; align = a; bold = b; col = c; said = ""; high = 0; mc.hint = this; mc.steady = true; } // steady: draw() sees to the size of its words itself
     static function line(p:MovieClip, n:String, x:Number, y:Number, wide:Number, s:Number, a:String, b:Boolean, c:Number, words:String):SwlPadHint { var h:SwlPadHint = new SwlPadHint(p, n, x, y, wide, s, a, b, c); h.text = words; return h; }
     function get text():String { return said; }
     function set text(s:String):Void { s = s == undefined ? "" : s; if (s == said) return; said = s; draw(); }
@@ -19,16 +19,19 @@ class SwlPadHint {
             var rest:String = s.substr(e, 7); var before:String = s.substring(Math.max(0, at - 2), at); if (next == ":" || (next == "" && at == 0) || rest.substr(0, 6) == " again" || rest.substr(0, 3) == " / " || rest.substr(0, 4) == " to " || before == "/ " || before == "+ ") return k; }
         return undefined;
     }
-    function draw():Void {
-        for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); count = 0; var s:String = said; var space:Number = size * .3; var x:Number = 0; var row:Array = []; var y:Number = 0; var i:Number = 0; var n:Number = s.length; var gap:Number = 0; var wasKey:Boolean = false; var now:Number = col;
+    function draw():Void { // "Text size in menus": larger as long as it takes no more lines than it was laid out for
+        var z:Number = SwlPadArt.letters(size, SwlPadArt.growth(mc._parent)); lay(z); if (z <= size || (rows == 1 && !(high > room))) return; var got:Number = rows; lay(size); var most:Number = rows; if (got <= most && !(size * .1 + high * z / size > room)) { lay(z); return; } while (--z > size) { lay(z); if (rows <= most && !(high > room)) return; } lay(size);
+    }
+    function lay(size:Number):Void {
+        for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); count = 0; rows = 1; var s:String = said; var space:Number = size * .3; var x:Number = 0; var row:Array = []; var up:Number = (size - this.size) * .65; var y:Number = -up; var i:Number = 0; var n:Number = s.length; var gap:Number = 0; var wasKey:Boolean = false; var now:Number = col;
         while (i < n) {
-            var ch:String = s.charAt(i); if (ch == "\n") { finish(row, x); row = []; x = 0; gap = 0; y += size * 1.5; i++; wasKey = false; continue; } if (ch == " ") { gap += space; i++; continue; }
+            var ch:String = s.charAt(i); if (ch == "\n") { finish(row, x); row = []; x = 0; gap = 0; y += size * 1.5; rows++; i++; wasKey = false; continue; } if (ch == " ") { gap += space; i++; continue; }
             var k:Array = SwlPadIcon.starts(s, i); if (k == undefined) k = starts(s, i); if (k[1] == "c") { now = k[2] == undefined ? col : k[2]; i += k[0].length; continue; }
             var m:MovieClip = SwlPadArt.clip(mc, "p" + (count++)); var wide:Number; var key:Boolean = k != undefined;
             if (key) { i += k[0].length; if (k[1] != "i" && s.charAt(i) == ":") i++; wide = icon(m, k, size, now); } // the picture stands for "Cross:" with its colon
             else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n" && (e == i || SwlPadIcon.starts(s, e) == undefined)) e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, now); t.text = word; wide = t.textWidth; i = e; }
             m.lead = gap > space * 4; gap = Math.max(gap, key || wasKey ? space * 1.2 : 0); if (row.length && x + gap + wide > w) { // the button that this word belongs to goes along with all of its words, so that no part of a line of help is torn
-                var at:Number = row.length; if (!m.lead) { while (at > 0 && row[at - 1].key) at--; var j0:Number = row.length - 1; while (j0 > 0 && !row[j0].lead) j0--; if (j0 > 0 && x - row[j0]._x + gap + wide <= w) at = j0; } var along:Array = at > 0 ? row.splice(at, row.length - at) : []; finish(row, row[row.length - 1]._x + row[row.length - 1].wide); row = []; x = 0; y += size * 1.5;
+                var at:Number = row.length; if (!m.lead) { while (at > 0 && row[at - 1].key) at--; var j0:Number = row.length - 1; while (j0 > 0 && !row[j0].lead) j0--; if (j0 > 0 && x - row[j0]._x + gap + wide <= w) at = j0; } var along:Array = at > 0 ? row.splice(at, row.length - at) : []; finish(row, row[row.length - 1]._x + row[row.length - 1].wide); row = []; x = 0; y += size * 1.5; rows++;
                 var from:Number = along[0]._x; for (var j:Number = 0; j < along.length; j++) { along[j]._x -= from; along[j]._y = y; row.push(along[j]); x = along[j]._x + along[j].wide; } if (!row.length) gap = 0; } if (row.length) x += Math.max(gap, key || wasKey ? space * 1.2 : 0); m._x = x; m._y = y; m.key = key; m.wide = wide; row.push(m); x += wide; gap = 0; wasKey = key;
         }
         finish(row, x); high = y + size * 1.6;

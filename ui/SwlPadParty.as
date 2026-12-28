@@ -16,7 +16,7 @@ class SwlPadParty {
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
     function shows():Boolean { return SwlPadCfg.num("Party.Show") != 0 && (trying || list.length > 1 || SwlPadCfg.num("Party.Alone") != 0); }
     function preview(v:Boolean):Void { trying = v; changed(); frame(); }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.num("Party.Scale"); mc._alpha = SwlPadCfg.num("Party.Opacity"); was = ""; changed(); }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); mc._alpha = SwlPadCfg.num("Party.Opacity"); was = ""; changed(); }
 
     // ---- who ----
     static function order():Array { // {id, el, away, lead, team}. el is what the game keeps about a member, also while they are not around

@@ -4,7 +4,7 @@ class SwlPadCfg {
     static var LOOK:Array = [ // label, key, type, default, min, max, step, unit or names
         ["Show the cross hotbar", "Bar.Show", "b", 1], ["Size", "Bar.Scale", "n", 100, 60, 200, 5, "%"], ["Left / right", "Bar.X", "n", 0, -800, 800, 5, ""], ["Height", "Bar.Y", "n", -84, -900, -40, 4, ""],
         ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
-        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["Size of our menus", "HUD.MenuSize", "n", 100, 60, 160, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]]];
+        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["Size of all menus", "HUD.MenuSize", "n", 100, 70, 170, 5, "%"], ["Text size in menus", "HUD.TextSize", "n", 100, 90, 125, 5, "%"], ["Size of everything on the screen", "HUD.Size", "n", 100, 70, 150, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]]];
     static var HUD:Array = [
         ["Controller test overlay (top left)", "Settings.Overlay", "b", 0],
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
@@ -74,6 +74,10 @@ class SwlPadCfg {
     }
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
     static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
+    // "Size of everything on the screen": one factor on top of the sizes of the single parts. The parts around the hotbar move out from the middle of the lower edge by as much, so they stand to each other as before.
+    static function whole():Number { return Math.max(.7, Math.min(1.5, num("HUD.Size") / 100)); }
+    static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
+    static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
     static function slot(i:Number):String { return values[slotKey(i)] == undefined ? "NONE" : values[slotKey(i)].toUpperCase(); }
     static function change(key:String, v:String):Void { values[key] = v; queue[key] = v; dirty = true; age = 0; }
     static function flush():Void {

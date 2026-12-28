@@ -14,7 +14,7 @@ class SwlPadQuests {
         list = new SwlPadList(mc, "list", b, 20, 84, LW, ROWS, 28, 58, 14);
         pic = SwlPadArt.clip(mc, "pic"); pic._x = X; pic._y = 85; tier = SwlPadArt.clip(mc, "tier"); SwlPadArt.group(mc, X - 14, 78, TW + 24, H - 122); SwlPadArt.wash(mc, X, 150, TW, 1, 55, 0);
         name = SwlPadArt.text(mc, "name", X, 79, TW, 19, "left", true, SwlPadArt.TEXT); meta = SwlPadArt.text(mc, "meta", X, 104, TW, 14, "left", false, SwlPadArt.TEXT); status = SwlPadArt.text(mc, "status", X, 124, TW - 170, 14, "left", false, SwlPadArt.SOFT);
-        body = SwlPadArt.text(mc, "bodytext", X, 157, TW - 6, 14, "left", false, SwlPadArt.SOFT); body.multiline = true; body.wordWrap = true; body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; bar = SwlPadArt.scroller(mc, "bar", W - 26, 157, 100);
+        body = SwlPadArt.text(mc, "bodytext", X, 157, TW - 6, 14, "left", false, SwlPadArt.SOFT); body.multiline = true; body.wordWrap = true; bar = SwlPadArt.scroller(mc, "bar", W - 26, 157, 100);
         pay = new SwlPadHint(mc, "pay", X, 446, TW, 14, "left", false, SwlPadArt.COIN); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 13, "left", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, 507, LW + 20, 13, "left", false, SwlPadArt.GOOD);
         for (var c:Number = 0; c < SLOTS; c++) cells.push(new SwlPadSlot(mc, "cell" + c, X + 2 + c * CELL, 470, 76));
         menu = SwlPadArt.clip(mc, "menu"); menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); title = SwlPadArt.text(menu, "title", 16, 8, 408, 14, "left", true, SwlPadArt.TEXT); acts = new SwlPadList(menu, "acts", b, 14, 36, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menuHelp = new SwlPadHint(menu, "help", 16, 0, 408, 13, "left", false, SwlPadArt.SOFT); menu._visible = false;
@@ -27,7 +27,7 @@ class SwlPadQuests {
     function focus(id):Void { want = id; } // a quest, or "reports"
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; leave(); if (!v) { finish(); regions = undefined; return; }
-        SwlPadArt.place(mc, W, H); var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
+        SwlPadArt.place(mc, W, H); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
     }
     function go(t:Number):Void {
         tab = (t + 4) % 4; list.items = []; list.sel = list.top = 0; shownText = undefined; regions = undefined; region = undefined; leave(); finish();

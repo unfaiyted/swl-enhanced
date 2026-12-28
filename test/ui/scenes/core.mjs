@@ -3,7 +3,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, entry, set
   st.t = 2; await run(700); await shot('2-r2'); st.t = 1; await run(700); await shot('3-l2'); st.t = 0;
   st.u++; await run(300); check('item press uses the item once', logs.filter(l => l === 'USED bag position 2').length === 1);
   st.i = 7000003; st.u++; await run(300); check('non-shortcut item is refused', saw('item 7000003 is not in the bag') && !saw('position 3'));
-  st.m = 1; await run(400); await shot('4-editor');
+  st.m = 1; await run(400); await press('r1'); await shot('4-editor');
   for (let i = 0; i < 4; i++) await press('right'); for (let i = 0; i < 3; i++) await press('right'); await shot('5-moved');
   const before = new Map(conf); await press('cross', 'left', 'cross'); await run(700); const diff = [...conf].filter(([k, v]) => before.get(k) !== v); console.log('     swap:', JSON.stringify(diff)); check('move swaps two slots', diff.length === 2 && before.get(diff[0][0]) === diff[1][1] && before.get(diff[1][0]) === diff[0][1]);
   await press('square'); await shot('6-picker'); const b2 = new Map(conf); await choose('ITEM'); await run(700);

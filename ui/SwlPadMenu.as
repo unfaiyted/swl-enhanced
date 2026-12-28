@@ -1,7 +1,7 @@
 // Settings menu, driven entirely by the controller. Button numbers match kBtn in mapper.h. What is shown where: SwlPadMenuRows.
 class SwlPadMenu {
     static var W:Number = 700; static var H:Number = 496; static var ROWS:Number = 11; static var RH:Number = 29; static var TOP:Number = 80; static var RIGHT_:Number = 648; // where values end
-    static var CARD:Number = 4; // lines that the chosen slot takes on the Hotbar tab
+    static var HOT:Number = 1; static var CARD:Number = 4; // lines that the chosen slot takes on the Hotbar tab
     static var UP:Number = 0; static var DOWN:Number = 1; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var L1:Number = 8; static var R1:Number = 9; static var CROSS:Number = 12; static var SQUARE:Number = 14; static var TRIANGLE:Number = 15; static var L2:Number = 16; static var R2:Number = 17;
     static var FACES:Array = ["D-pad up", "D-pad right", "D-pad down", "D-pad left", "Triangle", "Circle", "Cross", "Square"]; // as SwlPadCfg.SLOTS
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var row:Number; var top:Number; var pages:Array; var tabs:Array; var lines:Array; var help:SwlPadHint; var card:MovieClip; var slot:Object; var title:SwlPadHint; var tabRow:MovieClip; var bar:MovieClip; var about:SwlPadHint; var sure:SwlPadSure;
@@ -33,9 +33,10 @@ class SwlPadMenu {
         if (v == open) return; open = v; mc._visible = v; picking = ""; undo = undefined; said = ""; pages[pages.length - 1].rows = SwlPadMenuRows.addons();
         if (v) { SwlPadArt.place(mc, W, H); arranging = true; go(page); } else { kept[page] = row; SwlPadCfg.flush(); host.edit(false); }
     }
+    function fit():Void { if (open) SwlPadArt.fit(mc, W, H); } // while its own size is being changed
     function go(p:Number):Void { if (open && page != p) kept[page] = row; page = (p + pages.length) % pages.length; picking = ""; undo = undefined; said = ""; top = 0; row = kept[page]; var L:Array = list(); if (!(row < L.length)) row = 0; if (L[row].head != undefined) row++; host.edit(slots()); redraw(); }
     function list():Array { if (picking != "") return choices; if (page == pages.length - 1) pages[page].rows = SwlPadMenuRows.addons(); return pages[page].rows; } // addons may come and go while the game runs
-    function slots():Boolean { return page == 0 && arranging && picking == ""; } // the D-pad moves over the hotbar itself
+    function slots():Boolean { return page == HOT && arranging && picking == ""; } // the D-pad moves over the hotbar itself
 
     // Circle: out of a question, a slot that is being moved, or the list of actions; see SwlPadBar.deep
     function deep():Boolean { return picking != "" || host.carried >= 0 || undo.all === false; }
@@ -43,11 +44,11 @@ class SwlPadMenu {
 
     // ---- choosing what a button or slot does ----
     function pick(key:String):Void {
-        picking = key; from_ = row; host.scanBag(); var i:Number; var now:String = SwlPadCfg.str(key).toUpperCase(); if (page == 0) now = host.slots[host.cursor].key;
+        picking = key; from_ = row; host.scanBag(); var i:Number; var now:String = SwlPadCfg.str(key).toUpperCase(); if (page == HOT) now = host.slots[host.cursor].key;
         var bag:Array = []; for (var k:String in host.items) bag.push({name:host.items[k].item.m_Name, act:"ITEM" + host.items[k].id}); bag.sortOn("name"); choices = SwlPadMenuRows.choices(bag);
-        row = 0; for (i = 0; i < choices.length; i++) { if (choices[i].act != undefined && choices[i].name == undefined) choices[i].name = host.title(choices[i].act); if (choices[i].act == now) row = i; } top = row - 4; if (top < 0) top = 0; host.edit(page == 0); redraw();
+        row = 0; for (i = 0; i < choices.length; i++) { if (choices[i].act != undefined && choices[i].name == undefined) choices[i].name = host.title(choices[i].act); if (choices[i].act == now) row = i; } top = row - 4; if (top < 0) top = 0; host.edit(page == HOT); redraw();
     }
-    function choose(v:String):Void { var key:String = picking; picking = ""; row = from_; if (page == 0) host.put(host.cursor, v); else SwlPadCfg.change(key, v); host.edit(slots()); redraw(); }
+    function choose(v:String):Void { var key:String = picking; picking = ""; row = from_; if (page == HOT) host.put(host.cursor, v); else SwlPadCfg.change(key, v); host.edit(slots()); redraw(); }
 
     function press(b:Number):Void {
         var t:Number = getTimer(); many = b == was && t - wasAt < 170 ? many + 1 : 0; was = b; wasAt = t; if (b != TRIANGLE) undo = undefined; said = "";
@@ -60,14 +61,14 @@ class SwlPadMenu {
             redraw(); return;
         }
         if (n == 0) return; if (b == UP || b == DOWN) step(b == UP ? -1 : 1, L); else if (b == L2 || b == R2) jump(b == L2 ? -1 : 1, L);
-        else if (picking != "") { if (b == CROSS) { choose(L[row].act); return; } if (b == TRIANGLE) { choose(page == 0 ? SwlPadCfg.def(picking) : SwlPadMenuRows.def(pages[page].rows[from_].r)); return; } if (b == SQUARE) { picking = ""; row = from_; host.edit(slots()); } }
+        else if (picking != "") { if (b == CROSS) { choose(L[row].act); return; } if (b == TRIANGLE) { choose(page == HOT ? SwlPadCfg.def(picking) : SwlPadMenuRows.def(pages[page].rows[from_].r)); return; } if (b == SQUARE) { picking = ""; row = from_; host.edit(slots()); } }
         else if (b == TRIANGLE) standard(L); else adjust(L[row], b);
         redraw();
     }
     function step(d:Number, L:Array):Void { var n:Number = L.length; for (var i:Number = 0; i < n; i++) { row = (row + d + n) % n; if (L[row].head == undefined) return; } }
     function jump(d:Number, L:Array):Void { // to the next or previous heading; on the Hotbar tab the slots come before the first one
         var H_:Array = []; var at:Number = -1; for (var i:Number = 0; i < L.length; i++) if (L[i].head != undefined) { if (i < row) at = H_.length; H_.push(i); } if (!H_.length) return; at = at < 0 && d < 0 ? H_.length - 1 : at + d;
-        if (page == 0 && picking == "" && (at < 0 || at >= H_.length)) { arranging = true; host.edit(true); return; } row = H_[(at + H_.length) % H_.length] + 1; top = row - 1;
+        if (page == HOT && picking == "" && (at < 0 || at >= H_.length)) { arranging = true; host.edit(true); return; } row = H_[(at + H_.length) % H_.length] + 1; top = row - 1;
     }
     // ---- values ----
     function kind(e:Object):String { return e.link != undefined ? "@" : e.names != undefined ? "e" : e.r[2]; }
@@ -87,9 +88,9 @@ class SwlPadMenu {
     }
     // Triangle: this row back to its default. Again: the whole tab. And again: everything as it was before that.
     function standard(L:Array):Void {
-        var t:Number = getTimer(); var i:Number; if (undo != undefined && t - asked < 350) return; asked = t; var e:Object = L[row]; var where:String = page == 0 ? "all of the hotbar's look" : "everything on this tab";
+        var t:Number = getTimer(); var i:Number; if (undo != undefined && t - asked < 350) return; asked = t; var e:Object = L[row]; var where:String = page == HOT ? "all of the hotbar's look" : "everything on this tab";
         if (undo.all) { for (i = 0; i < undo.old.length; i++) set(undo.old[i].e, undo.old[i].v); undo = undefined; said = "Everything is as it was before."; host.applyConfig(); return; }
-        if (undo == undefined) { if (changed(e)) { set(e, SwlPadMenuRows.def(e.r)); host.applyConfig(); } var n:Number = 0; for (i = 0; i < L.length; i++) if (changed(L[i])) n++; if (!n) { said = page == 0 ? "The hotbar looks as it does by default." : "Everything on this tab is at its default."; return; } undo = {all:false}; said = "Triangle again: " + where + " back to default (" + n + (n == 1 ? " change)" : " changes)"); SwlPadSound.play("ask"); return; }
+        if (undo == undefined) { if (changed(e)) { set(e, SwlPadMenuRows.def(e.r)); host.applyConfig(); } var n:Number = 0; for (i = 0; i < L.length; i++) if (changed(L[i])) n++; if (!n) { said = page == HOT ? "The hotbar looks as it does by default." : "Everything on this tab is at its default."; return; } undo = {all:false}; said = "Triangle again: " + where + " back to default (" + n + (n == 1 ? " change)" : " changes)"); SwlPadSound.play("ask"); return; }
         var old:Array = []; for (i = 0; i < L.length; i++) if (changed(L[i])) { old.push({e:L[i], v:SwlPadCfg.str(L[i].key)}); set(L[i], SwlPadMenuRows.def(L[i].r)); } undo = {all:true, old:old}; said = "Done.   Triangle again: undo it"; SwlPadSound.play("done"); host.applyConfig();
     }
     function words(e:Object, v:String):String { // a value as the player reads it
@@ -98,18 +99,18 @@ class SwlPadMenu {
 
     // ---- drawing ----
     function redraw():Void {
-        if (!open) return; var L:Array = list(); var n:Number = L.length; var from:Number = page == 0 && picking == "" ? CARD : 0; var rows:Number = ROWS - from; var here:Boolean = !slots();
+        if (!open) return; var L:Array = list(); var n:Number = L.length; var from:Number = page == HOT && picking == "" ? CARD : 0; var rows:Number = ROWS - from; var here:Boolean = !slots();
         if (!(row >= 0 && row < n)) row = 0; if (L[row].head != undefined && row + 1 < n) row++; if (row < top) top = row; if (row == top && row > 0 && L[row - 1].head != undefined) top = row - 1; if (row >= top + rows - 1) top = row - rows + 2; if (top > n - rows) top = n - rows; if (!(top >= 0)) top = 0;
         tabRow._visible = picking == ""; title.visible = picking != ""; for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == page);
         for (var i:Number = 0; i < ROWS; i++) { var e:Object = i < from ? undefined : L[top + i - from]; lines[i].mc._visible = e != undefined; if (e != undefined) draw(lines[i], e, here && top + i - from == row); lines[i].mc._alpha = here ? 100 : 50; }
         bar._y = TOP + from * RH; SwlPadArt.slide(bar, top, rows, n, rows * RH);
-        card._visible = from > 0; if (from > 0) drawCard(); if (picking != "") title.text = (page == 0 ? slotName(host.cursor) : L.length && from_ >= 0 ? pages[page].rows[from_].name + ":" : "") + "  what should it do?";
-        var c:Object = L[row]; var s:String = n == 0 ? "" : !here ? "" : picking != "" ? "Now: " + host.title(page == 0 ? host.slots[host.cursor].key : SwlPadCfg.str(picking).toUpperCase()) : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on, see Controls." : c.about;
+        card._visible = from > 0; if (from > 0) drawCard(); if (picking != "") title.text = (page == HOT ? slotName(host.cursor) : L.length && from_ >= 0 ? pages[page].rows[from_].name + ":" : "") + "  what should it do?";
+        var c:Object = L[row]; var s:String = n == 0 ? "" : !here ? "" : picking != "" ? "Now: " + host.title(page == HOT ? host.slots[host.cursor].key : SwlPadCfg.str(picking).toUpperCase()) : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on, see Controls." : c.about;
         if (n == 0) s = "No addons found. They go into the folder swlpad\\addons in the game folder."; else if (here && picking == "") { if (kind(c) == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Our window is made for the controller. The game's own is used with the pointer."; if (kind(c) == "k" && s == "") s = "What this button does while no trigger is held."; if (c.r[8] == 2) s = "{#FF8A7A}Stopped by an error.{#} See swlpad.log in the game folder."; if (changed(c)) s += (s == "" ? "" : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r)); }
         else if (!here) s = "The yellow frame on the hotbar shows the chosen slot. Move it with the D-pad or the left stick.";
         var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
         var k:String = kind(c); help.text = host.help(picking != "" ? ["Cross: choose", "Triangle: default", "L2 / R2: next group"] : !here ? ["Cross: " + (host.carried >= 0 ? "put down" : "move"), "Square: choose what goes here", "Triangle: empty", "R2: look"]
-            : n == 0 ? [] : [c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", groups(L) > 1 || page == 0 ? "L2 / R2: next group" : ""]);
+            : n == 0 ? [] : [c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", groups(L) > 1 || page == HOT ? "L2 / R2: next group" : ""]);
     }
     static function groups(L:Array):Number { var n:Number = 0; for (var i:Number = 0; i < L.length; i++) if (L[i].head != undefined) n++; return n; }
     static function slotName(i:Number):String { return (i < 8 ? "L2" : "R2") + " + " + FACES[i % 8] + ":"; }
@@ -119,7 +120,7 @@ class SwlPadMenu {
     }
     function draw(l:Object, e:Object, on_:Boolean):Void {
         var head:Boolean = e.head != undefined; l.hot._visible = on_; l.head._visible = head; l.title._visible = head; l.star._visible = false; l.name._visible = !head; l.key.visible = false; l.arrows._visible = l.slider._visible = l.sw._visible = l.art._visible = l.val._visible = false; if (head) { l.title.text = e.head; return; }
-        if (picking != "") { var p:String = SwlPadBar.path(host.look(host.describe(e.act)).icon); host.setIcon(l, p); l.art._visible = p != ""; l.art._x = 22; l.name._x = 54; l.name._width = 560; SwlPadArt.short(l.name, e.name); l.star._visible = e.act == (page == 0 ? host.slots[host.cursor].key : SwlPadCfg.str(picking).toUpperCase()); return; }
+        if (picking != "") { var p:String = SwlPadBar.path(host.look(host.describe(e.act)).icon); host.setIcon(l, p); l.art._visible = p != ""; l.art._x = 22; l.name._x = 54; l.name._width = 560; SwlPadArt.short(l.name, e.name); l.star._visible = e.act == (page == HOT ? host.slots[host.cursor].key : SwlPadCfg.str(picking).toUpperCase()); return; }
         var k:String = kind(e); var pic:Boolean = k == "k" && SwlPadHint.known(e.name); l.key.visible = pic; l.name._visible = !pic; if (pic) l.key.text = e.name; else { l.name._x = 22; l.name._width = 390; SwlPadArt.short(l.name, e.name); } l.star._visible = changed(e); var R:Number = RIGHT_; var v:Number = k == "@" || k == "k" ? 0 : get_(e);
         if (k == "@") { l.arrows._visible = true; one(l.arrows, false, on_); return; }
         l.val._visible = true; l.val.textColor = k == "b" || k == "h" ? SwlPadArt.FAINT : SwlPadArt.COIN;
@@ -130,5 +131,5 @@ class SwlPadMenu {
     }
     static function place(t:TextField, x:Number, w:Number):Void { t._x = x; t._width = w; }
     static function one(a:MovieClip, both:Boolean, on_:Boolean):Void { a.clear(); if (both) tri(a, RIGHT_ - 216, (RH - 2) / 2, -1); tri(a, RIGHT_, (RH - 2) / 2, 1); a._alpha = on_ ? 100 : 35; }
-    function frame():Void { if (open && host.tick % 30 == 0 && (page == 0 || page == pages.length - 1)) redraw(); }
+    function frame():Void { if (open && host.tick % 30 == 0 && (page == HOT || page == pages.length - 1)) redraw(); }
 }

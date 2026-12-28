@@ -96,7 +96,7 @@ class SwlPadSwap {
 
     // ---- drawing ----
     function place():Void { // beside the game's window, where there is room
-        var b:Object = SwlPadGroupGame.bounds(w["m_Background"] != undefined ? w["m_Background"] : w, mc._parent); if (b == undefined) return; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; var x:Number = b.xMax + 10; if (x + W * k > v.x + v.width - 4) x = b.xMin - 10 - W * k; mc._x = Math.max(v.x + 4, x); mc._y = Math.max(v.y + 4, Math.min(v.y + v.height * .79 - H * k, b.yMin));
+        var b:Object = SwlPadGroupGame.bounds(w["m_Background"] != undefined ? w["m_Background"] : w, mc._parent); if (b == undefined) return; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(W, H); mc._xscale = mc._yscale = k * 100; var x:Number = b.xMax + 10; if (x + W * k > v.x + v.width - 4) x = b.xMin - 10 - W * k; mc._x = Math.max(v.x + 4, x); mc._y = Math.max(v.y + 4, Math.min(v.y + v.height * .79 - H * k, b.yMin));
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; drawn = ""; }
     function draw():Void {

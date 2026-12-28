@@ -53,7 +53,7 @@ class SwlPadWorld {
     function tell(s:String):Void { note = s; noteAt = n; SwlPadSound.play("refuse"); }
     function draw():Void {
         if (note != "" && n - noteAt > 4000) note = ""; var b:Object = now.box().getBounds(mc); if (now.hint() == "" || b == undefined || b.xMin > 100000 || b.yMin == undefined) { plate._visible = false; return; }
-        var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
+        var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(W); plate._visible = true; plate._xscale = plate._yscale = k * 100;
         if (said != s + "|" + h) { said = s + "|" + h; full = fill(s, h, W); } // its height when it is as wide as it likes
         var w:Number = W; var tall:Number = full * k; var x:Number = (b.xMin + b.xMax) / 2 - W * k / 2; var y:Number = b.yMax + 8; if (y + tall > v.y + v.height) y = b.yMin - tall - 8;
         if (y < v.y + 4) { // no room above or below: beside it, on the wider side and as narrow as that is, or over its lower part

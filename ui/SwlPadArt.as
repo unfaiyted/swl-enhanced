@@ -51,9 +51,9 @@ class SwlPadArt {
         m.lineStyle(); m.beginFill(GROUND, a); path(m, x, y, w, h, r); m.endFill();
         var g:Number = Math.min(66, h * .6); fade(m, x, y, w, g, true, [LINE, LINE], [h > 100 ? 27 : 18, 0], [0, 255]); cap(m, x, y, w, g, r); m.endFill(); ring(m, x + .5, y + .5, w - 1, h - 1, r, 1, LINE, 26);
     }
-    static function panel(m:MovieClip, w:Number, h:Number, title:String):Void { glass(m, 0, 0, w, h, 6, CLEAR); rule(m, 14, 39, w - 28, 1, 55); text(m, "head", 22, 11, 300, 18, "left", false, TEXT).text = title; }
+    static function panel(m:MovieClip, w:Number, h:Number, title:String):Void { glass(m, 0, 0, w, h, 6, CLEAR); rule(m, 14, 39, w - 28, 1, 55); label(text(m, "head", 22, 11, 300, 18, "left", false, TEXT), title); }
     static function heading(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):TextField { // of a part of a window, 22 high: a ground that runs out to the right between two hairlines
-        wash(m, x, y, w, 22, 29, 0); wash(m, x, y, w, 1, 75, 0); wash(m, x, y + 21, w, 1, 75, 0); var t:TextField = text(m, n, x + 5, y, w - 10, 14, "left", false, TEXT); t.text = label; return t;
+        wash(m, x, y, w, 22, 29, 0); wash(m, x, y, w, 1, 75, 0); wash(m, x, y + 21, w, 1, 75, 0); var t:TextField = text(m, n, x + 5, y, w - 10, 14, "left", false, TEXT); SwlPadArt.label(t, label); return t;
     }
     static function group(m:MovieClip, x:Number, y:Number, w:Number, h:Number):Void { // a box around things that belong together, running out downwards
         fade(m, x, y, w, h, true, [LINE, LINE], [17, 0], [0, 255]); cap(m, x, y, w, h, 5); m.endFill(); wash(m, x + 5, y, w - 10, 1, 45, 45); wash(m, x, y + 5, 1, h - 5, 45, 0, true); wash(m, x + w - 1, y + 5, 1, h - 5, 45, 0, true);
@@ -65,7 +65,7 @@ class SwlPadArt {
         fade(m, x, y, w, h, false, [LINE, LINE], [.42 * a, .16 * a], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); m.beginFill(GOLD, a); path(m, x, y, 3, h, 0); m.endFill();
     }
     // A button, used like a tab: lit(b, true) is the cursor on it, able(b, false) greys it out, b.t is its text.
-    static function button(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, label:String):MovieClip { var b:MovieClip = clip(p, n); b._x = x; b._y = y; plate(b, 0, 0, w, h, 3, 100); var hot:MovieClip = clip(b, "hot"); chosen(hot, 0, 0, w, h, 100); hot._visible = false; text(b, "t", 4, (h - 21) / 2 - 1, w - 8, 14, "center", false, TEXT).text = label; return b; }
+    static function button(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, label:String):MovieClip { var b:MovieClip = clip(p, n); b._x = x; b._y = y; plate(b, 0, 0, w, h, 3, 100); var hot:MovieClip = clip(b, "hot"); chosen(hot, 0, 0, w, h, 100); hot._visible = false; SwlPadArt.label(text(b, "t", 4, (h - 21) / 2 - 1, w - 8, 14, "center", false, TEXT), label); return b; }
     static function able(b:MovieClip, v:Boolean):Void { b._alpha = v ? 100 : 40; }
     // The place in a long list: a thin bar on a dark one. place it with slide().
     static function scroller(p:MovieClip, n:String, x:Number, y:Number, h:Number):MovieClip { var s:MovieClip = clip(p, n); s._x = x; s._y = y; s.high = 0; box(clip(s, "track"), 0, 0, 4, 100, 0, TRACK, 80); box(clip(s, "thumb"), 0, 0, 4, 100, 0, THUMB, 100); slide(s, 0, 1, 1, h); return s; }
@@ -73,8 +73,8 @@ class SwlPadArt {
     // Puts a text into a field, cut to its width with dots. The results are kept, as measuring is slow; font and size belong to what they are kept under.
     static var cuts:Object = {}; static var held:Number = 0;
     static function short(t:TextField, s:String, room:Number):Void {
-        t.text = s; if (room == undefined) room = t._width - 5; if (!(t.textWidth > room)) return; var f:TextFormat = t.getTextFormat(); var k:String = Math.round(room) + "/" + f.size + f.font + s; var c:String = cuts[k];
-        if (c == undefined) { if (held++ > 600) { cuts = {}; held = 0; } c = s; while (t.textWidth > room && c.length > 1) { c = c.substr(0, c.length - 1); t.text = c + "..."; } while (c.charAt(c.length - 1) == " ") c = c.substr(0, c.length - 1); cuts[k] = c += "..."; } t.text = c;
+        var own:Object = t._parent.sized[t._name]; own.room = room; own.full = s; own.cut = undefined; t.text = s; if (room == undefined) room = t._width - 5; if (!(t.textWidth > room)) return; var f:TextFormat = t.getTextFormat(); var k:String = Math.round(room) + "/" + f.size + f.font + s; var c:String = cuts[k];
+        if (c == undefined) { if (held++ > 600) { cuts = {}; held = 0; } c = s; while (t.textWidth > room && c.length > 1) { c = c.substr(0, c.length - 1); t.text = c + "..."; } while (c.charAt(c.length - 1) == " ") c = c.substr(0, c.length - 1); cuts[k] = c += "..."; } t.text = c; own.cut = c;
     }
     static function appear(m:MovieClip):Void { // a quick fade in; the game's own windows are simply there, so this is short
         m._alpha = 25; var at:Number = getTimer(); var f:MovieClip = m.createEmptyMovieClip("fadein", -9); f.onEnterFrame = function() { var a:Number = 25 + (getTimer() - at) * .7; m._alpha = a < 100 ? a : 100; if (!(a < 100)) delete this.onEnterFrame; }; // depth below zero: getNextHighestDepth does not see it. Such a clip cannot be removed, so it stays, empty
@@ -82,17 +82,24 @@ class SwlPadArt {
 
     static function tab(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):MovieClip {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
-        text(t, "t", 0, 3, w, 13, "center", false, TEXT).text = label; return t;
+        SwlPadArt.label(text(t, "t", 0, 3, w, 13, "center", false, TEXT), label); return t;
     }
-    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
+    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
     // A row of tabs with the buttons that go through them drawn at its ends. x and w include those buttons. The result's "ends" are the two pictures.
     static function strip(m:MovieClip, n:String, x:Number, y:Number, w:Number, gap:Number, labels:Array, a:String, b:String):Array {
-        var room:Number = 33; var each:Number = (w - 2 * room + gap) / labels.length; var o:Array = []; o["base"] = clip(m, n + "base"); box(o["base"], x + room, y + 25, w - 2 * room, 1, 0, RULE, 100); for (var i:Number = 0; i < labels.length; i++) o.push(tab(m, n + i, x + room + i * each, y, each - gap, labels[i]));
+        var room:Number = 33; var each:Number = (w - 2 * room + gap) / labels.length; var o:Array = []; o["base"] = clip(m, n + "base"); box(o["base"], x + room, y + 25, w - 2 * room, 1, 0, RULE, 100); for (var i:Number = 0; i < labels.length; i++) o.push(tab(m, n + i, x + room + i * each, y, each - gap, labels[i])); var all:Array = []; for (var j:Number = 0; j < o.length; j++) all.push(o[j].t); level(all);
         o["ends"] = [key(m, n + "from", x, y, a == undefined ? "L1" : a), key(m, n + "to", x + w - 28.8, y, b == undefined ? "R1" : b)]; return o;
     }
     static function lit(t:MovieClip, v:Boolean):Void { t.hot._visible = v; t.t._alpha = v ? 100 : 72; }
-    static function scale():Number { return Math.max(.7, Math.min(1, Stage["visibleRect"].height / 850)) * SwlPadCfg.num("HUD.MenuSize") / 100; } // of our menus: as large as the game draws its own, never blown up
-    static function place(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = scale(); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; m._y = v.y + Math.max(20, (v.height - h * k) * .3); appear(m); }
+    // ---- size and place ----
+    // Of our menus: as large as the game draws its own on a small screen, larger on a high one, and as the player wants it. w and h: what has to fit on the screen with a margin, if given.
+    static function scale(w:Number, h:Number):Number {
+        var v:Object = Stage["visibleRect"]; var k:Number = (v.height > 1000 ? Math.min(1.8, v.height / 1000) : Math.max(.7, Math.min(1, v.height / 850))) * wanted(); if (w == undefined) return k; return Math.min(k, Math.min((v.width - 2 * EDGE) / w, (v.height - 2 * EDGE) / h));
+    }
+    static var EDGE:Number = 12; static function wanted():Number { return SwlPadCfg.num("HUD.MenuSize") / 100; }
+    static function strip_(w:Number):Number { var v:Object = Stage["visibleRect"]; return Math.min(Math.min(2, Math.max(.9, Math.min(1.5, v.height / 850)) * wanted()), (v.width - 8) / w); } // of the lines and tags at the game's own windows, which are w wide
+    static function fit(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = scale(w, h); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; var free:Number = v.height - h * k; m._y = v.y + Math.max(Math.min(20, free / 2), free * .3); }
+    static function place(m:MovieClip, w:Number, h:Number):Void { fit(m, w, h); appear(m); }
     static function shadow(m:MovieClip, w:Number, h:Number):Void { // soft oval that is fully gone before its edge
         m.lineStyle(); m.beginGradientFill("radial", [0x05070B, 0x05070B, 0x05070B, 0x05070B], [78, 62, 22, 0], [0, 95, 175, 250], {matrixType:"box", x:-w / 2, y:-h / 2, w:w, h:h, r:0});
         m.moveTo(-w / 2, -h / 2); m.lineTo(w / 2, -h / 2); m.lineTo(w / 2, h / 2); m.lineTo(-w / 2, h / 2); m.lineTo(-w / 2, -h / 2); m.endFill();
@@ -100,7 +107,31 @@ class SwlPadArt {
     static function text(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, bold:Boolean, col:Number):TextField {
         p.createTextField(n, p.getNextHighestDepth(), x, y, w, size * 1.6);
         var t:TextField = p[n]; var f:TextFormat = new TextFormat(); f.size = size; f.color = tone(col); f.align = align;
-        t.selectable = false; style(t, bold ? heavy : regular, f); return t;
+        t.selectable = false; style(t, bold ? heavy : regular, f); if (p.sized == undefined) p.sized = {}; p.sized[n] = {size:size, now:size, y:y, at:y, high:size * 1.6}; if (grown != 1) resize(t, letters(size, growth(p))); return t;
+    }
+    // ---- "Text size in menus". Every field remembers the size it was made with, so that it can follow the setting at any time ----
+    // A clip with steady = true keeps its sizes, and so does everything in it: the parts of the HUD, which have a size of their own, and small pictures with a letter on them.
+    static var grown:Number = 1; static var base:MovieClip; static var todo:Array = []; // base: the clip all of ours are in; what is outside (marks in the game's windows) goes with the game
+    static function growth(p:MovieClip):Number { if (grown == 1) return 1; for (var c:MovieClip = p; c != undefined; c = c._parent) { if (c.steady) return 1; if (c == base) return grown; } return 1; }
+    static function letters(size:Number, k:Number):Number { return k == 1 ? size : Math.round(size * k); }
+    static function resize(t:TextField, z:Number):Void { // the middle of its first line stays where it is. A place or height that a screen has given it since is kept
+        var o:Object = t._parent.sized[t._name]; if (o == undefined || o.now == z) return; o.now = z; var f:TextFormat = new TextFormat(); f.size = z; t.setTextFormat(f); var g:TextFormat = t.getNewTextFormat(); g.size = z; t.setNewTextFormat(g);
+        if (Math.abs(t._height - o.high) < 1) { o.high = z * 1.6; t._height = o.high; } if (Math.abs(t._y - o.at) < .1) { o.at = o.y - (z - o.size) * .65; t._y = o.at; }
+    }
+    static function grow(root:MovieClip, k:Number):Void { // what is on the screen follows at once, the rest one clip a frame, see work()
+        base = root; k = Math.max(.9, Math.min(1.25, k)); if (k == grown) return; grown = k; todo = []; for (var n:String in root) { var c:MovieClip = root[n]; if (typeof(c) == "movieclip" && c._parent == root && !c.steady) { if (c._visible) again(c); else todo.push(c); } }
+    }
+    static function work(all:Boolean):Void { while (todo.length) { again(MovieClip(todo.pop())); if (!all) return; } }
+    static function again(m:MovieClip):Void {
+        if (m.hint != undefined) { m.hint.draw(); return; } if (m.steady) return; var k:Number = growth(m); for (var n:String in m.sized) { var t:TextField = m[n]; var o:Object = m.sized[n]; if (t._parent != m) continue; if (o.mates != undefined) { level(o.mates); continue; } resize(t, letters(o.size, k)); if (o.cut != undefined && t.text == o.cut) short(t, o.full, o.room); if (o.tall) words(t, t.text); }
+        for (var c:String in m) if (typeof(m[c]) == "movieclip" && m[c]._parent == m && c != "_parent") again(m[c]);
+    }
+    static function level(a:Array):Void { // labels that belong together: all as large as the setting says, or as much of it as the longest has room for
+        var o:Object = a[0]._parent.sized[a[0]._name]; var z:Number = letters(o.size, growth(a[0]._parent)); for (;; z--) { var ok:Boolean = true; for (var i:Number = 0; i < a.length; i++) { var t:TextField = a[i]; t._parent.sized[t._name].mates = a; resize(t, z); if (t.textWidth > t._width - 4) ok = false; } if (ok || z <= o.size) return; }
+    }
+    static function label(t:TextField, s:String):Void { t.text = s; level([t]); } // one alone
+    static function words(t:TextField, s:String):Void { // a paragraph in a field with a fixed height: larger letters only as far as there is room
+        var o:Object = t._parent.sized[t._name]; o.tall = true; t.text = s; var z:Number = letters(o.size, growth(t._parent)); for (;; z--) { resize(t, z); if (z <= o.size || t.textHeight + 4 <= t._height) return; }
     }
     // d-pad arrow (0 up, 1 right, 2 down, 3 left) or PlayStation shape (triangle, circle, cross, square), centred on the clip
     static function glyph(c:MovieClip, face:Boolean, i:Number, k:Number):Void {
