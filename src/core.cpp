@@ -119,6 +119,16 @@ static void jumps(uint32_t& btn, bool stick, uint32_t tick) { // way 2 on the lo
     int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN); if (vw <= 0 || vh <= 0) return; int x = o.x + MulDiv(hop.at[to].x, c.right, w) - GetSystemMetrics(SM_XVIRTUALSCREEN), y = o.y + MulDiv(hop.at[to].y, c.bottom, h) - GetSystemMetrics(SM_YVIRTUALSCREEN);
     INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK; i.mi.dx = (LONG)(((long long)x * 65536 + 32768) / vw); i.mi.dy = (LONG)(((long long)y * 65536 + 32768) / vh); inject(&i);
 }
+static int g_stick; // how far our stick has pushed the pointer, for the lines below
+static void watchPointer(uint32_t tick) { // character creation: what happens to the pointer, as somebody seems to hold it in the middle (docs/login.md). Once a second if there was anything, 40 lines at most
+    static DWORD next, re; static POINT was; static int moved, puts, down, ours, lines; static bool open; bool in = g_front.told == 5 || (g_front.told == 2 && early::state() == 12); POINT p; if (lines >= 40 || !GetCursorPos(&p)) return;
+    if (!in) { open = false; return; } DWORD r = *g_host->lastRecentre; if (!open) { open = true; next = tick + 1000; re = r; was = p; moved = puts = down = ours = g_stick = 0; }
+    moved += abs(p.x - was.x) + abs(p.y - was.y); was = p; if (r != re) { re = r; puts++; } if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) down |= 1; if (GetAsyncKeyState(VK_RBUTTON) & 0x8000) down |= 2; if (g_held[VK_LBUTTON] || g_held[VK_RBUTTON]) ours = 1;
+    if ((LONG)(tick - next) < 0) return; next = tick + 1000; if (!moved && !puts && !down) return;
+    HWND wnd = g_picWnd; RECT c = {}, k = {}; POINT o = {}; if (wnd) { GetClientRect(wnd, &c); ClientToScreen(wnd, &o); } GetClipCursor(&k); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); lines++;
+    logf_("creation: pointer at %ld,%ld of %ldx%ld, moved %d (our stick %d), put somewhere by the client %d times, mouse button %d%s, shown %d, confined to %ldx%ld at %ld,%ld, front %d %s", p.x - o.x, p.y - o.y, c.right, c.bottom, moved, g_stick, puts, down, ours ? " (ours)" : "", (int)(ci.flags & CURSOR_SHOWING), k.right - k.left, k.bottom - k.top, k.left - o.x, k.top - o.y, g_front.told, g_link == 2 ? "marks" : "pointer");
+    moved = puts = down = ours = g_stick = 0;
+}
 static int g_page; // of the hotbar
 static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
@@ -293,7 +303,7 @@ static DWORD WINAPI padThread(void*) {
         }
         const uint32_t raw = btn; bool marks = false; if (front) {
             btn = g_front.route(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, tick, menu); g_link = g_front.link(); marks = g_link == 2;
-            const XINPUT_GAMEPAD& g = s.Gamepad; jumps(btn, abs(g.sThumbLX) > 8000 || abs(g.sThumbLY) > 8000 || abs(g.sThumbRX) > 8000 || abs(g.sThumbRY) > 8000, tick); }
+            const XINPUT_GAMEPAD& g = s.Gamepad; jumps(btn, abs(g.sThumbLX) > 8000 || abs(g.sThumbLY) > 8000 || abs(g.sThumbRX) > 8000 || abs(g.sThumbRY) > 8000, tick); watchPointer(tick); }
         static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
             static DWORD next, since; if ((LONG)(tick - next) >= 0) {
                 next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = (g_cfg.pointer || front) && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
@@ -338,7 +348,7 @@ static DWORD WINAPI padThread(void*) {
                 float n = (l - dz) / (1 - dz); if (n > 1) n = 1; float k = n * n / l * speed * dt; ax += x * k; ay -= y * k; };
             push(lx, ly, .15f, g_cfg.ptrSpeed); push(rx, ry, g_cfg.lookDz, g_cfg.ptrSpeed * .35f);
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
-            if (ix || iy) { pushed = true; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
+            if (ix || iy) { pushed = true; g_stick += abs(ix) + abs(iy); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else if (r > g_cfg.lookDz && !front) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
             float k = powf(n, g_cfg.curve) / r;
