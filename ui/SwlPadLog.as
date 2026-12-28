@@ -51,7 +51,7 @@ class SwlPadLog {
         var at:Number = text.indexOf(who); var pre:String = ""; var post:String = ": "; if (at == 0 || (at == 1 && text.charAt(0) == "[")) { var r:String = text.substr(at + who.length); if (r.charAt(0) == "]") r = r.substr(1); if (r.charAt(0) == ":") { r = r.substr(1); while (r.charAt(0) == " ") r = r.substr(1); } else post = ""; text = r; } else if (at > 0) { pre = text.substr(0, at); text = text.substr(at + who.length); post = ""; }
         return {say:true, who:who, mark:k[1], pre:pre, text:post + text, col:k[2], tint:hue(who), words:k[1] == "Whisper" ? 0xFFE3FA : SPOKEN};
     }
-    function compose(l:Object):Void { l.clock = timed && l.at != "" ? l.at + " " : ""; l.lead = l.clock + (l.mark == "" ? "" : l.mark + "  ") + l.pre; l.s = l.lead + l.who + l.text; l.h = undefined; }
+    function compose(l:Object):Void { l.clock = timed && l.at != "" ? l.at + (l.mark == "" ? " " : "   ") : ""; l.lead = l.clock + (l.mark == "" ? "" : l.mark + "  ") + l.pre; l.s = l.lead + l.who + l.text; l.h = undefined; }
 
     // ---- the game's own window ----
     function hide(v:Boolean):Void { if (v != hidden) { hidden = v; if (v) asked = getTimer(); tell(); } cover(); }
@@ -114,13 +114,13 @@ class SwlPadLog {
     }
     function drag():Void { var t:Object = grab(); var room:Number = high() - t.h; if (room <= 0) return; var at:Number = Math.max(0, Math.min(1, (mc._ymouse - grip - TOP) / room)); var to:Number = Math.round((1 - at) * (total - high())); if (to != off) { off = to; if (off == 0) unread = 0; rows(); } }
     function offer(who:String, x:Number, y:Number):Void { // what to do with a person whose name was clicked
-        var id = near(who); choices = [{label:"Whisper to " + who, who:who}]; if (id != undefined) choices.push({label:"Player menu", who:who, id:id}); choices.push({label:"Cancel"}); pop = SwlPadArt.clip(all, "pop"); var n:Number = choices.length; var w:Number = 120; var i:Number; var f:Array = []; for (i = 0; i < n; i++) { f.push(SwlPadArt.text(pop, "t" + i, 12, 6 + i * 24, 300, 13, "left", true, SwlPadArt.TEXT)); f[i].text = choices[i].label; w = Math.max(w, f[i].textWidth + 30); }
+        var id = near(who); choices = [{label:"Whisper to " + who, who:who}]; if (id != undefined) choices.push({label:"Player menu", who:who, id:id}); choices.push({label:"Cancel"}); pop = SwlPadArt.clip(all, "pop"); keys(); var n:Number = choices.length; var w:Number = 120; var i:Number; var f:Array = []; for (i = 0; i < n; i++) { f.push(SwlPadArt.text(pop, "t" + i, 12, 6 + i * 24, 300, 13, "left", true, SwlPadArt.TEXT)); f[i].text = choices[i].label; w = Math.max(w, f[i].textWidth + 30); }
         var h:Number = n * 24 + 8; pop._x = Math.max(4, Math.min(W - w - 4, x - 10)); pop._y = Math.max(2, Math.min(H - h - 2, y + 6)); var b:MovieClip = pop.createEmptyMovieClip("b", -100); SwlPadArt.glass(b, 0, 0, w, h, 6, 97); var on1:MovieClip = pop.createEmptyMovieClip("on1", -50); SwlPadArt.chosen(on1, 4, 0, w - 8, 24, 100); on1._visible = false;
         for (i = 0; i < n; i++) { choices[i].x = pop._x; choices[i].w = w; choices[i].y = pop._y + 4 + i * 24; choices[i].h = 24; }
     }
     function deep():Boolean { return pop != undefined; }
     function back():Void { shut(); }
-    function shut():Void { pop.removeMovieClip(); pop = undefined; }
+    function shut():Void { if (pop == undefined) return; pop.removeMovieClip(); pop = undefined; keys(); }
     function near(who:String) { var a:Object = host.target.seen; for (var k:String in a) if (a[k].IsPlayer() && SwlPadTarget.named(a[k]) == who) return a[k]; return undefined; } // the game's menu needs more than a name, and that we know of people around us only
     function act(c:Object):Void { if (c.who == undefined) return; if (c.id == undefined) SwlPadCfg.whisper(c.who); else _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(c.id, c.who, false); }
     function point():Void { // every frame while the pointer may be here: what it is on
@@ -145,7 +145,7 @@ class SwlPadLog {
         var m:MovieClip = view["mask"]; if (m == undefined) m = SwlPadArt.clip(view, "mask"); m.clear(); SwlPadArt.box(m, 0, TOP, W, high(), 0, SwlPadArt.LINE, 100); probe.removeTextField(); probe = SwlPadArt.text(view, "probe", 0, 0, W - LEFT - 10, size, "left", false, SPOKEN); probe.multiline = probe.wordWrap = true; probe._visible = false; for (i = 0; i < lines.length; i++) compose(lines[i]); off = 0;
         help = new SwlPadHint(all, "help", 10, -28, 1000, 13, "left", false, SwlPadArt.SOFT); keys(); draw(); redraw();
     }
-    function keys():Void { under_.clear(); help.text = !open ? "" : "Cross: write   Square: newest   Triangle: on-screen keyboard   Up / Down: scroll" + (tabs.length > 1 ? "   L1 / R1: tab" : "") + "   Circle: close"; if (open) SwlPadArt.glass(under_, 0, -32, help.mc._width + 20, 28, 6, SwlPadArt.CLEAR); }
+    function keys():Void { under_.clear(); help.text = !open ? "" : "Cross: write     Square: newest     Triangle: on-screen keyboard     " + (tabs.length > 1 ? "L1 / R1: tab     " : "") + "Up / Down: scroll     " + (deep() ? "Circle: back" : "Circle: close"); var last_:MovieClip = help.mc["p" + (help.count - 1)]; if (open && last_ != undefined) SwlPadArt.glass(under_, 0, -32, help.mc._x + last_._x + last_["t"].textWidth + 14, 28, 6, SwlPadArt.CLEAR); } // as wide as its words: their fields are wider than what is in them
     function high():Number { return H - 64; } // of the part with the lines
     function step1():Number { return Math.round(size * 1.35); }
     function paint(t:TextField, l:Object, shadow:Boolean):Void { // mark and time small, the mark in the colour of its channel, the name heavy in one of its own, the words nearly white
