@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, thirty-fourth round
+
+- The dodge bar is only a bar now. Its button, the word "Dodge", the seconds left (with or without "Ready"), the dark background and the glow when it is back are settings of their own (Settings, HUD, Dodge); all but the glow are off until you want them. It stays centred whichever you show
+- Quests that tell you to press a key, "Press (N) to open your skill window", name the button instead: as a picture in the quest list, in words in the quest window and on the map
+
 ## 2026-12-28, thirty-third round
 
 - The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)

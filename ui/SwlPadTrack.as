@@ -43,8 +43,8 @@ class SwlPadTrack {
     }
     function lines(q:Object, full:Boolean):Array { // goals under a quest: {text, colour, fresh}; without full only those that just moved
         var out:Array = []; var g:Array = SwlPadQuestData.goals(q.id); q.list = g; var here:Object = {};
-        for (var i:Number = 0; i < g.length; i++) { var n:Object = news["g" + g[i].id]; names["g" + g[i].id] = {quest:q.id, name:g[i].name}; here["g" + g[i].id] = true; if (g[i].done ? n == undefined : !full && n == undefined) continue; out.push(g[i].done ? {text:"Done: " + g[i].name, colour:SwlPadArt.GOOD, fresh:n.at} : {text:SwlPadQuestData.goalText(g[i]), colour:SwlPadArt.SOFT, fresh:n.at}); }
-        for (var k:String in news) if (news[k].quest == q.id && news[k].done && !here[k]) out.unshift({text:"Done: " + news[k].name, colour:SwlPadArt.GOOD, fresh:news[k].at}); // the quest has moved on already
+        for (var i:Number = 0; i < g.length; i++) { var n:Object = news["g" + g[i].id]; names["g" + g[i].id] = {quest:q.id, name:g[i].name}; here["g" + g[i].id] = true; if (g[i].done ? n == undefined : !full && n == undefined) continue; out.push(g[i].done ? {text:"Done: " + SwlPadGuide.quest(g[i].name, true), colour:SwlPadArt.GOOD, fresh:n.at} : {text:SwlPadQuestData.goalText(g[i], true), colour:SwlPadArt.SOFT, fresh:n.at}); }
+        for (var k:String in news) if (news[k].quest == q.id && news[k].done && !here[k]) out.unshift({text:"Done: " + SwlPadGuide.quest(news[k].name, true), colour:SwlPadArt.GOOD, fresh:news[k].at}); // the quest has moved on already
         return out;
     }
     function facts(q:Object, main:Boolean):String { // tier, timer, distance: changes all the time, so written into the existing text
@@ -79,7 +79,7 @@ class SwlPadTrack {
             if (q.id < 0) y = open ? hint("k" + n, y - 2, "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
             else {
                 if (q.full) { y = line(words, "k" + n, y - 2, facts(q, main), 13, false, q.colour); live.push({t:shades(words, "k" + n), q:q, main:main}); }
-                for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g], e.colour, e.fresh); }
+                for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g].hint != undefined ? words["g" + n + "_" + g].hint : words["g" + n + "_" + g], e.colour, e.fresh); }
             }
             if (open && n == sel) { SwlPadArt.box(marks, -10, from - 3, W + 18, y - from + 6, 3, SwlPadArt.GROUND, 85); SwlPadArt.box(marks, -10, from - 3, 3, y - from + 6, 0, SwlPadArt.GOLD, 100); } // dark, as the scenery may be bright
             spans.push({n:n, y0:from, y1:y}); y += main ? 10 : 4;
@@ -98,10 +98,14 @@ class SwlPadTrack {
     }
     function picture(p:MovieClip, n:String, what:String, y:Number, h:Number):Void { var w:Number = SwlPadIcon.put(p, n, what, 0, y + 2, h); if (w) p[n]._x = W - COL / 2 + 2 - w / 2; }
     function line(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, tone:Number):Number {
+        for (var c:Number = 0; c < s.length; c++) if (SwlPadHint.starts(s, c) != undefined) return pictured(p, n, y, s, size, bold, tone); // the name of a button in it
         var t:TextField; var l:Number = inset && y + size * 3 > barTop ? inset : 0; var k:Number = SwlPadEdge.X.length; for (var i:Number = 0; i <= k; i++) { t = SwlPadArt.text(p, i < k ? n + "_" + i : n, l + (i < k ? SwlPadEdge.X[i] : 0), y + (i < k ? SwlPadEdge.Y[i] : 0), W - col - l, size, "right", bold, i < k ? SwlPadArt.GROUND : tone); t.multiline = true; t.wordWrap = true; t.text = s; t._height = t.textHeight + 6; } broad = Math.max(broad, t.textWidth); return y + t.textHeight + 4; // black all around: readable over any scenery without a panel, and without a filter
     }
+    function pictured(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, tone:Number):Number {
+        var l:Number = inset && y + size * 3 > barTop ? inset : 0; var h:SwlPadHint = new SwlPadHint(p, n, l, y, W - col - l - 3, size, "right", bold, tone); h.edge = true; h.text = s; broad = Math.max(broad, h.wide()); return y + h.high + 4;
+    }
     static function shades(p:MovieClip, n:String):Array { var o:Array = [p[n]]; for (var i:Number = 0; i < SwlPadEdge.X.length; i++) o.push(p[n + "_" + i]); return o; }
-    function pulse(t:TextField, tone:Number, at:Number):Void { if (getTimer() - at < 3000) { pulses.push({t:t, colour:tone, at:at}); if (mc.onEnterFrame == undefined) { var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; } } }
+    function pulse(t:Object, tone:Number, at:Number):Void { if (getTimer() - at < 3000) { pulses.push({t:t, colour:tone, at:at}); if (mc.onEnterFrame == undefined) { var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; } } }
     function animate():Void { // news beats between its colour and white for three seconds
         if (dirty) { dirty = false; redraw(); } var busy:Boolean = false;
         for (var i:Number = 0; i < pulses.length; i++) {

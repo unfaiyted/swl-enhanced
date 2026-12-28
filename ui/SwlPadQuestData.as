@@ -38,7 +38,7 @@ class SwlPadQuestData {
         return out;
     }
     static function open(id:Number):Array { var g:Array = goals(id); var out:Array = []; for (var i:Number = 0; i < g.length; i++) if (!g[i].done) out.push(g[i]); return out; }
-    static function goalText(g:Object):String { return g.name + (g.count == "" ? "" : "  " + g.count); }
+    static function goalText(g:Object, pictures:Boolean):String { return SwlPadGuide.quest(g.name, pictures == true) + (g.count == "" ? "" : "  " + g.count); }
 
     // ---- time ----
     static function until(end:Number):Number { if (!(end > 0)) return 0; var s:Number = Math.round(end - com.GameInterface.Utils.GetServerSyncedTime()); return s > 0 ? s : 0; }

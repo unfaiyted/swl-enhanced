@@ -29,10 +29,18 @@ class SwlPadGuide {
         for (var i:Number = 0; i < TIPS.length; i++) if (l.indexOf(TIPS[i][0]) >= 0) return fill(tab && TIPS[i][2] != undefined ? TIPS[i][2] : TIPS[i][1], "{", "}", true);
         var o:String = s; var P:Array = ["[", "]", "(", ")", "'", "'"]; for (var p:Number = 0; p < P.length; p += 2) { var n:String = fill(o, P[p], P[p + 1], false); if (n != "") o = n; } return o == s ? "" : o; // another language, or one we have not seen: at least the keys
     }
+    // The words of a quest: only the keys in them, "(N)" or "[N]", and only where they speak of pressing one: "part (I)" is no key. pictures: for SwlPadHint, otherwise as plain words.
+    static var PRESS:Array = ["press", "key", "hit ", "tap ", "dr\u00FCck", "taste", "appuy", "touche"];
+    static function quest(s:String, pictures:Boolean):String {
+        if (s == undefined || (s.indexOf("(") < 0 && s.indexOf("[") < 0) || !SwlPadBar.inst.keys.on_()) return s; var l:String = s.toLowerCase(); var speaks:Boolean = false; for (var i:Number = 0; i < PRESS.length; i++) if (l.indexOf(PRESS[i]) >= 0) speaks = true; if (!speaks) return s;
+        bare = !pictures; var o:String = s; var n:String = fill(o, "(", ")", false); if (n != "") o = n; n = fill(o, "[", "]", false); if (n != "") o = n; bare = false; return o;
+    }
+    static var bare:Boolean = false;
+    static function said(b:String):String { return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
     static function fill(s:String, a:String, z:String, all:Boolean):String { // all: every one of them must have a button, or nothing is said
         var o:String = ""; var at:Number = 0; var did:Boolean = false; while (true) {
             var i:Number = s.indexOf(a, at); var e:Number = i < 0 ? -1 : s.indexOf(z, i + 1); if (e < 0) return did || all ? o + s.substr(at) : ""; var k:String = s.substring(i + 1, e).toUpperCase(); var b:String = k.length > 0 && k.length < 13 && k.indexOf(" ") < 0 ? how(k) : "";
-            if (b == "") { if (all) return ""; o += s.substring(at, i + 1); at = i + 1; continue; } if (b.charAt(b.length - 1) == ":" && i > 0 && s.charAt(i - 1) != " " && s.charAt(i - 1) != "\n") b = " " + b; o += s.substring(at, i) + b; at = e + 1; did = true;
+            if (b == "") { if (all) return ""; o += s.substring(at, i + 1); at = i + 1; continue; } if (bare) b = said(b); else if (b.charAt(b.length - 1) == ":" && i > 0 && s.charAt(i - 1) != " " && s.charAt(i - 1) != "\n") b = " " + b; o += s.substring(at, i) + b; at = e + 1; did = true;
         }
     }
 }

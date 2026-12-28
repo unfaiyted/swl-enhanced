@@ -46,7 +46,7 @@ class GameWindows {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "dodge") { var hidden:Object = SwlPadBar.inst.character.m_InvisibleBuffList; if (a[1] == "ready") delete hidden[9901]; else { var from:Number = getTimer(); SwlPadFrames.now = function() { return 5000 + (getTimer() - from) / 1000; }; hidden[9901] = {m_TotalTime:(5000 + Number(a[1])) * 1000}; } }
     if (what == "mouse?") { log("MOUSE " + spots()); return; }
-    if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
+    if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"says\":\"" + g.time.text + "\",\"back\":" + g.back._visible + ",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
     if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));
     if (a[0] == "anima") AnimaStub.fire(a.slice(1)); if (a[0] == "skills") SkillsStub.fire(a.slice(1)); if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
