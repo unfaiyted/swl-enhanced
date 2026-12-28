@@ -33,7 +33,6 @@ class GameWindows {
     w.SlotButtonSelected = function(i) { d.Respond(i); d.Close(); }; w.SlotESCPressed = function() { d.Respond(-1); d.Close(); }; d.Close = function() { w.removeMovieClip(); GameWindows.dialog = undefined; if (GameWindows.queue.length) GameWindows.ask(DialogIF(GameWindows.queue.shift())); }; }
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
-    if (a[0] == "back") { var H:SwlPadBar = SwlPadBar.inst; var B:Object = H.screens[H.shown]; var D:Boolean = B.deep() == true; log("BACK " + D); if (D) B.back(); } // what Circle does
     if (a[0] == "hub") HubStub.fire(a.slice(1));
     if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
     if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1)); if (a[0] == "travel") TravelStub.start(a[1], Number(a[2]));
