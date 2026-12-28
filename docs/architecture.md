@@ -42,7 +42,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `data <n> key=text` tells addons about the game
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
-- `enter <n> now` sends the line the UI has put into the game's chat input
+- `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `deep <n> <opening> 0|1` says whether the open screen has a step to go back from; `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press

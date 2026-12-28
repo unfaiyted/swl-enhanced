@@ -1,12 +1,14 @@
 // Does src/chat.h find the chat handler in the installed client? The file is mapped, none of its code runs. usage: findchat.exe <client>
 #include "../src/chat.h"
 #include "../src/veil.h"
+#include "../src/direct.h"
 #include "../src/zoom.h"
 #include "../src/loot.h"
 #include "../src/keep.h"
 #include "../src/legacy.h"
 #include "../src/early.h"
 #include <stdarg.h>
+#include <xmmintrin.h>
 static void tell(const char* f, ...) { va_list a; va_start(a, f); vprintf(f, a); va_end(a); puts(""); }
 static void say(const char*, ...) {}
 static int limit() { // the table and camera made up here, laid out as the client has them
@@ -77,6 +79,32 @@ static int unseen(char* b) {
     veil::update(true, 1000); for (DWORD t = 1000; t < 4900; t += 100) { veil::swlpad_veiled++; veil::update(true, t); } ok("unseen while it is needed", veil::g_on); for (DWORD t = 4900; t < 6000; t += 100) { veil::swlpad_veiled++; veil::update(true, t); } ok("shown if it stays", !veil::g_on); veil::told(); veil::update(true, 7000); ok("and unseen again for the next line", veil::g_on);
     for (DWORD t = 7000; t < 20000; t += 100) { if (t % 3000 < 1300) veil::swlpad_veiled++; veil::update(true, t); } ok("opened now and then", veil::g_on); veil::stop(); for (int i = 0; i < veil::SITES; i++) ok("put back", !memcmp(was[i], veil::g_calls[i].at, 5)); void** t = chat::findNote((HMODULE)b); if (t) printf("found: answers table %08lx\n", (unsigned long)((char*)t - b)); ok("answers", t); if (!bad) puts("ok   the chat window is unseen"); return bad;
 }
+// The direct way through the client's own code: its GetActive picks the tab from a list made up here, its OnInput takes the line. Only what OnInput calls is replaced by a recorder: the commands' interpreter and the reference it makes for it.
+static int g_runs, g_keys, g_sets2; static void* g_ranNode; static std::string g_ran; static LONG g_heldThen;
+static bool THISCALL ran(void*, void* node, chat::Str* s, bool) { g_runs++; g_ranNode = node; g_ran = chat::get(s, 0); g_heldThen = direct::g_held; return true; }
+__attribute__((naked)) static void makeRef() { __asm__("movl 4(%esp),%eax; movl %esi,(%eax); ret"); } __attribute__((naked)) static void interpreter() { __asm__("movl $1,%eax; ret"); }
+static bool __stdcall keyWas(void*, int, int) { g_keys++; return false; } static void __fastcall setWas(void*, void*, const chat::Str*, int) { g_sets2++; }
+static void jumpTo(patch::U8* at, void* to) { *at = 0xE9; *(int*)(at + 1) = (int)((patch::U8*)to - at - 5); }
+static int straight(char* b) {
+    using namespace direct; int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL direct: %s\n", w); } }; if (!direct::find((HMODULE)b)) { puts("DIRECT WAY NOT FOUND"); return 1; } auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); };
+    printf("found: chat input %08lx, key %08lx, tab in use %08lx, first tab %08lx, line %08lx, table %08lx\n", rel(g_calls[0].at), rel(g_calls[1].at), rel((void*)g_active), rel((void*)g_first), rel((void*)g_input), rel(g_node));
+    patch::U8 was[2][5]; for (int i = 0; i < 2; i++) memcpy(was[i], g_calls[i].at, 5); patch::U8* in = (patch::U8*)g_input; jumpTo(patch::target(in + 0x21), (void*)makeRef); jumpTo(patch::target(in + 0x29), (void*)interpreter); jumpTo(patch::target(in + 0x30), (void*)ran); // in this mapped copy only
+    static char node[0x100], ctl[0x80], list[0x40], tree[0x40]; *(void***)node = g_node; *(LONG*)(node + 8) = 5; node[0x7E] = node[0x7A] = 1; void* vt[1]; (void)vt; // a map with one entry: head and node with left, parent, right, at 0x28 the tab, at 0x2D "this is the head"
+    *(void**)list = tree; *(void**)(list + 4) = tree; *(void**)(list + 8) = tree; list[0x2D] = 1; *(void**)tree = list; *(void**)(tree + 4) = list; *(void**)(tree + 8) = list; *(void**)(tree + 0x28) = node; *(void**)(ctl + 0x14) = list; *(int*)(ctl + 0x18) = 1;
+    direct::g_log = say; g_tried = g_found = true; g_on = true; g_state = READY; g_setWas = setWas; swlpad_keyWas = (void*)keyWas; static char text[1400]; static int num = 0;
+    auto set = [&](const std::string& s) { chat::Str c = {}; c.size = (unsigned)s.size(); memcpy(text, s.c_str(), s.size() + 1); if (s.size() < 16) { memcpy(c.in, text, s.size() + 1); c.cap = 15; } else { c.out = text; c.cap = (unsigned)s.size(); } int before, after, x = (int)ctl; __asm__ volatile("movl %%esp,%%esi; pushl $0; pushl %[s]; call *%[f]; subl %%esp,%%esi" : "+c"(x), "=&S"(after) : [s] "a"(&c), [f] "b"((void*)onSet) : "edx", "memory", "cc"); (void)before; ok("stack of the chat input", !after); memset(text, '#', sizeof text - 1); };
+    auto key = [&](int k) { int x = 1234, d = 5678, a, off; static float f[8]; f[7] = 42; __asm__ volatile("movups %[v],%%xmm7; movl %%esp,%%esi; pushl %%eax; pushl $1; pushl $0; call *%[f]; subl %%esp,%%esi; movups %%xmm7,%[v]" : "=a"(a), "+c"(x), "+d"(d), "=&S"(off), [v] "+m"(*(__m128*)(f + 4)) : [f] "b"((void*)onKey), "0"(k) : "memory", "cc", "xmm7"); ok("stack of the key", !off && f[7] == 42); return (a & 0xFF) != 0; };
+    auto mark = [&](const std::string& s) { set("/swlpaddirect " + std::to_string(++num) + " " + s); }; auto last = [&](int r) { return report() == (unsigned)(num * 10 + r); };
+    set("/tell Ann "); ok("the game's own use is passed on", g_sets2 == 1 && !g_held); ok("an Enter without a line of ours is the game's", !key(13) && g_keys == 1);
+    mark("/padecho"); ok("taken", g_sets2 == 1 && g_held == 1); ok("other keys are the game's", !key('A') && !key(27) && g_keys == 3 && !g_runs); ok("Enter takes the line", key(13) && g_keys == 3 && g_runs == 1 && g_ran == "/padecho" && last(SENT)); ok("to the tab in use", g_ranNode == node); ok("gone before the call", g_heldThen != 1); ok("once", !key(13) && g_runs == 1 && g_keys == 4); ok("references are given back", *(LONG*)(node + 8) == 5);
+    mark("/say not written by the player"); ok("refused without a press of send", last(LOST) && !g_held); ok("its Enter opens nothing", key(13) && g_runs == 1 && !key(13)); int k = g_runs; const char* lines[] = {"/say Hello there, how are you?", "/tell Ann-Marie gr\xC3\xBC\xC3\x9F dich, \xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82 \xE4\xBD\xA0\xE5\xA5\xBD", "/sit", "/group 100% <b> & \"quotes\" 'n' \\ %n", "/reply x", "/swlpaddirect 5 /say no", "/12345678901234", "/123456789012345"};
+    for (auto l : lines) { earn(); mark(l); ok("not before Enter", g_runs == k); ok(l, key(13) && ++k == g_runs && g_ran == l && last(SENT) && !key(13)); }
+    { std::string l = "/group " + std::string(240, 'w'); for (int i = 0; i < 240; i++) l.replace(7 + i * 3, 1, "\xE4\xBD\xA0"); earn(); mark(l); ok("the longest line of the typing bar", key(13) && ++k == g_runs && g_ran == l); } earn(); mark("/say " + std::string(1300, 'x')); ok("longer ones are not touched", g_sets2 == 2 && !g_held); num--; while (spend()) {}
+    earn(); mark("/say a"); num--; mark("/say a"); ok("the same number twice is one line", key(13) && ++k == g_runs && !key(13) && g_runs == k); num--; mark("/say a"); ok("also after it was sent", key(13) && !key(13) && g_runs == k); earn(); mark("Hello"); ok("only with a channel or a command", last(LOST)); key(13); mark("/say a\nb"); ok("no line breaks", last(LOST) && g_runs == k); key(13); while (spend()) {}
+    earn(); mark("/say late"); g_at -= PATIENCE + 200; update(true, 0); ok("a line does not wait for long", last(LOST) && !g_held); earn(); mark("/say late"); g_at -= PATIENCE + 200; ok("nor is it sent late", key(13) && g_runs == k && last(LOST)); num++; earn(); *(void**)node = b; mark("/say x"); ok("an unknown tab gets nothing", key(13) && g_runs == k && last(LOST)); *(void***)node = g_node;
+    update(true, 0); while (spend()) {} update(true, 1); mark("/say typed"); ok("a line from the keyboard counts as a press", key(13) && ++k == g_runs); g_setWas = (Set)g_calls[0].was; swlpad_keyWas = g_calls[1].was; g_on = false; update(true, 1); ok("led through", g_on && !patch::target(g_calls[0].at) && !patch::target(g_calls[1].at)); direct::stop(); for (int i = 0; i < 2; i++) ok("put back", !memcmp(was[i], g_calls[i].at, 5)); ok("off", !report());
+    if (!bad) printf("ok   lines go straight, each one once (%d)\n", g_runs); return bad;
+}
 int main(int c, char** v) {
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
@@ -89,5 +117,5 @@ int main(int c, char** v) {
     loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
-    int bad = unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    int bad = straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }
