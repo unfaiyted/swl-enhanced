@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders and drives the real UI against a stand-in game API, invisibly. usage: test/ui.sh [scene ...]   (default: every file in test/ui/scenes)
 # GROUND=bright|busy|dark: pictures over that scenery instead of plain brown. LIGHT=1: also measure in every picture whether the texts can be read over all of them (slower).
-# Screenshots and logs land in build/uitest. One run at a time on this machine, five scenes at once, as each needs one core only.
+# Screenshots and logs land in build/uitest. One run at a time on this machine, five scenes at once (JOBS=10: ten), as each needs one core only.
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; rm -rf "$B/src"; mkdir -p "$B/src"
 [ -n "$NOLOCK" ] || { exec 9>"/tmp/swlpad-ui-$(id -u).lock"; flock -w 1700 9 || { echo "another UI test is still running"; exit 1; }; }
 cp ui/SwlPad*.as "$B/src/"; for f in Bar Login; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
@@ -23,4 +23,4 @@ for i in 0 1 2 3 4 5; do [ -f "$B/place$i.png" ] || magick -size 300x169 "gradie
   magick -seed 9 -size 60x38 xc:gray50 +noise Random -colorspace gray -threshold 93% -transparent black -fill '#fff2c4' -opaque white -filter point -resize '1200x750!' "$B/lights.png"
   magick "$B/leaves.png" "$B/lights.png" -composite -type TrueColor -depth 8 "$B/ground-busy.png"; } || exit 1
 [ $# -gt 0 ] || set -- $(basename -s .mjs test/ui/scenes/*.mjs)
-printf '%s\n' "$@" | nice -n 10 xargs -P 5 -I{} sh -c 'timeout 400 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R"
+printf '%s\n' "$@" | nice -n 10 xargs -P "${JOBS:-5}" -I{} sh -c 'timeout 400 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R"

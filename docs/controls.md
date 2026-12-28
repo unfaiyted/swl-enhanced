@@ -64,7 +64,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 ## Screens
 
 - **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house.
-- **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page), L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
+- **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.
 - **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back, R3 is the game's window. A gold mark shows the weapons you carry.
@@ -80,7 +80,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Map window:** Square without a target (tab targeting) or Map in the main menu. Right stick cursor (at the edge the map moves along), D-pad next marker, L1 + right stick zoom, R3 back to you, Cross track quest or flag, L1 / R1 filter, L2 / R2 floor, Triangle the large map, the left stick walks: the map stays open, see-through, and lets go of the controller; so does Square. Square takes it again, Circle closes it, also while you play (with tab targeting; Circle lets go of your target once the map is closed). On the large map: up / down goes from quest goal to quest goal, left / right shows one quest only, Cross tracks it or opens it in the quest window, Square more, Triangle back to you, R3 the game's full map, Circle small again. See [map.md](map.md).
 - **Daily rewards (main menu):** L1 / R1 challenges / login reward, D-pad choose, Cross claim, L2 / R2 other calendar, R3 the game's own window, Circle close. In the game's login window: Cross the marked button, L1 / R1 or left / right other page, Circle close.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
-- **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
+- **Minimap (touchpad, from the quest list), beside the minimap wherever it stands:** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
 - **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. The mark for the debug log is the last entry of the Controls tab. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
 - **Size and text (first in the settings):** the size of all menus, the text size in menus, and the size of everything on the screen (hotbar, quests, chat, health and so on together; each still has a size of its own). All act at once. Menus are larger by themselves on screens higher than 1000 pixels, and never larger than the screen.
@@ -129,7 +129,7 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 
 ## Free camera and kept targets
 
-Both are off until switched on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
+The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
 
 ## Auction house and mail
 

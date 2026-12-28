@@ -139,6 +139,7 @@ struct Menu {
         open = to; rep = 0; still = true; newsAt = seen; if (v & LIGHT) { forget(); light = true; owned = prev; }
     }
     bool still = false; uint32_t newsAt = 0; // still: the left stick was held when the screen came and chooses nothing until it is let go. newsAt: the last press that may have opened a step
+    static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
         if (open != MAP) { rest(); return; } if (fresh) { fresh = false; openedAt = now; }

@@ -169,6 +169,6 @@ int main(int, char** a) {
       ok("turns the short way", is(towards(3, -3, .1f), 3.1f) && is(towards(3.1f, -3.1f, 1), -3.1f) && is(towards(0, 1, 5), 1) && is(towards(0, -1, .25f), -.25f));
       keys(0, k); ok("keys ahead", K(k) == "W"); keys(PI, k); ok("keys back", K(k) == "S"); keys(PI / 2, k); ok("keys right", K(k) == "D"); keys(-PI * .75f, k); ok("keys back left", K(k) == "SA");
       walk(PI, 1, 2, false, k); ok("free: always ahead", K(k) == "W"); walk(PI, 1, 1, true, k); ok("facing the camera's way: as the game", K(k) == "S"); walk(PI / 2, 0, PI / 2, true, k); ok("facing right, stick right", K(k) == "W"); walk(0, 0, PI / 2, true, k); ok("facing right, stick ahead: sideways", K(k) == "A"); ok("ability keys", attack('Q') && attack(1) && !attack('F') && !attack('W') && !attack(9));
-      cfg("[Settings]\nFreeCamera=1\nKeepTarget=1\n"); ok("free camera settings", !logs && C.freeCam == 1 && C.keepTarget == 1); cfg(""); ok("both off by default", !C.freeCam && !C.keepTarget); }
+      cfg("[Settings]\nFreeCamera=1\nKeepTarget=1\n"); ok("free camera settings", !logs && C.freeCam == 1 && C.keepTarget == 1); cfg(""); ok("the camera is the game's by default, a chosen enemy stays", !C.freeCam && C.keepTarget); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

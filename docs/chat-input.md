@@ -37,7 +37,7 @@ and `veil.h` makes sure that nothing of it is seen:
   (`View::HitTest`, 0xB39B80, called from 0xB1C051 and from itself). These eight calls are led through us. For an object whose first word is the table of `ChatWindow_c` nothing is drawn, with everything in it, and nothing is hit,
   so clicks go to what is behind. For everything else the client's function runs untouched.
 - The object itself is not changed. It keeps the keyboard and takes Enter, and is back in the next frame when we let go.
-- We let go when our chat or `HideGame` is off, the UI unloads (it says `hidden 0`), the world is left, the typing bar is not confirmed, or the core stops. If the window is drawn for more than 4 seconds without a new word from the UI, it is shown too, and the log says so.
+- We let go when our chat or `HideGame` is off, the UI unloads (it says `hidden 0`), the world is left, the typing bar is not confirmed, or the core stops. If the window is drawn for more than 4 seconds without a new word from the UI, it is shown too, and the log says so. "Drawn" means that the client would have: it offers hidden parts to `View::Render` as well, which turns them away at once (more than 0 at 0xB8), and those do not count.
 - The sites are found by their bytes, the table by its class name. If one of them is not as expected none is touched, and the window shows for a moment as before.
 
 What the player would have read there: messages of channels, whispers and errors in the system channel reach our window through the handler `chat.h` listens to, hidden or not. Some answers do not come that way: "not authorised", talking to a channel one

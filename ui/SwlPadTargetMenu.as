@@ -45,7 +45,7 @@ class SwlPadTargetMenu {
     function deep():Boolean { return sure.key != ""; }
     function back():Void { sure.no(); redraw(); }
     function redraw():Void { // the question gets its own line, so the menu grows by one
-        var q:Boolean = sure.key != ""; var h:Number = TOP + list.items.length * RH + (q ? 66 : 34); ground.clear(); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.show("Cross again: " + list.current().name.toLowerCase()); help.text = q ? host.helpAsk("do it") : host.help(["Cross: choose"]);
+        var q:Boolean = sure.key != ""; var h:Number = TOP + list.items.length * RH + (q ? 66 : 34); SwlPadArt.wipe(ground); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.show("Cross again: " + list.current().name.toLowerCase()); help.text = q ? host.helpAsk("do it") : host.help(["Cross: choose"]);
     }
     function frame():Void { if (host.tick % 15 == 0 && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
 }

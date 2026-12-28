@@ -33,7 +33,7 @@ class SwlPadTip {
     function put(e:Array):Boolean { // at the edge of the window: above it, else below; nowhere if both would cover something
         var s:MovieClip = host.shown == 18 ? host.map.mc : host.screens[host.shown].mc; var k:Number = s._xscale / 100; var w:Number = k * (host.shown == 18 ? host.map.W : e[1]); var h:Number = k * (host.shown == 18 ? host.map.H : e[2]);
         hint.text = e[3].join("     "); var end:MovieClip = hint.mc["p" + (hint.count - 1)]; var wide:Number = end._x + end.wide + 20; mc._xscale = mc._yscale = k * 100; var v:Object = Stage["visibleRect"]; var x:Number = Math.max(v.x + 4, s._x + w - wide * k); var y:Number = Math.max(s._y - 32 * k, Math.min(v.y + 2, s._y - 27 * k)); if (!room(x, y, wide * k, 26 * k)) { y = s._y + h + 6 * k; if (!room(x, y, wide * k, 26 * k)) return false; }
-        if (ground.wide != wide) { ground.wide = wide; ground.clear(); SwlPadArt.glass(ground, 0, 0, wide, 26, 6, SwlPadArt.CLEAR); } mc._x = x; mc._y = y; mc._visible = true; return true;
+        if (ground.wide != wide) { ground.wide = wide; SwlPadArt.wipe(ground); SwlPadArt.glass(ground, 0, 0, wide, 26, 6, SwlPadArt.CLEAR); } mc._x = x; mc._y = y; mc._visible = true; return true;
     }
     function room(x:Number, y:Number, w:Number, h:Number):Boolean { // free of our own displays, and on the screen
         var v:Object = Stage["visibleRect"]; if (y < v.y + 2 || y + h > v.y + v.height - 2 || x + w > v.x + v.width - 2) return false; var a:Array = [];

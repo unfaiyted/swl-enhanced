@@ -4,20 +4,24 @@ import com.GameInterface.Inventory;
 import com.Utils.ID32;
 class SwlPadBank {
     static var W:Number = 640; static var H:Number = 540; static var X2:Number = 334; static var VAR:String = "bank_window"; static var LETTER:String = "This is part of a letter you are writing."; static var WAIT:String = "One moment, the game is still moving the last thing.";
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var looks:Number; var lookedAt:Number;
     var panes:Array; var side:Number; var tabs:Array; var alone:MovieClip; var rooms:Array; var cabal:Boolean; var own:Inventory; var shared:Inventory; // alone: the heading in place of the tabs, for somebody without a cabal
     var carry:Object; var about:Object; var wait:Object; var tidy:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; var shownAt:Number; // carry, about: {p, pos, kind} of what is carried, and of what the menu is about
     var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var pick:SwlPadPick; var split:SwlPadSplit;
 
     function SwlPadBank(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = parked = given = seen = cabal = bad = false; n = at = getTimer(); tries = 0; side = 0; said = ""; still = 0; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Bank"); own = make(_global.Enums.InvType.e_Type_GC_BankContainer); shared = make(_global.Enums.InvType.e_Type_GC_GuildContainer);
+        SwlPadArt.panel(mc, W, H, "Bank"); looks = lookedAt = 0; look();
         SwlPadArt.heading(mc, "left", 24, 47, 282, "Your bags"); alone = SwlPadArt.clip(mc, "alone"); SwlPadArt.heading(alone, "right", X2, 47, 282, "Bank"); tabs = SwlPadArt.strip(mc, "tab", X2, 44, 282, 5, ["Bank", "Cabal bank"]);
         rooms = [SwlPadArt.text(mc, "room0", 160, 48, 144, 13, "right", false, SwlPadArt.FAINT), SwlPadArt.text(mc, "room1", X2, 15, 282, 13, "right", false, SwlPadArt.FAINT)]; panes = [new SwlPadCells(mc, "pane0", b, 24, 78, 6, 7, this), new SwlPadCells(mc, "pane1", b, X2, 78, 6, 7, this)];
         detail = new SwlPadDetail(mc, "detail", b, 14, 410, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
         var self:SwlPadBank = this; clock = b.root.createEmptyMovieClip("bankclock", 43); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
-    function make(type:Number):Inventory { return new Inventory(new ID32(type, host.me.GetInstance())); }
+    function look():Boolean { // the bank's contents: true if they have just come
+        var I:Object = _global.Enums.InvType; var v:Object = win().m_Content.m_ViewsContainer; var guild:Boolean = _global.com.GameInterface.Guild.GuildBase.HasGuild() == true; var a:Boolean = SwlPadCells.live(own); var b:Boolean = shared.IsInitialized() && SwlPadCells.live(shared); if (a && (b || !guild)) return false;
+        looks++; lookedAt = n; own = SwlPadCells.store(own, I.e_Type_GC_BankContainer, host.me, v.m_StoreAndSellView.m_Inventory); if (!b) shared = SwlPadCells.store(undefined, I.e_Type_GC_GuildContainer, host.me, v.m_GuildBankView.m_GuildContainer.m_Inventory);
+        if (open && !a && SwlPadCells.live(own)) SwlPadBar.say("bank: contents there, look " + looks); if (open && looks == 20 && !a) SwlPadBar.say("bank: the game shows us no contents"); return (!a && SwlPadCells.live(own)) || (!b && shared.IsInitialized());
+    }
 
     // ---- following the game's window ----
     static function win():MovieClip { return _root["bank"]["m_Window"]; }
@@ -32,7 +36,7 @@ class SwlPadBank {
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; settle(); wait = tidy = undefined; split.drop(); say(""); hideTip();
-        if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; if (!hasCabal()) cabal = false; ask.touch(); redraw(); return; }
+        if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; looks = 0; own = shared = undefined; look(); if (!hasCabal()) cabal = false; ask.touch(); redraw(); return; }
         var w:MovieClip = win(); if (host.next == 10 && w != undefined) { parked = true; return; }
         if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
     }
@@ -122,6 +126,6 @@ class SwlPadBank {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        var busy:Boolean = wait != undefined || tidy != undefined || split.busy(); var was:String = ask.seen; arrived(); merge(); split.frame(); if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 9 && !deep() && !busy) showTip(); if (busy || host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; }
+        var busy:Boolean = wait != undefined || tidy != undefined || split.busy(); var was:String = ask.seen; if (looks < 60 && n - lookedAt > 500 && look()) redraw(); arrived(); merge(); split.frame(); if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 9 && !deep() && !busy) showTip(); if (busy || host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; }
     }
 }

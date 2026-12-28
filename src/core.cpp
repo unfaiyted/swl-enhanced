@@ -158,7 +158,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
-        if (!skip && (!menu.open || menu.light) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
+        if (!skip && (!menu.open || menu.light || !pad::Menu::asks(menu.open)) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && (!menu.open || menu.light) && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
@@ -234,7 +234,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
         g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);

@@ -93,6 +93,7 @@ try {
   await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults, light });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, scene === 'cost' || (!!l && !/ SwlPad/.test(l))); } // (the cost scene wraps our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
+  { const l = logs.filter(x => x.startsWith('FILLS ')); check('nothing see-through is drawn over something else in the same clip' + l.map(x => '\n     ' + x.slice(6)).join(''), !l.length); }
   check('every signal belongs to an object the game can hold', !logs.some(l => l.startsWith('NOBODY') && l.includes(' SwlPad')));
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 if (process.env.LIGHT) { console.log(`     ${scene}: ${judged} texts judged, ${weak.size} kinds too weak`); for (const e of [...weak.values()].sort((a, b) => b.short - a.short)) console.log(`     weak ${e.ratio} of ${e.need}, ${e.on}, ${e.name}, ${e.p}, ${e.col} at ${e.alpha}% on ${e.ground} at ${e.at}, size ${e.size}, "${e.text.slice(0, 30)}", ${e.n}x`); }

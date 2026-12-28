@@ -11,7 +11,7 @@ class SwlPadTrade {
     var wait:Object; var said:String; var bad:Boolean; var calm:Boolean; var actedAt:Number; // an answer of the server awaited, the last message
     var f:Object; var types:Array; var kinds:Array; var filters:SwlPadList; var found:SwlPadList; var all:Array; var inList:Boolean; var out:Boolean; var searchedAt:Number; var touched:Number; var count:TextField;
     var grid:SwlPadCells; var form:Object; var boxes:Array; var sums:SwlPadHint; var last:Object; var held:Number; var heldAt:Number; var run:Number;
-    var sales:Inventory; var bought:Inventory; var list:SwlPadList; var letters:SwlPadList; var ids:Array; var gone:Object; var body:TextField; var from:TextField; var shownText:String; var gifts:Array; var bar:MovieClip;
+    var storesAt:Number; var sales:Inventory; var bought:Inventory; var list:SwlPadList; var letters:SwlPadList; var ids:Array; var gone:Object; var body:TextField; var from:TextField; var shownText:String; var gifts:Array; var bar:MovieClip;
 
     function SwlPadTrade(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = parked = given = seen = inList = out = bad = false; fresh = true; n = at = getTimer(); tries = tab = still = run = 0; actedAt = searchedAt = touched = heldAt = -99999; held = -1; said = verb = ""; all = []; ids = []; gone = {}; last = {}; types = []; kinds = []; mc._visible = false;
@@ -21,11 +21,11 @@ class SwlPadTrade {
         filters = new SwlPadList(pages[0], "filters", b, 22, 80, 268, LABELS.length, 30, 140, 14); count = SwlPadArt.text(pages[0], "count", 310, 80, 426, 13, "left", false, SwlPadArt.FAINT); found = new SwlPadList(pages[0], "found", b, 304, 102, 430, PAGE, 30, 130, 14);
         buildSell(pages[1]); list = new SwlPadList(pages[2], "list", b, 22, 80, W - 48, 9, 30, 210, 14); buildMail(pages[3]);
         detail = new SwlPadDetail(mc, "detail", b, 14, 372, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        var I:Object = _global.Enums.InvType; sales = make(I.e_Type_GC_TradepostContainer); bought = make(I.e_Type_GC_TradepostPurchaseContainer);
+        stores();
         var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Connect(onResults, this); T.SignalNewMail.Connect(onMail, this); T.SignalMailUpdated.Connect(onMail, this); T.SignalMailDeleted.Connect(onMailGone, this);
         var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
-    function make(type:Number):Inventory { return new Inventory(new ID32(type, host.me.GetInstance())); }
+    function stores():Void { var I:Object = _global.Enums.InvType; storesAt = getTimer(); sales = SwlPadCells.store(sales, I.e_Type_GC_TradepostContainer, host.me); bought = SwlPadCells.store(bought, I.e_Type_GC_TradepostPurchaseContainer, host.me); }
     function buildSell(p:MovieClip):Void {
         grid = new SwlPadCells(p, "grid", host, 26, 81, 10, 6, this); boxes = [];
         for (var i:Number = 0; i < 2; i++) { var m:MovieClip = SwlPadArt.clip(p, "box" + i); m._x = 516; m._y = 81 + i * 52; SwlPadArt.plate(m, 0, 0, 220, 46, 3, 100); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.chosen(hot, 0, 0, 220, 46, 100); boxes.push({mc:m, hot:hot, name:SwlPadArt.text(m, "t", 10, 4, 200, 13, "left", false, SwlPadArt.SOFT), val:new SwlPadHint(m, "v", 10, 19, 200, 16, "right", true, SwlPadArt.TEXT)}); }
@@ -45,14 +45,14 @@ class SwlPadTrade {
         if (w == undefined || !wanted()) { seen = given = parked = false; if (open || typing()) { host.showScreen(0); SwlPadCfg.tap("NONE"); } fresh = true; return; }
         if (!seen) { seen = true; at = n; tries = 0; } if (given || SwlPadCfg.num("Settings.OurTrade") == 0) return;
         if (parked && host.shown != ASK && host.shown != WRITE) { parked = false; tries = 0; } // answered, or left with Circle
-        if (open || parked) { w._visible = false; return; }
+        if (open || parked) { w._visible = false; if (n - storesAt > 1000 && !(SwlPadCells.live(sales) && SwlPadCells.live(bought))) stores(); return; }
         if (tries < 3 && (tries == 0 || n - at > 2999)) { tries++; at = n; host.request(ME); } // again if the DLL missed it
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
         if (v) {
             if (fresh) { fresh = false; if (entry > -1) { tab = entry; list.items = []; list.sel = list.top = 0; } form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
-            entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
+            sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
         }
         C.Disconnect(onNews, this); if ((host.next == ASK || host.next == WRITE) && w != undefined) { parked = true; return; } // comes back afterwards
         fresh = true; out = false; wait = undefined; if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);

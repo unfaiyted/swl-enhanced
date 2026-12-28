@@ -13,6 +13,8 @@ S="$U/state.xml"; on() { till "grep -q 'v=\"1\".*$1' \$Y"; }; shut() { till 'gre
 say "chatfocus 5 2" "chatarea 6 0 0 5000 5000"; sleep .3; key 52; on 'o="r"'; key "48 75 7A 1B"; shut; key 454; on 'o="t"'; key 41; on 'a="a"'; say "type 7 /tell "; on 'a="/tell a"'; key 1B; shut
 say "chatfocus 8 3"; sleep .3; key "BF 4A"; sleep .5; field=$(grep -c 'v="1"' "$Y"); say "chatfocus 9 0"; sleep .3; key 52; sleep .4; say "chatfocus 10 open"; on 'a=""'; key 4B; on 'a="k"'; key "1032032 801 802"; sleep .6; inside=$(grep -c 'v="1"' "$Y"); key "11F412C 801 802"; shut; key 0D; on 'a="k"'; key 1B; shut
 say "screen 11 15"; till 'grep -q "m=\"15\"" $S'; key 47; on 'a="g"'; till 'grep -q "m=\"00\"" $S'; key 1B; shut; sleep .5; say "screen 12 15"; till 'grep -q "m=\"15\"" $S'; key "70 1B"; till 'grep -q "m=\"00\"" $S'; bar=$(grep -c 'v="1"' "$Y")
+# a line of ours while a screen is open: only where Enter cannot answer anything
+say "screen 13 10"; till 'grep -q "m=\"10\"" $S'; say "enter 14 now"; sleep .6; say "press 15 NONE"; till 'grep -q "m=\"00\"" $S'; sleep .4; [ -d "/proc/$H" ] && say "screen 16 02"; till 'grep -q "m=\"02\"" $S'; say "enter 17 now"; sleep .6
 wait $H; bad=0; L="$T/swlpad.log"; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
 ck "heard, with tab, channel and sender" 'grep -q "w=\"General\" c=\"Say\" f=\"Ann\" t=\"line 1 of the talk\"" $T/chat.first && grep -q "w=\"Combat\" c=\"Combat\" f=\"\" t=\"You hit Zombie for a rather long 1234 points\"" $T/chat.first'
 ck "markup is gone, letters are right" 'grep -q "t=\"a &lt;b> &amp; c grüß é\"" $T/chat.first'
@@ -25,7 +27,7 @@ ck "history survives a reload of the core, nothing twice" '[ $(grep -c "line 1 o
 ck "no message is in the log" '! grep -q "of the talk\|Zombie" $L && grep -q "tab .General." $L'
 K=$(tr -d "\r" < "$T/out.txt" | grep -E "^(key|polled)" | sed "s/ ext.//" | grep -v "key BC\|key 65\|key 21\|key C0\|key 1B\|key 4D\|key 11" | paste -sd,); E=$(tr -d "\r" < "$T/out.txt" | grep -c "^key 1B")
 ck "typing bar: left alone while the game shows its window" '[ $none = 0 ]'
-ck "typing bar: the game sees only the Enter before, the one that sends, and keys that are its own ($K)" '[ "$K" = "key 0D,key 0D,key 47,key 7A,key BF,key 4A,key 52" ]'
+ck "typing bar: the game sees only the Enter before, the one that sends, keys that are its own, and the Enter for a line while the bags are open, but none while a question is ($K)" '[ "$K" = "key 0D,key 0D,key 47,key 7A,key BF,key 4A,key 52,key 0D" ]'
 ck "typing bar: Esc does not reach the game (only the pad's, $E)" '[ $E = 1 ]'
 P=$(tr -d "\r" < "$T/out.txt" | grep -E "^up (48|49|58|08|25|41|09|BF|53|26|10)" | paste -sd,)
 ck "typing bar: letting go of a typed key does not reach the game either ($P)" '[ "$P" = "up BF" ]' # that one went to the text field

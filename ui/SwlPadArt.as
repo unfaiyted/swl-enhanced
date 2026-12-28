@@ -11,6 +11,14 @@ class SwlPadArt {
     static var now:Object;
     static function tone(c:Number):Number { if (now == undefined) { now = {}; for (var i:Number = 0; i < OLD.length; i += 2) now[OLD[i]] = OLD[i + 1]; } return now[c] == undefined ? c : now[c]; }
 
+    // The client does not blend two fills of one clip: where they overlap, the later one takes the place of the earlier. A thin white over a dark ground is then a thin white over the scenery.
+    // So whatever can be seen through and comes after something else in a clip goes into a second one, right above its drawing and below all of its children. What draws by itself has to do the same, see sheet().
+    static function sheet(m:MovieClip, a:Number):MovieClip { // the clip to draw the next fill of m in; a: how solid it is
+        if (m.over_) return m["ink"]; if (!m.inked || a > 94) { m.inked = true; return m; } if (m["ink"] == undefined) m.createEmptyMovieClip("ink", -15000); m.over_ = true; return m["ink"];
+    }
+    static function wipe(m:MovieClip):Void { m.clear(); m["ink"].clear(); m.inked = m.over_ = false; } // instead of m.clear(): such a clip below zero cannot be removed, so it stays, empty
+    static function mix(a:Number, b:Number):Number { return 100 - (100 - a) * (100 - b) / 100; } // white of a percent on black of b percent, as one fill: how solid it is
+    static function grey(a:Number, b:Number):Number { var c:Number = Math.round(255 * a / mix(a, b)); return c << 16 | c << 8 | c; } // and its colour
     static function path(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number):Void {
         m.moveTo(x + r, y); m.lineTo(x + w - r, y); m.curveTo(x + w, y, x + w, y + r); m.lineTo(x + w, y + h - r); m.curveTo(x + w, y + h, x + w - r, y + h);
         m.lineTo(x + r, y + h); m.curveTo(x, y + h, x, y + h - r); m.lineTo(x, y + r); m.curveTo(x, y, x + r, y);
@@ -19,9 +27,9 @@ class SwlPadArt {
         // these colours have always meant a certain part of a window, so they get that part's look
         if ((col == 0x27415F || col == 0x2F6FC4) && w > h * 1.3) { chosen(m, x, y, w, h, a); return; } if (col == 0x1A212D && w > h * 1.3) { plate(m, x, y, w, h, r, a); return; }
         if (col == 0x0B0E14 && w > 60) { glass(m, x, y, w, h, Math.min(r, 6), a); return; } if (col == 0x9FC7FF && Math.min(w, h) <= 1) { rule(m, x, y, w, h, a * 1.6); return; } if (col == 0x9FC7FF && h == 100) { col = THUMB; a = 85; }
-        m.lineStyle(); m.beginFill(tone(col), a); path(m, x, y, w, h, r); m.endFill();
+        m = sheet(m, a); m.lineStyle(); m.beginFill(tone(col), a); path(m, x, y, w, h, r); m.endFill();
     }
-    static function ring(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, t:Number, col:Number, a:Number):Void { m.lineStyle(t, tone(col), a); path(m, x, y, w, h, r); m.lineStyle(); }
+    static function ring(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, t:Number, col:Number, a:Number):Void { if (m.over_) m = m["ink"]; m.lineStyle(t, tone(col), a); path(m, x, y, w, h, r); m.lineStyle(); }
     static function circle(m:MovieClip, r:Number, col:Number):Void { m.lineStyle(1.5, col, 70); m.beginFill(col, 18); m.moveTo(r, 0); for (var i:Number = 1; i <= 16; i++) { var a:Number = i * Math.PI / 8; var c:Number = r / Math.cos(Math.PI / 16); m.curveTo(c * Math.cos(a - Math.PI / 16), c * Math.sin(a - Math.PI / 16), r * Math.cos(a), r * Math.sin(a)); } m.endFill(); m.lineStyle(); } // an area on the map
     static function clip(p:MovieClip, n:String):MovieClip { return p.createEmptyMovieClip(n, p.getNextHighestDepth()); }
     // [name, embedFonts, bold]. SAFE is confirmed to draw in the real client; _Headline with embedFonts and no bold is confirmed to draw boxes.
@@ -43,26 +51,25 @@ class SwlPadArt {
     }
     // ---- the parts of a window ----
     static function cap(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number):Void { m.moveTo(x, y + h); m.lineTo(x, y + r); m.curveTo(x, y, x + r, y); m.lineTo(x + w - r, y); m.curveTo(x + w, y, x + w, y + r); m.lineTo(x + w, y + h); m.lineTo(x, y + h); } // round at the top only
-    static function fade(m:MovieClip, x:Number, y:Number, w:Number, h:Number, down:Boolean, cols:Array, alphas:Array, stops:Array):Void { m.lineStyle(); m.beginGradientFill("linear", cols, alphas, stops, {matrixType:"box", x:x, y:y, w:w, h:h, r:down ? Math.PI / 2 : 0}); } // begin a fill; the caller draws the outline and ends it
-    static function wash(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number, b:Number, down:Boolean):Void { fade(m, x, y, w, h, down, [LINE, LINE], [a, b], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); } // white from a to b percent
-    static function rule(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number):Void { fade(m, x, y, w, h, h > w, [LINE, LINE, LINE], [0, Math.min(100, a), 0], [0, 128, 255]); path(m, x, y, w, h, 0); m.endFill(); } // a hairline that is gone at both ends
-    static function glass(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, a:Number):Void { // the ground of every window: black, lighter at the top, with a hairline around it and a soft shadow
+    static function fade(m:MovieClip, x:Number, y:Number, w:Number, h:Number, down:Boolean, cols:Array, alphas:Array, stops:Array):MovieClip { m = sheet(m, alphas[0] > 94 && alphas[alphas.length - 1] > 94 ? 100 : 0); m.lineStyle(); m.beginGradientFill("linear", cols, alphas, stops, {matrixType:"box", x:x, y:y, w:w, h:h, r:down ? Math.PI / 2 : 0}); return m; } // begin a fill; the caller draws the outline and ends it, in the clip this gives back
+    static function wash(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number, b:Number, down:Boolean):Void { m = fade(m, x, y, w, h, down, [LINE, LINE], [a, b], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); } // white from a to b percent
+    static function rule(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number):Void { m = fade(m, x, y, w, h, h > w, [LINE, LINE, LINE], [0, Math.min(100, a), 0], [0, 128, 255]); path(m, x, y, w, h, 0); m.endFill(); } // a hairline that is gone at both ends
+    static function glass(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, a:Number, tint:Number):Void { // the ground of every window: black, lighter at the top, with a hairline around it and a soft shadow. tint: how far down the light reaches
         if (h > 100) for (var i:Number = 1; i < 4; i++) ring(m, x - i * 1.5, y - i * 1.5, w + i * 3, h + i * 3, r + i * 1.5, 3, 0, 30 - i * 8);
-        m.lineStyle(); m.beginFill(GROUND, a); path(m, x, y, w, h, r); m.endFill();
-        var g:Number = Math.min(66, h * .6); fade(m, x, y, w, g, true, [LINE, LINE], [h > 100 ? 22 : 14, 0], [0, 255]); cap(m, x, y, w, g, r); m.endFill(); ring(m, x + .5, y + .5, w - 1, h - 1, r, 1, LINE, 26);
+        var b:Number = h > 100 ? 22 : 10; var at:Number = 255 * Math.min(tint == undefined ? 60 : tint, h * .6) / h; var g:MovieClip = fade(m, x, y, w, h, true, [grey(b, a), GROUND, GROUND], [mix(b, a), a, a], [0, at, 255]); path(g, x, y, w, h, r); g.endFill(); ring(m, x + .5, y + .5, w - 1, h - 1, r, 1, LINE, 26); // one fill, see sheet()
     }
-    static function panel(m:MovieClip, w:Number, h:Number, title:String):Void { glass(m, 0, 0, w, h, 6, CLEAR); rule(m, 14, 39, w - 28, 1, 55); label(text(m, "head", 22, 11, 300, 18, "left", false, TEXT), title); }
+    static function panel(m:MovieClip, w:Number, h:Number, title:String):Void { glass(m, 0, 0, w, h, 6, CLEAR, 39); rule(m, 14, 39, w - 28, 1, 55); label(text(m, "head", 22, 11, 300, 18, "left", false, TEXT), title); } // the light ends at the line: what is below stands on an even ground
     static function heading(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):TextField { // of a part of a window, 22 high: a ground that runs out to the right between two hairlines
-        wash(m, x, y, w, 22, 29, 0); wash(m, x, y, w, 1, 75, 0); wash(m, x, y + 21, w, 1, 75, 0); var t:TextField = text(m, n, x + 5, y, w - 10, 14, "left", false, TEXT); SwlPadArt.label(t, label); return t;
+        var g:MovieClip = clip(m, n + "under"); /* a clip of its own: it may stand on a group's box */ wash(g, x, y, w, 22, 29, 0); wash(g, x, y, w, 1, 75, 0); wash(g, x, y + 21, w, 1, 75, 0); var t:TextField = text(m, n, x + 5, y, w - 10, 14, "left", false, TEXT); SwlPadArt.label(t, label); return t;
     }
     static function group(m:MovieClip, x:Number, y:Number, w:Number, h:Number):Void { // a box around things that belong together: a solid ground a little lighter than the window. No white gradient here, long texts stand on it
         box(m, x, y, w, h, 5, PANE, 95); ring(m, x + .5, y + .5, w - 1, h - 1, 5, 1, LINE, 22);
     }
     static function plate(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, a:Number):Void { // a button at rest: light at its left, running out to the right
-        r = Math.min(r, 3); fade(m, x, y, w, h, false, [LINE, LINE], [.24 * a, .05 * a], [0, 255]); path(m, x, y, w, h, r); m.endFill(); wash(m, x, y, w, 1, .6 * a, .12 * a); wash(m, x, y + h - 1, w, 1, .6 * a, .12 * a); wash(m, x, y + 1, 1, h - 2, .6 * a, .6 * a, true);
+        r = Math.min(r, 3); var g:MovieClip = fade(m, x, y, w, h, false, [LINE, LINE], [.24 * a, .05 * a], [0, 255]); path(g, x, y, w, h, r); g.endFill(); wash(m, x, y, w, 1, .6 * a, .12 * a); wash(m, x, y + h - 1, w, 1, .6 * a, .12 * a); wash(m, x, y + 1, 1, h - 2, .6 * a, .6 * a, true);
     }
     static function chosen(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number):Void { // where the cursor is, for rows and buttons. Brighter than the game's own, as there is no mouse pointer to show the place
-        m.lineStyle(); m.beginFill(GROUND, .7 * a); path(m, x, y, w, h, 0); m.endFill(); /* the same over any ground */ fade(m, x, y, w, h, false, [LINE, LINE], [.31 * a, .21 * a], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); m.beginFill(GOLD, a); path(m, x, y, 3, h, 0); m.endFill();
+        var g:MovieClip = fade(m, x, y, w, h, false, [grey(.31 * a, .7 * a), grey(.21 * a, .7 * a)], [mix(.31 * a, .7 * a), mix(.21 * a, .7 * a)], [0, 255]); path(g, x, y, w, h, 0); g.endFill(); /* white on black, the same over any ground */ wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); g = sheet(m, 100); g.beginFill(GOLD, a); path(g, x, y, 3, h, 0); g.endFill();
     }
     // A button, used like a tab: lit(b, true) is the cursor on it, able(b, false) greys it out, b.t is its text.
     static function button(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, label:String):MovieClip { var b:MovieClip = clip(p, n); b._x = x; b._y = y; plate(b, 0, 0, w, h, 3, 100); var hot:MovieClip = clip(b, "hot"); chosen(hot, 0, 0, w, h, 100); hot._visible = false; SwlPadArt.label(text(b, "t", 4, (h - 21) / 2 - 1, w - 8, 14, "center", false, TEXT), label); return b; }
@@ -102,8 +109,8 @@ class SwlPadArt {
     static function place(m:MovieClip, w:Number, h:Number):Void { fit(m, w, h); appear(m); }
     // Darkness behind a text that stands on the scenery: a percent inside x, y, w, h and gone r further out on all sides, so that it is no box. Lines of text about r apart flow into one.
     static function shade(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, a:Number):Void {
-        var C:Array = [GROUND, GROUND]; var D:Array = [0, 255]; if (h > 0) { m.lineStyle(); m.beginFill(GROUND, a); path(m, x, y, w, h, 0); m.endFill(); }
-        for (var i:Number = 0; i < 2; i++) { var up:Number = i ? y + h : y - r; fade(m, x, up, w, r, true, C, i ? [a, 0] : [0, a], D); path(m, x, up, w, r, 0); m.endFill(); var at:Number = i ? x + w : x - r; if (h > 0) { fade(m, at, y, r, h, false, C, i ? [a, 0] : [0, a], D); path(m, at, y, r, h, 0); m.endFill(); }
+        m = sheet(m, a); /* its pieces lie side by side */ var C:Array = [GROUND, GROUND]; var D:Array = [0, 255]; var F:Function = function(x1:Number, y1:Number, w1:Number, h1:Number, down:Boolean, c1:Array):Void { m.beginGradientFill("linear", C, c1, D, {matrixType:"box", x:x1, y:y1, w:w1, h:h1, r:down ? Math.PI / 2 : 0}); }; m.lineStyle(); if (h > 0) { m.lineStyle(); m.beginFill(GROUND, a); path(m, x, y, w, h, 0); m.endFill(); }
+        for (var i:Number = 0; i < 2; i++) { var up:Number = i ? y + h : y - r; F(x, up, w, r, true, i ? [a, 0] : [0, a]); path(m, x, up, w, r, 0); m.endFill(); var at:Number = i ? x + w : x - r; if (h > 0) { F(at, y, r, h, false, i ? [a, 0] : [0, a]); path(m, at, y, r, h, 0); m.endFill(); }
             for (var k:Number = 0; k < 2; k++) { m.beginGradientFill("radial", C, [a, 0], D, {matrixType:"box", x:(i ? x + w : x) - r, y:(k ? y + h : y) - r, w:2 * r, h:2 * r, r:0}); path(m, at, k ? y + h : y - r, r, r, 0); m.endFill(); } }
     }
     static function shadow(m:MovieClip, w:Number, h:Number):Void { // soft oval that is fully gone before its edge

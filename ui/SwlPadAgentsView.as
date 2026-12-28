@@ -31,7 +31,7 @@ class SwlPadAgentsView {
         o.bar = SwlPadArt.clip(m, "bar"); o.bar._x = 80; o.bar._y = 54; SwlPadArt.box(o.bar, 0, 0, wide - 196, 6, 3, SwlPadArt.CELL, 100); o.full = SwlPadArt.clip(o.bar, "full"); SwlPadArt.box(o.full, 0, 0, wide - 196, 6, 3, SwlPadArt.THUMB, 100);
         o.big = SwlPadArt.text(m, "big", wide - 122, 9, 110, 20, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 122, 36, 110, 13, "right", false, SwlPadArt.SOFT); return o;
     }
-    static function tint(o:Object, c:Number):Void { if (c == o.tint) return; o.tint = c; o.stripe.clear(); if (c >= 0) SwlPadArt.box(o.stripe, 0, 6, 3, o.h - 12, 1, c, 100); } // how rare it is, at the left edge
+    static function tint(o:Object, c:Number):Void { if (c == o.tint) return; o.tint = c; SwlPadArt.wipe(o.stripe); if (c >= 0) SwlPadArt.box(o.stripe, 0, 6, 3, o.h - 12, 1, c, 100); } // how rare it is, at the left edge
     function agent(p:MovieClip, n:String, x:Number, y:Number, wide:Number):Object { // 43 high
         var o:Object = ground(p, n, x, y, wide, 43); var m:MovieClip = o.mc; o.face = portrait(m, "face", 5, 3, 37); o.name = SwlPadArt.text(m, "name", 50, 1, 184, 15, "left", true, SwlPadArt.TEXT); o.a = new SwlPadHint(m, "a", 52, 21, 184, 13, "left", false, SwlPadArt.SOFT); o.a.room = 22; o.b = new SwlPadHint(m, "b", 236, 11, 168, 14, "left", false, SwlPadArt.SOFT); o.big = SwlPadArt.text(m, "big", wide - 94, 8, 86, 17, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 94, 21, 86, 13, "right", false, SwlPadArt.SOFT); return o;
     }

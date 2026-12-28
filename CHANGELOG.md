@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-28, twenty-fourth round
+
+- The real cause of the pale, see-through headers, tags and chosen rows: the client does not blend two fills drawn in one clip, the later one takes the place of the earlier, so the dark ground was missing wherever a light stood on it. Every window, tag, strip of buttons and chosen row is now dark there too. The tests look for it from now on
+- Chat lines finished while a window of ours was open waited until it was closed; now they go out at once. Only windows in which Enter could answer something of the game still make them wait
+- The game's chat window stays unseen: a check that should notice if it hangs open was misled by the client, and let it be shown after four seconds
+- Bags: R2 sorts what you see by kind, rarity or name, or shows the bag's own order. Nothing is moved in the bag, and the choice is remembered
+- Questions of the game: the picture of Cross no longer covers the word Yes
+- Minimap settings: smaller, and beside the minimap wherever that was moved to
+- Bank and cabal bank: our window was empty in the game. It asked for the contents when the UI loaded, before the client had them, and that stays empty. It now asks when it opens, and again until they are there. The same for sales and purchases in the auction house, the vendor's buyback list and the workbench
+- Targets: the reticle no longer drops your enemy when it is on nobody; only another enemy it moves onto takes its place (`KeepTarget=1`, now the default with tab targeting; 2: only you change it). Until now it dropped them after half a second, above all with the camera far away, where it hardly ever rests on anybody. One lost that way is no longer left out of the next presses, and the first press prefers somebody near
+- Cross on a chosen person: the view turned to the name tag above the head, where the reticle finds nobody. It now turns to the body, and tries other heights if something is in front
+- The strip of buttons over the chat is shorter: no wider than the chat, "newest" only when you have scrolled up
+- Teleport: the first place in the list stands clear of the header
+- Sending without the game's chat window (`DirectChat`) can be switched on in the settings under Chat
+
 ## 2026-12-28, twenty-third round
 
 - Texts can now be read over snow, bright sky and busy scenery: hotbar numbers, effects, cast bars and the party list have dark edges or darker grounds, and the chosen row looks the same everywhere

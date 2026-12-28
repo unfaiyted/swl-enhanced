@@ -16,12 +16,11 @@ class SwlPadSlot {
     static function cutsOf(it:Object):Number { var E:Object = _global.Enums.ItemEquipLocation; if (it.m_DefaultPosition != undefined) for (var i:Number = 1; i < 8; i++) if (E["e_Chakra_" + i] == it.m_DefaultPosition) return CUTS[i]; return 0; }
     static function frameOf(it:Object):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return c == undefined ? 0xFFFFFF : c; }
     static function groundOf(line:Number):Object { return line == undefined ? undefined : _global.com.Utils.Colors.GetColorlineColors(line); } // {highlight, background}, the same for items and abilities
-    function bare():Void { if (look == "") return; look = ""; ground.clear(); edge.clear(); } // only the picture
+    function bare():Void { if (look == "") return; look = ""; SwlPadArt.wipe(ground); SwlPadArt.wipe(edge); } // only the picture
     // frame: a colour, or below 0 for an empty place. Redrawn only when it changes.
     function dress(frame:Number, line:Number, cuts:Number):Void {
-        var k:String = frame + "/" + line + "/" + cuts; if (k == look) return; look = k; ground.clear(); edge.clear(); var g:Object = groundOf(line);
-        ground.lineStyle(); ground.beginFill(g.background == undefined || frame < 0 ? SwlPadArt.CELL : g.background, frame < 0 ? 60 : 100); outline(ground, cuts); ground.endFill();
-        if (frame >= 0) { var top:Number = g.highlight == undefined ? 0x414141 : g.highlight; SwlPadArt.fade(ground, 0, 0, S, S, true, [top, top], [0, 100], [0, 255]); outline(ground, cuts); ground.endFill(); }
+        var k:String = frame + "/" + line + "/" + cuts; if (k == look) return; look = k; SwlPadArt.wipe(ground); SwlPadArt.wipe(edge); var g:Object = groundOf(line);
+        if (frame < 0) { ground.lineStyle(); ground.beginFill(SwlPadArt.CELL, 60); } else SwlPadArt.fade(ground, 0, 0, S, S, true, [g.background == undefined ? SwlPadArt.CELL : g.background, g.highlight == undefined ? 0x414141 : g.highlight], [100, 100], [0, 255]); outline(ground, cuts); ground.endFill();
         edge.lineStyle(frame < 0 ? 1 : 2, frame < 0 ? SwlPadArt.LINE : frame, frame < 0 ? 22 : 100); outline(edge, cuts); edge.lineStyle();
     }
     function item(host:SwlPadBar, it:Object):Void { // an InventoryItem, or undefined for an empty place

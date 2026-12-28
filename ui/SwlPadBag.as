@@ -19,9 +19,10 @@ class SwlPadBag {
     }
     function page(it:Object, pos:Number):Number { return kind(it) == 2 ? 2 : host.bag.CanAddItemToShortcuts(pos) ? 1 : 3; }
     function gather():Array { // bag positions to show; "All" keeps the bag's own order and its empty spaces
-        if (tab == 0) return undefined; var n:Number = host.bag.GetMaxItems(); var a:Array = []; var o:Array = []; for (var i:Number = 0; i < n; i++) { var it:Object = host.bag.GetItemAt(i); if (it != undefined && page(it, i) == tab) a.push({name:it.m_Name, pos:i}); }
-        a.sort(function(x:Object, y:Object):Number { return x.name < y.name ? -1 : x.name > y.name ? 1 : x.pos - y.pos; }); for (var f:Number = 0; f < a.length; f++) o.push(a[f].pos); return o; // equal names must not change places from one look to the next
+        var how:Number = order(); if (tab == 0 && how == 0) return undefined; var n:Number = host.bag.GetMaxItems(); var a:Array = []; for (var i:Number = 0; i < n; i++) { var it:Object = host.bag.GetItemAt(i); if (it != undefined && (tab == 0 || page(it, i) == tab)) a.push(i); }
+        return SwlPadCells.sorted(host.bag, a, how == 0 ? 3 : how);
     }
+    static var ORDERS:Array = ["", ", by kind", ", by rarity", ", by name"]; static function order():Number { return SwlPadCfg.num("HUD.BagSort"); } // 0: as things lie in the bag. Only the view is sorted, nothing is moved
     static function idOf(it:Object):Number { var id:Number = it.m_ACGItem.m_TemplateID0; return id > 0 && id < 1073741824 ? id : 0; }
     function still_(o:Object):Boolean { return o != undefined && SwlPadCells.kind(host.bag.GetItemAt(o.pos)) == o.kind; } // is it still there?
     function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
@@ -41,7 +42,7 @@ class SwlPadBag {
         }
         if (split.open) { split.press(b); still = 0; heard(); redraw(); return; }
         if (pick.open && (b == SwlPadMenu.L1 || b == SwlPadMenu.R1)) pick.hide(); if (pick.open) { chosen(pick.press(b)); still = 0; redraw(); return; }
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4; grid.sel = grid.top = 0; moving = undefined; } else if (!grid.move(b)) act(b);
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4; grid.sel = grid.top = 0; moving = undefined; } else if (b == SwlPadMenu.R2 && moving == undefined) { SwlPadCfg.change("HUD.BagSort", String((order() + 1) % 4)); grid.sel = grid.top = 0; } else if (!grid.move(b)) act(b);
         still = 0; hideTip(); redraw();
     }
     function act(b:Number):Void {
@@ -53,9 +54,9 @@ class SwlPadBag {
     function use(it:Object, pos:Number):Void {
         if (kind(it) != 2 || it.m_IsBoundToPlayer) { host.bag.UseItem(pos); return; } var self:SwlPadBag = this; var B:Object = host.bag; ask.ask("Cross again: equip this, which may bind it to you", function():String { return SwlPadCells.sig(B.GetItemAt(pos)); }, function():Void { B.UseItem(pos); });
     }
-    function carry(pos:Number):Void { if (tab != 0) { say("Moving works on the page All.", true); return; } moving = {pos:pos, kind:SwlPadCells.kind(host.bag.GetItemAt(pos))}; }
+    function carry(pos:Number):Void { if (tab != 0 || order() != 0) { say(tab != 0 ? "Moving works on the page All." : "Moving works in the bag's own order. R2 changes the order.", true); return; } moving = {pos:pos, kind:SwlPadCells.kind(host.bag.GetItemAt(pos))}; }
     function menu(it:Object, pos:Number):Void { // what else can be done with it, beside its cell
-        var a:Array = []; var x = it; var k:Number = SwlPadCraft.kind(x); if (host.bag.CanAddItemToShortcuts(pos) && idOf(it)) a.push({id:"bar", name:"Put on the hotbar"}); if (k > 0) a.push({id:"craft", name:k == 5 ? "Use for crafting" : "Upgrade"}); if (tab == 0) a.push({id:"move", name:"Move"}); if (it.m_StackSize > 1) a.push({id:"split", name:"Split"});
+        var a:Array = []; var x = it; var k:Number = SwlPadCraft.kind(x); if (host.bag.CanAddItemToShortcuts(pos) && idOf(it)) a.push({id:"bar", name:"Put on the hotbar"}); if (k > 0) a.push({id:"craft", name:k == 5 ? "Use for crafting" : "Upgrade"}); if (tab == 0 && order() == 0) a.push({id:"move", name:"Move"}); if (it.m_StackSize > 1) a.push({id:"split", name:"Split"});
         if (!a.length) { say("There is nothing more to do with this.", true); return; } about = {pos:pos, kind:SwlPadCells.kind(it), id:idOf(it)}; var c:MovieClip = grid.clip(); pick.show(grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y, it.m_Name, a);
     }
     function chosen(k:String):Void {
@@ -67,12 +68,12 @@ class SwlPadBag {
     // ---- drawing ----
     function shade(pos:Number):Number { return moving.pos == pos ? 45 : 100; }
     function redraw():Void {
-        if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); grid.draw(host.bag, true, gather()); ask.saw(grid.key()); SwlPadArt.label(room, SwlPadCells.room(host.bag));
+        if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); grid.draw(host.bag, true, gather()); ask.saw(grid.key()); SwlPadArt.label(room, SwlPadCells.room(host.bag) + ORDERS[order()]);
         var s:Object = placing ? host.bag.GetItemAt(about.pos) : moving != undefined ? host.bag.GetItemAt(moving.pos) : grid.item(); var plain:Boolean = !placing && moving == undefined; var a:Array = []; if (plain && s.m_StackSize > 1) a.push(s.m_StackSize + " in this stack."); if (plain && kind(s) == 2 && s.m_IsBoundToPlayer == false) a.push("Not bound to you yet."); if (plain && onBar(idOf(s))) a.push("On your hotbar.");
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
             placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad, undefined, calm);
         var T:Object = _global.Enums.Token; var c:Array = [T.e_Cash, T.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadShop.count(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
-        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot"] : moving != undefined ? ["Cross: put down"] : s == undefined ? [] : ["Cross: use / equip", "Square: more", tab == 0 ? "Triangle: move" : ""]);
+        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot"] : moving != undefined ? ["Cross: put down"] : s == undefined ? ["R2: sort"] : ["Cross: use / equip", "Square: more", tab == 0 && order() == 0 ? "Triangle: move" : "", "R2: sort"]);
     }
     function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }
     static function rarity(it:Object):Number { return SwlPadSlot.frameOf(it); }

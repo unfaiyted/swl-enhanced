@@ -132,7 +132,7 @@ class SwlPadCabal {
     }
     function ask():Void { // the small window on top: what to do with somebody, or a question about it
         box._visible = veil._visible = menu != undefined; if (menu == undefined) { sure.no(); return; } var k:String = pick.current().id; if (sure.key != "" && !sure.asks(key(k, menu.p))) sure.no(); var q:Boolean = sure.key != ""; SwlPadArt.short(boxName, menu.title); pick.draw(); var y:Number = 42 + pick.items.length * pick.rh;
-        sure.mc._y = y; sure.show(SwlPadCabalData.question(k, menu.p)); boxHelp.text = q ? host.helpAsk(pick.current().name.toLowerCase()) : host.help(["Cross: choose"]); var h:Number = y + (q ? 84 : 0) + 32; boxHelp.mc._y = h - 28; ground.clear(); SwlPadArt.glass(ground, 0, 0, 336, h, 6, 97); box._x = (W - 336) / 2; box._y = Math.max(40, (H - h) / 2);
+        sure.mc._y = y; sure.show(SwlPadCabalData.question(k, menu.p)); boxHelp.text = q ? host.helpAsk(pick.current().name.toLowerCase()) : host.help(["Cross: choose"]); var h:Number = y + (q ? 84 : 0) + 32; boxHelp.mc._y = h - 28; SwlPadArt.wipe(ground); SwlPadArt.glass(ground, 0, 0, 336, h, 6, 97); box._x = (W - 336) / 2; box._y = Math.max(40, (H - h) / 2);
     }
     function frame():Void { if (getTimer() >= due) { refresh(); redraw(); } }
 }

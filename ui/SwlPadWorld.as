@@ -64,6 +64,6 @@ class SwlPadWorld {
     }
     function fill(s:String, h:String, w:Number):Number { // returns the height
         var one:Boolean = s == ""; var top:Number = one ? 14 : 37; if (drawn == s + "|" + h + "|" + w) return top + help.high; drawn = s + "|" + h + "|" + w; name._width = w - 24; SwlPadArt.short(name, s); name.textColor = note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT;
-        if (help.w != w - 24) { help.w = w - 24; help.text = ""; } help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.glass(dark, 0, 0, w, top + help.high, 6, SwlPadArt.CLEAR); return top + help.high;
+        if (help.w != w - 24) { help.w = w - 24; help.text = ""; } help.text = h; help.mc._y = one ? 7 : 30; SwlPadArt.wipe(dark); SwlPadArt.glass(dark, 0, 0, w, top + help.high, 6, SwlPadArt.CLEAR); return top + help.high;
     }
 }

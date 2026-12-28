@@ -32,7 +32,15 @@ class SwlPadTalkAsk {
     function unmark():Void { if (mark != undefined) mark.removeMovieClip(); mark = undefined; drawn = ""; }
     function redraw():Void { // in the game's window itself, so it is above it and goes with it
         if (now == undefined) return; var w:MovieClip = now.d.m_Window; var b:Object = w.m_Button.getBounds(w); if (b == undefined || b.xMin > 100000) return; var wide:Number = (b.xMax - b.xMin) / count; var tall:Number = b.yMax - b.yMin; var s:String = sel + " " + b.xMin + " " + b.yMin + " " + wide; if (s == drawn && mark._parent != undefined) return;
-        unmark(); drawn = s; mark = SwlPadPopup.mark(w, b.xMin + sel * wide + 4, b.yMin + 4, wide - 8, tall - 8, 14, tall / 2 - 4);
+        unmark(); drawn = s; mark = SwlPadPopup.mark(w, b.xMin + sel * wide + 4, b.yMin + 4, wide - 8, tall - 8, free(w, w.m_Button, b.xMin + sel * wide + 4, wide - 8), tall / 2 - 4);
+    }
+    static function free(w:MovieClip, p:MovieClip, x:Number, wide:Number):Number { // where the button's picture hides nothing of its word: the game writes Yes at the left end and No at the right one
+        var r:Object = {a:x + wide, b:x}; words(w, p, x, x + wide, r); if (r.a > r.b) return wide - 14; return x + wide - r.b > r.a - x ? wide - 14 : 14;
+    }
+    static function words(w:MovieClip, p:MovieClip, from:Number, to:Number, r:Object):Void { // how far the words between two places reach
+        for (var k:String in p) { var c:Object = p[k]; if (c._parent != p) continue; if (typeof(c) == "movieclip") { words(w, MovieClip(c), from, to, r); continue; } if (c.textWidth == undefined || !(c.textWidth > 0) || c._visible == false) continue;
+            var how:String = c.getTextFormat().align; var spare:Number = c._width - c.textWidth; var x:Number = c._x + (how == "center" ? spare / 2 : how == "right" ? spare - 2 : 2); var a:Object = {x:x, y:0}; var b:Object = {x:x + c.textWidth, y:0}; p.localToGlobal(a); w.globalToLocal(a); p.localToGlobal(b); w.globalToLocal(b); var mid:Number = (a.x + b.x) / 2;
+            if (mid > from && mid < to) { r.a = Math.min(r.a, a.x); r.b = Math.max(r.b, b.x); } }
     }
     function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); unmark(); wait = []; now = undefined; }
 }

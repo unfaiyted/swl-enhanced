@@ -69,7 +69,7 @@ class SwlPadFrames {
     }
     function shields(f:Object, part:Number, which:Number, next:Number):Void { // bits: 1 pink, 2 blue, 4 red
         if (part == f.sPart && which == f.sWhich && next == f.sNext) return; draws++; f.sPart = part; f.shield._visible = part > 0; f.shield._xscale = 100 * part; if (which != f.sWhich && part > 0) dye(f.shield, SHIELDS[which >> 1]); f.sWhich = which;
-        if (next != f.sNext) { f.dots.clear(); var x:Number = W / 2 - 9; for (var i:Number = 2; i > 0; i--) if (next & (1 << i)) { SwlPadArt.box(f.dots, x, -4, 7, 7, 1.5, SwlPadArt.GROUND, 100); SwlPadArt.box(f.dots, x + 1, -3, 5, 5, 1, SHIELDS[i], 100); x -= 9; } } f.sNext = next;
+        if (next != f.sNext) { SwlPadArt.wipe(f.dots); var x:Number = W / 2 - 9; for (var i:Number = 2; i > 0; i--) if (next & (1 << i)) { SwlPadArt.box(f.dots, x, -4, 7, 7, 1.5, SwlPadArt.GROUND, 100); SwlPadArt.box(f.dots, x + 1, -3, 5, 5, 1, SHIELDS[i], 100); x -= 9; } } f.sNext = next;
     }
     function title(f:Object, c:Object):Void { // name, rank and sign as the game gives them
         var player:Boolean = f.key.IsPlayer() == true; var N:Object = _global.com.GameInterface.Nametags; var T:Object = _global.Enums.Standing; var way:Number = N.GetAggroStanding(f.key); var kind:Number = c.IsEnemy() == true ? (T != undefined && way != undefined && way == T.e_StandingNeutral ? 1 : 2) : player ? 3 : 0; f.friendly = kind == 0 || kind == 3;
@@ -98,7 +98,7 @@ class SwlPadFrames {
     function lay(f:Object):Void { // only as many as fit; when there are more, the last place counts them
         var n:Number = f.list.length; var fit:Number = n > FIT ? FIT - 1 : FIT; if (f.first > n - fit) f.first = Math.max(0, n - fit); write(f.rest, n > FIT ? "+" + (n - fit) : ""); for (var i:Number = 0; i < Math.max(Math.min(n, FIT), f.icons.length); i++) {
             var e:Object = i < fit ? f.list[f.first + i] : undefined; var o:Object = f.icons[i]; if (o == undefined) { if (e == undefined) continue; o = f.icons[i] = place(f, i); } if (o.lit != (e != undefined)) { o.lit = e != undefined; o.mc._visible = o.lit; } if (e == undefined) { o.id = -1; continue; }
-            if (o.id != e.id) { o.id = e.id; draws++; host.setIcon(o, SwlPadBar.path(e.b.m_Icon)); } if (o.tone != e.tone) { o.tone = e.tone; o.ring.clear(); SwlPadArt.ring(o.ring, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 4, e.tone ? 5 : 2.5, RINGS[e.tone], e.tone ? 100 : 70); } var c:Number = e.b.m_Count > 1 ? e.b.m_Count : 0; if (o.many != c) { o.many = c; write(o.n, c ? String(c) : ""); } }
+            if (o.id != e.id) { o.id = e.id; draws++; host.setIcon(o, SwlPadBar.path(e.b.m_Icon)); } if (o.tone != e.tone) { o.tone = e.tone; SwlPadArt.wipe(o.ring); SwlPadArt.ring(o.ring, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 4, e.tone ? 5 : 2.5, RINGS[e.tone], e.tone ? 100 : 70); } var c:Number = e.b.m_Count > 1 ? e.b.m_Count : 0; if (o.many != c) { o.many = c; write(o.n, c ? String(c) : ""); } }
     }
     function place(f:Object, i:Number):Object { var m:MovieClip = SwlPadArt.clip(f.row, "e" + i); m._x = i * STEP; var p:MovieClip = SwlPadArt.clip(m, "p"); p._xscale = p._yscale = 100 * ICON / SwlPadBar.SIZE; SwlPadArt.box(p, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 4, SwlPadArt.CELL, 80); var art:MovieClip = SwlPadArt.clip(p, "art"); return {mc:m, art:art, icon:undefined, path:"", ring:SwlPadArt.clip(p, "ring"), id:-1, tone:-1, many:0, lit:true, left:-1, n:twice(m, "n", -8, 10, ICON + 11, 13, "right", 0xFFFFFF), time:twice(m, "time", -10, ICON - 1, ICON + 20, 13, "center", 0xFFFFFF)}; }
     function times(f:Object):Void {

@@ -1,6 +1,7 @@
 import com.GameInterface.InventoryItem; import com.Utils.*;
-class com.GameInterface.Inventory { static var sold:Object = {}; static var full:Boolean = false; static var extra:Array = []; var SignalItemAdded:Signal; var SignalItemChanged:Signal; var t:Number; var SignalItemCooldown:Signal; var SignalItemCooldownRemoved:Signal;
-  function Inventory(i:ID32) { t = i.a; SignalItemAdded = new Signal(); SignalItemChanged = new Signal(); SignalItemCooldown = new Signal(); SignalItemCooldownRemoved = new Signal(); }
+class com.GameInterface.Inventory { static var sold:Object = {}; static var full:Boolean = false; static var epoch:Number = 0; var born:Number; // things the client fetches (bank, sales): whoever asked before they came never sees them
+  static var extra:Array = []; var SignalItemAdded:Signal; var SignalItemChanged:Signal; var t:Number; var SignalItemCooldown:Signal; var SignalItemCooldownRemoved:Signal;
+  function Inventory(i:ID32) { t = i.a; born = epoch; SignalItemAdded = new Signal(); SignalItemChanged = new Signal(); SignalItemCooldown = new Signal(); SignalItemCooldownRemoved = new Signal(); }
   function IsInitialized():Boolean { return false; } function GetFirstFreeItemSlot():Number { return t == 60 ? 3 : -1; } function GetMaxItems():Number { return t == 2 ? 75 : 40; } function GetInventoryID():ID32 { return new ID32(t, 0); } function AddItem(i:ID32, a:Number, b:Number):Number { flash.external.ExternalInterface.call("swllog", "MOVE " + a + " to " + b); return 0; } function CanAddItemToShortcuts(p:Number):Boolean { return p != 3; } function SplitItem(i:ID32, a:Number, b:Number, n:Number):Boolean { return false; }
   static function CreateACGItemFromTemplate(a:Number, b:Number, c:Number, l:Number):Object { return DailyStub.item(a); }
   function UseItem(p:Number):Void { flash.external.ExternalInterface.call("swllog", "USED bag position " + p); }

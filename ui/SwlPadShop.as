@@ -12,13 +12,15 @@ class SwlPadShop {
         mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false; SwlPadArt.panel(mc, W, H, "Shop"); money = new SwlPadHint(mc, "money", 110, 13, W - 134, 14, "right", false, SwlPadArt.COIN);
         tabs = SwlPadArt.strip(mc, "tab", 24, 44, 360, 5, TABS); note = SwlPadArt.text(mc, "note", 390, 48, W - 414, 13, "right", false, SwlPadArt.FAINT);
         list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); detail = new SwlPadDetail(mc, "detail", b, 14, 355, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        sold = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BuybackInventory, b.me.GetInstance())); ShopInterface.SignalOpenShop.Connect(onOpen, this);
+        back_(); ShopInterface.SignalOpenShop.Connect(onOpen, this);
         var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
 
     // ---- following the game's shop ----
     static function win():MovieClip { return _root["shopcontroller"]["m_Window"]; }
+    function back_():Void { sold = SwlPadCells.store(undefined, _global.Enums.InvType.e_Type_GC_BuybackInventory, host.me); }
     function onOpen(s:ShopInterface):Void {
+        back_();
         drop(); release(); if (SwlPadCfg.num("Settings.OurShop") == 0) return;
         shop = s; at = n; tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);
     }

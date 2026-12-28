@@ -1,6 +1,6 @@
 # Free camera and kept targets
 
-Two settings, both off until tried: `FreeCamera` and `KeepTarget`. Everything below about the client was read from the installed program file, not seen in the running game, unless it says so. Addresses are those of the file, base 0x400000.
+Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 2026-12-28 (it only matters for enemies chosen with the D-pad). Everything below about the client was read from the installed program file, not seen in the running game, unless it says so. Addresses are those of the file, base 0x400000.
 
 ## What the client does
 - **The camera hangs on the character.** The action camera (0x270C9B0) keeps an angle relative to the character's heading (+0x5C); the view is heading, then that angle, then the tilt. A swing back to 0 while walking exists and is held off by +0x64.
@@ -19,7 +19,7 @@ Two settings, both off until tried: `FreeCamera` and `KeepTarget`. Everything be
 - The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse.
 - Real keyboard keys keep their meaning, but relative to the character: S walks backwards.
 
-**Kept target** (`src/keep.h`): the three calls named above. The one behind `SetTarget` tells what the player chose. While that is the target, the reticle's two calls are skipped. Choosing another replaces it, Circle lets go. If the game changes the target in another way, for instance on a successful cast, the choice is forgotten and the reticle works as always. The UI lets go of an enemy who is dead or more than 45 m away; it never chooses the next one. It works for targets chosen with the D-pad; without tab targeting the setting has hardly any effect.
+**Kept target** (`src/keep.h`, only with tab targeting): the three calls named above. `KeepTarget=1`: the call for "nobody under the reticle" is always skipped while there is a target, and the call for "another one" goes through, except for whoever the reticle already rested on when you chose somebody else. `KeepTarget=2`: The one behind `SetTarget` tells what the player chose. While that is the target, the reticle's two calls are skipped. Choosing another replaces it, Circle lets go. If the game changes the target in another way, for instance on a successful cast, the choice is forgotten and the reticle works as always. The UI lets go of an enemy who is dead or more than 45 m away; it never chooses the next one. It works for targets chosen with the D-pad; without tab targeting the setting has hardly any effect.
 
 ## How sure is it
 | Part | Confidence | Why |

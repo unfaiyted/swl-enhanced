@@ -20,8 +20,13 @@ People can be used without the reticle on them: conversations open by leaving th
 
 Not built: moving independently of the aim. With aiming off the client shows its pointer, and the left stick then moves that. It needs the answers below first.
 
+Seen in the game on 2026-12-28, camera 14 m away:
+- The reticle takes the target back after about half a second. That is what `KeepTarget` is for (movement.md); it is on by default now. With the camera far away the reticle hardly ever rests on anybody, so without it nothing stayed at all.
+- Friends stay chosen. Turning to one ended exactly on the spot `GetScreenPosition(141)` for six steps, and `SignalCrosshairTargetUpdated` never came: 141 is the name tag above the head. Now `e_CameraAim`, then other heights between feet and tag. `target: could not turn` tells the place, the distance and how far the camera is.
+- What the reticle finds (0xAB0880) is measured along the view from where your character stands, so a camera far away does not shorten its reach. A first look for things in the way starts at the camera, though: a wall or a counter between camera and person can hide them.
+- Only somebody who never became the target is left out of the next presses, for 10 seconds.
+
 ## Open questions
-1. Does the target stay while aiming, or does the reticle take it back at once?
 2. With aiming off (R3), do abilities hit the chosen target, also when it is not in front of the character?
 3. Does the server accept that, or does it insist on the aim?
 4. Can the character run in one direction while the camera looks in another with aiming off?

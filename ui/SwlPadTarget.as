@@ -3,7 +3,7 @@
 import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadTarget {
     static var RANGE:Number = 40; static var NEAR:Number = 20; static var REACH:Number = 5; // metres: enemies, others
-    var host:SwlPadBar; var seen:Object; var asked:Boolean; var due:Number; var picked:ID32; var why:String; var cross:Object; var tags:Number; var refused:Object; var before:ID32; var aimed:ID32; var goal:ID32; var goalAt:Number; var turn:Object; var away:ID32; var awayAt:Number; var beside:ID32; // away: a member of the group who is not around, so the game cannot target them; only marked in our party list
+    var host:SwlPadBar; var seen:Object; var asked:Boolean; var due:Number; var picked:ID32; var why:String; var cross:Object; var tags:Number; var refused:Object; var got:Boolean; var aimed:ID32; var goal:ID32; var goalAt:Number; var turn:Object; var away:ID32; var awayAt:Number; var beside:ID32; // away: a member of the group who is not around, so the game cannot target them; only marked in our party list
     // Who is near: the game announces everybody who comes close, name tag or not. Name tags of others are off by default, but the fight list and the aim use the other two.
     function SwlPadTarget(b:SwlPadBar) { host = b; seen = {}; asked = false; due = 0; tags = 0; why = ""; refused = {}; goalAt = 0; VicinitySystem.SignalDynelEnterVicinity.Connect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Connect(remove, this); Nametags.SignalNametagAdded.Connect(add, this); Nametags.SignalNametagAddedToHatelist.Connect(add, this); }
     function stop():Void { VicinitySystem.SignalDynelEnterVicinity.Disconnect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Disconnect(remove, this); Nametags.SignalNametagAdded.Disconnect(add, this); Nametags.SignalNametagAddedToHatelist.Disconnect(add, this); cross.Disconnect(aim, this); untag(); }
@@ -29,8 +29,8 @@ class SwlPadTarget {
         var o:Array = []; var w:Number = Stage["visibleRect"].width; var h:Number = Stage["visibleRect"].height; var fight:Boolean = Character.GetClientCharacter().IsInCombat() || SwlPadCfg.num("Settings.TargetNpcs") == 0;
         var no:Object = {gone:0, dead:0, other:0, far:0, hidden:0, outside:0, refused:0}; var n:Number = 0; var gone:Array = [];
         for (var k:String in seen) {
-            n++; if (refused[k]) { no.refused++; continue; } var c:Object = Character.GetCharacter(seen[k]); if (c == undefined) { no.gone++; gone.push(k); continue; } if (c.IsClientChar()) continue; if (c.IsDead()) { no.dead++; continue; } var foe:Boolean = c.IsEnemy(); if (!foe && (fight || !c.IsNPC() || c.IsPet())) { no.other++; continue; } var far:Number = c.GetDistanceToPlayer(); if (far > (foe ? RANGE : NEAR)) { no.far++; continue; }
-            if (!c.IsRendered()) { no.hidden++; continue; } var p:Object = c.GetScreenPosition(); if (p == undefined || p.x < 0 || p.y < 0 || p.x > w || p.y > h) { no.outside++; if (no.outside == 1) no.at = p.x + "/" + p.y + " of " + w + "/" + h; continue; } o.push({id:seen[k], x:p.x, y:p.y, far:far, name:c.GetName(), foe:foe});
+            n++; if (getTimer() - refused[k] < 10000) { no.refused++; continue; } var c:Object = Character.GetCharacter(seen[k]); if (c == undefined) { no.gone++; gone.push(k); continue; } if (c.IsClientChar()) continue; if (c.IsDead()) { no.dead++; continue; } var foe:Boolean = c.IsEnemy(); if (!foe && (fight || !c.IsNPC() || c.IsPet())) { no.other++; continue; } var far:Number = c.GetDistanceToPlayer(); if (far > (foe ? RANGE : NEAR)) { no.far++; continue; }
+            if (!c.IsRendered()) { no.hidden++; continue; } var p:Object = c.GetScreenPosition(); if (p == undefined || p.x < 0 || p.y < -h / 4 || p.x > w || p.y > h) { no.outside++; if (no.outside == 1) no.at = p.x + "/" + p.y + " of " + w + "/" + h; continue; } o.push({id:seen[k], x:p.x, y:p.y, far:far, name:c.GetName(), foe:foe});
         }
         while (gone.length) delete seen[gone.pop()]; why = n + " near"; for (var r:String in no) if (no[r] != 0) why += ", " + r + " " + no[r];
         o.sortOn("x", Array.NUMERIC); return o;
@@ -42,7 +42,7 @@ class SwlPadTarget {
         for (i = 0; i < a.length; i++) { if (real(now) && a[i].id.Equal(now)) at = i; all.push(said(a[i].id) + (a[i].foe ? "" : " (no enemy)") + " " + Math.round(a[i].x) + "," + Math.round(a[i].y) + " " + Math.round(a[i].far) + "m"); }
         if (a.length) {
             if (at >= 0) at = (at + d + a.length) % a.length;
-            else { var mid:Number = Stage["visibleRect"].width / 2; for (i = 0, at = 0; i < a.length; i++) if (Math.abs(a[i].x - mid) < Math.abs(a[at].x - mid)) at = i; } // none yet: the one ahead
+            else { var mid:Number = Stage["visibleRect"].width / 2; for (i = 0, at = 0; i < a.length; i++) if (Math.abs(a[i].x - mid) / mid + a[i].far / RANGE / 2 < Math.abs(a[at].x - mid) / mid + a[at].far / RANGE / 2) at = i; } // none yet: the one ahead, rather a near one
             choose(a[at].id);
         }
         SwlPadBar.say("target: " + (d < 0 ? "left" : "right") + ", aiming " + CharacterBase.IsInReticuleMode() + ", had " + said(now) + ", " + (a.length ? "picked " + said(a[at].id) : "found nobody") + " of " + a.length + ": " + all.join("; ").substr(0, 300) + " (" + why + ")");
@@ -53,11 +53,11 @@ class SwlPadTarget {
         at = at < 0 ? 0 : (at + d + a.length) % a.length; if (a[at].away) { away = a[at].id; awayAt = getTimer(); beside = Character.GetClientCharacter().GetDefensiveTarget(); due = 0; } else choose(a[at].id); host.party.wake();
         SwlPadBar.say("target: group, " + (at + 1) + " of " + a.length + ", " + said(a[at].id) + (a[at].away ? " (away)" : "") + ", aiming " + CharacterBase.IsInReticuleMode());
     }
-    function choose(id:ID32):Void { away = undefined; before = current(); picked = id; goal = undefined; turn = undefined; TargetingInterface.SetTarget(id); due = host.tick + 30; }
+    function choose(id:ID32):Void { away = undefined; got = false; picked = id; goal = undefined; turn = undefined; TargetingInterface.SetTarget(id); due = host.tick + 30; }
     function back():Void { if (host.map.open && host.shown == 0) { host.map.close(); return; } if (real(away)) { away = undefined; host.party.wake(); return; } if (!real(current())) return; SwlPadBar.say("target: let go of " + said(current())); choose(new ID32(0, 0)); }
 
     function lost():Void { // the reticle cannot take a kept target away (src/keep.h), so let go of one that is of no more use
-        var foe:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); if (!real(foe) || !foe.Equal(picked)) return; var c:Object = Character.GetCharacter(foe); if (c == undefined) return; var far:Number = c.GetDistanceToPlayer();
+        var foe:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); if (!real(foe) || (SwlPadCfg.num("Settings.KeepTarget") != 1 && !foe.Equal(picked))) return; var c:Object = Character.GetCharacter(foe); if (c == undefined) return; var far:Number = c.GetDistanceToPlayer();
         if (!c.IsDead() && far <= RANGE + 5) return; SwlPadBar.say("target: let go of " + said(foe) + ", " + (c.IsDead() ? "dead" : Math.round(far) + "m away")); picked = undefined; due = 0; TargetingInterface.SetTarget(new ID32(0, 0));
     }
 
@@ -78,17 +78,24 @@ class SwlPadTarget {
         var t:Object = turn; var n:Number = getTimer(); var CB:Object = CharacterBase;
         if (t.talk) { if (!CB.IsInReticuleMode()) { turn = undefined; QuestsBase.SignalOpenMissionWindow.Emit(t.id); } else if (n - t.at > 1000) turn = undefined; return; }
         if (host.shown > 0 || !CB.IsInReticuleMode()) { turn = undefined; return; } if (real(aimed) && aimed.Equal(t.id)) { turn = undefined; look("use"); SwlPadBar.say("target: turned to the chosen one in " + t.n + " steps"); return; }
-        if (n - t.at < 110) return; var v:Object = Stage["visibleRect"]; var p:Object = Character.GetCharacter(t.id).GetScreenPosition(141); if (t.n >= 14 || p == undefined || isNaN(p.x) || p.x < 0 || p.y < 0 || p.x > v.width || p.y > v.height) { turn = undefined; message("Look at them and try again"); SwlPadBar.say("target: could not turn to the chosen one, " + t.n + " steps"); return; }
-        if (t.n > 0) { t.gx = learn(t.gx, t.dx, t.x - p.x); t.gy = learn(t.gy, t.dy, t.y - p.y); } // how far the last step turned the view, whatever the mouse settings are
-        t.at = n; t.n++; t.x = p.x; t.y = p.y; t.dx = step1((p.x - v.width / 2) * t.gx); t.dy = step1((p.y - v.height / 2) * t.gy); look(t.dx + " " + t.dy);
+        if (n - t.at < 110) return; var v:Object = Stage["visibleRect"]; var c:Object = Character.GetCharacter(t.id); var mx:Number = v.width / 2; var my:Number = v.height / 2; if (t.spot == undefined) t.spot = 0; var p:Object = spot(c, t.spot);
+        if (t.n > 0 && good(p)) { t.gx = learn(t.gx, t.dx, t.x - p.x); t.gy = learn(t.gy, t.dy, t.y - p.y); } // how far the last step turned the view, whatever the mouse settings are
+        if (t.n > 0 && good(p) && Math.abs(p.x - mx) < 4 && Math.abs(p.y - my) < 4) p = spot(c, ++t.spot); // there, and yet the reticle does not find them: something is in front, so another part of the body
+        if (t.n >= 28 || t.spot > 3 || !good(p) || p.x < 0 || p.y < 0 || p.x > v.width || p.y > v.height) { turn = undefined; message("Step closer or zoom in, then try again"); SwlPadBar.say("target: could not turn to the chosen one, " + t.n + " steps, place " + t.spot + ", " + Math.round(c.GetDistanceToPlayer() * 10) / 10 + "m, camera " + Math.round(c.GetCameraDistance() * 10) / 10 + "m"); return; }
+        t.at = n; t.n++; t.x = p.x; t.y = p.y; t.dx = step1((p.x - mx) * t.gx); t.dy = step1((p.y - my) * t.gy); look(t.dx + " " + t.dy);
+    }
+    static function good(p:Object):Boolean { return p != undefined && !isNaN(p.x) && !isNaN(p.y) && p.x > -9000; } // -90000: behind the camera
+    static function spot(c:Object, i:Number):Object { // where to look: first what the client itself aims cameras at, then other heights between the feet and the name tag. The tag (141) hangs above the head, where the reticle finds nobody
+        var A:Object = _global.Enums.AttractorPlace; var top:Object = c.GetScreenPosition(141); var feet:Object = A.e_Ground == undefined ? undefined : c.GetScreenPosition(A.e_Ground); var mid:Object = i > 0 || A.e_CameraAim == undefined ? undefined : c.GetScreenPosition(A.e_CameraAim);
+        if (good(mid)) return mid; if (!good(feet) || !good(top) || feet.y - top.y < 4) return top; var k:Number = [.5, .4, .65, .25][i]; if (k == undefined) k = .5; return {x:top.x + (feet.x - top.x) * k, y:top.y + (feet.y - top.y) * k};
     }
     static function step1(d:Number):Number { return Math.round(Math.max(-250, Math.min(250, d * .8))); }
     static function learn(g:Number, sent:Number, moved:Number):Number { if (Math.abs(sent) < 4 || Math.abs(moved) < 3) return g; var r:Number = sent / moved; return Math.max(-4, Math.min(4, r)); }
     function frame():Void { // did it stick?
-        follow(); if (host.tick % 6 == 0 && real(picked) && SwlPadCfg.num("Settings.KeepTarget") != 0) lost();
+        follow(); if (host.tick % 6 == 0 && SwlPadCfg.num("Settings.KeepTarget") != 0 && SwlPadCfg.num("Settings.TabTarget") != 0) lost();
         if (real(away) && host.shown == 0) { var f:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); if (getTimer() - awayAt > 10000 || (real(f) ? !(real(beside) && f.Equal(beside)) : real(beside))) away = undefined; } // the game has moved on
         if (cross == undefined) { cross = _global.com.Utils.GlobalSignal.SignalCrosshairTargetUpdated; cross.Connect(aim, this); } if (!asked && host.tick > 60 && SwlPadCfg.num("Settings.TabTarget") != 0) ask(); if (tags > 0 && host.tick - tags > 15) untag();
-        if (due == 0 || host.tick < due) return; due = 0; var now:ID32 = current(); var kept:Boolean = real(picked) ? real(now) && now.Equal(picked) : !real(now); if (!kept && real(picked) && (real(now) ? real(before) && now.Equal(before) : true)) refused[key(picked)] = true; // some cannot be targets, skip them next time
+        if (due == 0) return; var now:ID32 = current(); var kept:Boolean = real(picked) ? real(now) && now.Equal(picked) : !real(now); if (kept) got = true; if (host.tick < due) return; due = 0; if (!got && real(picked)) refused[key(picked)] = getTimer(); // some cannot be targets: leave them out for a while. Not one that was, and that the reticle dropped again
         SwlPadBar.say("target: a second later it is " + said(now) + (kept ? ", kept" : ", not kept") + ", aiming " + CharacterBase.IsInReticuleMode());
     }
 }

@@ -48,6 +48,17 @@ tooltip) and in the interface sources. Sizes are Flash units at the game's norma
 `click_tiny` for every button and for closing a window; `item_slot` when an item lands somewhere, `item_slot_fail` when it may not;
 `purchase_power` for learning an ability; `loot_bag_open`, `trade_success`, `achievement_get` and so on for events. There is no volume to pass.
 
+## One clip, one ground
+
+**The client does not blend two fills of one clip.** Where they overlap, the later one takes the place of the earlier. Thin white over black in one clip is therefore thin white over the *scenery*. Ruffle, which our tests run in, blends them, so pictures of tests looked right while
+the game showed pale glass. (Seen in screenshots of 2026-12-28: under a header the scenery had its full brightness.) Lines are drawn separately and are not affected, neither are clips over clips.
+
+- `SwlPadArt.sheet(m, solid)` gives the clip for the next fill: a see-through one over an earlier one goes into a second clip, `ink`, below all children of `m`. All helpers below use it. `glass` and `chosen` are one fill with the colours worked out (`mix`, `grey`).
+- Clear with `SwlPadArt.wipe(m)`, never with `m.clear()`.
+- `fade()` returns the clip to draw the outline in and to end the fill in.
+- Two see-through fills on top of each other of your own: one clip each.
+- `test/ui/Fills.as` watches every scene for it.
+
 ## What ours do
 
 Different from the game on purpose: 88 % black instead of 80 % (we show more text over a moving picture), texts not under 13, and a

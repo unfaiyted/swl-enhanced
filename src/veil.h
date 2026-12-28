@@ -7,8 +7,8 @@ namespace veil {
 enum { SITES = 8, TOOLONG = 4000 };
 static void (*g_log)(const char*, ...); static bool g_on, g_found, g_tried, g_gaveUp; static patch::Call g_calls[SITES]; static DWORD g_since, g_last; static LONG g_seen; static int g_lines;
 extern "C" { void *swlpad_drawWas, *swlpad_hitWas, *swlpad_chatWindow; volatile LONG swlpad_veiled; }
-// ecx: the part of the screen, its first word tells the class. Drawing takes three values and gives the depth it was handed back; asking for the mouse takes three and gives nothing: an answer is only written down by a part that is hit.
-__attribute__((naked)) static void onDraw() { __asm__(PATCH_IN "pushl %eax; movl _swlpad_chatWindow,%eax; cmpl %eax,(%ecx); popl %eax; je 1f; " PATCH_OUT "jmp *_swlpad_drawWas; 1: lock; incl _swlpad_veiled; flds 4(%esp); " PATCH_OUT "ret $12"); }
+// ecx: the part of the screen, its first word tells the class. Drawing takes three values and gives the depth it was handed back; A part the client has hidden (0xB8) is offered for drawing as well and turned away in there, so that does not count as seen. Asking for the mouse takes three and gives nothing: an answer is only written down by a part that is hit.
+__attribute__((naked)) static void onDraw() { __asm__(PATCH_IN "pushl %eax; movl _swlpad_chatWindow,%eax; cmpl %eax,(%ecx); popl %eax; je 1f; " PATCH_OUT "jmp *_swlpad_drawWas; 1: cmpl $0,0xB8(%ecx); jg 2f; lock; incl _swlpad_veiled; 2: flds 4(%esp); " PATCH_OUT "ret $12"); }
 __attribute__((naked)) static void onHit() { __asm__(PATCH_IN "pushl %eax; movl _swlpad_chatWindow,%eax; cmpl %eax,(%ecx); popl %eax; je 1f; " PATCH_OUT "jmp *_swlpad_hitWas; 1: " PATCH_OUT "ret $12"); }
 static bool find(HMODULE m) { // all of them or none
     using namespace patch; swlpad_chatWindow = vtable(m, ".?AVChatWindow_c@@"); if (!swlpad_chatWindow) return false;

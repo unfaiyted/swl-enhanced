@@ -8,12 +8,12 @@ class SwlPadCraft {
     static var inst:SwlPadCraft;
     var host:SwlPadBar; var view:SwlPadCraftView; var mc:MovieClip; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var shownAt:Number; var still:Number; var voidAt:Number;
     var parked:Boolean; var given:Boolean; var seen:Boolean; var linked:Boolean; var opening:Number; var emptying:Boolean; var emptyAt:Number; var after:Number; var failed:Object; // the game's window
-    var bench:Inventory; var tab:Number; var side:Number; var spot:Number; var sel:Number; var top:Number; var list:Array;
+    var bench:Inventory; var benchAt:Number; var tab:Number; var side:Number; var spot:Number; var sel:Number; var top:Number; var list:Array;
     var want:Object; var wait:Object; var homes:Array; var worn:Object; var work:Object; var ask:Object; var done:Object; var res:Object; var fresh:Boolean; var said:String;
 
     function SwlPadCraft(m:MovieClip, b:SwlPadBar) {
         inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = "";
-        bench = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_CraftingInventory, b.me.GetInstance())); view = new SwlPadCraftView(m, this);
+        table(); view = new SwlPadCraftView(m, this);
         var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
     // From other screens: opens crafting with this item on the bench. inventory: host.bag, or host.gadgets for what is worn. Without arguments it only opens.
@@ -46,6 +46,7 @@ class SwlPadCraft {
 
     // ---- the game's window ----
     static function win():MovieClip { return _root["itemupgrade"]["m_Window"]; }
+    function table():Void { benchAt = getTimer(); bench = SwlPadCells.store(bench, _global.Enums.InvType.e_Type_GC_CraftingInventory, host.me); }
     static function wanted():Boolean { return DistributedValue.GetDValue(VAR, false) == true; }
     function tick():Void {
         n = getTimer(); var w:MovieClip = win();
@@ -54,8 +55,9 @@ class SwlPadCraft {
             if (opening && n - opening > 4000) { opening = 0; want = undefined; DistributedValue.SetDValue(VAR, false); said = "The game does not open its workbench here now."; SwlPadBar.say("craft: the game's window did not open"); view.redraw(); }
             if (after && n - after > 3000 && !opening) { after = 0; leftovers(); } return;
         }
-        if (!seen) { seen = true; at = n; tries = opening = after = 0; failed = {}; if (!linked && CI().SignalCraftingResultFeedback != undefined) { linked = true; CI().SignalCraftingResultFeedback.Connect(onResult, this); } if (!linked) SwlPadBar.say("craft: the game's crafting signals are missing"); adopt(w["m_Content"]); }
+        if (!seen) { seen = true; bench = undefined; table(); at = n; tries = opening = after = 0; failed = {}; if (!linked && CI().SignalCraftingResultFeedback != undefined) { linked = true; CI().SignalCraftingResultFeedback.Connect(onResult, this); } if (!linked) SwlPadBar.say("craft: the game's crafting signals are missing"); adopt(w["m_Content"]); }
         if (given || !ours()) { if (want != undefined && n - at > 400) { _global.com.Utils.GlobalSignal.SignalSendItemToUpgrade.Emit(source(want).GetInventoryID(), want.pos); want = undefined; } return; }
+        if (n - benchAt > 1000 && !SwlPadCells.live(bench)) table();
         if (n - at < 2000 && DistributedValue.GetDValue("inventory_visible", false) == true) DistributedValue.SetDValue("inventory_visible", false); // it brings the game's bags along
         if (parked && host.shown != 10) { parked = false; tries = 0; } // the game's question has been answered
         if (open || parked || emptying) w._visible = false; arrived(); worked(); if (emptying) { empty(); return; }

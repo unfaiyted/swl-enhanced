@@ -1,5 +1,6 @@
 // The places of a bag or bank as a grid, the same in every window: cursor, scroll bar, things drawn by SwlPadSlot.
 import com.GameInterface.Inventory;
+import com.Utils.ID32;
 class SwlPadCells {
     static var STEP:Number = 47;
     var mc:MovieClip; var host:SwlPadBar; var owner:Object; var cols:Number; var rows:Number; var sel:Number; var top:Number; var slots:Array; var bar:MovieClip; var inv:Inventory; var list:Array; var most:Number;
@@ -10,9 +11,20 @@ class SwlPadCells {
     static function kind(it:Object):String { var a:Object = it.m_ACGItem; return it == undefined ? "" : [it.m_Name, a.m_TemplateID0, a.m_TemplateID1, a.m_TemplateID2, a.m_Level, it.m_Rarity, it.m_Rank, it.m_XP, it.m_Pips, it.m_GlyphRank, it.m_SignetRank, it.m_IsBoundToPlayer].join(":"); }
     static function size(it:Object):Number { return it.m_StackSize > 0 ? it.m_StackSize : 1; }
     static function sig(it:Object):String { return it == undefined ? "" : kind(it) + "x" + size(it); }
+    // Things kept elsewhere (bank, sales, workbench): what is asked for before the client has them stays empty for good, so their windows ask when they open, and again until something is there. theirs: what the game's own window uses, if known
+    static function live(v:Object):Boolean { return v.GetMaxItems() > 0; }
+    static function store(was:Inventory, type:Number, me:Object, theirs:Object):Inventory { if (was != undefined && live(was)) return was; var v = new Inventory(new ID32(type, me.GetInstance())); if (!live(v) && theirs != undefined && live(theirs)) v = theirs; return v; } // no cast: the game may have a class of its own by that name
     static function used(v:Object):Number { var c:Number = 0; var n:Number = v.GetMaxItems(); for (var i:Number = 0; i < n; i++) if (v.GetItemAt(i) != undefined) c++; return c; }
     static function free(v:Object):Number { var f:Number = v.GetFirstFreeItemSlot(); return f > -1 && f < v.GetMaxItems() && v.GetItemAt(f) == undefined ? f : -1; } // -1: full. Really empty, as putting something onto something swaps or merges the two
     static function room(v:Object):String { var n:Number = v.GetMaxItems(); return used(v) + " of " + (n > 0 ? n : 0) + " used"; }
+
+    static function sorted(v:Object, places:Array, how:Number):Array { // 1 kind, 2 rarity, 3 name. The same places in another order; equal things keep theirs, so that nothing jumps from one look to the next
+        var a:Array = []; for (var i:Number = 0; i < places.length; i++) { var it:Object = v.GetItemAt(places[i]); a.push({k:how == 1 ? group(it.m_ItemType) : 0, r:how == 3 ? 0 : -num(it.m_Rarity), l:how == 3 ? 0 : -num(it.m_Rank), n:String(it.m_Name).toLowerCase(), s:-size(it), p:places[i]}); }
+        a.sort(function(x:Object, y:Object):Number { var K:Array = ["k", "r", "l", "n", "s", "p"]; for (var c:Number = 0; c < 6; c++) { if (x[K[c]] < y[K[c]]) return -1; if (x[K[c]] > y[K[c]]) return 1; } return 0; }); var o:Array = []; for (var j:Number = 0; j < a.length; j++) o.push(a[j].p); return o;
+    }
+    static function num(x:Number):Number { return x > 0 ? x : 0; }
+    static var GROUPS:Array = ["Weapon", "Chakra", "Gadget", "AegisWeapon", "AegisShield", "AegisGeneric", "AegisSpecial", "CraftingItem", "Consumable", "MissionItem", "MissionItemConsumable"]; // about as the game's own bag sorts them
+    static function group(type:Number):Number { var t:Object = _global.Enums.ItemType; for (var i:Number = 0; i < GROUPS.length; i++) { var e:Number = t["e_ItemType_" + GROUPS[i]]; if (e != undefined && e == type) return i; } return GROUPS.length; }
 
     function pos():Number { return list == undefined ? sel : list[sel]; } // the place in the bag
     function item():Object { return sel < most ? inv.GetItemAt(pos()) : undefined; }

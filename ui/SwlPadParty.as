@@ -63,13 +63,13 @@ class SwlPadParty {
 
     // ---- drawing ----
     static function badge(m:MovieClip, r:Number):Void { // 22 wide. Shield, cross or blade on the colour such roles usually have
-        m.clear(); SwlPadArt.box(m, 0, 0, 22, 22, 5, [0x3A4250, 0x2F5FC0, 0x2F8A4C, 0xA83A36][r], 95); SwlPadArt.ring(m, .5, .5, 21, 21, 5, 1, 0xFFFFFF, 45); m.beginFill(0xFFFFFF, 95);
+        SwlPadArt.wipe(m); SwlPadArt.box(m, 0, 0, 22, 22, 5, [0x3A4250, 0x2F5FC0, 0x2F8A4C, 0xA83A36][r], 95); SwlPadArt.ring(m, .5, .5, 21, 21, 5, 1, 0xFFFFFF, 45); m.beginFill(0xFFFFFF, 95);
         if (r == 1) { m.moveTo(11, 4); m.lineTo(17, 6); m.lineTo(17, 11); m.curveTo(16, 16, 11, 18); m.curveTo(6, 16, 5, 11); m.lineTo(5, 6); m.lineTo(11, 4); }
         else if (r == 2) { m.moveTo(9, 5); m.lineTo(13, 5); m.lineTo(13, 9); m.lineTo(17, 9); m.lineTo(17, 13); m.lineTo(13, 13); m.lineTo(13, 17); m.lineTo(9, 17); m.lineTo(9, 13); m.lineTo(5, 13); m.lineTo(5, 9); m.lineTo(9, 9); m.lineTo(9, 5); }
         else if (r == 3) { m.moveTo(17.5, 4.5); m.lineTo(17, 8); m.lineTo(10.5, 14.5); m.lineTo(12, 16); m.lineTo(11, 17); m.lineTo(8.6, 15); m.lineTo(6, 17.6); m.lineTo(4.4, 16); m.lineTo(7, 13.4); m.lineTo(5, 11); m.lineTo(6, 10); m.lineTo(7.5, 11.5); m.lineTo(14, 5); m.lineTo(17.5, 4.5); }
         else { m.moveTo(11, 4.5); m.curveTo(14.5, 4.5, 14.5, 8); m.curveTo(14.5, 11, 11, 11); m.curveTo(7.5, 11, 7.5, 8); m.curveTo(7.5, 4.5, 11, 4.5); m.moveTo(5, 17.5); m.curveTo(5, 12.5, 11, 12.5); m.curveTo(17, 12.5, 17, 17.5); m.lineTo(5, 17.5); } m.endFill();
     }
-    static function crown(m:MovieClip, col:Number):Void { m.clear(); m.beginFill(col, 100); m.moveTo(0, 1); m.lineTo(3, 4); m.lineTo(5.5, 0); m.lineTo(8, 4); m.lineTo(11, 1); m.lineTo(10, 9); m.lineTo(1, 9); m.lineTo(0, 1); m.endFill(); }
+    static function crown(m:MovieClip, col:Number):Void { SwlPadArt.wipe(m); m.beginFill(col, 100); m.moveTo(0, 1); m.lineTo(3, 4); m.lineTo(5.5, 0); m.lineTo(8, 4); m.lineTo(11, 1); m.lineTo(10, 9); m.lineTo(1, 9); m.lineTo(0, 1); m.endFill(); }
     static function plain(m:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, col:Number, a:Number):MovieClip { var c:MovieClip = SwlPadArt.clip(m, n); c._x = x; c._y = y; SwlPadArt.box(c, 0, 0, w, h, 0, col, a); return c; }
     static function fit(t:TextField, s:String, w:Number):Void { SwlPadArt.short(t, s, w); }
     function make(i:Number, small:Boolean):Object {

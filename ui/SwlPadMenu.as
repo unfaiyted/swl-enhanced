@@ -130,6 +130,6 @@ class SwlPadMenu {
         else { var i:String = SwlPadBar.path(host.look(host.describe(SwlPadCfg.str(e.key).toUpperCase())).icon); place(l.val, 128, R - 128); SwlPadArt.short(l.val, words(e, SwlPadCfg.str(e.key))); l.val._x = 124 + l.val.textWidth - l.val._width; host.setIcon(l, i); l.art._visible = i != ""; l.art._x = 90; }
     }
     static function place(t:TextField, x:Number, w:Number):Void { t._x = x; t._width = w; }
-    static function one(a:MovieClip, both:Boolean, on_:Boolean):Void { a.clear(); if (both) tri(a, RIGHT_ - 216, (RH - 2) / 2, -1); tri(a, RIGHT_, (RH - 2) / 2, 1); a._alpha = on_ ? 100 : 35; }
+    static function one(a:MovieClip, both:Boolean, on_:Boolean):Void { SwlPadArt.wipe(a); if (both) tri(a, RIGHT_ - 216, (RH - 2) / 2, -1); tri(a, RIGHT_, (RH - 2) / 2, 1); a._alpha = on_ ? 100 : 35; }
     function frame():Void { if (open && host.tick % 30 == 0 && (page == HOT || page == pages.length - 1)) redraw(); }
 }
