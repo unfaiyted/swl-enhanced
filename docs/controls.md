@@ -55,7 +55,6 @@ The first press brings up the circle, the right stick moves it. Then:
 - **Cross**, or the ability's own button once more: place it there.
 - **Circle**: cancel, nothing is used.
 - Everything else works as always. A line above the hotbar shows the two buttons while the circle is up.
-- L1 (auto-aim) places such abilities at your target without a circle, if the game's setting for it allows that.
 
 ### Pages
 
