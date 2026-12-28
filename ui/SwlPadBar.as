@@ -17,7 +17,7 @@ class SwlPadBar {
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var hand:Boolean; var keys:SwlPadKeys; // hand: the keyboard or mouse was used last
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Boolean;
+    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Boolean; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -28,7 +28,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; awake = restyle = bagNews = true; hide = []; signals = []; }
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
         front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
@@ -43,6 +43,7 @@ class SwlPadBar {
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
         gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
+        var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (var q:Number = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
         character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this);
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
@@ -72,12 +73,13 @@ class SwlPadBar {
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
         gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
+        for (var q:Number = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this);
         character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this);
     }
 
     // ---- building ----
     function makeHalf(h:Number):Void {
-        var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = 100; m.fade = 85;
+        var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = 100; m.fade = 85; m.light = 0;
         var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 370, 215); glow._alpha = 0;
         for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++)
             slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
@@ -115,10 +117,10 @@ class SwlPadBar {
         var v:Object = Stage["visibleRect"];
         bar._x = v.x + v.width / 2 + SwlPadCfg.num("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.num("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.num("Bar.Scale");
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
-        for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i));
+        wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i));
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
             var row:Array = SwlPadCfg.HUD[h]; if (SwlPadCfg.values[row[1]] == undefined) continue;
-            var show:Boolean = SwlPadCfg.num(row[1]) != 0;
+            var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
         reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); map.apply(); party.apply(); frames.apply();
@@ -129,10 +131,7 @@ class SwlPadBar {
     }
     // The client shows every clip again once it has loaded, whatever its saved setting says, so hidden ones are kept hidden here.
     function keepHidden():Void {
-        for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) {
-            var row:Array = SwlPadCfg.HUD[h]; if (row[5] == undefined || SwlPadCfg.values[row[1]] == undefined || SwlPadCfg.num(row[1]) != 0) continue;
-            var c:MovieClip = _root[row[5]]; if (c != undefined && c._visible) c._visible = false;
-        }
+        for (var h:Number = 0; h < hide.length; h++) { var c:MovieClip = _root[hide[h]]; if (c._visible) c._visible = false; }
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { if (shown == 0) SwlPadCfg.ask(n); else showScreen(n); }
@@ -147,14 +146,14 @@ class SwlPadBar {
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
         if (!linked) { linked = true; say("controller link is up"); }
-        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; } side = parseInt(a.t, 10); // always say decimal: Flash takes a leading zero to mean octal
+        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; } side = parseInt(a.t, 10); if (side != held) wake(); // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m == 5 ? screens[21].summon() : m); } // screens may also switch among themselves while the DLL keeps the menu open
         if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == CIRCLE) goBack(n - 7 + i); else press(k); } tellDeep(); }
-        presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) slots[p % 16].push = 1; if (!isNaN(p)) hits = p;
+        presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p;
     }
 
     function press(b:Number):Void {
@@ -220,32 +219,32 @@ class SwlPadBar {
     function assign(s:Object, key:String):Void {
         if (s.key == key) return;
         var d:Object = describe(key); var a:Array = SwlPadCfg.action(key);
-        s.key = key; s.kind = d.kind; s.pos = d.pos == undefined ? -1 : d.pos; s.id = d.id; s.t0 = s.t1 = 0; s.ena = s.range = true; s.dim._visible = false; s.cd._visible = false; s.time.text = "";
-        s.caption = a == undefined ? (d.kind == "key" ? key : "") : a[2];
+        s.key = key; s.kind = d.kind; s.pos = d.pos == undefined ? -1 : d.pos; s.id = d.id; s.t0 = s.t1 = 0; s.ena = s.range = true; s.dim._visible = false; s.cd._visible = false; set_(s, "time", "");
+        wake(); s.caption = a == undefined ? (d.kind == "key" ? key : "") : a[2];
         if (d.kind == "spell" || d.kind == "pocket") Shortcut.RefreshShortcuts(s.pos, 1); // have the game announce cooldown and range again
     }
     function scanBag():Void { // stacks of the same item count together
-        items = {}; for (var i:Number = 0; i < bag.GetMaxItems(); i++) {
+        bagNews = false; items = {}; var most:Number = bag.GetMaxItems(); for (var i:Number = 0; i < most; i++) {
             var it:InventoryItem = bag.GetItemAt(i); if (it == undefined || !bag["CanAddItemToShortcuts"](i)) continue;
             var id:Number = it.m_ACGItem.m_TemplateID0; if (!(id > 0) || id >= 1073741824) continue;
             var e:Object = items["i" + id]; if (e == undefined) items["i" + id] = {id:id, item:it, pos:i, count:it.m_StackSize > 0 ? it.m_StackSize : 1}; else e.count += it.m_StackSize > 0 ? it.m_StackSize : 1;
         }
     }
     function useItem(id:Number):Void {
-        if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) slots[t].flash._alpha = 70; return; }
+        if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
         if (id == 1) { SwlPadTravel.recall(this); return; } if (id <= 8) { target.use(id); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
-        bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) slots[i].flash._alpha = 70;
+        bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }
     function refresh():Void {
-        var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need) scanBag();
+        var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need && (bagNews || tick % 240 == 0)) scanBag(); // the slow look is for whatever the game does not announce
         for (var i:Number = 0; i < 16; i++) {
             if (slots[i].kind == "tag") slots[i].caption = SwlPadPets.caption(slots[i].id); // the names may arrive after the bindings
             var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
-            s.count.text = l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count); s.name.text = s.path == "" ? s.caption : "";
-            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined) { s.t0 = c.a; s.t1 = c.b; }
+            set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; set_(s, "name", cap);
+            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; awake = true; }
             if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0);
-            s.filled = s.path != "" || s.name.text != "";
+            var full:Boolean = s.path != "" || cap != ""; if (full != s.filled) { s.filled = full; wake(); }
         }
         for (var h:Number = 0; h < 2; h++) {
             var e:Object = energy[h]; var it:InventoryItem = gadgets.GetItemAt(h ? _global.Enums.ItemEquipLocation.e_Wear_Second_WeaponSlot : _global.Enums.ItemEquipLocation.e_Wear_First_WeaponSlot);
@@ -260,11 +259,15 @@ class SwlPadBar {
     }
     function find(pos:Number, f:Function):Void { for (var i:Number = 0; i < 16; i++) if (slots[i].pos == pos) f(slots[i]); } // the same ability may sit in two slots
     static function shade(s:Object):Void { s.dim._visible = !(s.ena && s.range); }
-    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
+    function onBag():Void { bagNews = true; }
+    function wake():Void { awake = restyle = true; }
+    static function set_(s:Object, field:String, v:String):Void { if (s["is" + field] === v) return; s["is" + field] = v; s[field].text = v; } // setting a text costs, even the same one
+    function flash(s:Object):Void { s.flash._alpha = 70; awake = true; }
+    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { awake = true; find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
     function onEnabled(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.ena = v; SwlPadBar.shade(s); }); }
     function onRange(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.range = v; SwlPadBar.shade(s); }); }
-    function onUsed(pos:Number):Void { find(pos, function(s:Object) { s.flash._alpha = 70; }); }
-    function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; }
+    function onUsed(pos:Number):Void { awake = true; find(pos, function(s:Object) { s.flash._alpha = 70; }); }
+    function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; awake = true; }
     function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
     function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
     function onBagCd(inv:ID32, pos:Number, sec:Number):Void { var id:Number = bag.GetItemAt(pos).m_ACGItem.m_TemplateID0; if (id > 0) cool("i" + id, sec); }
@@ -272,7 +275,7 @@ class SwlPadBar {
     function onPotionCdEnd():Void { cool("potion", 0); }
 
     // ---- editing, driven by the menu ----
-    function edit(v:Boolean):Void { editing = v; if (!v) carried = -1; bar._visible = v || SwlPadCfg.num("Bar.Show") != 0; }
+    function edit(v:Boolean):Void { editing = v; wake(); if (!v) carried = -1; bar._visible = v || SwlPadCfg.num("Bar.Show") != 0; }
     function moveCursor(dx:Number, dy:Number):Void { // nearest slot in that direction
         var c:Object = slots[cursor]; var best:Number = -1; var score:Number = 1e9;
         for (var i:Number = 0; i < 16; i++) { var s:Object = slots[i]; var a:Number = (s.x - c.x) * dx + (s.y - c.y) * dy; var o:Number = Math.abs((s.x - c.x) * dy) + Math.abs((s.y - c.y) * dx); if (a > 5 && a + o * 1.5 < score && o <= a * 1.6) { score = a + o * 1.5; best = i; } }
@@ -290,27 +293,34 @@ class SwlPadBar {
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
-        var now:Number = Utils.GetGameTime(); var empties:Number = SwlPadCfg.num("Bar.Empty");
+        for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
+        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tellDeep();
+    }
+    static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
+    function hotbar():Void { // only while something moves, runs down or has changed
+        var now:Number = Utils.GetGameTime(); var more:Boolean = false; var style:Boolean = restyle || editing; restyle = false; var i:Number; var s:Object;
         for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }
-            var g:Number = SwlPadCfg.num("Bar.Grow"); m.grow += ((mine ? 100 + g : other ? 100 - g / 3 : 100) - m.grow) * .35; m.fade += ((mine || editing ? 100 : other ? SwlPadCfg.num("Bar.Fade") : SwlPadCfg.num("Bar.Idle")) - m.fade) * .35;
+            var g:Number = SwlPadCfg.num("Bar.Grow"); var a:Number = mine ? 100 + g : other ? 100 - g / 3 : 100; var b:Number = mine || editing ? 100 : other ? SwlPadCfg.num("Bar.Fade") : SwlPadCfg.num("Bar.Idle"); var l:Number = mine ? SwlPadCfg.num("Bar.Glow") : 0; if (m.grow == a && m.fade == b && m.light == l) continue; more = true; m.grow = near(m.grow, a); m.fade = near(m.fade, b); m.light = near(m.light, l);
             m._xscale = m._yscale = m.grow; m._alpha = m.fade; m._y = -(m.grow - 100) * .5; m._x = (h ? 1 : -1) * (HALF + (m.grow - 100) * .9);
-            m.glow._alpha += ((mine ? SwlPadCfg.num("Bar.Glow") : 0) - m.glow._alpha) * .35;
-            var e:Object = energy[h]; if (e.mc._visible) { var v:Number = Resource.GetResourceAmount(e.type, me); if (v != e.was) { e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; } }
+            m.glow._alpha = m.light;
         }
         if (side != 0 && halves[side - 1].getDepth() < halves[2 - side].getDepth()) halves[side - 1].swapDepths(halves[2 - side]); // the grown side sits on top
-        for (var i:Number = 0; i < 16; i++) {
-            var s:Object = slots[i]; var left:Number = s.t1 - now; var held:Boolean = side == (i < 8 ? 1 : 2);
+        if (style) { var empties:Number = SwlPadCfg.num("Bar.Empty"); for (i = 0; i < 16; i++) {
+            s = slots[i]; var held:Boolean = side == (i < 8 ? 1 : 2);
             s.mc._visible = s.filled || editing || empties == 2 || (empties == 1 && held);
             s.edge._visible = s.filled; s.back._alpha = s.filled ? 100 : 60; s.badge._alpha = s.filled || held ? 100 : 45;
             s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i ? 45 : 100;
+        } }
+        for (i = 0; i < 16; i++) {
+            s = slots[i]; var left:Number = s.t1 - now;
             if (left > 0) {
-                var f:Number = left / (s.t1 - s.t0); s.cd._visible = true; s.cd._yscale = 100 * (f > 1 ? 1 : f);
-                s.time.text = (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10);
-            } else if (s.cd._visible) { s.cd._visible = false; s.time.text = ""; }
-            if (s.push > 0 || s.hit._visible) { s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
-            if (s.flash._alpha > 0) s.flash._alpha = (s.flash._alpha < 8) ? 0 : s.flash._alpha - 7;
+                more = true; var f:Number = left / (s.t1 - s.t0); s.cd._visible = true; s.cd._yscale = 100 * (f > 1 ? 1 : f);
+                set_(s, "time", (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10));
+            } else if (s.cd._visible) { s.cd._visible = false; set_(s, "time", ""); }
+            if (s.push > 0 || s.hit._visible) { more = true; if (!(s.push > 0)) restyle = true; s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
+            var w:Number = s.flash._alpha; if (w > 0) { more = true; s.flash._alpha = w < 8 ? 0 : w - 7; }
         }
-        if (shown > 0) screens[shown].frame(); tellDeep();
+        awake = more;
     }
 }
