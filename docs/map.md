@@ -33,7 +33,7 @@ A waypoint does not say which quest it belongs to. `questOf()` tries its number 
 
 ## Controls and the DLL
 
-While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, right y as 00 to 20 (10 is the middle), then 1 while L1 is held. The left stick then does not count as d-pad, and L1 counts when it is let go, unless it was used to zoom. The camera does not see any of it.
+While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, right y as 00 to 20 (10 is the middle), then 1 while L1 is held. The left stick belongs to the character: as soon as it is pushed, the DLL gives the pad back, the last digit becomes 2, and the window stays open without the pad (`Menu.sticks`). It is open for at least 150 ms first, so that the UI has seen it. L1 counts when it is let go, unless it was used to zoom. The camera does not see any of it.
 
 `screen <n> 18` is accepted while another screen is open, so any screen can hand over to the map. `MAPWINDOW` can be put on a button.
 
