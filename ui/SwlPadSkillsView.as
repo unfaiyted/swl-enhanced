@@ -55,7 +55,7 @@ class SwlPadSkillsView {
             if (!s.page && can && s.worn(s.weapon) == 0) t += "\nYou do not carry this weapon now, so it will not work."; }
         else if (lock != undefined) { t = "This weapon is still locked. Unlocking it costs " + lock.m_Cost + " " + SwlPadIcon.named(201, SwlPadSkills.marks()) + ", in the game's own window."; act = "Cross: open the game's window     "; }
         else if (!f.m_CanTrain) { var need:FeatData = SwlPadSkills.feat(f.m_DependencyId1); t = "Locked. " + (need != undefined && !need.m_Trained ? "Needs " + need.m_Name + " first." : "The game does not let you learn it yet.") + "\nIt costs " + f.m_Cost + " " + unit + "."; }
-        else { t = "You can learn this for " + f.m_Cost + " " + unit + "." + (have < f.m_Cost ? "\nYou have " + have + ", so " + (f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = "Cross: learn     "; }
+        else { t = "You can learn this for " + f.m_Cost + " " + unit + (have < f.m_Cost ? "\nYou have " + have + ", so " + (f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = "Cross: learn     "; }
         state.text = t; state.textColor = f.m_Trained ? SwlPadArt.GOOD : f.m_CanTrain && lock == undefined ? SwlPadArt.COIN : SwlPadArt.SOFT;
         var d:String = isNaN(f.m_Spell) || !can ? "" : SwlPadQuestData.plain(SpellBase.GetSpellDescription(f.m_Spell)); if (d != shownText) { shownText = d; desc.text = d; }
         if (asks) ask.show("Cross again: learn " + (top ? "the next capstone" : f.m_Name) + "\nCosts " + s.asking.cost + " of your " + have + " " + unit);
