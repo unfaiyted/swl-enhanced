@@ -35,15 +35,15 @@ class SwlPadMapWin {
     static function get():SwlPadMapWin { return SwlPadMapWin(SwlPadBar.inst.screens[18]); }
     static function start():Void { // our window, or the game's if the settings say so
         var h:SwlPadBar = SwlPadBar.inst; if (SwlPadCfg.num("Map.Use") != 0) { h.showScreen(0); SwlPadCfg.tap("M"); return; }
-        if (h.shown != 0) h.showScreen(18); SwlPadCfg.ask(18); // the DLL has to know too, even if a screen of ours has the pad already
+        if (!get().open) get().appear(); if (h.shown != 0) h.showScreen(18); SwlPadCfg.ask(18); // the DLL has to know too, even if a screen of ours has the pad already
     }
     static function quest(id:Number):Void { // where a quest goes on. In another place, or without a marker, the game's map knows more
         var m:SwlPadMapWin = get(); var w:Object = SwlPadCfg.num("Map.Use") != 0 ? undefined : m.markerOf(id); if (w == undefined) { QuestsBase.ShowQuestOnMap(id); SwlPadBar.inst.showScreen(0); SwlPadCfg.tap("NONE"); return; }
         start(); if (!m.open) m.appear(); m.filter = 0; m.look(w.m_WorldPosition.x, w.m_WorldPosition.z);
     }
-    function show(v:Boolean):Void { // v: it gets the pad. Losing it to another screen or to Square leaves the window where it is, Circle closes it
+    function show(v:Boolean):Void { // v: it gets the pad. Losing it to another screen, to Square or by walking off leaves the window where it is, Circle closes it
         if (v == focused) return; focused = v; if (v) { if (!open) appear(); x = VW / 2; y = VH / 2; leaving = false; stale = true; paint(); return; }
-        if (!leaving && host.next == 0) close(); else { leaving = false; follow = SwlPadCfg.num("Map.Follow") != 0; goal = undefined; remember(); paint(); }
+        if (!leaving && host.next == 0 && host.sticks.charAt(8) != "2") close(); else { leaving = false; follow = SwlPadCfg.num("Map.Follow") != 0; goal = undefined; remember(); paint(); }
     }
     function appear():Void { open = true; mc._visible = true; mc._alpha = 0; follow = true; goal = undefined; moved = 0; place(); where(); cx = px; cz = pz; stale = true; if (SwlPadCfg.num("Map.Open") != 1) SwlPadCfg.change("Map.Open", "1"); }
     function close():Void { if (focused) { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } open = false; mc._visible = false; drag = ""; remember(); SwlPadCfg.change("Map.Open", "0"); }
@@ -180,8 +180,8 @@ class SwlPadMapWin {
     }
     function sticks(dt:Number):Void {
         var z:String = host.sticks; if (z.length != 9) return; var v:Array = []; for (var i:Number = 0; i < 4; i++) { var n:Number = (parseInt(z.substr(i * 2, 2), 10) - 10) / 10; v.push(n * Math.abs(n)); } var l1:Boolean = z.charAt(8) == "1"; // squared: small pushes are for aiming
-        if (v[0] || v[1]) { x += v[0] * 420 * dt; y -= v[1] * 420 * dt; var ox:Number = x < 24 ? x - 24 : x > VW - 24 ? x - VW + 24 : 0; var top:Number = VH - foot.tall - 14; var oy:Number = y < 24 ? y - 24 : y > top ? y - top : 0; if (ox || oy) { x -= ox; y -= oy; pan(ox, oy); } }
-        if (l1) { if (v[3]) zoom(Math.exp(v[3] * 2.2 * dt), follow ? VW / 2 : x, follow ? VH / 2 : y, false); } else if (v[2] || v[3]) pan(v[2] * 600 * dt, -v[3] * 600 * dt);
+        if (l1) { if (v[3]) zoom(Math.exp(v[3] * 2.2 * dt), follow ? VW / 2 : x, follow ? VH / 2 : y, false); return; } // the left stick walks, see Menu.sticks in settings.h
+        if (v[2] || v[3]) { x += v[2] * 420 * dt; y -= v[3] * 420 * dt; var ox:Number = x < 24 ? x - 24 : x > VW - 24 ? x - VW + 24 : 0; var top:Number = VH - foot.tall - 14; var oy:Number = y < 24 ? y - 24 : y > top ? y - top : 0; if (ox || oy) { x -= ox; y -= oy; pan(ox, oy); } }
     }
     function press(b:Number):Void {
         if (b == SwlPadMenu.CROSS) act(); else if (b == SwlPadMenu.SQUARE) { release(); return; } else if (b == SwlPadMenu.TRIANGLE) { leaving = true; host.showScreen(0); SwlPadCfg.tap("M"); return; }

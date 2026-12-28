@@ -136,7 +136,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (!skip) g_front.line(pad::parseFront(line)); pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) { menu.open = to; menu.l1Used = true; } } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (!skip) g_front.line(pad::parseFront(line)); pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot && typing::g_ready; // so the UI learns whether there is a typing bar at all

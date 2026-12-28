@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27, sixteenth round
+
+- Map window: the left stick walks. The map stays open, see-through, and lets go of the controller. The right stick moves the cursor, L1 + right stick zooms as before. Circle closes the map while you play, too
+
 ## 2026-12-27, fifteenth round
 
 - Loot opened with the controller no longer ends aiming: the pointer does not come up at all. With the keyboard it is as the game has it
