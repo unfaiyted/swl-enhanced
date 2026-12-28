@@ -6,3 +6,4 @@
 # build output; the finished SWF also contains the game's own fonts
 /build
 *.log
+__pycache__/
