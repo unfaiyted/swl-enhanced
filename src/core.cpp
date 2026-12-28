@@ -136,7 +136,8 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (!skip) g_front.line(pad::parseFront(line)); pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot && typing::g_ready; // so the UI learns whether there is a typing bar at all
@@ -204,7 +205,7 @@ static DWORD WINAPI padThread(void*) {
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
-    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; sendState(0, menu); // the file may be from the last session
+    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -256,7 +257,7 @@ static DWORD WINAPI padThread(void*) {
         mapper.front = front; if (front) g_wantMenu = 0;
         menu.sticks(s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, btn >> pad::LB & 1, tick);
         btn = menu.share(btn, tick); bool quiet = !menu.light && menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
-        if (was != (menu.open != 0)) logf_("menu closed");
+        if (was != (menu.open != 0)) logf_("menu closed%s", menu.why);
         if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
             g_pressing = false; const pad::Bind& b = g_press;

@@ -113,11 +113,29 @@ int main(int, char** a) {
       ok("light: D-pad and Cross are the screen's, dodge and sprint the game's", u.share(b({"DpadUp", "RB", "X"}), 20) == b({"RB", "X"}) && u.count == 1 && u.last[7] == 0 && !u.share(0, 30) && !u.share(b({"A"}), 40) && u.last[7] == 12 && !u.share(0, 50));
       ok("light: abilities on L2 and R2 work", u.share(b({"RT", "A"}), 60) == b({"RT", "A"}) && u.share(b({"A"}), 70) == b({"A"}) && u.count == 2 && !u.share(0, 80));
       ok("light: Circle closes and does not reach the game", !u.share(b({"B"}), 90) && !u.open && !u.light && !u.share(b({"B"}), 100) && u.share(b({"B", "Y"}), 110) == b({"Y"}) && !u.update(0, 0, 0, 115) && !u.share(0, 120) && u.share(b({"B"}), 130) == b({"B"})); }
-    { Menu u; char s1[240], s2[240]; int n1 = writeState(s1, 240, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
+    { Menu u; char s1[300], s2[300]; int n1 = writeState(s1, 300, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
       u.show(B("Back")|B("Start")); ok("opening buttons ignored", u.update(B("Back")|B("Start"), 0, 0, 110) && u.count == 0); u.update(0, 0, 0, 120);
       u.update(B("DpadDown"), 0, 0, 130); ok("press", u.count == 1 && u.last[7] == 1); u.update(B("DpadDown"), 0, 0, 470); ok("no repeat yet", u.count == 1); u.update(B("DpadDown"), 0, 0, 480); u.update(B("DpadDown"), 0, 0, 550); ok("repeats", u.count == 3); u.update(0, 0, 0, 560);
-      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 240, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
+      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 300, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
       ok("circle closes, press swallowed", u.update(B("B"), 0, 0, 590) && !u.open && u.update(B("B"), 0, 0, 600)); ok("then game input resumes", !u.update(0, 0, 0, 610)); }
+    { // Circle goes back one step, and never traps anybody
+      Menu u; uint32_t t = 0xFFFFFF00u; const uint32_t O = B("B"); auto go = [&](uint32_t b, int ms = 10) { bool q = true; for (; ms > 0; ms -= 10) { t += 10; q = u.update(b, 0, 0, t); } return q; }; char s[300]; // the clock runs over on the way
+      auto open = [&](int n) { u.show(0, n); go(0); u.setDeep(u.opening(), 1); };
+      open(2); unsigned id = u.id; ok("circle: the UI gets the opening's number", writeState(s, 300, 0, u, 1) < 300 && strstr(s, ("g=\"" + std::string(5 - std::to_string(id).size(), '0') + std::to_string(id) + "\"").c_str()));
+      ok("circle: goes to the UI, once", go(O) && go(O, 200) && u.open == 2 && u.count == 1 && u.last[7] == 13); u.answer(id, 1); ok("circle: answered, stays open", go(0, 2000) && u.open == 2);
+      u.setDeep(id, 0); ok("circle: nothing to go back from closes", go(O) && !u.open && u.count == 1); ok("circle: its release stays ours", go(O, 1500) && !go(0) && !go(O)); go(0);
+      open(2); ok("circle: a new opening has a new number", u.id != id && u.deep); u.setDeep(id, 0); ok("circle: late lines about the last screen do nothing", u.deep); go(O); u.answer(id, 99); ok("circle: nor count as an answer", u.asked == u.count);
+      ok("circle: no answer closes", go(O, 480) && u.open && go(0, 20) && !u.open && strstr(u.why, "answer")); ok("circle: and lets go", !go(0));
+      open(2); go(O); u.answer(u.id, u.count); ok("circle: held", go(O, 680) && u.open && go(O, 30) && !u.open && strstr(u.why, "held")); ok("circle: held, nothing leaks", go(O, 900) && !go(0));
+      open(2); go(O); u.answer(u.id, u.count); go(0); go(O); u.answer(u.id, u.count - 1); ok("circle: an answer to the first is none to the second", go(0, 480) && u.open && u.asked && (go(0, 40), !u.open)); go(0);
+      open(2); go(O); u.answer(u.id, u.count); go(0, 600); go(O); u.answer(u.id, u.count); ok("circle: two steps, two presses", go(O, 600) && u.open && go(0, 600) && u.open); ok("circle: Options closes all of it", go(B("Start")) && !u.open && go(B("Start")) && !go(0));
+      open(2); u.setDeep(u.id, 1); u.hide(); ok("circle: forgotten when closed", !u.deep && !u.opening()); u.setDeep(u.id, 1); ok("circle: not while closed", !u.deep); u.show(0, 3); go(0); ok("circle: nor on the next screen", !u.deep && go(O) && !u.open); go(0);
+      open(2); u.takeMap(); ok("circle: nor when the map takes over", !u.deep && u.opening()); go(0); go(O); ok("circle: the map closes as ever", !u.open); go(0);
+      u.show(0, 21 + LIGHT); u.setDeep(u.id, 1); ok("circle: beside the game it only closes", !u.opening() && !u.deep && !u.share(O, t) && !u.open && !u.share(0, t));
+      u.show(O, 2); go(O); u.setDeep(u.id, 1); ok("circle: held since before it opened is no press", go(O, 2000) && u.open && !u.asked); go(0); go(O, 10); t += 5000; u.answer(u.id, u.count); ok("circle: time away does not count", go(O, 10) && u.open && go(O, 700) && !u.open); go(0);
+      open(2); unsigned was = u.count; go(O | B("A")); ok("circle: with another button", u.count == was + 2 && u.asked == u.count);
+      unsigned a, v; auto P = [&](const char* verb, const char* w) { return parseSteps((std::string("[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - ") + w).c_str(), verb, &a, &v); };
+      ok("circle: lines", P("deep", "deep 7 00012 1\r") && a == 12 && v == 1 && P("back", "back 8 99999 4000000000") && a == 99999 && v == 4000000000u && !P("deep", "back 8 1 1") && !P("deep", "deep 7 0 1") && !P("deep", "deep 7 1") && !P("deep", "deep 7 1 1 1") && !P("deep", "deep 7 x 1") && !P("deep", "deep 7") && !parseSteps("deep 7 1 1", "deep", &a, &v)); }
     { uint8_t u[64] = {1, 128,0,255,128, 10,200, 0, 0x28, 0x10, 0x02}; ds::State s; // USB: stick up, right stick right, cross, create, touch
       ok("usb", ds::parse(u, 64, false, &s) && s.ly == 32767 && s.lx == 0 && s.rx > 32000 && s.ry == 0 && s.lt == 10 && s.rt == 200 && s.buttons == (0x1000|0x20|ds::TOUCH));
       u[8] = 3; u[9] = 0; u[10] = 0; ok("hat SE", ds::parse(u, 64, false, &s) && s.buttons == (2|8));

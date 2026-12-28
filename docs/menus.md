@@ -19,3 +19,5 @@
 ## Scenes
 
 `entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting or an action by name, with real presses. Use them instead of counting.
+
+**Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then puts down a slot that is being moved, then leaves the list of actions; Square leaves that list too.

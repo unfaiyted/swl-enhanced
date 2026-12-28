@@ -64,11 +64,13 @@ class SwlPadCfg {
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
     static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
+    static var defs:Object = {}; // what was found once: many settings are not in the file, and some are asked for every frame
     static function def(key:String):String {
+        if (defs[key] != undefined) return defs[key];
         var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, MAP, WINDOW, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
-        for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) return String(all[p][i][3]);
+        for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) { defs[key] = String(all[p][i][3]); return defs[key]; }
         for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
-        return "";
+        defs[key] = ""; return "";
     }
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
     static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
@@ -80,13 +82,14 @@ class SwlPadCfg {
         queue = {};
     }
     static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
+    static function steps(what:String, opening:Number, v:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", what + " " + seq + " " + opening + " " + v); } // see SwlPadBar.deep
     static function whisper(who:String):Void { tap("NONE"); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "type " + seq + " /" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); } // opens our typing bar
     static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }
     static function askLight(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n + "+"); } // D-pad, Cross, Circle and Triangle only: the player goes on moving and fighting
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;
-        ADDONS.splice(0); SwlPadChat.LIST = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
+        ADDONS.splice(0); defs = {}; SwlPadChat.LIST = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r)] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h});
         for (var u:Number = 0; u < BUILTIN.length; u++) ADDONS.push(BUILTIN[u]);
         for (var q:String in queue) v[q] = queue[q]; // not sent yet

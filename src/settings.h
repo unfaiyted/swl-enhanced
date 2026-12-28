@@ -92,6 +92,11 @@ inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, 
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
 inline bool parseChatArea(const char* s, int* a) { char e; int n = (s = uiCommand(s, "chatarea")) ? sscanf(s, "%d %d %d %d%c", a, a + 1, a + 2, a + 3, &e) : 0; if (n != 4 && !(n == 5 && e == '\r')) return false; for (int i = 0; i < 4; i++) if (a[i] < 0 || a[i] > 10000) return false; return a[0] <= a[2] && a[1] <= a[3]; }
+// "deep <n> <opening> 0|1": whether the open screen has a step to go back from, so that Circle goes to the UI. "back <n> <opening> <press>": the UI has dealt with Circle, which was that press.
+// The opening is the number the UI read in state.xml, so a late line about an earlier screen changes nothing.
+inline bool parseSteps(const char* s, const char* verb, unsigned* opening, unsigned* v) {
+    if (!(s = uiCommand(s, verb))) return false; char e; int n = sscanf(s, "%5u %10u%c", opening, v, &e); return *s >= '0' && *s <= '9' && (n == 2 || (n == 3 && e == '\r')) && *opening > 0;
+}
 // "look <n> <dx> <dy>" turns the view a little towards a person the player chose, "look <n> use" then presses the use key. 0 no, 1 turn, 2 use.
 inline int parseLook(const char* s, int* dx, int* dy) {
     if (!(s = uiCommand(s, "look"))) return 0; if (!strncmp(s, "use", 3) && (!s[3] || s[3] == '\r')) return 2;
@@ -121,7 +126,14 @@ struct Menu {
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false, walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map only: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }
-    void takeMap() { open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
+    // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
+    enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet
+    void forget() { deep = held = false; asked = 0; why = ""; }
+    void opens() { forget(); id = id % 99999 + 1; }
+    unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
+    void setDeep(unsigned which, unsigned v) { if (which == opening() && which) deep = v == 1; }
+    void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
+    void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
         if (open != MAP) { rest(); return; } if (fresh) { fresh = false; openedAt = now; }
         if (lx * lx + ly * ly > .16f && now - openedAt >= 150) { open = 0; waitRelease = false; owned = prev; walked = true; rest(); return; } // walks at once; held buttons stay ours until they are let go. The short wait lets the UI see that it was open
@@ -130,8 +142,8 @@ struct Menu {
         snprintf(z, sizeof z, "%02d%02d%02d%02d%d", q(lx, ly), q(ly, lx), q(rx, ry), q(ry, rx), l1 ? 1 : 0);
     }
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
-    void show(uint32_t down, int which = 1) { light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = true; walked = false; rest(); }
-    void hide() { open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
+    void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = true; walked = false; rest(); }
+    void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
     bool light = false; uint32_t owned = 0;
@@ -150,8 +162,11 @@ struct Menu {
         if (open != MAP && lx * lx + ly * ly > .36f) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
         if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) push(LB); } // there L1 is also half of the zoom, so on its own it counts when it is let go
-        if (hit & (1u << 13 | 1u << 4)) { hide(); return true; } // Circle or Options; handled here so the pad can never get stuck in the menu
-        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
+        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep)) { hide(); return true; } // Options or Circle; handled here so the pad can never get stuck in the menu
+        if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
+        if (hit >> 13 & 1) { if (!asked) askedAt = now; held = true; heldAt = now; } else if (!(down >> 13 & 1)) held = false;
+        if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { hide(", Circle was held"); return true; }
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i == 13) asked = count; if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
         else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 70; }
         return true;
@@ -161,7 +176,7 @@ struct Menu {
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
 inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" z=\"%s\" l=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.z, front);
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" l=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, front);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

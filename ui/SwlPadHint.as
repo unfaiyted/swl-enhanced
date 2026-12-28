@@ -27,7 +27,9 @@ class SwlPadHint {
             var m:MovieClip = SwlPadArt.clip(mc, "p" + (count++)); var wide:Number; var key:Boolean = k != undefined;
             if (key) { i += k[0].length; if (k[1] != "i" && s.charAt(i) == ":") i++; wide = icon(m, k, size, now); } // the picture stands for "Cross:" with its colon
             else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n" && (e == i || SwlPadIcon.starts(s, e) == undefined)) e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, now); t.text = word; wide = t.textWidth; i = e; }
-            if (row.length && x + gap + wide > w) { finish(row, x); row = []; x = 0; gap = 0; y += size * 1.5; } if (row.length) x += Math.max(gap, key || wasKey ? space * 1.2 : 0); m._x = x; m._y = y; row.push(m); x += wide; gap = 0; wasKey = key;
+            gap = Math.max(gap, key || wasKey ? space * 1.2 : 0); if (row.length && x + gap + wide > w) { // the buttons at the end of the row go along, so that a picture never stands apart from its word
+                var at:Number = row.length; while (at > 0 && row[at - 1].key) at--; var along:Array = at > 0 ? row.splice(at, row.length - at) : []; finish(row, row[row.length - 1]._x + row[row.length - 1].wide); row = []; x = 0; gap = 0; y += size * 1.5;
+                for (var j:Number = 0; j < along.length; j++) { if (j) x += space * 1.2; along[j]._x = x; along[j]._y = y; row.push(along[j]); x += along[j].wide; } } if (row.length) x += Math.max(gap, key || wasKey ? space * 1.2 : 0); m._x = x; m._y = y; m.key = key; m.wide = wide; row.push(m); x += wide; gap = 0; wasKey = key;
         }
         finish(row, x); high = y + size * 1.6;
     }
