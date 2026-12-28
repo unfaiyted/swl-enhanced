@@ -1,5 +1,5 @@
 // While you aim, the client holds the mouse: it puts the pointer in the middle again and again and turns the camera by how far each message is from there. A hidden pointer that is put somewhere is also
-// locked to the window by Wine and XWayland. With MouseCamera=0 the client gets a pointer of its own while a controller is in use: what it sets and asks for is only a pair of numbers, the right stick moves them, and
+// locked to the window by Wine and XWayland. With FreeMouse=1 the client gets a pointer of its own while a controller is in use: what it sets and asks for is only a pair of numbers, the right stick moves them, and
 // the real mouse is neither moved, nor held, nor heard. While the client shows a pointer everything is as ever. See docs/movement.md, "The real mouse".
 #pragma once
 #include "patch.h"
@@ -7,12 +7,14 @@ namespace mouse {
 using patch::U8;
 typedef BOOL (WINAPI *Set)(int, int); typedef BOOL (WINAPI *Get)(LPPOINT);
 static const WPARAM MARK = 0x5357; static void (*g_log)(const char*, ...); static volatile DWORD* g_recentre; static ULONG_PTR g_tag; static void** g_setAt; static void** g_getAt; static Set oSet; static Get oGet;
-static volatile LONG g_inside, g_on, g_aim, g_waiting; static volatile DWORD g_entered, g_postedAt; static HWND volatile g_wnd; static SRWLOCK g_lock = SRWLOCK_INIT; static POINT g_at; static U8* g_entry[2]; static unsigned g_dropped;
+// g_free: FreeMouse, g_still: IgnoreMouseButtons; g_ate: buttons whose press the client never heard of
+static volatile LONG g_inside, g_on, g_free, g_still, g_aim, g_waiting; static volatile bool g_ate[8]; static volatile DWORD g_entered, g_postedAt; static HWND volatile g_wnd; static SRWLOCK g_lock = SRWLOCK_INIT; static POINT g_at; static U8* g_entry[2]; static unsigned g_dropped; static volatile DWORD g_movedAt; static volatile LONG g_moved;
 struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
-static bool own() { return g_on && g_aim; } // the client's pointer is the pretended one
+static bool own() { return g_on && g_free && g_aim; } // the client's pointer is the pretended one
 static POINT at() { AcquireSRWLockShared(&g_lock); POINT p = g_at; ReleaseSRWLockShared(&g_lock); return p; }
+static bool seen() { if (!own() || !g_moved) return false; if (GetTickCount() - g_movedAt < 2000) return true; g_moved = 0; return false; } // the client hides the pointer while you aim, so we draw one where the real mouse is, for as long as it moves and a little longer
 static LPARAM client(POINT p) { ScreenToClient(g_wnd, &p); return MAKELPARAM(p.x, p.y); }
-static WPARAM keys() { auto d = [](int k) { return GetKeyState(k) < 0; }; return (d(VK_LBUTTON) ? MK_LBUTTON : 0) | (d(VK_RBUTTON) ? MK_RBUTTON : 0) | (d(VK_SHIFT) ? MK_SHIFT : 0) | (d(VK_CONTROL) ? MK_CONTROL : 0) | (d(VK_MBUTTON) ? MK_MBUTTON : 0); }
+static WPARAM keys() { auto d = [](int k) { return GetKeyState(k) < 0 && !(k < 8 && g_ate[k]); }; return (d(VK_LBUTTON) ? MK_LBUTTON : 0) | (d(VK_RBUTTON) ? MK_RBUTTON : 0) | (d(VK_SHIFT) ? MK_SHIFT : 0) | (d(VK_CONTROL) ? MK_CONTROL : 0) | (d(VK_MBUTTON) ? MK_MBUTTON : 0); }
 static void tell() { // one message on its way is enough: where the pointer is, is filled in when the client takes it, as Windows does it
     if (InterlockedExchange(&g_waiting, 1) && GetTickCount() - g_postedAt < 100) return; g_postedAt = GetTickCount(); if (!PostMessageA(g_wnd, WM_MOUSEMOVE, MARK << 16, client(at()))) g_waiting = 0;
 }
@@ -27,17 +29,24 @@ static BOOL WINAPI hSet(int x, int y) {
     *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; g_at.x = x; g_at.y = y; ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }
 static BOOL WINAPI hGet(LPPOINT p) { In in; if (!own() || !p) return oGet(p); *p = at(); return TRUE; }
+static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
+static bool button(MSG* m, bool taken) { // a real mouse button or the wheel while you aim: not for the client. A press it did hear of gets its end
+    UINT e = m->message; bool still = g_on && g_still && g_aim; if (e == WM_MOUSEMOVE || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return false; if (e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL) { if (still) m->message = WM_NULL; return still; }
+    int vk = e >= WM_XBUTTONDOWN ? HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2 : e >= WM_MBUTTONDOWN ? VK_MBUTTON : e >= WM_RBUTTONDOWN ? VK_RBUTTON : VK_LBUTTON; bool up = e == WM_LBUTTONUP || e == WM_RBUTTONUP || e == WM_MBUTTONUP || e == WM_XBUTTONUP;
+    bool eat = up ? g_ate[vk] : still; if (taken) { if (eat && !up) { static int n; if (n++ < 10) g_log("mouse: a real button, kept from the game"); } g_ate[vk] = eat && !up; } if (eat) m->message = WM_NULL; return eat;
+}
 static void see(MSG* m, bool taken) { // twice for most messages: from the hook on the queue, and from PeekMessage
     UINT e = m->message; if (e < WM_MOUSEFIRST || e > WM_MOUSELAST) return; static MSG was; if (e == WM_MOUSEMOVE && was.message == e && was.lParam == m->lParam && was.wParam == m->wParam && was.time == m->time && was.hwnd == m->hwnd) { if (taken) was.message = 0; return; }
     if (e == WM_MOUSEMOVE && m->wParam >> 16 == MARK) { if (taken) g_waiting = 0; if (!own()) { m->message = WM_NULL; return; } POINT p = at(); m->lParam = client(p); m->pt = p; m->wParam = keys(); was = *m; return; }
-    if (!own() || m->hwnd != g_wnd) return; if (e == WM_MOUSEMOVE) { m->message = WM_NULL; if (taken) g_dropped++; return; }
+    if (m->hwnd != g_wnd || button(m, taken) || !own()) return; if (e == WM_MOUSEMOVE) { static LPARAM last; if (taken && m->lParam != last) { last = m->lParam; g_dropped++; g_movedAt = GetTickCount(); g_moved = 1; } m->message = WM_NULL; return; }
     POINT p = at(); m->pt = p; m->lParam = e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL ? MAKELPARAM(p.x, p.y) : client(p); // a button is pressed where the client believes the pointer to be
 }
 // From the pad's thread. on: the setting, a controller, and the world. button: a real mouse button is down.
-static void step(bool on, HWND w, bool button, DWORD tick) {
-    if (!g_setAt) return; g_wnd = w; static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
+static void step(bool on, bool free, bool still, HWND w, bool button, DWORD tick) {
+    if (!g_setAt) return; g_wnd = w; g_still = still; if (free != (g_free != 0)) { POINT p; if (free && oGet(&p)) { AcquireSRWLockExclusive(&g_lock); g_at = p; ReleaseSRWLockExclusive(&g_lock); } g_free = free; g_log("mouse: the camera %s", free ? "listens to the controller only" : "listens to the mouse as well"); } static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
     CURSORINFO ci = {}; ci.cbSize = sizeof ci; if (!GetCursorInfo(&ci)) return; bool shown = ci.flags & CURSOR_SHOWING; if (shown) drag = false; else if (!hidden) drag = button; hidden = !shown; // with a pointer up, holding a mouse button hides it as well: that is your hand
-    bool aim = on && w && !shown && !drag; if (on && tick - g_entered < 200) aim = true; if (turned) { g_on = on; if (lines++ < 20) g_log("mouse: %s", on ? "the camera belongs to the controller, yours is free" : "as the game has it"); }
+    if (shown) for (int k = 1; k < 7; k++) if (g_ate[k] && GetAsyncKeyState(k) >= 0) g_ate[k] = false; // its end was never seen
+    bool aim = on && w && !shown && !drag; if (on && tick - g_entered < 200) aim = true; if (turned) { g_on = on; if (lines++ < 20) g_log("mouse: %s", on ? "a controller plays" : "as the game has it"); }
     if (aim && !g_aim) { POINT p; if (oGet(&p)) { AcquireSRWLockExclusive(&g_lock); g_at = p; ReleaseSRWLockExclusive(&g_lock); } }
     if (aim != (g_aim != 0)) { g_aim = aim; if (!aim && g_dropped) { static int n; if (n++ < 10) g_log("mouse: %u real movements kept from the camera", g_dropped); g_dropped = 0; } }
 }

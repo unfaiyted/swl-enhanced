@@ -100,9 +100,9 @@ static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
     In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
-static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) ? 0 : oAsync(vk); }
-static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) ? 0 : oKey(vk); }
-static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (deaf(i)) k[i] &= 1; return r; }
+static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
+static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }
+static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (deaf(i) || mouse::deaf(i, g_holds)) k[i] &= 1; return r; }
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
 static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {

@@ -250,7 +250,7 @@ static DWORD WINAPI padThread(void*) {
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
-        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step(!g_cfg.mouseCam && g_connected && !(g_cfg.frontEnd && g_front.on()), g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick); }
+        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step(g_connected && !(g_cfg.frontEnd && g_front.on()), g_cfg.freeMouse != 0, g_cfg.ignoreMouse != 0, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
@@ -377,15 +377,16 @@ static void blockyArrow(ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, co
     const float ink[4] = {.02f, .03f, .05f, 1}, fill[4] = {1, 1, 1, 1};
     if (n[0]) c->ClearView(rtv, ink, r[0], n[0]); if (n[1]) c->ClearView(rtv, fill, r[1], n[1]);
 }
-static void drawPointer(HWND w, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
-    POINT p; RECT cl; if (!GetCursorPos(&p) || !ScreenToClient(w, &p) || !GetClientRect(w, &cl) || cl.right <= 0 || cl.bottom <= 0) return;
+static void drawPointer(HWND w, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d, bool hand) { // hand: the real mouse while you aim, otherwise the one the controller moves
+    POINT p; RECT cl; if (!GetCursorPos(&p) || !ScreenToClient(w, &p) || !GetClientRect(w, &cl) || cl.right <= 0 || cl.bottom <= 0) return; if (hand && (p.x < 1 || p.y < 1 || p.x >= cl.right - 1 || p.y >= cl.bottom - 1)) return; // it has gone to another window
+    static HCURSOR arrow = LoadCursorA(0, (LPCSTR)IDC_ARROW);
     int px = MulDiv(p.x, d.Width, cl.right), py = MulDiv(p.y, d.Height, cl.bottom);
     float k = ptr::unit(d.Height);
-    static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, g_gameCursor, k, px, py);
+    static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, hand ? arrow : g_gameCursor, k, px, py);
     if (!ok) { if (told != g_painter.err) logf_("pointer: cannot blend (%08lx), simple arrow instead", told = g_painter.err); blockyArrow(c, rtv, d, px, py); }
     else if ((was != g_painter.cur || !lines) && lines < 20) { lines++; logf_("pointer: %s, %dx%d, format %d, %u samples", g_painter.own ? "our arrow (the game's cursor is not readable)" : "the game's cursor", g_painter.img.w, g_painter.img.h, d.Format, d.SampleDesc.Count); }
 }
-static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
+static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
     ID3D11Texture2D* bb = 0; ID3D11Device* dev = 0; ID3D11DeviceContext* c0 = 0; ID3D11DeviceContext1* c = 0; ID3D11RenderTargetView* rtv = 0;
     static bool logged;
     if (SUCCEEDED(sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) && SUCCEEDED(sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) {
@@ -423,7 +424,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
             stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
         }
         if (c && rtv && addons::g_active) addons::draw(g_painter, sc, dev, c, rtv, d);
-        if (c && rtv && pointer) drawPointer(w, dev, c, rtv, d); // last, so it is on top
+        if (c && rtv && (pointer || hand)) drawPointer(w, dev, c, rtv, d, !pointer); // last, so it is on top
     }
     if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
 }
@@ -431,7 +432,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
-    g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
+    g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); bool hand = g_cfg.showMouse && mouse::seen(); if (g_overlay || now == PTR_OURS || hand || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS, hand);
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;

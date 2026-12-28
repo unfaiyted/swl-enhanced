@@ -48,11 +48,13 @@ After a game update run `test/wine.sh findchat` first.
 
 ## The real mouse
 
-`MouseCamera=0` (the default), `src/mouse.h`. The client uses no pointer lock. When aiming begins it captures the mouse, puts the pointer in the middle (0xAB0140) and hides it; every movement turns the camera by its distance from there, and the pointer is put back (0xAAF6B5). Moving a hidden pointer is what makes Wine and XWayland lock the mouse to the window (inferred from how they work, not measured).
+`src/mouse.h`; three settings, all on: `FreeMouse`, `IgnoreMouseButtons`, `ShowMouse`. The client uses no pointer lock. When aiming begins it captures the mouse, puts the pointer in the middle (0xAB0140) and hides it; every movement turns the camera by its distance from there, and the pointer is put back (0xAAF6B5). Moving a hidden pointer is what makes Wine and XWayland lock the mouse to the window (inferred from how they work, not measured).
 
-While a controller is in use and the client shows no pointer, its `SetCursorPos` and `GetCursorPos` deal with a pair of numbers of ours. The right stick moves that pair and posts a `WM_MOUSEMOVE`; movements of the real mouse are dropped as they leave the queue, and mouse buttons get the pretended place. The real pointer is not touched.
+While a controller is in use and the client shows no pointer, its `SetCursorPos` and `GetCursorPos` deal with a pair of numbers of ours. The right stick moves that pair and posts a `WM_MOUSEMOVE`; movements of the real mouse are dropped as they leave the queue, and the controller's mouse buttons get the pretended place. The real pointer is not touched.
 
 - With a pointer up (Toggle HUD, the game's windows, login) nothing is changed. Holding a mouse button there hides the pointer too; that is recognised by the button and left alone
-- Without a controller, or with `MouseCamera=1`, the client has its mouse as ever
+- `IgnoreMouseButtons`: presses of real buttons and turns of the wheel are dropped too, and the client's questions which buttons are down are answered with "none". Those of the controller carry our mark and pass. The end of a press the client did hear of always reaches it
+- `ShowMouse`: the client has hidden the pointer, so an arrow is drawn into the picture where the real mouse is, until two seconds after its last movement, and not at the very edge of the window, where it has left
+- Without a controller, or with `FreeMouse=0`, the client has its mouse as ever
 - Known limit: if the real mouse is outside the game when one of the game's own windows opens, the stick may not be able to fetch it. Our own windows need no pointer
 - `test/mouse.sh` plays both ways against a stand-in game that aims like the client

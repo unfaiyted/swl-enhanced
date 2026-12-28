@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, thirtieth round
+
+- The buttons and the wheel of the real mouse do nothing in the game while you play with the controller, so a click by accident is no attack (`IgnoreMouseButtons`)
+- An arrow shows where the real mouse is while it moves (`ShowMouse`); the game hides its own
+- Both are on, and so is keeping the mouse out of the camera, now called `FreeMouse` (it was `MouseCamera`, the other way round). All three are under Settings, Camera
+
 ## 2026-12-28, twenty-ninth round
 
 - The real mouse no longer turns the camera and is no longer held by the game while you play with the controller. It works as before whenever the game shows a pointer. Settings, Camera: "The mouse turns the camera too" (`MouseCamera`, off) brings the old way back
