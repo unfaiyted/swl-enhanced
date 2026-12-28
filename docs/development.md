@@ -24,7 +24,7 @@ The Proton tests share `build/test`, so run them one after another; `test/ui.sh`
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 
-`test/ui.sh gear` runs one scene; scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`.
+The page of the UI tests has its own clock: time passes only in `run(ms)`, frame by frame, so a busy computer makes a test slower but never different, and a check that fails once fails every time. Only frames for pictures are drawn. `test/ui.sh gear` runs one scene; scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`.
 
 ## Several pieces of work at once
 
