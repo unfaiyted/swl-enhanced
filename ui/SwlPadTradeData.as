@@ -22,7 +22,7 @@ class SwlPadTradeData {
     static function results(me:String):Array {
         var o:Array = []; var a:Array = api().m_SearchResults; for (var i:Number = 0; i < a.length; i++) {
             var r:Object = a[i]; var it:Object = r.m_Item; if (it == undefined) continue; var p:Array = []; if (r.m_TokenType1 > 0 && r.m_TokenType1_Amount > 0) p.push([r.m_TokenType1, r.m_TokenType1_Amount]); if (r.m_TokenType2 > 0 && r.m_TokenType2_Amount > 0) p.push([r.m_TokenType2, r.m_TokenType2_Amount]);
-            var size:Number = it.m_StackSize > 1 ? it.m_StackSize : 1; var total:Number = p.length ? p[0][1] : 0; o.push({id:"r" + r.m_ItemId, item:it, offer:r.m_ItemId, search:r.m_SearchResultId, price:p, total:total, each:total / size, size:size, left:Number(r.m_ExpireDate), seller:r.m_SellerName, mine:r.m_SellerName == me, name:(it.m_Name == undefined ? "..." : it.m_Name) + (size > 1 ? "  x" + size : ""), icon:SwlPadBar.path(it.m_Icon)}); }
+            var size:Number = it.m_StackSize > 1 ? it.m_StackSize : 1; var total:Number = p.length ? p[0][1] : 0; o.push({id:"r" + r.m_ItemId, item:it, offer:r.m_ItemId, search:r.m_SearchResultId, price:p, total:total, each:total / size, size:size, left:Number(r.m_ExpireDate), seller:r.m_SellerName, mine:r.m_SellerName == me, name:(it.m_Name == undefined ? "..." : it.m_Name) + (size > 1 ? "  x" + size : ""), icon:SwlPadBar.path(it.m_Icon), edge:SwlPadSlot.frameOf(it), line:it.m_ColorLine}); }
         return o;
     }
     static function sort(a:Array, order:Number):Void {
@@ -36,7 +36,7 @@ class SwlPadTradeData {
     static function fee(price:Number, member:Boolean):Number { return Math.max(1, Math.floor(price * Utils.GetGameTweak(member ? "TradePost_PatronSalesFee" : "TradePost_SalesFee"))); }
     static function gain(price:Number, member:Boolean):Number { return Math.min(price, Math.round(price * (1 - Utils.GetGameTweak(member ? "TradePost_PatronSalesCommission" : "TradePost_SalesCommission")))); }
     static function priced(v:Number):Object { var P:Function = _global.com.GameInterface.ItemPrice; if (P == undefined) return undefined; var p:Object = new P(); var none:Number = _global.Enums.Token.e_InvalidToken; p.m_TokenType1 = coin(); p.m_TokenType1_Amount = v; p.m_TokenType2 = none == undefined ? 0 : none; p.m_TokenType2_Amount = 0; return p; }
-    static function used(v:Object):Number { var c:Number = 0; var n:Number = v.GetMaxItems(); for (var i:Number = 0; i < n; i++) if (v.GetItemAt(i) != undefined) c++; return c; }
+    static function used(v:Object):Number { return SwlPadCells.used(v); }
 
     // ---- letters ----
     static function key(id:Number):String { var F:Object = _global.com.Utils.Format; return F.Printf == undefined ? String(id) : F.Printf("%.20llu", id); } // the game's own way: the numbers are longer than Flash can hold

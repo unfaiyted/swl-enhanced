@@ -6,15 +6,12 @@ import com.Utils.ID32;
 class SwlPadShop {
     static var W:Number = 600; static var H:Number = 486; static var BUY:Number = 0; static var SELL:Number = 1; static var BACK:Number = 2; static var TABS:Array = ["Buy", "Sell", "Buy back"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
-    var tab:Number; var tabs:Array; var list:SwlPadList; var money:SwlPadHint; var note:TextField; var name:TextField; var cost:SwlPadHint; var grade:TextField; var cell:SwlPadSlot; var info:SwlPadHint; var help:SwlPadHint; var sure:SwlPadSure; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
+    var tab:Number; var tabs:Array; var list:SwlPadList; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false; SwlPadArt.panel(mc, W, H, "Shop"); money = new SwlPadHint(mc, "money", 110, 13, W - 134, 14, "right", false, SwlPadArt.COIN);
         tabs = SwlPadArt.strip(mc, "tab", 24, 44, 360, 5, TABS); note = SwlPadArt.text(mc, "note", 390, 48, W - 414, 13, "right", false, SwlPadArt.FAINT);
-        list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); SwlPadArt.group(mc, 14, 355, W - 28, 92);
-        cell = new SwlPadSlot(mc, "cell", 24, 366, 130);
-        name = SwlPadArt.text(mc, "name", 92, 361, W - 116, 17, "left", true, SwlPadArt.TEXT); cost = new SwlPadHint(mc, "cost", 94, 387, W - 118, 15, "left", false, SwlPadArt.COIN); grade = SwlPadArt.text(mc, "grade", W - 154, 388, 130, 13, "right", false, SwlPadArt.TEXT);
-        info = new SwlPadHint(mc, "info", 94, 412, W - 118, 14, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 90, 411, W - 114); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
+        list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); detail = new SwlPadDetail(mc, "detail", b, 14, 355, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
         sold = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BuybackInventory, b.me.GetInstance())); ShopInterface.SignalOpenShop.Connect(onOpen, this);
         var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
@@ -35,7 +32,7 @@ class SwlPadShop {
         if (shop == undefined) { if (open) leave(); return; }
         if (w == undefined) { if (n - at > 2000) { SwlPadBar.say("shop: the game's window was not found, leaving it alone"); drop(); } return; }
         seen = true; if (open || parked) { w._visible = false; return; }
-        if (tries < 3 && (tries == 0 || n - at >= 3000)) { tries++; at = n; host.request(9); } // again if the DLL missed it
+        if (tries < 3 && (tries == 0 || n - at > 2999)) { tries++; at = n; host.request(9); } // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function end():Void { // the same way out as Esc in the game's window, so the server is told and the window goes away
@@ -43,7 +40,7 @@ class SwlPadShop {
         var c:MovieClip = _root["shopcontroller"]; if (w != undefined && c["SlotCloseShop"] != undefined) c["SlotCloseShop"](); if (win() != undefined || w == undefined) s.CloseShop();
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; sure.no(); said = ""; hideTip();
+        if (v == open) return; open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
         if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
     }
     function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); clock.removeMovieClip(); }
@@ -55,10 +52,10 @@ class SwlPadShop {
         for (var i:Number = 0; i < 4; i += 2) if (a[i] > 0 && a[i + 1] > 0) o.push([a[i], a[i + 1]]); return o;
     }
     static function told(p:Array):String { var o:Array = []; for (var i:Number = 0; i < p.length; i++) o.push(count(p[i][1]) + " " + SwlPadIcon.named(p[i][0])); return o.join("  +  "); } // the name too, so the picture gets learned
-    function tag(p:Array):String { var o:Array = []; for (var i:Number = 0; i < p.length; i++) o.push((tab == BUY && have(p[i][0]) < p[i][1] ? "{#FF8A7A}" : "{#}") + count(p[i][1]) + (p.length > 1 && !SwlPadIcon.ok("T" + p[i][0]) ? "" : " " + SwlPadIcon.coin(p[i][0]))); return o.join("    "); } // short, red where you have too little
+    function tag(p:Array):String { var o:Array = []; for (var i:Number = 0; i < p.length; i++) o.push((tab == BUY && have(p[i][0]) < p[i][1] ? "{#" + SwlPadArt.BAD.toString(16) + "}" : "{#}") + count(p[i][1]) + (p.length > 1 && !SwlPadIcon.ok("T" + p[i][0]) ? "" : " " + SwlPadIcon.coin(p[i][0]))); return o.join("    "); } // short, red where you have too little
     function wallet(now:Array):String { // what you have of every currency this vendor deals in, the chosen item's in full colour
         var c:Array = [_global.Enums.Token.e_Cash]; var i:Number; var j:Number; for (i = -1; i < shop.m_Items.length; i++) { var p:Array = i < 0 ? now : shop.m_Items[i] == undefined ? [] : price(shop.m_Items[i], false); for (j = 0; j < p.length && c.length < 6; j++) { var k:Number = 0; while (k < c.length && c[k] != p[j][0]) k++; if (k == c.length) c.push(p[j][0]); } }
-        var o:Array = []; for (i = 0; i < c.length; i++) { var hot:Boolean = !now.length; for (j = 0; j < now.length; j++) if (now[j][0] == c[i]) hot = true; o.push((hot ? "{#}" : "{#AAAAAA}") + count(have(c[i])) + " " + SwlPadIcon.coin(c[i])); } return o.join("     ");
+        var o:Array = []; for (i = 0; i < c.length; i++) { var hot:Boolean = !now.length; for (j = 0; j < now.length; j++) if (now[j][0] == c[i]) hot = true; o.push((hot ? "{#}" : "{#" + SwlPadArt.FAINT.toString(16) + "}") + count(have(c[i])) + " " + SwlPadIcon.coin(c[i])); } return o.join("     ");
     }
     static function rarityName(it:InventoryItem):String { var e:Object = _global.Enums.ItemPowerLevel; var a:Array = [e.e_Superior, e.e_Enchanted, e.e_Rare, e.e_Epic, e.e_Legendary, e.e_Red]; var s:String; for (var i:Number = 0; i < 6; i++) if (a[i] != undefined && a[i] == it.m_Rarity) s = com.Utils.LDBFormat.LDBGetText("MiscGUI", "PowerLevel_" + (i + 1)); return s == undefined ? "" : s; }
     function have(t:Number):Number { var v:Number = Number(host.character.GetTokens(t)); return isNaN(v) ? 0 : v; }
@@ -78,40 +75,50 @@ class SwlPadShop {
         o.push({id:k + pos, pos:pos, item:it, price:p, name:t, coins:tag(p), cost:told(p), colour:tab == BUY && it.m_CanUse == false ? SwlPadArt.BAD : SwlPadBag.rarity(it), dim:tab == BUY && !sellable(it), icon:SwlPadBar.path(it.m_Icon), edge:SwlPadSlot.frameOf(it), line:it.m_ColorLine});
     }
 
+    // ---- one step back ----
+    function deep():Boolean { return open && ask.open(); }
+    function back():Void { ask.no(); said = ""; redraw(); }
+
     // ---- controller ----
+    function key(e:Object):String { return e == undefined ? "" : tab + e.id + SwlPadCells.kind(e.item) + e.cost; } // the thing, its place and its price
+    function no(s:String):Void { said = s; SwlPadSound.play("refuse"); }
     function press(b:Number):Void {
         if (shop == undefined || (b == SwlPadMenu.CROSS && n - shownAt < 350)) return; // not the press that opened the shop
-        said = ""; if (b != SwlPadMenu.CROSS) sure.no();
+        ask.touch(); if (ask.look()) { no(SwlPadAsk.CHANGED); redraw(); return; } if (ask.press(b)) { redraw(); return; } said = "";
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { var c:Number = pages(); tab = (tab + (b == SwlPadMenu.L1 ? c - 1 : 1)) % c; list.items = []; list.sel = list.top = 0; }
         else if (b == SwlPadMenu.TRIANGLE) { if (tab == BUY) picky = !picky; }
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { list.sel = Math.max(0, Math.min(list.items.length - 1, list.sel + (b == SwlPadMenu.LEFT ? -list.rows : list.rows))); }
-        else if (b == SwlPadMenu.CROSS) { trade(); if (said != "") SwlPadSound.play("refuse"); redraw(); return; }
-        else if (b != SwlPadMenu.SQUARE) list.move(b); // Square only takes back a question
+        else if (b == SwlPadMenu.CROSS) { trade(); redraw(); return; } else list.move(b);
         still = 0; hideTip(); redraw();
     }
+    static function verb(t:Number):String { return t == BUY ? "buy" : t == SELL ? "sell" : "buy back"; }
+    static function all(it:Object):String { return it.m_StackSize > 1 ? " all " + it.m_StackSize : " this"; }
+    function now():Object { list.set(gather()); return list.current(); }
     function trade():Void {
-        list.set(gather()); var e:Object = list.current(); if (e == undefined) return; var it:InventoryItem = e.item; var key:String = e.id + it.m_Name;
-        if (tab == BUY && !sellable(it)) { said = "This vendor does not sell this to you."; return; } if (tab == BUY && !afford(e.price)) { said = "You cannot afford this."; return; }
-        if (tab == BUY ? costly(e.price) || it.m_CanUse == false : tab == BACK ? costly(e.price) : precious(it)) if (!sure.yes(key)) return;
-        hideTip(); still = 0; SwlPadSound.play("done");
+        var e:Object = now(); if (e == undefined) return; var it:InventoryItem = e.item; var k:String = key(e); if (!ask.steady(k)) { no(SwlPadAsk.CHANGED); return; }
+        if (tab == BUY && !sellable(it)) { no("This vendor does not sell this to you."); return; } if (tab == BUY && !afford(e.price)) { no("You cannot afford this."); return; }
+        if (!(tab == BUY ? costly(e.price) || it.m_CanUse == false : tab == BACK ? costly(e.price) : precious(it))) { go(e); return; } var self:SwlPadShop = this;
+        ask.ask("Cross again: " + verb(tab) + (tab == BUY && !(it.m_StackSize > 1) ? " this" : all(it)) + (e.price.length ? " for " + tag(e.price) + "{#}" : "") + (tab == BUY && it.m_CanUse == false ? ", though you cannot use it" : ""), function():String { return self.key(self.now()); }, function():Void { self.go(self.list.current()); });
+    }
+    function go(e:Object):Void { // e has just been looked up
+        if (shop == undefined || (tab == BUY && !afford(e.price))) return; hideTip(); still = 0; SwlPadSound.play("done");
         if (tab == BUY) shop.BuyItem(e.pos); else if (tab == SELL) shop.SellItem(host.bag.GetInventoryID(), e.pos); else shop["UndoSell"](e.pos); // the declaration leaves out the position the game passes
     }
     function redraw():Void {
-        if (!open || shop == undefined) return; if (tab >= pages()) tab = BUY; list.set(gather()); tabs["ends"][0]._visible = tabs["ends"][1]._visible = pages() > 1; for (var t:Number = 0; t < 3; t++) { tabs[t]._visible = t < pages(); SwlPadArt.lit(tabs[t], t == tab); }
-        var e:Object = list.current(); var it:InventoryItem = e.item; var asking:Boolean = e != undefined && sure.asks(e.id + it.m_Name); if (!asking) sure.no(); var verb:String = tab == BUY ? "buy" : tab == SELL ? "sell" : "buy back"; money.text = wallet(e == undefined ? [] : e.price); note.text = tab != BUY ? "" : picky ? "What you can use and afford" : list.items.length + " items"; note.textColor = picky ? SwlPadArt.GOLD : SwlPadArt.FAINT;
-        SwlPadArt.short(name, e == undefined ? (tab == BUY ? (picky ? "Nothing here you can use and afford" : "Nothing for sale") : tab == SELL ? "Nothing this vendor would buy" : "Nothing sold yet") : it.m_Name == undefined ? "..." : it.m_Name); name.textColor = e == undefined ? SwlPadArt.FAINT : SwlPadBag.rarity(it); name._x = e == undefined ? 24 : 92;
-        cell.mc._visible = e != undefined; if (e != undefined) cell.item(host, it);
-        grade.text = e == undefined ? "" : rarityName(it) + (it.m_Rank > 1 ? "   Level " + it.m_Rank : ""); grade.textColor = name.textColor; cost.text = e == undefined ? "" : e.cost == "" ? "Free" : (tab == SELL ? "You get  " : "Costs  ") + e.cost;
+        if (!open || shop == undefined) return; if (tab > pages() - 1) { tab = BUY; ask.lost(); list.items = []; list.sel = list.top = 0; } var e:Object = now(); ask.saw(key(e)); tabs["ends"][0]._visible = tabs["ends"][1]._visible = pages() > 1; for (var t:Number = 0; t < 3; t++) { tabs[t]._visible = t < pages(); SwlPadArt.lit(tabs[t], t == tab); }
+        var it:InventoryItem = e.item; money.text = wallet(e == undefined ? [] : e.price); note.text = tab != BUY ? "" : picky ? "What you can use and afford" : list.items.length + " items"; note.textColor = picky ? SwlPadArt.TEXT : SwlPadArt.FAINT;
         var why:Array = []; if (e != undefined && tab == BUY) { if (!sellable(it)) why.push("Not for sale to you."); else for (var i:Number = 0; i < e.price.length; i++) { var gap:Number = e.price[i][1] - have(e.price[i][0]); if (gap > 0) why.push("You need " + count(gap) + " " + SwlPadIcon.coin(e.price[i][0]) + " more."); } if (it.m_CanUse == false) why.push("You cannot use this."); }
-        var no:Boolean = why.length > 0; if (tab == BUY && it.m_MaxBuyLimit > 0) why.push("Limit " + it.m_BuyLimit + " / " + it.m_MaxBuyLimit + "."); info.text = asking ? "" : said != "" ? said : why.join("  ");
-        sure.show("Cross again: " + verb + " this" + (e.price.length ? " for " + tag(e.price) + "{#}" : "") + (tab == BUY && it.m_CanUse == false ? ", though you cannot use it" : ""));
-        info.textColor = said != "" || no ? SwlPadArt.BAD : SwlPadArt.SOFT;
-        help.text = (e == undefined ? "" : "Cross: " + verb + "     ") + (asking ? "Square: no     " : "") + (tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") + "     " : "") + "Circle: leave";
+        var s:String = why.join("  "); if (s != "") s = SwlPadDetail.red(s); if (tab == BUY && it.m_MaxBuyLimit > 0) s += (s == "" ? "" : "  ") + "Limit " + it.m_BuyLimit + " / " + it.m_MaxBuyLimit + "."; else if (tab != BUY && it.m_StackSize > 1) s = it.m_StackSize + " in this stack.";
+        detail.show(it, e == undefined ? (tab == BUY ? (picky ? "Nothing here that you can use and afford" : "Nothing for sale") : tab == SELL ? "Nothing in your bags that this vendor buys" : "Nothing sold here yet") : it.m_Name == undefined ? "..." : it.m_Name, SwlPadDetail.quality(it), e == undefined ? "" : e.cost == "" ? "Free" : (tab == SELL ? "You get  " : "Costs  ") + e.cost, s, said, true);
+        help.text = ask.open() ? "Cross: " + verb(tab) + "     Square: no     Circle: back" : (e == undefined ? "" : "Cross: " + verb(tab) + "     ") + (tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") + "     " : "") + "Circle: close";
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;
         var d:Object = tab == BUY ? T.TooltipDataProvider.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : T.TooltipDataProvider.GetInventoryItemTooltip(tab == SELL ? host.bag.GetInventoryID() : sold.GetInventoryID(), e.pos); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
-    function frame():Void { still++; if (still == 9 && shop != undefined) showTip(); if (host.tick % 12 == 0) { var was:String = list.current().id + list.current().item.m_Name; redraw(); if (was != list.current().id + list.current().item.m_Name) { hideTip(); still = 0; } } } // the list moved under the selection
+    function frame():Void {
+        still++; if (still == 9 && shop != undefined && !ask.open()) showTip(); if (host.tick % 6 == 0 && ask.look()) { no(SwlPadAsk.CHANGED); redraw(); }
+        if (host.tick % 12 == 0) { var was:String = ask.seen; redraw(); if (was != ask.seen) { hideTip(); still = 0; } } // the list moved under the selection
+    }
 }

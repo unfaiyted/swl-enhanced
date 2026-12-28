@@ -183,3 +183,7 @@ L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross coll
 ## Teleport
 
 Options + L1, or the main menu. Up / down goes through all places, L1 / R1 or left / right jumps from region to region. Cross teleports, and asks first if it costs something (Square: no). Triangle opens the game's own window, Circle closes.
+
+## Item menus
+
+Bags and bank: Square opens the item's menu (move, split and more). Split: left / right 1, up / down 10, L1 / R1 least, half, most, Cross splits, Circle back. Gear sets: Square, then Cross overwrites.
