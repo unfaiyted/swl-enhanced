@@ -175,19 +175,28 @@ class SwlPadBar {
         chat.news(parseInt(a.o, 10)); log.heard(parseInt(a.q, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
+        var esc:Boolean = presses != undefined && n > presses && a.k.substr(14, 2) == "99"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
             if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
             else if (m == 0 && claim > 0 && claim == shown && getTimer() - claimAt < 600) { claim = asked = 0; echoes = []; SwlPadCfg.ask(shown); } // it closed the screen before, and had not heard of this one yet
-            else { echoes = []; claim = 0; told = m; if (m == 5) { m = screens[21].summon(); if (m == 5) { var v:Number = keys.open(); if (v) m = v; } } showScreen(m); } } // screens may also switch among themselves while the DLL keeps the menu open
-        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == CIRCLE) goBack(n - 7 + i); else press(k); } tellDeep(); }
+            else { echoes = []; claim = 0; told = m; if (m == 5) { m = screens[21].summon(); if (m == 5) { var v:Number = keys.open(); if (v) m = v; } } showScreen(m); } } if (esc) escaped(under); // screens may also switch among themselves while the DLL keeps the menu open
+        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == CIRCLE) goBack(n - 7 + i); else if (k != 99) press(k); } tellDeep(); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p; mouse.told(a.f); placing.told(a.a == "1"); if (placing.up) placing.look();
     }
 
+    var besides:Boolean;
     function press(b:Number):Void {
         tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
         if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
+
+    // ---- Escape on the keyboard ----
+    // The DLL has closed the screen that had the pad. What waited under a question of the game goes the same way, as with Circle on its first page, and so does the map beside the game.
+    function escaped(under:Number):Void {
+        if (shown != 0) return; for (var i:Number = 1; i < screens.length; i++) { var s:Object = screens[i]; if (s.parked == true || (i == under && (i == 23 || i == 28))) { s.parked = false; s.open = true; s.show(false); } } if (map.open) map.close();
+    }
+    function tellBeside():Void { var v:Boolean = map.open == true; if (v === besides) return; besides = v; say("beside " + getTimer() + " " + (v ? 1 : 0)); } // so that the DLL knows whether Escape is ours
 
     // ---- Circle ----
     // A screen with an inner step (a question, a sub-page, a small menu) has deep(), true while there is one, and back(), which leaves one. The DLL then hands us Circle and wants an answer to each;
@@ -331,7 +340,7 @@ class SwlPadBar {
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
-        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep();
+        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside();
     }
     static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
     function hotbar():Void { // only while something moves, runs down or has changed

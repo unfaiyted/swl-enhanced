@@ -3,6 +3,7 @@
 ## Next: the real pointer and Escape
 
 - The mouse pointer no longer disappears on your other screen. The game hides it while you play, and on a desktop where a screen only gets the focus by a click it stayed hidden there too. With a controller in use, the real pointer is now visible while the mouse moves and two seconds longer, and stays when it leaves the game. It takes the place of the arrow we drew (`ShowMouse`, on; Settings, Camera)
+- The Escape key of the keyboard closes our windows: menus, lists, questions (as no, or later) and the map, all with one press, together with the game's window behind ours, and the game's menu does not open. While you type, the first Escape only ends the typing
 
 ## 2026-12-28, thirty-third round
 

@@ -40,7 +40,7 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
   if (/^enter \d+ now$/.test(l) && st.q) { const d = (logs.filter(x => x.startsWith('CHATINPUT')).pop() || '').match(/^CHATINPUT \/swlpaddirect (\d+) (.*)$/); if (d && +d[1] !== Math.floor(st.q / 10) && st.take !== 'silent') { const probe = d[2] === '/padecho', r = st.take === 'lost' && !probe ? 3 : 2; if (r === 2 && !(probe && st.take === 'noecho')) { logs.push('STRAIGHT ' + d[2]); if (probe) await js(`p.swlfire('chat:8:')`); } st.q = +d[1] * 10 + r; } } // DirectChat=1: the DLL takes a marked line
   const b = l.match(/^(deep|back) \d+ (\d+) (\d+)$/); if (b && +b[2] === opening() && +b[2]) { if (b[1] === 'deep') { st.deep = !!(+b[3] & 1); st.want = !!(+b[3] & 2); } else st.answered = +b[3]; }
-  if (/^front \d+ [0-3]$/.test(l)) st.deep = false;
+  if (/^front \d+ [0-3]$/.test(l)) st.deep = false; const bes = l.match(/^beside \d+ ([01])$/); if (bes) st.beside = bes[1] === '1';
   const w = l.match(/^now \d+ (\d+) (\d+)$/); if (w && !st.old && +w[1] === opening() && +w[1]) { const to = +w[2] & 255; if (to === 18 && st.m !== 18) st.m = 18; else { st.m = st.was = to; if (+w[2] & 256) { st.light = 1; st.deep = false; } } } // the same opening, another screen
   const a = l.match(/^screen \d+ (\d+)(\+?)$/); if (a && (!st.m || +a[1] === 18 || st.light)) { st.m = +a[1]; st.light = !!a[2]; if (st.with) { st.k = [...st.k.slice(1), B[st.with]]; st.n++; st.with = null; } } else if (/^press \d+ /.test(l)) st.m = st.light = 0; } }; // press and screen lines get the DLL's answers
 const run = async ms => { for (let n = Math.max(9, Math.ceil(ms / 33.3)); n > 0; n--) { await cdp('Runtime.evaluate', { expression: 'step()', awaitPromise: true }); await pump(); } }; // time for the UI; never less than nine frames, as a press needs a few to get there and back
@@ -59,6 +59,7 @@ const light = async (name, { keep = [], skip } = {}) => { // measures every text
   return { bad, seen, low: +low.toFixed(2) }; };
 const B = { up: 0, down: 1, left: 2, right: 3, r3: 7, l1: 8, r1: 9, l2: 16, r2: 17, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15, options: 4 };
 const press = async (...bs) => { for (const b of bs) { opening(); if (st.m && (b === 'options' || (b === 'circle' && !st.deep))) { st.m = st.light = 0; await run(130); continue; } st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
+const escape = async () => { opening(); if (!st.m && !st.beside) return false; if (st.m !== 14) { st.k = [...st.k.slice(1), 99]; st.n++; } st.m = st.light = 0; st.beside = false; await run(130); return true; }; // the Escape key of the keyboard; false: nothing of ours was open, so it is the game's
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
 const point = async (type, x, y, extra = {}) => { await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' || type === 'mouseWheel' ? 'none' : 'left', buttons: type === 'mousePressed' || extra.held ? 1 : 0, clickCount: type.endsWith('ed') && type !== 'mouseMoved' ? 1 : 0, deltaX: 0, deltaY: extra.wheel || 0 }); await run(150); };
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
@@ -90,7 +91,7 @@ try {
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   if (SIZES?.[3]) await size(SIZES[3], SIZES[4]);
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults, light });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults, light, escape });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, scene === 'cost' || (!!l && !/ SwlPad/.test(l))); } // (the cost scene wraps our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
   { const l = logs.filter(x => x.startsWith('FILLS ')); check('nothing see-through is drawn over something else in the same clip' + l.map(x => '\n     ' + x.slice(6)).join(''), !l.length); }

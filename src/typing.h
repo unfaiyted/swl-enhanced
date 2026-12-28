@@ -16,6 +16,7 @@ static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game
 static volatile bool g_hand; // the keyboard or the mouse was used last, not the pad: the UI then names keys instead of buttons
 static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
+static volatile int g_window; static volatile bool g_escape; // something of ours is open: 1 beside the game, 2 with the whole pad; and Escape has been pressed to close it
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
 static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
@@ -43,15 +44,17 @@ static bool slash(int vk, bool shift) { // the key the game binds, and wherever 
     if (!shift && (vk == VK_OEM_2 || vk == VK_DIVIDE)) return true; SHORT k = VkKeyScanExW(L'/', GetKeyboardLayout(0)); return k != -1 && (k & 0xFF) == vk && (k >> 8 & 7) == (shift ? 1 : 0);
 }
 static bool never(int vk) { return vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT || vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_CAPITAL || vk == VK_NUMLOCK; } // screenshots, and keys that do nothing alone
+static bool closes(int vk) { return vk == VK_ESCAPE && g_window > (g_field == 1); } // beside the game, a text field of the game's comes first
 static bool key(int vk, LPARAM l) { // a key went down. true: the game must not see it
     bool again = l >> 30 & 1; if (again && g_eaten[vk & 255]) { if (!g_on) return true; } else if (again && g_on) return true; // held since before the bar opened
     if (!g_on) {
+        if (closes(vk) && !again) { g_escape = true; return true; }
         if (!g_ours || again || g_field == 1 || real(VK_MENU)) return false; bool shift = real(VK_SHIFT);
         if (real(VK_CONTROL)) { if (vk != 'T' || shift || !g_replies) return false; open(L"", 't', "whisper key"); }
         else if (vk == VK_RETURN && !shift && (g_field == 0 || !g_pointer)) open(L""); // with a pointer there may be a field of the game that wants Enter
         else if (slash(vk, shift)) open(L"/");
         else if (g_screen) { // the controller is in the chat: writing begins with any letter, and no hotkey goes off by surprise
-            if (never(vk)) return false; wchar_t c[9]; if (vk == VK_ESCAPE) { g_leave = true; return true; } if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
+            if (never(vk)) return false; wchar_t c[9]; if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
             int n = letter(vk, l, c); if (n <= 0 || c[0] <= 32 || c[0] == 127) return true; c[n < 8 ? n : 8] = 0; open(c);
         } else if (vk == 'R' && !shift && g_replies) open(L"", 'r', "reply key"); else return false;
         if (g_screen) g_leave = true; return true;
@@ -73,7 +76,7 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
 // ---------- the client's four imports ----------
 typedef BOOL (WINAPI *Peek)(LPMSG, HWND, UINT, UINT, UINT); typedef SHORT (WINAPI *Key)(int); typedef BOOL (WINAPI *Board)(PBYTE);
 static Peek oPeek; static Key oAsync, oKey; static Board oBoard; struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
-static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
+static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || closes(vk) || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
 static bool over(const MSG* m) { // is this click on our chat window? Without a pointer it is not
     if (g_area[2] <= g_area[0]) return false; if (!cursor::shown()) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
     int x = MulDiv((short)LOWORD(m->lParam), 10000, r.right), y = MulDiv((short)HIWORD(m->lParam), 10000, r.bottom); return x >= g_area[0] && x < g_area[2] && y >= g_area[1] && y < g_area[3];

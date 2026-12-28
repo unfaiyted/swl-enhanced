@@ -114,6 +114,8 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
 
+**Escape on the keyboard** closes everything of ours at once, from any page, and the game does not hear that press. An open question counts as no, or as later. While you type, the first Escape only ends the typing. With nothing of ours open Escape is the game's as always.
+
 **The same everywhere:** Square opens the menu with everything else you can do with the chosen thing, R3 hands over to the game's own window where there is one, and Triangle is one extra that the line at the bottom names.
 
 ## Chat

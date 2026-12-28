@@ -94,6 +94,8 @@ inline bool parseQuit(const char* s) { s = uiCommand(s, "quit"); return s && !st
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "beside <n> 0|1": our map window is open beside the game, so that Escape has something to close. -1 if it is another line.
+inline int parseBeside(const char* s) { s = uiCommand(s, "beside"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
 inline bool parseChatArea(const char* s, int* a) { char e; int n = (s = uiCommand(s, "chatarea")) ? sscanf(s, "%d %d %d %d%c", a, a + 1, a + 2, a + 3, &e) : 0; if (n != 4 && !(n == 5 && e == '\r')) return false; for (int i = 0; i < 4; i++) if (a[i] < 0 || a[i] > 10000) return false; return a[0] <= a[2] && a[1] <= a[3]; }
 // "deep <n> <opening> 0..3": 1 the open screen has a step to go back from, so that Circle goes to the UI; plus 2 it wants the sticks themselves, see Menu.want. "back <n> <opening> <press>": the UI has dealt with Circle, which was that press.
@@ -155,6 +157,10 @@ struct Menu {
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
+    // The Escape key of the keyboard closes all of ours at once, however deep, as Circle does it from the first page. The UI hears of it as a press, for what lies under a question. The on-screen keyboard is typing: only that is left, and the UI goes back to where it came from.
+    enum { ESCAPE = 99, WRITING = 14 }; bool beside = false; // beside: the map is open without the pad
+    bool closes() const { return open || beside; }
+    void escape() { if (!closes()) return; if (open != WRITING) push(ESCAPE); beside = false; if (open) hide(", Escape"); else { walked = false; rest(); } }
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
     bool light = false; uint32_t owned = 0;
