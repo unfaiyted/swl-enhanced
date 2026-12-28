@@ -80,6 +80,8 @@ Nothing is played for the quest list, chat, map and the game's small windows, as
 greys above (`SwlPadArt.OLD`), and a wide box in one of the two old selection blues becomes the chosen row. Only a direct
 `field.textColor = 0x...` slips through. New code uses the names; once no screen has the numbers any more, the table can go.
 
+**All of it on one sheet:** `test/ui.sh style` draws every part (`test/ui/Gallery.as`), picture `build/uitest/240-style.png`.
+
 **Cost.** Shapes are drawn once, in the constructor, and then only shown, hidden or scaled. No filters, no bitmaps, nothing drawn per
 frame. `SwlPadSlot` and the rows of `SwlPadList` redraw a frame only when its colour changes.
 
