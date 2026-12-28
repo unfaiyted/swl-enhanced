@@ -131,8 +131,8 @@ static void watchPointer(uint32_t tick) { // character creation: what happens to
     if (!in) { open = false; return; } DWORD r = *g_host->lastRecentre; if (!open) { open = true; next = tick + 1000; re = r; was = p; moved = puts = down = ours = g_stick = 0; }
     moved += abs(p.x - was.x) + abs(p.y - was.y); was = p; if (r != re) { re = r; puts++; } if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) down |= 1; if (GetAsyncKeyState(VK_RBUTTON) & 0x8000) down |= 2; if (g_held[VK_LBUTTON] || g_held[VK_RBUTTON]) ours = 1;
     if ((LONG)(tick - next) < 0) return; next = tick + 1000; if (!moved && !puts && !down) return;
-    HWND wnd = g_picWnd; RECT c = {}, k = {}; POINT o = {}; if (wnd) { GetClientRect(wnd, &c); ClientToScreen(wnd, &o); } GetClipCursor(&k); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); lines++;
-    logf_("creation: pointer at %ld,%ld of %ldx%ld, moved %d (our stick %d), put somewhere by the client %d times, mouse button %d%s, shown %d, confined to %ldx%ld at %ld,%ld, front %d %s", p.x - o.x, p.y - o.y, c.right, c.bottom, moved, g_stick, puts, down, ours ? " (ours)" : "", (int)(ci.flags & CURSOR_SHOWING), k.right - k.left, k.bottom - k.top, k.left - o.x, k.top - o.y, g_front.told, g_link == 2 ? "marks" : "pointer");
+    HWND wnd = g_picWnd; RECT c = {}, k = {}; POINT o = {}; if (wnd) { GetClientRect(wnd, &c); ClientToScreen(wnd, &o); } GetClipCursor(&k); lines++;
+    logf_("creation: pointer at %ld,%ld of %ldx%ld, moved %d (our stick %d), put somewhere by the client %d times, mouse button %d%s, shown %d, confined to %ldx%ld at %ld,%ld, front %d %s", p.x - o.x, p.y - o.y, c.right, c.bottom, moved, g_stick, puts, down, ours ? " (ours)" : "", (int)cursor::shown(), k.right - k.left, k.bottom - k.top, k.left - o.x, k.top - o.y, g_front.told, g_link == 2 ? "marks" : "pointer");
     moved = puts = down = ours = g_stick = 0;
 }
 static int g_page; // of the hotbar
@@ -202,17 +202,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
 // ---------- our own mouse pointer ----------
 // Under XWayland the desktop's pointer does not follow a pointer moved by software, so in pointer mode the game's one is
 // blanked and ours is drawn at the position the game sees. Touching the real mouse brings the normal one back.
-typedef HCURSOR (WINAPI *SetCursorFn)(HCURSOR);
-static SetCursorFn oSetCursor; static void** g_curSlot; static HCURSOR volatile g_gameCursor;
-static volatile bool g_blank, g_cannotDraw; static const char KEPT[] = "swlpad.cursor"; // window property: hands the game's cursor to the next core
-static HCURSOR WINAPI hSetCursor(HCURSOR c) { HCURSOR was = g_gameCursor; g_gameCursor = c; bool b = g_ptr != PTR_GAME; g_blank = b; HCURSOR r = oSetCursor(b ? 0 : c); return was ? was : r; }
-// Compares with what is really set, every frame: a switch there and back between two frames, or Windows setting the window's own cursor, would slip through otherwise.
-static void keepBlank(HWND w, bool ours) {
-    if (!oSetCursor || (!ours && !g_blank && g_wnd) || GetWindowThreadProcessId(w, 0) != GetCurrentThreadId()) return; // only the window's own thread can
-    if (!g_wnd) { g_wnd = w; if (HANDLE h = RemovePropA(w, KEPT)) { if (!g_gameCursor) g_gameCursor = (HCURSOR)h; g_blank = true; } }
-    if (ours) { if (HCURSOR c = GetCursor()) { oSetCursor(0); if (!g_gameCursor) g_gameCursor = c; } g_blank = true; }
-    else if (g_blank) { oSetCursor(g_gameCursor); g_blank = false; }
-}
+static volatile bool g_cannotDraw;
 static void pokeSlot(void** at, void* v) { DWORD o; if (VirtualProtect(at, sizeof v, PAGE_READWRITE, &o)) { *at = v; VirtualProtect(at, sizeof v, o, &o); } }
 static void** importSlot(const char* name) { // where the client keeps the address of a function of USER32
     BYTE* b = (BYTE*)GetModuleHandleA(0); auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew);
@@ -224,11 +214,6 @@ static void** importSlot(const char* name) { // where the client keeps the addre
     }
     return 0;
 }
-static void hookCursor() {
-    if (!(g_curSlot = importSlot("SetCursor"))) { logf_("pointer: SetCursor import not found, the game's pointer stays visible"); return; }
-    oSetCursor = (SetCursorFn)*g_curSlot; pokeSlot(g_curSlot, (void*)hSetCursor);
-}
-static void unhookCursor() { if (g_curSlot) { pokeSlot(g_curSlot, (void*)oSetCursor); g_curSlot = 0; Sleep(50); } } // let a call in progress finish
 
 // ---------- controller thread ----------
 typedef DWORD (WINAPI *XGetState)(DWORD, XINPUT_STATE*);
@@ -314,7 +299,7 @@ static DWORD WINAPI padThread(void*) {
             const XINPUT_GAMEPAD& g = s.Gamepad; jumps(btn, abs(g.sThumbLX) > 8000 || abs(g.sThumbLY) > 8000 || abs(g.sThumbRX) > 8000 || abs(g.sThumbRY) > 8000, tick); watchPointer(tick); }
         static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
             static DWORD next, since; if ((LONG)(tick - next) >= 0) {
-                next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = (g_cfg.pointer || front) && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
+                next = tick + 25; bool v = (g_cfg.pointer || front) && cursor::shown();
                 if (v == pointer) since = tick; else if (tick - since >= 100) { pointer = v; static int lines; if (lines++ < 200) logf_("pointer mode: %s", v ? "on" : "off"); }
             }
         }
@@ -391,7 +376,7 @@ static void drawPointer(HWND w, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D
     static HCURSOR arrow = LoadCursorA(0, (LPCSTR)IDC_ARROW);
     int px = MulDiv(p.x, d.Width, cl.right), py = MulDiv(p.y, d.Height, cl.bottom);
     float k = ptr::unit(d.Height);
-    static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, hand ? arrow : g_gameCursor, k, px, py);
+    static HRESULT told = S_OK; static int lines; HCURSOR was = g_painter.cur; bool ok = g_painter.draw(dev, c, rtv, d.Format, hand ? arrow : cursor::g_game, k, px, py);
     if (!ok) { if (told != g_painter.err) logf_("pointer: cannot blend (%08lx), simple arrow instead", told = g_painter.err); blockyArrow(c, rtv, d, px, py); }
     else if ((was != g_painter.cur || !lines) && lines < 20) { lines++; logf_("pointer: %s, %dx%d, format %d, %u samples", g_painter.own ? "our arrow (the game's cursor is not readable)" : "the game's cursor", g_painter.img.w, g_painter.img.h, d.Format, d.SampleDesc.Count); }
 }
@@ -441,7 +426,8 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
-    g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); bool hand = g_cfg.showMouse && mouse::seen(); if (g_overlay || now == PTR_OURS || hand || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS, hand);
+    g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; cursor::sync(sd.OutputWindow); g_wnd = cursor::g_wnd;
+    bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = g_cfg.showMouse && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -449,7 +435,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = typing::stop(pokeSlot); idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet();
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -460,7 +446,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::start(h->dir, g_ini, logf_); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

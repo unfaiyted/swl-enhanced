@@ -82,7 +82,7 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 ## The mouse beside the controller
 
-While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach.
+While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach. The pointer is there while the mouse moves and for two seconds after, and stays visible when you go to another screen (Settings > Camera, `ShowMouse`).
 
 ## Pointer mode
 

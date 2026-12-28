@@ -75,7 +75,7 @@ typedef BOOL (WINAPI *Peek)(LPMSG, HWND, UINT, UINT, UINT); typedef SHORT (WINAP
 static Peek oPeek; static Key oAsync, oKey; static Board oBoard; struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
 static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
 static bool over(const MSG* m) { // is this click on our chat window? Without a pointer it is not
-    if (g_area[2] <= g_area[0]) return false; CURSORINFO ci = {}; ci.cbSize = sizeof ci; if (!GetCursorInfo(&ci) || !(ci.flags & CURSOR_SHOWING)) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
+    if (g_area[2] <= g_area[0]) return false; if (!cursor::shown()) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
     int x = MulDiv((short)LOWORD(m->lParam), 10000, r.right), y = MulDiv((short)HIWORD(m->lParam), 10000, r.bottom); return x >= g_area[0] && x < g_area[2] && y >= g_area[1] && y < g_area[3];
 }
 static void click(MSG* m, bool taken) { // left and right belong to the UI. The others are hotkeys to the client, which must not go off over our window

@@ -1,5 +1,9 @@
 # Changelog
 
+## Next: the real pointer and Escape
+
+- The mouse pointer no longer disappears on your other screen. The game hides it while you play, and on a desktop where a screen only gets the focus by a click it stayed hidden there too. With a controller in use, the real pointer is now visible while the mouse moves and two seconds longer, and stays when it leaves the game. It takes the place of the arrow we drew (`ShowMouse`, on; Settings, Camera)
+
 ## 2026-12-28, thirty-third round
 
 - The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)

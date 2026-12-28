@@ -68,7 +68,7 @@ The UI hides the game's window only after two test lines: one with it visible, o
 
 ## The mouse pointer
 
-In pointer mode the core blanks the game's pointer (it wraps the client's `SetCursor` import) and draws the game's current cursor picture (`pointer.h`) at `GetCursorPos` in the finished frame, alpha blended, with a pipeline state of its own swapped in and out so the game's is untouched. An unreadable cursor becomes an arrow made in code; a device that refuses our shaders gets a simple ClearView arrow. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. The real mouse takes over after several small movements, not after one jump.
+In pointer mode the core blanks the game's pointer (`cursor.h` wraps the client's `SetCursor` and `ShowCursor` imports) and draws the game's current cursor picture (`pointer.h`) at `GetCursorPos` in the finished frame, alpha blended, with a pipeline state of its own swapped in and out so the game's is untouched. An unreadable cursor becomes an arrow made in code; a device that refuses our shaders gets a simple ClearView arrow. Blanking does not change `CURSOR_SHOWING`, so detection keeps working. While you aim it is the other way round, the client hides its pointer and we may keep the real one visible, see [movement.md](movement.md). The real mouse takes over after several small movements, not after one jump.
 
 ## UI (`ui/`)
 
