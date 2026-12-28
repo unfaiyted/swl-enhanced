@@ -18,7 +18,7 @@ class SwlPadCraft {
     }
     // From other screens: opens crafting with this item on the bench. inventory: host.bag, or host.gadgets for what is worn. Without arguments it only opens.
     static function start(inventory:Object, slot:Number):Void {
-        var me:SwlPadCraft = inst; if (me == undefined) return; me.want = undefined; var it:Object = undefined; if (slot >= 0) { it = inventory.GetItemAt(slot); if (it != undefined) me.want = {worn:inventory.GetInventoryID().GetType() == _global.Enums.InvType.e_Type_GC_WeaponContainer, pos:slot, id:it.m_ACGItem.m_TemplateID0, at:getTimer()}; }
+        var me:SwlPadCraft = inst; if (me == undefined) return; me.want = undefined; var it:Object = undefined; if (slot > -1) { it = inventory.GetItemAt(slot); if (it != undefined) me.want = {worn:inventory.GetInventoryID().GetType() == _global.Enums.InvType.e_Type_GC_WeaponContainer, pos:slot, id:it.m_ACGItem.m_TemplateID0, at:getTimer()}; }
         if (ours()) { if (me.want != undefined && kind(it) < 5) me.tab = UPGRADE; me.host.request(26); return; } me.host.showScreen(0); SwlPadCfg.tap("NONE"); DistributedValue.SetDValue(VAR, true);
     }
 
@@ -81,6 +81,7 @@ class SwlPadCraft {
     function count():Number { var c:Number = 0; for (var i:Number = 0; i <= LAST; i++) if (bench.GetItemAt(i) != undefined) c++; return c; }
     function leftovers():Void { var c:Number = count(); if (!c) return; SwlPadBar.say("craft: " + c + " left on the bench"); SwlPadPopup.message((c == 1 ? "One thing is" : c + " things are") + " still on the workbench. Make room in your bags, then open and close Crafting to get everything back."); }
 
+    // (">= 0" would be true for a missing number, hence "> -1")
     // ---- moving things: one at a time, the server decides ----
     function source(e:Object):Inventory { return e.worn ? host.gadgets : host.bag; }
     function tell(p:Number, v:Boolean):Void { var f:Object = win()["m_Content"]["m_FromEquipped"]; if (f != undefined) f[p] = v; } // so that the game puts it back on, should its window end first
@@ -90,7 +91,7 @@ class SwlPadCraft {
         if (some > 0 && some < size(it)) bench.SplitItem(a.GetInventoryID(), e.pos, to, some); else bench.AddItem(a.GetInventoryID(), e.pos, to);
     }
     function home(p:Number):Boolean { // false: there is no room, nothing was sent
-        var it:Object = bench.GetItemAt(p); var o:Object = worn[p]; if (it == undefined || wait != undefined) return it == undefined; var free:Number = host.bag.GetFirstFreeItemSlot(); if (o == undefined && !(free >= 0)) { said = "Your bags are full, so this stays on the workbench."; return false; }
+        var it:Object = bench.GetItemAt(p); var o:Object = worn[p]; if (it == undefined || wait != undefined) return it == undefined; var free:Number = host.bag.GetFirstFreeItemSlot(); if (o == undefined && !(free > -1)) { said = "Your bags are full, so this stays on the workbench."; return false; }
         wait = {inv:bench, pos:p, id:it.m_ACGItem.m_TemplateID0, size:size(it), at:n, name:it.m_Name, back:true, worn:o != undefined}; fresh = false; done = undefined;
         if (o == undefined) host.bag.AddItem(bench.GetInventoryID(), p, free); else if (o.weapon) host.gadgets.AddItem(bench.GetInventoryID(), p, o.pos); else bench.UseItem(p); return true;
     }
@@ -118,12 +119,12 @@ class SwlPadCraft {
     function used():Array { var a:Array = []; for (var i:Number = tab == FUSE ? SECOND : FEED; i <= (tab == FUSE ? SECOND : LAST); i++) if (bench.GetItemAt(i) != undefined) a.push(i); return a; }
     function price(cost:Number):String { return SwlPadQuestData.number(cost) + " " + SwlPadIcon.coin(coin()); }
     function warnings(it:Object, p:Number):Array {
-        var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("already upgraded"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
-        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind, says the game"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > t.m_Pips) a.push("better than the one you keep"); return a;
+        var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
+        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > t.m_Pips) a.push("better than the kept one"); return a;
     }
     function begin():Void {
         var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); if (t == undefined) { said = "First choose the item to work on."; return; } if (tab == APART) { said = "Choose what to do with the glyph or signet."; side = 0; spot = 1; return; } if (!u.length) { said = tab == FUSE ? "Add the second item." : "Add something to use up."; return; }
-        if (!fresh) { said = "The game has not said yet what this gives."; return; } if (res.item == undefined) { said = "The game does not accept this combination."; return; } if (!(res.cost <= has())) { said = "This costs " + price(res.cost) + ". You have " + price(has()) + "."; return; }
+        if (!fresh) { said = "The game has not said yet what this gives."; return; } if (res.item == undefined) { said = "The game does not accept this combination."; return; } if (!(res.cost > -1)) { said = "The game has not said the price yet."; return; } if (res.cost > has()) { said = "This costs " + price(res.cost) + ". You have " + price(has()) + "."; return; }
         var rows:Array = []; for (var i:Number = 0; i < u.length; i++) { var it:Object = bench.GetItemAt(u[i]); rows.push({it:it, warn:warnings(it, u[i])}); }
         ask = {b:SwlPadMenu.TRIANGLE, at:n, sig:sig(), what:tab == FUSE ? "fuse" : "feed", rows:rows, title:"Use " + (u.length == 1 ? "this" : "these") + " up for good?", more:(tab == FUSE ? "Fused into " : "Goes into ") + t.m_Name + (res.cost > 0 ? ", for " + price(res.cost) : "")};
     }
@@ -132,7 +133,7 @@ class SwlPadCraft {
         for (var i:Number = 0; i < 2; i++) if (K[i][1] == true) { a.push({what:K[i][0], cost:K[i][2], keep:true, name:"Take the " + K[i][0] + " out and keep it"}); a.push({what:K[i][0], keep:false, name:"Destroy the " + K[i][0]}); } return a;
     }
     function apart(e:Object):Void {
-        if (e.keep && !(fresh && e.cost >= 0)) { said = "The game has not said the price yet."; return; } if (e.keep && e.cost > has()) { said = "This costs " + price(e.cost) + ". You have " + price(has()) + "."; return; } if (e.keep && !(host.bag.GetFirstFreeItemSlot() >= 0)) { said = "Your bags are full, there is no room for the " + e.what + "."; return; }
+        if (e.keep && !(fresh && e.cost > -1)) { said = "The game has not said the price yet."; return; } if (e.keep && e.cost > has()) { said = "This costs " + price(e.cost) + ". You have " + price(has()) + "."; return; } if (e.keep && !(host.bag.GetFirstFreeItemSlot() > -1)) { said = "Your bags are full, there is no room for the " + e.what + "."; return; }
         ask = {b:SwlPadMenu.CROSS, at:n, sig:sig(), what:e.what, act:e, rows:[], title:e.keep ? "Take the " + e.what + " out?" : "Destroy the " + e.what + " for good?", more:(e.keep ? "For " + price(e.cost) + ", from " : "It is lost. The item stays: ") + bench.GetItemAt(TARGET).m_Name};
     }
     function go(a:Object):Void {
