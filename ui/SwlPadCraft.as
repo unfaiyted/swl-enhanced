@@ -163,7 +163,7 @@ class SwlPadCraft {
     function deep():Boolean { return ask != undefined || view.pick.open; } // the question or the small menu
     function back():Void { still = 0; view.hideTip(); if (view.pick.open) view.pick.hide(); else answer(); view.redraw(); }
     function press(b:Number):Void {
-        var M:Object = SwlPadMenu; view.touched = true; still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
+        var M:Object = SwlPadMenu; view.touchedAt = getTimer(); still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
         if (ask != undefined) { var a:Object = ask; if (b != a.b) answer(); else if (!changed()) { if (!view.sure.yes(about(a))) return; answer(); go(a); } view.redraw(); return; }
         said = ""; var C:Number = SwlPadCraftView.COLS; var most:Number = list.length;
         if (b == 7) { hand(); return; }
