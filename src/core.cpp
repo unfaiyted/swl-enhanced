@@ -107,7 +107,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::g_on | (typing::g_ours ? 2 : 0), typing::publish(), g_hit, g_link); if (!strcmp(s, was)) return;
+    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -220,7 +220,7 @@ static DWORD WINAPI padThread(void*) {
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
-            static unsigned told, rev; static int was; int state = typing::g_on | (typing::g_ours ? 2 : 0); if (told != chat::g_told || was != state || rev != typing::g_rev) { told = chat::g_told; was = state; rev = typing::g_rev; if (!g_connected || !g_focused) sendState(0, menu); } }
+            static unsigned told, rev; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev) { told = chat::g_told; was = state; rev = typing::g_rev; if (!g_connected || !g_focused) sendState(0, menu); } }
         XINPUT_STATE s = {};
         if (hid.isOpen()) {
             ds::State d;
@@ -245,6 +245,7 @@ static DWORD WINAPI padThread(void*) {
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
+        if (btn || abs(s.Gamepad.sThumbLX) > 8000 || abs(s.Gamepad.sThumbLY) > 8000 || abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) typing::g_hand = false;
         { static bool shut; bool b = btn >> 13 & 1; if (b && typing::g_on && !shut) { typing::close(false); shut = true; } else if (!b) shut = false; if (shut) btn &= ~(1u << 13); } // Circle leaves the typing bar, and does nothing else
         bool was = menu.open != 0; static bool front;
         tailOpen(); // always: the UI may ask for a screen at any time

@@ -2,6 +2,8 @@
 
 ## 2026-12-27, nineteenth round
 
+- The game's hints at doors, people and things show your controller button instead of the keyboard key, and the key again while you use the keyboard
+- Keypads, computers, text adventures, pictures and films work with the controller
 - Agents have a window of their own: see what is under way, collect finished missions, and send the agent with the best chance in a few presses. Equipment and borrowed abilities are there too. The main menu shows how many missions can be collected. Triangle opens the game's window
 
 ## 2026-12-27, eighteenth round

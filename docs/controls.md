@@ -162,3 +162,11 @@ L1 / R1 kind of clothing, up / down piece, left / right colour or group, Cross w
 ## Agents
 
 L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross collects, chooses or sends, L2 / R2 sorts your agents, Square back, Triangle the game's window, Circle closes.
+
+## Keypads, computers, pictures and films
+
+| Where | Buttons |
+|---|---|
+| Keypad | D-pad chooses, Cross presses, Square deletes, Triangle enters, Circle leaves |
+| Computer | D-pad chooses a word, Cross puts it in, Square takes it out, R2 sends, Triangle opens the keyboard, L1 / R1 page, Circle leaves |
+| Pictures and films | Cross pauses or plays, up / down scroll, Circle closes |
