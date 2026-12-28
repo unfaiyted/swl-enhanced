@@ -11,6 +11,7 @@ class HubStub {
       r = []; if (m.picking != "") for (i = 0; i < m.choices.length; i++) r.push(m.choices[i].act == undefined ? "\"\"" : text(m.choices[i].act)); GameWindows.log("HUB {\"choices\":[" + r.join(",") + "],\"page\":" + m.page + ",\"row\":" + m.row + ",\"slots\":" + m.slots() + ",\"picking\":" + text(m.picking) + ",\"said\":" + text(m.said) + ",\"help\":" + text(m.help.text) + ",\"pages\":[" + o.join(",") + "]}"); }
     else if (a[0] == "all") { for (var k:String in T) if (T[k] instanceof Array && k != "BUILTIN" && k != "ADDONS") for (i = 0; i < T[k].length; i++) if (T[k][i] instanceof Array && typeof(T[k][i][1]) == "string" && T[k][i][1].indexOf(".") > 0) o.push(text(T[k][i][0] == "" ? "" : T[k][i][1])); GameWindows.log("HUB [" + o.join(",") + "]"); }
     else if (a[0] == "size") { Stage["visibleRect"] = {x:0, y:0, width:Number(a[1]), height:Number(a[2])}; B.applyConfig(); var c:Object = B.screens[B.shown]; if (c != undefined) { var K:Object = B.shown == 3 ? SwlPadHub : SwlPadMenu; SwlPadArt.place(c.mc, K.W, K.H); } }
+    else if (a[0] == "cells") GameWindows.log("CELLS " + B.screens[2]["grid"].most + " of " + B.bag.GetMaxItems());
     else if (a[0] == "wait") SwlPadHub.tell(a[1], Number(a[2]), a[3]);
     else if (a[0] == "new") { T["LATER"] = [["A new part of the screen", "Later.Show", "b", 1], ["Left / right", "Later.X", "n", 0, 0, 100, 5, ""]]; SwlPadCfg.HUD.push(["A setting nobody sorted in", "Settings.Newest", "b", 1]); B.menu.pages = SwlPadMenuRows.build(); }
   }

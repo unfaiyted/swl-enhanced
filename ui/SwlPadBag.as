@@ -3,12 +3,12 @@ import com.GameInterface.InventoryItem;
 class SwlPadBag {
     static var W:Number = 522; static var H:Number = 502; static var TABS:Array = ["All", "Usable", "Gear", "Other"]; static var NONE:Array = ["No bags to show", "Nothing here that you can use", "No weapons, talismans or gadgets here", "Nothing else in your bags"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var tabs:Array; var grid:SwlPadCells; var moving:Object; var placing:Boolean; var about:Object; var said:String; var bad:Boolean; var calm:Boolean; // moving, about: {pos, kind} of what is carried, and of what the menu is about
-    var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var tip:Object; var still:Number; var pick:SwlPadPick; var split:SwlPadSplit;
+    var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var tip:Object; var still:Number; var pick:SwlPadPick; var split:SwlPadSplit; var more:SwlPadMore;
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = placing = bad = false; tab = 0; said = ""; still = 0; mc._visible = false;
         SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", 80, 15, 160, 13, "left", false, SwlPadArt.FAINT); money = new SwlPadHint(mc, "money", W - 282, 14, 258, 13, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, TABS);
-        grid = new SwlPadCells(mc, "grid", b, 27, 82, 10, 6, this); detail = new SwlPadDetail(mc, "detail", b, 14, 371, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
+        grid = new SwlPadCells(mc, "grid", b, 27, 82, 10, 6, this); detail = new SwlPadDetail(mc, "detail", b, 14, 371, W - 28); ask = detail.ask; more = new SwlPadMore(b, ask); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; settle(); say(""); hideTip(); split.drop(); if (v) { SwlPadArt.place(mc, W, H); still = 0; ask.touch(); redraw(); }
@@ -18,9 +18,9 @@ class SwlPadBag {
         var t:Object = _global.Enums.ItemType; var y:Number = it.m_ItemType; return y == t.e_ItemType_Weapon || y == t.e_ItemType_Chakra || y == t.e_ItemType_Gadget || y == t.e_ItemType_AegisWeapon || y == t.e_ItemType_AegisShield || y == t.e_ItemType_AegisGeneric || y == t.e_ItemType_AegisSpecial ? 2 : 0;
     }
     function page(it:Object, pos:Number):Number { return kind(it) == 2 ? 2 : host.bag.CanAddItemToShortcuts(pos) ? 1 : 3; }
-    function gather():Array { // bag positions to show; "All" keeps the bag's own order and its empty spaces
-        var how:Number = order(); if (tab == 0 && how == 0) return undefined; var n:Number = host.bag.GetMaxItems(); var a:Array = []; for (var i:Number = 0; i < n; i++) { var it:Object = host.bag.GetItemAt(i); if (it != undefined && (tab == 0 || page(it, i) == tab)) a.push(i); }
-        return SwlPadCells.sorted(host.bag, a, how == 0 ? 3 : how);
+    function gather():Array { // bag positions to show; "All" has the empty spaces too: between the things in the bag's own order, else after them
+        var how:Number = order(); if (tab == 0 && how == 0) return undefined; var n:Number = host.bag.GetMaxItems(); var a:Array = []; var none:Array = []; for (var i:Number = 0; i < n; i++) { var it:Object = host.bag.GetItemAt(i); if (it == undefined && tab == 0) none.push(i); if (it != undefined && (tab == 0 || page(it, i) == tab)) a.push(i); }
+        return SwlPadCells.sorted(host.bag, a, how == 0 ? 3 : how).concat(none);
     }
     static var ORDERS:Array = ["", ", by kind", ", by rarity", ", by name"]; static function order():Number { return SwlPadCfg.num("HUD.BagSort"); } // 0: as things lie in the bag. Only the view is sorted, nothing is moved
     static function idOf(it:Object):Number { var id:Number = it.m_ACGItem.m_TemplateID0; return id > 0 && id < 1073741824 ? id : 0; }
@@ -41,7 +41,7 @@ class SwlPadBag {
         }
         if (split.open) { split.press(b); still = 0; heard(); redraw(); return; }
         if (pick.open && (b == SwlPadMenu.L1 || b == SwlPadMenu.R1)) pick.hide(); if (pick.open) { chosen(pick.press(b)); still = 0; redraw(); return; }
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4; grid.sel = grid.top = 0; moving = undefined; } else if (b == SwlPadMenu.R2 && moving == undefined) { SwlPadCfg.change("HUD.BagSort", String((order() + 1) % 4)); grid.sel = grid.top = 0; } else if (!grid.move(b)) act(b);
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4; grid.sel = grid.top = 0; moving = undefined; } else if (b == SwlPadMenu.R2 && moving == undefined) { SwlPadCfg.change("HUD.BagSort", String((order() + 1) % 4)); grid.sel = grid.top = 0; } else if (b == SwlPadMenu.L2 && moving == undefined) { more.offer(host.bag, "bag"); extra(); } else if (!grid.move(b)) act(b);
         still = 0; hideTip(); redraw();
     }
     function act(b:Number):Void {
@@ -62,6 +62,7 @@ class SwlPadBag {
         if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } var c:MovieClip = grid.clip();
         if (k == "bar") { placing = true; host.edit(true); } else if (k == "move") carry(about.pos); else if (k == "craft") SwlPadCraft.start(host.bag, about.pos); else if (k == "split") { split.start(host.bag, about.pos, grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y); heard(); }
     }
+    function extra():Void { if (more.told != "") { say(more.told, more.bad); calm = more.calm; more.told = ""; } }
     function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; calm = false; } }
 
     // ---- drawing ----
@@ -72,7 +73,7 @@ class SwlPadBag {
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
             placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad, undefined, calm);
         var T:Object = _global.Enums.Token; var c:Array = [T.e_Cash, T.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadShop.count(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
-        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot", "L2 / R2: page"] : moving != undefined ? ["Cross: put down"] : s == undefined ? ["R2: sort"] : ["Cross: use / equip", "Square: more", tab == 0 && order() == 0 ? "Triangle: move" : "", "R2: sort"]);
+        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk(ask.now.words.text.indexOf("slots for") > 0 ? "buy" : "equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot", "L2 / R2: page"] : moving != undefined ? ["Cross: put down"] : s == undefined ? ["L2: more slots", "R2: sort"] : ["Cross: use / equip", "Square: more", tab == 0 && order() == 0 ? "Triangle: move" : "", "L2: more slots", "R2: sort"]);
     }
     function onBar(id:Number):Boolean { return id > 0 && SwlPadCfg.onBar("ITEM" + id) > 0; }
     static function rarity(it:Object):Number { return SwlPadSlot.frameOf(it); }
@@ -85,6 +86,6 @@ class SwlPadBag {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        still++; split.frame(); var was:String = ask.seen; if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && !deep()) showTip(); if (host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; } // the tooltip belongs to what was there before
+        still++; split.frame(); if (more.frame()) { extra(); redraw(); } var was:String = ask.seen; if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && !deep()) showTip(); if (host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; } // the tooltip belongs to what was there before
     }
 }

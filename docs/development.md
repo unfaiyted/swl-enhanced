@@ -49,4 +49,4 @@ The page of the UI tests has its own clock: time passes only in `run(ms)`, frame
 - The game's process command line contains a login session key: never log or print it.
 - Add a line to `CHANGELOG.md` for each feature, and update the state table in the README.
 
-`test/wine.sh [test ...]` runs the tests of the real DLL one after another and waits if another copy of the repository is testing; `test/ui.sh` waits too. Feature branches live in git worktrees under `.worktrees/`, with `toolchain`, `toolchain-as2`, `vendor` and `ui/api` linked from the main folder. Only the main folder installs into the game.
+`test/wine.sh [test ...]` runs the tests of the real DLL one after another and waits if another copy of the repository is testing. `test/ui.sh` does not wait: all copies share twelve places for scenes, and the longest scenes start first (times in `build/uitimes`). Feature branches live in git worktrees under `.worktrees/`, with `toolchain`, `toolchain-as2`, `vendor` and `ui/api` linked from the main folder. Only the main folder installs into the game.
