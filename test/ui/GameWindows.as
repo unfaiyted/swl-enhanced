@@ -54,6 +54,7 @@ class GameWindows {
     else if (a[0] == "field") { _root.createTextField("swlfield", 7000, 900, 20, 200, 24); _root["swlfield"].type = "input"; if (a[1] == "1") Selection.setFocus("_root.swlfield"); else { Selection.setFocus(null); _root["swlfield"].removeTextField(); } }
     else if (a[0] == "tips") _global.com.GameInterface.Tooltip = {TooltipInterface:{e_OrientationHorizontal:1}, TooltipDataProvider:{GetACGItemTooltip:function(i, r) { return "acg " + i.m_TemplateID0 + " rank " + r; }, GetInventoryItemTooltip:function(i, p) { return "inv " + i.a + ":" + p; }}, TooltipManager:{GetInstance:function() { return {ShowTooltip:function(m, o, d, t) { GameWindows.log("TIP " + t); return {Close:function() { GameWindows.log("TIPCLOSE"); }}; }}; }}};
     else if (a[0] == "map") { if (a[1] == undefined) MapStub.start(); else MapStub.tell(a); }
+    else if (a[0] == "world") WorldStub.start(a.slice(1));
     else if (a[0] == "prompt") PromptStub.start(a.slice(1)); else if (a[0] == "loot") LootStub.start(a.slice(1));
     else if (a[0] == "before") LoginStub.fire(a[1], a[2]);
     else if (a[0] == "person") PersonStub.start(a[1]); else if (a[0] == "daily") DailyStub.start(a.slice(1)); else if (a[0] == "party") PartyStub.start(a.slice(1)); else if (a[0] == "bank") BankStub.start(a[1]); else if (a[0] == "bankstate") BankStub.tell(a[1]); else if (a[0] == "marker") _global.com.GameInterface.UtilsBase = {PrintChatText:function(s) { GameWindows.log("CHAT " + s); }};

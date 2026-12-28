@@ -13,6 +13,7 @@ class SwlPadCfg {
         ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["Experience bar", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1],
+        ["Buttons instead of keys in the game's hints", "Settings.ButtonHints", "b", 1],
         ["Login rewards with the controller", "Settings.OurDaily", "b", 1],
         ["Death, group and reward windows with the controller", "Settings.OurPopups", "b", 1], ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
     static var QUESTS:Array = [
