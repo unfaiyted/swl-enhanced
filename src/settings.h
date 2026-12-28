@@ -133,6 +133,12 @@ struct Menu {
     unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
     void setDeep(unsigned which, unsigned v) { if (which == opening() && which) deep = v == 1; }
     void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
+    // "now <n> <opening> <screen>": the UI went to another screen by itself, from the menu to one of its windows or because the game asked something. LIGHT is added for one beside the game.
+    void moved(unsigned which, unsigned v) {
+        int to = v & 0xFF; if (!which || which != opening() || v >= 2 * LIGHT || to < 1 || to > 30) return; if (to == MAP) { if (open != MAP) takeMap(); return; }
+        open = to; rep = 0; still = true; newsAt = seen; if (v & LIGHT) { forget(); light = true; owned = prev; }
+    }
+    bool still = false; uint32_t newsAt = 0; // still: the left stick was held when the screen came and chooses nothing until it is let go. newsAt: the last press that may have opened a step
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
         if (open != MAP) { rest(); return; } if (fresh) { fresh = false; openedAt = now; }
@@ -142,7 +148,7 @@ struct Menu {
         snprintf(z, sizeof z, "%02d%02d%02d%02d%d", q(lx, ly), q(ly, lx), q(rx, ry), q(ry, rx), l1 ? 1 : 0);
     }
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
-    void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = true; walked = false; rest(); }
+    void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
@@ -159,14 +165,15 @@ struct Menu {
     // Returns true while the game should see nothing.
     bool update(uint32_t down, float lx, float ly, uint32_t now) {
         if (!open) { if (waitRelease && !down) waitRelease = false; return waitRelease; }
-        if (open != MAP && lx * lx + ly * ly > .36f) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
+        float tilt = lx * lx + ly * ly; if (tilt < .09f) still = false;
+        if (open != MAP && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
         if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) push(LB); } // there L1 is also half of the zoom, so on its own it counts when it is let go
-        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep)) { hide(); return true; } // Options or Circle; handled here so the pad can never get stuck in the menu
+        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
         if (hit >> 13 & 1) { if (!asked) askedAt = now; held = true; heldAt = now; } else if (!(down >> 13 & 1)) held = false;
         if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { hide(", Circle was held"); return true; }
-        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i == 13) asked = count; if (i < 4) { rep = 1u << i; at = now + 350; } }
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i == 13) asked = count; else if (i > 3) newsAt = now; if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
         else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 70; }
         return true;

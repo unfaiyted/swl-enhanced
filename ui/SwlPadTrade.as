@@ -39,7 +39,7 @@ class SwlPadTrade {
     // ---- following the game's window ----
     static function win():MovieClip { return _root["tradepost"]["m_Window"]; }
     static function wanted():Boolean { return Boolean(DistributedValue.GetDValue(VAR, false)); }
-    function typing():Boolean { return host.shown == WRITE && host.write.goal.back == ME; }
+    function typing():Boolean { return (host.shown == WRITE || (host.shown == 10 && host.screens[10].from == WRITE)) && host.write.goal.back == ME; }
     function tick():Void {
         n = getTimer(); var w:MovieClip = win(); // time, not frames: the frame rate varies a lot
         if (w == undefined || !wanted()) { seen = given = parked = false; if (open || typing()) { host.showScreen(0); SwlPadCfg.tap("NONE"); } fresh = true; return; }
@@ -121,7 +121,7 @@ class SwlPadTrade {
     function unsellable(it:Object):String { return it == undefined ? "" : it.m_IsBoundToPlayer ? "This is bound to you and cannot be sold here." : ""; }
     function choose():Void {
         var it:Object = grid.item(); var pos:Number = grid.pos(); if (it == undefined || busy()) return; var no:String = unsellable(it); if (no != "") { say(no, true); return; } if (SwlPadTradeData.closed()) { say("The auction house is closed at the moment.", true); return; }
-        var was:Number = last["t" + idOf(it)]; form = {pos:pos, id:idOf(it), sig:SwlPadCells.sig(it), name:it.m_Name, size:size(it), amount:size(it), price:was > 0 ? was : SwlPadTradeData.LEAST, row:0}; hideTip();
+        var was:Number = last["t" + idOf(it)]; form = {pos:pos, id:idOf(it), sig:SwlPadCells.sig(it), name:it.m_Name, size:size(it), amount:size(it), price:was > 0 ? Math.max(SwlPadTradeData.LEAST, Math.min(SwlPadTradeData.MOST, Math.round(was * size(it)))) : SwlPadTradeData.LEAST, row:0}; hideTip();
     }
     function add(d:Number):Void { if (form.row == 0) form.price = Math.max(SwlPadTradeData.LEAST, Math.min(SwlPadTradeData.MOST, form.price + d)); else form.amount = Math.max(1, Math.min(form.size, form.amount + d)); }
     function nudge(b:Number):Void { if (b == held && n - heldAt < 170) run++; else run = 0; held = b; heldAt = n; add((b == SwlPadMenu.LEFT ? -1 : 1) * (run > 40 ? 100 : run > 14 ? 10 : 1)); } // faster the longer it is held
@@ -135,7 +135,7 @@ class SwlPadTrade {
         question("Cross again: put " + (amount > 1 ? amount + " " : "") + o.name + " up for " + SwlPadTradeData.long(price) + (amount > 1 ? " altogether" : "") + ". The fee of " + SwlPadTradeData.sum(SwlPadTradeData.fee(price, member())) + " is paid now", "put it up", function():String { return self.form == o ? [SwlPadCells.sig(self.host.bag.GetItemAt(o.pos)), o.price, o.amount, SwlPadTradeData.fee(price, self.member())].join("/") : ""; }, function():Void { self.sell(o, price, amount); });
     }
     function sell(o:Object, price:Number, amount:Number):Void {
-        var it:Object = host.bag.GetItemAt(o.pos); if (!same(it, o)) { form = undefined; say("That item is not there any more.", true); return; } var no:String = refusal(); if (no != "") { say(no, true); return; } last["t" + o.id] = price;
+        var it:Object = host.bag.GetItemAt(o.pos); if (!same(it, o)) { form = undefined; say("That item is not there any more.", true); return; } var no:String = refusal(); if (no != "") { say(no, true); return; } last["t" + o.id] = price / amount; // for one piece
         if (amount >= o.size) { offer(o.pos, it, price); return; } var to:Number = SwlPadCells.free(host.bag); begin("split", {to:to, id:o.id, name:o.name, amount:amount, price:price}); if (host.bag.SplitItem(host.bag.GetInventoryID(), o.pos, to, amount) === false) fail("The game did not split the stack. Nothing was put up for sale."); // the auction house only takes whole stacks
     }
     function offer(pos:Number, it:Object, price:Number):Void {

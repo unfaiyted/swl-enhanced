@@ -1,8 +1,8 @@
 // The game's own menu for a player (interact, or Square on a target), used with the controller: the choice is marked in it, and choosing does what a click would.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPerson {
-    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var shownAt:Number; var was:Number;
-    static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat"]; // the game does not ask before these
+    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var sureFrom:Number; var shownAt:Number; var was:Number;
+    static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat", "InviteToGuild", "Summon", "CreateRaid", "MoveSelfToTeam"]; // the game does not ask before these
     function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; tag = new SwlPadSure(m, "tag", 0, 0, 380); clock.onEnterFrame = function() { self.tick(); }; }
     static function game():MovieClip { return _root["friendlymenu"]; }
     static function ready():Boolean { return game() != undefined && SwlPadCfg.num("Settings.OurPrompts") != 0; }
@@ -28,11 +28,11 @@ class SwlPadPerson {
         if (now == undefined || n - shownAt < 300) return; // not the press that opened it
         if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { ask(-1); step(b == SwlPadMenu.UP ? -1 : 1); redraw(); return; } if (b != SwlPadMenu.CROSS || !usable(sel)) return;
         var e:Object = item(sel); var s:String = e.m_Label; for (var i:Number = 0; i < SERIOUS.length; i++) if (s == word(SERIOUS[i]) && sure != sel) { ask(sel); return; }
-        if (sure == sel && n - sureAt < 500) return; // a double press is no answer
+        if (sure == sel && (n - sureAt < 500 || host.tick - sureFrom < SwlPadSure.FRAMES)) return; // a double press is no answer
         if (s == _global.com.Utils.LDBFormat.LDBGetText("FriendsGUI", "sendAMessageMenuItem") && host.log.hidden) { var who:String = game()["m_Name"]; close(); host.showScreen(0); SwlPadCfg.whisper(who); return; } // the game would write it into its own window, which is hidden
         tag.no(); var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; e.SignalItemClicked.Emit(s); if (m._parent != undefined && m["CloseSelf"] != undefined) m["CloseSelf"](); leave();
     }
-    function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } remark(); mark.removeMovieClip(); mark = undefined; redraw(); }
+    function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; sureFrom = host.tick; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } remark(); mark.removeMovieClip(); mark = undefined; redraw(); }
     function remark():Void { // the question in full, in our own look: the game's menu is only as wide as its words. Below the menu, or above it
         tag.no(); if (!(sure >= 0)) return; tag.key = "?"; tag.show("Cross again: " + item(sure).m_Label + "     Circle: no"); var b:Object = now.getBounds(clock._parent); var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); var t:MovieClip = tag.mc; t._xscale = t._yscale = 100 * k;
         t._x = Math.max(v.x + 6, Math.min(v.x + v.width - 380 * k - 6, b.xMin)); t._y = b.yMax + 6 + 26 * k > v.y + v.height ? b.yMin - 26 * k - 6 : b.yMax + 6;

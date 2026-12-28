@@ -4,6 +4,7 @@
 #include "../src/dualsense.h"
 #include "../src/steer.h"
 #include <string>
+#include <vector>
 #include <stdarg.h>
 using namespace pad;
 static std::string ev; static int fails, checks, logs;
@@ -115,7 +116,7 @@ int main(int, char** a) {
     { Menu u; auto Z = [&](const char* w) { return !strcmp(u.z, w); }; uint32_t t = 1000; auto go = [&](uint32_t b, float lx, float ly, float rx, float ry) { t += 40; u.sticks(lx, ly, rx, ry, b >> LB & 1, t); u.update(b, lx, ly, t); };
       go(0, 1, 0, 0, 1); ok("map: sticks are quiet elsewhere", Z("101010100")); u.hide(); go(0, 0, 0, 0, 0); u.show(0, Menu::MAP); go(0, 1, -1, 0, .5f); ok("map: sticks", Z("200010150") && u.count == 0); go(0, .1f, .1f, 0, 0); ok("map: resting stick", Z("101010100"));
       go(B("LB"), 0, 0, 0, 0); ok("map: L1 waits", u.count == 0 && Z("101010101")); go(0, 0, 0, 0, 0); ok("map: L1 on its own", u.count == 1 && u.last[7] == LB); go(B("LB"), 0, 0, 0, 0); go(B("LB"), 0, 0, 0, 1); ok("map: zoom", Z("101010201")); go(0, 0, 0, 0, 0); ok("map: L1 after a zoom is no press", u.count == 1);
-      go(B("DpadUp"), 0, 0, 0, 0); ok("map: d-pad", u.count == 2 && u.last[7] == 0); go(B("RB"), 0, 0, 0, 0); ok("map: R1", u.count == 3 && u.last[7] == 9); go(B("B"), 0, 0, 1, 1); ok("map: circle closes and lets the sticks go", !u.open && Z("101010100"));
+      go(B("DpadUp"), 0, 0, 0, 0); ok("map: d-pad", u.count == 2 && u.last[7] == 0); go(B("RB"), 0, 0, 0, 0); ok("map: R1", u.count == 3 && u.last[7] == 9); for (int i = 0; i < 7; i++) go(0, 0, 0, 0, 0); go(B("B"), 0, 0, 1, 1); ok("map: circle closes and lets the sticks go", !u.open && Z("101010100"));
       u = Menu(); go(0, 0, 0, 0, 0); u.show(0, Menu::MAP); go(0, 0, 1, 0, 0); ok("map: open for a moment even while running", u.open == Menu::MAP); for (int i = 0; i < 5; i++) go(B("LB"), 0, 0, 0, 0); go(B("LB"), 0, 1, 0, 0);
       ok("map: walking off lets go of the pad, not of the map", !u.open && !u.waitRelease && Z("101010102")); ok("map: a held button stays quiet", !u.share(B("LB"), t) && !u.share(0, t) && u.share(B("LB"), t) == B("LB")); go(0, 0, 1, 0, 0); ok("map: still walked off", Z("101010102")); u.show(0, Menu::MAP); ok("map: taken again", Z("101010100"));
       u = Menu(); go(0, 0, 0, 0, 0); u.show(B("LB"), 5); go(B("LB"), 0, 0, 0, 0); u.takeMap(); go(0, 0, 0, 0, 0); ok("map: L1 held before it opened is no press", u.count == 0); ok("map key", vkFromName("MAPWINDOW") == MAPWINDOW); }
@@ -129,6 +130,16 @@ int main(int, char** a) {
       u.update(B("DpadDown"), 0, 0, 130); ok("press", u.count == 1 && u.last[7] == 1); u.update(B("DpadDown"), 0, 0, 470); ok("no repeat yet", u.count == 1); u.update(B("DpadDown"), 0, 0, 480); u.update(B("DpadDown"), 0, 0, 550); ok("repeats", u.count == 3); u.update(0, 0, 0, 560);
       u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 300, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
       ok("circle closes, press swallowed", u.update(B("B"), 0, 0, 590) && !u.open && u.update(B("B"), 0, 0, 600)); ok("then game input resumes", !u.update(0, 0, 0, 610)); }
+    { // the UI went to another screen by itself
+      Menu u; uint32_t t = 1000; auto go = [&](uint32_t b, float lx = 0) { t += 40; u.sticks(lx, 0, 0, 0, 0, t); return u.update(b, lx, 0, t); };
+      u.show(0, Menu::MAP); go(0); go(0); go(0); go(0); go(0); unsigned id = u.id; u.moved(id, 10); go(0, .5f); ok("moved: over the map, a nudge of the stick does not walk off", u.open == 10 && u.id == id && !u.walked);
+      go(0, 1); ok("moved: a stick already held chooses nothing", u.count == 0); go(0, .1f); go(0, 1); ok("moved: after it was let go it does", u.count == 1 && u.last[7] == 3); go(0);
+      u.moved(id + 1, 4); u.moved(id, 0); u.moved(id, 31); u.moved(id, 600); ok("moved: another opening, or no such screen", u.open == 10); u.moved(id, Menu::MAP); ok("moved: the map takes over as ever", u.open == Menu::MAP && u.id != id);
+      u.moved(u.id, 14); u.setDeep(u.id, 1); u.moved(u.id, 21 + LIGHT); ok("moved: back beside the game", u.light && u.open == 21 && !u.opening() && !u.deep && u.share(B("RB"), t) == B("RB")); u.hide(); u.moved(u.id, 4); ok("moved: not while closed", !u.open);
+      u = Menu(); u.show(0, 3); go(0, 1); go(0, 1); for (int i = 0; i < 30; i++) go(0, 1); ok("held stick: no choice when a screen opens", u.count == 0); go(0); go(0, 1); ok("held stick: then as always", u.count == 1); go(0);
+      go(B("A")); go(0); go(B("B")); ok("circle: right after a press the UI decides", u.open == 3 && u.last[7] == 13 && u.asked); u.moved(u.id, 4); u.answer(u.id, u.count); go(0); for (int i = 0; i < 9; i++) go(0); go(B("B")); ok("circle: later it closes at once", !u.open); }
+    { std::vector<int> k; Config c; char ini[] = "[Buttons]\nA=F\n"; parseConfig(ini, &c, lg); static std::vector<int>* o; o = &k; Mapper m([](int vk, bool d) { o->push_back(d ? vk : -vk); }); m.update(c, B("A"), 100); m.reset(); m.holding(B("A")); m.update(c, B("A"), 200);
+      ok("new bindings: a held button is let go and not pressed again", k == std::vector<int>({'F', -'F'})); m.update(c, 0, 300); m.update(c, B("A"), 400); ok("new bindings: then it works", k.size() == 3 && k[2] == 'F'); }
     { // Circle goes back one step, and never traps anybody
       Menu u; uint32_t t = 0xFFFFFF00u; const uint32_t O = B("B"); auto go = [&](uint32_t b, int ms = 10) { bool q = true; for (; ms > 0; ms -= 10) { t += 10; q = u.update(b, 0, 0, t); } return q; }; char s[300]; // the clock runs over on the way
       auto open = [&](int n) { u.show(0, n); go(0); u.setDeep(u.opening(), 1); };

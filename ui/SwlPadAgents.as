@@ -92,7 +92,7 @@ class SwlPadAgents {
     function wear(e:Object):Void {
         if (e == undefined || asked.gear != undefined || away()) return; var id:Number = who; var before:Object = SwlPadAgentsData.gearOf(id);
         if (e.off) {
-            var s:Object = SwlPadAgentsData.store(); var to:Number = s.GetFirstFreeItemSlot(); if (!(to >= 0)) { tell("The agents' bag is full. Make some room in the game's own window.", true); return; }
+            var s:Object = SwlPadAgentsData.store(); var to:Number = s.GetFirstFreeItemSlot(); if (!(to > -1)) { tell("The agents' bag is full. Make some room in the game's own window.", true); return; }
             ask("gear", function():Boolean { return SwlPadAgentsData.gearOf(id) == undefined; }, "Taken off.", "The game did not take it off."); AgentSystem.UnequipItemOnAgent(id, s.GetInventoryID(), to); return;
         }
         var it:Object = e.inv.GetItemAt(e.at); if (sign(it) != sign(e.it)) { tell("That has moved. Choose it again.", true); return; } if (sign(it) == sign(before)) { tell("This agent wears the same already.", true); return; }

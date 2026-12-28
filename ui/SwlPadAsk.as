@@ -19,5 +19,5 @@ class SwlPadAsk {
     // ---- what is under the cursor ----
     function touch():Void { moved = true; } // at the start of every press: what changes now is the player's doing
     function saw(k:String):Void { if (k != seen) { newAt = moved ? -99999 : getTimer(); seen = k; } moved = false; } // whenever it is drawn
-    function steady(k:String):Boolean { return k == seen && getTimer() - newAt > CALM; }
+    function steady(k:String):Boolean { if (k != seen) { seen = k; newAt = getTimer(); moved = false; return false; } return getTimer() - newAt > CALM; } // a second press right after a refused one is refused too
 }
