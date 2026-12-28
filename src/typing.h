@@ -12,6 +12,7 @@ enum { MOST = 240, PAST = 30 };
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::wstring g_text, g_line; static size_t g_at; static std::vector<std::wstring> g_past; static size_t g_back; // everything here under the lock
 static unsigned g_rev = 1, g_tabs, g_sent; static volatile LONG g_on, g_inside; static volatile bool g_eaten[256]; // keys whose press the game did not see, until they are let go
 static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game's window; the game shows its pointer; R and Ctrl+T are ours
+static volatile bool g_hand; // the keyboard or the mouse was used last, not the pad: the UI then names keys instead of buttons
 static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
@@ -78,7 +79,7 @@ static bool over(const MSG* m) { // is this click on our chat window? Without a 
 }
 static void click(MSG* m, bool taken) { // left and right belong to the UI. The others are hotkeys to the client, which must not go off over our window
     UINT e = m->message; bool x = e == WM_XBUTTONDOWN || e == WM_XBUTTONUP || e == WM_XBUTTONDBLCLK, mid = e == WM_MBUTTONDOWN || e == WM_MBUTTONUP || e == WM_MBUTTONDBLCLK, up = e == WM_XBUTTONUP || e == WM_MBUTTONUP;
-    if (!g_ours || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return; int vk = mid ? VK_MBUTTON : HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
+    if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; if (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN || ((x || mid) && !up)) g_hand = true; if (!g_ours) return; int vk = mid ? VK_MBUTTON : HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
     if (x || mid) { if (up ? g_eaten[vk] : over(m)) { if (taken) g_eaten[vk] = !up; m->message = WM_NULL; } return; }
     if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
 }
@@ -86,6 +87,7 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
     if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
     bool down = m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN, up = m->message == WM_KEYUP || m->message == WM_SYSKEYUP; if (!down && !up) return;
     int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; // the pad
+    if (down) g_hand = true;
     if (up) { if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
     if (m->message == WM_SYSKEYDOWN && (!g_on || vk == VK_F4 || vk == VK_TAB)) return;
     if (!taken) { if (g_on) m->message = WM_NULL; return; } // only a look; it comes again
@@ -100,6 +102,7 @@ static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) ? 0 : oKey(vk); }
 static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (deaf(i)) k[i] &= 1; return r; }
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
 static bool g_ready;
+static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {
     snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }
     for (auto& h : HOOKS) { *h.was = *h.slot; poke(h.slot, h.ours); } g_ready = true;

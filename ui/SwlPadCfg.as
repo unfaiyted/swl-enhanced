@@ -13,6 +13,8 @@ class SwlPadCfg {
         ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["The game's experience bar, if ours is off", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1],
+        ["Buttons instead of keys in the game's hints", "Settings.ButtonHints", "b", 1],
+        ["Keypads, computers and pictures with the controller", "Settings.OurWorld", "b", 1],
         ["Use our auction house window", "Settings.OurTrade", "b", 1],
         ["Use our crafting window", "Settings.OurCraft", "b", 1],
         ["Login rewards with the controller", "Settings.OurDaily", "b", 1],

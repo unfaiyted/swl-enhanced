@@ -1,0 +1,41 @@
+# Things in the world: hints, keypads, computers, pictures
+
+Read from the game's files unless it says otherwise. None of it has been seen live yet.
+
+## Buttons in the game's hints (`SwlPadKeys`)
+
+The game's texts are only hidden (`_visible`), never changed; the pictures lie in a clip of ours above them. Leaving, turning the setting off (`Settings.ButtonHints`) or using the keyboard shows the texts again.
+
+| Hint | Where | Key |
+|---|---|---|
+| box beside the crosshair (talk, open, climb ...) | `_root.crosshaircontroller.m_UseBox.UseBoxHotKey`; a new box for every thing looked at | F |
+| labels of the ability bar (only with `HUD.AbilityBar=1`, else we hide it) | `_root.abilitybar`: `m_HotkeyLabel0..5`, `_Gadget`, `_Potion`, `_Sprint`, `m_LMB_Hotkey`, `m_RMB_Hotkey`, `m_Ultimate.m_Hotkey`, `m_ItemSlots[i]` | their own |
+| line at the top while the pointer is up | `_root.mousemodeoverlay.m_OverlayText.m_OverlayText`, words `MiscGUI / MouseModeOverlayContinue` | ALT |
+| help line of the loot window | `m_LootBagMC.LootHelpText.LootText`, words `LootBagHelpText`; only while our loot window is on, whose "take all" is Triangle | - |
+
+- The bubble in `GUI/Interaction` never loads: its condition in `Modules.xml` and in the compiled `Modules.bxml` is `!interaction_gui && interaction_gui`. The crosshair's box is what the player sees.
+- The client puts the key into `<variable name='hotkey:...'/>`. Whether a script then reads "F" or the variable is not known. Both work; for a variable the game's standard key is taken.
+- The button is looked up in the player's settings: plain buttons first (with tab targeting on, its own come first), then the hotbar ("R2 + button"). Extra layers such as `[HoldBack]` are not in `bar.xml`, so a key that is only there keeps the game's text.
+- `w` in `state.xml` has 4 added while the keyboard or a mouse button was used last (`typing::g_hand`). Moving the mouse alone does not count: the game moves the pointer by itself.
+- Left as they are: "(key) to view" lines of achievements, pets and lore (short-lived, and most of those keys are on no button), tooltips of the top menu (mouse only), and tutorial and mission texts, where the client fills in the key and nothing tells it from the other words.
+
+## Windows (`SwlPadWorld`, screen 28)
+
+The client loads these with names we do not know, so `find` goes through `_root` and looks at what a clip is made of. One that looks similar but lacks something we need is left alone, with a line in the log.
+
+| Window | Known by | What we call |
+|---|---|---|
+| keypad | `KeypadNumberToKeypadButton`, `m_Skin`, `m_NumDisplay` | the keys' `onPress` / `onRelease`, `onBackspaceButton...`, `onEnterButton...`, `CloseButtonHandler` |
+| computer | `m_ComputerInterfaceWindow.m_UserInputField`, `m_TextArea` | `ComputerPuzzleIF.AcceptPlayerInput`, `SlotButtonSelected` (pages), `CloseComputerPuzzle` |
+| text adventure | `m_Window.m_Content.m_DisplayText`, `m_CurrentRoom` | `SubmitInput`, `GoToRoom`, `CloseWindowHandler` |
+| pictures and films | `m_Window.m_EscToClose` | `CloseWindowHandler`, `m_VideoPlayer.PausePlayVideo` |
+
+- Six keypad pictures: `vault`, `metal`, `staffofmoses`, `egyptian`, `zombie`, `phone`. The staff has no delete key; the Egyptian one keeps 0, 8, 9 and delete as empty clips outside the picture, so clips without a size are skipped. The game's own delete and enter functions work in all of them. On the phone delete clears everything.
+- We never name the marked key: on the Egyptian picture that would tell which sign is which number.
+- `ComputerPuzzleIF.GetQuestions` holds the accepted commands, some marked `{hide}`. We do not read it. Every word on the screen can be chosen, whatever it is.
+- `getCharBoundaries` and `getLineIndexOfChar` are extensions of Scaleform. With them a word gets a frame and up / down follow the drawn lines; without them it is only coloured and underlined, and lines are paragraphs.
+- The media window has no next or previous. It shrinks pictures and text to fit, so scrolling is only for one that is still higher than the screen. `FullscreenVideoPlayer` only plays the films at the start of the game; Circle sends Esc there already.
+- The windows close themselves when aiming begins, so we go back to aiming only after they are gone, and only if the player was aiming before.
+- The keyboard for a computer goes where there is room beside the window (`beside`): the depth the client gives these windows is not known, and one above ours would cover it.
+- MTASC reads `typeof(x) == "y" ? a : b` as `typeof(...)` of all of it; the comparison needs brackets.
+- Log: `world: <kind> window, aiming before`, `world: the game's window (<kind>) is not as expected, leaving it alone`, `keys: no button for <key>, the game's hint stays`.
