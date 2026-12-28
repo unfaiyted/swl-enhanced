@@ -17,6 +17,9 @@ class SwlPadCfg {
         ["Use our crafting window", "Settings.OurCraft", "b", 1],
         ["Login rewards with the controller", "Settings.OurDaily", "b", 1],
         ["Cabal and friends with the controller", "Settings.OurCabal", "b", 1],
+        ["Achievements and lore in our window", "Settings.OurLore", "b", 1],
+        ["Dressing room in our window", "Settings.OurWardrobe", "b", 1],
+        ["Use our window for agents", "Settings.OurAgents", "b", 1],
         ["Death, group and reward windows with the controller", "Settings.OurPopups", "b", 1], ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
     static var QUESTS:Array = [
         ["Show our quest list", "Quests.Show", "b", 1], ["Also list untracked quests", "Quests.Others", "b", 1], ["Most quests on the list", "Quests.Max", "n", 8, 1, 20, 1, ""], ["Distance to the waypoint", "Quests.Distance", "b", 1], ["Announce new and finished quests", "Quests.Notices", "b", 1], ["Sort by", "Quests.Sort", "e", 0, ["Type", "On this map first", "Level", "Name"]], ["Left / right", "Quests.X", "n", -16, -3000, 0, 8, ""], ["Height", "Quests.Y", "n", 300, 0, 2000, 10, ""], ["Size", "Quests.Scale", "n", 100, 60, 200, 5, "%"]];

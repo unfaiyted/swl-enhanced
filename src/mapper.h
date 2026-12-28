@@ -105,6 +105,8 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s,"OurCraft")) continue; // the same
             if (ieq(s,"OurPopups") || ieq(s,"AutoLoot")) continue; // the same
             if (ieq(s,"OurCabal")) continue; // and this
+            if (ieq(s,"OurLore") || ieq(s,"OurWardrobe")) continue; // the UI's too
+            if (ieq(s,"OurAgents")) continue;
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
             if (ieq(s,"Sounds")) continue; // of the menus, only the on-screen UI uses it
             float f = (float)atof(v);

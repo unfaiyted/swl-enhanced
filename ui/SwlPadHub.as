@@ -19,14 +19,14 @@ class SwlPadHub {
             ["Daily rewards", "s", 23],
             ["Mission reports", "q", "reports"],
             ["Mounts and pets", "e", 0],
-            ["Dressing room", "k", "SHIFT+I"],
+            ["Dressing room", "s", 29],
             ["Chat", "s", 15]
         ], [
             ["Group finder", "k", "SHIFT+V"],
-            ["Agents", "k", "P"],
+            ["Agents", "s", 19],
             ["Auction house", "k", "H"],
             ["Crafting", "c", 0],
-            ["Achievements and lore", "k", "L"],
+            ["Achievements and lore", "s", 20],
             ["Friends", "k", "SHIFT+F"],
             ["Cabal", "s", 25],
             ["Emotes", "e", 2]
@@ -52,9 +52,9 @@ class SwlPadHub {
     static var ABOUT:Array = [ // label, picture (see SwlPadSign), what it is, and the setting that decides between our window and the game's. An entry that is missing here gets a plain window as its picture
         ["Bags", "bags", "Use, equip and move what you carry, or put it on the hotbar."], ["Character", "character", "Your equipment, your stats and your saved gear sets."], ["Abilities", "abilities", "Learn abilities and passives and choose the ones you use."], ["Quests", "quests", "What you are doing, what is paused and what you have finished."],
         ["Teleport", "teleport", "Travel to a place you have already found."], ["Map", "map", "The map of this area. You can walk on while it is open."], ["Return to Agartha", "home", "Teleports you to Agartha at once."], ["Daily rewards", "gift", "Challenges of the day and the reward for logging in."],
-        ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look."], ["Chat", "chat", "Read back in the chat and write to others."],
-        ["Group finder", "group", "Find people for dungeons, raids and scenarios."], ["Agents", "agent", "Send your agents on missions and collect what they bring."], ["Auction house", "scales", "Buy and sell with other players, and collect your mail.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
-        ["Achievements and lore", "book", "What you have achieved, and the lore you have found."], ["Friends", "friends", "Who is online, and the people you ignore.", "Settings.OurCabal"], ["Cabal", "shield", "Your cabal, its members and its ranks.", "Settings.OurCabal"], ["Emotes", "smile", "Gestures and dances for your character."],
+        ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look.", "Settings.OurWardrobe"], ["Chat", "chat", "Read back in the chat and write to others."],
+        ["Group finder", "group", "Find people for dungeons, raids and scenarios."], ["Agents", "agent", "Send your agents on missions and collect what they bring.", "Settings.OurAgents"], ["Auction house", "scales", "Buy and sell with other players, and collect your mail.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
+        ["Achievements and lore", "book", "What you have achieved, and the lore you have found.", "Settings.OurLore"], ["Friends", "friends", "Who is online, and the people you ignore.", "Settings.OurCabal"], ["Cabal", "shield", "Your cabal, its members and its ranks.", "Settings.OurCabal"], ["Emotes", "smile", "Gestures and dances for your character."],
         ["Controller settings", "pad", "Hotbar, buttons, what is on the screen, windows and sticks."], ["Addons", "addons", "Switch extra parts of this UI on and off."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's options, log out and quit."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."], ["Mark for the debug log", "flag", "Leaves a mark in the log, to find this moment again later."],
         ["Character sheet", "character", "Everything about your character in one window."], ["Ability window", "abilities", "Needed for learning a new weapon."], ["Bag window", "bags", "All your bags, side by side."], ["Journal", "quests", "The quest journal."], ["Teleport window", "teleport", "The list of places to travel to."], ["Full map", "map", "The map over the whole screen."], ["Mounts and pets window", "paw", "Mounts and pets, with previews."], ["Emotes window", "smile", "The list of emotes."], ["Challenges", "target", "Challenges of the day and the week."], ["Login rewards", "gift", "The calendar of login rewards."]];
     static var told:Object = {}; static var points:Number = 0; // what other screens said with tell(); points that can be spent, counted when the menu opens
@@ -77,7 +77,7 @@ class SwlPadHub {
     static function tell(name:String, n:Number, words:String):Void { told["n" + name] = {n:n > 0 ? n : 0, words:words == undefined ? "" : words}; }
     static function waiting(e:Array):Number {
         if (e == undefined) return 0; var o:Number = told["n" + e[0]].n; if (o > 0) return o;
-        return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : e[1] == "q" ? SwlPadQuestData.waiting() : e[1] == "s" && e[2] == 8 ? points : 0;
+        return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : e[1] == "s" && e[2] == 19 ? SwlPadAgentsData.waiting() : e[1] == "q" ? SwlPadQuestData.waiting() : e[1] == "s" && e[2] == 8 ? points : 0;
     }
     function count():Void { // points that would buy something. Many players have plenty left and nothing to buy, and a mark that never goes away says nothing
         points = 0; counted = true; var ap:Number = Number(host.character.GetTokens(SwlPadSkills.token(0))); var sp:Number = Number(host.character.GetTokens(SwlPadSkills.token(1))); if (!(ap > 0) && !(sp > 0)) return;

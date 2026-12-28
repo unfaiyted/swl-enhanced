@@ -8,6 +8,7 @@
 | `Icon_Mission_<type>` | kind of quest | `MissionJournalWindow`, `ChallengeJournal` |
 | `Icon_Modifier_<state>` | small mark: `Paused`, `Cooldown`, `InProgress`, `Lock`, `Checked` | `MissionJournalWindow`, `DialogueController` |
 | `Icon_XP`, `Icon_Cash`, `Icon_Member` | rewards | `MissionJournalWindow` |
+| `Icon_Trait_118` to `Icon_Trait_123`, `Icon_Stat_1` to `Icon_Stat_3`, `Icon_Clock` | what agents are good at, their three values, how long a mission takes; these have no name in the game and are found by their place (`PARTS` in `addicons.py`) | `AgentSystem` |
 
 In the UI:
 

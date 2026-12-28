@@ -150,3 +150,15 @@ Touchpad until the effects are marked. Left / right choose, up / down switch bet
 ## Crafting
 
 Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Triangle again is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
+
+## Achievements and lore
+
+L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right turns the page, L2 the other side of the story, R2 the next new one, Triangle the game's window, Circle closes.
+
+## Dressing room
+
+L1 / R1 kind of clothing, up / down piece, left / right colour or group, Cross wears or takes off, Square undoes trying on, L2 only yours or all, Triangle the game's window, Circle closes.
+
+## Agents
+
+L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross collects, chooses or sends, L2 / R2 sorts your agents, Square back, Triangle the game's window, Circle closes.

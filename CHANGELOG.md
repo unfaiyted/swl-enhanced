@@ -1,7 +1,13 @@
 # Changelog
 
+## 2026-12-27, nineteenth round
+
+- Agents have a window of their own: see what is under way, collect finished missions, and send the agent with the best chance in a few presses. Equipment and borrowed abilities are there too. The main menu shows how many missions can be collected. Triangle opens the game's window
+
 ## 2026-12-27, eighteenth round
 
+- Achievements and lore have their own window: a tree with progress, comfortable reading, voices, and R2 for the next new entry
+- The dressing room has its own list beside your character: try on by resting on a piece, Cross to wear or take off. Nothing is bought there
 - New crafting screen: upgrade, fuse, and take glyphs and signets out with the controller, with your bags beside the workbench. Nothing is used up without a second press. Upgrade in the character screen opens it too; "Use our crafting window" turns it off
 - Square in the bags opens a small menu: put on the hotbar, upgrade, move
 - Our windows look like the game's own: black glass, grey tabs, rarity frames, and one golden bar whenever something needs a second press. The measured style is in docs/style.md

@@ -35,7 +35,7 @@ class GameWindows {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "hub") HubStub.fire(a.slice(1));
     if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
-    if (a[0] == "cabal") CabalStub.start(a.slice(1));
+    if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1));
     if (a[0] == "shop" || a[0] == "sellonly") { C.aiming = false; shop = new ShopInterface(npc); shop.only = a[0] == "sellonly"; ShopInterface.SignalOpenShop.Emit(shop); }
     else if (a[0] == "walkaway") shop.CloseShop(); else if (a[0] == "use") { C.aiming = false; QuestsBase.SignalOpenMissionWindow.Emit(npc); }
     else if (a[0] == "near") { DialogueBase.SignalNPCChatQuestionListReceived.Emit(npc, ["The Fog", "About this town", "Himself"]); DialogueBase.SignalConversationInfoReceived.Emit(npc, [2, 1, 3]); }
@@ -59,5 +59,5 @@ class GameWindows {
     else if (a[0] == "prompt") PromptStub.start(a.slice(1)); else if (a[0] == "loot") LootStub.start(a.slice(1));
     else if (a[0] == "craft") CraftStub.start(a[1]); else if (a[0] == "craftstate") CraftStub.tell(a.slice(1));
     else if (a[0] == "before") LoginStub.fire(a[1], a[2]);
-    else if (a[0] == "person") PersonStub.start(a[1]); else if (a[0] == "daily") DailyStub.start(a.slice(1)); else if (a[0] == "party") PartyStub.start(a.slice(1)); else if (a[0] == "frames") FramesStub.begin(a.slice(1)); else if (a[0] == "bank") BankStub.start(a[1]); else if (a[0] == "bankstate") BankStub.tell(a[1]); else if (a[0] == "marker") _global.com.GameInterface.UtilsBase = {PrintChatText:function(s) { GameWindows.log("CHAT " + s); }};
+    else if (a[0] == "person") PersonStub.start(a[1]); else if (a[0] == "agents") AgentsStub.start_(a[1], a[2]); else if (a[0] == "daily") DailyStub.start(a.slice(1)); else if (a[0] == "party") PartyStub.start(a.slice(1)); else if (a[0] == "frames") FramesStub.begin(a.slice(1)); else if (a[0] == "bank") BankStub.start(a[1]); else if (a[0] == "bankstate") BankStub.tell(a[1]); else if (a[0] == "marker") _global.com.GameInterface.UtilsBase = {PrintChatText:function(s) { GameWindows.log("CHAT " + s); }};
     else if (a[0] == "state") log("STATE shop=" + (_root.shopcontroller.m_Window == undefined ? "none" : _root.shopcontroller.m_Window._visible) + " talk=" + _root.dialoguecontroller.m_DialogueWindows[String(npc)].locked + "," + _root.dialoguecontroller.m_DialogueWindows[String(npc)]._visible + " ask=" + (dialog == undefined ? "none" : dialog.m_Window._visible) + " #" + a[1]); } }
