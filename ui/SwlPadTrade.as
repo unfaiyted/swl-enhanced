@@ -102,7 +102,7 @@ class SwlPadTrade {
         out = true; searchedAt = touched = n; all = []; found.items = []; found.sel = found.top = 0; say("");
     }
     function onResults():Void {
-        if (!out) return; out = false; if (!open && !parked) return; // closed in the meantime
+        if (!out) return; out = false; if (!open && !parked) return; say(""); // closed in the meantime
         all = SwlPadTradeData.results(host.character.GetName()); arrange(); if (tab == SEARCH && touched <= searchedAt && found.items.length) { inList = true; still = 0; } redraw();
     }
     function arrange():Void {
