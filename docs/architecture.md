@@ -46,7 +46,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
-- `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
+- `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`; the right stick is in `z` for every full window, where `SwlPadScroll` passes it on to the screen's `roll(lines)`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
 - `now <n> <opening> <screen>` says that the UI went to another of its screens by itself; 256 is added for one beside the game. Chat, map and screens beside the game are handled differently in the DLL, so it must know. It answers by changing `m`, which `SwlPadBar.onState` recognises as an echo. If the DLL closes a screen within 0.6 s of the game opening another one over it, the UI asks for the new one again
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 

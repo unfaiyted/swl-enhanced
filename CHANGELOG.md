@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, thirty-fifth round
+
+- The right stick scrolls long texts up and down in our windows: lore, quests and reports, mail, the cabal's message, abilities, challenges, group finder and the chat's history. A push is one line, further is faster. Texts that end in dots there show all of themselves when scrolled. If the stick was turning the view when the window came, it scrolls only after it has been let go. The old buttons for it still work
+- The notice for found lore and the like says "press the touchpad to view" beside the picture, as the picture alone did not say which button that is
+
 ## 2026-12-28, thirty-fourth round
 
 - The dodge bar is only a bar now. Its button, the word "Dodge", the seconds left (with or without "Ready"), the dark background and the glow when it is back are settings of their own (Settings, HUD, Dodge); all but the glow are off until you want them. It stays centred whichever you show

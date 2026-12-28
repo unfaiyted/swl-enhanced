@@ -133,7 +133,8 @@ struct Menu {
     // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
     enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false, want = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet. want: the screen moves something with the left stick, which then is no d-pad there
     void forget() { deep = held = want = false; asked = 0; why = ""; }
-    void opens() { forget(); id = id % 99999 + 1; }
+    void opens() { forget(); id = id % 99999 + 1; turning = true; }
+    bool turning = false; // the right stick was held when the screen came: it was turning the view, and scrolls nothing until it is let go
     unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
     void setDeep(unsigned which, unsigned v) { if (which != opening() || !which || v > 3) return; deep = v & 1; want = v & 2; }
     void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
@@ -146,7 +147,7 @@ struct Menu {
     static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
-        if (!open || (light && open != MAP)) { rest(); return; } bool all = open == MAP || want; if (fresh) { fresh = false; openedAt = now; }
+        if (!open || (light && open != MAP)) { rest(); return; } bool all = open == MAP || want; if (rx * rx + ry * ry < .04f || open == MAP) turning = false; if (turning) rx = ry = 0; if (fresh) { fresh = false; openedAt = now; }
         if (open == MAP && lx * lx + ly * ly > .16f && now - openedAt >= 150) { open = 0; waitRelease = false; owned = prev; walked = true; rest(); return; } // walks at once; held buttons stay ours until they are let go. The short wait lets the UI see that it was open
         if (l1 && rx * rx + ry * ry > .16f) l1Used = true; if (now - zAt < 30) return; zAt = now;
         auto q = [](float a, float b) { float l = a * a + b * b; int v = l < .04f ? 10 : (int)(a * 10 + 10.5f); return v < 0 ? 0 : v > 20 ? 20 : v; };

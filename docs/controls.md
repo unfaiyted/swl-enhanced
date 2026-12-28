@@ -90,6 +90,8 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
+**Long texts:** the right stick scrolls them up and down in every window of ours that has one (lore, quests and reports, mail, cabal, abilities, challenges, group finder, chat history). A push is one line, further is faster.
+
 - **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house. "Character select" and "Exit game" on the System tab ask first (Cross again); then the game counts down 15 seconds: Cross leaves at once, Circle stays.
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), L2 buys more slots (asks first, with the price), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
