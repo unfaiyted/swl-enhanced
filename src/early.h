@@ -8,7 +8,7 @@ namespace early {
 static void (*g_log)(const char*, ...); static bool g_on, g_found, g_tried; static patch::Call g_call; static char** g_session; static const unsigned char* g_steam; enum { STATE = 0x24, STATES = 16 };
 extern "C" { void* swlpad_guardWas; volatile LONG swlpad_let; }
 // esi: the module, with its name (length 11) at 0x24. The caller only looks at eax and edx.
-__attribute__((naked)) static void onGuard() { __asm__("cmpl $11,0x34(%esi); jne 1f; cmpl $0x506C7753,0x24(%esi); jne 1f; cmpl $0x6F4C6461,0x28(%esi); jne 1f; cmpl $0x006E6967,0x2C(%esi); jne 1f; lock; incl _swlpad_let; xorl %eax,%eax; xorl %edx,%edx; ret; 1: jmp *_swlpad_guardWas"); }
+__attribute__((naked)) static void onGuard() { __asm__(PATCH_IN "cmpl $11,0x34(%esi); jne 1f; cmpl $0x506C7753,0x24(%esi); jne 1f; cmpl $0x6F4C6461,0x28(%esi); jne 1f; cmpl $0x006E6967,0x2C(%esi); jne 1f; lock; incl _swlpad_let; xorl %eax,%eax; xorl %edx,%edx; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_guardWas"); }
 static bool findGuard(HMODULE m) {
     using namespace patch; U8* p = only(m, "80 7E 4D 00 74 12 E8 ?? ?? ?? ?? 83 E0 04 33 D2 0B C2 74 04 32 DB EB 3E 84 DB 74"); U8* f = p ? target(p + 6) : 0;
     if (!f || !same(f, "55 8B EC 83 E4 F8 83 EC 28 A1 ?? ?? ?? ?? 33 C4 89 44 24 24 56 57 6A 00 6A 00 8D 4C 24 18 E8 ?? ?? ?? ?? 6A 07 68")) return false;

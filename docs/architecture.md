@@ -14,7 +14,7 @@ SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
 
 ## Loader and core (`src/`)
 
-The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
+The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. Everything the core puts into the client counts the threads that are inside it: the core is only unloaded once nobody is, and stays loaded otherwise. A core that cannot start takes all of it out again first. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
 
 | File | Job |
 |---|---|

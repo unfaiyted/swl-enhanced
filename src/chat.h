@@ -37,6 +37,7 @@ static void add(const std::string& tab, const std::string& channel, const std::s
 }
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
+    patch::In in;
     std::string text = plain(get(msg, MSG_TEXT));
     if (!text.empty() && readable(slot, 0x28)) {
         const char* node = *(const char**)((char*)slot + SLOT_TARGET); std::string tab, channel = named(group, CHANNEL_NAME, CHANNEL_NAME2);

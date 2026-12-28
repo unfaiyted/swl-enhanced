@@ -421,14 +421,22 @@ static bool coreHolds(int vk) {
     if (vk == VK_SHIFT) vk = VK_LSHIFT; else if (vk == VK_CONTROL) vk = VK_LCONTROL; else if (vk == VK_MENU) vk = VK_LMENU;
     return g_held[vk] != 0;
 }
+static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
+    bool idle = typing::stop(pokeSlot); chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    return addons::stop() && idle && left;
+}
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    bool idle = typing::stop(pokeSlot); chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
-    bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok && idle && left; // the loader has already stopped calling present
+    bool ok = unhook(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); 
+#ifndef CORE_FAILS // for test/reload.sh
+    g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
+#endif
+    if (g_thread) return &g_core; logf_("core: could not start (%lu), everything is put back", GetLastError()); // the loader lets go of us now
+    if (HMODULE m; !unhook()) GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCSTR)&g_core, &m); return 0;
 }

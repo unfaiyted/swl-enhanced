@@ -33,7 +33,9 @@ struct Call { U8* at; void* to; void* was; }; // `was` is set before the call ca
 static bool write(U8* at, LONG rel) { DWORD o; if (!VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &o)) return false; InterlockedExchange((LONG*)(at + 1), rel); VirtualProtect(at, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 5); return true; } // in one go: the game may be running this very line
 static bool lead(Call& c) { return write(c.at, (LONG)((U8*)c.to - c.at - 5)); }
 static void undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) == c.to) write(c.at, (LONG)((U8*)c.was - c.at - 5)); }
-static volatile LONG g_in; // game threads inside our code right now
+extern "C" { volatile LONG swlpad_in; } static volatile LONG& g_in = swlpad_in; // game threads inside our code right now. A piece of assembly counts itself with the two below, which change nothing but the flags
+#define PATCH_IN "lock; incl _swlpad_in; "
+#define PATCH_OUT "lock; decl _swlpad_in; "
 static bool quiet() { Sleep(50); for (int i = 0; i < 200 && g_in; i++) Sleep(5); if (g_in) return false; Sleep(20); return !g_in; } // the last wait: a thread that has just been counted out still has a jump of ours to do
 struct In { In() { InterlockedIncrement(&g_in); } ~In() { InterlockedDecrement(&g_in); } };
 // What our code must not disturb: the client's compiler keeps values in any register across its own small functions
