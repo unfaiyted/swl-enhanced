@@ -34,7 +34,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 **Missing**
 
-- An installer for Windows, and a ready-made download (see [below](#not-in-this-repository))
+- An installer for Windows, planned but in need of somebody to test it ([docs/roadmap.md](docs/roadmap.md#windows-wanted)), and a ready-made download (see [below](#not-in-this-repository))
 - DualSense over Bluetooth is untested, other controllers only work if they appear as an Xbox-style one
 - Vibration, light bar and motion
 - Names in character creation need a keyboard, and so does the login with name and password

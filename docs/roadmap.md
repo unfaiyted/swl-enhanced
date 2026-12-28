@@ -35,6 +35,18 @@
 - Controller versions of the other windows: those still opened through hotkeys
 - Splitting stacks in the bag window
 
+## Windows (wanted)
+
+The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so the mod itself should run there. Nothing has been tried: it needs somebody with a Windows computer.
+
+1. **A package that needs no compiler, for Linux too.** Our DLLs and our UI *without* the game's fonts, icons and maps contain nothing of Funcom's and could be offered as a download. The installer then adds those from the player's own game, as `ui/addfonts.py`, `addicons.py`, `addmapicons.py` and `addmaps.py` do now. Check first that nothing else of the game is in the built files
+2. **An installer for Windows** (PowerShell, or a small program so that Python is not needed): finds the game through Steam's `libraryfolders.vdf`, does what `install.sh` and `keys.sh` do, never overwrites `swlpad.ini`, and can remove everything again
+3. **To find out on a real Windows:**
+   - whether the game loads our `faultrep.dll` from its folder there; that name is also a DLL of Windows itself
+   - the DualSense read directly over USB, and Xbox controllers through XInput
+   - whether the shader DLLs of `install-directx.sh` are needed at all (they are for Proton)
+   - whether virus scanners complain about a DLL that installs hooks
+   - writing into the game's folder if it lies under `Program Files`
+
 ## Later ideas
-- Reading the paths of the game and Proton from Steam instead of assuming the default library
 - Merging new default bindings into an existing `swlpad.ini`
