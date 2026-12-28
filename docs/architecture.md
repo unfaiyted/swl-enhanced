@@ -24,6 +24,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `pointer.h` | reads and resizes the game's cursor, draws it |
 | `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
+| `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 
 Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.

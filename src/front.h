@@ -1,13 +1,14 @@
 // The screens before the world: login, character list, character creation. No Windows calls, so it can be unit-tested natively.
 // Two parts of the UI say where the game is: "front <n> <v>" with v 0 = the world, or on the way there, 1 = SwlPadLogin marks a choice and wants the buttons,
-// 2 = SwlPadLogin is there but this needs the pointer, 3 = the world's UI is gone and nobody else has spoken. Until somebody speaks this counts as before the world.
+// 2 = SwlPadLogin is there but this needs the pointer, 4 = it is there and does not see any screen it knows, 3 = the world's UI is gone and nobody else has spoken. Until somebody speaks this counts as before the world.
 #pragma once
 #include <math.h>
+#include <stdlib.h>
 #include "settings.h"
 
 namespace pad {
 inline int parseFront(const char* s) { // -1 if it is another line. The second form is said by a world UI that does not know "front"
-    static const char pre[] = "] WARNING: Scaleform.SwlPad - controller link is up"; if (const char* v = uiCommand(s, "front")) return *v >= '0' && *v <= '3' && (!v[1] || v[1] == '\r') ? *v - '0' : -1;
+    static const char pre[] = "] WARNING: Scaleform.SwlPad - controller link is up"; if (const char* v = uiCommand(s, "front")) return *v >= '0' && *v <= '4' && (!v[1] || v[1] == '\r') ? *v - '0' : -1;
     if (*s != '[' || !(s = strchr(s, ']')) || strncmp(s, "] [ID:", 6)) return -1; for (s += 6; *s >= '0' && *s <= '9'; s++) {}
     size_t n = sizeof pre - 1; return !strncmp(s, pre, n) && (!s[n] || s[n] == '\r') ? 0 : -1;
 }
@@ -33,6 +34,38 @@ struct Front {
         for (int i = 0; i < NBTN; i++) if (hit & (pad4 | cross | square | ui) & 1u << i) { m.push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(d & rep)) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) m.push(i); at = now + 120; }
         return 0;
+    }
+};
+
+// Way 2: without our clip the d-pad puts the pointer on the game's own buttons, and Cross clicks there as it does anyway. Nothing is pressed by itself and no key is sent.
+// Where the buttons are follows from the size of the picture, as in the game's layout code. Not offered: deleting, renaming and buying a slot; those stay with the stick.
+struct Spot { int x, y; };
+struct Hops {
+    enum { MOST = 12 }; Spot at[MOST]; int n = 0, rows = 0, first = 0, cur = 0, kind = 0; // the rows of the list come first, then the bar from left to right. kind: 0 none, 1 login, 2 characters, 3 waiting
+    bool pending = false, seen = false; uint32_t since = 0, prev = 0, block = 0, rep = 0, next = 0;
+    static int kindOf(int state) { return state == 1 ? 1 : state == 6 ? 2 : state >= 2 && state <= 7 ? 3 : 0; } // the client's login state, see early.h. Later states belong to the world
+    void lay(int state, bool steam, int w, int h) {
+        n = rows = first = 0; int k = w >= 640 && h >= 480 ? kindOf(state) : 0; auto put = [&](float x, float y) { at[n++] = {(int)lroundf(x), (int)lroundf(y)}; };
+        if (k == 1 && steam) { float s = h / 1080.f, y = h - 5 - 21 * s; put(10 + 88 * s, y); put(20 + 264 * s, y); put(30 + 440 * s, y); put(w / 2.f, h - 5 - 27 * s); put(w - 10 - 88 * s, y); first = 3; } // quit, settings, credits, play, link account
+        else if (k == 1) { for (float x : {72.5f, 207.5f, 342.5f, 477.5f, w - 87.5f}) put(x, h - 26.f); first = 4; } // quit, settings, account, credits, login
+        else if (k == 2) { rows = 4; for (int i = 0; i < 4; i++) put(w / 2.f - 313.5f, h / 2.f - 199 + i * 99.55f); for (float x : {72.5f, 207.5f, 342.5f, w - 87.5f}) put(x, h - 26.f); first = 7; } // four characters fit; quit, settings, account, next
+        else if (k == 3) put(w / 2.f, h / 2.f + 40); // Cancel, which moves a little when the bar below the text appears
+        kind = k; if (cur >= n) cur = first;
+    }
+    int go(int b) const { // d-pad: 0 up, 1 down, 2 left, 3 right
+        if (cur < rows) return b == 0 ? (cur > 0 ? cur - 1 : cur) : b == 1 ? (cur < rows - 1 ? cur + 1 : first) : b == 3 ? first : cur;
+        return b == 2 ? (cur > rows ? cur - 1 : cur) : b == 3 ? (cur < n - 1 ? cur + 1 : cur) : b == 0 && rows ? rows - 1 : cur;
+    }
+    void off() { kind = 0; n = 0; pending = false; prev = 0; rep = 0; }
+    // x, y: the pointer, in the same measure. Returns the spot to put it on, or -1; takes the d-pad (and the press that only brought the pointer) out of `down`.
+    int step(uint32_t& down, bool stick, int state, bool steam, int w, int h, int x, int y, uint32_t now) {
+        int was = kind; lay(state, steam, w, h); if (kind != was) { cur = first; pending = kind == 1 || kind == 2; since = now; block |= down; } // on a new screen the pointer goes to its main button
+        block &= down; down &= ~block; if (stick) { pending = false; seen = true; } uint32_t d = down & 15, hit = down & ~prev; prev = down; if (!n) return -1; down &= ~15u;
+        if (pending && (hit || (seen && now - since > 700))) { bool mine = hit & (15 | 1u << 12); pending = false; seen = true; if (mine) { block |= hit; down &= ~hit; } rep = 0; return cur; }
+        if (hit) seen = true; int b = -1; for (int i = 0; i < 4; i++) if (hit & d & 1u << i) { b = i; rep = 1u << i; next = now + 350; }
+        if (b < 0) { if (!(d & rep)) { rep = 0; return -1; } if ((int32_t)(now - next) < 0) return -1; for (int i = 0; i < 4; i++) if (rep >> i & 1) b = i; next = now + 160; }
+        if (abs(x - at[cur].x) > 24 || abs(y - at[cur].y) > 12) return cur; // away from the marks: back to the last one first
+        int to = go(b); if (to == cur) return -1; cur = to; return to;
     }
 };
 }

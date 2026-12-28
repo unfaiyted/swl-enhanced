@@ -12,6 +12,6 @@
     depth_layer = "Dialogs"
     sub_depth   = "5"
     variable    = ""
-    criteria    = "(login_characterselection_gui &amp;&amp; (guimode &amp; GUIMODEFLAGS_LAUNCHER)) || (guimode &amp; GUIMODEFLAGS_CHARCREATE)"
+    criteria    = "guimode &amp; (GUIMODEFLAGS_LAUNCHER | GUIMODEFLAGS_CHARCREATE)"
   />
 </Root>

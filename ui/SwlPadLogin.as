@@ -7,7 +7,7 @@ class SwlPadLogin {
     static var inst:SwlPadLogin; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var OPTIONS:Number = 4; static var CROSS:Number = 12; static var CIRCLE:Number = 13;
     static var WINDOWS:Array = ["mainmenu_window", "credits_window", "web_browser", "itemshop_window", "petition_browser", "leaderboards_browser", "facebook_browser"]; // the game's own windows that can lie above these screens
     var root:MovieClip; var busy:Number; var asks:Number; var tick:Number; var presses:Number; var link:Number; var told:Number; var toldAt:Number; var tells:Number; var wants:Number; var since:Number;
-    var dialogs:Array; var stage:Object; var sel:String; var at:Number; var armed:String; var armedAt:Number; var moved:Number; var mark:MovieClip; var help:MovieClip; var drawn:String; var said:String;
+    var dialogs:Array; var stage:Object; var sel:String; var at:Number; var armed:String; var armedAt:Number; var moved:Number; var mark:MovieClip; var help:MovieClip; var drawn:String; var said:String; var seen:String;
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -17,7 +17,7 @@ class SwlPadLogin {
     }
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadLogin(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
-    function SwlPadLogin(mc:MovieClip) { root = mc; busy = asks = tick = link = tells = since = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = ""; }
+    function SwlPadLogin(mc:MovieClip) { root = mc; busy = asks = tick = link = tells = since = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = seen = ""; }
     function start():Void { say("login screens: started, fonts: " + SwlPadArt.chooseFonts(root)); at = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
     function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); clear(); tell(0); }
     function tell(v:Number):Void { told = v; toldAt = getTimer(); say("front " + toldAt + " " + v); } // the time makes every line a new one; the game merges equal ones
@@ -121,7 +121,8 @@ class SwlPadLogin {
     function frame():Void {
         tick++; var s:Object = look(); var n:Number = getTimer(); if (stage == undefined || s.name != stage.name) { stage = s; at = n; armed = ""; sel = s.first == undefined ? "" : s.first; } else { stage = s; if (s.list != undefined && target() == undefined) { sel = s.first; armed = ""; } }
         if (armed != "" && n - armedAt > 4000) armed = "";
-        var w:Number = s.list == undefined ? 2 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
+        var what:String = s.window == undefined ? s.name : "question"; if (what != seen) { seen = what; say("login screens: sees " + what); }
+        var w:Number = what == "nothing" ? 4 : s.list == undefined ? 2 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
         if ((w != told && tick - since >= 2) || (link == 0 && tells < 5 && n - toldAt > 3000)) { if (w == told) tells++; tell(w); } // the DLL may have started after us
         poll(); redraw();
     }

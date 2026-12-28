@@ -2,7 +2,8 @@
 export default async ({ st, logs, press, run, shot, check, saw, fire, double }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length, front = () => (last('front ').match(/^front \d+ (\d)$/) || [])[1];
   check('login: the world says it is there', front() === '0');
-  await fire('before:start'); await fire('before:login'); await run(500); check('login: speaks up', front() === '1');
+  await fire('before:start'); await run(500); check('login: says that it sees nothing yet', front() === '4' && saw('login screens: sees nothing')); st.l = 1; await run(3500); check('login: and leaves the pointer alone', front() === '4'); st.l = 0;
+  await fire('before:login'); await run(500); check('login: speaks up', front() === '1' && saw('login screens: sees login'));
   const n0 = st.n; await press('cross'); check('login: nothing happens unless the DLL agrees', !saw('PRESSED')); st.l = 2; await run(700); check('login: old presses are not replayed', st.n > n0 && !saw('PRESSED')); await shot('200-login');
   await press('cross'); check('login: starts on a harmless button', last('PRESSED') === 'PRESSED m_SettingsButton'); await run(500);
   await press('left', 'cross'); await run(100); check('login: quitting asks', last('PRESSED') === 'PRESSED m_SettingsButton'); await shot('201-quit-sure'); await run(350); await press('cross'); check('login: then quits', last('PRESSED') === 'PRESSED m_QuitButton');
@@ -17,5 +18,5 @@ export default async ({ st, logs, press, run, shot, check, saw, fire, double }) 
   await fire('before:wait:Ok'); await run(700); await press('cross'); check('login: Cross closes a message', saw('CANCELLED Ok')); await run(500);
   await fire('ask:3:Really?'); await run(700); await shot('208-question'); await press('cross'); check('login: a question starts on no', last('ANSWER') === 'ANSWER 4' && count('ANSWER') === 1); await run(500); await fire('ask:3:Really?'); await run(700); await press('left', 'cross'); check('login: and can be answered yes', last('ANSWER') === 'ANSWER 3' && count('ANSWER') === 2); await run(400);
   await fire('before:create:1'); await run(500); check('login: creation is for the pointer', front() === '2'); st.l = 1; await run(300); await shot('209-creation'); await fire('before:create:0'); await run(400);
-  await fire('before:gone'); check('login: says goodbye', front() === '0');
+  await fire('before:gone'); check('login: says goodbye', front() === '0'); check('login: no names in the log', !logs.some(l => /Ann|Bob|Cid|Fox|Owl|Elk/.test(l)));
 };

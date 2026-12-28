@@ -65,6 +65,10 @@
 - `CameraFollow` (CharPrefs): 0 auto, 1 auto level, 2 never. `camera_mode` is `CAMERA_3RD_LOCK`. Both are candidates for free camera movement, untested.
 - `Target_AutoAim` (Ctrl) is labelled as the simple ground target: it places ground abilities at the target.
 
+## Added UI modules
+- While `guimode` has `GUIMODEFLAGS_LAUNCHER` the client switches every module from `Gui/Custom` off, whatever its criteria says; see [login.md](login.md).
+- The bits: in play 1, all GUI 2, launcher 4, character creation 8, cinematics 0x10, splash screen 0x20, player dead 0x80, ghost 0x100, reticle 0x200, pointer overlay 0x400.
+
 ## Performance under Proton
 - Wine's `d3dcompiler_43` failed on tens of thousands of this game's shaders and made it crawl. Microsoft's DLLs fix it (`install-directx.sh`).
 - On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in the README.
