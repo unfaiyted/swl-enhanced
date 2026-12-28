@@ -14,8 +14,16 @@
 - A setting that `PAGES` does not mention appears on a tab "More", which exists only then. The scene `hub` fails if one cannot be reached or is there twice.
 - Left / right and up / down positions (`X`, `Y`) of parts that `SwlPadLayout` moves are left out on purpose.
 - `DEFAULTS` holds the values of `swlpad.ini` where `SwlPadCfg` notes how the game is without the file. The scene checks that a fresh file shows no changed value.
-- `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log.
+- `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log, `"@-2"` lets the button tips start again.
 - A setting with names in the fourth column is shown as a choice: `OURS` gives "The game's" / "Ours".
+
+## Button tips (`ui/SwlPadTip.as`)
+
+- The first two times a window opens, a strip above it (below it, where there is no room above) names two or three buttons that its line of help leaves out. It goes at the first press, after nine seconds, or when a fight begins. It never takes a press and never covers our hotbar, chat, quest list or party list: without a free place it is not shown, and does not count.
+- `table()` holds all texts, one row for each screen. Check a row against `press()` of that screen when either changes. Screens whose line of help already says everything have no row.
+- Not on the login screens (their own clip), not beside the game (`opening` is 0), not while a question is open, not in a fight.
+- What was shown is kept in `SwlPadTips` (`CharPrefs.xml`), so for each character. The client knows that name only after it has been started anew; until then the tips begin again whenever the UI is loaded.
+- `Settings.Tips` switches them off, "Show all tips again" forgets what was shown.
 
 ## Scenes
 
