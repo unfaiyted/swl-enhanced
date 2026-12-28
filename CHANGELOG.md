@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28, forty-first round
+
+- The quest list shows for every active quest what has to be done next, with its kind and tier, not only for the one you track. Of the others at most three steps each. Settings, Quest list, "Steps of all quests" switches it off.
+
 ## 2026-12-28, fortieth round
 
 - The view no longer wanders up or down while you turn sideways: the little that a thumb pushes up or down with it is left out (`LookStraight`, 15 %; Settings, Camera, "Keep the view level").
