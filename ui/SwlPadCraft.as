@@ -1,5 +1,5 @@
 // Crafting: the workbench on the left, what you wear and carry on the right. The game's own window stays open but hidden behind it: it brings everything back when a zone change, a death or a reload of the UI ends it.
-// This class talks to the game and decides what the buttons do; SwlPadCraftView draws it.
+// This class talks to the game and decides what the buttons do; SwlPadCraftFacts knows the rules, SwlPadCraftView draws it.
 import com.GameInterface.DistributedValue;
 import com.GameInterface.Inventory;
 import com.Utils.ID32;
@@ -9,10 +9,10 @@ class SwlPadCraft {
     var host:SwlPadBar; var view:SwlPadCraftView; var mc:MovieClip; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var shownAt:Number; var still:Number; var voidAt:Number;
     var parked:Boolean; var given:Boolean; var seen:Boolean; var linked:Boolean; var opening:Number; var emptying:Boolean; var emptyAt:Number; var after:Number; var failed:Object; // the game's window
     var bench:Inventory; var benchAt:Number; var tab:Number; var side:Number; var spot:Number; var sel:Number; var top:Number; var list:Array;
-    var want:Object; var wait:Object; var homes:Array; var worn:Object; var work:Object; var ask:Object; var done:Object; var res:Object; var fresh:Boolean; var said:String;
+    var want:Object; var wait:Object; var homes:Array; var worn:Object; var work:Object; var ask:Object; var done:Object; var res:Object; var fresh:Boolean; var said:String; var news:String; // said: refused; news: told
 
     function SwlPadCraft(m:MovieClip, b:SwlPadBar) {
-        inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = "";
+        inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = news = "";
         table(); view = new SwlPadCraftView(m, this);
         var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
@@ -33,15 +33,7 @@ class SwlPadCraft {
     static function hasGlyph(it:Object):Boolean { var a:Object = it.m_ACGItem; return it.m_HasRemovablePrefix == true || (a.m_TemplateID1 > 0 && a.m_TemplateID1 != a.m_TemplateID0); }
     static function hasSignet(it:Object):Boolean { return it.m_HasRemovableSuffix == true || (it.m_ACGItem.m_TemplateID2 > 0 && kind(it) != 1); }
     static function need(type:Number, rarity:Number, rank:Number):Number { var I:Object = _global.com.GameInterface.Inventory; if (I.GetItemXPForLevel == undefined) I = _global.com.GameInterface.InventoryBase; var x:Number = I.GetItemXPForLevel(type, rarity, rank); return x > 0 ? x : 0; }
-    function fits(it:Object):Boolean { // a guess from the kinds, to sort and dim the bags; what really works is for the game to say
-        var k:Number = kind(it); var t:Object = bench.GetItemAt(TARGET); if (!k) return false; if (t == undefined) return k < 5 && (tab != APART || it.m_HasRemovablePrefix == true || it.m_HasRemovableSuffix == true); if (tab == APART) return false; if (k == 5) return true; var g:Number = kind(t);
-        if (tab == FUSE) return k == g ? it.m_Rarity == t.m_Rarity : k == 3 ? g < 3 : k == 4 && g == 2; return k == g || (k == 3 && g < 3 && hasGlyph(t)) || (k == 4 && g == 2 && hasSignet(t));
-    }
-    static function inSet(it:Object):Boolean { // part of a build the player saved in the game
-        var G:Object = _global.com.GameInterface.GearManager; if (G.IsLoaded == undefined || !G.IsLoaded()) return false; var L:Array = G.GetBuildList();
-        for (var i:Number = 0; i < L.length; i++) { var a:Array = G.GetBuild(L[i]).m_ItemArray; for (var j:Number = 0; j < a.length; j++) { var o:Object = a[j].m_InventoryItem; if (o != undefined && o.m_Name == it.m_Name && o.m_ACGItem.m_TemplateID0 == it.m_ACGItem.m_TemplateID0 && o.m_Rarity == it.m_Rarity) return true; } } return false;
-    }
-    static function ldb(token, other:String):String { if (!(token > 0) && typeof(token) != "string") return other; var t:String = SwlPadQuestData.plain(_global.com.Utils.LDBFormat.LDBGetText("Crafting", token)); return t == undefined || t == "" || t == "undefined" ? other : t; }
+    function why(it:Object):String { return SwlPadCraftFacts.why(it, bench.GetItemAt(TARGET), tab); } // "" if it seems to fit
     static function fusing():Boolean { return _global.com.GameInterface.LoreBase.IsLocked(FUSING) != true; }
 
     // ---- the game's window ----
@@ -70,11 +62,11 @@ class SwlPadCraft {
         if (c.m_CurrentResult == undefined) return; res = {item:c.m_CurrentResult, cost:c.m_CurrentCost, valid:c.m_ValidFeedback, bonus:c.m_BonusFeedback, fusion:c.m_FusionFeedback, glyph:c.m_GlyphRecoveryCost, signet:c.m_SignetRecoveryCost, states:[]}; fresh = true;
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; ask = done = undefined; said = ""; view.hideTip(); view.pick.hide();
-        if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = false; side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } SwlPadArt.place(mc, SwlPadCraftView.W, SwlPadCraftView.H); view.redraw(); return; }
+        if (v == open) return; open = v; mc._visible = v; ask = done = undefined; said = news = ""; view.hideTip(); view.pick.hide(); view.buy.hide();
+        if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = false; side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } view.settle(); SwlPadArt.appear(mc); view.redraw(); return; }
         homes = []; if (given) return; if (win() == undefined || !wanted()) { opening = 0; want = undefined; DistributedValue.SetDValue(VAR, false); return; } if (host.next == 10) { parked = true; return; } want = undefined; emptying = true; emptyAt = n; failed = {};
     }
-    function stop():Void { view.hideTip(); clock.removeMovieClip(); if (linked) CI().SignalCraftingResultFeedback.Disconnect(onResult, this); if (!given && ours() && seen) DistributedValue.SetDValue(VAR, false); inst = undefined; } // closing it is what brings the things back
+    function stop():Void { view.hideTip(); view.buy.stop(); clock.removeMovieClip(); if (linked) CI().SignalCraftingResultFeedback.Disconnect(onResult, this); if (!given && ours() && seen) DistributedValue.SetDValue(VAR, false); inst = undefined; } // closing it is what brings the things back
     // After our screen: one thing after the other goes back, then the game's window closes, which tries once more itself.
     function empty():Void {
         if ((wait != undefined || work != undefined) && n - emptyAt < 8000) return; if (n - emptyAt < 8000) for (var i:Number = 0; i <= LAST; i++) if (bench.GetItemAt(i) != undefined && !failed["p" + i]) { if (!home(i)) failed["p" + i] = true; return; }
@@ -88,7 +80,7 @@ class SwlPadCraft {
     function source(e:Object):Inventory { return e.worn ? host.gadgets : host.bag; }
     function tell(p:Number, v:Boolean):Void { var f:Object = win()["m_Content"]["m_FromEquipped"]; if (f != undefined) f[p] = v; } // so that the game puts it back on, should its window end first
     function put(e:Object, to:Number, some:Number):Void {
-        var a:Inventory = source(e); var it:Object = a.GetItemAt(e.pos); if (it == undefined || wait != undefined || bench.GetItemAt(to) != undefined) return; if (to == TARGET) res = {};
+        var a:Inventory = source(e); var it:Object = a.GetItemAt(e.pos); if (it == undefined || wait != undefined || bench.GetItemAt(to) != undefined) return; if (to == TARGET) res = {}; if (to == SECOND) some = 1; // of a stack of catalysts only the one that is needed
         wait = {inv:a, pos:e.pos, id:it.m_ACGItem.m_TemplateID0, size:size(it), at:n, name:it.m_Name, to:to}; worn[to] = e.worn ? {pos:e.pos, weapon:kind(it) == 1} : undefined; tell(to, e.worn == true); fresh = false; done = undefined;
         if (some > 0 && some < size(it)) bench.SplitItem(a.GetInventoryID(), e.pos, to, some); else bench.AddItem(a.GetInventoryID(), e.pos, to);
     }
@@ -109,7 +101,6 @@ class SwlPadCraft {
         var P:Object = _global.Enums.CraftingPhase; var good:Boolean = phase == P.e_LuaSuccess; res = {item:good ? items[0] : undefined, cost:good ? cost : undefined, chance:chance, states:states, valid:valid, bonus:bonus, fusion:fusion, glyph:glyph == undefined ? res.glyph : glyph, signet:signet == undefined ? res.signet : signet}; fresh = true;
         if (work != undefined && phase == P.e_Crafted) finish(crit, leveled); else if (work != undefined && P.e_LuaFailed != undefined && phase == P.e_LuaFailed) { work = undefined; said = "The game refused. Look at your things before you try again."; }
     }
-    static function snap(it:Object):Object { return {name:it.m_Name, rank:it.m_Rank, xp:it.m_XP, rarity:it.m_Rarity, glyph:it.m_GlyphRank, signet:it.m_SignetRank, pre:it.m_HasRemovablePrefix == true, suf:it.m_HasRemovableSuffix == true}; }
     function finish(crit:Boolean, leveled:Boolean):Void { SwlPadSound.play("done"); done = {was:work.was, what:work.what, crit:crit, leveled:leveled, at:n}; work = undefined; still = 0; side = 1; view.redraw(); }
     function worked():Void {
         if (work == undefined) return; var t:Object = bench.GetItemAt(TARGET); if (work.what == "glyph" && t != undefined && t.m_HasRemovablePrefix != true || work.what == "signet" && t != undefined && t.m_HasRemovableSuffix != true) { finish(); return; }
@@ -119,23 +110,21 @@ class SwlPadCraft {
     function coin():Number { var T:Object = _global.Enums.Token; return tab == UPGRADE ? T.e_Cash : T.e_Gold_Bullion_Token; } // upgrading costs the common money, the rest Marks of Favour
     function has():Number { var v:Number = Number(host.character.GetTokens(coin())); return v > 0 ? v : 0; }
     function used():Array { var a:Array = []; for (var i:Number = tab == FUSE ? SECOND : FEED; i <= (tab == FUSE ? SECOND : LAST); i++) if (bench.GetItemAt(i) != undefined) a.push(i); return a; }
+    function free():Boolean { return tab == APART ? false : used().length < (tab == FUSE ? 1 : 5); }
     function price(cost:Number):String { return SwlPadQuestData.number(cost) + " " + SwlPadIcon.coin(coin()); }
-    static function rival(it:Object, t:Object):Number { // the pips to compare with, as in the game's ConfirmFusion: a glyph with the glyph in the item, signets not at all
-        var k:Number = kind(it); if (k == 4) return 99; if (k != 3) return t.m_Pips; if (t.m_HasRemovablePrefix) { var g:Object = _global.com.GameInterface.Inventory.CreateACGItemFromTemplate(t.m_ACGItem.m_TemplateID1); return g == undefined ? 0 : g.m_Pips; } return kind(t) == 3 ? t.m_Pips : 99;
-    }
-    function warnings(it:Object, p:Number):Array {
-        var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
-        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > rival(it, t)) a.push("better than the kept one"); return a;
+    function state():Object { // what is missing, or that it can start: {ok, bad, s}
+        var t:Object = bench.GetItemAt(TARGET); var f:Boolean = tab == FUSE; if (t == undefined) return {s:tab == APART ? "" : "First choose the item to work on."}; if (tab == APART) return {s:actions().length ? "Choose what to do with it. You are asked before anything is done." : "This item holds nothing that can be taken out."};
+        if (!used().length) return {s:!f ? "Put in what may be used up. What matches gives more." : SwlPadCraftFacts.top(t) ? "Put in another one like it, or a catalyst." : "Not at its highest level yet, see the rules."}; if (!fresh) return {s:"Waiting for the game..."}; if (res.item == undefined) return {bad:true, s:"The game does not accept this combination."}; if (!(res.cost > -1)) return {bad:true, s:"The game has not said the price yet."};
+        if (res.cost > has()) return {bad:true, s:"You need " + price(res.cost - has()) + " more."}; for (var i:Number = 0; i < 5; i++) if (!f && res.states[i] < 0 && bench.GetItemAt(FEED + i) != undefined) return {ok:true, bad:true, s:"Ready, but what has a red mark is the wrong kind."}; return {ok:true, s:"Ready." + (res.chance < 100 ? " Chance " + res.chance + " %." : "")};
     }
     function begin():Void {
-        var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); if (t == undefined) { said = "First choose the item to work on."; return; } if (tab == APART) { said = "Choose what to do with the glyph or signet."; side = 0; spot = 1; return; } if (!u.length) { said = tab == FUSE ? "Add the second item." : "Add something to use up."; return; }
-        if (!fresh) { said = "The game has not said yet what this gives."; return; } if (res.item == undefined) { said = "The game does not accept this combination."; return; } if (!(res.cost > -1)) { said = "The game has not said the price yet."; return; } if (res.cost > has()) { said = "This costs " + price(res.cost) + " and you have " + price(has()); return; }
-        var rows:Array = []; for (var i:Number = 0; i < u.length; i++) { var it:Object = bench.GetItemAt(u[i]); rows.push({it:it, warn:warnings(it, u[i])}); }
+        var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); var now:Object = state(); if (tab == APART && actions().length) { side = 0; spot = 1; return; } if (!now.ok) { said = now.s; return; }
+        var rows:Array = []; for (var i:Number = 0; i < u.length; i++) { var it:Object = bench.GetItemAt(u[i]); rows.push({it:it, warn:SwlPadCraftFacts.warnings(it, t, tab, worn[u[i]] != undefined, res.states[u[i] - FEED])}); }
         question({cost:res.cost, what:tab == FUSE ? "fuse" : "feed", rows:rows, title:u.length == 1 ? "This is used up for good" : "These are used up for good", more:"Cross again: " + (tab == FUSE ? "fuse into " : "upgrade ") + t.m_Name + (res.cost > 0 ? " for " + price(res.cost) : "")});
     }
     function actions():Array { // what can be done with what sits in the item; names and prices as in the game's window
         var t:Object = bench.GetItemAt(TARGET); var a:Array = []; if (t == undefined) return a; var K:Array = [["glyph", t.m_HasRemovablePrefix, res.glyph], ["signet", t.m_HasRemovableSuffix, res.signet]];
-        for (var i:Number = 0; i < 2; i++) if (K[i][1] == true) { a.push({what:K[i][0], cost:K[i][2], keep:true, name:"Take the " + K[i][0] + " out and keep it"}); a.push({what:K[i][0], keep:false, name:"Destroy the " + K[i][0]}); } return a;
+        for (var i:Number = 0; i < 2; i++) if (K[i][1] == true) { a.push({what:K[i][0], cost:K[i][2], keep:true, name:"Take the " + K[i][0] + " out"}); a.push({what:K[i][0], keep:false, name:"Destroy the " + K[i][0]}); } return a;
     }
     function apart(e:Object):Void {
         if (e.keep && !(fresh && e.cost > -1)) { said = "The game has not said the price yet."; return; } if (e.keep && e.cost > has()) { said = "This costs " + price(e.cost) + " and you have " + price(has()); return; } if (e.keep && !(host.bag.GetFirstFreeItemSlot() > -1)) { said = "Your bags are full, there is no room for the " + e.what + "."; return; }
@@ -146,7 +135,7 @@ class SwlPadCraft {
     function changed():Boolean { if (ask == undefined || (!busy() && view.sure.asks(about(ask)))) return false; answer(); voidAt = getTimer(); said = "Something on the bench has changed, so nothing was done."; SwlPadSound.play("refuse"); return true; }
     function answer():Void { ask = undefined; view.sure.no(); }
     function go(a:Object):Void {
-        var C:Object = CI(); var type:Number = bench.GetInventoryID().GetType(); work = {what:a.what, at:n, was:snap(bench.GetItemAt(TARGET))}; done = undefined; // first this: the answer may come at once
+        var C:Object = CI(); var type:Number = bench.GetInventoryID().GetType(); work = {what:a.what, at:n, was:SwlPadCraftFacts.snap(bench.GetItemAt(TARGET))}; done = undefined; // first this: the answer may come at once
         if (a.what == "feed") C.StartEmpowerment(type); else if (a.what == "fuse") C.StartFusion(type); else if (a.what == "glyph") { if (a.act.keep) C.RecoverGlyph(type, a.act.cost); else C.DestroyGlyph(type); } else if (a.act.keep) C.RecoverSignet(type, a.act.cost); else C.DestroySignet(type);
     }
 
@@ -159,38 +148,46 @@ class SwlPadCraft {
         for (var i:Number = FEED; i <= LAST; i++) { var o:Object = bench.GetItemAt(i); if (o == undefined) { put(e, i, some); return; } } said = "All five places are taken.";
     }
     function turn(to:Number):Void { if (to == FUSE && !fusing()) { said = "Fusing is not unlocked yet."; to = tab == UPGRADE ? APART : UPGRADE; } tab = to; clear(SECOND); sel = top = spot = 0; done = undefined; } // as in the game's window, only the item itself stays
-    function spots():Number { return tab == UPGRADE ? 6 : tab == FUSE ? 2 : 1 + actions().length; }
-    function place(s:Number):Number { return s == 0 ? TARGET : tab == UPGRADE ? FEED + s - 1 : tab == FUSE ? SECOND : -1; } // the bench's number for a place on the screen
+    function spots():Number { return tab == UPGRADE ? 7 : tab == FUSE ? 3 : 1 + actions().length; }
+    function place(s:Number):Number { return s == 0 ? TARGET : tab == APART ? -1 : s == spots() - 1 ? -2 : tab == UPGRADE ? FEED + s - 1 : SECOND; } // the bench's number for a place on the screen; -1 a row of what can be taken out, -2 the button that starts
     function current():Object { return side == 0 ? (place(spot) >= 0 ? bench.GetItemAt(place(spot)) : undefined) : list[sel] == undefined ? undefined : source(list[sel]).GetItemAt(list[sel].pos); }
-    function deep():Boolean { return ask != undefined || view.pick.open; } // the question or the small menu
-    function back():Void { still = 0; view.hideTip(); if (view.pick.open) view.pick.hide(); else answer(); view.redraw(); }
+    function deep():Boolean { return ask != undefined || view.pick.open || view.buy.open; } // the question, the small menu or the list of what can be bought
+    function back():Void { still = 0; view.hideTip(); if (view.buy.open) { if (!view.buy.back()) shut(); } else if (view.pick.open) view.pick.hide(); else answer(); view.redraw(); }
     function press(b:Number):Void {
         if (b == SwlPadMenu.CROSS && getTimer() - voidAt < SwlPadAsk.AFTER) return; // it was meant for the question that is gone
-        var M:Object = SwlPadMenu; view.touchedAt = getTimer(); still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
+        var M:Object = SwlPadMenu; view.touchedAt = getTimer(); still = 0; view.hideTip(); if (view.buy.open) { news = ""; view.buy.press(b); view.redraw(); return; } if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
         if (ask != undefined) { var a:Object = ask; if (b != SwlPadMenu.CROSS) answer(); else if (!changed()) { if (!view.sure.yes(about(a))) return; answer(); go(a); } view.redraw(); return; }
-        said = ""; var C:Number = SwlPadCraftView.COLS; var most:Number = list.length;
+        said = news = ""; var C:Number = SwlPadCraftView.COLS; var most:Number = list.length;
         if (b == 7) { hand(); return; }
-        if (b == SwlPadMenu.UP) { if (side == 0) { if (tab == UPGRADE || spot < 2) spot = 0; else spot--; } else if (sel >= C) sel -= C; }
-        else if (b == SwlPadMenu.DOWN) { if (side == 0) { if (spot == 0) spot = Math.min(1, spots() - 1); else if (tab == APART && spot < spots() - 1) spot++; } else if (sel + C < most) sel += C; else if (Math.floor(sel / C) < Math.floor((most - 1) / C)) sel = most - 1; }
-        else if (b == SwlPadMenu.LEFT) { if (side == 1) { if (sel % C > 0) sel--; else { side = 0; if (Math.floor(sel / C) == top) spot = 0; else spot = tab == UPGRADE ? spots() - 1 : Math.min(1, spots() - 1); } } else if (tab == UPGRADE && spot > 1) spot--; }
-        else if (b == SwlPadMenu.RIGHT) { if (side == 1) { if (sel % C < C - 1 && sel < most - 1) sel++; } else if (tab == UPGRADE && spot > 0 && spot < spots() - 1) spot++; else { side = 1; sel = Math.min(Math.max(0, most - 1), top * C); } }
+        if (b == SwlPadMenu.UP) { if (side == 0) spot = tab == UPGRADE ? (spot == 6 ? 1 : 0) : Math.max(0, spot - 1); else if (sel >= C) sel -= C; }
+        else if (b == SwlPadMenu.DOWN) { if (side == 0) spot = tab == UPGRADE && spot > 0 ? 6 : Math.min(spots() - 1, spot + 1); else if (sel + C < most) sel += C; else if (Math.floor(sel / C) < Math.floor((most - 1) / C)) sel = most - 1; }
+        else if (b == SwlPadMenu.LEFT) { if (side == 1) { if (sel % C > 0) sel--; else { side = 0; var line:Number = Math.floor(sel / C) - top; spot = line < 4 ? 0 : tab == UPGRADE ? (line == 7 ? 6 : 5) : Math.min(1, spots() - 1); } } else if (tab == UPGRADE && spot > 1 && spot < 6) spot--; }
+        else if (b == SwlPadMenu.RIGHT) { if (side == 1) { if (sel % C < C - 1 && sel < most - 1) sel++; } else if (tab == UPGRADE && spot > 0 && spot < 5) spot++; else { side = 1; sel = Math.min(Math.max(0, most - 1), (top + (spot == 0 ? 0 : 5)) * C); } }
         else if (n - shownAt < 350) return; // not the press that opened this
         else if (busy()) said = opening || !seen ? "" : "One moment, the game is still busy.";
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) turn((tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3);
         else if (b == SwlPadMenu.TRIANGLE) begin();
         else if (b == SwlPadMenu.SQUARE) menu();
-        else if (b == SwlPadMenu.CROSS) { if (side == 1) { if (getTimer() - view.slipAt < 350) said = SwlPadAsk.CHANGED; else if (list[sel] != undefined) use(list[sel]); } else if (place(spot) < 0) apart(actions()[spot - 1]); else if (current() == undefined) said = "Choose something on the right."; else if (spot == 0) clear(TARGET); else home(place(spot)); }
+        else if (b == SwlPadMenu.CROSS) { if (side == 1) { if (getTimer() - view.slipAt < 350) said = SwlPadAsk.CHANGED; else if (list[sel] != undefined) use(list[sel]); } else if (place(spot) == -2) begin(); else if (place(spot) < 0) apart(actions()[spot - 1]); else if (current() == undefined) { if (tab == FUSE && spot == 1) offer(); else { side = 1; sel = top = 0; } } else if (spot == 0) clear(TARGET); else home(place(spot)); }
         if (said != "") SwlPadSound.play("refuse"); view.redraw();
+    }
+    // ---- buying what can take the second item's place ----
+    function offer():Void {
+        if (!SwlPadBuy.allowed()) { said = SwlPadBuy.locked(); return; } var self:SwlPadCraft = this; view.hideTip(); view.buy.show(SwlPadCraftFacts.offers(bench.GetItemAt(TARGET)), {fit:function(id:Number):String { return SwlPadCraftFacts.offer(id, self.bench.GetItemAt(0)); }, done:function(id:Number):Void { self.bought(id); }, hand:function():Boolean { return self.hand(); }}); view.settle();
+    }
+    function shut():Void { view.buy.hide(); view.settle(); }
+    function bought(id:Number):Void { // the cursor goes to it, so that Cross puts it in
+        news = view.buy.said + " Cross puts it in."; shut(); voidAt = getTimer(); side = 1; view.redraw(); for (var i:Number = 0; i < list.length; i++) if (!list[i].worn && host.bag.GetItemAt(list[i].pos).m_ACGItem.m_TemplateID0 == id) { sel = i; break; } view.redraw();
     }
     function menu():Void {
         var a:Array = []; var it:Object = current(); var s:Number = size(it); if (side == 1 && it != undefined && kind(it)) { a.push({id:"all", name:s > 1 ? "Put in all " + s : "Put in"}); if (s > 1 && bench.GetItemAt(TARGET) != undefined) { a.push({id:"1", name:"Put in one"}); if (s > 10) a.push({id:"10", name:"Put in ten"}); } }
-        if (side == 0 && place(spot) >= 0 && it != undefined) a.push({id:"out", name:"Take out"}); if (count() > 0) a.push({id:"clear", name:"Take everything out"}); a.push({id:"game", name:"The game's window"}); view.menu(it == undefined ? "Workbench" : it.m_Name, a);
+        if (side == 0 && place(spot) >= 0 && it != undefined) a.push({id:"out", name:"Take out"}); if (tab == FUSE) a.push({id:"buy", name:"Buy a catalyst"}); if (count() > 0) a.push({id:"clear", name:"Take everything out"}); a.push({id:"game", name:"The game's window"}); view.menu(it == undefined ? "Workbench" : it.m_Name, a);
     }
     function chosen(k:String):Void {
-        if (k == "") return; if (k == "game") { hand(); return; } if (busy()) { said = "One moment, the game is still busy."; return; } if (k == "clear") clear(TARGET); else if (k == "out") { if (spot == 0) clear(TARGET); else home(place(spot)); } else if (list[sel] != undefined) use(list[sel], k == "all" ? undefined : Number(k));
+        if (k == "") return; if (k == "game") { hand(); return; } if (busy()) { said = "One moment, the game is still busy."; return; } if (k == "buy") offer(); else if (k == "clear") clear(TARGET); else if (k == "out") { if (spot == 0) clear(TARGET); else home(place(spot)); } else if (list[sel] != undefined) use(list[sel], k == "all" ? undefined : Number(k));
     }
-    function hand():Void { // the game's own window, with everything as it lies there
-        var w:MovieClip = win(); if (!seen || w == undefined || wait != undefined || work != undefined) { said = "One moment, the game is still busy."; view.redraw(); return; } given = true; if (tab == FUSE && w["m_Content"]["SwitchToFusion"] != undefined) w["m_Content"]["SwitchToFusion"](); w._visible = true; DistributedValue.SetDValue("inventory_visible", true); host.showScreen(0); SwlPadCfg.tap("NONE");
+    function hand():Boolean { // the game's own window, with everything as it lies there
+        var w:MovieClip = win(); if (!seen || w == undefined || wait != undefined || work != undefined) { said = "One moment, the game is still busy."; view.redraw(); return false; } given = true; if (tab == FUSE && w["m_Content"]["SwitchToFusion"] != undefined) w["m_Content"]["SwitchToFusion"](); w._visible = true; DistributedValue.SetDValue("inventory_visible", true); host.showScreen(0); SwlPadCfg.tap("NONE"); return true;
     }
-    function frame():Void { still++; if (still == 9 && ask == undefined && !view.pick.open && !busy()) view.showTip(); if (changed() || busy() || host.tick % 12 == 0) view.redraw(); }
+    function frame():Void { if (view.buy.open) { view.buy.frame(); if (host.tick % 12 == 0) view.redraw(); return; } still++; if (still == 9 && ask == undefined && !view.pick.open && !busy()) view.showTip(); if (changed() || busy() || host.tick % 12 == 0) view.redraw(); }
 }

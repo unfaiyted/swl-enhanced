@@ -174,7 +174,7 @@ Touchpad until the effects are marked. Left / right choose, up / down switch bet
 
 ## Crafting
 
-Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Cross is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
+Cross puts in or takes out, L1 / R1 changes the kind of work (empowerment, fusion, take apart), Triangle (or Cross on the button below the places) starts and asks: Cross is yes, any other button no. In fusion, Cross on the empty second place opens the list of catalysts and imbuers to buy: Cross asks with the price, Cross again buys one. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
 
 ## Achievements and lore
 

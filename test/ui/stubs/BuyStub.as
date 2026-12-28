@@ -1,0 +1,18 @@
+// The game's instant purchase: templates with a price, a server that takes money and brings the thing late, says no with a message, or says nothing.
+import com.GameInterface.*; import com.Utils.*;
+class BuyStub {
+  static var how:String = ""; static var lag:Number = 300; static var made:Function; static var gui:Boolean = true; static var N:Object = {t9302408:["Glyph Anima Imbuer", 2500, 5, 3], t9302406:["Talisman Anima Imbuer", 2500, 5, 3], t9302407:["Weapon Anima Imbuer", 2500, 5, 3], t9280143:["Glyph Fusion Catalyst", 1500, 4, 1], t9280144:["Signet Fusion Catalyst", 1500, 4, 1], t9280145:["Talisman Fusion Catalyst", 1500, 4, 1], t9280146:["Weapon Fusion Catalyst", 1500, 4, 1]};
+  static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static function item(id:Number):Object { var a:Array = N["t" + id]; var i:Object = CraftStub.thing(a[0], a[3], 5, 0, a[2], 0, 1); i.m_ACGItem.m_TemplateID0 = id; i.m_ColorLine = a[3]; if (how == "noprice") return i; i.m_TokenCurrencyType1 = 201; i.m_TokenCurrencyPrice1 = how == "dear" ? a[1] * 2 : a[1]; i.m_TokenCurrencyPrice2 = 0; if (how == "sale") { i.m_Discount = 20; i.m_TokenCurrencyPrice1 *= .8; } return i; }
+  static function start():Void {
+    how = ""; lag = 300; var I:Object = Inventory; if (made == undefined) made = I.CreateACGItemFromTemplate; I.CreateACGItemFromTemplate = function(a, b, c, l) { return BuyStub.N["t" + a] == undefined ? BuyStub.made(a, b, c, l) : BuyStub.item(a); };
+    var S:Object = _global.com.GameInterface.ShopInterface; S.BuyItemTemplate = function(id, type, n) { BuyStub.buy(id, type, n); }; if (S.SignalOpenInstantBuy == undefined) { S.SignalOpenInstantBuy = new Signal(); S.SignalOpenInstantBuy.Emit = function(a) { BuyStub.log("INSTANTBUY " + a.join(",")); }; }
+    com.GameInterface.Game.Character.prototype["CanReceiveItems"] = function() { return BuyStub.how != "locked"; }; money(3200); for (var k:String in N) LDBFormat.more["d" + k.substr(1)] = N[k][1] > 2000 ? "Makes a simple " + N[k][0].split(" ")[0].toLowerCase() + " an intricate one. Use it in the window for fusing." : "Stands in for a second " + N[k][0].split(" ")[0].toLowerCase() + " of the highest level, up to epic quality, when you fuse."; }
+  static function money(n:Number):Void { com.GameInterface.Game.Character.tokens.t201 = n; }
+  static function buy(id:Number, type:Number, n:Number):Void {
+    log("PURCHASE " + id + " " + type + " " + n); if (how == "silent") return; var T:Object = com.GameInterface.Game.Character.tokens;
+    if (how == "no") { setTimeout(function() { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit("You cannot <b>buy</b> this now.", 0); }, lag); return; }
+    setTimeout(function() { T.t201 -= n; }, lag); setTimeout(function() { var B:Array = CraftStub.box.i2; for (var i:Number = 0; i < B.length; i++) if (B[i].m_ACGItem.m_TemplateID0 == id) { B[i].m_StackSize++; BuyStub.log("ARRIVED"); return; } B.push(BuyStub.item(id)); BuyStub.log("ARRIVED"); }, lag * 1.5); }
+  static function tell(a:Array):Void { if (a[0] == "money") money(Number(a[1])); else if (a[0] == "lag") lag = Number(a[1]); else if (a[0] == "how") how = a[1] == undefined ? "" : a[1]; else if (a[0] == "nomoney") com.GameInterface.Game.Character.tokens.t201 = null;
+    var b:SwlPadBuy = SwlPadCraft.inst.view.buy; log("BUYLIST " + (b.open ? "open" : "closed") + " sel " + b.ids[b.sel] + " asked " + (b.asked != "") + " waits " + (SwlPadBuy.wait != undefined) + " money " + com.GameInterface.Game.Character.tokens.t201 + " info " + b.info.text + " / " + b.said + " help " + b.help.text); }
+}
