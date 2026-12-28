@@ -53,7 +53,7 @@ class SwlPadWorld {
     // ---- the line below the window ----
     function tell(s:String):Void { note = s; noteAt = n; }
     function draw():Void {
-        if (note != "" && n - noteAt > 4000) note = ""; var b:Object = now.box().getBounds(mc); if (b == undefined || b.xMin > 100000 || b.yMin == undefined) { plate._visible = false; return; }
+        if (note != "" && n - noteAt > 4000) note = ""; var b:Object = now.box().getBounds(mc); if (now.hint() == "" || b == undefined || b.xMin > 100000 || b.yMin == undefined) { plate._visible = false; return; }
         var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var one:Boolean = s == ""; var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
         if (drawn != s + "|" + h) { drawn = s + "|" + h; name.text = s; name.textColor = note != "" ? 0xFFD24A : 0xFFFFFF; help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.box(dark, 0, 0, W, (one ? 14 : 37) + help.high, 10, 0x0B0E14, 85); }
         var tall:Number = ((one ? 14 : 37) + help.high) * k; plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + tall > v.y + v.height) y = b.yMin - tall - 8; if (y < v.y + 4) y = v.y + v.height - tall - 6; plate._y = y;

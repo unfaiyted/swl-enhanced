@@ -10,7 +10,7 @@ class SwlPadMedia {
     function back():Boolean { return false; }
     function close():Void { c.CloseWindowHandler(); }
     function box():Object { return w; }
-    function film():Object { var v:Object = w.GetContent().m_VideoPlayer; return typeof(v.PausePlayVideo) == "function" ? v : undefined; }
+    function film():Object { var v:Object = w.GetContent().m_VideoPlayer; return (typeof(v.PausePlayVideo) == "function") ? v : undefined; }
     function over():Number { var b:Object = w.getBounds(own.host.root); return b.yMax - b.yMin - Stage["visibleRect"].height; } // how much of it does not fit on the screen
     function press(b:Number):Void {
         if (b == SwlPadMenu.CROSS) { var f:Object = film(); if (f != undefined) f.PausePlayVideo(); return; } if ((b != SwlPadMenu.UP && b != SwlPadMenu.DOWN) || !(over() > 0)) return;

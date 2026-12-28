@@ -36,4 +36,6 @@ The client loads these with names we do not know, so `find` goes through `_root`
 - `getCharBoundaries` and `getLineIndexOfChar` are extensions of Scaleform. With them a word gets a frame and up / down follow the drawn lines; without them it is only coloured and underlined, and lines are paragraphs.
 - The media window has no next or previous. It shrinks pictures and text to fit, so scrolling is only for one that is still higher than the screen. `FullscreenVideoPlayer` only plays the films at the start of the game; Circle sends Esc there already.
 - The windows close themselves when aiming begins, so we go back to aiming only after they are gone, and only if the player was aiming before.
+- The keyboard for a computer goes where there is room beside the window (`beside`): the depth the client gives these windows is not known, and one above ours would cover it.
+- MTASC reads `typeof(x) == "y" ? a : b` as `typeof(...)` of all of it; the comparison needs brackets.
 - Log: `world: <kind> window, aiming before`, `world: the game's window (<kind>) is not as expected, leaving it alone`, `keys: no button for <key>, the game's hint stays`.

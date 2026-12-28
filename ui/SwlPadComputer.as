@@ -40,7 +40,7 @@ class SwlPadComputer {
     }
     function follow(o:Object):Void { // turns the page until the word is on it
         var x = field(); if (game) { if (x.maxscroll > 1) { var l:Number = o.row + 1; if (l < x.scroll) x.scroll = l; else if (l > x.bottomScroll) x.scroll = Math.min(x.maxscroll, l - (x.bottomScroll - x.scroll)); } return; }
-        for (var i:Number = 0; i < 40; i++) { var h:Number = w.m_TextArea.m_Background._height; var p = typeof(x.getCharBoundaries) == "function" ? x.getCharBoundaries(o.a) : undefined; var y:Number = x._y + (p.height > 0 ? p.y : x._height * (o.row + .2) / Math.max(1, words[words.length - 1].row + 1)); var b:Number = y < -4 ? -1 : y > h - 6 ? 1 : 0; if (b == 0 || !page(b)) return; }
+        for (var i:Number = 0; i < 40; i++) { var h:Number = w.m_TextArea.m_Background._height; var p = (typeof(x.getCharBoundaries) == "function") ? x.getCharBoundaries(o.a) : undefined; var y:Number = x._y + (p.height > 0 ? p.y : x._height * (o.row + .2) / Math.max(1, words[words.length - 1].row + 1)); var b:Number = y < -4 ? -1 : y > h - 6 ? 1 : 0; if (b == 0 || !page(b)) return; }
     }
     function pages():Boolean { return !game && w.m_TextArea.m_TopArrow._visible == true; }
     function page(d:Number):Boolean { // what a click on the game's arrows does, but not past the ends
@@ -62,5 +62,5 @@ class SwlPadComputer {
     }
     function tick(o:Boolean):Void { if (o) { read(); if (typing) own.unmark(); } }
     function title():String { if (typing) return ""; if (game && w.m_Error) return ""; var o:Object = words[sel]; return o == undefined ? "Words on the screen can be chosen with the D-pad" : "\"" + o.s + "\""; }
-    function hint():String { if (typing) return "R2: send     Circle: back"; if (game && w.m_Error) return "Cross: go on     Circle: leave"; return "D-pad: word     Cross: put it in     Square: take out     R2: send\nTriangle: keyboard" + (pages() ? "     L1 / R1: page" : "") + "     Circle: leave"; }
+    function hint():String { if (typing) return ""; if (game && w.m_Error) return "Cross: go on     Circle: leave"; return "D-pad: word     Cross: put it in     Square: take out     R2: send\nTriangle: keyboard" + (pages() ? "     L1 / R1: page" : "") + "     Circle: leave"; }
 }
