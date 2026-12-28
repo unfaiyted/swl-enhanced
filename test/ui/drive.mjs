@@ -50,6 +50,9 @@ const setting = async key => { let s; for (let i = 0; i < 24; i++) { s = await m
   console.log('     no such setting in the menu: ' + key); fails++; return false; };
 const choose = async start => { for (let i = 0; i < 6; i++) { const s = await menus('settings'), to = s.choices.findIndex(c => c.startsWith(start)); if (to < 0) break; if (to === s.row) { await press('cross'); return true; } const n = s.choices.slice(Math.min(to, s.row), Math.max(to, s.row)).filter(Boolean).length; await press(...Array(Math.max(1, n)).fill(to > s.row ? 'down' : 'up')); } // in the list of actions
   console.log('     no such action: ' + start); fails++; return false; };
+const big = async (n, w = 1920, h = 1080) => { // a picture of the open menu on a larger screen
+  const to = async (x, y) => { await cdp('Emulation.setDeviceMetricsOverride', { width: x, height: y, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${x}px';p.style.height='${y}px'`); await fire(`hub:size:${x}:${y}`, 700); };
+  await to(w, h); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); await to(1200, 750); };
 const scenery = css => js(`document.body.style.background = ${JSON.stringify(css)}`);
 const saw = s => logs.some(l => l.includes(s));
 try {
@@ -61,6 +64,6 @@ try {
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, js });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);
