@@ -108,7 +108,7 @@ class SwlPadCraft {
         if (work != undefined && phase == P.e_Crafted) finish(crit, leveled); else if (work != undefined && P.e_LuaFailed != undefined && phase == P.e_LuaFailed) { work = undefined; said = "The game refused. Look at your things before you try again."; }
     }
     static function snap(it:Object):Object { return {name:it.m_Name, rank:it.m_Rank, xp:it.m_XP, rarity:it.m_Rarity, glyph:it.m_GlyphRank, signet:it.m_SignetRank, pre:it.m_HasRemovablePrefix == true, suf:it.m_HasRemovableSuffix == true}; }
-    function finish(crit:Boolean, leveled:Boolean):Void { done = {was:work.was, what:work.what, crit:crit, leveled:leveled, at:n}; work = undefined; still = 0; side = 1; view.redraw(); }
+    function finish(crit:Boolean, leveled:Boolean):Void { SwlPadSound.play("done"); done = {was:work.was, what:work.what, crit:crit, leveled:leveled, at:n}; work = undefined; still = 0; side = 1; view.redraw(); }
     function worked():Void {
         if (work == undefined) return; var t:Object = bench.GetItemAt(TARGET); if (work.what == "glyph" && t != undefined && t.m_HasRemovablePrefix != true || work.what == "signet" && t != undefined && t.m_HasRemovableSuffix != true) { finish(); return; }
         if (n - work.at > 6000) { work = undefined; said = "The game has not answered. Look at your things before you try again."; SwlPadBar.say("craft: no answer to the work"); view.redraw(); }
@@ -126,7 +126,7 @@ class SwlPadCraft {
         var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); if (t == undefined) { said = "First choose the item to work on."; return; } if (tab == APART) { said = "Choose what to do with the glyph or signet."; side = 0; spot = 1; return; } if (!u.length) { said = tab == FUSE ? "Add the second item." : "Add something to use up."; return; }
         if (!fresh) { said = "The game has not said yet what this gives."; return; } if (res.item == undefined) { said = "The game does not accept this combination."; return; } if (!(res.cost > -1)) { said = "The game has not said the price yet."; return; } if (res.cost > has()) { said = "This costs " + price(res.cost) + ". You have " + price(has()) + "."; return; }
         var rows:Array = []; for (var i:Number = 0; i < u.length; i++) { var it:Object = bench.GetItemAt(u[i]); rows.push({it:it, warn:warnings(it, u[i])}); }
-        ask = {b:SwlPadMenu.TRIANGLE, at:n, sig:sig(), what:tab == FUSE ? "fuse" : "feed", rows:rows, title:"Use " + (u.length == 1 ? "this" : "these") + " up for good?", more:(tab == FUSE ? "Fused into " : "Goes into ") + t.m_Name + (res.cost > 0 ? ", for " + price(res.cost) : "")};
+        question({b:SwlPadMenu.TRIANGLE, cost:res.cost, what:tab == FUSE ? "fuse" : "feed", rows:rows, title:u.length == 1 ? "This is used up for good" : "These are used up for good", more:"Triangle again: " + (tab == FUSE ? "fuse into " : "upgrade ") + t.m_Name + (res.cost > 0 ? " for " + price(res.cost) : "")});
     }
     function actions():Array { // what can be done with what sits in the item; names and prices as in the game's window
         var t:Object = bench.GetItemAt(TARGET); var a:Array = []; if (t == undefined) return a; var K:Array = [["glyph", t.m_HasRemovablePrefix, res.glyph], ["signet", t.m_HasRemovableSuffix, res.signet]];
@@ -134,8 +134,12 @@ class SwlPadCraft {
     }
     function apart(e:Object):Void {
         if (e.keep && !(fresh && e.cost > -1)) { said = "The game has not said the price yet."; return; } if (e.keep && e.cost > has()) { said = "This costs " + price(e.cost) + ". You have " + price(has()) + "."; return; } if (e.keep && !(host.bag.GetFirstFreeItemSlot() > -1)) { said = "Your bags are full, there is no room for the " + e.what + "."; return; }
-        ask = {b:SwlPadMenu.CROSS, at:n, sig:sig(), what:e.what, act:e, rows:[], title:e.keep ? "Take the " + e.what + " out?" : "Destroy the " + e.what + " for good?", more:(e.keep ? "From " : "It is lost. The item stays: ") + bench.GetItemAt(TARGET).m_Name + (e.keep ? ", for " + price(e.cost) : "")};
+        var s:String = bench.GetItemAt(TARGET).m_Name; question({b:SwlPadMenu.CROSS, cost:e.keep ? e.cost : 0, what:e.what, act:e, rows:[], title:e.keep ? "You keep the " + e.what + " and the item" : "The " + e.what + " is lost, the item stays", more:"Cross again: " + (e.keep ? "take the " : "destroy the ") + e.what + (e.keep ? " out of " : " in ") + s + (e.keep ? " for " + price(e.cost) : "")});
     }
+    function question(a:Object):Void { ask = a; view.sure.no(); view.sure.yes(about(a)); }
+    function about(a:Object):String { return a.what + a.act.keep + "|" + sig() + "|" + (a.act.keep ? res.glyph + "," + res.signet : "") + "|" + (a.cost > has()); } // what is asked: the question is void as soon as the bench, the price or your money no longer fit it
+    function changed():Boolean { if (ask == undefined || (!busy() && view.sure.asks(about(ask)))) return false; answer(); said = "Something on the bench has changed, so nothing was done."; SwlPadSound.play("refuse"); return true; }
+    function answer():Void { ask = undefined; view.sure.no(); }
     function go(a:Object):Void {
         var C:Object = CI(); var type:Number = bench.GetInventoryID().GetType(); work = {what:a.what, at:n, was:snap(bench.GetItemAt(TARGET))}; done = undefined; // first this: the answer may come at once
         if (a.what == "feed") C.StartEmpowerment(type); else if (a.what == "fuse") C.StartFusion(type); else if (a.what == "glyph") { if (a.act.keep) C.RecoverGlyph(type, a.act.cost); else C.DestroyGlyph(type); } else if (a.act.keep) C.RecoverSignet(type, a.act.cost); else C.DestroySignet(type);
@@ -153,9 +157,11 @@ class SwlPadCraft {
     function spots():Number { return tab == UPGRADE ? 6 : tab == FUSE ? 2 : 1 + actions().length; }
     function place(s:Number):Number { return s == 0 ? TARGET : tab == UPGRADE ? FEED + s - 1 : tab == FUSE ? SECOND : -1; } // the bench's number for a place on the screen
     function current():Object { return side == 0 ? (place(spot) >= 0 ? bench.GetItemAt(place(spot)) : undefined) : list[sel] == undefined ? undefined : source(list[sel]).GetItemAt(list[sel].pos); }
+    function deep():Boolean { return ask != undefined || view.pick.open; } // the question or the small menu
+    function back():Void { still = 0; view.hideTip(); if (view.pick.open) view.pick.hide(); else answer(); view.redraw(); }
     function press(b:Number):Void {
         var M:Object = SwlPadMenu; still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
-        if (ask != undefined) { var a:Object = ask; if (b == a.b && n - a.at < 400) return; ask = undefined; if (b == a.b) { if (a.sig == sig() && !busy()) go(a); else said = "Something on the bench has changed, so nothing was done."; } view.redraw(); return; } // a double press is no answer
+        if (ask != undefined) { var a:Object = ask; if (b != a.b) answer(); else if (!changed()) { if (!view.sure.yes(about(a))) return; answer(); go(a); } view.redraw(); return; }
         said = ""; var C:Number = SwlPadCraftView.COLS; var most:Number = list.length;
         if (b == 7) { hand(); return; }
         if (b == SwlPadMenu.UP) { if (side == 0) { if (tab == UPGRADE || spot < 2) spot = 0; else spot--; } else if (sel >= C) sel -= C; }
@@ -168,7 +174,7 @@ class SwlPadCraft {
         else if (b == SwlPadMenu.TRIANGLE) begin();
         else if (b == SwlPadMenu.SQUARE) menu();
         else if (b == SwlPadMenu.CROSS) { if (side == 1) { if (list[sel] != undefined) use(list[sel]); } else if (place(spot) < 0) apart(actions()[spot - 1]); else if (current() == undefined) said = "Choose something on the right."; else if (spot == 0) clear(TARGET); else home(place(spot)); }
-        view.redraw();
+        if (said != "") SwlPadSound.play("refuse"); view.redraw();
     }
     function menu():Void {
         var a:Array = []; var it:Object = current(); var s:Number = size(it); if (side == 1 && it != undefined && kind(it)) { a.push({id:"all", name:s > 1 ? "Put in all " + s : "Put in"}); if (s > 1 && bench.GetItemAt(TARGET) != undefined) { a.push({id:"1", name:"Put in one"}); if (s > 10) a.push({id:"10", name:"Put in ten"}); } }
@@ -180,5 +186,5 @@ class SwlPadCraft {
     function hand():Void { // the game's own window, with everything as it lies there
         var w:MovieClip = win(); if (!seen || w == undefined || wait != undefined || work != undefined) { said = "One moment, the game is still busy."; view.redraw(); return; } given = true; if (tab == FUSE && w["m_Content"]["SwitchToFusion"] != undefined) w["m_Content"]["SwitchToFusion"](); w._visible = true; DistributedValue.SetDValue("inventory_visible", true); host.showScreen(0); SwlPadCfg.tap("NONE");
     }
-    function frame():Void { still++; if (still == 9 && ask == undefined && !view.pick.open && !busy()) view.showTip(); if (busy() || host.tick % 12 == 0) view.redraw(); }
+    function frame():Void { still++; if (still == 9 && ask == undefined && !view.pick.open && !busy()) view.showTip(); if (changed() || busy() || host.tick % 12 == 0) view.redraw(); }
 }

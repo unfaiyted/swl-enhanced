@@ -15,8 +15,8 @@
 - **No bank from here.** The game's cabal window has no way to it either; it opens at a bank.
 - **Names, message, ranks and rights are read only.** `UpdateGuildInfo` replaces all five ranks at once, so a mistake there would hit everybody. The game's window (Triangle) does it.
 - **Whoever leads cannot leave here,** as that may close the cabal. The same as long as the own rank is unknown.
-- Promote, demote, remove, leave, ignore, removing friends: a question with "No" chosen first. Before acting we look again whether the person still has the same rank. One change at a time; whether it happened is read from the list.
+- Promote, demote, remove, leave, ignore, removing friends, inviting to the cabal: a second press (`SwlPadSure`). Inviting to the group, meeting up and adding a friend go at once. Before acting we look again whether the person still has the same rank. One change at a time; whether it happened is read from the list.
 
 ## Taking over
 
-`cabalmanagement` (`guild_window`) is the name seen in the live game, `friendswindow` (`friends_window`) is derived from `Modules.xml`. The main menu taps the friends key, so that entry comes the same way. When one appears we ask for the pad, and close it once ours is up. Its key again closes ours. `OurCabal=0` leaves both to the pointer.
+`cabalmanagement` (`guild_window`) is the name seen in the live game, `friends` (`friends_window`) is derived from the file name `Friends.swf` in `Modules.xml`. The main menu taps the friends key, so that entry comes the same way. When one appears we ask for the pad, and close it once ours is up. Its key again closes ours. `OurCabal=0` leaves both to the pointer.

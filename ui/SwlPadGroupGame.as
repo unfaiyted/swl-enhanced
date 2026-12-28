@@ -2,9 +2,9 @@
 import com.GameInterface.Game.CharacterBase;
 class SwlPadGroupGame {
     static var W:Number = 520; static var MENUS:Array = ["Objective", "Location", "Time", "Difficulty", "Role"];
-    var host:SwlPadBar; var kind:String; var w:MovieClip; var sel:Number; var since:Number; var sure:Number; var note:String; var noteAt:Number; var left:Boolean; var small:Boolean; var aimed:Boolean; var aimAt:Number; var mark:MovieClip; var drawn:String; var plate:MovieClip; var name:SwlPadHint; var help:SwlPadHint;
+    var host:SwlPadBar; var kind:String; var w:MovieClip; var sel:Number; var since:Number; var sure:SwlPadSure; var note:String; var noteAt:Number; var left:Boolean; var small:Boolean; var aimed:Boolean; var aimAt:Number; var mark:MovieClip; var drawn:String; var plate:MovieClip; var name:SwlPadHint; var help:SwlPadHint;
     function SwlPadGroupGame(p:MovieClip, b:SwlPadBar) {
-        host = b; kind = note = drawn = ""; sel = since = sure = noteAt = 0; aimAt = -9999; left = small = aimed = false; plate = SwlPadArt.clip(p, "gameplate"); SwlPadArt.box(plate, 0, 0, W, 56, 10, 0x0B0E14, 88); name = new SwlPadHint(plate, "name", 10, 5, W - 20, 15, "center", true, 0xFFFFFF); help = new SwlPadHint(plate, "help", 10, 30, W - 20, 14, "center", false, 0xC4D0E0); plate._visible = false;
+        host = b; kind = note = drawn = ""; sel = since = noteAt = 0; aimAt = -9999; left = small = aimed = false; plate = SwlPadArt.clip(p, "gameplate"); SwlPadArt.glass(plate, 0, 0, W, 56, 6, SwlPadArt.CLEAR); name = new SwlPadHint(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 32, W - 20, 13, "center", false, SwlPadArt.SOFT); sure = new SwlPadSure(plate, "ask", 6, 4, W - 12); plate._visible = false;
     }
     static function setup():MovieClip { return _root["scenariointerface"]["m_Window"]["m_Content"]; }
     static function report():MovieClip { return _root["scenarioscoreboard"]["m_Window"]["m_Content"]; } // the module is called ScenarioReport, clips go by the name of their file
@@ -15,7 +15,7 @@ class SwlPadGroupGame {
     function wants():Boolean { return !left && !fight(); }
     static function fight():Boolean { return SwlPadGroupData.me().IsInCombat() == true; }
     function waits():Boolean { return kind == "report" && w._parent != undefined; } // put aside, can be fetched again
-    function begin():Void { since = getTimer(); sure = 0; note = drawn = ""; sel = 0; left = false; if (small) { small = false; _root["scenarioscoreboard"]["MaximizeWindowHandler"](); } plate._visible = true; draw(); }
+    function begin():Void { since = getTimer(); sure.no(); note = drawn = ""; sel = 0; left = false; if (small) { small = false; _root["scenarioscoreboard"]["MaximizeWindowHandler"](); } plate._visible = true; draw(); }
     function end(shut:Boolean):Void { // shut: the player pressed Circle
         unmark(); plate._visible = false; if (!shut || w == undefined) return; left = true;
         if (kind == "setup") { _global.com.GameInterface.ScenarioInterface.CloseSetupInterface(); if (aimed) CharacterBase.SetReticuleMode(); return; } small = true; _root["scenarioscoreboard"]["MinimizeWindowHandler"](); if (aimed) CharacterBase.SetReticuleMode(); // the result takes the aim away without giving it back; the way out stays as the game's small button
@@ -29,18 +29,20 @@ class SwlPadGroupGame {
     function turn(r:Object, by:Number):Void {
         var d:Object = r.b; var n:Number = d.dataProvider.length; if (!(n > 1)) return; var was:Object = w["m_Locations"]; d.selectedIndex = (Number(d.selectedIndex) + by + n) % n; if (r.key == "Objective" && w["m_Locations"] == was) w["SlotObjectiveChanged"](); w["SetDescription"](); // the list tells the window itself; if this client's does not, we do
     }
+    function deep():Boolean { return sure.key != ""; }
+    function back():Void { sure.no(); draw(); }
     function press(b:Number):Void {
-        if (getTimer() - since < 400) return; var asked:Number = sure; sure = 0; note = ""; var a:Array = rows(); var r:Object = a[sel];
+        if (getTimer() - since < 400) return; if (b != SwlPadMenu.CROSS) sure.no(); note = ""; var a:Array = rows(); var r:Object = a[sel];
         if (kind == "report") { if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { var l:Object = w["m_EventScrollingList"]; var most:Number = l.dataProvider.length - (l.rowCount > 0 ? l.rowCount : 1); l.scrollPosition = Math.max(0, Math.min(Math.max(0, most), Number(l.scrollPosition) + (b == SwlPadMenu.UP ? -1 : 1))); } }
         else if (b == SwlPadMenu.UP) sel = Math.max(0, sel - 1); else if (b == SwlPadMenu.DOWN) sel = Math.min(a.length - 1, sel + 1); else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && r.key != undefined) turn(r, b == SwlPadMenu.LEFT ? -1 : 1);
         if (b == SwlPadMenu.TRIANGLE && kind == "setup") { left = true; unmark(); plate._visible = false; host.showScreen(0); SwlPadCfg.tap("NONE"); return; } // the pointer
-        if (b == SwlPadMenu.CROSS) { if (r.key != undefined) sel = a.length - 1; else go(asked); } draw();
+        if (b == SwlPadMenu.CROSS) { if (r.key != undefined) sel = a.length - 1; else go(); } draw();
     }
-    function go(asked:Number):Void {
+    function go():Void {
         if (kind == "setup" && w["m_BuyDLC"] == true) { say("This one has to be bought first. Triangle: use the pointer for that."); return; } if (kind == "setup" && w["m_ActivateButton"]["disabled"] == true) { var s:String = SwlPadQuestData.plain(w["m_ActivationStatus"].text); say(s == "" ? "Not possible right now" : s.split("\n").join(" ").split("\r").join(" ")); return; }
-        if (asked == 0 || getTimer() - asked < 500) { sure = asked == 0 ? getTimer() : asked; return; } SwlPadBar.say("group: scenario " + (kind == "setup" ? "started" : "left")); if (kind == "setup") w["SlotActivateClicked"](); else w["ExitScenario"](); since = getTimer() + 1500;
+        if (!sure.yes(kind + question())) return; SwlPadBar.say("group: scenario " + (kind == "setup" ? "started" : "left")); if (kind == "setup") w["SlotActivateClicked"](); else w["ExitScenario"](); since = getTimer() + 1500;
     }
-    function say(s:String):Void { note = s; noteAt = getTimer(); }
+    function say(s:String):Void { note = s; noteAt = getTimer(); sure.no(); SwlPadSound.play("refuse"); }
 
     // ---- drawing ----
     static function bounds(m:MovieClip, p:MovieClip):Object { var b:Object = m.getBounds(p); return b == undefined || !(b.xMax - b.xMin > 0) || b.xMax - b.xMin > 9999 ? undefined : b; }
@@ -49,12 +51,12 @@ class SwlPadGroupGame {
         if (cross) { var g:MovieClip = k.createEmptyMovieClip("g", 1); g._x = -2; g._y = y / 2; SwlPadArt.box(g, -10, -10, 20, 20, 10, 0x0A0C10, 95); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.3); } return k;
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; drawn = ""; }
-    function question():String { if (kind == "report") return "Leave the scenario? What you have not picked up stays behind."; var o:Array = [words(w["m_LocationDropdown"])]; if (w["m_RoleDropdown"]._visible) o.push(words(w["m_RoleDropdown"])); else o.push(words(w["m_TimeDropdown"]), words(w["m_DifficultyDropdown"])); return "Start " + o.join(", ") + "?"; }
-    function tick():Void { if (sure > 0 && getTimer() - sure > 6000) sure = 0; if (note != "" && getTimer() - noteAt > 5000) note = ""; draw(); }
+    function question():String { if (kind == "report") return "leave. What you have not picked up stays behind."; var o:Array = [words(w["m_LocationDropdown"])]; if (w["m_RoleDropdown"]._visible) o.push(words(w["m_RoleDropdown"])); else o.push(words(w["m_TimeDropdown"]), words(w["m_DifficultyDropdown"])); return "start " + o.join(", "); }
+    function tick():Void { if (note != "" && getTimer() - noteAt > 5000) note = ""; draw(); }
     function draw():Void {
         var a:Array = rows(); if (sel >= a.length) sel = a.length - 1; var r:Object = a[sel]; var b:Object = bounds(r.b, w); var key:String = sel + " " + b.xMin + " " + b.yMin + " " + b.xMax; if (key != drawn || mark._parent == undefined) { unmark(); mark = ring(w, r.b, r.key == undefined); drawn = key; }
-        name.textColor = sure > 0 || note != "" ? 0xFFD24A : 0xFFFFFF; name.text = sure > 0 ? question() : note != "" ? note : r.key != undefined ? words(r.b) : kind == "report" ? "You can look around before you go" : question().substr(6).split("?").join("");
-        help.text = sure > 0 ? "Cross again: yes" : kind == "report" ? "Cross: leave the scenario     Up / Down: scroll     Circle: put aside" : r.key != undefined ? "Left / Right: change     Up / Down: next line     Cross: to the start     Circle: close" : "Cross: start     Up / Down: change it     Triangle: the pointer     Circle: close";
+        if (sure.key != "" && (a[sel].key != undefined || !sure.asks(kind + question()))) sure.no(); sure.show("Cross again: " + question()); name.visible = sure.key == ""; name.textColor = note != "" ? SwlPadArt.COIN : SwlPadArt.TEXT; name.text = note != "" ? note : r.key != undefined ? words(r.b) : kind == "report" ? "You can look around before you go" : question().substr(6);
+        help.text = sure.key != "" ? "Square / Circle: no" : kind == "report" ? "Cross: leave the scenario     Up / Down: scroll     Circle: put aside" : r.key != undefined ? "Cross: to the start     Triangle: the pointer     Left / Right: change     Circle: close" : "Cross: start     Triangle: the pointer     Up / Down: change it     Circle: close";
         under(plate, W, 56, w._parent);
     }
     static function under(p:MovieClip, wide:Number, high:Number, win:MovieClip):Void { // below the game's window, or above it if there is no room

@@ -1,11 +1,11 @@
 // One scenario for drive.mjs. t: st (DLL state), conf (settings), logs, press(...buttons), run(ms), shot(name), check(what, ok), saw(text)
-export default async ({ st, conf, logs, press, run, shot, check, saw }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) => {
   const count = s => logs.filter(l => l.startsWith(s)).length; const show = async m => { st.m = m; await run(350); };
   // the list on the HUD, focused and not
   await run(600); await shot('20-tracker'); await show(5); await press('down', 'down', 'down', 'down'); await shot('21-tracker-focus'); await press('cross'); await run(200); check('tracker: cross tracks', saw('dv ActiveQuestID=102')); await shot('22-tracked');
   await press('triangle'); await run(300); await shot('23-quests'); check('tracker: triangle opens the quest without acting on it', !saw('MAP') && !saw('PAUSE'));
   // pausing asks first
-  await press('triangle'); await shot('24-actions'); await press('up', 'up', 'cross'); check('quests: pause asks first', !saw('PAUSE')); await shot('24-sure'); await press('up', 'down', 'cross'); check('quests: moving away forgets the question', !saw('PAUSE')); await run(300); await press('cross'); check('quests: pause', count('PAUSE 102') === 1);
+  await press('triangle'); await shot('24-actions'); await press('up', 'up', 'cross'); check('quests: pause asks first', !saw('PAUSE')); await shot('24-sure'); await fire('back'); await fire('back'); check('quests: circle goes back twice, question and list', logs.filter(l => l === 'BACK true').length === 2 && !saw('PAUSE')); await fire('back'); check('quests: then closes', logs.filter(l => l.startsWith('BACK')).pop() === 'BACK false'); await press('triangle', 'up', 'up', 'cross'); await press('up', 'down', 'cross'); check('quests: moving away forgets the question', !saw('PAUSE')); await run(300); await press('cross'); check('quests: pause', count('PAUSE 102') === 1);
   await press('r1'); await run(200); await shot('25-paused'); check('completed quests are not loaded before their page', !saw('COMPLETED'));
   // completed, by region
   await press('r1'); await run(200); await shot('30-regions'); await press('down', 'down', 'cross'); await run(200); await press('down', 'down', 'down', 'down'); await shot('31-region'); await run(2500); check('completed: loaded once', count('COMPLETED') === 1); await press('up', 'up', 'up', 'up', 'up', 'up', 'cross', 'down'); await shot('32-cooldown'); st.m = 0; await run(300);

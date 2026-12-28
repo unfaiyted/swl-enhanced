@@ -1,7 +1,7 @@
 // What the cabal window shows, read fresh from the game: people, ranks, rights, the log. Names and texts are only ever drawn, never logged.
 import com.Utils.ID32;
 class SwlPadCabalData {
-    static var own:Object; static var ALL:Number = 0; static var KINDS:Array = ["All", "Bank", "Membership", "Government"]; static var COLOURS:Array = [0xE6EDF7, 0x7FDB8A, 0xFFD98A, 0x8CDCF0]; static var asked:Number = -99999;
+    static var own:Object; static var ALL:Number = 0; static var KINDS:Array = ["All", "Bank", "Membership", "Government"]; static var COLOURS:Array = [0xFFFFFF, 0x9BE3B0, 0xFFD98A, 0x8CDCF0]; static var asked:Number = -99999;
     static var MONTHS:Array = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     static function game():Object { return _global.com.GameInterface; }
     static function member():Boolean { return game().Guild.GuildBase.HasGuild() == true; }
@@ -53,12 +53,10 @@ class SwlPadCabalData {
         add("friend", "Add as a friend", F.CanAddFriend(id)); add("unfriend", "Remove from your friends", F.CanRemoveFriend(id)); add("ignore", "Ignore", F.CanIgnore(p.name)); add("unignore", "Stop ignoring", F.CanUnignore(p.name));
         if (friends) add("join", "Invite to your cabal", F.CanInviteToGuild(id)); else { add("promote", "Promote", F.CanPromote(id)); add("demote", "Demote", F.CanDemote(id)); add("remove", "Remove from the cabal", F.CanRemoveFromGuild(id)); } return a;
     }
-    static function question(k:String, p:Object):Object { // {text, yes} for what cannot simply be taken back
-        var to:Number = k == "promote" ? p.rank + 1 : p.rank - 1; var steps:String = p.rank > 0 ? " from " + rankName(p.rank) + " to " + rankName(to) : "";
-        if (k == "promote") return {text:"Promote " + p.name + steps + "?" + (p.rank > 0 && to == ranks()[0].no ? " That is the leader's rank: you may lose it yourself." : ""), yes:"Yes, promote"};
-        if (k == "demote") return {text:"Demote " + p.name + steps + "?", yes:"Yes, demote"}; if (k == "remove") return {text:"Remove " + p.name + " from the cabal? Only a new invitation brings somebody back.", yes:"Yes, remove from the cabal"};
-        if (k == "ungroup") return {text:"Remove " + p.name + " from your group?", yes:"Yes, remove from the group"}; if (k == "unfriend") return {text:"Remove " + p.name + " from your friends?", yes:"Yes, remove from my friends"};
-        if (k == "ignore") return {text:"Ignore " + p.name + "? You will no longer see what this person writes.", yes:"Yes, ignore"}; if (k == "leave") return {text:"Leave " + (name() == "" ? "your cabal" : name()) + "? You lose its chat and its bank, and need a new invitation to come back.", yes:"Yes, leave the cabal"}; return undefined;
+    static function question(k:String, p:Object):String { // the words of SwlPadSure for what others notice or what cannot simply be taken back, "" for the rest
+        var to:Number = k == "promote" ? p.rank + 1 : p.rank - 1; var steps:String = p.rank > 0 ? " from " + rankName(p.rank) + " to " + rankName(to) : ""; var s:String = "";
+        if (k == "promote") s = "promote " + p.name + steps + "." + (p.rank > 0 && to == ranks()[0].no ? " That is the leader's rank: you may lose it yourself." : ""); else if (k == "demote") s = "demote " + p.name + steps + "."; else if (k == "remove") s = "remove " + p.name + " from the cabal. Only a new invitation brings somebody back.";
+        else if (k == "ungroup") s = "remove " + p.name + " from your group."; else if (k == "unfriend") s = "remove " + p.name + " from your friends."; else if (k == "ignore") s = "ignore " + p.name + ". You will no longer see what this person writes."; else if (k == "join") s = "invite " + p.name + " to your cabal."; return s == "" ? "" : "Cross again: " + s;
     }
     static function act(k:String, p:Object):Void {
         var F:Object = game().Friends; var id:ID32 = p.who; if (k == "invite") F.InviteToGroup(id); else if (k == "ungroup") F.KickFromGroup(id); else if (k == "meet") F.MeetUp(id); else if (k == "friend") F.AddFriend(p.name); else if (k == "unfriend") F.RemoveFriend(p.name);
@@ -71,7 +69,7 @@ class SwlPadCabalData {
     static function records(kind:Number):Array { // the old answer is still there while a new one is on its way, so look at the kind here as well
         var a:Array = game().GuildLog.m_LogRecords; var o:Array = []; var same:Object = {}; for (var i:Number = 0; i < a.length; i++) {
             var e:Object = a[i]; if (e.m_Text == undefined) continue; var k:Number = kindOf(e.m_ActionType); if (kind != ALL && k != ALL && k != kind) continue; var s:String = plain(e.m_Text); var id:String = e.m_RecordTime + s; same[id] = same[id] > 0 ? same[id] + 1 : 1;
-            o.push({id:id + "#" + same[id], name:s.split("\n").join(" "), value:plain(e.m_RecordTime), vcolour:0x9FB2CC, colour:COLOURS[k], type:plain(e.m_ActionType)}); }
+            o.push({id:id + "#" + same[id], name:s.split("\n").join(" "), value:plain(e.m_RecordTime), vcolour:SwlPadArt.FAINT, colour:COLOURS[k], type:plain(e.m_ActionType)}); }
         return o;
     }
 }

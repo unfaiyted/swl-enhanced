@@ -2,7 +2,7 @@
 import com.GameInterface.Claim;
 import com.GameInterface.DistributedValue;
 class SwlPadDailyGame {
-    static var VAR:String = "dailyLogin_window"; static var NAME:String = "dailyloginwindow";
+    static var VAR:String = "dailyLogin_window"; static var NAME:String = "dailylogin";
     var host:SwlPadBar; var now:MovieClip; var shut:MovieClip; var n:Number; var at:Number; var tries:Number; var looked:Number; var since:Number; var mark:MovieClip; var sides:Array; var drawn:String; var tag:MovieClip; var words:SwlPadHint;
     function SwlPadDailyGame(p:MovieClip, b:SwlPadBar) { host = b; n = at = since = getTimer(); looked = tries = 0; sides = []; drawn = ""; tag = SwlPadArt.clip(p, "tag"); SwlPadArt.box(tag, 0, 0, 460, 30, 14, 0x0B0E14, 88); words = new SwlPadHint(tag, "words", 10, 4, 440, 14, "center", false, 0xFFFFFF); tag._visible = false; }
     static function content(c:MovieClip):MovieClip { var m:MovieClip = c["m_Window"]["m_Content"]; return m != undefined && m["m_Skin"] != undefined ? m : undefined; }

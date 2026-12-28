@@ -67,15 +67,18 @@ class SwlPadSkills {
         page = (page + p) % 2; weapon = (weapon + w + WEAPONS.length) % WEAPONS.length; view.list.sel = 0; view.list.top = 0; view.list.items = []; hideTip(); still = 0;
         ids = []; var a:Array = cluster(page ? 21 : 11); for (var i:Number = 0; i < a.length; i++) ids.push(a[i].id); redraw();
     }
+    function deep():Boolean { return placing || asking != undefined; }
+    function back():Void { forget(); placing = false; hideTip(); still = 0; redraw(); }
+    function forget():Void { asking = undefined; view.ask.no(); }
     function press(b:Number):Void {
         if (asking != undefined && b == SwlPadMenu.CROSS && !view.ask.yes("f" + asking.id)) return; // a bouncing or doubled press must not spend points
         said = ""; hideTip(); still = 0;
-        if (asking != undefined) { var a:Object = asking; asking = undefined; view.ask.no(); if (b == SwlPadMenu.CROSS) learn(a); }
+        if (asking != undefined) { var a:Object = asking; forget(); if (b == SwlPadMenu.CROSS) learn(a); }
         else if (placing) place(b);
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn(1, 0); return; }
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { turn(0, b == SwlPadMenu.LEFT ? -1 : 1); return; }
-        else if (!view.list.move(b)) { act(b); if (said != "") SwlPadSound.play("refuse"); }
-        redraw();
+        else if (!view.list.move(b)) act(b);
+        if (said != "") SwlPadSound.play("refuse"); redraw();
     }
     function act(b:Number):Void {
         var f:FeatData = current(); if (f == undefined || (b != SwlPadMenu.CROSS && b != SwlPadMenu.TRIANGLE)) return;
@@ -111,10 +114,10 @@ class SwlPadSkills {
     function check():Void { // the server decides, and a refusal is silent here, so compare what we asked for with what the game shows
         if (wait == undefined) return; if (wait.kind != "learn" && wait.page != page) { wait = undefined; return; }
         var done:Boolean = wait.kind == "learn" ? Boolean(feat(wait.id).m_Trained) : wait.kind == "put" ? spellAt(wait.slot) == wait.spell : spellAt(wait.slot) != wait.spell;
-        SwlPadSound.play(!done ? "refuse" : wait.kind == "learn" ? "learn" : "done"); if (done) said = wait.name + (wait.kind == "learn" ? " learned." : wait.kind == "put" ? " is now in slot " + (wait.slot + 1) + "." : " taken off the bar.");
+        if (done) said = wait.name + (wait.kind == "learn" ? " learned." : wait.kind == "put" ? " is now in slot " + (wait.slot + 1) + "." : " taken off the bar.");
         else if (getTimer() - wait.t > 3000) said = "The game did not accept that" + (combat() ? ", probably because you are in combat." : ".");
         else return;
-        wait = undefined; if (done) { hideTip(); still = 0; }
+        SwlPadSound.play(!done ? "refuse" : wait.kind == "learn" ? "learn" : "done"); wait = undefined; if (done) { hideTip(); still = 0; }
     }
     function redraw():Void { if (open) view.draw(); }
 
@@ -129,6 +132,6 @@ class SwlPadSkills {
     function frame():Void {
         still++; if (still == 9 && asking == undefined) showTip(); if (host.tick % 10 != 0) return;
         if (!ids.length && host.tick % 30 == 0) { readList(); turn(0, 0); } // the game was still building its list
-        check(); redraw();
+        check(); if (asking != undefined) { var f:FeatData = feat(asking.id); if (f == undefined || f.m_Trained || f.m_Cost != asking.cost || points() < asking.cost) { forget(); said = "This has just changed. Nothing was spent."; } } redraw();
     }
 }

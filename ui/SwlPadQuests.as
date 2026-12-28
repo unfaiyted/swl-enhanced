@@ -7,21 +7,21 @@ class SwlPadQuests {
     var name:TextField; var meta:TextField; var status:TextField; var body:TextField; var bar:MovieClip; var pay:SwlPadHint; var pic:MovieClip; var picked:String; var tier:MovieClip; var tiered:String; var prize:TextField; var help:SwlPadHint; var cells:Array; var prizes:Array; var firstAt:Number; var shownText:String; var shownId;
     var menu:MovieClip; var paper:MovieClip; var lineH:Number; var acts:SwlPadList; var asking:Boolean; var sure:SwlPadSure; // the list of further actions
     var look:Number; var still:Number; var tip:Object; // walking along the reward items; -1 when not
-    var regions:Array; var region:String; var sent:Object; var handed:Boolean; var stale:Boolean;
+    var regions:Array; var region:String; var held:String; var sent:Object; var handed:Boolean; var stale:Boolean;
     function SwlPadQuests(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; tabs = []; cells = []; prizes = []; look = -1; still = 0; asking = false; sent = {}; handed = false; stale = false; said = ""; mc._visible = false; SwlPadArt.panel(mc, W, H, "Quests");
-        tabs = SwlPadArt.strip(mc, "tab", 20, 44, 500, 4, TABS); count = SwlPadArt.text(mc, "count", W - 482, 47, 454, 13, "right", false, SwlPadArt.FAINT);
+        tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, TABS); count = SwlPadArt.text(mc, "count", W - 424, 14, 400, 13, "right", false, SwlPadArt.FAINT);
         list = new SwlPadList(mc, "list", b, 20, 84, LW, ROWS, 28, 58, 14);
         pic = SwlPadArt.clip(mc, "pic"); pic._x = X; pic._y = 85; tier = SwlPadArt.clip(mc, "tier"); SwlPadArt.group(mc, X - 14, 78, TW + 24, H - 122); SwlPadArt.wash(mc, X, 150, TW, 1, 55, 0);
         name = SwlPadArt.text(mc, "name", X, 79, TW, 19, "left", true, SwlPadArt.TEXT); meta = SwlPadArt.text(mc, "meta", X, 104, TW, 14, "left", false, SwlPadArt.TEXT); status = SwlPadArt.text(mc, "status", X, 124, TW - 170, 14, "left", false, SwlPadArt.SOFT);
         body = SwlPadArt.text(mc, "bodytext", X, 157, TW - 6, 14, "left", false, SwlPadArt.SOFT); body.multiline = true; body.wordWrap = true; body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; bar = SwlPadArt.scroller(mc, "bar", W - 26, 157, 100);
         pay = new SwlPadHint(mc, "pay", X, 446, TW, 14, "left", false, SwlPadArt.COIN); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 13, "left", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
         for (var c:Number = 0; c < SLOTS; c++) cells.push(new SwlPadSlot(mc, "cell" + c, X + 2 + c * CELL, 470, 76));
-        menu = SwlPadArt.clip(mc, "menu"); menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); acts = new SwlPadList(menu, "acts", b, 14, 16, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menu._visible = false;
+        menu = SwlPadArt.clip(mc, "menu"); menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); acts = new SwlPadList(menu, "acts", b, 14, 14, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menu._visible = false;
         QuestsBase.SignalQuestRewardInventorySpace.Connect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Connect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Connect"](onChange, this);
     }
     function stop():Void { hideTip(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Disconnect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Disconnect"](onChange, this); }
-    function onNoRoom():Void { said = "The game reports no room for the reward. Make space in your bags and try again."; sent = {}; stale = true; }
+    function onNoRoom():Void { said = "The game reports no room for the reward. Make space in your bags and try again."; sent = {}; stale = true; SwlPadSound.play("refuse"); }
     function onChange():Void { stale = true; } // redrawn on the next frame, however many of these arrive at once
     function focus(id):Void { want = id; } // a quest, or "reports"
     function show(v:Boolean):Void {
@@ -34,6 +34,8 @@ class SwlPadQuests {
         redraw();
     }
     function leave():Void { asking = false; sure.no(); menu._visible = false; look = -1; said = ""; hideTip(); }
+    function deep():Boolean { return asking || look >= 0; }
+    function back():Void { if (sure.key != "") sure.no(); else if (asking) asking = false; else { look = -1; hideTip(); } redraw(); } // the question, the list of actions or the walk along the items
     function finish():Void { if (handed) _global.GUI.Mission.MissionSignals.SignalMissionReportWindowClosed.Emit(); handed = false; } // lets the game's tracker drop its own "send report" button
     function select(id):Void { for (var i:Number = 0; i < list.items.length; i++) if (list.items[i].id == id) list.sel = i; }
 
@@ -75,20 +77,21 @@ class SwlPadQuests {
             if (tab == ACTIVE && !q.area) out.push(SwlPadQuestData.inTeam(host.me) ? {id:"share", name:"Share with your team"} : {id:"share", name:"Share with your team", value:"Not in a team", dim:true});
             if (q.pause) out.push({id:"pause", name:"Pause this quest"});
         }
-        if (tab == DONE) { if (region != undefined) out.push({id:"shut", name:"Close this region"}); } else out.push({id:"sort", name:"Sort by", value:SwlPadQuestData.SORTS[SwlPadCfg.num("Quests.Sort")]});
+        if (tab == DONE) { if (region != undefined) out.push({id:"shut", name:"Fold up this region"}); } else out.push({id:"sort", name:"Sort by", value:SwlPadQuestData.SORTS[SwlPadCfg.num("Quests.Sort")]});
         return out;
     }
     function menuPress(b:Number):Void {
         var a:Object = acts.current(); var q:Object = list.current().q; if (acts.move(b)) { sure.no(); redraw(); return; }
-        if (b == SwlPadMenu.TRIANGLE || b == SwlPadMenu.SQUARE) { asking = false; sure.no(); }
+        if (b == SwlPadMenu.TRIANGLE || b == SwlPadMenu.SQUARE) { back(); return; }
         else if (b == SwlPadMenu.CROSS && a != undefined && !a.dim) {
             if (a.id == "map") { map(q); return; } if (a.media != undefined) { away(); QuestsBase.ShowMedia(a.media.type, a.media.id); return; }
             if (a.id == "sort") SwlPadCfg.change("Quests.Sort", String((SwlPadCfg.num("Quests.Sort") + 1) % 4));
             else if (a.id != "pause" || sure.yes("p" + q.id)) {
-                asking = false; if (a.id == "pause") QuestsBase.PauseQuest(q.id); else if (a.id == "share") { QuestsBase.ShareQuest(q.id); said = "Offered to your team."; } else if (a.id == "look") { look = 0; still = 0; }
+                asking = false; if (a.id == "pause") { QuestsBase.PauseQuest(q.id); SwlPadSound.play("done"); } else if (a.id == "share") { QuestsBase.ShareQuest(q.id); said = "Offered to your team."; SwlPadSound.play("done"); } else if (a.id == "look") { look = 0; still = 0; }
                 else if (a.id == "shut") { var r:String = region; region = undefined; redraw(); select("r:" + r); }
             }
         }
+        else if (b == SwlPadMenu.CROSS) SwlPadSound.play("refuse");
         redraw();
     }
 
@@ -96,31 +99,37 @@ class SwlPadQuests {
     function seen(q:Object):Number { return tab == DONE ? 99 : q.tier; }
     function rows():Array {
         var out:Array = []; var i:Number; var a:Array;
-        if (tab == REPORTS) { a = SwlPadQuestData.reports(); for (i = 0; i < a.length; i++) out.push({id:a[i].id, name:a[i].name, pic:a[i].pic, report:a[i], colour:SwlPadArt.GOLD, value:sent["r" + a[i].id] == undefined ? "" : "sent"}); return out; }
+        if (tab == REPORTS) { a = SwlPadQuestData.reports(); for (i = 0; i < a.length; i++) out.push({id:a[i].id, name:a[i].name, pic:a[i].pic, report:a[i], colour:SwlPadArt.COIN, value:sent["r" + a[i].id] == undefined ? "" : "sent"}); return out; }
         if (tab != DONE) { a = SwlPadQuestData.list(tab == PAUSED, SwlPadCfg.num("Quests.Sort")); var now:Number = SwlPadQuestData.tracked(); for (i = 0; i < a.length; i++) out.push({id:a[i].id, name:a[i].name, pic:a[i].pic, badge:tab == PAUSED ? "Paused" : "", q:a[i], colour:a[i].colour, mark:tab == ACTIVE && a[i].id == now, value:a[i].area ? "" : a[i].tier + " / " + a[i].tiers}); return out; }
         if (regions == undefined) { regions = SwlPadQuestData.regions(); if (regions.length == 1) region = regions[0].name; }
         for (i = 0; i < regions.length; i++) {
             var r:Object = regions[i]; out.push({id:"r:" + r.name, name:r.name, region:r.name, colour:r.wait ? SwlPadArt.COIN : SwlPadArt.TEXT, value:String(r.quests.length)}); if (region != r.name) continue;
-            if (r.list == undefined) { r.list = []; var k:Array = SwlPadQuestData.kinds(); for (var j:Number = 0; j < r.quests.length; j++) r.list.push(SwlPadQuestData.entry(r.quests[j], j, k)); if (!r.wait) r.list.sortOn("name", Array.CASEINSENSITIVE); } // names are looked up only for a region you open
+            if (!read(r)) { out.push({id:"wait", name:"Looking...", dim:true}); continue; }
             for (var n:Number = 0; n < r.list.length; n++) { var q:Object = r.list[n]; var s:Number = SwlPadQuestData.until(q.quest.m_CooldownExpireTime); out.push({id:r.name + ":" + q.id, name:q.name, pic:q.pic, badge:s > 0 ? "Cooldown" : "", q:q, colour:q.colour, value:s > 0 ? SwlPadQuestData.span(s) : q.quest.m_IsRepeatable ? "again" : ""}); }
         }
         return out;
     }
+    function read(r:Object):Boolean { // names are looked up only for a region you open, a few of them in every frame; true when all are there
+        if (r.list != undefined) return true; if (r.part == undefined) { r.part = []; held = list.current().id; } var t:Number = getTimer(); var k:Array = SwlPadQuestData.kinds(); while (r.part.length < r.quests.length && getTimer() - t < 4) r.part.push(SwlPadQuestData.entry(r.quests[r.part.length], r.part.length, k));
+        if (r.part.length < r.quests.length) return false; r.list = r.part; if (!r.wait) r.list.sortOn("name", Array.CASEINSENSITIVE); return true;
+    }
+    function reading():Boolean { if (tab != DONE || region == undefined) return false; for (var i:Number = 0; i < regions.length; i++) if (regions[i].name == region) return regions[i].list == undefined; return false; }
     function redraw():Void {
         if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); var ready:Number = SwlPadQuestData.waiting(); tabs[REPORTS].t.text = "Reports" + (ready > 0 ? " (" + ready + ")" : "");
         for (var k:String in sent) if (getTimer() - sent[k] > 5000) { delete sent[k]; stale = true; } // still listed after that: Cross may try again
-        var was:Number = list.sel; list.set(rows()); var e:Object = list.current(); var total:Number = 0; for (var i:Number = 0; i < regions.length; i++) if (!regions[i].wait) total += regions[i].quests.length;
+        list.set(rows()); if (held != undefined && !reading()) { select(held); held = undefined; list.draw(); } var e:Object = list.current(); var total:Number = 0; for (var i:Number = 0; i < regions.length; i++) if (!regions[i].wait) total += regions[i].quests.length;
         count.text = tab == DONE ? SwlPadQuestData.number(total) + " completed" : tab == REPORTS ? "" : list.items.length + (tab ? " paused" : " active") + "     Sorted by " + SwlPadQuestData.SORTS[SwlPadCfg.num("Quests.Sort")].toLowerCase();
         if (e.q != undefined) quest(e.q); else if (e.report != undefined) report(e.report); else blank(e);
-        if (look >= Math.min(prizes.length, SLOTS)) look = -1; drawPrizes(); menu._visible = asking; if (asking) { acts.set(actions()); var ask:Boolean = sure.asks("p" + e.q.id); var tall:Number = Math.min(8, Math.max(1, acts.items.length)) * 29 + (ask ? 62 : 30); if (tall != paper.tall) { paper.tall = tall; paper.clear(); SwlPadArt.glass(paper, 0, 0, 440, tall, 6, 97); } sure.mc._y = tall - 40; sure.show("Cross again: pause it. Whoever gave it has it for you"); } helpText(e);
+        if (look >= Math.min(prizes.length, SLOTS)) look = -1; drawPrizes(); menu._visible = asking; if (asking) { acts.set(actions()); if (acts.current().id != "pause" || !sure.asks("p" + e.q.id)) sure.no(); var ask:Boolean = sure.key != ""; var tall:Number = Math.min(8, Math.max(1, acts.items.length)) * 29 + (ask ? 62 : 26); if (tall != paper.tall) { paper.tall = tall; paper.clear(); SwlPadArt.glass(paper, 0, 0, 440, tall, 6, 97); } sure.mc._y = tall - 40; sure.show("Cross again: pause it. Whoever gave it keeps it for you"); } helpText(e);
     }
     function blank(e:Object):Void {
-        prizes = []; look_("", "", 0, 0); pay.text = meta.text = status.text = ""; if (e.region != undefined) { name.text = e.name; meta.textColor = SwlPadArt.SOFT; meta.text = e.value + (e.value == "1" ? " quest" : " quests"); fill([], e.id); return; }
-        name.text = ["No active quests", "No paused quests", "No completed quests", "No mission reports"][tab]; fill(tab == REPORTS ? [[SwlPadQuestData.waiting() > 0 ? "The game has a report it does not list yet. Its own window has it, see below." : "Finish a quest, and its report and rewards wait here.", SwlPadArt.SOFT]] : [], undefined);
+        prizes = []; look_("", "", 0, 0); name.textColor = SwlPadArt.TEXT; pay.text = meta.text = status.text = ""; if (e.region != undefined) { name.text = e.name; meta.textColor = SwlPadArt.SOFT; meta.text = e.value + (e.value == "1" ? " quest" : " quests"); fill([], e.id); return; }
+        name.text = e != undefined ? e.name : ["No active quests", "No paused quests", "No completed quests", "No mission reports"][tab]; name.textColor = SwlPadArt.FAINT; if (e != undefined) { fill([], e.id); return; }
+        fill([[["People and things with a mark on the map have quests for you.", "A quest you pause waits here until you go back to whoever gave it.", "What you have finished is listed here, by region.", SwlPadQuestData.waiting() > 0 ? "The game has a report it does not list yet. Its own window has it, see below." : "Finish a quest, and its report and rewards wait here."][tab], SwlPadArt.SOFT]], undefined);
     }
     function quest(q:Object):Void {
-        var d:Object = q.quest; var g:Array = tab == ACTIVE ? SwlPadQuestData.goals(q.id) : []; var l:Object = SwlPadQuestData.level(q.level); var bits:Array = [];
-        look_(q.pic, tab == PAUSED ? "Paused" : tab == DONE && SwlPadQuestData.until(d.m_CooldownExpireTime) > 0 ? "Cooldown" : "", tab == DONE || q.area ? 0 : q.tier, q.tiers); name.text = q.name; var type:String = q.kind + (q.detail == "" ? "" : ", " + q.detail.toLowerCase()); meta.textColor = q.colour; meta.text = type + (l == undefined ? "" : "     " + l.text) + (q.night ? "     Nightmare" : ""); if (l != undefined) tint(meta, type.length, type.length + 5 + l.text.length, l.colour); if (q.night) tint(meta, meta.text.length - 9, meta.text.length, 0xFF7A6B);
+        name.textColor = SwlPadArt.TEXT; var d:Object = q.quest; var g:Array = tab == ACTIVE ? SwlPadQuestData.goals(q.id) : []; var l:Object = SwlPadQuestData.level(q.level); var bits:Array = [];
+        look_(q.pic, tab == PAUSED ? "Paused" : tab == DONE && SwlPadQuestData.until(d.m_CooldownExpireTime) > 0 ? "Cooldown" : "", tab == DONE || q.area ? 0 : q.tier, q.tiers); name.text = q.name; var type:String = q.kind + (q.detail == "" ? "" : ", " + q.detail.toLowerCase()); meta.textColor = q.colour; meta.text = type + (l == undefined ? "" : "     " + l.text) + (q.night ? "     Nightmare" : ""); if (l != undefined) tint(meta, type.length, type.length + 5 + l.text.length, l.colour); if (q.night) tint(meta, meta.text.length - 9, meta.text.length, SwlPadArt.BAD);
         if (tab == ACTIVE && list.current().mark) { var far:String = SwlPadQuestData.distanceText(); bits.push(far == "" ? "Tracked" : "Tracked, " + far); } var left:String = tab == ACTIVE ? SwlPadQuestData.timeLeft(d, g) : ""; if (left != "") bits.push(left + " left");
         if (tab == DONE) bits.push(SwlPadQuestData.again(d)); else if (d.m_IsRepeatable) bits.push("Repeatable"); if (q.map) bits.push("On this map"); status.text = bits.join("     ");
         // rewards; for story quests the numbers belong to the tier, so the game's journal leaves them out as well
@@ -134,13 +143,13 @@ class SwlPadQuests {
         if (media.length) s.push(["\nAttached: " + media.length + (media.length > 1 ? " items" : " item") + ", under More\n", SwlPadArt.FAINT]); fill(s, list.current().id);
     }
     function report(r:Object):Void {
-        look_(r.pic, "Checked", 0, 0); name.text = r.name; meta.textColor = SwlPadArt.GOLD; meta.text = "Mission report"; prizes = r.items.concat(r.first); firstAt = r.items.length; pay.text = SwlPadQuestData.money(r.xp, r.cash);
-        status.text = sent["r" + r.id] != undefined ? "Sent, waiting for the game..." : "Ready to hand in"; fill(r.text == "" ? [] : [[r.text, SwlPadArt.SOFT]], r.id);
+        look_(r.pic, "Checked", 0, 0); name.text = r.name; name.textColor = SwlPadArt.TEXT; meta.textColor = SwlPadArt.COIN; meta.text = "Mission report"; prizes = r.items.concat(r.first); firstAt = r.items.length; pay.text = SwlPadQuestData.money(r.xp, r.cash);
+        status.text = sent["r" + r.id] != undefined ? "Waiting for the game..." : "Ready to hand in"; fill(r.text == "" ? [] : [[r.text, SwlPadArt.SOFT]], r.id);
     }
     function look_(what:String, badge:String, at:Number, all:Number):Void { // the quest's icon beside its name, and how far along its tiers it is
         if (picked != what + badge) { picked = what + badge; var w:Number = SwlPadIcon.quest(pic, "i", what, badge, 0, 0, 54); name._x = meta._x = status._x = w ? X + w + 12 : X; name._width = meta._width = X + TW - name._x; }
         if (tiered == at + "/" + all) return; tiered = at + "/" + all; tier.clear(); if (tier.t == undefined) SwlPadArt.text(tier, "t", X + TW - 160, 115, 160, 13, "right", false, SwlPadArt.SOFT); tier.t.text = at > 0 && all > 1 ? "Tier " + at + " of " + all : ""; if (!(at > 0 && all > 1)) return;
-        var each:Number = Math.min(26, 160 / all); for (var i:Number = 0; i < all; i++) SwlPadArt.box(tier, X + TW - (all - i) * each + 3, 137, each - 3, 5, 0, i + 1 < at ? 0xC8C8C8 : i + 1 == at ? SwlPadArt.GOLD : SwlPadArt.KEY, 100);
+        var each:Number = Math.min(26, 160 / all); for (var i:Number = 0; i < all; i++) SwlPadArt.box(tier, X + TW - (all - i) * each + 3, 137, each - 3, 5, 0, i + 1 < at ? SwlPadArt.FAINT : i + 1 == at ? SwlPadArt.TEXT : SwlPadArt.KEY, 100);
     }
     function tint(t:TextField, a:Number, b:Number, col:Number):Void { var f:TextFormat = new TextFormat(); f.color = col; if (b > a) t.setTextFormat(a, b, f); }
     function fill(s:Array, id):Void { // coloured pieces of text; keeps your place while the same quest is only updated
@@ -156,17 +165,17 @@ class SwlPadQuests {
         }
         var i:Object = prizes[look >= 0 ? look : 0]; prize.text = look < 0 && n > 1 ? n + " items" + (n > SLOTS ? ", the first " + SLOTS + " shown" : "") : ((look < 0 ? 0 : look) >= firstAt ? "First time: " : "") + i.m_Name + (i.m_StackSize > 1 ? "  x" + i.m_StackSize : ""); prize.textColor = look < 0 && n > 1 ? SwlPadArt.SOFT : colour(i);
     }
-    static function colour(it:Object):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return c == undefined ? 0xFFFFFF : c; }
+    static function colour(it:Object):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return c == undefined ? SwlPadArt.TEXT : c; }
     function helpText(e:Object):Void {
-        var a:Array = []; if (said != "") { help.text = said; help.textColor = SwlPadArt.GOLD; return; } help.textColor = SwlPadArt.SOFT;
-        if (asking) a = ["Cross: choose", "Triangle: back"];
-        else if (look >= 0) a = ["Left / Right: next item", "Cross: back"];
+        var a:Array = []; if (said != "") { help.text = said; help.textColor = SwlPadArt.COIN; return; } help.textColor = SwlPadArt.SOFT;
+        if (asking) a = sure.key != "" ? ["Square / Circle: no"] : ["Cross: choose", "Circle: back"];
+        else if (look >= 0) a = ["Left / Right: next item", "Circle: back"];
         else {
             if (tab == REPORTS) { if (e != undefined) { a.push("Cross: hand in and collect"); if (prizes.length) a.push("Square: look at the items"); } if (SwlPadQuestData.waiting() > 0) a.push("Triangle: the game's window"); }
-            else if (e.region != undefined) a.push(region == e.region ? "Cross: close" : "Cross: open"); else if (e != undefined) { if (tab == ACTIVE && !e.q.area && !e.mark) a.push("Cross: track"); if (e.q.map) a.push("Square: map"); }
+            else if (e.region != undefined) a.push(region == e.region ? "Cross: fold up" : "Cross: unfold"); else if (e != undefined) { if (tab == ACTIVE && !e.q.area && !e.mark) a.push("Cross: track"); if (e.q.map) a.push("Square: map"); }
             if (tab != REPORTS) a.push("Triangle: more"); if (body.maxscroll > 1) a.push("Left / Right: scroll");
         }
-        a.push("Circle: close"); help.text = a.join("     ");
+        if (!deep()) a.push("Circle: close"); help.text = a.join("     ");
     }
 
     // The game's own tooltip for a reward, once the selection rests for a moment.
@@ -177,7 +186,7 @@ class SwlPadQuests {
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
         still++; if (still == 9 && look >= 0) showTip(); moveBar();
-        if (stale) { stale = false; if (tab == DONE) regions = undefined; redraw(); } else if (host.tick % 30 == 0) redraw();
+        if (stale) { stale = false; if (tab == DONE) regions = undefined; redraw(); } else if (host.tick % 30 == 0 || reading()) redraw();
         if (handed && tab == REPORTS && !list.items.length) finish();
     }
 }

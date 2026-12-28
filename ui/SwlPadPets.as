@@ -14,24 +14,22 @@ class SwlPadPets {
 
     function SwlPadPets(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; var S:Number = SwlPadBar.SIZE; var i:Number;
-        SwlPadArt.panel(mc, W, H, "Mounts, pets and emotes"); count = SwlPadArt.text(mc, "count", W - 222, 15, 200, 13, "right", false, 0x8FA3BD); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, ["Mounts", "Pets", "Emotes"]);
+        SwlPadArt.panel(mc, W, H, "Mounts, pets and emotes"); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, ["Mounts", "Pets", "Emotes"]);
         for (var c:Number = 0; c < COLS * ROWS; c++) {
-            var k:MovieClip = SwlPadArt.clip(mc, "c" + c); k._x = 27 + (c % COLS) * CELL; k._y = 82 + Math.floor(c / COLS) * CELL; SwlPadArt.box(k, 0, 0, S, S, 5, 0x1A212D, 80);
-            var art:MovieClip = SwlPadArt.clip(k, "art"); var edge:MovieClip = SwlPadArt.clip(k, "edge"); var fav:MovieClip = SwlPadArt.clip(k, "fav"); star(fav, S - 9, 9, 7); var pick:MovieClip = SwlPadArt.clip(k, "pick"); SwlPadArt.ring(pick, -2, -2, S + 4, S + 4, 7, 3, 0xFFD24A, 100);
-            cells.push({mc:k, art:art, edge:edge, fav:fav, pick:pick, icon:undefined, path:"", colour:-1});
+            var s:SwlPadSlot = new SwlPadSlot(mc, "c" + c, 27 + (c % COLS) * CELL, 82 + Math.floor(c / COLS) * CELL, 100); var fav:MovieClip = SwlPadArt.clip(s.mc, "fav"); star(fav, S - 9, 9, 7); cells.push({mc:s.mc, slot:s, fav:fav});
         }
-        dice = SwlPadArt.clip(mc, "dice"); die(dice, S / 2, 24); thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60);
-        kinds = SwlPadArt.clip(mc, "kinds"); kinds._y = 80; SwlPadArt.key(kinds, "k", 24, 0, "Left / Right"); kindName = SwlPadArt.text(kinds, "t", 54, 1, 400, 14, "left", true, 0x9FC7FF);
+        dice = SwlPadArt.clip(mc, "dice"); die(dice, S / 2, 24); thumb = SwlPadArt.scroller(mc, "thumb", W - 14, 82, ROWS * CELL - 5); SwlPadArt.group(SwlPadArt.clip(mc, "pane"), 16, 322, W - 32, 108);
+        kinds = SwlPadArt.clip(mc, "kinds"); kinds._y = 80; SwlPadArt.key(kinds, "k", 24, 0, "Left / Right"); kindName = SwlPadArt.text(kinds, "t", 54, 1, 400, 14, "left", true, SwlPadArt.TEXT);
         rows = new SwlPadList(mc, "rows", host, 20, 108, W - 48, 8, 26, 150);
-        var pic:MovieClip = SwlPadArt.clip(mc, "big"); pic._x = 27; pic._y = 330; pic._xscale = pic._yscale = 130; SwlPadArt.box(pic, 0, 0, S, S, 5, 0x1A212D, 80); big = {mc:pic, art:SwlPadArt.clip(pic, "art"), dice:SwlPadArt.clip(pic, "dice"), icon:undefined, path:""}; die(big.dice, S / 2, 24);
-        name = SwlPadArt.text(mc, "name", 94, 324, 400, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 94, 348, 400, 13, "left", false, 0x9FB2CC); text = SwlPadArt.text(mc, "text", 94, 367, 400, 14, "left", false, 0xC4D0E0); text.multiline = text.wordWrap = true; text._height = 60;
-        help = new SwlPadHint(mc, "help", 14, H - 58, W - 28, 13, "center", false, 0x9FB2CC); more = new SwlPadHint(mc, "more", 14, H - 33, W - 28, 13, "center", false, 0x9FB2CC);
+        var pic:SwlPadSlot = new SwlPadSlot(mc, "big", 27, 332, 130, true); big = {mc:pic.mc, slot:pic, dice:SwlPadArt.clip(pic.mc, "dice")}; die(big.dice, S / 2, 24);
+        name = SwlPadArt.text(mc, "name", 94, 324, 400, 17, "left", true, SwlPadArt.TEXT); info = SwlPadArt.text(mc, "info", 94, 348, 400, 13, "left", false, SwlPadArt.FAINT); text = SwlPadArt.text(mc, "text", 94, 367, 400, 14, "left", false, SwlPadArt.SOFT); text.multiline = text.wordWrap = true; text._height = 60;
+        help = new SwlPadHint(mc, "help", 14, H - 54, W - 28, 13, "center", false, SwlPadArt.SOFT); more = new SwlPadHint(mc, "more", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
         LoreBase.SignalTagAdded.Connect(onTag, this);
     }
     function stop():Void { LoreBase.SignalTagAdded.Disconnect(onTag, this); }
     function onTag():Void { stale = true; }
-    static function star(m:MovieClip, x:Number, y:Number, r:Number):Void { m.lineStyle(2, 0x0A0C10, 90); m.beginFill(0xFFD24A, 100); for (var i:Number = 0; i <= 10; i++) { var a:Number = i * Math.PI / 5 - Math.PI / 2; var d:Number = i % 2 ? r * .45 : r; if (i) m.lineTo(x + d * Math.cos(a), y + d * Math.sin(a)); else m.moveTo(x + d * Math.cos(a), y + d * Math.sin(a)); } m.endFill(); m.lineStyle(); }
-    static function die(m:MovieClip, at:Number, s:Number):Void { SwlPadArt.box(m, at - s / 2, at - s / 2, s, s, 5, 0xE6EDF7, 100); for (var i:Number = 0; i < 5; i++) { var d:Number = i == 4 ? 0 : s * .27; SwlPadArt.box(m, at + (i % 2 ? d : -d) - 2.5, at + (i > 1 ? d : -d) - 2.5, 5, 5, 2.5, 0x1A212D, 100); } }
+    static function star(m:MovieClip, x:Number, y:Number, r:Number):Void { m.lineStyle(2, 0x0A0C10, 90); m.beginFill(SwlPadArt.COIN, 100); for (var i:Number = 0; i <= 10; i++) { var a:Number = i * Math.PI / 5 - Math.PI / 2; var d:Number = i % 2 ? r * .45 : r; if (i) m.lineTo(x + d * Math.cos(a), y + d * Math.sin(a)); else m.moveTo(x + d * Math.cos(a), y + d * Math.sin(a)); } m.endFill(); m.lineStyle(); }
+    static function die(m:MovieClip, at:Number, s:Number):Void { SwlPadArt.box(m, at - s / 2, at - s / 2, s, s, 5, SwlPadArt.TEXT, 100); for (var i:Number = 0; i < 5; i++) { var d:Number = i == 4 ? 0 : s * .27; SwlPadArt.box(m, at + (i % 2 ? d : -d) - 2.5, at + (i > 1 ? d : -d) - 2.5, 5, 5, 2.5, SwlPadArt.CELL, 100); } }
 
     // ---- what the game keeps for its own windows ----
     static function module(t:Number):Object { return _global.com.GameInterface.GUIModuleIF.FindModuleIF(t == EMOTES ? "Emotes" : "PetInventory"); }
@@ -103,6 +101,8 @@ class SwlPadPets {
         SwlPadArt.place(mc, W, H); turn(tab);
     }
     function turn(t:Number):Void { tab = t; list = []; top = 0; load(); redraw(); }
+    function deep():Boolean { return placing; }
+    function back():Void { said = ""; placing = false; host.edit(false); redraw(); }
     function press(b:Number):Void {
         said = ""; var n:Number = list.length; var i:Number = sels[tab]; var e:Object = current(); if (placing) { place(b); redraw(); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3); return; }
@@ -118,20 +118,20 @@ class SwlPadPets {
     function act(b:Number, e:Object):Void {
         if (b == SwlPadMenu.CROSS) { if (use(e.id) && tab == EMOTES) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // out of the way, so that you see it
         else if (b == SwlPadMenu.TRIANGLE) {
-            if (e.id < 3) { said = "This one stays first."; return; } var f:Array = favourites(tab); var was:Boolean = false; for (var i:Number = f.length - 1; i >= 0; i--) if (f[i] == e.id) { f.splice(i, 1); was = true; } if (!was) f.push(e.id);
-            if (!write(tab, "Favorites", f)) { refuse("The game does not keep favourites now"); return; } said = was ? "No longer a favourite." : "Marked as a favourite."; load();
+            if (e.id < 3) { said = "This one stays first."; SwlPadSound.play("refuse"); return; } var f:Array = favourites(tab); var was:Boolean = false; for (var i:Number = f.length - 1; i >= 0; i--) if (f[i] == e.id) { f.splice(i, 1); was = true; } if (!was) f.push(e.id);
+            if (!write(tab, "Favorites", f)) { refuse("The game does not keep favourites now"); return; } said = was ? "No longer a favourite." : "Marked as a favourite."; SwlPadSound.play("done"); load();
         }
         else if (b == SwlPadMenu.SQUARE) { if (e.locked) refuse(e.name + " is not yours yet"); else { placing = true; host.edit(true); } }
     }
     function place(b:Number):Void {
         if (b == SwlPadMenu.UP) host.moveCursor(0, -1); else if (b == SwlPadMenu.DOWN) host.moveCursor(0, 1); else if (b == SwlPadMenu.LEFT) host.moveCursor(-1, 0); else if (b == SwlPadMenu.RIGHT) host.moveCursor(1, 0);
-        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { placing = false; host.edit(false); if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "TAG" + current().id); said = "Placed on the hotbar."; } }
+        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { placing = false; host.edit(false); if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "TAG" + current().id); said = "Placed on the hotbar."; SwlPadSound.play("done"); } }
     }
     static function lines(s:String):Array { var a:Array = SwlPadQuestData.plain(s).split("\r\n").join("\n").split("\r").join("\n").split("\n"); return a; }
     static function about(e:Object, t:Number):String { // for what you do not have the game's text ends with where it comes from
         var a:Array = lines(LoreBase.GetTagText(e.id)); if (e.locked) return t == EMOTES ? (a[1] == undefined ? "" : a[1]) : a[a.length - 1]; if (t == EMOTES) return a[0]; return a.join(" ");
     }
-    static function rank(e:Object):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(LoreBase.GetRank(e.id)); return c == undefined ? 0xFFFFFF : c; }
+    static function rank(e:Object):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(LoreBase.GetRank(e.id)); return c == undefined ? SwlPadArt.TEXT : c; }
     function facts(e:Object):String {
         if (e.id < 3) return "Picks one of yours, or of your favourites if you have two or more"; var s:Array = []; if (tab == EMOTES) s.push(LoreBase.GetTagName(LoreBase.GetTagParent(e.id))); else { var r:String = SwlPadGear.ldb("MiscGUI", "PowerLevel_" + LoreBase.GetRank(e.id), ""); if (r != "") s.push(r); }
         if (tab == MOUNTS) { var y:Number = LoreBase.GetTagMountType(e.id); if (y == 1 || y == 2) { var k:String = SwlPadGear.ldb("GenericGUI", y == 1 ? "MountTypeSprint" : "MountTypeClassic", ""); if (k != "") s.push(k); } }
@@ -142,21 +142,21 @@ class SwlPadPets {
         if (!open) return; if (stale) load(); var em:Boolean = tab == EMOTES; var i:Number = sels[tab]; var n:Number = list.length; var e:Object = current(); var c:Number;
         for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == tab); kinds._visible = rows.mc._visible = em; dice._visible = false; thumb._visible = false;
         if (em) {
-            for (c = 0; c < cells.length; c++) cells[c].mc._visible = false; kindName.text = groups.length ? groups[group].name + (group ? "" : " emotes") : ""; var o:Array = []; for (var k:Number = 0; k < n; k++) o.push({id:list[k].id, name:list[k].name, value:list[k].locked ? "not yours yet" : group ? "" : groups[list[k].group + 2].name, vcolour:0x8FA3BD, mark:list[k].fav, dim:list[k].locked}); rows.items = o; rows.sel = i; rows.draw();
+            for (c = 0; c < cells.length; c++) cells[c].mc._visible = false; kindName.text = groups.length ? groups[group].name + (group ? "" : " emotes") : ""; var o:Array = []; for (var k:Number = 0; k < n; k++) o.push({id:list[k].id, name:list[k].name, value:list[k].locked ? "not yours yet" : group ? "" : groups[list[k].group + 2].name, vcolour:SwlPadArt.FAINT, mark:list[k].fav, dim:list[k].locked}); rows.items = o; rows.sel = i; rows.draw();
         } else {
             var row:Number = Math.floor(i / COLS); if (row < top) top = row; if (row >= top + ROWS) top = row - ROWS + 1; var all_:Number = Math.ceil(n / COLS); if (top > Math.max(0, all_ - ROWS)) top = Math.max(0, all_ - ROWS);
             for (c = 0; c < cells.length; c++) {
-                var s:Object = cells[c]; var x:Object = list[top * COLS + c]; s.mc._visible = x != undefined; if (x == undefined) continue; host.setIcon(s, x.id < 3 ? "" : SwlPadBar.path(icon(x.id))); s.art._alpha = x.locked ? 35 : 100; s.fav._visible = x.fav == true; s.pick._visible = top * COLS + c == i;
-                var col:Number = x.id < 3 || x.locked ? -2 : rank(x); if (col != s.colour) { s.colour = col; s.edge.clear(); SwlPadArt.ring(s.edge, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 5, col < 0 ? 1 : 2, col < 0 ? 0xFFFFFF : col, col < 0 ? 14 : 90); } if (x.id < 3) { dice._visible = true; dice._x = s.mc._x; dice._y = s.mc._y; }
+                var s:Object = cells[c]; var x:Object = list[top * COLS + c]; s.mc._visible = x != undefined; if (x == undefined) continue; var o_:SwlPadSlot = s.slot; host.setIcon(o_, x.id < 3 ? "" : SwlPadBar.path(icon(x.id))); o_.art._alpha = x.locked ? 35 : 100; s.fav._visible = x.fav == true; o_.pick._visible = top * COLS + c == i;
+                var col:Number = x.id < 3 || x.locked ? -2 : rank(x); o_.dress(col, undefined, 0); if (x.id < 3) { dice._visible = true; dice._x = s.mc._x; dice._y = s.mc._y; }
             }
-            thumb._visible = all_ > ROWS; thumb._yscale = ROWS * CELL * ROWS / all_; thumb._y = 82 + ROWS * CELL * top / all_;
+            SwlPadArt.slide(thumb, top, ROWS, all_);
         }
-        var pic:String = em || e == undefined || e.id < 3 ? "" : SwlPadBar.path(icon(e.id)); big.mc._visible = !em && e != undefined; host.setIcon(big, pic); big.art._alpha = e.locked ? 45 : 100; big.dice._visible = e.id < 3; name._x = info._x = text._x = em || e == undefined ? 24 : 94;
-        name.text = e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"; name.textColor = e == undefined || e.locked ? 0x9FB2CC : em || e.id < 3 ? 0xFFFFFF : rank(e);
-        info.text = e == undefined ? "" : facts(e); text.text = placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""; text.textColor = said != "" || placing ? 0xFFD98A : 0xC4D0E0;
-        if (placing) { help.text = "D-pad: pick a slot     Cross: place     Square: back"; more.text = ""; return; }
-        help.text = e == undefined ? "" : (e.locked ? "" : em ? "Cross: play     " : tab == PETS ? "Cross: call or send away     " : "Cross: ride or get off     ") + (e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite     " : "favourite     ")) + (e.locked ? "" : "Square: to hotbar");
-        more.text = (tab == MOUNTS ? "R2: sprint uses " + STYLES[style()] + "     " : "") + "L2: " + (hidden(tab) ? "show all" : "only yours") + "     Circle: close";
+        var pic:String = em || e == undefined || e.id < 3 ? "" : SwlPadBar.path(icon(e.id)); big.mc._visible = !em && e != undefined; host.setIcon(big.slot, pic); big.slot.art._alpha = e.locked ? 45 : 100; big.slot.dress(em || e == undefined || e.id < 3 || e.locked ? -1 : rank(e), undefined, 0); big.dice._visible = e.id < 3; name._x = info._x = text._x = em || e == undefined ? 24 : 94;
+        name.text = e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"; name.textColor = e == undefined || e.locked ? SwlPadArt.FAINT : em || e.id < 3 ? SwlPadArt.TEXT : rank(e);
+        info.text = e == undefined ? "" : facts(e); text.text = placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""; text.textColor = said != "" || placing ? SwlPadArt.COIN : SwlPadArt.SOFT;
+        if (placing) { help.text = "Cross: put here     D-pad: slot     Circle: back"; more.text = ""; return; }
+        help.text = e == undefined ? "" : (e.locked ? "" : em ? "Cross: play     " : tab == PETS ? "Cross: call or send away     " : "Cross: ride or get off     ") + (e.locked ? "" : "Square: to hotbar     ") + (e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"));
+        more.text = "L2: " + (hidden(tab) ? "show all" : "only yours") + (tab == MOUNTS ? "     R2: sprint uses " + STYLES[style()] : "") + "     Circle: close";
     }
     function frame():Void { if (host.tick % 30 == 0 && !placing) redraw(); }
 }
