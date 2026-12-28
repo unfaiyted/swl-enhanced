@@ -2,6 +2,7 @@
 
 ## 2026-12-27, nineteenth round
 
+- Teleport window: places sorted by region with Agartha on top, price, cooldown time, lock, picture and description; marks where you are; asks before a teleport that costs something and says why a place is closed
 - Group finder with the controller: choose dungeons, raids, scenarios and PvP, see what is missing, set roles, join and leave, and see keys and lockouts. The main menu shows how long you have been queued
 - Scenario windows and trading with players work with the controller. A trade shows both sides before you confirm, and any change takes the confirmation back
 - The game's hints at doors, people and things show your controller button instead of the keyboard key, and the key again while you use the keyboard

@@ -179,3 +179,7 @@ L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross coll
 | Scenario setup | Up / down line, left / right changes it, Cross to the start button, then twice to start |
 | Scenario result | Cross twice leaves, Circle puts it aside |
 | Trade | Cross offers or takes back, L1 / R1 bags or table, Triangle looks and confirms, then Cross. Circle cancels the trade |
+
+## Teleport
+
+Options + L1, or the main menu. Up / down goes through all places, L1 / R1 or left / right jumps from region to region. Cross teleports, and asks first if it costs something (Square: no). Triangle opens the game's own window, Circle closes.
