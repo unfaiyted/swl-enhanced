@@ -41,7 +41,7 @@ class SwlPadDailyData {
 
     // ---- login rewards. The game calls a calendar a track, and shows the last one first ----
     static function allowed():Boolean { return SwlPadBar.inst.character["CanReceiveItems"]() != false; }
-    static function tracks():Array { var o:Array = []; for (var i:Number = Claim.GetNumRewardTracks() - 1; i >= 0; i--) { var n:Number = Claim.GetRewardTrackLength(i); if (n > 0) o.push({no:i, length:n, at:Claim.GetRewardTrackPos(i), ready:Claim.RewardAvailable(i) == true}); } return o; }
+    static function tracks():Array { var o:Array = []; for (var i:Number = Claim.GetNumRewardTracks() - 1; i > -1; i--) { var n:Number = Claim.GetRewardTrackLength(i); if (n > 0) o.push({no:i, length:n, at:Claim.GetRewardTrackPos(i), ready:Claim.RewardAvailable(i) == true}); } return o; }
     static function reward(track:Number, day:Number):Array { // [item, what members get on top]; making them is slow, so once
         var k:String = track + ":" + day; if (made[k] != undefined) return made[k]; var a:Array = Claim.GetReward(track, day); return made[k] = [make(a[0]), make(a[1])];
     }

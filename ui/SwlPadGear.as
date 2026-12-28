@@ -29,7 +29,7 @@ class SwlPadGear {
         SwlPadArt.place(mc, W, H); mc._x = Stage["visibleRect"].x + 24; // on the left, so the game's two tooltips fit beside it
         slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); turn(0); if (!told) { told = true; report(); }
     }
-    function stop():Void { hideTip(); sets.listen(false); watchDialogs(false); }
+    function stop():Void { clearInterval(sending); hideTip(); sets.listen(false); watchDialogs(false); }
     function turn(n:Number):Void {
         page = n; mode = 0; say(""); ask.no(); name.text = worth.text = ""; wait = undefined; body._visible = n == 0; stats.mc._visible = n == 1; sets.mc._visible = n == 2; sets.listen(n == 2); if (n == 1) stats.enter(); else if (n == 2) sets.enter(); else fresh(); redraw();
     }
@@ -64,8 +64,8 @@ class SwlPadGear {
     function key():String { if (page == 2) return "s" + sets.key(); if (page == 1) return ""; var p:Number = list.current().id; return mode == FITS ? "b" + p + sig(host.bag.GetItemAt(p)) : "w" + sel + sig(worn(sel)); } // what is under the cursor
 
     // ---- one step back ----
-    function deep():Boolean { return open && (ask.open() || (page == 0 && mode > 0)); }
-    function back():Void { say(""); if (ask.open()) ask.no(); else mode = 0; redraw(); }
+    function deep():Boolean { return open && (ask.open() || (page == 0 && mode > 0) || (page == 2 && sets.pick.open)); }
+    function back():Void { say(""); if (ask.open()) ask.no(); else if (page == 2) sets.pick.hide(); else mode = 0; redraw(); }
 
     // ---- buttons ----
     function step(b:Number):Void { // the way the figure is laid out, past places this client does not have
@@ -140,7 +140,7 @@ class SwlPadGear {
             var a:String = it == undefined ? s.hint : about(it); word = it == undefined ? a : s.label + (a == "" ? "" : "     " + a) + (sel < 2 && mode != FITS && hidden() ? "     Hidden on your character" : "");
         }
         figure.head.text = mode == TITLES ? "Titles" : s.label + (mode == FITS ? ": " + list.items.length + " in your bags" : ""); tell(word);
-        help.text = ask.open() ? "Cross: equip     Square: no     Circle: back" : mode ? "Cross: " + (mode == FITS ? "equip" : "choose") + "     Circle: back" : s == undefined ? "Cross: " + (sel == SwlPadGearFigure.TITLE ? "change" : "open") + "     Circle: close" : (fitting() ? "Cross: change     " : "") + "Square: more     " + (it != undefined ? "Triangle: take off     " : "") + "Circle: close";
+        help.text = ask.open() ? host.helpAsk("equip") : host.help(mode ? ["Cross: " + (mode == FITS ? "equip" : "choose")] : s == undefined ? ["Cross: " + (sel == SwlPadGearFigure.TITLE ? "change" : "open")] : [fitting() ? "Cross: change" : "", "Square: more", it != undefined ? "Triangle: take off" : ""]);
     }
     static function about(it:Object):String {
         var a:Array = []; if (it.m_Rank > 0) a.push("Level " + it.m_Rank); if (it.m_Pips > 0) a.push(it.m_Pips + (it.m_Pips == 1 ? " pip" : " pips")); if (it.m_GlyphRank > 0) a.push("Glyph level " + it.m_GlyphRank); if (it.m_SignetRank > 0) a.push("Signet level " + it.m_SignetRank);

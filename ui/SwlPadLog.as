@@ -90,7 +90,7 @@ class SwlPadLog {
     function echo():Void { echoed = true; }
     static function put(s:String):Void { _global.com.GameInterface.Chat.SetChatInput(s); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "enter " + seq + " now"); }
     function work():Void { // one line at a time. The first one finds out whether the game takes it while its window is hidden, with a command of ours that does nothing
-        if (jobs.length == 0) return; var n:Number = getTimer(); if (way == undefined) { var w:String = String(DistributedValue.GetDValue(WAY, "")); if (w == "hidden" || w == "shown") way = w; } // the game keeps this over a reload only if CharPrefs.xml has declared it, so we never rely on it
+        if (jobs.length == 0 || typing || (host.shown > 0 && host.opening > 0)) return; var n:Number = getTimer(); if (way == undefined) { var w:String = String(DistributedValue.GetDValue(WAY, "")); if (w == "hidden" || w == "shown") way = w; } // the game keeps this over a reload only if CharPrefs.xml has declared it, so we never rely on it
         if (step == 0) { if (n < since + 400) return; since = n; if (!hidden || way == "hidden") { put(String(jobs.shift())); return; } if (way == "shown") { step = 2; until = n + 1300; hide(false); } else { step = 1; echoed = false; put("/padecho"); } }
         else if (step == 1) { if (echoed || n - since > 1200) { way = echoed ? "hidden" : "shown"; DistributedValue.SetDValue(WAY, way); SwlPadBar.say("chat: lines are sent " + (echoed ? "without" : "through") + " the game's window"); step = 0; since = 0; } }
         else if (n - since > 450) { step = 0; since = n + 500; put(String(jobs.shift())); }
@@ -145,7 +145,7 @@ class SwlPadLog {
         var m:MovieClip = view["mask"]; if (m == undefined) m = SwlPadArt.clip(view, "mask"); m.clear(); SwlPadArt.box(m, 0, TOP, W, high(), 0, SwlPadArt.LINE, 100); probe.removeTextField(); probe = SwlPadArt.text(view, "probe", 0, 0, W - LEFT - 10, size, "left", false, SPOKEN); probe.multiline = probe.wordWrap = true; probe._visible = false; for (i = 0; i < lines.length; i++) compose(lines[i]); off = 0;
         help = new SwlPadHint(all, "help", 10, -28, 1000, 13, "left", false, SwlPadArt.SOFT); keys(); draw(); redraw();
     }
-    function keys():Void { under_.clear(); help.text = !open ? "" : "Cross: write     Square: newest     Triangle: on-screen keyboard     " + (tabs.length > 1 ? "L1 / R1: tab     " : "") + "Up / Down: scroll     " + (deep() ? "Circle: back" : "Circle: close"); var last_:MovieClip = help.mc["p" + (help.count - 1)]; if (open && last_ != undefined) SwlPadArt.glass(under_, 0, -32, help.mc._x + last_._x + last_["t"].textWidth + 14, 28, 6, SwlPadArt.CLEAR); } // as wide as its words: their fields are wider than what is in them
+    function keys():Void { under_.clear(); help.text = !open ? "" : host.help(["Cross: write", "Square: newest", "Triangle: on-screen keyboard", tabs.length > 1 ? "L1 / R1: tab" : "", "Up / Down: scroll"]); var last_:MovieClip = help.mc["p" + (help.count - 1)]; if (open && last_ != undefined) SwlPadArt.glass(under_, 0, -32, help.mc._x + last_._x + last_["t"].textWidth + 14, 28, 6, SwlPadArt.CLEAR); } // as wide as its words: their fields are wider than what is in them
     function high():Number { return H - 64; } // of the part with the lines
     function step1():Number { return Math.round(size * 1.35); }
     function paint(t:TextField, l:Object, shadow:Boolean):Void { // mark and time small, the mark in the colour of its channel, the name heavy in one of its own, the words nearly white

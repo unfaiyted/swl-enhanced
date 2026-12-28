@@ -27,9 +27,29 @@ The pictures are put in small .swf files as they are, because the client's Flash
 
 The copy of the game's waypoint display (`_root.waypoints.m_CurrentPFInterface`) is used, or a `WaypointInterface` of our own while that display is off. Read twice a second. Signs are the game's `gfx/WorldmapGUI/minimap_*.tga`, added to the SWF by `ui/addmapicons.py`, in the assignment of `ViewTemplates/GameClasses.xml`.
 
+Numbers inside a SWF must be unique. `addmapicons.py` and `addicons.py` once both began at 61000, so 105 parts had the number of another one: your own arrow, shops and the rest showed pieces of currency icons. Fonts now have 60001 on, icons 61000 to 64000, map signs 64001 on, and the `map` scene measures the arrow.
+
+At the edge of the window, quest goals, your group and the place where you died turn into the game's small arrows (`dir_arrow` in the same file), pointing to where they are. All signs have the size of their picture, one pixel to one, as on the game's minimap at 100 %.
+
 Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed, and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
 
 A waypoint does not say which quest it belongs to. `questOf()` tries its number (quest, tier, goal) and then its name. That the number means this is a guess to be confirmed in the game.
+
+## You, and where the camera looks
+
+Read from the installed program file (DX11 client, base 0x400000), as the minimap is not a Flash clip:
+
+- The sign for you is `clientchar` in `GameClasses.xml`: `minimap_arrowself.tga`, 32 x 32, turned around its middle. `minimap_playerposition.tga` is only for the edge of the map (0xAF23D9 turns that one towards its target).
+- The minimap turns it by atan2(x, z) of the character's forward axis (0xEF7480 to 0xEF74B5): with the clock, 0 is up.
+- **`GetRotation()` counts the other way** (0xB8B350: minus twice the arc sine of the quaternion's y), so the sign is turned by `-GetRotation()`. The game's own surgery camera uses it the same way. Before, the direction was guessed from the first steps: until then, east and west could be swapped, and sidestepping confused it.
+- `com.GameInterface.Game.Camera.m_AngleY` is made by the same arithmetic from the camera's rotation (0xBF3CF0), the one the client copies into the character while aiming (0xA2F2E1). So the camera looks along `-m_AngleY`. The game's compass agrees: north is in its middle at 0 and moves right as the angle grows.
+- The client fills `m_AngleY` and `m_Pos` once somebody has called `RequestCameraPosRotUpdates(true)`. `Compass.swf` is always loaded and does so. There is one timer for all, so we ask when the map opens and never switch it off.
+
+The cone (`Map.Cone`) is 60 degrees wide. The real field of view is not told to the UI; 60 is what the game sets for its own scenes. It is hidden while the angle is missing or the camera is more than 60 m away from you, as in scenes. Once per session `ClientLog.txt` says `map: camera looks 40, you are 41 from it, facing 90`: the first two must be about the same, because the camera stands behind you.
+
+The window looks where you are every third frame, and every frame while something changes. Turning only turns the arrow and the cone; the rest is drawn when you move, when a marker changes or when the view does.
+
+The cursor is four golden corners with an open middle, there only while the map has the pad.
 
 ## Controls and the DLL
 

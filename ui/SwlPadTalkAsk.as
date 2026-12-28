@@ -13,7 +13,7 @@ class SwlPadTalkAsk {
         n = getTimer(); var r:Object = SwlPadCfg.num("Settings.OurPrompts") == 0 ? undefined : current(); if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); } if (r == undefined) return;
         var w:MovieClip = r.d.m_Window; if (open) { redraw(); return; }
         // only when the game itself has let go of the controls: an invitation must not take the pad away in a fight
-        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && (host.shown > 0 || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = host.shown; host.request(10); }
+        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && (host.shown > 0 || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = host.shown; talk.beside = host.opening == 0; host.request(10); }
     }
     function begin():Void { // two answers start on the safe one
         var b:Object = _global.Enums.StandardButtons; var k:Number = now.d.m_Buttons; count = k == b.e_ButtonsOk || k == b.e_ButtonsCancel ? 1 : 2; sel = count - 1; at = n; drawn = ""; redraw();

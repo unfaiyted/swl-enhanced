@@ -1,5 +1,6 @@
 // Abilities window. Blood is the main weapon; see stubs/com/GameInterface/FeatInterface.as for what is learned.
 export default async ({ st, logs, press, run, shot, check, saw, double, fire }) => {
+  const hint = async () => { await fire('hint', 60); return logs.filter(l => l.startsWith('HINT ')).pop().slice(5); }; const YES = v => new RegExp('^Cross: ' + v + ' +Square: no +Circle: back$');
   const count = s => logs.filter(l => l.startsWith(s)).length; const downs = async n => { for (let i = 0; i < n; i++) await press('down'); };
   st.m = 8; await run(1800); check('skills: asks the game to build an empty list', saw('BUILD')); await run(500); await shot('60-skills'); check('skills: tooltip of the selection', saw('TIP spell 53000'));
   await press('cross'); await shot('61-slot'); check('skills: choosing a slot changes nothing yet', !saw('ADD') && !saw('SWAP')); await press('right', 'right', 'cross'); await run(200); check('skills: an equipped ability moves', saw('SWAP 100 and 102')); await run(900); await shot('62-moved');
@@ -11,6 +12,6 @@ export default async ({ st, logs, press, run, shot, check, saw, double, fire }) 
   await press('r1'); await run(500); await shot('72-passives'); await downs(2); await press('cross', 'triangle'); await run(100); check('skills: a bonus cannot be equipped or lost', !saw('PASSIVE')); await press('up', 'cross', 'right', 'cross'); await run(200); check('passives: move', saw('PASSIVE 0 to 1')); await run(900);
   await downs(3); await press('cross', 'cross'); await run(200); check('passives: equip', saw('PASSIVE 53113 at 0')); await run(900); await shot('73-passive-on'); await press('triangle'); await run(200); check('passives: unequip', saw('PASSIVE off 0')); await run(900);
   await downs(16); await run(400); await shot('74-passive-buy'); await press('cross'); await run(400); await press('cross'); await shot('77-passive-dear'); check('passives: use their own points', !saw('TRAIN 31'));
-  await press('l1', 'left', 'left'); await run(500); await shot('75-notcarried'); await press('left'); await run(500); await shot('76-weapon-locked'); await press('cross'); await run(300); check('skills: a locked weapon opens the game window', logs.some(l => /^press \d+ N$/.test(l))); st.m = 0; await run(400);
+  await press('l1', 'left', 'left'); await run(500); await shot('75-notcarried'); await press('left'); await run(500); await shot('76-weapon-locked'); await press('cross'); await run(300); check('skills: a locked weapon is only explained', st.m === 8 && !logs.some(l => /^press \d+ N$/.test(l))); await shot('76b-weapon-locked-said'); await press('r3'); await run(300); check('skills: R3 opens the game window', logs.some(l => /^press \d+ N$/.test(l))); st.m = 0; await run(400);
   check('skills: every tooltip was closed', count("TIP ") > 5 && count('TIP ') === count('TIPCLOSE'));
 };

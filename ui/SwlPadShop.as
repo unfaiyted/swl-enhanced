@@ -46,7 +46,7 @@ class SwlPadShop {
     function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); clock.removeMovieClip(); }
 
     // ---- what is for sale ----
-    static function count(v:Number):String { var s:String = String(v); var o:String = ""; while (s.length > 3) { o = "," + s.substr(s.length - 3) + o; s = s.substr(0, s.length - 3); } return s + o; }
+    static function count(v:Number):String { return SwlPadQuestData.number(v); }
     static function price(it:InventoryItem, sell:Boolean):Array { // [[currency, amount], ...]
         var o:Array = []; var a:Array = sell ? [it.m_TokenCurrencySellType1, it.m_TokenCurrencySellPrice1, it.m_TokenCurrencySellType2, it.m_TokenCurrencySellPrice2] : [it.m_TokenCurrencyType1, it.m_TokenCurrencyPrice1, it.m_TokenCurrencyType2, it.m_TokenCurrencyPrice2];
         for (var i:Number = 0; i < 4; i += 2) if (a[i] > 0 && a[i + 1] > 0) o.push([a[i], a[i + 1]]); return o;
@@ -62,6 +62,7 @@ class SwlPadShop {
     function afford(p:Array):Boolean { for (var i:Number = 0; i < p.length; i++) if (have(p[i][0]) < p[i][1]) return false; return true; }
     static function sellable(it:InventoryItem):Boolean { return it.m_CanBuy == undefined || it.m_CanBuy; } // undefined means there is no restriction
     static function precious(it:InventoryItem):Boolean { var e:Object = _global.Enums.ItemPowerLevel; var r:Number = it.m_Rarity; return r != undefined && (r == e.e_Enchanted || r == e.e_Rare || r == e.e_Epic || r == e.e_Legendary || r == e.e_Red); }
+    static function valued(it:Object):Boolean { var k:Number = SwlPadCraft.kind(it); return it.m_HasRemovablePrefix == true || it.m_HasRemovableSuffix == true || (k > 0 && k < 5 && (it.m_XP > 1 || it.m_Rank > 1 || SwlPadCraft.inSet(it))); } // work has gone into it, or a saved set needs it
     function costly(p:Array):Boolean { for (var i:Number = 0; i < p.length; i++) if (p[i][0] != _global.Enums.Token.e_Cash || p[i][1] * 10 > have(p[i][0])) return true; return false; } // special currency, or over a tenth of the money
     function pages():Number { return shop.IsVendorSellOnly() ? 1 : 3; } // "sell only": the vendor sells and does not buy
     function gather():Array {
@@ -80,7 +81,7 @@ class SwlPadShop {
     function back():Void { ask.no(); said = ""; redraw(); }
 
     // ---- controller ----
-    function key(e:Object):String { return e == undefined ? "" : tab + e.id + SwlPadCells.kind(e.item) + e.cost; } // the thing, its place and its price
+    function key(e:Object):String { return e == undefined ? "" : tab + e.id + SwlPadCells.sig(e.item) + e.cost; } // the thing, its place and its price
     function no(s:String):Void { said = s; SwlPadSound.play("refuse"); }
     function press(b:Number):Void {
         if (shop == undefined || (b == SwlPadMenu.CROSS && n - shownAt < 350)) return; // not the press that opened the shop
@@ -97,7 +98,7 @@ class SwlPadShop {
     function trade():Void {
         var e:Object = now(); if (e == undefined) return; var it:InventoryItem = e.item; var k:String = key(e); if (!ask.steady(k)) { no(SwlPadAsk.CHANGED); return; }
         if (tab == BUY && !sellable(it)) { no("This vendor does not sell this to you."); return; } if (tab == BUY && !afford(e.price)) { no("You cannot afford this."); return; }
-        if (!(tab == BUY ? costly(e.price) || it.m_CanUse == false : tab == BACK ? costly(e.price) : precious(it))) { go(e); return; } var self:SwlPadShop = this;
+        if (!(tab == BUY ? costly(e.price) || it.m_CanUse == false : tab == BACK ? costly(e.price) : precious(it) || valued(it))) { go(e); return; } var self:SwlPadShop = this;
         ask.ask("Cross again: " + verb(tab) + (tab == BUY && !(it.m_StackSize > 1) ? " this" : all(it)) + (e.price.length ? " for " + tag(e.price) + "{#}" : "") + (tab == BUY && it.m_CanUse == false ? ", though you cannot use it" : ""), function():String { return self.key(self.now()); }, function():Void { self.go(self.list.current()); });
     }
     function go(e:Object):Void { // e has just been looked up
@@ -110,7 +111,7 @@ class SwlPadShop {
         var why:Array = []; if (e != undefined && tab == BUY) { if (!sellable(it)) why.push("Not for sale to you."); else for (var i:Number = 0; i < e.price.length; i++) { var gap:Number = e.price[i][1] - have(e.price[i][0]); if (gap > 0) why.push("You need " + count(gap) + " " + SwlPadIcon.coin(e.price[i][0]) + " more."); } if (it.m_CanUse == false) why.push("You cannot use this."); }
         var s:String = why.join("  "); if (s != "") s = SwlPadDetail.red(s); if (tab == BUY && it.m_MaxBuyLimit > 0) s += (s == "" ? "" : "  ") + "Limit " + it.m_BuyLimit + " / " + it.m_MaxBuyLimit + "."; else if (tab != BUY && it.m_StackSize > 1) s = it.m_StackSize + " in this stack.";
         detail.show(it, e == undefined ? (tab == BUY ? (picky ? "Nothing here that you can use and afford" : "Nothing for sale") : tab == SELL ? "Nothing in your bags that this vendor buys" : "Nothing sold here yet") : it.m_Name == undefined ? "..." : it.m_Name, SwlPadDetail.quality(it), e == undefined ? "" : e.cost == "" ? "Free" : (tab == SELL ? "You get  " : "Costs  ") + e.cost, s, said, true);
-        help.text = ask.open() ? "Cross: " + verb(tab) + "     Square: no     Circle: back" : (e == undefined ? "" : "Cross: " + verb(tab) + "     ") + (tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") + "     " : "") + "Circle: close";
+        help.text = ask.open() ? host.helpAsk(verb(tab)) : host.help([e == undefined ? "" : "Cross: " + verb(tab), tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") : ""]);
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;

@@ -15,7 +15,8 @@ class SwlPadData {
         for (var o:String in there) if (now[o] == undefined) minus.push(o); there = now;
         while (plus.length) SwlPadBar.say("watch: loaded " + plus.splice(0, 12).join(" ") + ", " + n + " in all"); if (minus.length) SwlPadBar.say("watch: unloaded " + minus.join(" ").substr(0, 300) + ", " + n + " left");
     }
-    static function mark(host:SwlPadBar):Void { var works:Boolean = SwlPadCfg.num("Addons.watch") != 0; if (works) SwlPadBar.say("watch: MARK " + (++marks) + " by the player"); _global.com.GameInterface.UtilsBase.PrintChatText(works ? "Marked in the debug log." : "The debug log is off. Switch on \"Watch\" on the Addons page first."); }
+    static function works():Boolean { return SwlPadCfg.num("Addons.watch") != 0; }
+    static function mark(host:SwlPadBar):String { if (works()) SwlPadBar.say("watch: MARK " + (++marks) + " by the player"); var s:String = works() ? "Marked in the debug log." : "The debug log is off. Switch on \"Watch\" on the Addons page first."; _global.com.GameInterface.UtilsBase.PrintChatText(s); return s; }
     static function person(p:String, c:Character):Void { // GetStat's 2: with everything that changes it
         var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; send(p + "name", any ? c.GetName() : ""); send(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); send(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); send(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : "");
     }

@@ -54,7 +54,7 @@ class SwlPadParty {
         if (dead(c)) { o.state = "Dead"; o.dim = true; o.low = false; } else if (!e.me) { var far:Number = c.GetDistanceToPlayer(); if (far > FAR) { o.state = Math.round(far) + " m"; o.dim = true; } }
         return o;
     }
-    static function thousands(n:Number):String { var s:String = String(Math.round(n)); var o:String = ""; while (s.length > 3) { o = "," + s.substr(s.length - 3) + o; s = s.substr(0, s.length - 3); } return s + o; }
+    static function thousands(n:Number):String { return SwlPadQuestData.number(n); }
     function buffs(r:Object):Array { // debuffs first; the game's own marks for states and roles are not buffs to a player
         var how:Number = SwlPadCfg.num("Party.Buffs"); if (how == 0 || r.who == undefined || r.small) return []; var B:Object = _global.Enums.BuffType; var bad:Array = []; var good:Array = []; var all:Object = r.who.m_BuffList;
         for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3] || _global.com.GameInterface.Spell.IsTokenState(b.m_BuffId)) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if (evil) bad.push(b); else if (how == 2) good.push(b); }

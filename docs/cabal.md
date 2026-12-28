@@ -13,7 +13,7 @@
 
 - **No money.** The client has functions and a dialog for paying in and out, but no window of the game opens that dialog or shows the cabal's money. We do not call functions the game itself has stopped using.
 - **No bank from here.** The game's cabal window has no way to it either; it opens at a bank.
-- **Names, message, ranks and rights are read only.** `UpdateGuildInfo` replaces all five ranks at once, so a mistake there would hit everybody. The game's window (Triangle) does it.
+- **Names, message, ranks and rights are read only.** `UpdateGuildInfo` replaces all five ranks at once, so a mistake there would hit everybody. The game's window (R3) does it.
 - **Whoever leads cannot leave here,** as that may close the cabal. The same as long as the own rank is unknown.
 - Promote, demote, remove, leave, ignore, removing friends, inviting to the cabal: a second press (`SwlPadSure`). Inviting to the group, meeting up and adding a friend go at once. Before acting we look again whether the person still has the same rank. One change at a time; whether it happened is read from the list.
 

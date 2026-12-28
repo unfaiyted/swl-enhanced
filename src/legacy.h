@@ -38,7 +38,7 @@ static bool frame(char* f, char* who) { // f: the client's local variables
     DWORD now = GetTickCount(); LONG asked = g_asked; float heading = steer::yawOf((float*)(body + 0xA0)), pan = *(float*)(g_cam + 0x5C), camera = steer::wrap(heading + pan), want = heading; bool moving = *(float*)(f + 0x50) != 0 || *(float*)(f + 0x58) != 0;
     bool facing = g_attacked && (now - g_attackAt < 700 || (now - g_attackAt < 8000 && casting(who))); float most = 100;
     if (facing) { want = camera; } else if (g_out && moving) { want = steer::wrap(camera + g_stick); most = 14 * dt; } // half a turn in a quarter of a second
-    float goal = want; if (**(int**)(body + 0x110) == 1 && fabsf(steer::wrap(want - heading)) > .002f && may(who) && turnable(body)) {
+    float goal = want; int* mode = *(int**)(body + 0x110); if (mode && *mode == 1 && *(int**)(body + 0x124) && fabsf(steer::wrap(want - heading)) > .002f && may(who) && turnable(body)) {
         if (mounted(who)) { float r = *(float*)(body + 0x188) * dt; if (r > 0 && r < most) most = r; }
         want = steer::towards(heading, want, most); alignas(16) float q[4]; steer::quatOf(want, q); setRot(body, q); setPan(steer::wrap(camera - want)); // the camera hangs on the character: turn it back by as much
     } else want = heading;

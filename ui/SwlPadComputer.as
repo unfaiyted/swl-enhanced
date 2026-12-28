@@ -62,5 +62,5 @@ class SwlPadComputer {
     }
     function tick(o:Boolean):Void { if (o) { read(); if (typing) own.unmark(); } }
     function title():String { if (typing) return ""; if (game && w.m_Error) return ""; var o:Object = words[sel]; return o == undefined ? "Words on the screen can be chosen with the D-pad" : "\"" + o.s + "\""; }
-    function hint():String { if (typing) return ""; if (game && w.m_Error) return "Cross: go on     Circle: close"; return "D-pad: word     Cross: put it in     Square: take out     R2: send\nTriangle: keyboard" + (pages() ? "     L1 / R1: page" : "") + "     Circle: close"; }
+    function hint():String { if (typing) return ""; if (game && w.m_Error) return own.host.help(["Cross: go on"]); return own.host.help(["Cross: put it in", "Square: take out", "Triangle: keyboard", pages() ? "L1 / R1: page" : "", "R2: send", "D-pad: word"]); }
 }

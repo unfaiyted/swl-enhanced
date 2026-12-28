@@ -35,11 +35,11 @@ class SwlPadGroupGame {
         if (getTimer() - since < 400) return; if (b != SwlPadMenu.CROSS) sure.no(); note = ""; var a:Array = rows(); var r:Object = a[sel];
         if (kind == "report") { if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { var l:Object = w["m_EventScrollingList"]; var most:Number = l.dataProvider.length - (l.rowCount > 0 ? l.rowCount : 1); l.scrollPosition = Math.max(0, Math.min(Math.max(0, most), Number(l.scrollPosition) + (b == SwlPadMenu.UP ? -1 : 1))); } }
         else if (b == SwlPadMenu.UP) sel = Math.max(0, sel - 1); else if (b == SwlPadMenu.DOWN) sel = Math.min(a.length - 1, sel + 1); else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && r.key != undefined) turn(r, b == SwlPadMenu.LEFT ? -1 : 1);
-        if (b == SwlPadMenu.TRIANGLE && kind == "setup") { left = true; unmark(); plate._visible = false; host.showScreen(0); SwlPadCfg.tap("NONE"); return; } // the pointer
+        if (b == 7 && kind == "setup") { left = true; unmark(); plate._visible = false; host.showScreen(0); SwlPadCfg.tap("NONE"); return; } // the pointer
         if (b == SwlPadMenu.CROSS) { if (r.key != undefined) sel = a.length - 1; else go(); } draw();
     }
     function go():Void {
-        if (kind == "setup" && w["m_BuyDLC"] == true) { say("This one has to be bought first. Triangle: use the pointer for that."); return; } if (kind == "setup" && w["m_ActivateButton"]["disabled"] == true) { var s:String = SwlPadQuestData.plain(w["m_ActivationStatus"].text); say(s == "" ? "Not possible right now" : s.split("\n").join(" ").split("\r").join(" ")); return; }
+        if (kind == "setup" && w["m_BuyDLC"] == true) { say("This one has to be bought first. R3: use the pointer for that."); return; } if (kind == "setup" && w["m_ActivateButton"]["disabled"] == true) { var s:String = SwlPadQuestData.plain(w["m_ActivationStatus"].text); say(s == "" ? "Not possible right now" : s.split("\n").join(" ").split("\r").join(" ")); return; }
         if (!sure.yes(kind + question())) return; SwlPadBar.say("group: scenario " + (kind == "setup" ? "started" : "left")); if (kind == "setup") w["SlotActivateClicked"](); else w["ExitScenario"](); since = getTimer() + 1500;
     }
     function say(s:String):Void { note = s; noteAt = getTimer(); sure.no(); SwlPadSound.play("refuse"); }
@@ -47,7 +47,7 @@ class SwlPadGroupGame {
     // ---- drawing ----
     static function bounds(m:MovieClip, p:MovieClip):Object { var b:Object = m.getBounds(p); return b == undefined || !(b.xMax - b.xMin > 0) || b.xMax - b.xMin > 9999 ? undefined : b; }
     static function ring(p:MovieClip, m:MovieClip, cross:Boolean):MovieClip { // a mark in the game's window p, around its part m
-        var b:Object = bounds(m, p); if (b == undefined) return undefined; var k:MovieClip = p.createEmptyMovieClip("swlpadmark", p.getNextHighestDepth()); k._x = b.xMin; k._y = b.yMin; var x:Number = b.xMax - b.xMin; var y:Number = b.yMax - b.yMin; SwlPadArt.box(k, -2, -2, x + 4, y + 4, 6, 0x5CC8FF, 16); SwlPadArt.ring(k, -2, -2, x + 4, y + 4, 6, 2, 0xBFE6FF, 95);
+        var b:Object = bounds(m, p); if (b == undefined) return undefined; var k:MovieClip = p.createEmptyMovieClip("swlpadmark", p.getNextHighestDepth()); k._x = b.xMin; k._y = b.yMin; var x:Number = b.xMax - b.xMin; var y:Number = b.yMax - b.yMin; SwlPadArt.box(k, -2, -2, x + 4, y + 4, 6, SwlPadArt.GOLD, 16); SwlPadArt.ring(k, -2, -2, x + 4, y + 4, 6, 2, SwlPadArt.GOLD, 95);
         if (cross) { var g:MovieClip = k.createEmptyMovieClip("g", 1); g._x = -2; g._y = y / 2; SwlPadArt.box(g, -10, -10, 20, 20, 10, 0x0A0C10, 95); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.3); } return k;
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; drawn = ""; }
@@ -55,8 +55,8 @@ class SwlPadGroupGame {
     function tick():Void { if (note != "" && getTimer() - noteAt > 5000) note = ""; draw(); }
     function draw():Void {
         var a:Array = rows(); if (sel >= a.length) sel = a.length - 1; var r:Object = a[sel]; var b:Object = bounds(r.b, w); var key:String = sel + " " + b.xMin + " " + b.yMin + " " + b.xMax; if (key != drawn || mark._parent == undefined) { unmark(); mark = ring(w, r.b, r.key == undefined); drawn = key; }
-        if (sure.key != "" && (a[sel].key != undefined || !sure.asks(kind + question()))) sure.no(); sure.show("Cross again: " + question()); name.visible = sure.key == ""; name.textColor = note != "" ? SwlPadArt.COIN : SwlPadArt.TEXT; name.text = note != "" ? note : r.key != undefined ? words(r.b) : kind == "report" ? "You can look around before you go" : question().substr(6);
-        help.text = sure.key != "" ? "Square / Circle: no" : kind == "report" ? "Cross: leave the scenario     Up / Down: scroll     Circle: put aside" : r.key != undefined ? "Cross: to the start     Triangle: the pointer     Left / Right: change     Circle: close" : "Cross: start     Triangle: the pointer     Up / Down: change it     Circle: close";
+        if (sure.key != "" && (a[sel].key != undefined || !sure.asks(kind + question()))) sure.no(); sure.show("Cross again: " + question()); name.visible = sure.key == ""; name.textColor = note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT; name.text = note != "" ? note : r.key != undefined ? words(r.b) : kind == "report" ? "You can look around before you go" : question().substr(6);
+        help.text = sure.key != "" ? host.helpAsk(kind == "report" ? "leave" : "start") : host.help(kind == "report" ? ["Cross: leave the scenario", "Up / Down: scroll", "Circle: put aside"] : r.key != undefined ? ["Cross: to the start", "Left / Right: change", "R3: the pointer"] : ["Cross: start", "Up / Down: change it", "R3: the pointer"]);
         under(plate, W, 56, w._parent);
     }
     static function under(p:MovieClip, wide:Number, high:Number, win:MovieClip):Void { // below the game's window, or above it if there is no room

@@ -10,7 +10,7 @@ class SwlPadPets {
     static var RUNNING:Array = [7481588, 7758936, 7758937, 7758938, 9114480, 9115262]; // one buff for each sprint speed, the same for every mount
     static var STYLES:Array = ["the one you used last", "a random one", "one of your favourites"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var sels:Array; var top:Number; var group:Number; var groups:Array; var all:Array; var list:Array; var tabs:Array; var cells:Array; var rows:SwlPadList; var kinds:MovieClip; var kindName:TextField; var dice:MovieClip; var thumb:MovieClip; var big:Object;
-    var name:TextField; var info:TextField; var text:TextField; var count:TextField; var help:SwlPadHint; var more:SwlPadHint; var placing:Boolean; var said:String; var stale:Boolean; var last:Number; var wait:Object;
+    var name:TextField; var info:TextField; var text:TextField; var count:TextField; var help:SwlPadHint; var placing:Boolean; var said:String; var bad:Boolean; var stale:Boolean; var last:Number; var wait:Object;
 
     function SwlPadPets(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; var S:Number = SwlPadBar.SIZE; var i:Number;
@@ -23,7 +23,7 @@ class SwlPadPets {
         rows = new SwlPadList(mc, "rows", host, 20, 108, W - 48, 8, 26, 150);
         var pic:SwlPadSlot = new SwlPadSlot(mc, "big", 27, 332, 130, true); big = {mc:pic.mc, slot:pic, dice:SwlPadArt.clip(pic.mc, "dice")}; die(big.dice, S / 2, 24);
         name = SwlPadArt.text(mc, "name", 94, 324, 400, 17, "left", true, SwlPadArt.TEXT); info = SwlPadArt.text(mc, "info", 94, 348, 400, 13, "left", false, SwlPadArt.FAINT); text = SwlPadArt.text(mc, "text", 94, 367, 400, 14, "left", false, SwlPadArt.SOFT); text.multiline = text.wordWrap = true; text._height = 60;
-        help = new SwlPadHint(mc, "help", 14, H - 54, W - 28, 13, "center", false, SwlPadArt.SOFT); more = new SwlPadHint(mc, "more", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
+        help = new SwlPadHint(mc, "help", 14, H - 54, W - 28, 13, "center", false, SwlPadArt.SOFT);
         LoreBase.SignalTagAdded.Connect(onTag, this);
     }
     function stop():Void { LoreBase.SignalTagAdded.Disconnect(onTag, this); }
@@ -91,12 +91,12 @@ class SwlPadPets {
     }
     function always():Void { // the game does not say whether mounting worked, so look for the buff
         if (wait == undefined) return; if (running() == wait.on_) { wait = undefined; return; } if (getTimer() - wait.at < 3500) return; var up:Boolean = wait.on_; wait = undefined; if (!up) return;
-        said = host.character.IsInCombat() ? "You cannot mount in a fight" : "You cannot mount here or now"; refuse(said); if (open) redraw();
+        said = host.character.IsInCombat() ? "You cannot mount in a fight" : "You cannot mount here or now"; bad = true; refuse(said); if (open) redraw();
     }
 
     // ---- the window ----
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; placing = false; said = ""; host.edit(false); if (!v) return;
+        if (v == open) return; open = v; mc._visible = v; placing = bad = false; said = ""; host.edit(false); if (!v) return;
         for (var t:Number = PETS; t <= EMOTES; t++) { var w:String = t == EMOTES ? "emotes_window" : "petInventory_window"; if (DistributedValue.GetDValue(w, false) == true) DistributedValue.SetDValue(w, false); } // it would write its own idea of the favourites over ours when it closes
         SwlPadArt.place(mc, W, H); turn(tab);
     }
@@ -104,7 +104,7 @@ class SwlPadPets {
     function deep():Boolean { return placing; }
     function back():Void { said = ""; placing = false; host.edit(false); redraw(); }
     function press(b:Number):Void {
-        said = ""; var n:Number = list.length; var i:Number = sels[tab]; var e:Object = current(); if (placing) { place(b); redraw(); return; }
+        said = ""; bad = false; var n:Number = list.length; var i:Number = sels[tab]; var e:Object = current(); if (placing) { place(b); redraw(); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3); return; }
         if (b == L2) { var h:Boolean = hidden(tab); if (!write(tab, tab == EMOTES ? "Unowned" : "CheckUnowned", [h])) refuse("The game does not keep this now"); filter(); }
         else if (b == R2 && tab == MOUNTS) { if (!write(MOUNTS, "EquipStyle", [(style() + 1) % 3])) refuse("The game does not keep this now"); }
@@ -118,7 +118,7 @@ class SwlPadPets {
     function act(b:Number, e:Object):Void {
         if (b == SwlPadMenu.CROSS) { if (use(e.id) && tab == EMOTES) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // out of the way, so that you see it
         else if (b == SwlPadMenu.TRIANGLE) {
-            if (e.id < 3) { said = "This one stays first."; SwlPadSound.play("refuse"); return; } var f:Array = favourites(tab); var was:Boolean = false; for (var i:Number = f.length - 1; i >= 0; i--) if (f[i] == e.id) { f.splice(i, 1); was = true; } if (!was) f.push(e.id);
+            if (e.id < 3) { said = "This one stays first."; bad = true; SwlPadSound.play("refuse"); return; } var f:Array = favourites(tab); var was:Boolean = false; for (var i:Number = f.length - 1; i >= 0; i--) if (f[i] == e.id) { f.splice(i, 1); was = true; } if (!was) f.push(e.id);
             if (!write(tab, "Favorites", f)) { refuse("The game does not keep favourites now"); return; } said = was ? "No longer a favourite." : "Marked as a favourite."; SwlPadSound.play("done"); load();
         }
         else if (b == SwlPadMenu.SQUARE) { if (e.locked) refuse(e.name + " is not yours yet"); else { placing = true; host.edit(true); } }
@@ -153,10 +153,9 @@ class SwlPadPets {
         }
         var pic:String = em || e == undefined || e.id < 3 ? "" : SwlPadBar.path(icon(e.id)); big.mc._visible = !em && e != undefined; host.setIcon(big.slot, pic); big.slot.art._alpha = e.locked ? 45 : 100; big.slot.dress(em || e == undefined || e.id < 3 || e.locked ? -1 : rank(e), undefined, 0); big.dice._visible = e.id < 3; name._x = info._x = text._x = em || e == undefined ? 24 : 94;
         name.text = e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"; name.textColor = e == undefined || e.locked ? SwlPadArt.FAINT : em || e.id < 3 ? SwlPadArt.TEXT : rank(e);
-        info.text = e == undefined ? "" : facts(e); text.text = placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""; text.textColor = said != "" || placing ? SwlPadArt.COIN : SwlPadArt.SOFT;
-        if (placing) { help.text = "Cross: put here     D-pad: slot     Circle: back"; more.text = ""; return; }
-        help.text = e == undefined ? "" : (e.locked ? "" : em ? "Cross: play     " : tab == PETS ? "Cross: call or send away     " : "Cross: ride or get off     ") + (e.locked ? "" : "Square: to hotbar     ") + (e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"));
-        more.text = "L2: " + (hidden(tab) ? "show all" : "only yours") + (tab == MOUNTS ? "     R2: sprint uses " + STYLES[style()] : "") + "     Circle: close";
+        info.text = e == undefined ? "" : facts(e); text.text = placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""; text.textColor = placing ? SwlPadArt.TEXT : said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
+        if (placing) { help.text = host.help(["Cross: put here", "D-pad: slot"]); return; }
+        help.text = host.help([e == undefined || e.locked ? "" : em ? "Cross: play" : tab == PETS ? "Cross: call or send away" : "Cross: ride or get off", e == undefined || e.locked ? "" : "Square: to hotbar", e == undefined || e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"), "L2: " + (hidden(tab) ? "show all" : "only yours"), tab == MOUNTS ? "R2: sprint uses " + STYLES[style()] : ""]);
     }
     function frame():Void { if (host.tick % 30 == 0 && !placing) redraw(); }
 }

@@ -50,7 +50,7 @@ class SwlPadLayout {
     }
     function redraw():Void {
         if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); frame_.clear(); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, SwlPadArt.GOLD, 100);
-        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = "D-pad: move     Cross: smaller     Triangle: larger\nSquare: standard place and size     L1 / R1: part     Circle: close";
+        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = host.help(["Cross: smaller", "Square: standard place and size", "Triangle: larger", "L1 / R1: part", "D-pad: move"]);
     }
     function frame():Void { if (host.tick % 10 == 0) redraw(); }
 }

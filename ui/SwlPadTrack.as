@@ -3,7 +3,7 @@ import com.GameInterface.QuestsBase;
 class SwlPadTrack {
     static var W:Number = 308; static var COL:Number = 28; static var FRESH:Number = 6000; static var NOTE:Number = 8000; // how long news stays, in ms
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var body:MovieClip; var sel:Number; var first:Number; var rows:Array; var was:String; var end:Number; var signals:Array;
-    var known:Object; var born:Number; var notes:Array; var news:Object; var names:Object; var col:Number; var pulses:Array; var live:Array; var dirty:Boolean; // known: quests seen so far; news: goals that just moved
+    var known:Object; var born:Number; var notes:Array; var news:Object; var names:Object; var col:Number; var pulses:Array; var live:Array; var dirty:Boolean; var inset:Number; var barTop:Number; // known: quests seen so far; news: goals that just moved
     function SwlPadTrack(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; first = 0; rows = []; was = ""; known = {}; born = getTimer(); notes = []; news = {}; names = {}; pulses = []; live = []; dirty = false; learn();
         var Q:Object = QuestsBase; signals = [[Q.SignalTaskAdded, onTask], [Q.SignalGoalProgress, onGoal], [Q.SignalGoalFinished, onGoalDone], [Q.SignalMissionCompleted, onDone], [Q.SignalMissionFailed, onFailed], [Q.SignalMissionRemoved, onRemoved], [Q.SignalQuestRewardMakeChoice, onReward]];
@@ -68,7 +68,7 @@ class SwlPadTrack {
     function hasNews(id:Number):Boolean { for (var k:String in news) if (news[k].quest == id) return true; return false; }
     function newer(q:Object):Object { for (var i:Number = 0; i < rows.length; i++) if (rows[i].id == q.id) return rows[i]; return q; }
     function draw(t:Number):Void { // sets end to the first row that did not fit. col: a column at the edge for the kinds of quest
-        body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._x = -W; live = []; pulses = []; var y:Number = 0; var v:Object = Stage["visibleRect"]; var room:Number = (v.y + v.height - mc._y - 30) / mc._yscale * 100 - (open ? 44 : 20); var most:Number = open ? 99 : SwlPadCfg.num("Quests.Max");
+        body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._x = -W; live = []; pulses = []; var y:Number = 0; var v:Object = Stage["visibleRect"]; var room:Number = (v.y + v.height - mc._y - 30) / mc._yscale * 100 - (open ? 44 : 20); inset = side(); var most:Number = open ? 99 : SwlPadCfg.num("Quests.Max");
         var under:MovieClip = SwlPadArt.clip(body, "under"); var marks:MovieClip = SwlPadArt.clip(body, "marks"); var pics:MovieClip = SwlPadArt.clip(body, "pics"); col = SwlPadIcon.ok("Icon_Mission_Item") ? COL : 0; var words:MovieClip = SwlPadArt.clip(body, "words");
         for (var o:Number = 0; o < notes.length; o++) { picture(pics, "o" + o, notes[o].pic, y + 1, 19); y = line(words, "o" + o, y, notes[o].text, 14, true, notes[o].colour); pulse(words["o" + o], notes[o].colour, notes[o].until - NOTE); } if (notes.length) y += 8;
         if (open) { var idle:Number = SwlPadQuestData.list(true).length; var act:Number = 0; for (var a:Number = 0; a < rows.length; a++) if (rows[a].id > 0) act++; y = line(words, "head", y, (act ? act + " active" : "No active quests") + (idle ? "   " + idle + " paused" : "") + (first ? "   " + first + " above" : ""), 13, false, SwlPadArt.SOFT) + 2; }
@@ -85,12 +85,15 @@ class SwlPadTrack {
             y += main ? 10 : 4;
         }
         end = n; if (n < rows.length) y = line(words, "more", y, (rows.length - n) + " more", 13, false, SwlPadArt.SOFT);
-        if (open) y = hint("help", y + 4, !rows.length ? "Circle: close" : rows[sel].id < 0 ? "Cross: open     Circle: close" : (canTrack(rows[sel]) ? "Cross: track    " : "Cross: open    ") + (rows[sel].map ? "Square: map    " : "") + (canTrack(rows[sel]) ? "Triangle: open    " : "") + "Circle: close"); if (open) SwlPadArt.glass(under, -18, -10, W + 28, y + 14, 6, SwlPadArt.CLEAR);
+        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""])); if (open) SwlPadArt.glass(under, -18, -10, W + 28, y + 14, 6, SwlPadArt.CLEAR);
     }
     function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W - col, 13, "right", false, SwlPadArt.SOFT); h.text = s; return y + h.high; }
+    function side():Number { // how far the hotbar reaches into the list from the left, on narrow screens
+        var b:MovieClip = host.bar; if (!b._visible) return 0; var z:Number = b._xscale / 100; barTop = (b._y - 74 * z - mc._y) / mc._yscale * 100; var x:Number = (b._x + 290 * z + 8 - mc._x) / mc._xscale * 100 + W; return x > 0 && x < W / 2 ? x : 0;
+    }
     function picture(p:MovieClip, n:String, what:String, y:Number, h:Number):Void { var w:Number = SwlPadIcon.put(p, n, what, 0, y + 2, h); if (w) p[n]._x = W - COL / 2 + 2 - w / 2; }
     function line(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, tone:Number):Number {
-        var t:TextField; for (var i:Number = 0; i < 5; i++) { t = SwlPadArt.text(p, i < 4 ? n + "_" + i : n, i < 4 ? (i & 1) * 2 - 1 : 0, y + (i < 4 ? (i & 2) - 1 : 0), W - col, size, "right", bold, i < 4 ? SwlPadArt.GROUND : tone); if (i < 4) t._alpha = 80; t.multiline = true; t.wordWrap = true; t.text = s; t._height = t.textHeight + 6; } return y + t.textHeight + 4; // black all around: readable over any scenery without a panel, and without a filter
+        var t:TextField; var l:Number = inset && y + size * 3 > barTop ? inset : 0; for (var i:Number = 0; i < 5; i++) { t = SwlPadArt.text(p, i < 4 ? n + "_" + i : n, l + (i < 4 ? (i & 1) * 2 - 1 : 0), y + (i < 4 ? (i & 2) - 1 : 0), W - col - l, size, "right", bold, i < 4 ? SwlPadArt.GROUND : tone); if (i < 4) t._alpha = 80; t.multiline = true; t.wordWrap = true; t.text = s; t._height = t.textHeight + 6; } return y + t.textHeight + 4; // black all around: readable over any scenery without a panel, and without a filter
     }
     static function shades(p:MovieClip, n:String):Array { return [p[n + "_0"], p[n + "_1"], p[n + "_2"], p[n + "_3"], p[n]]; }
     function pulse(t:TextField, tone:Number, at:Number):Void { if (getTimer() - at < 3000) { pulses.push({t:t, colour:tone, at:at}); if (mc.onEnterFrame == undefined) { var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; } } }

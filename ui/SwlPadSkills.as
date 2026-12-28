@@ -13,7 +13,7 @@ class SwlPadSkills {
         ["Shotgun", 4900, "e_WeaponType_Shotgun"], ["Pistol", 4800, "e_WeaponType_Handgun"], ["Rifle", 4100, "e_WeaponType_AssaultRifle"]];
     static var ACTIVE_SLOTS:Number = 6; static var PASSIVE_SLOTS:Number = 5; static var INTRO:Number = 9448; static var PASSIVE_INTRO:Number = 9570; static var PASSIVES_OPEN:Number = 9569; // the slots and lore tags the game's window uses
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var view:SwlPadSkillsView; var index:Object; var page:Number; var weapon:Number; var ids:Array;
-    var placing:Boolean; var slot:Number; var asking:Object; var wait:Object; var said:String; var tip:Object; var still:Number;
+    var placing:Boolean; var slot:Number; var asking:Object; var wait:Object; var said:String; var bad:Boolean; var tip:Object; var still:Number;
 
     function SwlPadSkills(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = false; page = 0; placing = false; slot = 0; said = ""; still = 0; ids = []; index = {}; mc._visible = false; view = new SwlPadSkillsView(m, this); }
     function show(v:Boolean):Void {
@@ -77,17 +77,18 @@ class SwlPadSkills {
         else if (placing) place(b);
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn(1, 0); return; }
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { turn(0, b == SwlPadMenu.LEFT ? -1 : 1); return; }
+        else if (b == 7) { host.showScreen(0); SwlPadCfg.tap("N"); return; } // the game's own window
         else if (!view.list.move(b)) act(b);
-        if (said != "") SwlPadSound.play("refuse"); redraw();
+        if (said != "") { bad = true; SwlPadSound.play("refuse"); } redraw();
     }
     function act(b:Number):Void {
         var f:FeatData = current(); if (f == undefined || (b != SwlPadMenu.CROSS && b != SwlPadMenu.TRIANGLE)) return;
         var no:String = closed(); if (no != "") { said = no; return; } if (busy()) return;
         if (b == SwlPadMenu.TRIANGLE) { var at:Number = canEquip(f) ? slotOf(f.m_Spell) : -1; if (at >= 0) clear(at); return; }
         if (f.m_Trained) { if (!canEquip(f)) return; placing = true; slot = slotOf(f.m_Spell); for (var i:Number = 0; i < slots() && slot < 0; i++) if (!spellAt(i)) slot = i; if (slot < 0) slot = 0; return; }
-        if (unlock() != undefined) { host.showScreen(0); SwlPadCfg.tap("N"); return; } // weapons are bought with another currency, in the game's own window
+        if (unlock() != undefined) { said = "Weapons are unlocked in the game's own window."; return; } // with another currency
         if (!f.m_CanTrain) { said = "The game does not let you learn this yet."; return; }
-        if (points() < f.m_Cost) { said = "This costs " + f.m_Cost + " " + unit(page) + " and you have " + points() + "."; return; }
+        if (points() < f.m_Cost) { said = "This costs " + SwlPadQuestData.number(f.m_Cost) + " " + unit(page) + " and you have " + SwlPadQuestData.number(points()) + "."; return; }
         asking = {id:f.m_Id, cost:f.m_Cost}; view.ask.yes("f" + f.m_Id);
     }
     function busy():Boolean { if (wait != undefined) said = "Still waiting for the game to answer the last one."; return wait != undefined; } // until then the slots and points we read are old
@@ -117,7 +118,7 @@ class SwlPadSkills {
         if (done) said = wait.name + (wait.kind == "learn" ? " learned." : wait.kind == "put" ? " is now in slot " + (wait.slot + 1) + "." : " taken off the bar.");
         else if (getTimer() - wait.t > 3000) said = "The game did not accept that" + (combat() ? ", probably because you are in combat." : ".");
         else return;
-        SwlPadSound.play(!done ? "refuse" : wait.kind == "learn" ? "learn" : "done"); wait = undefined; if (done) { hideTip(); still = 0; }
+        bad = !done; SwlPadSound.play(!done ? "refuse" : wait.kind == "learn" ? "learn" : "done"); wait = undefined; if (done) { hideTip(); still = 0; }
     }
     function redraw():Void { if (open) view.draw(); }
 
