@@ -134,7 +134,7 @@ class SwlPadCraft {
     }
     function apart(e:Object):Void {
         if (e.keep && !(fresh && e.cost > -1)) { said = "The game has not said the price yet."; return; } if (e.keep && e.cost > has()) { said = "This costs " + price(e.cost) + ". You have " + price(has()) + "."; return; } if (e.keep && !(host.bag.GetFirstFreeItemSlot() > -1)) { said = "Your bags are full, there is no room for the " + e.what + "."; return; }
-        ask = {b:SwlPadMenu.CROSS, at:n, sig:sig(), what:e.what, act:e, rows:[], title:e.keep ? "Take the " + e.what + " out?" : "Destroy the " + e.what + " for good?", more:(e.keep ? "For " + price(e.cost) + ", from " : "It is lost. The item stays: ") + bench.GetItemAt(TARGET).m_Name};
+        ask = {b:SwlPadMenu.CROSS, at:n, sig:sig(), what:e.what, act:e, rows:[], title:e.keep ? "Take the " + e.what + " out?" : "Destroy the " + e.what + " for good?", more:(e.keep ? "From " : "It is lost. The item stays: ") + bench.GetItemAt(TARGET).m_Name + (e.keep ? ", for " + price(e.cost) : "")};
     }
     function go(a:Object):Void {
         var C:Object = CI(); var type:Number = bench.GetInventoryID().GetType(); work = {what:a.what, at:n, was:snap(bench.GetItemAt(TARGET))}; done = undefined; // first this: the answer may come at once
