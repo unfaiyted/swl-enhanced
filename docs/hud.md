@@ -18,3 +18,5 @@ Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your
 
 ## What it costs
 The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second everything is read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
+
+The first time these displays run (no `Health.X` saved yet), a cast bar standing where they or their effects are moves to its new place above them. One that is far enough away stays.

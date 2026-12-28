@@ -17,11 +17,11 @@ class SwlPadFrames {
     function alive():Void { me.id = foe.id = ""; looking = true; } // the game makes new characters after a zone change or a death
     static function now():Number { var G:Object = _global.com.GameInterface; return G.Utils.GetNormalTime != undefined ? G.Utils.GetNormalTime() : G.UtilsBase.GetNormalTime(); } // what the end of an effect is measured in
     function apply():Void {
-        if (SwlPadCfg.values["Health.X"] == undefined) { SwlPadCfg.change("Health.X", SwlPadCfg.def("Health.X")); moved("Cast", 0, -190); moved("CastTarget", 0, -250); host.cast.apply(); } // the first time: cast bars still where they used to stand make room, others stay where the player put them
+        if (SwlPadCfg.values["Health.X"] == undefined) { SwlPadCfg.change("Health.X", SwlPadCfg.def("Health.X")); room("Cast"); room("CastTarget"); host.cast.apply(); } // the first time: cast bars standing where these displays now are make room, others stay where the player put them
         for (var u:Number = 0; u < 3; u++) used[u] = SwlPadCfg.num(PARTS[u] + ".Show") != 0; var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; var p:String = PARTS[i]; f.mc._x = v.x + v.width / 2 + SwlPadCfg.num(p + ".X"); f.mc._y = v.y + v.height + SwlPadCfg.num(p + ".Y"); f.mc._xscale = f.mc._yscale = SwlPadCfg.num(p + ".Scale"); f.fresh = f.turned = true; }
         var k:Number = SwlPadCfg.num("Bar.Scale") / 100; line._x = v.x + v.width / 2 + SwlPadCfg.num("Bar.X"); line._y = v.y + v.height + SwlPadCfg.num("Bar.Y") + 77 * k; line._xscale = 100 * k; line._visible = used[2] && ratio >= 0; pill._x = v.x + v.width / 2; pill._y = Math.min(v.y + v.height - 60, me.mc._y + 30); looking = true;
     }
-    static function moved(p:String, x:Number, y:Number):Void { if (SwlPadCfg.num(p + ".X") != x || SwlPadCfg.num(p + ".Y") != y) return; SwlPadCfg.change(p + ".X", SwlPadCfg.def(p + ".X")); SwlPadCfg.change(p + ".Y", SwlPadCfg.def(p + ".Y")); }
+    static function room(p:String):Void { if (Math.abs(SwlPadCfg.num(p + ".X")) > 445 || SwlPadCfg.num(p + ".Y") < -330) return; SwlPadCfg.change(p + ".X", SwlPadCfg.def(p + ".X")); SwlPadCfg.change(p + ".Y", SwlPadCfg.def(p + ".Y")); } // half of both displays and of the bar; their effects and one bar above them
 
     // ---- the game's own displays: only made invisible, so nothing is saved and they are there again without us ----
     function game(v:Boolean):Void { // every frame, as the client shows them again by itself
