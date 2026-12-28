@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => {
   else { const f = u.startsWith('/r/') ? path.join(ruffle, path.basename(u)) : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } body = fs.readFileSync(f); type = types[path.extname(f)] || 'application/octet-stream'; }
   r.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); r.end(body);
 }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
-const prof = fs.mkdtempSync(path.join(dir, 'prof-')); const br = spawn('chromium', ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1200,900', '--user-data-dir=' + prof, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const prof = fs.mkdtempSync(path.join(dir, 'prof-')); const br = spawn('chromium', ['--headless=new', '--disable-checker-imaging', '--no-first-run', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1200,900', '--user-data-dir=' + prof, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 process.on('SIGTERM', () => { br.kill('SIGKILL'); setTimeout(() => { fs.rmSync(prof, { recursive: true, force: true }); process.exit(124); }, 500); }); // cut off by ui.sh: never leave a browser running
 const ws1 = await new Promise((r, j) => { let s = ''; br.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) r(m[0]); }); setTimeout(() => j(new Error('browser did not start: ' + s)), 15000); });
 const list = await (await fetch(ws1.replace(/^ws/, 'http').replace(/\/devtools.*/, '/json'))).json(); const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
@@ -78,7 +78,7 @@ const big = async (n, w = 1920, h = 1080) => { // a picture of the open menu on 
   const to = async (x, y) => { await cdp('Emulation.setDeviceMetricsOverride', { width: x, height: y, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${x}px';p.style.height='${y}px'`); await fire(`hub:size:${x}:${y}`, 700); };
   await to(w, h); await paint(); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); await to(1200, 750); };
 const size = async (w, h) => { wide = w; high = h; await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${w}px';p.style.height='${h}px'`); await fire(`frames:size:${w}:${h}`, 900); }; // another screen
-const scenery = (css = home) => js(`document.body.style.background = ${JSON.stringify(css)}`);
+const scenery = async (css = home) => { const u = css.match(/url\((.*?)\)/)?.[1]; await cdp('Runtime.evaluate', { expression: `(async()=>{const u=${JSON.stringify(u || '')};if(u){const k=window.GROUND??={};k[u]??=Object.assign(new Image(),{src:u});await k[u].decode()}document.body.style.background=${JSON.stringify(css)}})()`, awaitPromise: true }); }; // the picture has to be there before anybody measures against it
 const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
