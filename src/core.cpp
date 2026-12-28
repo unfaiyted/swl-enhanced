@@ -88,7 +88,12 @@ static void tapKey(int vk) { hold(vk, true); Sleep(60); hold(vk, false); }
 static HWND volatile g_wnd; static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static pad::Bind g_act; static DWORD g_actAt; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
 static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
 static bool inWorld() { return !g_front.on() && !g_front.gone; } // not while the client loads a zone: it may be rebuilding the tables we look into
+static int freeShift() { // the client tries every other key that is down together with Shift, and only if none of them means anything, Shift alone: the dodge. So let go of all but walking and the mouse. Returns the last one
+    int last = 0; for (int i = 8; i < 256; i++) if (g_held[i] && i != 'W' && i != 'A' && i != 'S' && i != 'D' && !(i >= VK_SHIFT && i <= VK_MENU) && !(i >= VK_LSHIFT && i <= VK_RMENU)) { g_held[i] = 0; sendKey(i, false); last = i; } return last;
+}
+static int g_freed;
 static void mapped(int vk, bool down) { // Mapper output
+    if (vk == VK_LSHIFT && down) g_freed = freeShift();
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
     if (vk == VK_RETURN && typing::g_ours && typing::g_ready && !typing::g_pointer && typing::g_field != 1) { if (down && !typing::g_on) typing::open(L"", 0, "controller"); return; } // Enter would open the game's own line, which is hidden
@@ -332,7 +337,7 @@ static DWORD WINAPI padThread(void*) {
             if ((LONG)(tick - g_actAt) < 400 && !(click && pointer)) { static int lines; if (lines++ < 20) logf_("mouse: a click for key %X", b.vk); if (b.vk >= pad::PAGE1 && b.vk <= pad::PAGE4) mapper.page = b.vk - pad::PAGE1; else if (b.vk >= 0x100) mapped(b.vk, true);
                 else { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); mapped(b.vk, true); Sleep(60); mapped(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); } } }
         if (place::step(g_cfg, btn, mapper.page, !front && inWorld(), g_picWnd, tick) && !g_held[VK_LBUTTON]) { mapped(VK_LBUTTON, true); Sleep(60); mapped(VK_LBUTTON, false); } // short, however long the button is held
-        mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
+        const int dodges = mapper.dodges, late = mapper.late; mapper.update(g_cfg, btn, tick); { static int lines; if (mapper.dodges != dodges && lines++ < 200) logf_("dodge: sent, presses %u ms apart, %s%s", mapper.gap, move[0] || move[1] || move[2] || move[3] ? "moving" : "standing", g_freed ? ", let go of an ability key first" : ""); else if (mapper.late != late && lines++ < 200) logf_("dodge: not sent, presses %u ms apart are too slow", mapper.gap); } g_layer = mapper.layer();
         if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }
         { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(pressed & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = pressed; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;

@@ -10,7 +10,7 @@ extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 static int spaces, ws, moves; static bool g_aiming; static int g_turn; static POINT g_mid; static bool (*g_onKey)(int);
 // g_aiming: as the client does it, back to the middle after every move
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
-    if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
+    if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_KEYUP && w == '1') printf("UP 1\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_MOUSEMOVE && g_aiming) { int by = (short)LOWORD(l) - g_mid.x; if (by) { g_turn += by; POINT p = g_mid; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); } }
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
     if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);

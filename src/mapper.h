@@ -157,6 +157,7 @@ public:
         const Btn& b = st[LB]; if (!c.zoomStick || front || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
         return b.used || b.phase == PENDING || (int32_t)(now - b.at) >= 250;
     }
+    uint32_t gap = 0; int dodges = 0, late = 0; // for the log: ms between the two presses, dodges, pairs that came too slowly
     void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
     void reset() { // forget everything; keys still down are released
         for (auto& b : st) { if (b.phase == HELD || b.phase == PULSE) key(b.active, false); b = Btn(); }
@@ -184,7 +185,7 @@ public:
 private:
     enum Phase { IDLE, PENDING, HELD, PULSE };
     struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false, first = false; }; // first: the first of two taps, which does nothing by itself
-    Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink; bool tapped = false; uint32_t tapAt = 0; enum { TWICE = 400 }; // R1 was tapped, and when it went down; ms from there to the second press
+    Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink; bool tapped = false; uint32_t tapAt = 0; enum { TWICE = 500 }; // R1 was tapped, and when it went down; ms from there to the second press
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
     static int weight(uint32_t m) { return bits(m) * 2 + (m & (1u << LT | 1u << RT) ? 1 : 0); } // of two single buttons the trigger counts: with R1 held too, the hotbar goes on working
@@ -196,7 +197,7 @@ private:
     }
     void start(Btn& b, const Bind& k, Phase p, uint32_t now) { b.active = k; b.phase = p; b.at = now; key(k, true); }
     void press(const Config& c, int i, uint32_t down, uint32_t now) {
-        Btn& b = st[i]; if (b.phase == PULSE) key(b.active, false);
+        Btn& b = st[i]; if (b.phase == PULSE) key(b.active, false); if (Btn& r = st[RB]; i != RB && r.phase == PULSE) { key(r.active, false); r.phase = IDLE; } // Shift must be up again before the next key: with it 1, 2 and 3 are items
         uint32_t others = down & ~(1u << i); b = Btn(); b.at = now;
         // look through every matching layer, most specific first, ending at [Buttons]
         if (front) { b.tap = c.front.tap[i]; b.hold = c.front.hold[i]; if (!cursor && b.tap.vk == 1) b.tap.vk = 0x1B; // without a pointer there is nothing to click, but Esc may skip a film
@@ -218,8 +219,8 @@ private:
         b.waits = i == LB && c.zoomStick && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
         if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
         if (i == RB) {
-            bool second = tapped && now - tapAt < TWICE; tapped = false;
-            if (c.dodgeTwice && c.pageKey && own && b.tap.vk && !b.hold.vk) { if (second) start(b, b.tap, HELD, now); else { b.first = true; b.phase = PENDING; } return; } // also with a trigger held: one rule
+            bool second = tapped && now - tapAt < TWICE; uint32_t apart = now - tapAt; if (tapped && !second && apart < 1000) { gap = apart; late++; } tapped = false;
+            if (c.dodgeTwice && c.pageKey && own && b.tap.vk && !b.hold.vk) { if (second) { gap = apart; dodges++; start(b, b.tap, PULSE, now); } else { b.first = true; b.phase = PENDING; } return; } // also with a trigger held: one rule
         }
         bool now_ = i == RB && c.pageKey && (!plain || down & (1u << LT | 1u << RT)); // while a trigger is held R1 changes no page, so it dodges at once
         if (b.waits || b.hold.vk || (c.layerKeys >> i & 1 && !now_)) b.phase = PENDING; // decide on release or after HoldTime

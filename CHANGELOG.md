@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, thirty-third round
+
+- The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)
+- `swlpad.log` says for every dodge that it was sent, how far apart the taps were and whether you were moving, and when two taps were too slow
+
 ## 2026-12-28, thirty-second round
 
 - The real mouse works on our displays while you play with the controller, without leaving the fight: a click on a slot of the hotbar uses it, on the page marks turns the page, on somebody in the party list (or your own health) chooses them, a right click there opens their menu, on a quest tracks it, on the tracked one opens it, and in the chat window everything works, with the wheel scrolling. A light frame shows what a click would reach. A click on the world still does nothing
