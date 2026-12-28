@@ -16,13 +16,20 @@ class SwlPadSkills {
     var placing:Boolean; var slot:Number; var asking:Object; var wait:Object; var said:String; var bad:Boolean; var tip:Object; var still:Number;
 
     function SwlPadSkills(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = false; page = 0; placing = false; slot = 0; said = ""; still = 0; ids = []; index = {}; mc._visible = false; view = new SwlPadSkillsView(m, this); }
+    // TEMPORARY hook for the anima page, until the new window has it as a tab
+    var anima:SwlPadAnima; var third:Boolean; var frame3:MovieClip; var help3:SwlPadHint;
+    function to3(v:Boolean):Void {
+        if (frame3 == undefined) { if (!v) return; frame3 = SwlPadArt.clip(mc, "frame3"); SwlPadArt.box(frame3, 0, 0, 1024, 662, 6, 0, 100); var g:MovieClip = SwlPadArt.clip(frame3, "g"); SwlPadArt.panel(g, 1024, 662, "Abilities"); var t:Array = SwlPadArt.strip(g, "tab", 200, 10, 500, 5, ["Active", "Passive", "Anima"]); for (var i:Number = 0; i < 3; i++) SwlPadArt.lit(t[i], i == 2); help3 = new SwlPadHint(g, "help", 14, 634, 996, 13, "center", false, SwlPadArt.SOFT); var m:MovieClip = SwlPadArt.clip(frame3, "page"); m._x = 12; m._y = 58; anima = new SwlPadAnima(m, this); }
+        third = v; frame3._visible = v; if (v) SwlPadArt.fit(mc, 1024, 662); else SwlPadArt.fit(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); anima.show(v); if (v) help3.text = anima.help();
+    }
+    function analog():Boolean { return third && anima.analog(); }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; hideTip(); placing = false; view.ask.no(); asking = undefined; wait = undefined; said = ""; if (!v) return;
+        if (v == open) return; if (third) to3(false); open = v; mc._visible = v; hideTip(); placing = false; view.ask.no(); asking = undefined; wait = undefined; said = ""; if (!v) return;
         SwlPadArt.place(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); still = 0; readList();
         if (weapon == undefined) { weapon = 0; for (var i:Number = WEAPONS.length - 1; i >= 0; i--) if (worn(i) == 1) weapon = i; } // start at the main weapon
         turn(0, 0);
     }
-    function stop():Void { hideTip(); } // no signals: the game keeps its lists up to date, so they are simply read again while the window is open
+    function stop():Void { hideTip(); anima.stop(); } // no signals: the game keeps its lists up to date, so they are simply read again while the window is open
 
     // ---- what the game knows ----
     function readList():Void { // sort the whole list by cluster once; it is long
@@ -67,10 +74,11 @@ class SwlPadSkills {
         page = (page + p) % 2; weapon = (weapon + w + WEAPONS.length) % WEAPONS.length; view.list.sel = 0; view.list.top = 0; view.list.items = []; hideTip(); still = 0;
         ids = []; var a:Array = cluster(page ? 21 : 11); for (var i:Number = 0; i < a.length; i++) ids.push(a[i].id); redraw();
     }
-    function deep():Boolean { return placing || asking != undefined; }
-    function back():Void { forget(); placing = false; hideTip(); still = 0; redraw(); }
+    function deep():Boolean { if (third) return anima.deep(); return placing || asking != undefined; }
+    function back():Void { if (third) { anima.back(); help3.text = anima.help(); return; } forget(); placing = false; hideTip(); still = 0; redraw(); }
     function forget():Void { asking = undefined; view.ask.no(); }
     function press(b:Number):Void {
+        if (third) { if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { to3(false); turn(b == SwlPadMenu.L1 ? 0 : 1, 0); } else { anima.press(b); help3.text = anima.help(); } return; } if ((b == SwlPadMenu.R1 && page == 1 || b == SwlPadMenu.L1 && page == 0) && !placing && asking == undefined) { if (page == 0) turn(1, 0); hideTip(); to3(true); return; }
         if (asking != undefined && b == SwlPadMenu.CROSS && !view.ask.yes("f" + asking.id)) return; // a bouncing or doubled press must not spend points
         said = ""; hideTip(); still = 0;
         if (asking != undefined) { var a:Object = asking; forget(); if (b == SwlPadMenu.CROSS) learn(a); }
@@ -131,6 +139,7 @@ class SwlPadSkills {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
+        if (third) { anima.frame(); help3.text = anima.help(); return; }
         still++; if (still == 9 && asking == undefined) showTip(); if (host.tick % 10 != 0) return;
         if (!ids.length && host.tick % 30 == 0) { readList(); turn(0, 0); } // the game was still building its list
         check(); if (asking != undefined) { var f:FeatData = feat(asking.id); if (f == undefined || f.m_Trained || f.m_Cost != asking.cost || points() < asking.cost) { forget(); said = "This has just changed. Nothing was spent."; } } redraw();
