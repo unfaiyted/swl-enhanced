@@ -103,7 +103,7 @@ class SwlPadTrade {
     }
     function onResults():Void {
         if (!out) return; out = false; if (!open && !parked) return; say(""); // closed in the meantime
-        all = SwlPadTradeData.results(host.character.GetName()); arrange(); if (tab == SEARCH && touched <= searchedAt && found.items.length) { inList = true; still = 0; } redraw();
+        all = SwlPadTradeData.results(host.character.GetName()); arrange(); if (tab == SEARCH && touched <= searchedAt && found.items.length) { inList = true; still = 0; shownAt = n; } redraw(); // a press on its way is not for the first offer
     }
     function arrange():Void {
         var a:Array = []; for (var i:Number = 0; i < all.length; i++) { var e:Object = all[i]; if (f.usable && e.item.m_CanUse != true) continue; e.coins = coins(e.price); e.colour = e.item.m_CanUse == false ? 0xE08A80 : rare(e.item); e.dim = e.mine; a.push(e); }
