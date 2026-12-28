@@ -110,7 +110,7 @@ static void releaseAll() {
 // ---------- talking to the Flash UI ----------
 static volatile LONG g_picW, g_picH; static HWND volatile g_picWnd; // the picture and its window
 static void jumps(uint32_t& btn, bool stick, uint32_t tick) { // way 2 on the login screens, only while our clip has not spoken
-    static pad::Hops hop; static int was = -2, lines, way; if (g_front.told == 1 || g_front.told == 2) { if (way != 1) { way = 1; logf_("login way 1, our own clip: has the controller, way 2 rests"); } hop.off(); return; }
+    static pad::Hops hop; static int was = -2, lines, way; if (g_front.asks() || g_front.told == 2) { if (way != 1) { way = 1; logf_("login way 1, our own clip: has the controller, way 2 rests"); } hop.off(); return; }
     int st = early::state(); if (st != was) { was = st; if (lines++ < 60) logf_("login: the client's state is %d", st); }
     static const int arrow[4] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT}; for (int i = 0; i < 4; i++) { const pad::Bind& b = g_cfg.front.tap[i]; if (b.vk != arrow[i] || b.shift || b.ctrl || b.alt || g_cfg.front.hold[i].vk) st = -1; } // the player's own keys on the d-pad go first
     POINT p, o = {}; RECT c; int w = g_picW, h = g_picH; HWND wnd = g_picWnd; if (!wnd || w <= 0 || h <= 0 || !GetCursorPos(&p) || !ClientToScreen(wnd, &o) || !GetClientRect(wnd, &c) || c.right <= 0 || c.bottom <= 0) { hop.off(); return; }
