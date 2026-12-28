@@ -13,9 +13,10 @@ class SwlPadGearStats {
     function enter():Void { SwlPadGear.fresh(); list.sel = 1; list.top = 0; list.items = []; }
     static function skill(key:String, group:String):Object {
         var id:Number = _global.Enums.SkillType["e_Skill_" + key]; if (id == undefined) return undefined; var v:String = SwlPadQuestData.plain(String(_global.com.GameInterface.SkillsBase.GetSkill(id, 0))); var n:String = SwlPadGear.ldb("SkillTypeNames", id, "");
-        return n == "" || v == "" || v == "undefined" ? undefined : {id:group + id, name:n, value:v, skill:id, key:key};
+        return n == "" || v == "" || v == "undefined" ? undefined : {id:group + id, name:n, value:long(v), skill:id, key:key};
     }
-    static function stat(key:String, cat:String, token, other:String, about:String):Object { var v:Number = Character.GetClientCharacter()["GetStat"](_global.Enums.Stat[key], 2); return _global.Enums.Stat[key] == undefined || v == undefined ? undefined : {id:key, name:SwlPadGear.ldb(cat, token, other), value:String(v), about:about}; }
+    static function stat(key:String, cat:String, token, other:String, about:String):Object { var v:Number = Character.GetClientCharacter()["GetStat"](_global.Enums.Stat[key], 2); return _global.Enums.Stat[key] == undefined || v == undefined ? undefined : {id:key, name:SwlPadGear.ldb(cat, token, other), value:long(String(v)), about:about}; }
+    static function long(v:String):String { return Number(v) > 999 ? SwlPadQuestData.number(Number(v)) : v; } // the game gives some with a sign for per cent
     static function all():Array {
         var a:Array = [{id:"h", name:SwlPadGear.ldb("CharacterSkillsGUI", "OverviewHeader", "Overview"), head:true}, stat("e_Level", "CharacterSkillsGUI", 54, "Level", ""), stat("e_ZebraFactor", "CharacterSkillsGUI", "GearScoreLabel", "Item power", "GearScoreTooltip"), stat("e_PowerRank", "SkillhiveGUI", "SkillRankLabel", "Skill rank", "SkillRankTooltip"), stat("e_Life", "CharacterSkillsGUI", "HitPoints", "Hit points", "")];
         for (var m:Number = 0; m < MAIN.length; m++) a.push(skill(MAIN[m], "m"));
@@ -26,7 +27,7 @@ class SwlPadGearStats {
     function press(b:Number):Void { if (!list.items.length) return; list.move(b); if (list.current().head) list.move(b); }
     function redraw():Void {
         var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); SwlPadArt.short(name, e == undefined ? "The game names no values yet" : e.full); value.text = e == undefined ? "" : e.value; var t:String = about(e); if (t != body.text) body.text = t;
-        gear.tell(""); gear.help.text = "Up / Down: explain     Circle: close";
+        gear.tell(""); gear.help.text = gear.host.help(["Up / Down: explain"]);
     }
     static function about(e:Object):String {
         if (e.skill == undefined) return e.about == undefined || e.about == "" ? "" : SwlPadGear.ldb("CharacterSkillsGUI", e.about, ""); var L:Object = _global.com.Utils.LDBFormat; var t:String = L.LDBGetText("SkillTypeDescriptions", e.skill);

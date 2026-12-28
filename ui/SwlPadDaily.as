@@ -9,7 +9,7 @@ class SwlPadDaily {
 
     function SwlPadDaily(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; ours = true; tab = CHALLENGES; asked = {}; said = ""; saidAt = day = cal = still = 0; got = []; follow = true; mc._visible = false; body = SwlPadArt.clip(mc, "body"); game = new SwlPadDailyGame(mc, b);
-        SwlPadArt.panel(body, W, H, "Daily"); head = SwlPadArt.text(body, "count", 130, 14, W - 152, 13, "right", false, SwlPadArt.SOFT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
+        SwlPadArt.panel(body, W, H, "Daily rewards"); head = SwlPadArt.text(body, "count", 130, 14, W - 152, 13, "right", false, SwlPadArt.SOFT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
         list = new SwlPadList(body, "list", b, 22, 78, W - 48, 7, 34, 290); for (var r:Number = 0; r < list.lines.length; r++) dress(list.lines[r]);
         sub = new SwlPadHint(body, "sub", 24, 76, W - 48, 14, "left", false, SwlPadArt.SOFT); grid = SwlPadArt.clip(body, "grid"); grid._x = 24; grid._y = 100; cells = []; for (var c:Number = 0; c < CELLS; c++) cells.push(cell(c));
         var line:MovieClip = SwlPadArt.clip(body, "line"); SwlPadArt.box(line, 24, 324, W - 48, 1, 0, SwlPadArt.LINE, 25);
@@ -52,7 +52,7 @@ class SwlPadDaily {
     // ---- controller ----
     function press(b:Number):Void {
         if (!ours) { game.press(b); return; } said = ""; still = 0; hideTip();
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) tab = 1 - tab; else if (b == SwlPadMenu.TRIANGLE) { original(); return; } else if (tab == LOGIN) calendar(b);
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) tab = 1 - tab; else if (b == 7) { original(); return; } else if (tab == LOGIN) calendar(b);
         else if (b == SwlPadMenu.CROSS) { list.set(SwlPadDailyData.challenges().list); var e:Object = list.current(); if (e.state == SwlPadDailyData.READY && asked[e.id] == undefined) { asked[e.id] = getTimer(); SwlPadDailyData.claim(e); } } else list.move(b);
         redraw();
     }
@@ -74,17 +74,17 @@ class SwlPadDaily {
         if (!open || !ours) return; var r:Object = SwlPadDailyData.ready(); for (var t:Number = 0; t < 2; t++) { SwlPadArt.lit(tabs[t], t == tab); var n:Number = t == LOGIN ? r.login : r.challenges; tabs[t].t.text = TABS[t] + (n > 0 ? " (" + n + ")" : ""); }
         list.mc._visible = tab == CHALLENGES; grid._visible = sub.visible = tab == LOGIN; got = []; if (tab == LOGIN) login(); else challenges(); var a:Array = got;
         for (var g:Number = 0; g < gifts.length; g++) { fill(gifts[g], a[g]); if (a[g] == undefined) continue; gifts[g].name._width = a[g + 1] == undefined ? W - 66 - g * 184 : 142; gifts[g].mc._alpha = tab == LOGIN && g == 1 && !SwlPadQuestData.member() ? 45 : 100; cut(gifts[g].name, a[g].m_Name); gifts[g].name.textColor = SwlPadQuests.colour(a[g]); }
-        info.textColor = said != "" ? SwlPadArt.COIN : SwlPadArt.SOFT; if (said != "") info.text = said;
+        info.textColor = said == "Claimed." ? SwlPadArt.GOOD : said != "" ? SwlPadArt.BAD : SwlPadArt.SOFT; if (said != "") info.text = said;
     }
     static function cut(t:TextField, s:String):Void { t.text = s; while (t.textWidth > t._width - 5 && s.length > 1) { s = s.substr(0, s.length - 1); t.text = s + "..."; } }
     function challenges():Void {
         var c:Object = SwlPadDailyData.challenges(); var ready:Object = {}; var i:Number; for (i = 0; i < c.list.length; i++) if (c.list[i].state == SwlPadDailyData.READY) ready[c.list[i].id] = true; check(ready, "t"); var L:Object = SwlPadDailyData;
-        for (i = 0; i < c.list.length; i++) { c.list[i].dim = c.list[i].state >= L.LATER; c.list[i].colour = c.list[i].state == L.READY ? SwlPadArt.COIN : undefined; } list.set(c.list); for (var r:Number = 0; r < list.rows; r++) row(list.lines[r], list.items[list.top + r]);
+        for (i = 0; i < c.list.length; i++) { c.list[i].dim = c.list[i].state >= L.LATER; c.list[i].colour = c.list[i].state == L.READY ? SwlPadArt.COIN : undefined; } list.set(c.list); for (var r:Number = 0; r < list.rows; r++) { row(list.lines[r], list.items[list.top + r]); if (list.top + r == list.sel && SwlPadList.weak(list.lines[r].word.textColor)) list.lines[r].word.textColor = SwlPadArt.SOFT; }
         head.text = (c.all > 0 ? c.done + " of " + c.all + " daily ones done     " : "") + "New ones in " + SwlPadQuestData.span(L.left()); var e:Object = list.current(); if (!list.items.length) e = undefined;
-        if (e == undefined) { name.text = SwlPadDailyData.open() ? "No challenges right now" : "Challenges are not open to you yet"; info.text = about.text = ""; help.text = "Triangle: the game's window     L1 / R1: login reward     Circle: close"; name.textColor = SwlPadArt.FAINT; return; }
+        if (e == undefined) { name.text = SwlPadDailyData.open() ? "No challenges right now" : "Challenges are not open to you yet"; info.text = about.text = ""; help.text = host.help(["R3: the game's window"]); name.textColor = SwlPadArt.FAINT; return; }
         name.text = e.name; name.textColor = e.state == L.READY ? SwlPadArt.COIN : e.state >= L.LATER ? SwlPadArt.SOFT : SwlPadArt.TEXT; wrap(e.text); got = e.items; var s:Number = SwlPadQuestData.until(e.end); var pay:String = SwlPadQuestData.money(e.xp, e.cash);
         info.text = (e.state == L.LATER ? "They come after the daily ones" : (e.period == 2 ? "Weekly" : e.period ? "Daily" : "Special") + (asked[e.id] != undefined ? ", claiming..." : e.state == L.READY ? ", reward ready" : e.state == L.DONE ? ", done" + (s > 0 ? ", again in " + SwlPadQuestData.span(s) : "") : ", " + e.have + " of " + e.need)) + (pay == "" ? "" : "      " + pay);
-        help.text = (e.state == L.READY && asked[e.id] == undefined ? "Cross: claim     " : "") + "Triangle: the game's window     L1 / R1: login reward     Circle: close";
+        help.text = host.help([e.state == L.READY && asked[e.id] == undefined ? "Cross: claim" : "", "R3: the game's window"]);
     }
     function wrap(s:String):Void { about.text = s.split("\n").join(" "); while (about.maxscroll > 1 && about.text.length > 8) about.text = about.text.substr(0, about.text.lastIndexOf(" ", about.text.length - 5)) + " ..."; } // two lines of it
     function row(l:Object, e:Object):Void {
@@ -96,15 +96,15 @@ class SwlPadDaily {
     function login():Void {
         var a:Array = SwlPadDailyData.tracks(); if (cal >= a.length) cal = 0; var t:Object = a[cal]; var ready:Object = {}; var i:Number; for (i = 0; i < a.length; i++) if (a[i].ready) ready["c" + a[i].no] = true; var was:String = said; check(ready, "c"); if (said != was && said.substr(0, 7) == "Claimed") { for (i = 0; i < a.length; i++) if (a[i].ready) { cal = i; t = a[i]; break; } follow = true; } // on to the next calendar with something in it
         var next:String = SwlPadQuestData.span(SwlPadDailyData.left()); head.text = "Next day in " + next; about.text = "";
-        if (t == undefined) { grid._visible = false; sub.text = ""; name.text = "No login rewards right now"; name.textColor = SwlPadArt.FAINT; info.text = ""; help.text = "Triangle: the game's window     L1 / R1: challenges     Circle: close"; return; }
+        if (t == undefined) { grid._visible = false; sub.text = ""; name.text = "No login rewards right now"; name.textColor = SwlPadArt.FAINT; info.text = ""; help.text = host.help(["R3: the game's window"]); return; }
         if (follow) { day = Math.min(t.at, t.length - 1); follow = false; } if (day >= t.length) day = t.length - 1; var from:Number = Math.floor(day / CELLS) * CELLS; var ok:Boolean = SwlPadDailyData.allowed(); var busy:Boolean = asked["c" + t.no] != undefined;
-        sub.text = Math.min(t.at, t.length) + " of " + t.length + " collected" + (a.length > 1 ? "        L2 / R2: calendar " + (cal + 1) + " of " + a.length + (count(a, cal) ? "  (another one has a reward)" : "") : "");
+        sub.text = Math.min(t.at, t.length) + " of " + t.length + " collected" + (a.length > 1 ? "        Calendar " + (cal + 1) + " of " + a.length + (count(a, cal) ? "  (another one has a reward)" : "") : "");
         for (i = 0; i < CELLS; i++) {
             var c:Object = cells[i]; var d:Number = from + i; c.mc._visible = d < t.length; if (d >= t.length) continue; var it:Array = SwlPadDailyData.reward(t.no, d); var past:Boolean = d < t.at; c.no.text = String(d + 1); c.hot._visible = d == day; c.today._visible = d == t.at && t.ready; c.soon._visible = d == t.at && !t.ready; c.tick._visible = past; fill(c.gift, it[0]); fill(c.more, it[1]); c.gift.mc._alpha = c.more.mc._alpha = past ? 45 : 100; c.no.textColor = d == t.at && t.ready ? SwlPadArt.COIN : SwlPadArt.SOFT;
         }
         var w:Array = SwlPadDailyData.reward(t.no, day); if (w[0] != undefined) got.push(w[0]); if (w[1] != undefined) got.push(w[1]); var mine:Boolean = day == t.at; name.textColor = mine && t.ready ? SwlPadArt.COIN : SwlPadArt.TEXT; name.text = "Day " + (day + 1) + (w[0] == undefined ? "" : ":  " + SwlPadDailyData.label(w[0]));
         info.text = !ok ? "This character cannot receive items yet." : day < t.at ? "Collected" : !mine ? "Still to come" : busy ? "Claiming..." : t.ready ? "Today's reward, ready to claim" : "The next reward, in " + next; if (w[1] != undefined) about.text = "Members also get:  " + SwlPadDailyData.label(w[1]) + (SwlPadQuestData.member() ? "" : "  (you are not a member)");
-        help.text = (!t.ready || !ok || busy ? "" : mine ? "Cross: claim     " : "Cross: go to today's     ") + "Triangle: the game's window     L1 / R1: challenges     Circle: close";
+        help.text = host.help([!t.ready || !ok || busy ? "" : mine ? "Cross: claim" : "Cross: go to today's", a.length > 1 ? "L2 / R2: other calendar" : "", "R3: the game's window"]);
     }
     static function count(a:Array, but:Number):Boolean { for (var i:Number = 0; i < a.length; i++) if (i != but && a[i].ready) return true; return false; }
     function showTip():Void { // the game's own tooltip for the first reward

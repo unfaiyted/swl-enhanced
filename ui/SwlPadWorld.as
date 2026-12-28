@@ -2,9 +2,9 @@
 import com.GameInterface.Game.CharacterBase;
 class SwlPadWorld {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var tick:Number; var n:Number; var kinds:Array; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var going:Boolean; var shownAt:Number; var odd:Object;
-    var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; var note:String; var noteAt:Number; var mark:MovieClip; var marked:String; static var W:Number = 560;
+    var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; var said:String; var full:Number; var note:String; var noteAt:Number; var mark:MovieClip; var marked:String; static var W:Number = 560;
     function SwlPadWorld(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
+        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = said = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
         plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; name = SwlPadArt.text(plate, "name", 12, 6, W - 24, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 12, 30, W - 24, 14, "center", false, SwlPadArt.SOFT);
         var self:SwlPadWorld = this; clock = b.root.createEmptyMovieClip("worldclock", 63); clock.onEnterFrame = function() { self.run(); };
     }
@@ -53,8 +53,17 @@ class SwlPadWorld {
     function tell(s:String):Void { note = s; noteAt = n; SwlPadSound.play("refuse"); }
     function draw():Void {
         if (note != "" && n - noteAt > 4000) note = ""; var b:Object = now.box().getBounds(mc); if (now.hint() == "" || b == undefined || b.xMin > 100000 || b.yMin == undefined) { plate._visible = false; return; }
-        var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var one:Boolean = s == ""; var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
-        if (drawn != s + "|" + h) { drawn = s + "|" + h; name.text = s; name.textColor = note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT; help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.glass(dark, 0, 0, W, (one ? 14 : 37) + help.high, 6, SwlPadArt.CLEAR); }
-        var tall:Number = ((one ? 14 : 37) + help.high) * k; plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + tall > v.y + v.height) y = b.yMin - tall - 8; if (y < v.y + 4) y = v.y + v.height - tall - 6; plate._y = y;
+        var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
+        if (said != s + "|" + h) { said = s + "|" + h; full = fill(s, h, W); } // its height when it is as wide as it likes
+        var w:Number = W; var tall:Number = full * k; var x:Number = (b.xMin + b.xMax) / 2 - W * k / 2; var y:Number = b.yMax + 8; if (y + tall > v.y + v.height) y = b.yMin - tall - 8;
+        if (y < v.y + 4) { // no room above or below: beside it, on the wider side and as narrow as that is, or over its lower part
+            var l:Number = b.xMin - v.x; var r:Number = v.x + v.width - b.xMax; var most:Number = Math.max(l, r) / k - 16; if (most > 140) { w = Math.floor(Math.min(W, most)); x = l > r ? b.xMin - w * k - 8 : b.xMax + 8; y = Math.max(v.y + 4, b.yMin); } else y = v.y + v.height - tall - 6;
+        }
+        fill(s, h, w); plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - w * k - 4, x));
+        plate._y = y;
+    }
+    function fill(s:String, h:String, w:Number):Number { // returns the height
+        var one:Boolean = s == ""; var top:Number = one ? 14 : 37; if (drawn == s + "|" + h + "|" + w) return top + help.high; drawn = s + "|" + h + "|" + w; name._width = w - 24; SwlPadArt.short(name, s); name.textColor = note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT;
+        if (help.w != w - 24) { help.w = w - 24; help.text = ""; } help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.glass(dark, 0, 0, w, top + help.high, 6, SwlPadArt.CLEAR); return top + help.high;
     }
 }

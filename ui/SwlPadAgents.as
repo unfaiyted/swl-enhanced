@@ -43,7 +43,7 @@ class SwlPadAgents {
     }
     function press(b:Number):Void {
         said = ""; still = 0; hideTip(); if (b != SwlPadMenu.CROSS && b != SwlPadMenu.SQUARE) sure.no(); var old:Object = past; past = undefined;
-        if (b == SwlPadMenu.TRIANGLE) { original(); return; }
+        if (b == 7) { original(); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3; mode = ""; }
         else if (b == SwlPadMenu.SQUARE) { if (deep()) back(); }
         else if (!SwlPadAgentsData.open()) { }
@@ -105,13 +105,13 @@ class SwlPadAgents {
         if (!open) return; check(); var D:Object = SwlPadAgentsData; var V:Object = SwlPadAgentsView; if (dirty || (!(D.mine.length > 0) && getTimer() - read > 1000) || getTimer() - read > 15000) { dirty = false; read = getTimer(); D.reset(); } var i:Number; var ok:Boolean = D.open(); var n:Number = ok ? D.waiting() : 0;
         for (i = 0; i < 3; i++) { SwlPadArt.lit(tabs[i], i == tab); SwlPadHub.mark(tabs[i], i == WORK ? n : 0); } var c:Array = [D.have(0), D.have(1), D.have(2)]; var o:Array = []; for (i = 0; i < 3; i++) o.push(SwlPadIcon.coin(D.COINS[i][2]) + " " + SwlPadQuestData.number(c[i])); purse.text = ok ? o.join("     ") : "";
         var mission:Boolean = ok && (tab == WORK || (tab == NEW && mode == "")); var people:Boolean = ok && (tab == PEOPLE && mode == "" || tab == NEW && mode == "send"); for (i = 0; i < CARDS; i++) cards[i].mc._visible = false; for (i = 0; i < ROWS; i++) rows[i].mc._visible = false; list.mc._visible = ok && tab == PEOPLE && mode != ""; stars._visible = ok && tab == NEW && mode == ""; line.text = ""; thumb._visible = false; if (sure.key != "" && !sure.asks(asks())) sure.no();
-        if (!ok) { say("Agents are not open to you yet", "They come with the story. The game tells you when it is time.", "Circle: close"); }
+        if (!ok) { say("Agents are not open to you yet", "They come with the story. The game tells you when it is time.", []); }
         else if (mission) missions(); else if (people) agents(); else details();
         var bare:Boolean = !ok || mission && !(tab == WORK ? work : fresh).items.length || people && !(tab == NEW ? fit : crew).items.length; card.mc._x = bare ? (W - card.w) / 2 : 22 + LW + 27; card.mc._y = TOP + (bare ? 130 : 7); pane._visible = !bare; // nothing on the left: say so in the middle
-        if (sure.key != "") { sure.show(mode == "gear" ? "Cross again: put on " + list.current().name + ". This may bind it to you." : "Cross again: send " + now(fit).name + costs()); help.text = "Square / Circle: no"; } info.visible = sure.key == ""; info.text = said; info.textColor = bad ? SwlPadArt.BAD : SwlPadArt.COIN;
+        if (sure.key != "") { sure.show(mode == "gear" ? "Cross again: put on " + list.current().name + ". This may bind it to you." : "Cross again: send " + now(fit).name + costs()); help.text = host.helpAsk(mode == "gear" ? "put it on" : "send"); } info.visible = sure.key == ""; info.text = said; info.textColor = bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
     }
     function costs():String { var D:Object = SwlPadAgentsData; var c:String = D.coins(D.price(target.m, D.override(target.m, now(fit).id))); return (c == "" ? "" : " for " + c) + ". The chance is " + now(fit).chance + "%."; }
-    function say(t:String, s:String, h:String):Void { card.draw(0, "", {title:t, colour:SwlPadArt.SOFT, sub:"", parts:[["a", s, 5]]}); help.text = h; }
+    function say(t:String, s:String, h:Array):Void { card.draw(0, "", {title:t, colour:SwlPadArt.SOFT, sub:"", parts:[["a", s, 5]]}); help.text = host.help(h); }
     function bar(v:Object, top:Number, pitch:Number):Void { if (v.sel < v.top) v.top = v.sel; if (v.sel >= v.top + v.rows) v.top = v.sel - v.rows + 1; var n:Number = v.items.length; v.top = Math.max(0, Math.min(v.top, n - v.rows)); thumb._y = top; SwlPadArt.slide(thumb, v.top, v.rows, n, v.rows * pitch - 5); }
     static function hue(m:Object):Number { return m.m_Rarity == SwlPadAgentsData.URGENT ? 0xC77DFF : m.m_Rarity == SwlPadAgentsData.RARE ? 0x4FA8FF : 0x75849A; }
     static function kind(m:Object):String { return m.m_Rarity == SwlPadAgentsData.URGENT ? SwlPadAgentsView.paint(0xC77DFF, "Urgent") + "     " : m.m_Rarity == SwlPadAgentsData.RARE ? SwlPadAgentsView.paint(0x4FA8FF, "Rare") + "     " : ""; }
@@ -125,12 +125,12 @@ class SwlPadAgents {
 
     function missions():Void {
         var D:Object = SwlPadAgentsData; var V:Object = SwlPadAgentsView; var v:Object = tab == WORK ? work : fresh; var top:Number = tab == WORK ? TOP : UNDER; var i:Number; hold(v, tab == WORK ? D.running() : offersNow()); bar(v, top, 75);
-        for (i = 0; i < CARDS; i++) { var e:Object = v.items[v.top + i]; var c:Object = cards[i]; c.mc._visible = e != undefined; if (e == undefined) continue; c.mc._y = top + i * 75; c.hot._visible = v.top + i == v.sel; one(c, e); }
-        var x:Object = now(v); if (past != undefined) { told(past); help.text = (x.state == D.FREE ? "Any button: go on     " : "") + "Triangle: the game's window     L1 / R1: page     Circle: close"; return; }
-        var end:String = "Triangle: the game's window     " + (tab == NEW ? "Left / Right: stars     " : "") + "L1 / R1: page     Circle: close"; if (x == undefined) { say("No missions here right now", "It may still be loading, or new ones come later.", end); return; }
-        if (x.state == D.DONE) { var r:Object = D.report(x); if (r == undefined) say(x.name, "The report has not come yet.", end); else told(r); help.text = (r == undefined || asked[x.id] != undefined ? "" : "Cross: collect     ") + end; }
-        else if (x.state == D.FREE) say("Room for a mission", D.free() == 1 ? "One more agent can go out." : D.free() + " more agents can go out.", "Cross: choose a mission     " + end); else if (x.state == D.MEMBERS) say("A place for members", "Members can have one more mission under way.", end); else if (x.state == D.LOCKED) say("Not open yet", "More places open as your agents gain experience.", end);
-        else if (x.state == D.SOON) say("A new mission is on its way", "It comes in " + V.time(x.end) + ".", end); else { about(x); help.text = (tab == NEW ? "Cross: choose an agent     " : "") + end; }
+        for (i = 0; i < CARDS; i++) { var e:Object = v.items[v.top + i]; var c:Object = cards[i]; c.mc._visible = e != undefined; if (e == undefined) continue; c.mc._y = top + i * 75; c.hot._visible = v.top + i == v.sel; one(c, e); if (c.hot._visible) c.plain.textColor = SwlPadArt.TEXT; }
+        var x:Object = now(v); if (past != undefined) { told(past); help.text = host.help([x.state == D.FREE ? "Any button: go on" : "", "R3: the game's window"]); return; }
+        var end:Array = [tab == NEW ? "Left / Right: stars" : "", "R3: the game's window"]; if (x == undefined) { say("No missions here right now", "It may still be loading, or new ones come later.", end); return; }
+        if (x.state == D.DONE) { var r:Object = D.report(x); if (r == undefined) say(x.name, "The report has not come yet.", end); else told(r); help.text = host.help([r == undefined || asked[x.id] != undefined ? "" : "Cross: collect"].concat(end)); }
+        else if (x.state == D.FREE) say("Room for a mission", D.free() == 1 ? "One more agent can go out." : D.free() + " more agents can go out.", ["Cross: choose a mission"].concat(end)); else if (x.state == D.MEMBERS) say("A place for members", "Members can have one more mission under way.", end); else if (x.state == D.LOCKED) say("Not open yet", "More places open as your agents gain experience.", end);
+        else if (x.state == D.SOON) say("A new mission is on its way", "It comes in " + V.time(x.end) + ".", end); else { about(x); help.text = host.help([tab == NEW ? "Cross: choose an agent" : ""].concat(end)); }
     }
     function offersNow():Array {
         var D:Object = SwlPadAgentsData; var a:Array = D.stars(); var there:Boolean = false; var i:Number; for (i = 0; i < 6; i++) chips[i]._alpha = 30; for (i = 0; i < a.length; i++) { if (a[i] == star) there = true; chips[a[i] - 1]._alpha = 100; chips[a[i] - 1].t.textColor = D.urgent(a[i]) && a[i] != star ? 0xC77DFF : 0xFFFFFF; } if (!there) star = 1; for (i = 0; i < 6; i++) SwlPadArt.lit(chips[i], i + 1 == star); return D.offers(star);
@@ -161,10 +161,10 @@ class SwlPadAgents {
         for (i = 0; i < ROWS; i++) {
             var p:Object = v.items[v.top + i]; var r:Object = rows[i]; r.mc._visible = p != undefined; if (p == undefined) continue; r.hot._visible = v.top + i == v.sel; var could:Boolean = !sending || (p.state == D.READY && p.chance >= D.LEAST); r.mc._alpha = could ? 100 : 55; card.show(r.face, p.id, p.name); if (r.said != p.name) { r.said = p.name; SwlPadDaily.cut(r.name, p.name); }
             var t:Array = []; var k:Number; for (k = 0; k < p.traits.length; k++) t.push(D.traitPic(p.traits[k].cat)); r.a.text = "Level " + p.level + "     " + t.join(" ") + (sending && p.bonus ? "   " + V.paint(SwlPadArt.COIN, "bonus") : ""); var s:Array = []; for (k = 0; k < 3; k++) if (!sending || n[k] > 0) s.push(D.statPic(k) + " " + V.paint(sending && !(p.stats[k] < n[k]) ? SwlPadArt.GOOD : SwlPadArt.TEXT, String(p.stats[k]))); r.b.text = s.join("   ");
-            r.big.text = p.state == D.READY ? (sending ? p.chance + "%" : "") : p.end > 0 ? V.time(p.end) : ""; r.cap.text = p.state == D.READY ? "" : p.state == D.AWAY ? "away" : "hurt"; r.big._y = p.state == D.READY ? 8 : 0; r.big.textColor = p.state == D.READY ? chanceHue(p.chance) : p.state == D.AWAY ? SwlPadArt.FAINT : SwlPadArt.BAD;
+            r.big.text = p.state == D.READY ? (sending ? p.chance + "%" : "") : p.end > 0 ? V.time(p.end) : ""; r.cap.text = p.state == D.READY ? "" : p.state == D.AWAY ? "away" : "hurt"; r.big._y = p.state == D.READY ? 8 : 0; r.big.textColor = p.state == D.READY ? chanceHue(p.chance) : p.state == D.AWAY ? SwlPadArt.FAINT : SwlPadArt.BAD; if (r.hot._visible && SwlPadList.weak(r.big.textColor)) r.big.textColor = SwlPadArt.TEXT;
         }
-        var x:Object = now(v); var end:String = "Triangle: the game's window     " + (v.items.length > ROWS ? "Left / Right: scroll     " : "") + (sending ? "Circle: back" : "L1 / R1: page     L2 / R2: sort     Circle: close"); if (x == undefined) { if (D.known()) say("You have no agents yet", "They come as dossiers, from missions and rewards.", end); else say("Waiting for the game...", "It has not sent the list of agents yet.", end); return; }
-        if (sending) { goes(target, x); help.text = (asked[target.id] == undefined && D.refusal(target, x, D.override(target.m, x.id)) == "" ? "Cross: send     " : "") + end; } else { person(x); help.text = "Cross: equipment and ability     " + end; }
+        var x:Object = now(v); var end:Array = [v.items.length > ROWS ? "Left / Right: scroll" : "", sending ? "" : "L2 / R2: sort", "R3: the game's window"]; if (x == undefined) { if (D.known()) say("You have no agents yet", "They come as dossiers, from missions and rewards.", end); else say("Waiting for the game...", "It has not sent the list of agents yet.", end); return; }
+        if (sending) { goes(target, x); help.text = host.help([asked[target.id] == undefined && D.refusal(target, x, D.override(target.m, x.id)) == "" ? "Cross: send" : ""].concat(end)); } else { person(x); help.text = host.help(["Cross: equipment and ability"].concat(end)); }
     }
     function goes(e:Object, p:Object):Void { // this mission with this agent: what it takes, what it brings
         var D:Object = SwlPadAgentsData; var V:Object = SwlPadAgentsView; var o:Object = D.override(e.m, p.id); var n:Array = D.needs(e.m); var t:Array = []; var i:Number; for (i = 0; i < 3; i++) if (n[i] > 0) t.push(D.statPic(i) + " " + V.paint(p.stats[i] < n[i] ? SwlPadArt.BAD : SwlPadArt.GOOD, String(p.stats[i])) + " of " + n[i]);
@@ -180,7 +180,7 @@ class SwlPadAgents {
     }
     function details():Void { // the list of what can be done with one agent, and his gear
         var D:Object = SwlPadAgentsData; var p:Object = D.find(who); if (p == undefined) { mode = ""; dirty = true; return; } fillList(); line.text = SwlPadAgentsView.paint(SwlPadArt.TEXT, p.name) + "     " + (mode == "gear" ? (list.items.length ? "what to wear" : "You have no equipment for agents") : "equipment, and the ability you borrow"); person(p); var e:Object = list.current();
-        help.text = (mode == "gear" ? (e == undefined ? "" : e.off ? "Cross: take off     " : "Cross: put on     ") : e.id == "gear" ? "Cross: change     " : e.open ? (e.mine ? "Cross: take out     " : "Cross: put this agent's ability here     ") : "") + "Triangle: the game's window     Circle: back";
+        help.text = host.help([mode == "gear" ? (e == undefined ? "" : e.off ? "Cross: take off" : "Cross: put on") : e.id == "gear" ? "Cross: change" : e.open ? (e.mine ? "Cross: take out" : "Cross: put this agent's ability here") : "", "R3: the game's window"]);
     }
 
     // ---- the game's own tooltip for a piece of gear ----

@@ -71,7 +71,7 @@ class SwlPadBag {
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
             placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad);
         var T:Object = _global.Enums.Token; var c:Array = [T.e_Cash, T.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadShop.count(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
-        help.text = split.open || pick.open ? "" : ask.open() ? "Cross: equip     Square: no     Circle: back" : placing ? "Cross: place     D-pad: choose a slot     Circle: back" : moving != undefined ? "Cross: put down     Circle: back" : (s == undefined ? "" : "Cross: use / equip     Square: more     " + (tab == 0 ? "Triangle: move     " : "")) + "Circle: close";
+        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot"] : moving != undefined ? ["Cross: put down"] : s == undefined ? [] : ["Cross: use / equip", "Square: more", tab == 0 ? "Triangle: move" : ""]);
     }
     function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }
     static function rarity(it:Object):Number { return SwlPadSlot.frameOf(it); }

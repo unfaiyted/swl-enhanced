@@ -23,5 +23,5 @@ class SwlPadKeypad {
     }
     function look():Void { var b:Object = keys(c)[sel]; if (b != undefined) own.put(c.m_Skin, b.getBounds(c.m_Skin), true); }
     function title():String { return ""; }
-    function hint():String { return "Cross: press     Square: " + (c.m_Skin == c.phone ? "clear" : "delete") + "     Triangle: enter     Circle: close"; }
+    function hint():String { return own.host.help(["Cross: press", "Square: " + (c.m_Skin == c.phone ? "clear" : "delete"), "Triangle: enter"]); }
 }

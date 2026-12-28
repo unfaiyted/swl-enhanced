@@ -10,7 +10,7 @@ class SwlPadTravel {
     function SwlPadTravel(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; list = []; groups = []; why = false; noPic = {}; prices = {}; told = false; mc._visible = false; SwlPadArt.panel(mc, W, H, "Teleport"); money = new SwlPadHint(mc, "money", 180, 14, W - 202, 14, "right", false, SwlPadArt.COIN);
         SwlPadArt.key(mc, "from", 80, 43, "L1"); areas = new SwlPadList(mc, "areas", b, 18, 66, 154, 7, 25, 0, 14); SwlPadArt.key(mc, "to", 80, 241, "R1"); for (var i:Number = 0; i < areas.lines.length; i++) areas.lines[i].hot._alpha = 55; // the brighter bar is where you are choosing
-        var rules:MovieClip = SwlPadArt.clip(mc, "rules"); SwlPadArt.rule(rules, 184, 48, 1, 208, 55); SwlPadArt.rule(rules, 22, LOW - 3, W - 44, 1, 55); spots = new SwlPadList(mc, "spots", b, 194, 47, W - 218, 8, 26, 116, 14); none = SwlPadArt.text(mc, "none", 24, 100, W - 48, 14, "center", false, SwlPadArt.FAINT);
+        var rules:MovieClip = SwlPadArt.clip(mc, "rules"); SwlPadArt.rule(rules, 184, 48, 1, 208, 55); SwlPadArt.rule(rules, 22, LOW - 3, W - 44, 1, 55); spots = new SwlPadList(mc, "spots", b, 194, 47, W - 218, 8, 26, 116, 14); none = SwlPadArt.text(mc, "none", 24, 100, W - 48, 14, "center", false, SwlPadArt.FAINT); none.multiline = true; none._height = 48;
         frameOf = SwlPadArt.clip(mc, "pic"); frameOf._x = 22; frameOf._y = LOW + 7; SwlPadArt.box(frameOf, 0, 0, PW, PH, 6, SwlPadArt.CELL, 80); var hold:MovieClip = SwlPadArt.clip(frameOf, "hold"); var mask:MovieClip = SwlPadArt.clip(frameOf, "mask"); SwlPadArt.box(mask, 0, 0, PW, PH, 6, 0xFFFFFF, 100); hold.setMask(mask); SwlPadArt.ring(SwlPadArt.clip(frameOf, "edge"), 0, 0, PW, PH, 6, 1, SwlPadArt.LINE, 40);
         name = SwlPadArt.text(mc, "name", 0, LOW + 2, 100, 16, "left", true, SwlPadArt.TEXT); cost = new SwlPadHint(mc, "cost", 0, LOW + 28, 100, 14, "left", false, SwlPadArt.COIN); note = new SwlPadHint(mc, "note", 0, LOW + 50, 100, 14, "left", false, SwlPadArt.BAD); text = SwlPadArt.text(mc, "text", 0, LOW + 49, 100, 13, "left", false, SwlPadArt.SOFT); text.multiline = text.wordWrap = true; text._height = 54; sure = new SwlPadSure(mc, "ask", 0, LOW + 47, W - 44 - PW - 14, 54);
         help = new SwlPadHint(mc, "help", 12, H - 29, W - 24, 13, "center", false, SwlPadArt.SOFT); var self:SwlPadTravel = this;
@@ -79,7 +79,7 @@ class SwlPadTravel {
     function back():Void { sure.no(); redraw(); }
     function press(b:Number):Void {
         var n:Number = list.length; why = false; if (b != SwlPadMenu.CROSS) sure.no();
-        if (b == SwlPadMenu.TRIANGLE) { host.showScreen(0); com.GameInterface.DistributedValue.SetDValue("regionTeleport_window", true); SwlPadCfg.tap("NONE"); return; } if (!n) return;
+        if (b == 7) { host.showScreen(0); com.GameInterface.DistributedValue.SetDValue("regionTeleport_window", true); SwlPadCfg.tap("NONE"); return; } if (!n) return;
         if (b == SwlPadMenu.UP) sel = (sel + n - 1) % n; else if (b == SwlPadMenu.DOWN) sel = (sel + 1) % n;
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.LEFT || b == SwlPadMenu.R1 || b == SwlPadMenu.RIGHT) { var c:Number = groups.length; sel = groups[(list[sel].at + (b == SwlPadMenu.L1 || b == SwlPadMenu.LEFT ? c - 1 : 1)) % c].from; }
         else if (b == SwlPadMenu.CROSS && go()) return;
@@ -110,8 +110,8 @@ class SwlPadTravel {
         if (written == s) return; written = s; text.text = s; while (text.textHeight > text._height - 3 && s.length > 3) { var c:Number = s.lastIndexOf(" "); s = s.substr(0, c > 0 ? c : s.length - 4); text.text = s + "..."; }
     }
     function redraw():Void {
-        if (!open) return; if (!list.length) load(); var e:Object = list[sel]; var some:Boolean = e != undefined; mc.rules._visible = areas.mc._visible = spots.mc._visible = name._visible = text._visible = cost.visible = note.visible = mc.from._visible = mc.to._visible = some; none.text = some ? "" : "The game lists no places to teleport to yet."; frameOf._visible = false;
-        if (!some) { picture(0); money.text = ""; sure.no(); help.text = "Triangle: the game's window     Circle: close"; return; }
+        if (!open) return; if (!list.length) load(); var e:Object = list[sel]; var some:Boolean = e != undefined; mc.rules._visible = areas.mc._visible = spots.mc._visible = name._visible = text._visible = cost.visible = note.visible = mc.from._visible = mc.to._visible = some; none.text = some ? "" : "The game lists no places to teleport to yet.\nThey come as you travel through the world."; frameOf._visible = false;
+        if (!some) { picture(0); money.text = ""; sure.no(); help.text = host.help(["R3: the game's window"]); return; }
         var at:Object = here(); var i:Number; var o:Array = []; for (i = 0; i < groups.length; i++) { var g:Object = groups[i]; var shut:Boolean = true; for (var j:Number = 0; j < g.n; j++) if (!LoreBase.IsLocked(list[g.from + j].id)) shut = false; o.push({id:g.id, name:g.name, mark:g.id == at.group, dim:shut}); }
         areas.items = o; areas.sel = e.at; areas.draw(); mc.from._visible = mc.to._visible = groups.length > 1; var u:Object = groups[e.at]; o = []; for (i = 0; i < u.n; i++) o.push(row(list[u.from + i], at)); spots.items = o; spots.sel = sel - u.from; spots.draw(); widen(); money.text = wallet();
 
@@ -120,7 +120,7 @@ class SwlPadTravel {
         spots.fit(name, e.name == e.region ? e.name : e.name + ", " + e.region); var p:Object = price(e.id); var l:String = left(e.id); if (s != "" || poor(p) || !sure.asks(asks(e, p))) sure.no(); var asking:Boolean = sure.key != "";
         cost.text = (e.id == at.id ? "{#FFFFFF}You are here.{#}  " : "") + (s == "not unlocked" ? "{#AAAAAA}Not unlocked yet" : s != "" ? "{#AAAAAA}On cooldown" + (l == "" ? "" : ", ready in " + l) : p.member ? "{#9BE3B0}Free for members" : p.sum === 0 ? "{#9BE3B0}Free" : p.sum > 0 ? (poor(p) ? "{#FF8A7A}" : "") + "Costs " + amount(p, true) : "{#AAAAAA}The game does not say what it costs");
         sure.show("Cross again: teleport" + (p.sum > 0 ? " for " + amount(p, false) : ", whatever it costs") + "\n" + e.name); note.text = why ? against(e, p) : ""; words(asking || note.text != "" ? "" : SwlPadPets.lines(LoreBase.GetTagText(e.id)).join(" "));
-        help.text = asking ? "Square / Circle: no" : (s != "" || poor(p) ? "" : "Cross: teleport     ") + "Triangle: the game's window     " + (groups.length > 1 ? "L1 / R1: region     " : "") + "Circle: close";
+        help.text = asking ? host.helpAsk("teleport") : host.help([s != "" || poor(p) ? "" : "Cross: teleport", "R3: the game's window"]);
     }
     function frame():Void { if (host.tick % 30 == 0) redraw(); }
 }

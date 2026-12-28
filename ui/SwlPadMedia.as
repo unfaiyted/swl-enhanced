@@ -16,5 +16,5 @@ class SwlPadMedia {
         var v:Object = Stage["visibleRect"]; var r:Object = w.getBounds(own.host.root); var d:Number = v.height / 5 * (b == SwlPadMenu.UP ? 1 : -1); d = b == SwlPadMenu.UP ? Math.min(d, Math.max(0, v.y + 8 - r.yMin)) : Math.max(d, Math.min(0, v.y + v.height - 60 - r.yMax)); w._y += d;
     }
     function title():String { return ""; }
-    function hint():String { return (film() != undefined ? (film().m_IsPlaying ? "Cross: pause     " : "Cross: play     ") : "") + (over() > 0 ? "Up / Down: scroll     " : "") + "Circle: close"; }
+    function hint():String { return own.host.help([film() != undefined ? (film().m_IsPlaying ? "Cross: pause" : "Cross: play") : "", over() > 0 ? "Up / Down: scroll" : ""]); }
 }

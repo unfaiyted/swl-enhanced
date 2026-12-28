@@ -34,31 +34,31 @@ class SwlPadSkillsView {
     function row(f:FeatData, cap:Object):Object {
         var at:Number = cap == undefined && s.canEquip(f) ? s.slotOf(f.m_Spell) : -1; var open:Boolean = !f.m_Trained && f.m_CanTrain && s.unlock() == undefined;
         return {id:f.m_Id, name:cap == undefined ? f.m_Name : "Capstone " + (cap.have < cap.all ? cap.have + 1 : cap.all) + " of " + cap.all, icon:SwlPadBar.path(f.m_IconID), edge:0x666666, line:f.m_ColorLine, colour:cap == undefined ? kind(f).c : SwlPadArt.GOOD, dim:!f.m_Trained && !open, mark:at >= 0, faded:!f.m_Trained,
-            coins:!f.m_Trained && open ? f.m_Cost + " " + unit() : "", value:at >= 0 ? "slot " + (at + 1) : f.m_Trained ? "learned" : "locked"};
+            coins:!f.m_Trained && open ? SwlPadQuestData.number(f.m_Cost) + " " + unit() : "", value:at >= 0 ? "slot " + (at + 1) : f.m_Trained ? "learned" : "locked"};
     }
     function draw():Void {
         var i:Number; for (i = 0; i < 2; i++) SwlPadArt.lit(pages[i], i == s.page); for (i = 0; i < tabs.length; i++) { SwlPadArt.lit(tabs[i], i == s.weapon); dots[i]._visible = s.worn(i) > 0; }
-        var unit:String = this.unit(); var have:Number = s.points(); pts.text = have + " " + unit + " to spend"; var cap:Object = s.capstones();
+        var unit:String = this.unit(); var have:Number = s.points(); pts.text = SwlPadQuestData.number(have) + " " + unit + " to spend"; var cap:Object = s.capstones();
         var a:Array = []; for (i = 0; i < s.ids.length; i++) { var g:FeatData = SwlPadSkills.feat(s.ids[i]); if (g != undefined) a.push(row(g)); } if (!s.page && cap.feat != undefined) a.push(row(cap.feat, cap));
         list.set(a); for (i = 0; i < list.rows; i++) list.lines[i].art._alpha = list.items[list.top + i].faded ? 45 : 100; list.mc._alpha = s.placing ? 45 : 100;
         for (i = 0; i < cells.length; i++) { var c:Object = cells[i]; c.slot.mc._visible = i < s.slots(); if (!c.slot.mc._visible) continue; var l:Object = s.slotLook(i); s.host.setIcon(c.slot, l == undefined ? "" : SwlPadBar.path(l.icon)); c.slot.dress(l == undefined ? -1 : 0xE1E1E1, l.line, 0); c.name.text = l == undefined ? "Empty" : l.name; var w2:String = c.name.text; while (c.name.maxscroll > 1 && w2.length > 3) { w2 = w2.substr(0, w2.length - 1); c.name.text = w2 + "..."; } c.name.textColor = l == undefined ? SwlPadArt.OFF : SwlPadArt.TEXT;
             var b:String = s.page ? "" : button(s.first() + i); c.key.text = b == "" ? "Slot " + (i + 1) : b; c.slot.pick._visible = s.placing && i == s.slot; }
         detail(s.current(), cap, have, unit);
-        info.text = s.wait != undefined ? "Waiting for the game..." : s.placing ? "Choose a slot for " + s.current().m_Name + ". " + (s.slotOf(s.current().m_Spell) < 0 ? "What is there is replaced." : "The two slots trade places.") : s.said != "" ? s.said : s.closed();
+        info.text = s.wait != undefined ? "Waiting for the game..." : s.placing ? "Choose a slot for " + s.current().m_Name + ". " + (s.slotOf(s.current().m_Spell) < 0 ? "What is there is replaced." : "The two slots trade places.") : s.said != "" ? s.said : s.closed(); info.textColor = s.wait != undefined || s.placing ? SwlPadArt.TEXT : s.said != "" && !s.bad ? SwlPadArt.GOOD : SwlPadArt.BAD;
     }
     function detail(f:FeatData, cap:Object, have:Number, unit:String):Void {
         big.mc._visible = f != undefined; var asks:Boolean = s.asking != undefined; if (!asks) ask.no(); desc._visible = !asks;
-        if (f == undefined) { name.text = type.text = desc.text = ""; state.textColor = SwlPadArt.FAINT; state.text = "Waiting for the game..."; help.text = "Circle: close"; return; }
+        if (f == undefined) { name.text = type.text = desc.text = ""; state.textColor = SwlPadArt.FAINT; state.text = "Waiting for the game..."; help.text = s.host.help([]); return; }
         s.host.setIcon(big, SwlPadBar.path(f.m_IconID)); big.dress(0xE1E1E1, f.m_ColorLine, 0); var top:Boolean = s.capstone(f); name.text = f.m_Name; var k:Object = top ? {n:"Capstone, " + cap.have + " of " + cap.all + " learned", c:SwlPadArt.GOOD} : kind(f); type.text = SwlPadSkills.WEAPONS[s.weapon][0] + "   " + k.n; type.textColor = k.c;
-        var can:Boolean = s.canEquip(f); var at:Number = can ? s.slotOf(f.m_Spell) : -1; var lock:FeatData = s.unlock(); var t:String; var act:String = "";
-        if (f.m_Trained) { t = !can ? (top ? "All capstones learned." : "Learned, always active.") : at < 0 ? "Learned, not equipped." : "Equipped in slot " + (at + 1) + "."; if (can) act = at < 0 ? "Cross: equip     " : "Cross: move     Triangle: unequip     ";
+        var can:Boolean = s.canEquip(f); var at:Number = can ? s.slotOf(f.m_Spell) : -1; var lock:FeatData = s.unlock(); var t:String; var act:Array = [];
+        if (f.m_Trained) { t = !can ? (top ? "All capstones learned." : "Learned, always active.") : at < 0 ? "Learned, not equipped." : "Equipped in slot " + (at + 1) + "."; if (can) act = at < 0 ? ["Cross: equip"] : ["Cross: move", "Triangle: unequip"];
             if (!s.page && can && s.worn(s.weapon) == 0) t += "\nYou do not carry this weapon now, so it will not work."; }
-        else if (lock != undefined) { t = "This weapon is still locked. Unlocking it costs " + lock.m_Cost + " " + SwlPadIcon.named(201, SwlPadSkills.marks()) + ", in the game's own window."; act = "Cross: open the game's window     "; }
-        else if (!f.m_CanTrain) { var need:FeatData = SwlPadSkills.feat(f.m_DependencyId1); t = "Locked. " + (need != undefined && !need.m_Trained ? "Needs " + need.m_Name + " first." : "The game does not let you learn it yet.") + "\nIt costs " + f.m_Cost + " " + unit + "."; }
-        else { t = "You can learn this for " + f.m_Cost + " " + unit + (have < f.m_Cost ? "\nYou have " + have + ", so " + (f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = "Cross: learn     "; }
+        else if (lock != undefined) { t = "This weapon is still locked. Unlocking it costs " + SwlPadQuestData.number(lock.m_Cost) + " " + SwlPadIcon.named(201, SwlPadSkills.marks()) + ", in the game's own window."; }
+        else if (!f.m_CanTrain) { var need:FeatData = SwlPadSkills.feat(f.m_DependencyId1); t = "Locked. " + (need != undefined && !need.m_Trained ? "Needs " + need.m_Name + " first." : "The game does not let you learn it yet.") + "\nIt costs " + SwlPadQuestData.number(f.m_Cost) + " " + unit; }
+        else { t = "You can learn this for " + SwlPadQuestData.number(f.m_Cost) + " " + unit + (have < f.m_Cost ? "\nYou have " + SwlPadQuestData.number(have) + ", so " + SwlPadQuestData.number(f.m_Cost - have) + " more needed." : ""); if (have >= f.m_Cost) act = ["Cross: learn"]; }
         state.text = t; state.textColor = f.m_Trained ? SwlPadArt.GOOD : f.m_CanTrain && lock == undefined ? SwlPadArt.COIN : SwlPadArt.SOFT;
         var d:String = isNaN(f.m_Spell) || !can ? "" : SwlPadQuestData.plain(SpellBase.GetSpellDescription(f.m_Spell)); if (d != shownText) { shownText = d; desc.text = d; }
-        if (asks) ask.show("Cross again: learn " + (top ? "the next capstone" : f.m_Name) + "\nCosts " + s.asking.cost + " of your " + have + " " + unit);
-        help.text = asks ? "Square / Circle: no" : s.placing ? "Cross: put here     " + (s.spellAt(s.slot) ? "Triangle: empty this slot     " : "") + "Left / Right: slot     Circle: back" : act + "Circle: close";
+        if (asks) ask.show("Cross again: learn " + (top ? "the next capstone" : f.m_Name) + "\nCosts " + SwlPadQuestData.number(s.asking.cost) + " of your " + SwlPadQuestData.number(have) + " " + unit);
+        help.text = asks ? s.host.helpAsk("learn") : s.host.help(s.placing ? ["Cross: put here", s.spellAt(s.slot) ? "Triangle: empty this slot" : "", "Left / Right: slot"] : act.concat(["R3: the game's window"]));
     }
 }

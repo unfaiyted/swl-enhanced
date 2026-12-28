@@ -1,9 +1,9 @@
 // The game's own menu for a player (interact, or Square on a target), used with the controller: the choice is marked in it, and choosing does what a click would.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPerson {
-    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var sureAt:Number; var shownAt:Number; var was:Number;
+    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var shownAt:Number; var was:Number;
     static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat"]; // the game does not ask before these
-    function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; clock.onEnterFrame = function() { self.tick(); }; }
+    function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; tag = new SwlPadSure(m, "tag", 0, 0, 380); clock.onEnterFrame = function() { self.tick(); }; }
     static function game():MovieClip { return _root["friendlymenu"]; }
     static function ready():Boolean { return game() != undefined && SwlPadCfg.num("Settings.OurPrompts") != 0; }
     static function menu():MovieClip { var m:MovieClip = game()["m_RightClickMenu"]; return m != undefined && m._parent != undefined && m._visible && m["m_DataProvider"].length > 0 ? m : undefined; }
@@ -14,14 +14,14 @@ class SwlPadPerson {
 
     function tick():Void {
         n = getTimer(); var m:MovieClip = ready() ? menu() : undefined; if (m != now) { now = m; tries = 0; mark = undefined; if (open && m != undefined) begin(); }
-        if (now == undefined) { if (open) leave(); return; } if (open) { redraw(); return; }
+        if (now == undefined) { tag.no(); if (open) leave(); return; } if (open) { redraw(); return; }
         if (tries < 3 && (tries == 0 || n - at >= 3000)) { tries++; at = n; host.request(17); } // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
-    function begin():Void { sure = -1; shownAt = n; sel = -1; step(1); }
+    function begin():Void { sure = -1; tag.no(); shownAt = n; sel = -1; step(1); }
     function show(v:Boolean):Void { if (v == open) return; open = v; if (v) { now = menu(); if (now == undefined) { open = false; leave(); return; } begin(); redraw(); } else close(); }
     function close():Void { // as clicking beside it, and back to aiming if that is where the player was
-        var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; if (m == undefined || m._parent == undefined) return; if (m["CloseSelf"] != undefined) m["CloseSelf"](); else m.removeMovieClip(); if (game()["m_ReticuleMode"]) CharacterBase.SetReticuleMode();
+        tag.no(); var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; if (m == undefined || m._parent == undefined) return; if (m["CloseSelf"] != undefined) m["CloseSelf"](); else m.removeMovieClip(); if (game()["m_ReticuleMode"]) CharacterBase.SetReticuleMode();
     }
     function step(d:Number):Void { var most:Number = now["m_DataProvider"].length; for (var i:Number = 0; i < most; i++) { sel = (sel + d + most) % most; if (usable(sel)) return; } }
     function press(b:Number):Void {
@@ -30,9 +30,13 @@ class SwlPadPerson {
         var e:Object = item(sel); var s:String = e.m_Label; for (var i:Number = 0; i < SERIOUS.length; i++) if (s == word(SERIOUS[i]) && sure != sel) { ask(sel); return; }
         if (sure == sel && n - sureAt < 500) return; // a double press is no answer
         if (s == _global.com.Utils.LDBFormat.LDBGetText("FriendsGUI", "sendAMessageMenuItem") && host.log.hidden) { var who:String = game()["m_Name"]; close(); host.showScreen(0); SwlPadCfg.whisper(who); return; } // the game would write it into its own window, which is hidden
-        var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; e.SignalItemClicked.Emit(s); if (m._parent != undefined && m["CloseSelf"] != undefined) m["CloseSelf"](); leave();
+        tag.no(); var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; e.SignalItemClicked.Emit(s); if (m._parent != undefined && m["CloseSelf"] != undefined) m["CloseSelf"](); leave();
     }
-    function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.text = item(i).m_Label + "?"; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } mark.removeMovieClip(); mark = undefined; redraw(); }
+    function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } remark(); mark.removeMovieClip(); mark = undefined; redraw(); }
+    function remark():Void { // the question in full, in our own look: the game's menu is only as wide as its words. Below the menu, or above it
+        tag.no(); if (!(sure >= 0)) return; tag.key = "?"; tag.show("Cross again: " + item(sure).m_Label + "     Circle: no"); var b:Object = now.getBounds(clock._parent); var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); var t:MovieClip = tag.mc; t._xscale = t._yscale = 100 * k;
+        t._x = Math.max(v.x + 6, Math.min(v.x + v.width - 380 * k - 6, b.xMin)); t._y = b.yMax + 6 + 26 * k > v.y + v.height ? b.yMin - 26 * k - 6 : b.yMax + 6;
+    }
     function deep():Boolean { return sure >= 0; }
     function back():Void { ask(-1); }
     function redraw():Void { // the highlight is the game's own, as under the mouse

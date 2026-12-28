@@ -5,12 +5,12 @@ import com.GameInterface.DistributedValue;
 import com.GameInterface.Game.CharacterBase;
 class SwlPadWardrobe {
     static var ME:Number = 29; static var L2:Number = 16; static var VAR:String = "dressingRoom_window"; static var CLIP:String = "dressingroom"; static var PATIENCE:Number = 4000; static var REST:Number = 260; static var BUDGET:Number = 3; // waiting for the game's window; how long a choice stays before it is tried on; milliseconds of reading in one frame
-    static var W:Number = 430; static var H:Number = 600; static var ROWS:Number = 10; static var RH:Number = 28; static var TOP:Number = 112; static var LOW:Number = 404; static var DOTS:Number = 24; static var LINE:Number = 12; static var DOT:Number = 26; static var STEP:Number = 32;
+    static var W:Number = 430; static var H:Number = 620; static var ROWS:Number = 10; static var RH:Number = 28; static var TOP:Number = 112; static var LOW:Number = 404; static var DOTS:Number = 24; static var LINE:Number = 12; static var DOT:Number = 26; static var STEP:Number = 32;
     static var SKINS:Number = 28101; static var BUNDLES:Number = 102; static var WINGS:Number = 12; static var WINGTAG:Number = 7783; // two groups hold named things instead of colours; the last one needs this tag
     static var AWAY:Array = ["bar", "chatlog", "cast", "party", "mapwindow", "tracker"]; // of our own displays, while you look at yourself
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var slots:Array; var tabs:Array; var strip:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var count:TextField; var list:SwlPadList; var none:TextField;
-    var name:TextField; var tone:TextField; var state:SwlPadHint; var dots:Array; var help:SwlPadHint; var rest_:SwlPadHint;
-    var every:Boolean; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var ready:Boolean; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var saidAt:Number;
+    var name:TextField; var tone:TextField; var state:SwlPadHint; var dots:Array; var help:SwlPadHint; var news:SwlPadHint;
+    var every:Boolean; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var ready:Boolean; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var bad:Boolean; var saidAt:Number;
     var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
@@ -19,7 +19,7 @@ class SwlPadWardrobe {
         list = new SwlPadList(mc, "list", b, 20, TOP, W - 46, ROWS, RH, 110, 14); none = SwlPadArt.text(mc, "none", 30, TOP + 8, W - 64, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120; SwlPadArt.group(SwlPadArt.clip(mc, "pane"), 12, LOW - 8, W - 24, 156);
         name = SwlPadArt.text(mc, "name", 20, LOW - 2, W - 40, 17, "left", true, SwlPadArt.TEXT); tone = SwlPadArt.text(mc, "tone", 20, LOW + 21, W - 40, 14, "left", false, SwlPadArt.SOFT); state = new SwlPadHint(mc, "state", 22, LOW + 40, W - 44, 14, "left", false, SwlPadArt.COIN);
         dots = []; for (i = 0; i < DOTS; i++) { var d:MovieClip = SwlPadArt.clip(mc, "dot" + i); d._x = 24 + (i % LINE) * STEP; d._y = LOW + 82 + Math.floor(i / LINE) * STEP; var pick:MovieClip = SwlPadArt.clip(d, "pick"); SwlPadArt.ring(pick, -3, -3, DOT + 6, DOT + 6, 6, 3, SwlPadArt.GOLD, 100); dots.push({mc:d, paint:SwlPadArt.clip(d, "paint"), on_:SwlPadDaily.tick_(d, "tick", DOT / 2, DOT / 2, 1.2), pick:pick, was:""}); }
-        help = new SwlPadHint(mc, "help", 10, H - 46, W - 20, 13, "center", false, SwlPadArt.SOFT); rest_ = new SwlPadHint(mc, "rest", 10, H - 26, W - 20, 13, "center", false, SwlPadArt.SOFT);
+        help = new SwlPadHint(mc, "help", 10, H - 46, W - 20, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, LOW + 152, W - 44, 13, "left", false, SwlPadArt.GOOD);
         var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
     function stop():Void { clock.removeMovieClip(); if (open) undress(); }
@@ -72,13 +72,13 @@ class SwlPadWardrobe {
     // ---- trying on and wearing ----
     function any():Boolean { for (var k:String in tried) return true; return false; }
     function tryOn():Void { rested = true; var n:Object = now(); if (n == undefined) return; var k:String = "s" + slot; var worn:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; if (worn && tried[k] == undefined) return; if (tried[k] == n.m_NodeId) return; DressingRoom.PreviewNodeItem(n.m_NodeId); tried[k] = n.m_NodeId; hints(); }
-    function say(s:String):Void { said = s; saidAt = getTimer(); }
+    function say(s:String, no:Boolean):Void { said = s; bad = no == true; saidAt = getTimer(); }
     function wear():Void {
-        var n:Object = now(); if (n == undefined || wait != undefined) return; if (DressingRoom.NodeOwned(n.m_NodeId) != true) { say(price(n) > 0 ? "Not yours. The game's window sells it." : "This one is not yours yet."); SwlPadSound.play("refuse"); return; }
+        var n:Object = now(); if (n == undefined || wait != undefined) return; if (DressingRoom.NodeOwned(n.m_NodeId) != true) { say(price(n) > 0 ? "Not yours. The game's window sells it." : "This one is not yours yet.", true); SwlPadSound.play("refuse"); return; }
         var was:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; DressingRoom.EquipNode(n.m_NodeId); wait = {id:n.m_NodeId, worn:!was, at:getTimer()}; var c:Object = host.character; if (!was) SwlPadSound.game(c, "item_equip_clothing");
     }
     function follow():Void { // did it work? The game gives no answer
-        if (wait == undefined) return; var ok:Boolean = (DressingRoom.NodeEquipped(wait.id) == true) == wait.worn; if (!ok && getTimer() - wait.at < 2500) return; say(ok ? wait.worn ? "You wear it now." : "Taken off." : wait.worn ? "The game did not put it on." : "The game keeps this on. Wear something else instead."); if (ok) delete tried["s" + slot]; wait = undefined; for (var i:Number = 0; i < all.length; i++) if (all[i].worn || all[i] == piece()) look(all[i]); redraw();
+        if (wait == undefined) return; var ok:Boolean = (DressingRoom.NodeEquipped(wait.id) == true) == wait.worn; if (!ok && getTimer() - wait.at < 2500) return; say(ok ? wait.worn ? "You wear it now." : "Taken off." : wait.worn ? "The game did not put it on." : "The game keeps this on. Wear something else instead.", !ok); if (ok) delete tried["s" + slot]; wait = undefined; for (var i:Number = 0; i < all.length; i++) if (all[i].worn || all[i] == piece()) look(all[i]); redraw();
     }
     static function up(n:Object, field:String):Object { var x:Object = n; for (var i:Number = 0; i < 6 && x != undefined; i++) { var v = x[field]; if (v != undefined && v != "" && v != 0) return v; if (!(x.m_NodeId > 0)) break; x = DressingRoom.GetParent(x.m_NodeId); } return undefined; } // the game writes such things on the piece or on the group above it
     static function price(n:Object):Number { return Number(up(n, "m_Price")); }
@@ -93,24 +93,23 @@ class SwlPadWardrobe {
         var many:Number = p == undefined || named() ? 0 : p.kids.length; var first:Number = many > DOTS ? Math.max(0, Math.min(many - DOTS, (Math.floor(colour / LINE) - 1) * LINE)) : 0; for (i = 0; i < DOTS; i++) dot(dots[i], i < many - first ? p.kids[first + i] : undefined, first + i == colour);
         if (n != undefined) {
             if (many) list.fit(tone, tones(n) + (many > 1 ? "     " + (colour + 1) + " of " + many : "")); var own:Boolean = DressingRoom.NodeOwned(n.m_NodeId) == true; var worn:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; state.mc._y = LOW + (many ? 40 : 22); state.textColor = worn ? SwlPadArt.GOOD : own ? SwlPadArt.COIN : SwlPadArt.FAINT; var from:String = SwlPadQuestData.plain(String(up(n, "m_Source"))); var c:Number = price(n);
-            state.text = worn ? "You wear this" : own ? "Yours" : c > 0 ? "Not yours. Costs " + thousands(c) + " " + SwlPadIcon.named(Number(up(n, "m_TokenType")), undefined) : "Not yours" + (from != "" ? ". " + (from.length > 96 ? from.substr(0, 94) + "..." : from) : "");
+            state.text = worn ? "You wear this" : own ? "Yours" : c > 0 ? "Not yours. Costs " + SwlPadQuestData.number(c) + " " + SwlPadIcon.named(Number(up(n, "m_TokenType")), undefined) : "Not yours" + (from != "" ? ". " + (from.length > 96 ? from.substr(0, 94) + "..." : from) : "");
         } hints();
     }
-    static function thousands(n:Number):String { var s:String = String(Math.round(n)); var o:String = ""; while (s.length > 3) { o = "," + s.substr(s.length - 3) + o; s = s.substr(0, s.length - 3); } return s + o; }
     static function tones(n:Object):String { var a:String = SwlPadQuestData.plain(n.m_Color1Name); var b:String = SwlPadQuestData.plain(n.m_Color2Name); if (a.toLowerCase() == "default") a = "As it comes"; return a == "" ? SwlPadQuestData.plain(n.m_Name) : b == "" || b == n.m_Color1Name ? a : a + " / " + b; }
     static function dot(d:Object, n:Object, chosen:Boolean):Void {
         d.mc._visible = n != undefined; if (n == undefined) return; var a:Number = n.m_Color1 >= 0 ? n.m_Color1 : 0x808080; var b:Number = n.m_Color2 > 0 ? n.m_Color2 : a; var own:Boolean = DressingRoom.NodeOwned(n.m_NodeId) == true; var s:String = a + " " + b + " " + own; d.pick._visible = chosen; d.on_._visible = DressingRoom.NodeEquipped(n.m_NodeId) == true; if (s == d.was) return; d.was = s; var p:MovieClip = d.paint; p.clear();
         SwlPadArt.box(p, 0, 0, DOT, DOT, 4, a, 100); if (b != a) { p.beginFill(b, 100); p.moveTo(DOT - 2, 2); p.lineTo(DOT, 4); p.lineTo(DOT, DOT - 4); p.lineTo(DOT - 4, DOT); p.lineTo(4, DOT); p.lineTo(2, DOT - 2); p.lineTo(DOT - 2, 2); p.endFill(); } SwlPadArt.ring(p, 0, 0, DOT, DOT, 4, 1.5, SwlPadArt.TEXT, own ? 75 : 25); if (!own) { p.lineStyle(3, SwlPadArt.GROUND, 100); p.moveTo(4, 4); p.lineTo(DOT - 4, DOT - 4); p.lineStyle(1.5, SwlPadArt.TEXT, 90); p.moveTo(4, 4); p.lineTo(DOT - 4, DOT - 4); p.lineStyle(); } // a line through what is not yours
     }
     function hints():Void {
-        var n:Object = now(); var a:Array = []; if (said != "") { help.textColor = SwlPadArt.COIN; help.text = said; } else { help.textColor = SwlPadArt.SOFT; if (n != undefined && DressingRoom.NodeOwned(n.m_NodeId) == true) a.push(DressingRoom.NodeEquipped(n.m_NodeId) == true ? "Cross: take off" : "Cross: wear"); if (any()) a.push("Square: undo trying on"); if (!named() ? piece().kids.length > 1 : kinds.length > 1) a.push("Left / Right: " + (named() ? "kind" : "colour")); help.text = a.join("     "); }
-        rest_.text = "Triangle: the game's window     L2: " + (every ? "only yours" : "show all") + "     Circle: close";
+        var n:Object = now(); var a:Array = []; news.text = said; news.textColor = bad ? SwlPadArt.BAD : SwlPadArt.GOOD; if (n != undefined && DressingRoom.NodeOwned(n.m_NodeId) == true) a.push(DressingRoom.NodeEquipped(n.m_NodeId) == true ? "Cross: take off" : "Cross: wear"); if (any()) a.push("Square: undo trying on"); if (!named() ? piece().kids.length > 1 : kinds.length > 1) a.push("Left / Right: " + (named() ? "kind" : "colour"));
+        a.push("L2: " + (every ? "only yours" : "show all"), "R3: the game's window"); help.text = host.help(a);
     }
 
     // ---- buttons ----
     function press(b:Number):Void {
         said = ""; var n:Number = list.items.length; var p:Object = piece(); var s:Number = slots.length;
-        if (b == SwlPadMenu.TRIANGLE) { original(); return; } if (!s) return;
+        if (b == 7) { original(); return; } if (!s) return;
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((slot + s + (b == SwlPadMenu.L1 ? -1 : 1)) % s); return; }
         if (b == L2) { every = !every; if (ready) { filter(); pick(); } }
         else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && named()) { if (kinds.length > 1) { kind = (kind + kinds.length + (b == SwlPadMenu.LEFT ? -1 : 1)) % kinds.length; gather(kids(kinds[kind].m_NodeId)); return; } }
@@ -123,7 +122,7 @@ class SwlPadWardrobe {
     }
     function frame():Void { // the last to run in a frame, so what is put away here stays away
         var i:Number; var n:Number = getTimer(); if (there()) _root[CLIP]._visible = false; for (i = 0; i < AWAY.length; i++) { var c:MovieClip = host.root[AWAY[i]]; if (c._visible) c._visible = false; }
-        if (!came && shownAt > 0 && n - shownAt > PATIENCE) { shownAt = 0; SwlPadBar.say("dressing room: the game's window did not come, allowed " + DistributedValue.GetDValue("DressingRoom_Allowed", "unknown")); say("The game does not show your character now."); hints(); }
+        if (!came && shownAt > 0 && n - shownAt > PATIENCE) { shownAt = 0; SwlPadBar.say("dressing room: the game's window did not come, allowed " + DistributedValue.GetDValue("DressingRoom_Allowed", "unknown")); say("The game does not show your character now.", true); hints(); }
         if (said != "" && n - saidAt > 5000) { said = ""; hints(); } if (!ready && slots.length) { read(); return; } if (!slots.length) { if (host.tick % 30 == 0) { strips(); if (slots.length) turn(slot); } return; } if (!rested && n - restAt > REST) tryOn(); if (host.tick % 5 == 0) follow();
         var other:Boolean = false; for (i = 0; i < 6 && all.length; i++) { turn_ = (turn_ + 1) % all.length; if (look(all[turn_])) other = true; } if (other) redraw(); // new pieces and changes made elsewhere, a few looked at in every frame
     }

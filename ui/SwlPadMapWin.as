@@ -74,7 +74,7 @@ class SwlPadMapWin {
     }
     function words():Void {
         var n:Number = floors(); SwlPadArt.short(zone, placeName() + (n > 1 ? "  -  floor " + (floor + 1) : "")); var s:Object = sel; var q:Boolean = s != undefined && s.kind[3] == 1; info._width = VW - 16; var far:String = "   " + Math.round(Math.sqrt((s.x - px) * (s.x - px) + (s.z - pz) * (s.z - pz))) + " m"; if (s == undefined) info.text = ""; else { SwlPadArt.short(info, s.name, info._width - 70); info.text += far; }
-        hint.w = VW - 16; hint.text = !focused ? "" : "Cross: " + (s.flag ? "clear" : q ? "track it" : "flag") + "     Square: play on     Triangle: full map     L1 + right stick zooms" + (n > 1 ? "     L2 / R2: floor" : "") + "     Circle: close"; var tall:Number = (info.text != "" ? 22 : 4) + (focused ? hint.high : 4); hint.mc._y = info.text != "" ? 24 : 5;
+        hint.w = VW - 16; hint.text = !focused ? "" : host.help(["Cross: " + (s.flag ? "clear" : q ? "track it" : "flag"), "Square: play on", "Triangle: full map", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: back to you", "D-pad: next marker"]); var tall:Number = (info.text != "" ? 22 : 4) + (focused ? hint.high : 4); hint.mc._y = info.text != "" ? 24 : 5;
         foot._visible = focused || info.text != ""; if (foot.tall != tall || foot.wide != VW) { foot.tall = tall; foot.wide = VW; foot.clear(); SwlPadArt.box(foot, 0, 0, VW, tall, 5, SwlPadArt.GROUND, 80); } foot._y = H - EDGE - tall;
     }
     // The pointer is over the window; there is none while aiming

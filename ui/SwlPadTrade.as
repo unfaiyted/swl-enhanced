@@ -7,7 +7,7 @@ class SwlPadTrade {
     static var SEARCH:Number = 0; static var SELL:Number = 1; static var SALES:Number = 2; static var BOUGHT:Number = 3; static var MAIL:Number = 4; static var TABS:Array = ["Search", "Sell", "Your sales", "Bought", "Mail"];
     static var PAGE:Number = 8; static var LABELS:Array = ["Category", "Kind", "Rarity", "Words", "Exact name", "Usable only", "Stack size", "Order"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var fresh:Boolean; var shownAt:Number;
-    var tab:Number; var tabs:Array; var pages:Array; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var verb:String; var help:SwlPadHint; var tip:Object; var still:Number;
+    var entry:Number; var tab:Number; var tabs:Array; var pages:Array; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var verb:String; var help:SwlPadHint; var tip:Object; var still:Number;
     var wait:Object; var said:String; var bad:Boolean; var actedAt:Number; // an answer of the server awaited, the last message
     var f:Object; var types:Array; var kinds:Array; var filters:SwlPadList; var found:SwlPadList; var all:Array; var inList:Boolean; var out:Boolean; var searchedAt:Number; var touched:Number; var count:TextField;
     var grid:SwlPadCells; var form:Object; var boxes:Array; var sums:SwlPadHint; var last:Object; var held:Number; var heldAt:Number; var run:Number;
@@ -51,8 +51,8 @@ class SwlPadTrade {
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
         if (v) {
-            if (fresh) { fresh = false; form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
-            C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
+            if (fresh) { fresh = false; if (entry > -1) { tab = entry; list.items = []; list.sel = list.top = 0; } form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
+            entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
         }
         C.Disconnect(onNews, this); if ((host.next == ASK || host.next == WRITE) && w != undefined) { parked = true; return; } // comes back afterwards
         fresh = true; out = false; wait = undefined; if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
@@ -176,7 +176,7 @@ class SwlPadTrade {
     }
     function throwAway():Void {
         var e:Object = letters.current(); if (e == undefined || busy()) return; var self:SwlPadTrade = this; var fat:Boolean = SwlPadTradeData.full(e.mail);
-        question(fat ? "Cross: delete this letter and lose " + SwlPadTradeData.inside(e.mail) + " in it for good" : "Cross: delete this letter", fat ? "delete it with everything" : "delete", function():String { var m:Object = self.letter(e.key); return m == undefined || self.letters.current().key != e.key ? "" : SwlPadTradeData.full(m) + SwlPadTradeData.inside(m); }, function():Void { var m:Object = self.letter(e.key); if (m == undefined) return; self.begin("delete", {key:e.key}); SwlPadTradeData.api().DeleteMail(m.m_MailId); });
+        question(fat ? "Cross again: delete this letter and lose " + SwlPadTradeData.inside(e.mail) + " in it for good" : "Cross again: delete this letter", fat ? "delete it with everything" : "delete", function():String { var m:Object = self.letter(e.key); return m == undefined || self.letters.current().key != e.key ? "" : SwlPadTradeData.full(m) + SwlPadTradeData.inside(m); }, function():Void { var m:Object = self.letter(e.key); if (m == undefined) return; self.begin("delete", {key:e.key}); SwlPadTradeData.api().DeleteMail(m.m_MailId); });
     }
 
     // ---- one step back ----
@@ -225,41 +225,41 @@ class SwlPadTrade {
     static function worth(it:Object):String { return SwlPadDetail.quality(it); }
     function redraw():Void {
         if (!open) return; money.text = "You have  " + SwlPadTradeData.long(balance()); for (var t:Number = 0; t < 5; t++) SwlPadArt.lit(tabs[t], t == tab); tabs["ends"][0]._visible = tabs["ends"][1]._visible = form == undefined;
-        pages[0]._visible = tab == SEARCH; pages[1]._visible = tab == SELL; pages[2]._visible = tab == SALES || tab == BOUGHT; pages[3]._visible = tab == MAIL; note.text = ""; var h:String = tab == SEARCH ? drawSearch() : tab == SELL ? drawSell() : tab == MAIL ? drawMail() : drawList(); ask.saw(key());
-        help.text = ask.open() ? "Cross: " + verb + "     Square: no     Circle: back" : h + (form != undefined ? "" : "R3: the game's window     ") + (deep() ? "Circle: back" : "Circle: close");
+        pages[0]._visible = tab == SEARCH; pages[1]._visible = tab == SELL; pages[2]._visible = tab == SALES || tab == BOUGHT; pages[3]._visible = tab == MAIL; note.text = ""; var h:Array = tab == SEARCH ? drawSearch() : tab == SELL ? drawSell() : tab == MAIL ? drawMail() : drawList(); ask.saw(key());
+        if (form == undefined) h.push("R3: the game's window"); help.text = ask.open() ? host.helpAsk(verb) : host.help(h);
     }
     function shownKind():String { return kinds[f.kind].name; }
-    function drawSearch():String {
+    function drawSearch():Array {
         var i:Number; var R:Array = ["Any"]; for (i = 1; i < 7; i++) R.push(SwlPadTradeData.game("MiscGUI", "PowerLevel_" + i, "Level " + i)); var least:Number = SwlPadTradeData.STACKS[f.stack]; var vals:Array = [types.length ? types[f.type].name : "none yet", kinds.length ? shownKind() : "All", R[f.rare], f.words == "" ? "-" : f.words, f.exact ? "Yes" : "No", f.usable ? "Yes" : "No", least ? least + " or more" : "Any", SwlPadTradeData.ORDERS[f.order]];
-        var o:Array = []; for (i = 0; i < LABELS.length; i++) o.push({id:i, name:LABELS[i], value:vals[i], vcolour:i == 0 || i == 7 || (vals[i] != "Any" && vals[i] != "All" && vals[i] != "No" && vals[i] != "-") ? SwlPadArt.TEXT : SwlPadArt.FAINT}); filters.set(o); for (i = 0; i < LABELS.length; i++) filters.fit(filters.lines[i].val, vals[i]);
-        found.draw(); if (inList) filters.lines[filters.sel - filters.top].hot._visible = false; else if (found.items.length) found.lines[found.sel - found.top].hot._visible = false; filters.mc._alpha = inList ? 70 : 100; found.mc._alpha = inList ? 100 : 80;
+        var o:Array = []; for (i = 0; i < LABELS.length; i++) o.push({id:i, name:LABELS[i], value:vals[i], vcolour:i == 0 || i == 7 || (vals[i] != "Any" && vals[i] != "All" && vals[i] != "No" && vals[i] != "-") ? SwlPadArt.TEXT : SwlPadArt.FAINT}); filters.cold = inList; found.cold = !inList; filters.set(o); for (i = 0; i < LABELS.length; i++) filters.fit(filters.lines[i].val, vals[i]);
+        found.draw(); filters.mc._alpha = inList ? 70 : 100; found.mc._alpha = inList ? 100 : 80;
         var c:Number = found.items.length; var slow:Boolean = out && n - searchedAt >= 15000; count.text = out ? (slow ? "No answer so far. You can search again." : "Searching...") : searchedAt < 0 ? "Choose what you look for, then search." : c ? c + (c == 1 ? " offer" : " offers") + ", page " + (Math.floor(found.sel / PAGE) + 1) + " of " + Math.ceil(c / PAGE) : all.length ? "Nothing among " + all.length + " offers that you can use." : fresh || searchedAt < shownAt ? "Choose what you look for, then search." : "No offers found.";
-        if (!inList) { show_(undefined, "What are you looking for?", "", "", filters.sel == 3 ? "Part of the name, written with the keyboard on the screen." : filters.sel == 5 ? "Hides offers you cannot use yet, among those already found too." : "Nothing is searched until you press Cross.", SwlPadArt.TEXT);
-            return (filters.sel == 3 ? "Cross: write     " : "Cross: search     ") + (c ? "Square: to the offers     " : "") + "Triangle: clear     " + (filters.sel == 3 ? "" : "Left / Right: change     "); }
+        if (!inList) { show_(undefined, "What are you looking for?", "", "", filters.sel == 3 ? "Part of the name, written with the keyboard on the screen." : filters.sel == 5 ? "Hides offers you cannot use yet, among those already found too." : "Cross: search. Nothing is searched before that.", SwlPadArt.TEXT);
+            return [filters.sel == 3 ? "Cross: write" : "Cross: search", c ? "Square: to the offers" : "", "Triangle: clear", filters.sel == 3 ? "" : "Left / Right: change"]; }
         var e:Object = found.current(); if (e == undefined) { inList = false; return drawSearch(); } var no:String = hindrance(e); show_(e.item, e.name, worth(e.item), "Costs  " + SwlPadShop.told(e.price) + (e.size > 1 ? "   (" + SwlPadShop.count(Math.round(e.each)) + " each)" : ""), (no != "" ? SwlPadDetail.red(no) + "  " : "") + (e.item.m_CanUse == false ? "You cannot use this.  " : "") + "From " + e.seller + ", " + SwlPadTradeData.days(e.left) + ".");
-        return "Cross: buy     Triangle: order     Left / Right: page     ";
+        return ["Cross: buy", "Triangle: order", "Left / Right: page"];
     }
-    function drawSell():String {
+    function drawSell():Array {
         if (form != undefined && wait == undefined && !same(host.bag.GetItemAt(form.pos), form)) { form = undefined; ask.lost(); say("That item is not there any more.", true); }
         grid.draw(host.bag, true); note.text = SwlPadCells.room(host.bag); var it:Object = grid.item(); var on_:Boolean = form != undefined; var price:Number = form.price;
         boxes[0].mc._visible = on_; boxes[1].mc._visible = on_ && form.size > 1; boxes[0].name.text = form.size > 1 ? "Price for all of them together" : "Price"; boxes[1].name.text = "Amount, of " + form.size; if (on_) { boxes[0].val.text = SwlPadTradeData.sum(price); boxes[1].val.text = String(form.amount); boxes[0].hot._visible = form.row == 0; boxes[1].hot._visible = form.row == 1; }
         var places:String = SwlPadTradeData.used(sales) + " of " + sales.GetMaxItems(); sums.mc._y = !on_ ? 86 : form.size > 1 ? 194 : 142;
         sums.text = !on_ ? "Choose something from your bags.\n \nFaded things are bound to you and cannot be sold.\n \nPlaces for sales in use:\n" + places : "Fee, paid now:\n" + SwlPadDetail.white(SwlPadTradeData.sum(SwlPadTradeData.fee(price, member()))) + "\nYou get when it is sold:\n" + SwlPadDetail.white(SwlPadTradeData.sum(SwlPadTradeData.gain(price, member()))) + (form.size > 1 && form.amount > 1 ? "\nPer piece:\n" + SwlPadDetail.white(SwlPadTradeData.sum(Math.round(price / form.amount))) : "");
-        if (it == undefined) { show_(undefined, grid.most ? "Empty space" : "No bags to show", "", "", ""); return ""; } var no:String = unsellable(it); show_(it, it.m_Name, worth(it), it.m_StackSize > 1 ? it.m_StackSize + " in this stack" : "", no != "" ? no : on_ ? (refusal() != "" ? SwlPadDetail.red(refusal()) : "Hold Left / Right to go faster. Lowest price: " + SwlPadTradeData.sum(SwlPadTradeData.LEAST)) : "");
-        return on_ ? "Cross: sell     Triangle: type it     L1 / R1: 10     L2 / R2: 100     Left / Right: 1     " : no != "" ? "" : "Cross: set a price     ";
+        if (it == undefined) { show_(undefined, grid.most ? "Empty space" : "No bags to show", "", "", ""); return []; } var no:String = unsellable(it); show_(it, it.m_Name, worth(it), it.m_StackSize > 1 ? it.m_StackSize + " in this stack." : "", no != "" ? no : on_ ? (refusal() != "" ? SwlPadDetail.red(refusal()) : "Hold Left / Right to go faster. Lowest price: " + SwlPadTradeData.sum(SwlPadTradeData.LEAST)) : "");
+        return on_ ? ["Cross: sell", "Triangle: type it", "L1 / R1: 10", "L2 / R2: 100", "Left / Right: 1"] : no != "" ? [] : ["Cross: set a price"];
     }
-    function drawList():String {
+    function drawList():Array {
         var mine:Boolean = tab == SALES; list.set(rows(mine ? sales : bought, mine ? "s" : "b")); var most:Number = (mine ? sales : bought).GetMaxItems(); note.text = list.items.length + (most > 0 ? " of " + most : "") + " places"; var e:Object = list.current(); var free:Boolean = claimable();
-        if (e == undefined) { show_(undefined, mine ? "You have nothing up for sale" : "Nothing is waiting here", "", "", mine ? "Choose something from your bags on the page Sell." : "What you buy waits here until you take it into your bags."); return ""; }
-        var p:Object = e.price; show_(e.item, e.name, worth(e.item), mine ? (p.m_TokenType1_Amount > 0 ? "For sale at  " + SwlPadTradeData.long(p.m_TokenType1_Amount) : "") : "", mine ? "The money comes by mail once it is sold." : free ? "" : SwlPadDetail.red(far())); return mine ? "Cross: take back     " : free ? "Cross: take it     " : "";
+        if (e == undefined) { show_(undefined, mine ? "You have nothing up for sale" : "Nothing is waiting here", "", "", mine ? "Choose something from your bags on the page Sell." : "What you buy waits here until you take it into your bags."); return []; }
+        var p:Object = e.price; show_(e.item, e.name, worth(e.item), mine ? (p.m_TokenType1_Amount > 0 ? "For sale at  " + SwlPadTradeData.long(p.m_TokenType1_Amount) : "") : "", mine ? "The money comes by mail once it is sold." : free ? "" : SwlPadDetail.red(far())); return [mine ? "Cross: take back" : free ? "Cross: take it" : ""];
     }
-    function drawMail():String {
+    function drawMail():Array {
         var a:Array = mails(); letters.set(a); var unread:Number = 0; for (var i:Number = 0; i < a.length; i++) if (a[i].mark) unread++; note.text = unread ? unread + " not read" : a.length + (a.length == 1 ? " letter" : " letters"); var e:Object = letters.current(); var m:Object = e.mail; var read:Boolean = m.m_IsRead == true; var things:Array = SwlPadTradeData.things(m);
         for (var g:Number = 0; g < gifts.length; g++) { gifts[g].mc._visible = things[g] != undefined; if (things[g] != undefined) { host.setIcon(gifts[g], SwlPadBar.path(things[g])); gifts[g].dress(SwlPadArt.FAINT, undefined, 0); } }
         letters.fit(from, e == undefined ? "" : e.name); var txt:String = e == undefined ? "" : read ? SwlPadQuestData.plain(m.m_MessageBody).split("\r\n").join("\n").split("\r").join("\n") : "Not read yet."; if (e.id + txt != shownText) { shownText = e.id + txt; body.text = txt; body.scroll = 1; } body.textColor = read ? SwlPadArt.SOFT : SwlPadArt.FAINT;
         var over:Number = body.maxscroll; var see:Number = body.bottomScroll - body.scroll + 1; SwlPadArt.slide(bar, body.scroll - 1, see, over > 1 ? over + see - 1 : see);
-        if (e == undefined) { show_(undefined, "No letters", "", "", "To write one, use the game's window."); return ""; } var fat:Boolean = SwlPadTradeData.full(m); show_(undefined, e.name, SwlPadTradeData.date(m.m_SendTime), fat ? "Holds  " + SwlPadTradeData.inside(m) : "", SwlPadTradeData.days(m.m_TimeLeft) + (m.m_IsSendByTradepost ? "." : ".  To answer, use the game's window."), SwlPadArt.TEXT);
-        return (!read ? "Cross: read     " : fat ? "Cross: take everything     " : "") + "Triangle: delete     " + (over > 1 ? "Left / Right: scroll     " : "");
+        if (e == undefined) { show_(undefined, "No letters", "", "", "To write one, use the game's window."); return []; } var fat:Boolean = SwlPadTradeData.full(m); show_(undefined, e.name, SwlPadTradeData.date(m.m_SendTime), fat ? "Holds  " + SwlPadTradeData.inside(m) : "", SwlPadTradeData.days(m.m_TimeLeft) + (m.m_IsSendByTradepost ? "." : ".  To answer, use the game's window."), SwlPadArt.TEXT);
+        return [!read ? "Cross: read" : fat ? "Cross: take everything" : "", "Triangle: delete", over > 1 ? "Left / Right: scroll" : ""];
     }
 
     // The game's own tooltip, with what is worn in that place beside it, as the game's window shows it.

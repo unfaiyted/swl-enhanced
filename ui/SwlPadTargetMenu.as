@@ -4,7 +4,7 @@ class SwlPadTargetMenu {
     static var W:Number = 250; static var RH:Number = 25; static var TOP:Number = 32; // about the size of the game's own menu for a person
     var mc:MovieClip; var ground:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:SwlPadSure;
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); help.text = "Cross: choose     Circle: close"; sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
+        mc = m; host = b; open = false; mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
@@ -13,8 +13,8 @@ class SwlPadTargetMenu {
         open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
     }
     function spot():Void { // beside the target if it is on the screen, else beside the middle
-        var h:Number = TOP + list.items.length * RH + 34; ground.clear(); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.mc._y = h - 30; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;
-        if (p.x > 0 && p.y > 0 && !id.Equal(Character.GetClientCharID())) { x = p.x + 50; y = p.y; } mc._x = Math.max(v.x + 8, Math.min(v.x + v.width - W * k - 8, x)); mc._y = Math.max(v.y + 8, Math.min(v.y + v.height - h * k - 8, y));
+        var h:Number = TOP + list.items.length * RH + 34; sure.mc._y = h - 32; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;
+        if (p.x > 0 && p.y > 0 && !id.Equal(Character.GetClientCharID())) { x = p.x + 50; y = p.y; } mc._x = Math.max(v.x + 8, Math.min(v.x + v.width - W * k - 8, x)); mc._y = Math.max(v.y + 8, Math.min(v.y + v.height - (h + 32) * k - 8, y));
     }
     function entries():Array {
         var a:Array = []; var T:Object = TeamInterface; var F:Object = Friends; var mine:Boolean = id.Equal(Character.GetClientCharID()); var c:Object = Character.GetCharacter(id);
@@ -29,7 +29,7 @@ class SwlPadTargetMenu {
     }
     static function serious(k:String):Boolean { return k == "leave" || k == "lead" || k == "kick" || k == "unfriend" || k == "ignore"; }
     function press(b:Number):Void {
-        if (list.move(b)) { sure.no(); redraw(); return; } if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; } if (b != SwlPadMenu.CROSS) return;
+        if (sure.key != "" && b == SwlPadMenu.SQUARE) { back(); return; } if (list.move(b)) { sure.no(); redraw(); return; } if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; } if (b != SwlPadMenu.CROSS) return;
         var k:String = list.current().id; if (serious(k) && !sure.yes(k)) { redraw(); return; }
         act(k);
     }
@@ -42,6 +42,10 @@ class SwlPadTargetMenu {
         else if (k == "clear") host.target.back();
         SwlPadCfg.tap(k == "use" ? "F" : "NONE");
     }
-    function redraw():Void { sure.show("Cross again: " + list.current().name.toLowerCase()); help.visible = sure.key == ""; }
+    function deep():Boolean { return sure.key != ""; }
+    function back():Void { sure.no(); redraw(); }
+    function redraw():Void { // the question gets its own line, so the menu grows by one
+        var q:Boolean = sure.key != ""; var h:Number = TOP + list.items.length * RH + (q ? 66 : 34); ground.clear(); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.show("Cross again: " + list.current().name.toLowerCase()); help.text = q ? host.helpAsk("do it") : host.help(["Cross: choose"]);
+    }
     function frame():Void { if (host.tick % 15 == 0 && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
 }
