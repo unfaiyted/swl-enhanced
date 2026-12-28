@@ -69,9 +69,9 @@ class SwlPadHub {
         bar = SwlPadArt.scroller(mc, "bar", W - 14, TOP, ROWS * (TH + GAP) - GAP);
         SwlPadArt.rule(mc, 20, H - 70, W - 40, 1, 55); says = new SwlPadHint(mc, "says", 14, H - 62, W - 28, 14, "center", false, SwlPadArt.TEXT); help = new SwlPadHint(mc, "help", 14, H - 33, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    static function badge(t:MovieClip, right:Number, y:Number):Void { var b:MovieClip = SwlPadArt.clip(t, "badge"); b._x = right; b._y = y; SwlPadArt.clip(b, "back"); SwlPadArt.text(b, "t", -40, -2, 40, 12, "center", true, SwlPadArt.GROUND); b.was = -1; }
+    static function badge(t:MovieClip, right:Number, y:Number):Void { var b:MovieClip = SwlPadArt.clip(t, "badge"); b._x = right; b._y = y; SwlPadArt.clip(b, "back"); SwlPadArt.text(b, "t", -40, -2.5, 40, 13, "center", true, SwlPadArt.GROUND); b.was = -1; }
     static function mark(t:MovieClip, n:Number):Void { // a round mark that grows to the left
-        var b:MovieClip = t.badge; b._visible = n > 0; if (!(n > 0) || b.was === n) return; b.was = n; b.t.text = n > 99 ? "99+" : String(n); var w:Number = n > 99 ? 32 : n > 9 ? 23 : 17; b.back.clear(); SwlPadArt.box(b.back, -w, 0, w, 16, 8, SwlPadArt.GOLD, 100); b.t._x = -w / 2 - 20; b.wide = w;
+        var b:MovieClip = t.badge; b._visible = n > 0; if (!(n > 0) || b.was === n) return; b.was = n; b.t.text = n > 99 ? "99+" : String(n); var w:Number = n > 99 ? 32 : n > 9 ? 23 : 17; b.back.clear(); SwlPadArt.box(b.back, -w, 0, w, 16, 8, SwlPadArt.COIN, 100); b.t._x = -w / 2 - 20; b.wide = w;
     }
     // ---- what waits. Other screens call SwlPadHub.tell("Group finder", 1, "Your group is ready.") when it changes: how many things wait there (0 takes the mark away), and, if wanted, a sentence that takes the place of the usual one ("" for the usual one again) ----
     static function tell(name:String, n:Number, words:String):Void { told["n" + name] = {n:n > 0 ? n : 0, words:words == undefined ? "" : words}; }
@@ -126,7 +126,7 @@ class SwlPadHub {
             if (t.t.text != e[0]) { t.t.text = e[0]; t.t._xscale = 100; t.t._x = 2; if (t.t.textWidth > TW - 10) { var k:Number = (TW - 10) / t.t.textWidth; t.t._width = (TW - 4) / k; t.t._xscale = 100 * k; } else t.t._width = TW - 4; } t.t._alpha = on_ ? 100 : 88;
         }
         SwlPadArt.slide(bar, top, ROWS, all);
-        says.text = sentence(L[sel]); help.text = "Cross: open     Square: map     " + (last != undefined ? "Triangle: " + last[0] + " again     " : "") + "Circle: close";
+        says.text = sentence(L[sel]); help.text = host.help(["Cross: open", "Square: map", last != undefined ? "Triangle: " + last[0] + " again" : ""]);
     }
     function frame():Void { if (host.tick % 30 != 0) return; if (!counted && tries++ < 5) count(); redraw(); }
 }

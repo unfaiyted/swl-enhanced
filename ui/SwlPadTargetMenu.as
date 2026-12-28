@@ -1,19 +1,19 @@
 // What can be done with the current target (Square). Without one it opens the map instead. The game decides who may invite, kick and so on.
 import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadTargetMenu {
-    static var W:Number = 214; static var RH:Number = 22; // about the size of the game's own menu for a person
-    var mc:MovieClip; var back:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:String; var at:Number;
+    static var W:Number = 250; static var RH:Number = 25; static var TOP:Number = 32; // about the size of the game's own menu for a person
+    var mc:MovieClip; var ground:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:SwlPadSure;
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; mc._visible = false; back = SwlPadArt.clip(mc, "back"); head = SwlPadArt.text(mc, "head", 12, 5, W - 20, 13, "left", true, 0xFFD98A); list = new SwlPadList(mc, "list", b, 5, 27, W - 14, 12, RH, 4); help = new SwlPadHint(mc, "help", 8, 0, W - 16, 11, "left", false, 0x9FB2CC);
+        mc = m; host = b; open = false; mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); help.text = "Cross: choose     Circle: close"; sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
         id = host.target.current(); if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
         if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
-        open = true; sure = ""; who = SwlPadTarget.named(id); head.text = who; list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
+        open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
     }
     function spot():Void { // beside the target if it is on the screen, else beside the middle
-        var h:Number = 27 + list.items.length * RH + 24; back.clear(); SwlPadArt.box(back, 0, 0, W, h, 6, 0x0B0E14, 85); help.mc._y = h - 20; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;
+        var h:Number = TOP + list.items.length * RH + 34; ground.clear(); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.mc._y = h - 30; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;
         if (p.x > 0 && p.y > 0 && !id.Equal(Character.GetClientCharID())) { x = p.x + 50; y = p.y; } mc._x = Math.max(v.x + 8, Math.min(v.x + v.width - W * k - 8, x)); mc._y = Math.max(v.y + 8, Math.min(v.y + v.height - h * k - 8, y));
     }
     function entries():Array {
@@ -29,8 +29,8 @@ class SwlPadTargetMenu {
     }
     static function serious(k:String):Boolean { return k == "leave" || k == "lead" || k == "kick" || k == "unfriend" || k == "ignore"; }
     function press(b:Number):Void {
-        if (list.move(b)) { sure = ""; redraw(); return; } if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; } if (b != SwlPadMenu.CROSS) return;
-        var k:String = list.current().id; if (serious(k) && sure != k) { sure = k; at = getTimer(); redraw(); return; } if (serious(k) && getTimer() - at < 500) return; // a double press is no answer
+        if (list.move(b)) { sure.no(); redraw(); return; } if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; } if (b != SwlPadMenu.CROSS) return;
+        var k:String = list.current().id; if (serious(k) && !sure.yes(k)) { redraw(); return; }
         act(k);
     }
     function act(k:String):Void {
@@ -42,6 +42,6 @@ class SwlPadTargetMenu {
         else if (k == "clear") host.target.back();
         SwlPadCfg.tap(k == "use" ? "F" : "NONE");
     }
-    function redraw():Void { help.text = sure != "" ? "Cross: yes, really     Circle: no" : "Cross: choose     Circle: back"; help.textColor = sure != "" ? 0xFFD98A : 0x9FB2CC; }
+    function redraw():Void { sure.show("Cross again: " + list.current().name.toLowerCase()); help.visible = sure.key == ""; }
     function frame():Void { if (host.tick % 15 == 0 && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
 }

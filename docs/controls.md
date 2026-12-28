@@ -84,7 +84,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
 - **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
 
-Circle or Options closes any screen.
+Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. On the map, keyboard, keypad, computer and target menu Circle closes at once.
 
 ## Chat
 

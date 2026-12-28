@@ -1,15 +1,20 @@
 // Windows of the game that open by themselves, used with the controller: the game's own window stays, the choice is marked in it, and a line below names the buttons.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPopup {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var toldAt:Number; var later:Boolean;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var waiting:Object; var toldAt:Number; var later:Boolean;
     var small:MovieClip; var keys:SwlPadHint; var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; static var W:Number = 420;
     function SwlPadPopup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; aimAt = -9999; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
-        name = SwlPadArt.text(plate, "name", 10, 5, W - 20, 15, "center", true, 0xFFFFFF); help = new SwlPadHint(plate, "help", 10, 29, W - 20, 14, "center", false, 0xC4D0E0);
-        small = SwlPadArt.clip(mc, "small"); small._visible = false; SwlPadArt.box(small, 0, 0, 92, 72, 8, 0x0B0E14, 85); keys = new SwlPadHint(small, "keys", 9, 5, 80, 14, "left", false, 0xE6ECF4);
-        var self:SwlPadPopup = this; clock = b.root.createEmptyMovieClip("popupclock", 47); clock.onEnterFrame = function() { self.tick(); };
+        name = SwlPadArt.text(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 29, W - 20, 14, "center", false, SwlPadArt.SOFT);
+        small = SwlPadArt.clip(mc, "small"); small._visible = false; SwlPadArt.glass(small, 0, 0, 92, 72, 6, SwlPadArt.CLEAR); keys = new SwlPadHint(small, "keys", 9, 5, 80, 14, "left", false, SwlPadArt.TEXT);
+        var self:SwlPadPopup = this; waiting = {box:function(where) { return self.host.screens[10].ask.now.d.m_Window.getBounds(where); }, title:function() { return "This question waits for you"; }, colour:function() { return SwlPadArt.TEXT; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; clock = b.root.createEmptyMovieClip("popupclock", 47); clock.onEnterFrame = function() { self.tick(); };
     }
     function stop():Void { clock.removeMovieClip(); now.end(now.held); loot.stop(); plate._visible = small._visible = false; }
+    // Where the cursor is in one of the game's own windows: a golden line, a little light, and Cross (or another button) on a dark dot at gx, gy. SwlPadLogin has the same, as it is a clip of its own.
+    static function mark(p:MovieClip, x:Number, y:Number, w:Number, h:Number, gx:Number, gy:Number):MovieClip {
+        var m:MovieClip = p.createEmptyMovieClip("swlpadmark", p.getNextHighestDepth()); m._x = x; m._y = y; SwlPadArt.box(m, -1, -1, w + 2, h + 2, 4, SwlPadArt.LINE, 14); SwlPadArt.ring(m, -1, -1, w + 2, h + 2, 4, 4, SwlPadArt.GROUND, 45); SwlPadArt.ring(m, -1, -1, w + 2, h + 2, 4, 2, SwlPadArt.GOLD, 100);
+        if (gx == undefined) return m; var g:MovieClip = m.createEmptyMovieClip("g", 1); g._x = gx; g._y = gy; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.2); return m;
+    }
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
 
     function tick():Void {
@@ -44,8 +49,7 @@ class SwlPadPopup {
     }
     function asks():Boolean { var a:Object = host.screens[10].ask; return a.now != undefined && a.now.d.m_Window._visible == true; } // yes / no questions wait while you aim
     function remind():Void {
-        if (host.shown != 0 || !CharacterBase.IsInReticuleMode() || !asks()) { plate._visible = false; return; } var self:SwlPadPopup = this; var was:Object = now;
-        now = {box:function(m) { return self.host.screens[10].ask.now.d.m_Window.getBounds(m); }, title:function() { return "This question waits for you"; }, colour:function() { return 0xFFFFFF; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; draw(); now = was;
+        if (host.shown != 0 || !CharacterBase.IsInReticuleMode() || !asks()) { plate._visible = false; return; } var was:Object = now; now = waiting; draw(); now = was;
     }
     function press(b:Number):Void { if (now != undefined) now.press(b); if (open && now != undefined) draw(); }
     function beside():Void { // for windows whose tooltips would cover a line below: a small column at the left, or at the right if there is no room
@@ -55,7 +59,7 @@ class SwlPadPopup {
     function draw():Void { // below the game's window, as ours lies under it
         if (now.side != undefined) { beside(); return; } small._visible = false;
         var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { plate._visible = small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
-        var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; name.textColor = c; help.text = h; dark.clear(); SwlPadArt.box(dark, 0, 0, W, 56, 10, 0x0B0E14, 85); }
+        var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; name.textColor = c; help.text = h; dark.clear(); SwlPadArt.glass(dark, 0, 0, W, 56, 6, SwlPadArt.CLEAR); }
         plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; plate._y = y + 56 * k > v.y + v.height ? b.yMin - 64 * k : y;
     }
     function frame():Void {}

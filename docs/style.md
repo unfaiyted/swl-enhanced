@@ -71,6 +71,7 @@ brighter chosen row with a golden edge, because without a mouse pointer the row 
 | Press again | `SwlPadSure`: `yes(key)`, `no()`, `asks(key)`, `show(words)` | golden bar, the words begin with "Cross again: ..." and name the price; answers within 350 ms do not count |
 | Appearing | `place()` does it | 0.1 seconds, stops by itself |
 | Sound | `SwlPadSound.play(kind)` | see below |
+| Line of help | `host.help(["Cross: open", ok ? "Square: more" : "", "L1 / R1: page"])` | puts the parts in the usual order (Cross, Square, Triangle, L and R, d-pad, Options, Circle) with the usual space and ends with "Circle: back" or "Circle: close"; empty parts are left out. Call it when the texts are drawn |
 
 **Sounds.** `SwlPadBar.press` gives every press in a menu its click and Circle its own, so a screen has nothing to do. It calls
 `play("refuse")` when it says no, `play("done")` when something took effect, `play("learn")` for abilities; that replaces the click.

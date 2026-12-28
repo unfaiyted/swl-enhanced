@@ -5,6 +5,8 @@ const titles = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"
 const conf = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0), ty: { v: 0 } }; const p10 = n => String(n).padStart(10, '0'); const logs = []; let fails = 0;
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.html': 'text/html', '.swf': 'application/x-shockwave-flash' };
+// The DLL's side of Circle: each opening has a number, and while the screen says it has a step to go back from, Circle goes to the UI.
+const opening = () => { if (st.m !== st.was) { st.was = st.m; st.deep = false; if (st.m) st.id = (st.id || 40) + 1; } return st.m && !st.light ? st.id : 0; };
 // The page has its own clock: time passes only when run() says so, one frame of the UI after the other, and only once everything asked for is loaded. A busy computer makes a test slower, never different. Frames are only drawn for pictures (SHOW): drawing in software is most of the work.
 const clock = `(()=>{let T=0,Q=[],P=0,id=0;const F=window.fetch.bind(window),C=new MessageChannel();let go;C.port1.onmessage=()=>go();const turn=()=>new Promise(r=>{go=r;C.port2.postMessage(0)});
 performance.now=()=>T;window.requestAnimationFrame=f=>{Q.push([++id,f]);return id};window.cancelAnimationFrame=n=>{Q=Q.filter(q=>q[0]!==n)};
@@ -14,7 +16,7 @@ window.step=async()=>{T+=1000/30+.01;const q=Q;Q=[];for(const [,f] of q)f(T);do{
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
-  else if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" l="${st.l || 0}" k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
+  else if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" l="${st.l || 0}"${st.old ? '' : ` g="${String(opening()).padStart(5, '0')}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
   else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}" o="${st.ty.o || '-'}" r="${st.ty.r || 0}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t, h = '21:07']) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}" h="${h}"/>`).join('\n') + '\n</Chat>\n';
@@ -34,11 +36,13 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
+  const b = l.match(/^(deep|back) \d+ (\d+) (\d+)$/); if (b && +b[2] === opening() && +b[2]) { if (b[1] === 'deep') st.deep = b[3] === '1'; else st.answered = +b[3]; }
+  if (/^front \d+ [0-3]$/.test(l)) st.deep = false;
   const a = l.match(/^screen \d+ (\d+)(\+?)$/); if (a && (!st.m || +a[1] === 18 || st.light)) { st.m = +a[1]; st.light = !!a[2]; if (st.with) { st.k = [...st.k.slice(1), B[st.with]]; st.n++; st.with = null; } } else if (/^press \d+ /.test(l)) st.m = st.light = 0; } }; // press and screen lines get the DLL's answers
 const run = async ms => { for (let n = Math.max(9, Math.ceil(ms / 33.3)); n > 0; n--) { await cdp('Runtime.evaluate', { expression: 'step()', awaitPromise: true }); await pump(); } }; // time for the UI; never less than nine frames, as a press needs a few to get there and back
 let wide = 1200, high = 750; const paint = async () => { await js('SHOW=true;p.swlpaint()'); await cdp('Runtime.evaluate', { expression: 'step().then(step)', awaitPromise: true }); await js('SHOW=false'); await pump(); }; const shot = async (n, clip = {}) => { await paint(); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: wide, height: high, ...clip, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
 const B = { up: 0, down: 1, left: 2, right: 3, r3: 7, l1: 8, r1: 9, l2: 16, r2: 17, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15, options: 4 };
-const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
+const press = async (...bs) => { for (const b of bs) { opening(); if (st.m && (b === 'options' || (b === 'circle' && !st.deep))) { st.m = st.light = 0; await run(130); continue; } st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
 const point = async (type, x, y, extra = {}) => { await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' || type === 'mouseWheel' ? 'none' : 'left', buttons: type === 'mousePressed' || extra.held ? 1 : 0, clickCount: type.endsWith('ed') && type !== 'mouseMoved' ? 1 : 0, deltaX: 0, deltaY: extra.wheel || 0 }); await run(150); };
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
@@ -71,6 +75,6 @@ try {
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js });
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, !!l && !/ SwlPad/.test(l)); } // the game emits some of them while it changes the zone, after our UI has gone
-  check('every signal belongs to an object the game can hold', !logs.some(l => l.startsWith('CRASH') && l.includes(' SwlPad')));
+  check('every signal belongs to an object the game can hold', !logs.some(l => l.startsWith('NOBODY') && l.includes(' SwlPad')));
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);

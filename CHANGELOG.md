@@ -2,6 +2,9 @@
 
 ## 2026-12-27, twenty-first round
 
+- Circle goes back one step inside a screen (a question, a list, something being moved) and closes from the first page. Holding Circle or pressing Options always closes
+- The hotbar costs less while nothing on it moves
+- Chat is easier to read: each player has their own name colour and channels are framed tags. The quest list can be read on bright scenes. The map makes room for the party list. Windows used while playing share one look and one mark
 - Stacks can be split in the bags and the bank (Square, Split)
 - Bags, bank, shop, auction house, trading and character sheet share one look and one way of asking. A question lapses when the thing it was about changes. Overwriting a gear set is confirmed with Cross
 

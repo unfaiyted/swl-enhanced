@@ -1,7 +1,7 @@
 // The game's own menu for a player (interact, or Square on a target), used with the controller: the choice is marked in it, and choosing does what a click would.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPerson {
-    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var sureAt:Number; var shownAt:Number;
+    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var sureAt:Number; var shownAt:Number; var was:Number;
     static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat"]; // the game does not ask before these
     function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; clock.onEnterFrame = function() { self.tick(); }; }
     static function game():MovieClip { return _root["friendlymenu"]; }
@@ -32,7 +32,9 @@ class SwlPadPerson {
         if (s == _global.com.Utils.LDBFormat.LDBGetText("FriendsGUI", "sendAMessageMenuItem") && host.log.hidden) { var who:String = game()["m_Name"]; close(); host.showScreen(0); SwlPadCfg.whisper(who); return; } // the game would write it into its own window, which is hidden
         var m:MovieClip = now; now = undefined; mark.removeMovieClip(); mark = undefined; e.SignalItemClicked.Emit(s); if (m._parent != undefined && m["CloseSelf"] != undefined) m["CloseSelf"](); leave();
     }
-    function ask(i:Number):Void { if (sure >= 0) row(sure)["m_Label"].text = item(sure).m_Label; sure = i; sureAt = n; if (i >= 0) row(i)["m_Label"].text = item(i).m_Label + "?"; mark.removeMovieClip(); mark = undefined; redraw(); }
+    function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.text = item(i).m_Label + "?"; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } mark.removeMovieClip(); mark = undefined; redraw(); }
+    function deep():Boolean { return sure >= 0; }
+    function back():Void { ask(-1); }
     function redraw():Void { // the highlight is the game's own, as under the mouse
         var most:Number = now["m_DataProvider"].length; for (var i:Number = 0; i < most; i++) row(i)["m_Background"]._visible = i == sel;
         var r:MovieClip = row(sel); if (r == undefined || (mark._parent == r)) return; mark.removeMovieClip(); mark = r.createEmptyMovieClip("swlpadmark", r.getNextHighestDepth()); mark._x = r["m_Background"]._x + r["m_Background"]._width - 12; mark._y = r["m_Background"]._y + r["m_Background"]._height / 2; SwlPadArt.glyph(mark, true, 2, sure == sel ? 1.4 : 1.1);

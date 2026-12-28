@@ -29,7 +29,7 @@ class SwlPadLoot {
     function box(m:MovieClip):Object { return w.m_LootbagBackground.getBounds(m); }
     function side():String { return "Cross: take\nTriangle: take all\nCircle: close"; } // the item's tooltip opens below and to the right, so the buttons go to the left
     function title():String { return note != "" ? note : item(sel).m_Name; }
-    function colour():Number { return note != "" ? 0xFFD24A : SwlPadBag.rarity(item(sel)); }
+    function colour():Number { return note != "" ? SwlPadArt.BAD : SwlPadBag.rarity(item(sel)); }
     function tick(open:Boolean):Void {
         if (held && gone()) { SwlPadBar.say("loot: left behind"); w.CloseLootbag(); return; } if (open && pop.light && pop.host.hits != hits) { hits = pop.host.hits; if (pop.host.slots[hits % 16].kind == "spell") { pop.leave(); return; } } // the first ability closes it: a fight needs all buttons, and the loot stays where it is
         if (!auto && SwlPadCfg.num("Settings.AutoLoot") != 0 && pop.n - since > 250) { auto = true; takeAll(); } // the game's own option should have done it; this is for when it only opened the window
@@ -77,7 +77,7 @@ class SwlPadLoot {
     // ---- drawing, in the game's window ----
     function look():Void {
         var s:Object = w.m_ItemSlots[sel]; if (s == undefined || (marked == s && mark._parent != undefined)) return; unmark(); marked = s; var m:MovieClip = w.m_LootBagMC; var c:MovieClip = m["slot_" + sel]; var b:Object = c.getBounds(m); if (b == undefined || b.xMin > 100000) return;
-        mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); var wide:Number = b.xMax - b.xMin; var tall:Number = b.yMax - b.yMin; mark._x = b.xMin; mark._y = b.yMin; SwlPadArt.ring(mark, -1, -1, wide + 2, tall + 2, 5, 2.5, 0xFFD24A, 100); var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = wide - 4; g._y = tall - 4; SwlPadArt.box(g, -9, -9, 18, 18, 9, 0x0A0C10, 92); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.2);
+        mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); var wide:Number = b.xMax - b.xMin; var tall:Number = b.yMax - b.yMin; mark._x = b.xMin; mark._y = b.yMin; SwlPadArt.ring(mark, -1, -1, wide + 2, tall + 2, 5, 2.5, SwlPadArt.GOLD, 100); var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = wide - 4; g._y = tall - 4; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.2);
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; marked = undefined; }
     function showTip():Void { var s:Object = w.m_ItemSlots[sel]; if (s == undefined) return; tip = s; s.OpenTooltip(); } // the game's own, with what you wear beside it
