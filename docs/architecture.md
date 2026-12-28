@@ -80,6 +80,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
+| `SwlPadAnima.as`, `SwlPadAnimaView.as`, `SwlPadAnimaMath.as` | anima allocation, a tab of the abilities window: rules and buttons, drawing, arithmetic; see [anima.md](anima.md) |
 | `SwlPadShop.as` | vendors |
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |

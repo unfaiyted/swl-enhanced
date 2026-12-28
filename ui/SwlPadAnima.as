@@ -64,7 +64,7 @@ class SwlPadAnima {
     }
     function preset(id:String):Void { var a:Array = id.split("/"); put([Number(a[0]), Number(a[1]), Number(a[2])]); }
     // The game's page also holds its button back in a fight and for three seconds after each use.
-    function barred():String { return !changed() ? "Nothing to save. Move the marker first." : fight ? "This cannot be saved during a fight." : getTimer() - sent < CALM ? "The game needs a moment between two changes." : ""; }
+    function barred():String { return !changed() ? "Nothing to commit. Move the marker first." : fight ? "This cannot be committed during a fight." : getTimer() - sent < CALM ? "The game needs a moment between two changes." : ""; }
     function commit():Void {
         read(); var no:String = stuck(); if (no == "") no = barred(); if (no == "" && !SwlPadAnimaMath.valid(now)) no = "These numbers do not add up to 100. Nothing was sent."; if (no != "") { refuse(no); return; }
         sent = getTimer(); wait = {to:now, from:saved, t:sent}; lib().SetCombatTriangle(now[0], now[1], now[2]);
@@ -79,7 +79,7 @@ class SwlPadAnima {
     }
     function redraw():Void { if (open) view.draw(); }
     function help():String {
-        if (view.pick.open) return host.help(["Cross: choose"]); if (asking()) return host.helpAsk("save"); var free:Boolean = stuck() == ""; var c:Boolean = free && changed();
-        return host.help([c && !fight ? "Cross: save" : "", free ? "Square: presets" : "", c ? "Triangle: saved values" : "", free ? "D-pad: 1 % a press" : "", "R3: game window"]);
+        if (view.pick.open) return host.help(["Cross: choose"]); if (asking()) return host.helpAsk("commit"); var free:Boolean = stuck() == ""; var c:Boolean = free && changed();
+        return host.help([c && !fight ? "Cross: commit" : "", free ? "Square: presets" : "", c ? "Triangle: saved values" : "", free ? "D-pad: 1 % a press" : "", "R3: game window"]);
     }
 }
