@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27, twenty-first round
+
+- Stacks can be split in the bags and the bank (Square, Split)
+- Bags, bank, shop, auction house, trading and character sheet share one look and one way of asking. A question lapses when the thing it was about changes. Overwriting a gear set is confirmed with Cross
+
 ## 2026-12-27, twentieth round
 
 - Fixed: the game crashed when changing zones, because the group finder and the lore window had signed up for game events in the name of a class, which the game cannot hold
