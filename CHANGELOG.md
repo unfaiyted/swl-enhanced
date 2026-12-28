@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, twenty-second round
+
+- The boxes for details (quests, teleport and all other windows with one) have a solid, lighter ground instead of thin white glass, so their text can be read
+- The quest list on the screen keeps its size and place when it is selected: only a dark bar with a golden edge marks the quest, and one line below names the buttons
+- The teleport window is larger, with larger text and pictures
+
 ## 2026-12-27, twenty-first round
 
 - Buttons mean the same everywhere: Square opens the menu with everything else you can do, R3 hands over to the game's own window, and every question is answered with Cross and names its buttons. The chosen row is always readable, messages have their own line in red or green, the hotbar's small texts are larger. The main menu has a Mail tile; the mark for the debug log has moved to the end of the settings

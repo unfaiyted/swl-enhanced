@@ -17,7 +17,7 @@ tooltip) and in the interface sources. Sizes are Flash units at the game's norma
 
 **Headings and groups**
 - A heading stands on a ground of white that runs out to the right (29 % to nothing) between two hairlines (70 to 80 %) that run out as well. 17 to 20 high, text 12, regular.
-- Things that belong together sit in a box whose fill (white, 30 %) and edges (70 %) run out *downwards*: it has a top but no bottom.
+- In the game, things that belong together sit in a box whose white fill runs out *downwards*. Ours do not: long texts stand in them, and over the real scenery the thin white was hard to read. Our `group` is a solid grey (0x2C2C2C, 95 %) with a hairline around it.
 - Sub-headings are plain text with a full line of 1 below.
 
 **Buttons**
@@ -59,7 +59,7 @@ brighter chosen row with a golden edge, because without a mouse pointer the row 
 | Window with title | `SwlPadArt.panel(mc, w, h, title)` | title at 22, 11, size 18; line at 39; tabs at 44; content from 78 |
 | Window without title | `SwlPadArt.glass(m, x, y, w, h, 6, SwlPadArt.CLEAR)` | also for small menus on top of a window (97) |
 | Heading | `heading(m, name, x, y, w, text)` | 22 high; returns the text field |
-| Box around a part | `group(m, x, y, w, h)` | for the details beside or below a list |
+| Box around a part | `group(m, x, y, w, h)` | for the details beside or below a list; solid, see above. Text on it: `FAINT` or brighter |
 | Line | `rule(m, x, y, w, 1, 55)`, `wash(m, x, y, w, 1, 55, 0)` | gone at both ends; running out to the right |
 | Tabs | `strip(...)`, `lit(tab, on)` | with the pictures of the buttons at both ends and the line below |
 | Button | `button(m, name, x, y, w, h, text)`, `lit(b, on)`, `able(b, false)` | |

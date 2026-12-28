@@ -61,17 +61,17 @@ class SwlPadTrack {
         var keep:Number = rows[sel].id; var next:Array = gather(); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }
         rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
-        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name; continue; } r.full = r.id == t || r.area || (open && i == sel); r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
+        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name; continue; } r.full = r.id == t || r.area; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
         sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
         for (i = 0; i < live.length; i++) { var f:String = facts(live[i].q = newer(live[i].q), live[i].main); if (f != live[i].was) { live[i].was = f; var L:Array = live[i].t; for (var j:Number = 0; j < L.length; j++) L[j].text = f; } }
     }
     function hasNews(id:Number):Boolean { for (var k:String in news) if (news[k].quest == id) return true; return false; }
     function newer(q:Object):Object { for (var i:Number = 0; i < rows.length; i++) if (rows[i].id == q.id) return rows[i]; return q; }
     function draw(t:Number):Void { // sets end to the first row that did not fit. col: a column at the edge for the kinds of quest
-        body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._x = -W; live = []; pulses = []; var y:Number = 0; var v:Object = Stage["visibleRect"]; var room:Number = (v.y + v.height - mc._y - 30) / mc._yscale * 100 - (open ? 44 : 20); inset = side(); var most:Number = open ? 99 : SwlPadCfg.num("Quests.Max");
-        var under:MovieClip = SwlPadArt.clip(body, "under"); var marks:MovieClip = SwlPadArt.clip(body, "marks"); var pics:MovieClip = SwlPadArt.clip(body, "pics"); col = SwlPadIcon.ok("Icon_Mission_Item") ? COL : 0; var words:MovieClip = SwlPadArt.clip(body, "words");
+        body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._x = -W; live = []; pulses = []; var y:Number = 0; var v:Object = Stage["visibleRect"]; var room:Number = (v.y + v.height - mc._y - 30) / mc._yscale * 100 - 44; inset = side(); var most:Number = SwlPadCfg.num("Quests.Max"); // the same whether it is selected or not: selecting must not move or enlarge anything
+        var marks:MovieClip = SwlPadArt.clip(body, "marks"); var pics:MovieClip = SwlPadArt.clip(body, "pics"); col = SwlPadIcon.ok("Icon_Mission_Item") ? COL : 0; var words:MovieClip = SwlPadArt.clip(body, "words");
         for (var o:Number = 0; o < notes.length; o++) { picture(pics, "o" + o, notes[o].pic, y + 1, 19); y = line(words, "o" + o, y, notes[o].text, 14, true, notes[o].colour); pulse(words["o" + o], notes[o].colour, notes[o].until - NOTE); } if (notes.length) y += 8;
-        if (open) { var idle:Number = SwlPadQuestData.list(true).length; var act:Number = 0; for (var a:Number = 0; a < rows.length; a++) if (rows[a].id > 0) act++; y = line(words, "head", y, (act ? act + " active" : "No active quests") + (idle ? "   " + idle + " paused" : "") + (first ? "   " + first + " above" : ""), 13, false, SwlPadArt.SOFT) + 2; }
+        if (open && !rows.length) y = line(words, "head", y, "No active quests", 13, false, SwlPadArt.SOFT);
         var n:Number; for (n = first; n < rows.length; n++) {
             var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
             if (n > first && (y + tall > room || n >= most + first)) break; // the first one is always there
@@ -81,11 +81,11 @@ class SwlPadTrack {
                 if (q.full) { y = line(words, "k" + n, y - 2, "x", 13, false, q.colour); live.push({t:shades(words, "k" + n), q:q, main:main}); }
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g], e.colour, e.fresh); }
             }
-            if (open && n == sel) SwlPadArt.chosen(marks, -10, from - 3, W + 18, y - from + 6, 100);
+            if (open && n == sel) { SwlPadArt.box(marks, -10, from - 3, W + 18, y - from + 6, 3, SwlPadArt.GROUND, 72); SwlPadArt.box(marks, -10, from - 3, 3, y - from + 6, 0, SwlPadArt.GOLD, 100); } // dark, as the scenery may be bright
             y += main ? 10 : 4;
         }
-        end = n; if (n < rows.length) y = line(words, "more", y, (rows.length - n) + " more", 13, false, SwlPadArt.SOFT);
-        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""])); if (open) SwlPadArt.glass(under, -18, -10, W + 28, y + 14, 6, SwlPadArt.CLEAR);
+        end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
+        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
     }
     function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W - col, 13, "right", false, SwlPadArt.SOFT); h.text = s; return y + h.high; }
     function side():Number { // how far the hotbar reaches into the list from the left, on narrow screens
