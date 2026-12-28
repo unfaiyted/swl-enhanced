@@ -105,7 +105,7 @@ class SwlPadBar {
         var hit:MovieClip = m.createEmptyMovieClip("hit", 8); SwlPadArt.box(hit, 0, 0, S, S, 6, 0xBFE6FF, 35); SwlPadArt.ring(hit, -1, -1, S + 2, S + 2, 7, 3, 0xFFFFFF, 100); hit._visible = false; // the button was pressed, whatever the game makes of it
         var top:MovieClip = m.createEmptyMovieClip("top", 7);
         return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge, hit:hit, push:0, left:m._x, top:m._y,
-            name:SwlPadArt.text(top, "name", -4, 13, S + 8, 9, "center", true, 0xDDE6F2), time:SwlPadArt.text(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:SwlPadArt.text(top, "count", 2, -1, 30, 11, "left", true, 0xFFFFFF),
+            name:SwlPadArt.text(top, "name", -4, 12, S + 8, 11, "center", true, 0xDDE6F2), time:SwlPadArt.text(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:SwlPadArt.text(top, "count", 2, -2, 36, 13, "left", true, 0xFFFFFF),
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
 
@@ -172,11 +172,12 @@ class SwlPadBar {
     function goBack(n:Number):Void { // n: the number of this press
         if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", opening, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
     }
-    // The line of help of a screen, always in the same order and with the right word for Circle: host.help(["Cross: open", ready ? "Square: more" : "", "L1 / R1: page"]). "" is left out. Call it whenever the screen draws its texts.
+    // The line of help of a screen, always in the same order and with the right word for Circle, unless a part brings its own ("Circle: cancel the trade"): host.help(["Cross: open", ready ? "Square: more" : "", "L1 / R1: page"]). "" is left out. Call it whenever the screen draws its texts.
     static var ORDER:Array = ["Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "L3", "R3", "Left", "Right", "Up", "Down", "D-pad", "Touchpad", "Options"];
     function help(parts:Array):String {
-        var out:Array = []; for (var r:Number = 0; r <= ORDER.length; r++) for (var i:Number = 0; i < parts.length; i++) if (parts[i] != undefined && parts[i] != "" && rank(parts[i]) == r) out.push(parts[i]); out.push(circle()); return out.join("     ");
+        var last:String = circle(); for (var c:Number = 0; c < parts.length; c++) if (parts[c].substr(0, 7) == "Circle:") { last = parts[c]; parts[c] = ""; } var out:Array = []; for (var r:Number = 0; r <= ORDER.length; r++) for (var i:Number = 0; i < parts.length; i++) if (parts[i] != undefined && parts[i] != "" && rank(parts[i]) == r) out.push(parts[i]); out.push(last); return out.join("     ");
     }
+    function helpAsk(verb:String):String { return help(["Cross: " + verb, "Square: no"]); } // for every question: yes, no and back, always on the same buttons
     static function rank(s:String):Number { for (var r:Number = 0; r < ORDER.length; r++) if (s.substr(0, ORDER[r].length) == ORDER[r]) return r; return ORDER.length; }
     function circle():String { return deep() ? "Circle: back" : "Circle: close"; }
 
@@ -243,7 +244,7 @@ class SwlPadBar {
         for (var i:Number = 0; i < 16; i++) {
             if (slots[i].kind == "tag") slots[i].caption = SwlPadPets.caption(slots[i].id); // the names may arrive after the bindings
             var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
-            set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; set_(s, "name", cap);
+            set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; if (s.name.text != cap) { set_(s, "name", cap); var nk:Number = Math.min(1, 41 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
             var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; awake = true; }
             if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0);
             var full:Boolean = s.path != "" || cap != ""; if (full != s.filled) { s.filled = full; wake(); }
