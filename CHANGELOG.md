@@ -2,6 +2,10 @@
 
 ## 2026-12-27, twenty-first round
 
+- Map window: your arrow and all signs are the game's own again (some showed pieces of other icons), the arrow points the right way from the start, a soft cone shows where the camera looks (can be switched off), the cursor is four golden corners, and quest goals and group members outside the window show as arrows at its edge
+- After an adversarial review, items and money: a double press on Bags or Teleport no longer acts on the screen it opened; a changed list refuses quick further presses too; Return to Agartha asks when it costs something; selling asks for upgraded things, glyphs, signets and items of a saved set; more entries of the player menu ask first; the auction house remembers the price of one piece
+- And control: the DLL knows which of our screens has the pad, so the stick no longer dismisses a question over the map and letters are no hotkeys in the chat screen; saving a setting lets go of no held button; a held stick chooses nothing when a screen opens; menus close when the controller is gone; the mouse pointer comes back over our screens; chat lines wait instead of getting lost, and work without a controller; undoing a whole settings tab keeps every value
+- And the client: no loops on missing data, teleport prices are asked for once per opening (the log was flooded), potion cooldowns after death, nothing left hidden or changed after a reload, zoom rests while a zone loads
 - Quests, abilities, agents, crafting, cabal, group finder, teleport, pets, lore, dressing room and daily rewards share one look. Sending an agent, joining a queue and inviting to the cabal ask first. Questions lapse when the price or contents change. The login reward window is now found
 - Before login: the D-pad moves the pointer from button to button on the login screen and the character list, Cross presses. The game switches off every added menu there; `LoginClip=1` lets our own in, off as standard. Needs a full restart
 - Circle goes back one step inside a screen (a question, a list, something being moved) and closes from the first page. Holding Circle or pressing Options always closes

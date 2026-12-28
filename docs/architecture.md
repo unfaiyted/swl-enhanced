@@ -46,6 +46,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `deep <n> <opening> 0|1` says whether the open screen has a step to go back from; `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
+- `now <n> <opening> <screen>` says that the UI went to another of its screens by itself; 256 is added for one beside the game. Chat, map and screens beside the game are handled differently in the DLL, so it must know. It answers by changing `m`, which `SwlPadBar.onState` recognises as an echo. If the DLL closes a screen within 0.6 s of the game opening another one over it, the UI asks for the new one again
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report) and Ctrl+Shift+F1 (reload the UI).
