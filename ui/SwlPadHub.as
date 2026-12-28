@@ -22,7 +22,7 @@ class SwlPadHub {
             ["Dressing room", "s", 29],
             ["Chat", "s", 15]
         ], [
-            ["Group finder", "k", "SHIFT+V"],
+            ["Group finder", "s", 27],
             ["Agents", "s", 19],
             ["Auction house", "k", "H"],
             ["Crafting", "c", 0],
@@ -90,7 +90,7 @@ class SwlPadHub {
     static function about(e:Array):Array { for (var i:Number = 0; i < ABOUT.length; i++) if (ABOUT[i][0] == e[0]) return ABOUT[i]; return [e[0], "window", ""]; }
     function sentence(e:Array):String {
         if (e == undefined) return ""; var n:Number = waiting(e); var t:Object = told["n" + e[0]]; if (t.words != undefined && t.words != "") return t.words;
-        if (n > 0 && e[1] == "q") return n == 1 ? "A mission report is ready to be sent." : n + " mission reports are ready to be sent."; if (n > 0 && e[2] === 23) return n == 1 ? "A reward is waiting for you." : n + " rewards are waiting for you."; if (n > 0 && e[2] === 8) return "You have points left for something new.";
+        if (e[2] === 27) { var g:String = SwlPadGroupData.brief(); if (g != e[0]) return g + ". You can go on playing while you wait."; } if (n > 0 && e[1] == "q") return n == 1 ? "A mission report is ready to be sent." : n + " mission reports are ready to be sent."; if (n > 0 && e[2] === 23) return n == 1 ? "A reward is waiting for you." : n + " rewards are waiting for you."; if (n > 0 && e[2] === 8) return "You have points left for something new.";
         var a:Array = about(e); var game:Boolean = a[3] != undefined ? SwlPadCfg.num(a[3]) == 0 : e[1] == "v" || (e[1] == "k" && e[2] != "CTRL+SHIFT+F1"); return a[2] + (game ? (a[2] == "" ? "" : " ") + "The game's window, with the pointer." : "");
     }
 

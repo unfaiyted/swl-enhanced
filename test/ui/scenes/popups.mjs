@@ -1,5 +1,5 @@
 // The game's windows after dying, of the group finder, for PvP and votes, and mission reports, used with the controller.
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
   const count = s => logs.filter(l => l.startsWith(s)).length, last = s => logs.filter(l => l.startsWith(s)).pop() || ''; const mine = () => st.m === 21 && !!st.light; const calm = async () => { await fire('prompt:gone', 100); await fire('aim'); st.m = 0; await run(400); };
   await fire('hud'); await fire('chatwindow'); await run(300);
   // after dying
@@ -16,7 +16,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) =>
   await fire('prompt:pvp', 800); await press('down', 'down', 'cross'); await shot('177-pvp'); await press('down', 'down', 'left', 'cross'); await run(300); check('pvp: joins with the chosen one', last('PROMPT') === 'PROMPT join 1' && st.m === 0); await calm();
   await fire('prompt:kick', 800); await press('down', 'down', 'cross', 'down', 'down', 'left'); check('vote: nothing sent yet', !saw('PROMPT kick')); await shot('178-kick'); await press('cross'); await run(300); check('vote: with the chosen reason', last('PROMPT') === 'PROMPT kick 010'); await calm();
   // mission reports
-  await fire('prompt:reward:2', 800); await shot('179-reward'); await press('cross', 'cross'); await run(300); check('report: the front one, one press one report', count('ACCEPT') === 1 && saw('ACCEPT 702') && last('PROMPT') === 'PROMPT report closed 702'); await run(600); await press('cross'); await run(300); check('report: then the next', saw('ACCEPT 701') && st.m === 0); await calm();
+  await fire('prompt:reward:2', 800); await shot('179-reward'); await double('cross'); await run(300); check('report: the front one, one press one report', count('ACCEPT') === 1 && saw('ACCEPT 702') && last('PROMPT') === 'PROMPT report closed 702'); await run(600); await press('cross'); await run(300); check('report: then the next', saw('ACCEPT 701') && st.m === 0); await calm();
   await fire('prompt:reward:2', 800); st.m = 0; await run(400); check('report: Circle closes them, nothing collected', count('ACCEPT') === 2 && count('PROMPT report closed') === 4); await calm();
   // the game's yes / no questions while aiming
   await fire('ask:3:Join the group of Someone?', 700); check('question: waits while you aim', st.m === 0); await shot('180-question'); st.m = 5; await run(600); await press('left', 'cross'); await run(400); check('question: the quest list button answers it', saw('ANSWER 3') && st.m === 0);

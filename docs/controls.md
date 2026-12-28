@@ -170,3 +170,16 @@ L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross coll
 | Keypad | D-pad chooses, Cross presses, Square deletes, Triangle enters, Circle leaves |
 | Computer | D-pad chooses a word, Cross puts it in, Square takes it out, R2 sends, Triangle opens the keyboard, L1 / R1 page, Circle leaves |
 | Pictures and films | Cross pauses or plays, up / down scroll, Circle closes |
+
+## Group finder, scenarios and trading
+
+| Where | Buttons |
+|---|---|
+| Group finder | L1 / R1 page, left / right kind, Cross chooses, Square roles and joining, Triangle the game's window, Circle closes |
+| Scenario setup | Up / down line, left / right changes it, Cross to the start button, then twice to start |
+| Scenario result | Cross twice leaves, Circle puts it aside |
+| Trade | Cross offers or takes back, L1 / R1 bags or table, Triangle looks and confirms, then Cross. Circle cancels the trade |
+
+## Teleport
+
+Options + L1, or the main menu. Up / down goes through all places, L1 / R1 or left / right jumps from region to region. Cross teleports, and asks first if it costs something (Square: no). Triangle opens the game's own window, Circle closes.
