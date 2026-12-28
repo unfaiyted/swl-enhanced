@@ -250,6 +250,7 @@ static DWORD WINAPI padThread(void*) {
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
+        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step(!g_cfg.mouseCam && g_connected && !(g_cfg.frontEnd && g_front.on()), g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
@@ -355,7 +356,7 @@ static DWORD WINAPI padThread(void*) {
             float k = powf(n, g_cfg.curve) / r;
             ax += (g_cfg.invertX ? -rx : rx) * k * g_cfg.lookX * dt; ay += (g_cfg.invertY ? ry : -ry) * k * g_cfg.lookY * dt;
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
-            if (ix || iy) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
+            if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else ax = ay = 0;
     }
     reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
@@ -438,7 +439,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = typing::stop(pokeSlot); chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool idle = typing::stop(pokeSlot); idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -449,7 +450,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::start(h->dir, g_ini, logf_); hookCursor(); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

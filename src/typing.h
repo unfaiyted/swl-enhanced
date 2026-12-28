@@ -3,6 +3,7 @@
 // fetches messages for it, such as the browser it has built in. Its hotkeys also act on letting go, so a key taken here stays taken until it is up again. The text goes to the UI in typed.xml, and the
 // UI hands a finished line to the game's own chat input. Nothing typed is logged or kept longer than the session.
 #pragma once
+#include "mouse.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string>
@@ -84,7 +85,7 @@ static void click(MSG* m, bool taken) { // left and right belong to the UI. The 
     if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
 }
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
-    if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
+    mouse::see(m, taken); if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
     bool down = m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN, up = m->message == WM_KEYUP || m->message == WM_SYSKEYUP; if (!down && !up) return;
     int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; // the pad
     if (down) g_hand = true;

@@ -45,3 +45,14 @@ Changes: Controller settings (hold Create, press Options), page Sticks for the f
 8. Kill it: `target: let go of ..., dead`. If `keep: your target is gone or was changed by the game` appears earlier, tell us what you did just before.
 
 After a game update run `test/wine.sh findchat` first.
+
+## The real mouse
+
+`MouseCamera=0` (the default), `src/mouse.h`. The client uses no pointer lock. When aiming begins it captures the mouse, puts the pointer in the middle (0xAB0140) and hides it; every movement turns the camera by its distance from there, and the pointer is put back (0xAAF6B5). Moving a hidden pointer is what makes Wine and XWayland lock the mouse to the window (inferred from how they work, not measured).
+
+While a controller is in use and the client shows no pointer, its `SetCursorPos` and `GetCursorPos` deal with a pair of numbers of ours. The right stick moves that pair and posts a `WM_MOUSEMOVE`; movements of the real mouse are dropped as they leave the queue, and mouse buttons get the pretended place. The real pointer is not touched.
+
+- With a pointer up (Toggle HUD, the game's windows, login) nothing is changed. Holding a mouse button there hides the pointer too; that is recognised by the button and left alone
+- Without a controller, or with `MouseCamera=1`, the client has its mouse as ever
+- Known limit: if the real mouse is outside the game when one of the game's own windows opens, the stick may not be able to fetch it. Our own windows need no pointer
+- `test/mouse.sh` plays both ways against a stand-in game that aims like the client

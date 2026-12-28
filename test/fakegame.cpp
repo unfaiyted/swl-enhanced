@@ -7,9 +7,11 @@
 #include <string.h>
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 #include "fakeplace.h"
-static int spaces, ws, moves; static bool (*g_onKey)(int);
+static int spaces, ws, moves; static bool g_aiming; static int g_turn; static POINT g_mid; static bool (*g_onKey)(int);
+// g_aiming: as the client does it, back to the middle after every move
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
+    if (m == WM_MOUSEMOVE && g_aiming) { int by = (short)LOWORD(l) - g_mid.x; if (by) { g_turn += by; POINT p = g_mid; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); } }
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
     if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
@@ -98,6 +100,12 @@ int main(int c, char**) {
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once
         if (is("FAKE_DO", "mouse") && n > 3200 && step < 20) { step++; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = -2; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); }
+        if (is("FAKE_DO", "aim")) { // 1 s: aims. 2 s: a hand moves the mouse. 3.5 s: a pointer. 4 s: the hand again
+            static int st, k; static POINT p; auto real = (BOOL (WINAPI*)(LPPOINT))GetProcAddress(GetModuleHandleA("user32.dll"), "GetCursorPos"); auto said = [&](const char* w) { real(&p); POINT q; GetCursorPos(&q); printf("aim %s: turned %d, real %ld,%ld, asked %ld,%ld\n", w, g_turn, p.x, p.y, q.x, q.y); };
+            auto hand = [] { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = 3; i.mi.dy = 1; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); };
+            if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); while (ShowCursor(FALSE) >= 0) {} POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); g_aiming = true; }
+            if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2800) { st = 3; said("after the hand"); } }
+            if (st == 3 && n > 3500) { st = 4; g_aiming = false; ReleaseCapture(); while (ShowCursor(TRUE) < 0) {} } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); } }
         if (is("FAKE_DO", "focus") && step == (n > 3200) + (n > 3500) - 1) { step++; SetForegroundWindow(step == 1 ? GetDesktopWindow() : h); }
         if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);

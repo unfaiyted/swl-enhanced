@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28, twenty-ninth round
+
+- The real mouse no longer turns the camera and is no longer held by the game while you play with the controller. It works as before whenever the game shows a pointer. Settings, Camera: "The mouse turns the camera too" (`MouseCamera`, off) brings the old way back
+
 ## 2026-12-28, twenty-eighth round
 
 - Fixed: the game could end while loading, seen after character creation and after a skipped scene. The hotbar asked for the weapon slots of a character who had already been taken away. Our UI now waits for the next character, and the client itself answers such questions with "nothing"
