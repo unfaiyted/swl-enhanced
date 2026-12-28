@@ -23,7 +23,7 @@ class SwlPadCraftFacts {
     static function why(it:Object, t:Object, tab:Number):String {
         var k:Number = SwlPadCraft.kind(it); if (!k) return "Nothing for the workbench."; if (t == undefined) return k == 5 ? "First choose the item to work on." : tab == SwlPadCraft.APART && it.m_HasRemovablePrefix != true && it.m_HasRemovableSuffix != true ? "It holds no glyph or signet." : "";
         if (tab == SwlPadCraft.APART) return "Take the other item out first."; var g:Number = SwlPadCraft.kind(t); var r:Array = row(it.m_ACGItem.m_TemplateID0);
-        if (r != undefined) return tab != SwlPadCraft.FUSE ? "Only for fusing." : offer(r[0], t) == "" ? "Of no use for what lies there now." : ""; if (k == 5) return "";
+        if (r != undefined) return tab != SwlPadCraft.FUSE ? "Only for fusing." : offer(r[0], t) == "" ? "Of no use for what lies there now." : ""; if (k == 5) return tab == SwlPadCraft.FUSE ? "Does not seem to be for fusing." : "";
         if (tab == SwlPadCraft.UPGRADE) return k == g || (k == 3 && g < 3 && SwlPadCraft.hasGlyph(t)) || (k == 4 && g == 2 && SwlPadCraft.hasSignet(t)) ? "" : "It improves only a " + WORDS[k] + "."; if (k != g) return k == 3 ? (g < 3 ? "" : "A glyph goes into weapons and talismans.") : k == 4 ? (g == 2 ? "" : "A signet goes into talismans.") : "It takes another " + WORDS[g] + ".";
         if (it.m_Rarity != t.m_Rarity) return "Both must be of the same quality."; if (k < 3 && it.m_ItemTypeGUI != undefined && t.m_ItemTypeGUI != undefined && it.m_ItemTypeGUI != t.m_ItemTypeGUI) return "Both must be of the same type."; if (k > 2 && it.m_Name != t.m_Name) return "Both must have the same name."; return top(it) ? "" : "It must be at its highest level first.";
     }

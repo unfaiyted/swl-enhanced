@@ -33,7 +33,7 @@ class CraftStub {
   }
   static function ask(f:Number, a:Number, t:Number, b:Number, n:Number):Void { log("MOVE " + f + ":" + a + " to " + t + ":" + b + (n ? " x" + n : "")); if (deny == "all" || deny == "wear" && t == 1) return; setTimeout(function() { CraftStub.move(f, a, t, b, n); }, lag); }
   static function move(f:Number, a:Number, t:Number, b:Number, n:Number):Void {
-    var A:Array = box["i" + f]; var B:Array = box["i" + t]; var x:Object = A[a]; if (x == undefined) return; if (n > 0) { var c:Object = thing(x.m_Name, x.m_Icon.b, x.m_ItemType, x.m_RealType, x.m_Rarity, x.m_Rank, n); x.m_StackSize -= n; B[b] = c; } else { A[a] = B[b]; B[b] = x; } if (f == 9 || t == 9) preview();
+    var A:Array = box["i" + f]; var B:Array = box["i" + t]; var x:Object = A[a]; if (x == undefined) return; if (n > 0) { var c:Object = copy(x); c.m_StackSize = n; x.m_StackSize -= n; B[b] = c; } else { A[a] = B[b]; B[b] = x; } if (f == 9 || t == 9) preview();
   }
   static function preview():Void {
     if (mute) return; var B:Array = box.i9; var t:Object = B[0]; var some:Number = 0; var s:Array = []; for (var i:Number = 3; i < 8; i++) { s.push(B[i] == undefined ? 0 : B[i].m_Name.indexOf("Talisman") == 0 ? -1 : B[i].m_ItemType == 5 ? 1 : 0); if (B[i] != undefined) some += B[i].m_StackSize; }
