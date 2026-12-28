@@ -4,7 +4,7 @@ class SizesStub {
   static function init():Void { var A:Object = SwlPadArt; if (A.fitted != undefined) return; A.fitted = A.fit; A.fit = function(m, w, h) { m.boxed = {w:w, h:h}; A.fitted(m, w, h); }; }
   static function fault(kind:String, path:String, s:String):Void { out.push(HubStub.text(kind + " " + path + " \"" + s.split("\n").join(" ").split("\r").join(" ").split("\t").join(" ").substr(0, 60) + "\"")); }
   static function walk(m:MovieClip, path:String, win:MovieClip):Void {
-    if (!m._visible || m._alpha < 1) return; if (m.boxed != undefined) win = m;
+    if (!m._visible || m._alpha < 1) return; if (m.window != undefined) m.boxed = m.window; if (m.boxed != undefined) win = m;
     for (var n:String in m) { var o = m[n]; if (n == "_parent" || o == undefined || o._parent != m || !o._visible) continue; if (typeof(o) == "movieclip") { if (n != "probe") walk(o, path + "." + n, win); continue; } if (o.getNewTextFormat != undefined && o.text != "") field(m, n, path + "." + n, win); } }
   static function field(m:MovieClip, n:String, path:String, win:MovieClip):Void {
     var t:TextField = m[n]; var cut:Number = n.lastIndexOf("_"); if (cut > 0 && t.textColor == 0 && m[n.substr(0, cut)] instanceof TextField) return; /* the dark edge of a text (SwlPadEdge) */ if (t._alpha < 1 || t.text == "") return; var k:Number = t._xscale / 100; var f:TextFormat = t.getTextFormat(); var w:Number = t.textWidth; var h:Number = t.textHeight; if (n == "bodytext" || n == "body" || n == "note") h = Math.min(h, t._height - 4); /* these scroll */ var hint:Boolean = m._parent.hint != undefined; if (!hint && !t.wordWrap && w * k > t._width - 3) fault("CUT", path, t.text); if (h > t._height - 1) fault("LOW", path, t.text);

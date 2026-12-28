@@ -64,7 +64,7 @@ class SwlPadShop {
     function afford(p:Array):Boolean { for (var i:Number = 0; i < p.length; i++) if (have(p[i][0]) < p[i][1]) return false; return true; }
     static function sellable(it:InventoryItem):Boolean { return it.m_CanBuy == undefined || it.m_CanBuy; } // undefined means there is no restriction
     static function precious(it:InventoryItem):Boolean { var e:Object = _global.Enums.ItemPowerLevel; var r:Number = it.m_Rarity; return r != undefined && (r == e.e_Enchanted || r == e.e_Rare || r == e.e_Epic || r == e.e_Legendary || r == e.e_Red); }
-    static function valued(it:Object):Boolean { var k:Number = SwlPadCraft.kind(it); return it.m_HasRemovablePrefix == true || it.m_HasRemovableSuffix == true || (k > 0 && k < 5 && (it.m_XP > 1 || it.m_Rank > 1 || SwlPadCraft.inSet(it))); } // work has gone into it, or a saved set needs it
+    static function valued(it:Object):Boolean { var k:Number = SwlPadCraft.kind(it); return it.m_HasRemovablePrefix == true || it.m_HasRemovableSuffix == true || (k > 0 && k < 5 && (it.m_XP > 1 || it.m_Rank > 1 || SwlPadCraftFacts.inSet(it))); } // work has gone into it, or a saved set needs it
     function costly(p:Array):Boolean { for (var i:Number = 0; i < p.length; i++) if (p[i][0] != _global.Enums.Token.e_Cash || p[i][1] * 10 > have(p[i][0])) return true; return false; } // special currency, or over a tenth of the money
     function pages():Number { return shop.IsVendorSellOnly() ? 1 : 3; } // "sell only": the vendor sells and does not buy
     function gather():Array {

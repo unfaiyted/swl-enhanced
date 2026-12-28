@@ -64,7 +64,7 @@ class GameWindows {
     else if (a[0] == "world") WorldStub.start(a.slice(1));
     else if (a[0] == "moved") MovedStub.fire(a.slice(1));
     else if (a[0] == "prompt") PromptStub.start(a.slice(1)); else if (a[0] == "loot") LootStub.start(a.slice(1));
-    else if (a[0] == "craft") CraftStub.start(a[1]); else if (a[0] == "craftstate") CraftStub.tell(a.slice(1));
+    else if (a[0] == "craft") CraftStub.start(a[1]); else if (a[0] == "craftstate") CraftStub.tell(a.slice(1)); else if (a[0] == "buy") BuyStub.tell(a.slice(1));
     else if (a[0] == "group") GroupStub.start(a.slice(1));
     else if (a[0] == "swap") SwapStub.start(a.slice(1));
     else if (a[0] == "before") LoginStub.fire(a[1], a[2]);

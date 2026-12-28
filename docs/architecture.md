@@ -83,6 +83,8 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
 | `SwlPadShop.as` | vendors |
+| `SwlPadCraft.as` | crafting: the bench and the buttons; `SwlPadCraftFacts` its rules, `SwlPadCraftView` and `SwlPadCraftPanes` the drawing, see [crafting.md](crafting.md) |
+| `SwlPadBuy.as` | the game's instant purchase as a list that any window can open |
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
