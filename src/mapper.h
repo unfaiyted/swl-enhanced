@@ -103,6 +103,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s,"OurShop") || ieq(s,"OurBank") || ieq(s,"OurTalk") || ieq(s,"OurPrompts") || ieq(s,"OurDaily") || ieq(s,"TargetNpcs")) continue; // only the on-screen UI uses these
             if (ieq(s,"OurTrade")) continue; // and this
             if (ieq(s,"OurCraft")) continue; // the same
+            if (ieq(s,"OurGroups")) continue;
             if (ieq(s,"OurPopups") || ieq(s,"AutoLoot")) continue; // the same
             if (ieq(s,"OurCabal")) continue; // and this
             if (ieq(s,"OurLore") || ieq(s,"OurWardrobe")) continue; // the UI's too
