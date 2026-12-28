@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, thirty-ninth round
+
+- The touchpad opens found lore and achievements every time. After the first hint for new players, every later notice was taken for that hint, so its key stayed and the touchpad brought the quest list.
+- Lore you have not read yet waits at the top of the quest list, Cross opens it. For 25 seconds the touchpad goes straight to it, even when its notice is gone.
+
 ## 2026-12-28, thirty-eighth round
 
 - "Inspect" opens a window of ours: level, name, title and faction, all ten places of the clothes, the talismans and the gadget on the body, both weapons, and how the player has split damage, survivability and healing
