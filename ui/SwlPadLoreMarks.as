@@ -11,7 +11,7 @@ class SwlPadLoreMarks {
         if (kind == "lock") { SwlPadArt.ring(c, h * .3, h * .08, h * .4, h * .6, h * .2, h * .11, SwlPadArt.TEXT, 100); SwlPadArt.box(SwlPadArt.clip(c, "body"), h * .18, h * .44, h * .64, h * .52, 1, SwlPadArt.TEXT, 100); }
         else if (kind == "tick") SwlPadDaily.tick_(c, "t", h / 2, h / 2, h / 13); else if (kind == "cog") { SwlPadArt.box(c, 0, 0, h, h, h / 2, SwlPadArt.KEY, 100); SwlPadArt.ring(c, h * .2, h * .2, h * .6, h * .6, h * .3, h * .14, SwlPadArt.TEXT, 100); }
         else if (kind == "fresh") { SwlPadArt.box(c, 0, 0, h, h, h / 2, 0xE02020, 100); var i:MovieClip = SwlPadArt.clip(c, "i"); SwlPadArt.box(i, h * .43, h * .18, h * .14, h * .4, 0, SwlPadArt.TEXT, 100); SwlPadArt.box(i, h * .43, h * .68, h * .14, h * .14, 0, SwlPadArt.TEXT, 100); }
-        else { SwlPadArt.box(c, h * .1, h * .35, h * .8, h * .6, 1, SwlPadArt.THUMB, 100); SwlPadArt.box(SwlPadArt.clip(c, "band"), h * .42, h * .1, h * .16, h * .85, 0, SwlPadArt.KEY, 100); }
+        else { SwlPadArt.box(c, h * .1, h * .35, h * .8, h * .6, 1, SwlPadArt.THUMB, 100); SwlPadArt.box(SwlPadArt.clip(c, "band"), h * .42, h * .1, h * .16, h * .85, 0, SwlPadArt.BAD, 100); }
     }
     // ---- bars: blue as far as one is, green when there is nothing left ----
     static function meter(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number):MovieClip {
