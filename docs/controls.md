@@ -82,7 +82,7 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 ## The mouse beside the controller
 
-While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach.
+While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach. The pointer is there while the mouse moves and for two seconds after, and stays visible when you go to another screen (Settings > Camera, `ShowMouse`).
 
 ## Pointer mode
 
@@ -115,6 +115,8 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Size and text (first in the settings):** the size of all menus, the text size in menus, and the size of everything on the screen (hotbar, quests, chat, health and so on together; each still has a size of its own). All act at once. Menus are larger by themselves on screens higher than 1000 pixels, and never larger than the screen.
 
 Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
+
+**Escape on the keyboard** closes everything of ours at once, from any page, and the game does not hear that press. An open question counts as no, or as later. While you type, the first Escape only ends the typing. With nothing of ours open Escape is the game's as always.
 
 **The same everywhere:** Square opens the menu with everything else you can do with the chosen thing, R3 hands over to the game's own window where there is one, and Triangle is one extra that the line at the bottom names.
 

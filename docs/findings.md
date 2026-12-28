@@ -4,7 +4,7 @@
 
 ## Input
 - Steam makes no virtual pad for this game, so the DualSense is read over HID.
-- `CURSOR_SHOWING` from `GetCursorInfo` tells pointer mode from reticle mode.
+- `CURSOR_SHOWING` from `GetCursorInfo` tells pointer mode from reticle mode, unless we show the pointer ourselves: ask `cursor::shown()`.
 - Only three quick-item keys exist (Shift+1 to 3). Shift+P is the pets window, not a mount key.
 - Window keys: I bags, N abilities, J missions, M map, L lore, Y crafting, H auction, P agents, O emotes, B browser, V vanity camera; with Shift: P pets, T teleport, V group finder, C group search, J challenges, I dressing room, F friends, G cabal, L lockouts. The character sheet opens with `DistributedValue` `character_sheet`.
 

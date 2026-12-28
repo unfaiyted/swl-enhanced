@@ -37,6 +37,39 @@ ok = (box is not None and abs(box[0] - x * W / int(c[1])) < 5 and abs(box[1] - y
 print('ok  ' if ok else 'FAIL', f'{n}: ' + ('an arrow at the real mouse' if n == 'moving' else 'no arrow'), box, (x, y)); sys.exit(not ok)
 P
 }
+real() { # name, FreeMouse, ShowMouse, pad, then more for the stand-in: what the X server itself shows while the game hides its pointer
+    local n=$1 w; sed "s/^FreeCamera/FreeMouse=$2\nShowMouse=$3\nOverlay=0\nFreeCamera/" test/test.ini > "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; cp build/swlpad_core.dll "$T/"; rm -f "$T/swlpad.log"; w=$4; shift 4; env FAKE_LOOK=1 FAKE_PAD=$w FAKE_DO=leave FAKE_MS=11600 "$@" ./test/headless.sh > /dev/null & local H=$!
+    if [ $n = swap ]; then until grep -q "game focus: 1" "$T/swlpad.log" 2>/dev/null || ! kill -0 $H 2>/dev/null; do sleep .05; done; sleep 6.9; for w in $T/core_fails.dll build/swlpad_core.dll; do cp $w "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll"; sleep 1; done; fi; wait $H
+    python3 -I - "$T" $n <<'P' || bad=1
+import re, sys
+t, n = sys.argv[1:]; o = open(t + '/out.txt').read(); log = open(t + '/swlpad.log').read(); bad = 0
+def ck(what, ok):
+    global bad; print('ok  ' if ok else 'FAIL', f'{n}: {what}'); bad |= not ok
+m = {k: int(a) for a, k in re.findall(r'mark (\d+) ([a-z ]+?) -?\d+,', o)}; x = [(int(a), int(p)) for a, _, p in (l.split() for l in open(t + '/xcursor.txt') if re.match(r'\d+ \d+x', l))]
+if len(m) != 8 or not x: ck(f'the stand-in game ran to its end {m} {x}', False); sys.exit(1)
+def seen(a, b): # the parts of that time in which there was a pointer
+    s = sum((min(b, x[i + 1][0] if i + 1 < len(x) else b) - max(a, x[i][0])) for i in range(len(x)) if x[i][1] and max(a, x[i][0]) < min(b, x[i + 1][0] if i + 1 < len(x) else b)); return s / (b - a)
+ck('the client is told its own count', re.findall(r'pointer (?:hidden|shown) after (\d+)', o) == ['1'] * 4 and 'pointer client' in o and 'counted 1' in o)
+if n in ('hidden', 'theirs', 'unplugged'): # as the game has it
+    ck('no pointer while it aims', seen(m['moved' if n == 'unplugged' else 'aims'] + (1500 if n == 'unplugged' else 0), m['long away']) == 0); ck('and one when the game shows it', seen(m['long away'] + 200, m['shown']) == 1); sys.exit(bad)
+ck('a real pointer while the mouse moves', seen(m['aims'] + 100, m['moved']) > .9 and seen(m['moved'], m['moved'] + 1800) == 1); ck('gone at rest', seen(m['moved'] + 2300, m['rests']) == 0); ck('back with the first movement', seen(m['rests'] + 120, m['again']) == 1)
+if n == 'swap': # 1: nothing of ours is in the game. 2: the next core knows that the mouse has left
+    s = log.index('could not start'); at = [a for a, p in x if m['away'] < a < m['long away'] and not p]; ck(f'a core that goes leaves the pointer as the client wants it, and the next one shows it again {x}', len(at) == 1 and seen(m['long away'] - 400, m['long away']) == 1)
+else: ck('on another screen it stays', seen(m['again'], m['long away']) == 1); ck('hidden once more, still there', seen(m['shown'] + 100, m['end']) == 1)
+sys.exit(bad)
+P
+}
+stay() { # pointer mode: ours is drawn, the real one blank. With the mouse on another screen the real one is shown there, though the controller goes on
+    sed "s/PointerMode=0/PointerMode=1\nShowMouse=$2\nOverlay=0/" test/test.ini > "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; rm -f "$T/swlpad.log"; FAKE_LOOK=1 FAKE_PAD=front FAKE_DO=stay FAKE_MS=6500 ./test/headless.sh > /dev/null & local H=$!; until grep -q "pointer mode: on" "$T/swlpad.log" 2>/dev/null || ! kill -0 $H 2>/dev/null; do sleep .05; done
+    sleep .8; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; until [ $(($(date +%s%N) / 1000000)) -gt $(($(stat -c %Y "$T/swlpad.log") * 1000 + 3500)) ]; do sleep .1; done; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; wait $H
+    python3 -I - "$T" $1 <<'P' || bad=1
+import re, sys
+t, n = sys.argv[1:]; o = open(t + '/out.txt').read(); x = [(int(a), int(p)) for a, _, p in (l.split() for l in open(t + '/xcursor.txt') if re.match(r'\d+ \d+x', l))]; m = re.search(r'mark (\d+) away', o)
+if not m: print('FAIL', n, 'the stand-in game ran to its end'); sys.exit(1)
+m = int(m[1]); before = [p for a, p in x if a < m - 100]; ok = 0 in before and any(a > m and not p for a, p in x) if n == 'pointer' else 0 in before and x[-1][1] > 0 and not [a for a, p in x if a > m and not p]
+print('ok  ' if ok else 'FAIL', f'{n}: ' + ('blank while the controller moves ours' if n == 'pointer' else 'the real one stays on the other screen'), x, m); sys.exit(not ok)
+P
+}
 clicks() { # our UI hears of the click the game does not, and its answer becomes one press
     local U="$T/Data/Gui/Custom/Flash/SwlPad" n=0 H; rm -rf "$T/Data"; mkdir -p "$U"; : > "$T/ClientLog.txt"; rm -f "$T/told"; say() { printf '[2026-12-28 16:00:00Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$1" >> "$T/ClientLog.txt"; }; ck() { if eval "$2"; then echo "ok   clicks: $1"; else echo "FAIL clicks: $1"; bad=1; fi; }
     sed "s/^FreeCamera/FreeMouse=1\nIgnoreMouseButtons=1\nFreeCamera/" test/test.ini > "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; FAKE_KEEP=1 FAKE_PAD=front FAKE_DO=aim FAKE_MS=5500 ./test/headless.sh > /dev/null & H=$!
@@ -44,5 +77,5 @@ clicks() { # our UI hears of the click the game does not, and its answer becomes
     ck "the UI is told where and that it was one" 'grep -qE " f=\"[1-9][0-9]*,[1-9][0-9]*,[01],1,0,0,[1-9][0-9]*,[1-9][0-9]*\"" $T/told'; ck "one press of a key" '[ $(grep -c "^key 51" $T/out.txt) = 1 ]'; ck "and of a mouse button" '[ $(grep -c "^click" $T/out.txt) = 1 ]'; ck "turns the page" 'grep -q " j=\"2\"" $T/told.later'; ck "and rests" 'grep -q " f=\"\"" $T/told.later'
     [ $bad = 0 ] || { cat "$T/told" "$T/told.later"; grep -E "mouse|page" "$T/swlpad.log"; grep -vE "^frames" "$T/out.txt" | tail -12; }; rm -rf "$T/Data" "$T/ClientLog.txt" "$T/told" "$T/told.later"
 }
-clicks; go free 1 0; go stick 1 40 4000; go game 0 0; seen moving 3000 1; seen resting 5200 1; seen theirs 3000 0
+clicks; go free 1 0; go stick 1 40 4000; go game 0 0; FAKE_NOSHOW=1 seen moving 3000 1; seen resting 5200 1; seen theirs 3000 0; real cursor 1 1 front; real hidden 1 0 front; real theirs 0 1 front; real unplugged 1 1 unplug; real swap 1 1 front; stay elsewhere 1; stay pointer 0
 rm -f "$T/pad.txt"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS mouse" || { echo "FAIL mouse"; exit 1; }
