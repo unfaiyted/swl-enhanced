@@ -23,7 +23,7 @@ class SwlPadComputer {
     function written(s:String, off:Boolean):Void { typing = false; board.show(false); put(s); send(); }
     function send():Void {
         if (game && w.m_Error) { w.GoToRoom(w.m_CurrentRoom.m_Id); return; } var s:String = line(); if (s == "") { own.tell("Choose a word or write one first"); return; }
-        if (game) { w.SubmitInput(); if (alive()) w.m_TextInput.text = ""; return; } var ok:Boolean = _global.com.GameInterface.ComputerPuzzleIF.AcceptPlayerInput(s); if (!alive()) return; w.m_Character.AddEffectPackage("sound_fxpackage_GUI_computer_entry_" + (ok ? "success" : "fail") + ".xml"); put("");
+        if (game) { w.SubmitInput(); if (alive()) w.m_TextInput.text = ""; return; } var ok:Boolean = _global.com.GameInterface.ComputerPuzzleIF.AcceptPlayerInput(s); if (!alive()) return; SwlPadSound.game(w.m_Character, "computer_entry_" + (ok ? "success" : "fail")); put("");
     }
 
     // ---- the words on the screen ----

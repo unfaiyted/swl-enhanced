@@ -32,7 +32,7 @@ class SwlPadAgents {
         if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); redraw();
     }
     function original():Void { host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
-    function sound(s:String):Void { host.character["AddEffectPackage"]("sound_fxpackage_GUI_agent_system_" + s + ".xml"); }
+    function sound(s:String):Void { SwlPadSound.game(host.character, "agent_system_" + s); }
 
     // ---- controller ----
     function press(b:Number):Void {

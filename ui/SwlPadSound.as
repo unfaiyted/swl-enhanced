@@ -13,6 +13,7 @@ class SwlPadSound {
         var t:Number = getTimer(); if (t - last < (kind == "move" ? 90 : 30)) return; last = t; // a held direction must not rattle
         var c:Object = com.GameInterface.Game.Character.GetClientCharacter(); if (c != undefined) c.AddEffectPackage(name(kind));
     }
+    static function game(who:Object, file:String):Void { played = true; who.AddEffectPackage("sound_fxpackage_GUI_" + file + ".xml"); } // a sound the game's own window makes here; our click would only double it
     static function before():Void { played = false; busy = true; }
     static function after(b:Number):Void { busy = false; if (!played) play(b < 4 || b == SwlPadMenu.L1 || b == SwlPadMenu.R1 || b == 16 || b == 17 ? "move" : "confirm"); }
     static function closing():Void { if (!busy) play("back"); } // Circle: the DLL closes the screen, no press arrives

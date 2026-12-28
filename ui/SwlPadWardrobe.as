@@ -76,7 +76,7 @@ class SwlPadWardrobe {
     function say(s:String):Void { said = s; saidAt = getTimer(); }
     function wear():Void {
         var n:Object = now(); if (n == undefined || wait != undefined) return; if (DressingRoom.NodeOwned(n.m_NodeId) != true) { say(price(n) > 0 ? "Not yours. The game's own window sells it." : "This one is not yours yet."); return; }
-        var was:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; DressingRoom.EquipNode(n.m_NodeId); wait = {id:n.m_NodeId, worn:!was, at:getTimer()}; var c:Object = host.character; if (!was) c.AddEffectPackage("sound_fxpackage_GUI_item_equip_clothing.xml");
+        var was:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; DressingRoom.EquipNode(n.m_NodeId); wait = {id:n.m_NodeId, worn:!was, at:getTimer()}; var c:Object = host.character; if (!was) SwlPadSound.game(c, "item_equip_clothing");
     }
     function follow():Void { // did it work? The game gives no answer
         if (wait == undefined) return; var ok:Boolean = (DressingRoom.NodeEquipped(wait.id) == true) == wait.worn; if (!ok && getTimer() - wait.at < 2500) return; say(ok ? wait.worn ? "You wear it now." : "Taken off." : wait.worn ? "The game did not put it on." : "The game keeps this on. Wear something else instead."); if (ok) delete tried["s" + slot]; wait = undefined; for (var i:Number = 0; i < all.length; i++) if (all[i].worn || all[i] == piece()) look(all[i]); redraw();

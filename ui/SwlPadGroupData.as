@@ -31,7 +31,7 @@ class SwlPadGroupData {
     static function waited():String { return since > 0 ? SwlPadQuestData.span(Math.floor((getTimer() - since) / 1000)) : ""; } // the game does not say; counted from when we saw it begin
     static function brief():String { if (SwlPadCfg.num("Settings.OurGroups") == 0 || state() != QUEUED) return "Group finder"; var t:String = waited(); return "In the queue" + (t == "" ? "" : "  " + t); } // for the main menu
     static function join(a:Array, own:Boolean):Void { // as the game's button: the PvP field goes one way, everything else another
-        var q:Array = []; note = ""; for (var i:Number = 0; i < a.length; i++) { if (a[i] != MATCH) { q.push(a[i]); continue; } var C:Object = _global.Enums.Class; P().SignUpForMinigame(MATCH, C.e_Damage + C.e_Tank + C.e_Heal, false, true); me().AddEffectPackage("sound_fxpackage_GUI_PvP_sign_in.xml"); }
+        var q:Array = []; note = ""; for (var i:Number = 0; i < a.length; i++) { if (a[i] != MATCH) { q.push(a[i]); continue; } var C:Object = _global.Enums.Class; P().SignUpForMinigame(MATCH, C.e_Damage + C.e_Tank + C.e_Heal, false, true); SwlPadSound.game(me(), "PvP_sign_in"); }
         if (q.length) F().SignUp(q, own); asked = getTimer();
     }
     static function leave():Void { F().ClearSignUp(); P().LeaveMatch(); P().RemoveFromMatchMaking(MATCH); asked = 0; }
