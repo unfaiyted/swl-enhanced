@@ -8,5 +8,5 @@ mkdir -p "$WINEPREFIX"; rm -f swlpad.log out.txt
 env -u DISPLAY -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE FAKE_MS=${FAKE_MS:-6000} nice -n 15 timeout 40 gamescope --backend headless -W 640 -H 360 -- sh -c '"$0/wine" fakegame.exe >out.txt 2>&1; "$0/wineserver" -k' "$W/bin" >gamescope.txt 2>&1
 want="key BC ext0,key 65 ext0,xbutton 1,key 21 ext1,wheel 120,wheel 120,key C0 ext0,key 1B ext0,key 4D ext0,key 11 ext0,wheel -120"
 got=$(grep -E '^(key|xbutton|wheel|UP)' out.txt | tr -d '\r' | awk '!(/-120/ && $0 == was) { print } { was = $0 }' | paste -sd,)
-grep frames out.txt; [ "$(grep -c "this client is not as expected" swlpad.log)" = 2 ] || { echo "FAIL free camera and kept targets must leave another program alone"; exit 1; }
+grep frames out.txt; [ "$(grep -c "this client is not as expected" swlpad.log)" = 3 ] || { echo "FAIL free camera, kept targets and loot must leave another program alone"; exit 1; }
 if [ "$got" = "$want" ]; then echo "PASS input sequence"; else echo "FAIL got: $got"; exit 1; fi
