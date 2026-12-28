@@ -1,5 +1,11 @@
 # Changelog
 
+## Next: the mouse in our windows
+
+- Every window of ours can be used with the real mouse as well, beside the controller. A click chooses, a click on what is chosen is Cross, the right button brings up what can be done with it; tabs, sliders and every button drawn in a help line can be clicked, the wheel scrolls lists and texts, parts of the HUD are pulled into place. A light frame shows what a click would reach
+- Nothing needs fewer steps to be bought, sent, used up or answered than with the controller, and a double click never answers a question or a menu it has just opened
+- The mouse never moves the cursor of the controller by itself, and a click on a window does not reach what is behind it
+
 ## 2026-12-28, thirty-third round
 
 - The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)

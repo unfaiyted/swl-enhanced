@@ -93,6 +93,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
+| `SwlPadSpot.as`, `SwlPadSpots.as`, `SwlPadSpots2.as` | the real mouse in our windows: rows, grids, tabs and drawn buttons of any window; and what single screens have besides |
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
 | `SwlPadData.as` | live game data for addons |
@@ -101,6 +102,8 @@ ActionScript 2, drawn entirely in code.
 | `addgame.sh` | then adds fonts, icons, map signs and maps from the local install (`addfonts.py`, `addicons.py`, `addmapicons.py`, `addmaps.py`); `addgame.cs` is the same for Windows |
 
 A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect game signals), and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing; the UI may switch between screens by itself.
+
+**The mouse in a window.** `SwlPadSpot` walks the clips of the open window once and finds what it knows: `SwlPadList` (`mc.list`), `SwlPadCells` (`mc.cells`), tab strips (`base.tabs`), buttons in a help line (`btn` on the picture) and loose key pictures. A new screen made of these needs nothing more. A click is a press of the controller's button: to choose a row the cursor is put beside it and moved there with the D-pad, so the screen does all that belongs to it. `mc.modal = this` (or `true`) on a small window over the screen: while it is visible only what is in it reacts. Anything else goes into `SwlPadSpots["s" + number]`, or into a method of the screen itself: `spot(px, py)`, in coordinates of `_root`, answers undefined or `{key, box or rect, left, right, wheel(notches), drag(px, py)}`, all functions optional. `key` tells places apart; with `""` there is no frame, only nothing behind it reacts. `left` comes at the press, `drag` with every movement until the button is let go. `roll(lines)`: the wheel over a screen with a long text.
 
 **Circle.** A screen with inner steps (a question, a sub-page, a small menu, something being carried) also has `deep()`, true while there is a step to go back from, and `back()`, which leaves exactly one and draws the screen again. `SwlPadBar` asks `deep()` every frame and tells the DLL when it changes. While it is true the DLL hands Circle to the UI, which calls `back()` and answers; otherwise Circle closes the screen without asking. Nobody can be trapped: Options closes at once, holding Circle for 0.7 seconds closes, and so does a Circle that gets no answer within half a second (the log says which). The lines carry the number of the opening from `state.xml`, so a late one about an earlier screen changes nothing; the flag is also forgotten when a screen opens or closes and when the UI starts anew. Screens beside the game (`askLight`) keep the old rule, Circle closes them.
 

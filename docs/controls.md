@@ -84,6 +84,18 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach.
 
+All our windows take the mouse too, as a second way beside the controller:
+
+- A click chooses a row, a place in a grid, a mission, a part of the workbench; a click on what is chosen already is Cross. So nothing is used, bought or sent by the first click, and every question is still asked
+- The right button chooses and brings up what Square has there: the menu of an item in the bags, the bank and at the workbench, of a quest, a place of your gear, a friend
+- Tabs and every button drawn in a window can be clicked: "Cross: yes", "Circle: back", "L2 / R2". On a drawn D-pad the arm you click counts
+- The wheel scrolls lists and long texts; the cursor of the controller stays where it is and is back in view with the next press. In grids of pictures and in the settings the wheel moves the cursor
+- Sliders, the anima marker and the bar for splitting a stack can be pulled. In the settings a click on a switch or an arrow changes the value at once
+- Move the HUD: pull a part, the wheel makes it larger or smaller. Keyboard: click the keys
+- On the game's own windows that the controller uses (talks, questions, votes, loot, keypads, trading) the first click marks and the second one answers
+
+Right after a window or a small menu has opened, a click does nothing for a third of a second, so a double click never answers what it has just opened.
+
 ## Pointer mode
 
 While the game shows a mouse pointer (its own windows, shops, dialogue), the left stick moves the pointer and the right stick moves it slowly. Cross clicks, Square right-clicks, Circle is Esc, D-pad up / down scrolls. Look inversion does not apply. The arrow is drawn by us; moving the real mouse brings back the normal one. Bindings are in `[Cursor]`; `PointerMode=0` turns it off.
