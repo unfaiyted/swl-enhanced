@@ -2,10 +2,10 @@
 # Renders and drives the real UI against a stand-in game API, invisibly. usage: test/ui.sh [scene ...]   (default: every file in test/ui/scenes)
 # GROUND=bright|busy|dark: pictures over that scenery instead of plain brown. LIGHT=1: also measure in every picture whether the texts can be read over all of them (slower).
 # Screenshots and logs land in build/uitest. Every scene needs one core and has a clock of its own, so a busy computer makes it slower, never different.
-# All copies of the repository share SLOTS places for scenes, so a short run gets in as soon as any scene of a long one ends. A run takes five of them at most (JOBS=12: twelve). The longest scenes start first.
+# All copies of the repository share SLOTS places for scenes, so a short run gets in as soon as any scene of a long one ends. A run takes five of them at most (JOBS=20: twenty). The longest scenes start first.
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; mkdir -p "$B"
 exec 9>"build/uitest.lock"; flock -w 1700 9 || { echo "another UI test is still running in this copy"; exit 1; }   # it would overwrite the same files
-export PLACES="${XDG_RUNTIME_DIR:-/tmp}/swlpad-ui-places" SLOTS="${SLOTS:-12}"; mkdir -p "$PLACES" build/uitimes; rm -rf "$B/src"; mkdir -p "$B/src"
+export PLACES="${XDG_RUNTIME_DIR:-/tmp}/swlpad-ui-places" SLOTS="${SLOTS:-20}"; mkdir -p "$PLACES" build/uitimes; rm -rf "$B/src"; mkdir -p "$B/src"
 cp ui/SwlPad*.as "$B/src/"; for f in Bar Login; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
 ui/compile.sh "$M" "$B/t.swf" -cp $M/share/mtasc/std -cp $M/share/mtasc/std8 -cp test/ui/stubs -cp "$B/src" -cp test/ui -version 8 -header 1200:750:30 -main test/ui/Harness.as || exit 1
 F="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash"; python3 -I ui/addfonts.py "$F/gfxfontlib.swf" "$B/t.swf" || exit 1

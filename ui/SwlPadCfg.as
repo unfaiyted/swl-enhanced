@@ -76,6 +76,8 @@ class SwlPadCfg {
         defs[key] = ""; return "";
     }
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
+    // The client keeps many functions in a class ...Base (UtilsBase, SpellBase). The compiler finds them there when a class is named with its type; looked up by name at run time they are undefined on the class without "Base", and a call does nothing at all, silently.
+    static function lib(c:String, f:String):Object { var G:Object = _global.com.GameInterface; if (c == "Character") G = G.Game; return G[c][f] == undefined && G[c + "Base"][f] != undefined ? G[c + "Base"] : G[c]; }
     static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
     // "Size of everything on the screen": one factor on top of the sizes of the single parts. The parts around the hotbar move out from the middle of the lower edge by as much, so they stand to each other as before.
     static function whole():Number { return Math.max(.7, Math.min(Math.max(1, Stage["visibleRect"].width / 1200), Math.min(1.5, num("HUD.Size") / 100))); } // on a narrow screen only as far as hotbar, health, chat and quest list fit beside each other

@@ -12,7 +12,7 @@ import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
 
 class SwlPadBar {
-    static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 52; static var HALF:Number = 115; static var WIDE:Number = 422; /* the whole hotbar */ static var POTION:Number = 9269472;
+    static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 72; static var HALF:Number = 146; static var WIDE:Number = 568; static var TALL:Number = 88; /* the whole hotbar */ static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
@@ -46,7 +46,7 @@ class SwlPadBar {
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
         gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
         var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (var q:Number = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
-        potions(true); Object(Character).SignalClientCharacterAlive.Connect(alive, this);
+        potions(true); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
@@ -73,7 +73,7 @@ class SwlPadBar {
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
     function stop():Void {
-        front(3); target.stop(); chat.stop(); cast.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ Object(Character).SignalClientCharacterAlive.Disconnect(alive, this);
+        front(3); target.stop(); chat.stop(); cast.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
@@ -85,18 +85,18 @@ class SwlPadBar {
     // ---- building ----
     function makeHalf(h:Number):Void {
         var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = m.fade = 100; m.light = 0; // as they are drawn now: hotbar() sets only what differs
-        var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 290, 215); glow._alpha = 0;
-        for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++) // a closed cross: left and right touch, up and down sit over and under their middle
-            slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP / 2 : i == 3 ? -STEP / 2 : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
-        var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -66, 34, 18, 6, 0x101318, 92); SwlPadArt.ring(tag, -17, -66, 34, 18, 6, 1, 0xFFFFFF, 35);
-        SwlPadArt.text(tag, "t", -20, -66, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
-        var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 40; var pips:Array = [];
-        for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -25 + p * 3.6; SwlPadArt.box(q, 0, 18, 2.8, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
+        var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 350, 165); glow._alpha = 0;
+        for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++) // a cross as in FFXIV: up and down touch in the middle, left and right stand beside them at half height
+            slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP / 2 : i == 2 ? STEP / 2 : 0, g == 1, i));
+        var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -43, 34, 18, 6, 0x101318, 92); SwlPadArt.ring(tag, -17, -43, 34, 18, 6, 1, 0xFFFFFF, 35);
+        SwlPadArt.text(tag, "t", -20, -43, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
+        var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 21; var pips:Array = [];
+        for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 16, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
         energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});
     }
     // In the middle: the four shapes that go with R1, the one of this page lit.
     function makePages():Void {
-        var m:MovieClip = SwlPadArt.clip(bar, "pages"); m._y = -57; pages = {mc:m, at:-1, marks:[]}; SwlPadArt.box(SwlPadArt.clip(m, "back"), -37, -9, 74, 18, 9, 0x101318, 92);
+        var m:MovieClip = SwlPadArt.clip(bar, "pages"); m._y = -50; pages = {mc:m, at:-1, marks:[]}; SwlPadArt.box(SwlPadArt.clip(m, "back"), -37, -9, 74, 18, 9, 0x101318, 92);
         for (var p:Number = 0; p < 4; p++) { var c:MovieClip = SwlPadArt.clip(m, "p" + p); c._x = -26 + p * 17.3; var hot:MovieClip = SwlPadArt.clip(c, "hot"); SwlPadArt.ring(hot, -8, -7.5, 16, 15, 5, 1.5, 0xFFFFFF, 100); SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, p, .95); pages.marks.push({mc:c, hot:hot}); }
     }
     function drawPages():Void { for (var p:Number = 0; p < 4; p++) { var o:Object = pages.marks[p]; o.hot._visible = p == SwlPadCfg.page; o.mc._alpha = p == SwlPadCfg.page ? 100 : 45; } pages.mc._visible = SwlPadCfg.page > 0 || editing || SwlPadCfg.num("Settings.BarPages") != 0; }
@@ -305,7 +305,7 @@ class SwlPadBar {
     }
     function moveCursor(dx:Number, dy:Number):Boolean { // nearest slot in that direction
         var c:Object = slots[cursor]; var best:Number = -1; var score:Number = 1e9;
-        for (var i:Number = 0; i < 16; i++) { var s:Object = slots[i]; var a:Number = (s.x - c.x) * dx + (s.y - c.y) * dy; var o:Number = Math.abs((s.x - c.x) * dy) + Math.abs((s.y - c.y) * dx); if (a > 5 && a + o * 1.5 < score && o <= a * 1.6) { score = a + o * 1.5; best = i; } }
+        for (var i:Number = 0; i < 16; i++) { var s:Object = slots[i]; var a:Number = (s.x - c.x) * dx + (s.y - c.y) * dy; var o:Number = Math.abs((s.x - c.x) * dy) + Math.abs((s.y - c.y) * dx); if (a > 5 && a + o * 1.5 < score && o <= a * 2.1) { score = a + o * 1.5; best = i; } }
         if (best >= 0) cursor = best; return best >= 0;
     }
     function put(i:Number, key:String):Void { SwlPadCfg.change(SwlPadCfg.slotKey(i), key); assign(slots[i], key); refresh(); }

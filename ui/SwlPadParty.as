@@ -7,10 +7,10 @@ class SwlPadParty {
     var mc:MovieClip; var host:SwlPadBar; var head:Object; var body:MovieClip; var list:Array; var rows:Array; var was:String; var trying:Boolean; var hid:Boolean; var due:Number; var counted:Number; var fast:Number; var turn:Number; var active:Boolean; var seen:Number; var levels:Object; var roles:Array; var signals:Array; var room:Number;
     function SwlPadParty(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; list = []; rows = []; was = ""; trying = hid = active = false; seen = 0; due = counted = fast = turn = room = 0; levels = {}; mc._visible = false; head = SwlPadFrames.twice(mc, "head", 2, 0, 200, 13, "left", SwlPadArt.TEXT);
-        roles = [undefined, tweak("Tank"), tweak("Healer"), tweak("DamageDealer")]; var T:Object = TeamInterface; signals = [T.SignalClientJoinedTeam, T.SignalClientLeftTeam, T.SignalClientJoinedRaid, T.SignalClientLeftRaid]; for (var i:Number = 0; i < signals.length; i++) signals[i].Connect(changed, this); Object(Character).SignalClientCharacterAlive.Connect(alive, this);
+        roles = [undefined, tweak("Tank"), tweak("Healer"), tweak("DamageDealer")]; var T:Object = TeamInterface; signals = [T.SignalClientJoinedTeam, T.SignalClientLeftTeam, T.SignalClientJoinedRaid, T.SignalClientLeftRaid]; for (var i:Number = 0; i < signals.length; i++) signals[i].Connect(changed, this); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
     }
     static function tweak(n:String):Number { return ProjectUtils.GetUint32TweakValue("GroupFinder_" + n + "_Buff"); }
-    function stop():Void { for (var i:Number = 0; i < signals.length; i++) signals[i].Disconnect(changed, this); Object(Character).SignalClientCharacterAlive.Disconnect(alive, this); game(true); }
+    function stop():Void { for (var i:Number = 0; i < signals.length; i++) signals[i].Disconnect(changed, this); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this); game(true); }
     function changed():Void { due = counted = 0; }
     function alive():Void { for (var i:Number = 0; i < rows.length; i++) rows[i].who = undefined; changed(); } // the game makes new characters after a zone change or a death
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
@@ -57,7 +57,7 @@ class SwlPadParty {
     static function thousands(n:Number):String { return SwlPadQuestData.number(n); }
     function buffs(r:Object):Array { // debuffs first; the game's own marks for states and roles are not buffs to a player
         var how:Number = SwlPadCfg.num("Party.Buffs"); if (how == 0 || r.who == undefined || r.small) return []; var B:Object = _global.Enums.BuffType; var bad:Array = []; var good:Array = []; var all:Object = r.who.m_BuffList;
-        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3] || _global.com.GameInterface.Spell.IsTokenState(b.m_BuffId)) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if (evil) bad.push(b); else if (how == 2) good.push(b); }
+        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3] || SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(b.m_BuffId)) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if (evil) bad.push(b); else if (how == 2) good.push(b); }
         bad.sortOn("m_BuffId", Array.NUMERIC); good.sortOn("m_BuffId", Array.NUMERIC); var o:Array = []; var i:Number; for (i = 0; i < bad.length + good.length && i < ICONS; i++) { var x:Object = i < bad.length ? bad[i] : good[i - bad.length]; o.push({icon:SwlPadBar.path(x.m_Icon), bad:i < bad.length, n:x.m_Count > 1 ? x.m_Count : 0}); } return o;
     }
 

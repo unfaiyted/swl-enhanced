@@ -121,7 +121,7 @@ class SwlPadCraft {
     function used():Array { var a:Array = []; for (var i:Number = tab == FUSE ? SECOND : FEED; i <= (tab == FUSE ? SECOND : LAST); i++) if (bench.GetItemAt(i) != undefined) a.push(i); return a; }
     function price(cost:Number):String { return SwlPadQuestData.number(cost) + " " + SwlPadIcon.coin(coin()); }
     static function rival(it:Object, t:Object):Number { // the pips to compare with, as in the game's ConfirmFusion: a glyph with the glyph in the item, signets not at all
-        var k:Number = kind(it); if (k == 4) return 99; if (k != 3) return t.m_Pips; if (t.m_HasRemovablePrefix) { var g:Object = _global.com.GameInterface.Inventory.CreateACGItemFromTemplate(t.m_ACGItem.m_TemplateID1); return g == undefined ? 0 : g.m_Pips; } return kind(t) == 3 ? t.m_Pips : 99;
+        var k:Number = kind(it); if (k == 4) return 99; if (k != 3) return t.m_Pips; if (t.m_HasRemovablePrefix) { var g:Object = SwlPadCfg.lib("Inventory", "CreateACGItemFromTemplate").CreateACGItemFromTemplate(t.m_ACGItem.m_TemplateID1); return g == undefined ? 0 : g.m_Pips; } return kind(t) == 3 ? t.m_Pips : 99;
     }
     function warnings(it:Object, p:Number):Array {
         var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");

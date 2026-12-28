@@ -28,7 +28,7 @@ class SwlPadTravel {
         out.sortOn("order", Array.NUMERIC); return out;
     }
     static function collect(out:Array, id:Number, depth:Number):Void { // a region without places of its own is a place
-        if (_global.com.GameInterface.Utils.GetGameTweak("HideTeleport_" + id) > 0) return; var c:Array = kids(id); // the game hides these too
+        if (SwlPadCfg.lib("Utils", "GetGameTweak").GetGameTweak("HideTeleport_" + id) > 0) return; var c:Array = kids(id); // the game hides these too
         if (c.length && depth < 4) { for (var j:Number = 0; j < c.length; j++) collect(out, c[j], depth + 1); return; } if (LoreBase.HasPlayerFaction(id)) out.push({id:id, name:LoreBase.GetTagName(id)});
     }
     static function recall(host:SwlPadBar):Boolean { // the first Agartha entry that is ready. One that costs something, or may, is asked about in the window; true: that is needed
@@ -38,7 +38,7 @@ class SwlPadTravel {
     function lockout(id:Number):Object { return host.character.m_InvisibleBuffList[LoreBase.GetTagTeleportLockout(id)]; }
     function state(id:Number):String { return LoreBase.IsLocked(id) ? "not unlocked" : lockout(id) != undefined ? "on cooldown" : ""; }
     function left(id:Number):String { // of the cooldown, "" if the game does not tell
-        var s:Number = Math.floor(lockout(id).m_TotalTime / 1000 - Number(_global.com.GameInterface.Utils.GetNormalTime())); if (!(s > 0 && s < 1e7)) return "";
+        var s:Number = Math.floor(lockout(id).m_TotalTime / 1000 - Number(SwlPadCfg.lib("Utils", "GetNormalTime").GetNormalTime())); if (!(s > 0 && s < 1e7)) return "";
         var m:Number = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
     }
     // Asked once for each opening: for some places the client writes two lines of errors into its log every time.

@@ -35,9 +35,9 @@ class SwlPadLoreData {
     static function shows(n:Object):Boolean { // is there anything to see in it?
         if (n.page == SEASON && !(n.have > 0) && read(n).locked && !season(n)) return false; return deed(n) || kids(n).length > 0;
     }
-    static function season(n:Object):Boolean { var T:Object = com.GameInterface.Utils; for (var p:Object = n; p != undefined; p = p.up) { var v:Number = T.GetGameTweak("ShowAchievement_" + p.id); if (v != undefined && v != 0) return true; } return false; } // the game hides the holidays that are not on
+    static function season(n:Object):Boolean { var T:Object = SwlPadCfg.lib("Utils", "GetGameTweak"); for (var p:Object = n; p != undefined; p = p.up) { var v:Number = T.GetGameTweak("ShowAchievement_" + p.id); if (v != undefined && v != 0) return true; } return false; } // the game hides the holidays that are not on
     static function pages():Array { // the seasonal one only while the game shows it
-        var o:Array = [LORE, DEEDS]; var r:Object = root(SEASON); var T:Object = com.GameInterface.Utils; if (r != undefined && kids(r).length && (r.have > 0 || T.GetGameTweak("SeasonalAchievementsActive") > 0)) o.push(SEASON); return o;
+        var o:Array = [LORE, DEEDS]; var r:Object = root(SEASON); var T:Object = SwlPadCfg.lib("Utils", "GetGameTweak"); if (r != undefined && kids(r).length && (r.have > 0 || T.GetGameTweak("SeasonalAchievementsActive") > 0)) o.push(SEASON); return o;
     }
     static function find(id:Number):Object { // the page for a tag, with everything above it read on the way; undefined if there is none
         var page:Number = pageOf(id); var n:Object = page < 0 ? undefined : root(page); if (n == undefined) return undefined; var way:Array = []; var at:Number = id; var i:Number; for (i = 0; i < 12 && at > 0 && at != n.id; i++) { way.unshift(at); at = LoreBase.GetTagParent(at); }

@@ -49,7 +49,7 @@ class SwlPadPets {
     static function header(t:Number):Number { var E:Object = _global.Enums.LoreNodeType; var L:Object = LoreBase; return L.GetHeaderNodeId(t == MOUNTS ? E.e_HeaderMounts : t == PETS ? E.e_HeaderPets : E.e_HeaderEmotes); }
     static function kindOf(id:Number):Number { if (id < 3) return id - 1; var E:Object = _global.Enums.LoreNodeType; var y:Number = LoreBase.GetTagType(id); return y == E.e_Mounts ? MOUNTS : y == E.e_Pets ? PETS : y == E.e_Emotes ? EMOTES : -1; }
     static function gather(t:Number):Array { // every entry the game would show in its window
-        var out:Array = []; var a:Array = children(header(t)); var T:Object = com.GameInterface.Utils; var f:Object = {}; var F:Array = favourites(t); var i:Number; for (i = 0; i < F.length; i++) f["i" + F[i]] = true;
+        var out:Array = []; var a:Array = children(header(t)); var T:Object = SwlPadCfg.lib("Utils", "GetGameTweak"); var f:Object = {}; var F:Array = favourites(t); var i:Number; for (i = 0; i < F.length; i++) f["i" + F[i]] = true;
         for (i = 0; i < a.length; i++) {
             if (t != EMOTES) { if (!(T.GetGameTweak((t == PETS ? "HidePet_" : "HideMount_") + a[i]) > 0)) out.push(entry(a[i], f, a[i] == SPRINT ? 1 : 2, i)); continue; }
             var c:Array = children(a[i]); for (var j:Number = 0; j < c.length; j++) { var need:Number = LoreBase.GetTagMountType(c[j]); if (need > 0 && LoreBase.IsLocked(need)) continue; out.push(entry(c[j], f, 2, i)); } // for emotes that number is another tag which must be there first

@@ -8,6 +8,6 @@ class SwlPadPlace {
         SwlPadArt.box(g, -w - 16, -17, w * 2 + 32, 34, 17, 0x101318, 92); SwlPadArt.ring(g, -w - 16, -17, w * 2 + 32, 34, 17, 1, 0xFFFFFF, 35);
     }
     function look():Void { // also when a window opens or closes over it
-        var v:Boolean = up && host.shown == 0 && !host.hand; if (v == mc._visible && !v) return; mc._visible = v; var b:MovieClip = host.bar; mc._x = b._x; mc._xscale = mc._yscale = Math.max(90, b._yscale); mc._y = b._y - 150 * b._yscale / 100;
+        var v:Boolean = up && host.shown == 0 && !host.hand; if (v == mc._visible && !v) return; mc._visible = v; var b:MovieClip = host.bar; mc._x = b._x; mc._xscale = mc._yscale = Math.max(90, b._yscale); mc._y = b._y - (SwlPadBar.TALL / 2 + 76) * b._yscale / 100;
     }
 }

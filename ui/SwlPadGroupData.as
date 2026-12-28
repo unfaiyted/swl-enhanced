@@ -82,10 +82,10 @@ class SwlPadGroupData {
 
     // ---- keys and lockouts ----
     static function lock(buff:Number):Object { // {on_, left}: left in seconds, 0 if the game gives no time
-        var b:Object = me().m_InvisibleBuffList[buff]; if (buff == undefined || b == undefined) return {on_:false, left:0}; var s:Number = b.m_TotalTime / 1000 - _global.com.GameInterface.Utils.GetNormalTime(); return {on_:true, left:s > 0 ? s : 0};
+        var b:Object = me().m_InvisibleBuffList[buff]; if (buff == undefined || b == undefined) return {on_:false, left:0}; var s:Number = b.m_TotalTime / 1000 - SwlPadCfg.lib("Utils", "GetNormalTime").GetNormalTime(); return {on_:true, left:s > 0 ? s : 0};
     }
     static function keys(kind:String):Object { // {name, have, most, coin}
-        var id:Number = _global.Enums.Token["e_" + kind + "_Key"]; if (id == undefined) return undefined; var U:Object = _global.com.GameInterface.Utils; var most:Number = Number(U.GetGameTweak("Max" + kind + "Keys")); if (SwlPadQuestData.member()) most += Number(U.GetGameTweak("SubscriberBonus" + kind + "Keys"));
+        var id:Number = _global.Enums.Token["e_" + kind + "_Key"]; if (id == undefined) return undefined; var U:Object = SwlPadCfg.lib("Utils", "GetGameTweak"); var most:Number = Number(U.GetGameTweak("Max" + kind + "Keys")); if (SwlPadQuestData.member()) most += Number(U.GetGameTweak("SubscriberBonus" + kind + "Keys"));
         return {name:word("Tokens", "Token" + id, kind + " keys"), have:Number(me().GetTokens(id)), most:most > 0 ? most : 0, coin:id};
     }
     static function keyText(k:Object):String { return k.have + (k.most > 0 ? " of " + k.most : ""); }

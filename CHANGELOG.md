@@ -8,8 +8,9 @@
 - Main menu: the mark on Abilities shows ability points and passive points apart, each with the game's sign, and red at the limit. It appears only while they can buy something; the levels of a weapon's mastery now count as well
 - No more green health bar of the game in the middle of a scene: for a scene the client unloads our UI and only hides its health, target and team displays, and on its way out our UI showed them again
 - Bags: "All" shows the empty spaces in every order, not only in the bag's own
+- Fixed: L2 always said that there were no more slots to buy. The client has these functions in a class of another name; the same mistake may have kept ending an effect with a button from working, and hidden the limits of the group finder's keys
 - Bank and bags: L2 buys more slots, like the game's "+". It shows the size and price the game gives, and asks first
-- The hotbar's crosses are closed: left and right touch, up and down sit over and under their middle. The whole bar is 422 wide instead of 590, the experience line with it
+- The hotbar's crosses look as in FFXIV: up and down touch in the middle, left and right stand beside them at half height. L2 / R2, the page and the energy sit in the free corners, so the bar is a third lower than before
 - Character creation: the game could be aiming there, without a pointer, so that neither mouse nor controller could click anything. Our UI now leaves the aim as long as creation is open
 - The game's hints for new players now really show controller buttons, and the mover for messages really moves hints, rewards, achievements and lore: the client names a module after its file (`geteffectscontroller`), not as in `Modules.xml` (`GetEffects`)
 - Map: a quest marker under the cursor shows the picture of its kind, the quest's name and what is to be done there, instead of only "Story quest". Cross tracks it, and opens the quest window if it is tracked already

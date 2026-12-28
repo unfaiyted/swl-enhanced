@@ -37,7 +37,7 @@ class SwlPadTip {
     }
     function room(x:Number, y:Number, w:Number, h:Number):Boolean { // free of our own displays, and on the screen
         var v:Object = Stage["visibleRect"]; if (y < v.y + 2 || y + h > v.y + v.height - 2 || x + w > v.x + v.width - 2) return false; var a:Array = [];
-        if (host.party.mc._visible && host.party.active) a.push(host.party.place()); if (host.log.mc._visible) a.push(host.log.ground.getBounds(_root)); if (host.tracker.rows.length) a.push(host.tracker.area()); if (host.bar._visible) { var b:Number = host.bar._xscale / 100; a.push({xMin:host.bar._x - 270 * b, xMax:host.bar._x + 270 * b, yMin:host.bar._y - 100 * b, yMax:host.bar._y + 90 * b}); }
+        if (host.party.mc._visible && host.party.active) a.push(host.party.place()); if (host.log.mc._visible) a.push(host.log.ground.getBounds(_root)); if (host.tracker.rows.length) a.push(host.tracker.area()); if (host.bar._visible) { var b:Number = host.bar._xscale / 100; a.push({xMin:host.bar._x - SwlPadBar.WIDE / 2 * b, xMax:host.bar._x + SwlPadBar.WIDE / 2 * b, yMin:host.bar._y - (SwlPadBar.TALL / 2 + 12) * b, yMax:host.bar._y + (SwlPadBar.TALL / 2 + 12) * b}); }
         for (var i:Number = 0; i < a.length; i++) if (x < a[i].xMax && x + w > a[i].xMin && y < a[i].yMax && y + h > a[i].yMin) return false; return true;
     }
 }

@@ -57,7 +57,7 @@ class SwlPadLayout {
     function area(p:Array):Object {
         if (note(p)) { var now:Object = host.moved.live(p); return now == undefined || !(now.xMax - now.xMin > 4) || now.xMin > 100000 ? host.moved.area(p) : now; }
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
-        if (p[2] == "Bar") { var z:Number = host.bar._xscale / 100; return {xMin:host.bar._x - SwlPadBar.WIDE / 2 * z, xMax:host.bar._x + SwlPadBar.WIDE / 2 * z, yMin:host.bar._y - 74 * z, yMax:host.bar._y + 74 * z}; } // without its soft shadow
+        if (p[2] == "Bar") { var z:Number = host.bar._xscale / 100; return {xMin:host.bar._x - SwlPadBar.WIDE / 2 * z, xMax:host.bar._x + SwlPadBar.WIDE / 2 * z, yMin:host.bar._y - SwlPadBar.TALL / 2 * z, yMax:host.bar._y + SwlPadBar.TALL / 2 * z}; } // without its soft shadow
         if (p[2] == "Quests") return host.tracker.area(); return (p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.pane : p[2] == "Party" ? host.party.mc : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
     }
     function show_(p:Array, a:Object):Void { // an example, unless the real thing is there
