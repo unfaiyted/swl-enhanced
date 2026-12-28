@@ -3,7 +3,7 @@ export default async ({ st, logs, press, run, shot, check, fire, entry }) => {
   const at = async () => { await fire('scroll?', 60); return logs.filter(l => l.startsWith('SCROLL ')).pop().split(' ').slice(1).map(Number); }, stick = v => { st.z = '101010' + String(Math.round(v * 10) + 10).padStart(2, '0') + '0'; }, count = s => logs.filter(l => l.startsWith(s)).length;
   const push = async (v, ms) => { stick(v); await run(ms); stick(0); await run(150); }; stick(0); await fire('chatwindow'); let a, b;
   // lore
-  await fire('lore:some'); st.m = 20; await run(1500); await press('cross', 'down', 'cross', 'down'); await run(400); a = await at(); check('lore: long enough to scroll ' + a, a[1] > 1);
+  await fire('lore:some'); st.m = 20; await run(1500); await press('down', 'cross', 'down', 'cross', 'down'); await run(400); a = await at(); check('lore: long enough to scroll ' + a, a[1] > 1);
   await push(-1, 900); b = await at(); check('lore: down ' + b, b[0] > a[0]); await shot('880-lore-scrolled'); await push(-1, 2500); b = await at(); check('lore: to the very end', b[0] === b[1]); await push(1, 3000); b = await at(); check('lore: and back up', b[0] === 1);
   await push(-.3, 90); b = await at(); check('lore: a short push is one line ' + b, b[0] === 2); await press('down', 'up'); await run(300);
   // held from before

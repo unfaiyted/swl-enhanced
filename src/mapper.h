@@ -120,7 +120,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s,"OurAgents")) continue;
             if (ieq(s,"ButtonHints") || ieq(s,"OurWorld")) continue; // the same
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
-            if (ieq(s,"Sounds") || ieq(s,"Tips")) continue; // of the menus, only the on-screen UI uses it
+            if (ieq(s,"Sounds") || ieq(s,"Tips") || ieq(s,"CameraFollow")) continue; // of the menus, only the on-screen UI uses it
             float f = (float)atof(v);
             if (ieq(s,"MoveDeadzone")) c->moveDz = f; else if (ieq(s,"LookDeadzone")) c->lookDz = f < .9f ? f : .9f;
             else if (ieq(s,"LookSpeedX")) c->lookX = f; else if (ieq(s,"LookSpeedY")) c->lookY = f;

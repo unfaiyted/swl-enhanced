@@ -77,7 +77,7 @@ public static class SwlPadGame {
 
     // ---------- icons (addicons.py; what is wanted and why is explained there) ----------
     static readonly string[,] Want = { { "WalletController", @"T\d+" }, { "MainMenuWindow", @"T\d+|MailIcon" }, { "AgentSystem", @"T\d+" }, { "MissionJournalWindow", @"_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)" },
-        { "DialogueController", @"_Icon_Modifier_\w+" }, { "ChallengeJournal", @"_Icon_Mission_\w+" }, { "TargetInfo", @"MT_\w+" },
+        { "DialogueController", @"_Icon_Modifier_\w+" }, { "ChallengeJournal", @"_Icon_Mission_\w+" }, { "TargetInfo", @"MT_\w+" }, { "Achievement", @"NewNotification|checkmark|RewardIcon|FilthFilter" },
         { "CharacterSheet2D", @"Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+" }, { "DressingRoom", @"Slot_\d+" }, { "SkillHiveSimple", @"(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon" }, { "InspectionController", @"Logo(Templar|Illuminati|Dragon)|Cloth_\w+" } };
     static List<object[]> Inside() { // file, our name, name to start from, then names or places by order
         List<object[]> r = new List<object[]>(); for (int i = 1; i < 8; i++) r.Add(new object[] { "CharacterSheet2D", "Sheet_Hint" + i, "Equipment", "icon_chakra_" + i, "m_Watermark" });

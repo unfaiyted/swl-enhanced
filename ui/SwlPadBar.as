@@ -144,8 +144,10 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
-        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); dodge.apply(); map.apply(); party.apply(); frames.apply();
+        reticle(SwlPadCfg.num("HUD.Reticle") != 0); follow(); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); dodge.apply(); map.apply(); party.apply(); frames.apply();
     }
+    // The game's own camera: 0 it follows, 1 it also levels itself, 2 neither. The client obeys at once. Looked at again now and then, as the settings of the character come after us and may bring the old value.
+    static function follow():Void { var on_:Boolean = SwlPadCfg.num("Settings.CameraFollow") != 0; var v:Object = DistributedValue.GetDValue("CameraFollow"); if (v == undefined) return; if (!on_ && Number(v) != 2) { DistributedValue.SetDValue("CameraFollow", 2); say("camera: the game does not move it any more, it was " + v); } else if (on_ && Number(v) == 2) DistributedValue.SetDValue("CameraFollow", 0); }
     static function reticle(v:Boolean):Void { // the game has a kind of crosshair that draws nothing, though it does not offer it
         var now:Number = Number(DistributedValue.GetDValue("CrosshairType", 0)); var kept:Number = SwlPadCfg.num("HUD.ReticleKind");
         if (!v && now != 11) { if (now >= 0 && now != kept) SwlPadCfg.change("HUD.ReticleKind", String(now)); DistributedValue.SetDValue("CrosshairType", 11); } else if (v && now == 11) DistributedValue.SetDValue("CrosshairType", kept);
@@ -341,7 +343,7 @@ class SwlPadBar {
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
-        if (awake || editing) hotbar(); SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside();
+        if (awake || editing) hotbar(); SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside(); if (tick % 60 == 30) follow();
     }
     static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
     function hotbar():Void { // only while something moves, runs down or has changed

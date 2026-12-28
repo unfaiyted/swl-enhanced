@@ -17,6 +17,22 @@ The game announces lore and achievements with "(L) to view". `SwlPadKeys.view` p
 - Window: `achievement_lore_window`. It opens at the tag in `achievement_window_focus`; the notice for a find sets that value.
 - There is no total to ask for. We count the tree ourselves, 3 ms in each frame, and keep the result; `SignalTagAdded` keeps it right.
 
+### Our window
+
+| File | What it does |
+|---|---|
+| `SwlPadLore.as` | the list, the buttons, and taking the place of the game's window |
+| `SwlPadLoreView.as` | the right half: overview, region or group, piece of lore, achievement |
+| `SwlPadLoreMarks.as` | padlock, tick, wheel, mark for new ones and reward, from the game's `Achievement.swf` (see [icons.md](icons.md)) or drawn; the bars |
+| `SwlPadLoreIcons.as` | the pictures of achievements in the list: only for rows that can be seen, after 0.17 s without a move, two in one frame. The clips go along with their rows, so one step down loads one picture |
+| `SwlPadLoreNear.as` | "Closest to done" and "Found last" |
+
+- The first row of every page is the overview. Its lists need the page to be counted. "Closest to done" is looked for a little in every frame while the overview is open, and again after a minute or a find. The client keeps no dates, so "Found last" is what was found since the UI started, and what has not been read.
+- The marks above a piece of lore are its parts by number: blue for the Buzzing, green for the Filth, a padlock where one is missing, a white frame around the one at the top of the text. There are at most 34 marks; the last one then says how many more.
+- An achievement that is not done is dark with a padlock, or bright with a wheel once its counter or one of its steps has begun, as in the game. The game adds its own rule for icons: a tag without one has that of the tag above it.
+- Icons and pictures are fitted to their place after loading, whatever their own size is.
+- Left out of what the game's window has: colours per category for the bar at the top (`GetBackgroundGradientFrom` and so on), the tooltip of a reward, and italic grey letters for the Filth, which are hard to read from the couch.
+
 ## Dressing room
 
 - `com.GameInterface.DressingRoom`: root, kinds of clothing, pieces, colours. In the groups 28101 (weapon skins) and 102 (bundles) the last level holds named things instead of colours.
