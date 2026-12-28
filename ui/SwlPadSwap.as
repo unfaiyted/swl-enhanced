@@ -65,7 +65,7 @@ class SwlPadSwap {
     function press(b:Number):Void {
         if (getTimer() - since < 400 || w == undefined) return; still = 0; hideTip(); view.touch(); var shown:String = asked; asked = said = "";
         if (shown != "") { if (b == SwlPadMenu.CROSS) confirm(shown); draw(); return; } // any other button: back to choosing
-        if (view.press(b)) { say(SwlPadAsk.CHANGED); draw(); return; } if (b == SwlPadMenu.TRIANGLE) { ask(); draw(); return; }
+        if (view.press(b)) { say(SwlPadAsk.CHANGED, true); draw(); return; } if (b == SwlPadMenu.TRIANGLE) { ask(); draw(); return; }
         if (b == SwlPadMenu.CROSS && !view.steady(key())) { say(SwlPadAsk.CHANGED, true); draw(); return; }
         if (side == 1) { if (grid.move(b, true)) {} else if (b == SwlPadMenu.LEFT) side = 0; else if (b == SwlPadMenu.CROSS) give(); }
         else if (b == SwlPadMenu.CROSS) use(here()); else if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN || b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { if (!go(b) && b == SwlPadMenu.RIGHT) side = 1; }

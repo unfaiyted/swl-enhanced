@@ -18,6 +18,6 @@ class SwlPadAsk {
     }
     // ---- what is under the cursor ----
     function touch():Void { moved = true; } // at the start of every press: what changes now is the player's doing
-    function saw(k:String):Void { if (k != seen) { if (!moved) newAt = getTimer(); seen = k; } moved = false; } // whenever it is drawn
+    function saw(k:String):Void { if (k != seen) { newAt = moved ? -99999 : getTimer(); seen = k; } moved = false; } // whenever it is drawn
     function steady(k:String):Boolean { return k == seen && getTimer() - newAt > CALM; }
 }

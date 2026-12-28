@@ -21,8 +21,8 @@ class SwlPadGear {
         body = SwlPadArt.clip(mc, "wear"); figure = new SwlPadGearFigure(body, this); var x:Number = SwlPadGearFigure.LEFT; var w:Number = SwlPadGearFigure.LW;
         list = new SwlPadList(figure.side, "fits", b, x + 4, 152, w - 12, 13, 32, 44, 14); more = new SwlPadList(figure.side, "more", b, x + 4, 152, w - 12, 13, 32, 34, 14);
         stats = new SwlPadGearStats(SwlPadArt.clip(mc, "stats"), this); sets = new SwlPadGearSets(SwlPadArt.clip(mc, "sets"), this);
-        SwlPadArt.rule(mc, 14, 578, W - 28, 1, 55); name = SwlPadArt.text(mc, "name", 20, 580, W - 170, 17, "left", true, SwlPadArt.TEXT); worth = SwlPadArt.text(mc, "worth", W - 150, 583, 130, 14, "right", false, SwlPadArt.COIN);
-        info = new SwlPadHint(mc, "info", 22, 604, W - 44, 14, "left", false, SwlPadArt.SOFT); ask = new SwlPadAsk(mc, "ask", 14, 602, W - 28); help = new SwlPadHint(mc, "help", 10, H - 25, W - 20, 13, "center", false, SwlPadArt.SOFT);
+        SwlPadArt.rule(mc, 14, 578, W - 28, 1, 55); name = SwlPadArt.text(mc, "name", 20, 580, W - 170, 17, "left", true, SwlPadArt.TEXT); worth = SwlPadArt.text(mc, "worth", W - 150, 582, 130, 14, "right", false, SwlPadArt.COIN);
+        info = new SwlPadHint(mc, "info", 22, 604, W - 44, 14, "left", false, SwlPadArt.SOFT); ask = new SwlPadAsk(mc, "ask", 14, 604, W - 28); help = new SwlPadHint(mc, "help", 10, H - 25, W - 20, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
