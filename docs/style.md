@@ -80,7 +80,7 @@ nothing that costs or destroys starts straight from it. R3 is the game's own win
 the screen. L1 / R1 stand at the tabs, so the line of help leaves them out there. A button is only named when it does something now.
 
 **Messages** have a line of their own; the line of help never gives way to them. `BAD` for what was refused, `GOOD` for what was done,
-`TEXT` for what is still going on, `COIN` only for amounts. An empty page says why it is empty and what to do about it.
+`TEXT` for what is still going on, `COIN` only for amounts. In the windows with items `say(s)` is done, `say(s, true)` refused, `remark(s)` neither. An empty page says why it is empty and what to do about it.
 
 **Sounds.** `SwlPadBar.press` gives every press in a menu its click and Circle its own, so a screen has nothing to do. It calls
 `play("refuse")` when it says no, `play("done")` when something took effect, `play("learn")` for abilities; that replaces the click.

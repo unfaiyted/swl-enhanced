@@ -6,7 +6,7 @@ class SwlPadBank {
     static var W:Number = 640; static var H:Number = 540; static var X2:Number = 334; static var VAR:String = "bank_window"; static var LETTER:String = "This is part of a letter you are writing."; static var WAIT:String = "One moment, the game is still moving the last thing.";
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean;
     var panes:Array; var side:Number; var tabs:Array; var alone:MovieClip; var rooms:Array; var cabal:Boolean; var own:Inventory; var shared:Inventory; // alone: the heading in place of the tabs, for somebody without a cabal
-    var carry:Object; var about:Object; var wait:Object; var tidy:Object; var said:String; var bad:Boolean; var tip:Object; var still:Number; var shownAt:Number; // carry, about: {p, pos, kind} of what is carried, and of what the menu is about
+    var carry:Object; var about:Object; var wait:Object; var tidy:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; var shownAt:Number; // carry, about: {p, pos, kind} of what is carried, and of what the menu is about
     var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var pick:SwlPadPick; var split:SwlPadSplit;
 
     function SwlPadBank(m:MovieClip, b:SwlPadBar) {
@@ -41,7 +41,8 @@ class SwlPadBank {
 
     // ---- items ----
     function inv(p:Number):Inventory { return p == 0 ? host.bag : cabal ? shared : own; }
-    function say(s:String, no:Boolean):Void { said = s; bad = no == true; if (bad) SwlPadSound.play("refuse"); }
+    function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
+    function remark(s:String):Void { say(s); calm = true; } // nothing was done and nothing refused
     static function fits(it:Object, pile:Object):Boolean { return pile != undefined && pile.m_MaxStackSize > 1 && SwlPadCells.size(pile) + SwlPadCells.size(it) <= pile.m_MaxStackSize && SwlPadCells.kind(it) == SwlPadCells.kind(pile); } // never mixes bound and unbound
     function mailed(p:Number, pos:Number):Boolean { var T:Object = _global.com.GameInterface.Tradepost; return p == 1 && !cabal && T.IsItemInComposeMail != undefined && T.IsItemInComposeMail(pos) == true; }
     function still_(o:Object):Boolean { return o != undefined && SwlPadCells.kind(inv(o.p).GetItemAt(o.pos)) == o.kind; }
@@ -54,7 +55,7 @@ class SwlPadBank {
         wait = {p:from, pos:pos, was:SwlPadCells.sig(it), at:n, name:it.m_Name}; SwlPadSound.play("done"); b.AddItem(a.GetInventoryID(), pos, slot); return true;
     }
     function across():Void {
-        var pos:Number = panes[side].pos(); var it:Object = inv(side).GetItemAt(pos); if (it == undefined) return; if (wait != undefined || split.busy()) { say(WAIT); return; } var b:Inventory = inv(1 - side); var most:Number = b.GetMaxItems(); var slot:Number = -1;
+        var pos:Number = panes[side].pos(); var it:Object = inv(side).GetItemAt(pos); if (it == undefined) return; if (wait != undefined || split.busy()) { remark(WAIT); return; } var b:Inventory = inv(1 - side); var most:Number = b.GetMaxItems(); var slot:Number = -1;
         for (var i:Number = 0; i < most && slot < 0; i++) if (fits(it, b.GetItemAt(i)) && !mailed(1 - side, i)) slot = i;
         if (slot < 0) slot = SwlPadCells.free(b); if (slot < 0) { say(side == 1 ? "Your bags are full." : cabal ? "The cabal's bank is full." : "The bank is full.", true); return; } send(side, pos, 1 - side, slot);
     }
@@ -66,7 +67,7 @@ class SwlPadBank {
         if (tidy == undefined || wait != undefined) return; var v:Inventory = inv(tidy.p); var most:Number = v.GetMaxItems();
         for (var i:Number = 0; i < most; i++) { var a:Object = v.GetItemAt(i); if (a == undefined || !(a.m_MaxStackSize > SwlPadCells.size(a)) || mailed(tidy.p, i)) continue;
             for (var j:Number = i + 1; j < most; j++) { var b:Object = v.GetItemAt(j); if (b == undefined || !fits(b, a) || mailed(tidy.p, j)) continue; if (send(tidy.p, j, tidy.p, i)) { tidy.count++; return; } } }
-        say(tidy.count ? tidy.count + (tidy.count == 1 ? " stack" : " stacks") + " merged." : "No stacks to merge here."); tidy = undefined;
+        if (tidy.count) say(tidy.count + (tidy.count == 1 ? " stack" : " stacks") + " merged."); else remark("No stacks to merge here."); tidy = undefined;
     }
 
     // ---- one step back ----
@@ -79,7 +80,7 @@ class SwlPadBank {
         if (b == SwlPadMenu.CROSS && n - shownAt < 350) return; // not the press that opened the bank
         ask.touch(); tidy = undefined; if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); return; } if (ask.press(b)) { still = 0; redraw(); return; } say("");
         if (split.open) { split.press(b); heard(); still = 0; redraw(); return; } if (pick.open && (b == SwlPadMenu.L1 || b == SwlPadMenu.R1)) pick.hide(); if (pick.open) { chosen(pick.press(b)); still = 0; redraw(); return; }
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { if (!hasCabal()) say("There is no cabal bank to show.", true); else if (wait != undefined || split.busy()) say(WAIT); else { cabal = !cabal; if (carry.p == 1) carry = undefined; panes[1].sel = panes[1].top = 0; } }
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { if (!hasCabal()) say("There is no cabal bank to show.", true); else if (wait != undefined || split.busy()) remark(WAIT); else { cabal = !cabal; if (carry.p == 1) carry = undefined; panes[1].sel = panes[1].top = 0; } }
         else if (b == 7) { hand(); return; }
         else if (panes[side].move(b, true)) {} else if (b == SwlPadMenu.LEFT) { if (side == 1) step(0); } else if (b == SwlPadMenu.RIGHT) { if (side == 0) step(1); } else act(b);
         still = 0; hideTip(); redraw();
@@ -87,20 +88,20 @@ class SwlPadBank {
     function act(b:Number):Void {
         var g:SwlPadCells = panes[side]; var pos:Number = g.pos(); if (b == SwlPadMenu.TRIANGLE && carry != undefined) { carry = undefined; return; } if (!ask.steady(key())) { if (g.item() != undefined || carry != undefined) say(SwlPadAsk.CHANGED, true); return; }
         if (carry != undefined) {
-            if (carry.p == side && carry.pos == pos) { carry = undefined; return; } if (!still_(carry)) { carry = undefined; say("What you were moving is not there any more.", true); return; } if (wait != undefined || split.busy()) { say(WAIT); return; }
+            if (carry.p == side && carry.pos == pos) { carry = undefined; return; } if (!still_(carry)) { carry = undefined; say("What you were moving is not there any more.", true); return; } if (wait != undefined || split.busy()) { remark(WAIT); return; }
             send(carry.p, carry.pos, side, pos); if (!ask.open()) carry = undefined; return;
         }
-        if (b == SwlPadMenu.TRIANGLE) { if (side == 1 && cabal) say("The cabal's bank belongs to everybody, so it is not tidied.", true); else if (split.busy()) say(WAIT); else tidy = {p:side, count:0}; }
+        if (b == SwlPadMenu.TRIANGLE) { if (side == 1 && cabal) say("The cabal's bank belongs to everybody, so it is not tidied.", true); else if (split.busy()) remark(WAIT); else tidy = {p:side, count:0}; }
         else if (b == SwlPadMenu.CROSS) across(); else if (b == SwlPadMenu.SQUARE && g.item() != undefined) menu(g.item(), pos);
     }
     function menu(it:Object, pos:Number):Void {
         var a:Array = [{id:"move", name:"Move to a space"}]; if (it.m_StackSize > 1 && !(side == 1 && cabal)) a.push({id:"split", name:"Split"}); about = {p:side, pos:pos, kind:SwlPadCells.kind(it)}; var c:MovieClip = panes[side].clip(); pick.show(panes[side].mc._x + c._x + SwlPadBar.SIZE + 8, panes[side].mc._y + c._y, it.m_Name, a); // the game does not split in the cabal's bank either
     }
     function chosen(k:String):Void {
-        if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } if (k == "move") { carry = about; return; } if (wait != undefined) { say(WAIT); return; } if (mailed(about.p, about.pos)) { say(LETTER, true); return; }
+        if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } if (k == "move") { carry = about; return; } if (wait != undefined) { remark(WAIT); return; } if (mailed(about.p, about.pos)) { say(LETTER, true); return; }
         var c:MovieClip = panes[side].clip(); split.start(inv(about.p), about.pos, panes[side].mc._x + c._x + SwlPadBar.SIZE + 8, panes[side].mc._y + c._y); heard();
     }
-    function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; } }
+    function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; calm = false; } }
     function hand():Void { given = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } // selling and buying more room are only in the game's window
     function step(to:Number):Void { var a:SwlPadCells = panes[side]; var b:SwlPadCells = panes[to]; var row:Number = Math.floor(a.sel / a.cols) - a.top + b.top; side = to; b.sel = Math.max(0, Math.min(inv(to).GetMaxItems() - 1, row * b.cols + (to ? 0 : b.cols - 1))); }
     function key():String { return side + panes[side].key(); }
@@ -112,7 +113,7 @@ class SwlPadBank {
         for (var p:Number = 0; p < 2; p++) { panes[p].draw(inv(p), p == side); panes[p].mc._alpha = p == side ? 100 : 72; } ask.saw(key());
         rooms[0].text = SwlPadCells.room(host.bag); rooms[1].text = (cabal ? "Cabal bank:  " : "Bank:  ") + SwlPadCells.room(inv(1)); alone._visible = !guild; tabs["base"]._visible = guild; for (var t:Number = 0; t < 2; t++) { SwlPadArt.lit(tabs[t], (t == 1) == cabal); tabs[t]._visible = tabs["ends"][t]._visible = guild; }
         var s:Object = carry != undefined ? inv(carry.p).GetItemAt(carry.pos) : panes[side].item(); var most:Number = panes[side].most;
-        detail.show(s, s == undefined ? (most ? "Empty space" : "The game has not loaded this yet") : s.m_Name, SwlPadDetail.quality(s), s.m_StackSize > 1 ? s.m_StackSize + " in this stack." : "", wait != undefined || split.busy() || tidy != undefined ? "One moment..." : carry != undefined ? "Go to the space where it should go, on either side." : "", said, bad);
+        detail.show(s, s == undefined ? (most ? "Empty space" : "The game has not loaded this yet") : s.m_Name, SwlPadDetail.quality(s), s.m_StackSize > 1 ? s.m_StackSize + " in this stack." : "", wait != undefined || split.busy() || tidy != undefined ? "One moment..." : carry != undefined ? "Go to the space where it should go, on either side." : "", said, bad, undefined, calm);
         help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("put it in") : host.help(carry != undefined ? ["Cross: put down"] : [s == undefined ? "" : "Cross: " + (side ? "take out" : "put in"), s == undefined ? "" : "Square: more", side == 1 && cabal ? "" : "Triangle: merge stacks", "R3: the game's window"]);
     }
     function showTip():Void {

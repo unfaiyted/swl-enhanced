@@ -8,7 +8,7 @@ class SwlPadTrade {
     static var PAGE:Number = 8; static var LABELS:Array = ["Category", "Kind", "Rarity", "Words", "Exact name", "Usable only", "Stack size", "Order"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var fresh:Boolean; var shownAt:Number;
     var entry:Number; var tab:Number; var tabs:Array; var pages:Array; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var verb:String; var help:SwlPadHint; var tip:Object; var still:Number;
-    var wait:Object; var said:String; var bad:Boolean; var actedAt:Number; // an answer of the server awaited, the last message
+    var wait:Object; var said:String; var bad:Boolean; var calm:Boolean; var actedAt:Number; // an answer of the server awaited, the last message
     var f:Object; var types:Array; var kinds:Array; var filters:SwlPadList; var found:SwlPadList; var all:Array; var inList:Boolean; var out:Boolean; var searchedAt:Number; var touched:Number; var count:TextField;
     var grid:SwlPadCells; var form:Object; var boxes:Array; var sums:SwlPadHint; var last:Object; var held:Number; var heldAt:Number; var run:Number;
     var sales:Inventory; var bought:Inventory; var list:SwlPadList; var letters:SwlPadList; var ids:Array; var gone:Object; var body:TextField; var from:TextField; var shownText:String; var gifts:Array; var bar:MovieClip;
@@ -63,7 +63,8 @@ class SwlPadTrade {
     }
 
     // ---- messages, questions, answers of the server ----
-    function say(s:String, no:Boolean):Void { said = s; bad = no == true; if (bad) SwlPadSound.play("refuse"); }
+    function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
+    function remark(s:String):Void { say(s); calm = true; } // nothing was done and nothing refused
     function onNews(s:String):Void { if (wait != undefined || n - actedAt < 3000) { s = SwlPadQuestData.plain(s); if (s == "") return; if (wait != undefined) wait.heard = s; else if (bad) say(s, true); } } // the game's own message says why better than we can
     function question(words:String, v:String, about:Function, act:Function):Void { say(""); verb = v; ask.ask(words, about, act); } // v: what Cross does, for the help line
     function begin(kind:String, o:Object):Void { if (o == undefined) o = {}; o.kind = kind; o.at = actedAt = n; wait = o; say(""); }
@@ -89,8 +90,8 @@ class SwlPadTrade {
     // ---- searching and buying ----
     function pickType(d:Number):Void { var c:Number = types.length; if (!c) return; f.type = (f.type + d + c) % c; f.kind = 0; kinds = SwlPadTradeData.kinds(types[f.type]); }
     function start():Void {
-        if (SwlPadTradeData.closed()) { say("The auction house is closed at the moment.", true); return; } if (out && n - searchedAt < 15000) { say("Still searching."); return; }
-        if (n - searchedAt < 2000) { say("The auction house takes one search every two seconds. Try again."); return; } // the game's own window waits as long
+        if (SwlPadTradeData.closed()) { say("The auction house is closed at the moment.", true); return; } if (out && n - searchedAt < 15000) { remark("Still searching."); return; }
+        if (n - searchedAt < 2000) { remark("The auction house takes one search every two seconds. Try again."); return; } // the game's own window waits as long
         if (!types.length) { types = SwlPadTradeData.types(); pickType(0); } if (!SwlPadTradeData.search(f, types[f.type], kinds[f.kind])) { SwlPadBar.say("trade: a search is not possible, categories " + types.length); say("The game does not take a search right now. R3: the game's window", true); return; }
         out = true; searchedAt = touched = n; all = []; found.items = []; found.sel = found.top = 0; say("");
     }
@@ -115,7 +116,7 @@ class SwlPadTrade {
         var no:String = hindrance(e); if (no != "") { say(no, true); return; } begin("buy", {was:SwlPadTradeData.used(bought), money:balance()}); var r = SwlPadTradeData.api().BuyItem(e.offer, e.search);
         if (r === false) { fail("The game refused. Perhaps somebody else was faster: search again."); return; } SwlPadTradeData.forget(e); for (var i:Number = 0; i < all.length; i++) if (all[i] == e) { all.splice(i, 1); break; } arrange(); if (!found.items.length) inList = false; // gone from the list at once, so it cannot be paid for twice
     }
-    function busy():Boolean { if (wait == undefined) return false; say("One moment, the game is still working on the last thing."); return true; }
+    function busy():Boolean { if (wait == undefined) return false; remark("One moment, the game is still working on the last thing."); return true; }
 
     // ---- selling ----
     function unsellable(it:Object):String { return it == undefined ? "" : it.m_IsBoundToPlayer ? "This is bound to you and cannot be sold here." : ""; }
@@ -171,7 +172,7 @@ class SwlPadTrade {
     }
     function openMail():Void {
         var e:Object = letters.current(); if (e == undefined) return; var m:Object = e.mail; if (!m.m_IsRead) { m.m_IsRead = true; SwlPadTradeData.api().MarkAsRead(m.m_MailId); return; } // the server sends no word of it, so the game's window marks it by itself too
-        if (!SwlPadTradeData.full(m)) { say("There is nothing in this letter to take."); return; } if (busy()) return; var c:Number = SwlPadTradeData.holds(m); var room:Number = host.bag.GetMaxItems() - SwlPadTradeData.used(host.bag); if (c > room) { say(room > 0 ? "Your bags have room for " + room + ", this letter holds " + c + ". Make room first." : "Your bags are full.", true); return; }
+        if (!SwlPadTradeData.full(m)) { remark("There is nothing in this letter to take."); return; } if (busy()) return; var c:Number = SwlPadTradeData.holds(m); var room:Number = host.bag.GetMaxItems() - SwlPadTradeData.used(host.bag); if (c > room) { say(room > 0 ? "Your bags have room for " + room + ", this letter holds " + c + ". Make room first." : "Your bags are full.", true); return; }
         begin("gift", {key:e.key}); SwlPadTradeData.api().GetMailItems(m.m_MailId);
     }
     function throwAway():Void {
@@ -219,7 +220,7 @@ class SwlPadTrade {
     function key():String { // what is under the cursor
         if (tab == SELL) return "g" + grid.key(); var e:Object = tab == SEARCH ? (inList ? found.current() : undefined) : tab == MAIL ? letters.current() : list.current(); return e == undefined ? "" : tab + e.id + (tab == MAIL ? "" : SwlPadCells.kind(tab == SALES ? sales.GetItemAt(e.pos) : tab == BOUGHT ? bought.GetItemAt(e.pos) : e.item) + "/" + e.total);
     }
-    function show_(it:Object, title:String, right:String, second:String, third:String, colour:Number):Void { detail.show(it, title, right, second, wait != undefined ? "One moment..." : third, said, bad, colour); }
+    function show_(it:Object, title:String, right:String, second:String, third:String, colour:Number):Void { detail.show(it, title, right, second, wait != undefined ? "One moment..." : third, said, bad, colour, calm); }
     function shade(p:Number, it:Object):Number { return unsellable(it) != "" ? 35 : form != undefined && p != form.pos ? 55 : 100; }
     static function rare(it):Number { return SwlPadBag.rarity(it); }
     static function worth(it:Object):String { return SwlPadDetail.quality(it); }

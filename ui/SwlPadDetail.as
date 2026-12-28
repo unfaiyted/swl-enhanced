@@ -10,10 +10,11 @@ class SwlPadDetail {
     static function quality(it:Object):String { var x = it; return it == undefined ? "" : SwlPadShop.rarityName(x) + (it.m_Rank > 1 ? "   Level " + it.m_Rank : ""); }
     static function red(s:String):String { return "{#" + SwlPadArt.BAD.toString(16) + "}" + s + "{#}"; }
     static function white(s:String):String { return "{#" + SwlPadArt.TEXT.toString(16) + "}" + s + "{#}"; }
-    // said: a message, which takes the place of the third line; bad: it says no
-    function show(it:Object, title:String, right:String, second:String, third:String, said:String, bad:Boolean, colour:Number):Void {
+    static function tone(bad:Boolean, calm:Boolean):Number { return bad ? SwlPadArt.BAD : calm ? SwlPadArt.TEXT : SwlPadArt.GOOD; }
+    // said: a message, which takes the place of the third line; bad: it says no; calm: it only tells something, as that you have to wait. Any other says that something was done
+    function show(it:Object, title:String, right:String, second:String, third:String, said:String, bad:Boolean, colour:Number, calm:Boolean):Void {
         var x:Number = it == undefined ? 12 : small ? 58 : 78; slot.mc._visible = it != undefined; if (it != undefined) slot.item(host, it); name._x = x; name._width = w - 12 - x; SwlPadArt.short(name, title); name.textColor = colour != undefined ? colour : it == undefined ? SwlPadArt.FAINT : SwlPadSlot.frameOf(it);
-        grade.text = right; grade._x = small ? x + 2 : grade._x; line.mc._x = x + 2; if (!small) info.mc._x = x + 2; line.text = small ? "" : second; var q:Boolean = ask.open(); info.text = q ? "" : said != "" ? said : third; info.textColor = said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.TEXT;
+        grade.text = right; grade._x = small ? x + 2 : grade._x; line.mc._x = x + 2; if (!small) info.mc._x = x + 2; line.text = small ? "" : second; var q:Boolean = ask.open(); info.text = q ? "" : said != "" ? said : third; info.textColor = said == "" ? SwlPadArt.SOFT : tone(bad, calm);
         if (q && ask.now == ask.two) line.text = grade.text = ""; // the long question needs that room
     }
 }

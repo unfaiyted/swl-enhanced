@@ -11,7 +11,7 @@ class SwlPadGear {
         ["e_Chakra_1", "Luck", "BodyChakra_shorttext"], ["e_Chakra_2", "Waist", "InstinctChakra_shorttext"], ["e_Chakra_3", "Occult", "MightChakra_shorttext"]];
     static var ABOUT:Array = ["Make an item better, in the game's own window.", "Try on and change clothes, in the game's own window.", "Your sprints, mounts and pets.", "Everything your character can act out.", "Abilities and passives of your weapons.", "The title others see below your name."];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var slots:Array; var sel:Number; var mode:Number; var list:SwlPadList; var more:SwlPadList; var figure:SwlPadGearFigure; var stats:SwlPadGearStats; var sets:SwlPadGearSets;
-    var name:TextField; var worth:TextField; var info:SwlPadHint; var help:SwlPadHint; var ask:SwlPadAsk; var edge:MovieClip; var said:String; var bad:Boolean; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean; static var sending:Number;
+    var name:TextField; var worth:TextField; var info:SwlPadHint; var help:SwlPadHint; var ask:SwlPadAsk; var edge:MovieClip; var said:String; var bad:Boolean; var calm:Boolean; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean; static var sending:Number;
 
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; sel = 3; mode = 0; tabs = []; slots = []; pow = {}; todo = []; said = ""; still = 0; acted = -1000; told = bad = false; mc._visible = false;
@@ -59,8 +59,9 @@ class SwlPadGear {
         if (!todo.length) redraw();
     }
 
-    function say(s:String, no:Boolean):Void { said = s; bad = no == true; if (bad) SwlPadSound.play("refuse"); }
-    function tell(s:String):Void { info.text = ask.open() ? "" : said != "" ? said : s; info.textColor = said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.TEXT; } // the line below the name: a message, or s
+    function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
+    function remark(s:String):Void { say(s); calm = true; } // nothing was done and nothing refused
+    function tell(s:String):Void { info.text = ask.open() ? "" : said != "" ? said : s; info.textColor = said == "" ? SwlPadArt.SOFT : SwlPadDetail.tone(bad, calm); } // the line below the name: a message, or s
     function key():String { if (page == 2) return "s" + sets.key(); if (page == 1) return ""; var p:Number = list.current().id; return mode == FITS ? "b" + p + sig(host.bag.GetItemAt(p)) : "w" + sel + sig(worn(sel)); } // what is under the cursor
 
     // ---- one step back ----
@@ -110,9 +111,9 @@ class SwlPadGear {
             var up:Boolean = _global.com.GameInterface.GUIModuleIF.FindModuleIF("ItemUpgradeGUI").IsActive() == true; if (!up && ++tries < 30) return; clearInterval(SwlPadGear.sending); if (up) _global.com.Utils.GlobalSignal.SignalSendItemToUpgrade.Emit(inv, pos); else SwlPadBar.say("gear: the upgrade window did not open");
         }, 100);
     }
-    function begin():Void { acted = host.tick; wait = {pos:slots[sel].pos, was:sig(worn(sel)), end:getTimer() + 2000}; say("One moment..."); }
+    function begin():Void { acted = host.tick; wait = {pos:slots[sel].pos, was:sig(worn(sel)), end:getTimer() + 2000}; remark("One moment..."); }
     function equip():Void {
-        if (wait != undefined) { say("One moment..."); return; } // the server has not answered yet; a second press would swap it back
+        if (wait != undefined) { remark("One moment..."); return; } // the server has not answered yet; a second press would swap it back
         var s:Object = slots[sel]; var pos:Number = list.current().id; var it:Object = pos == undefined ? undefined : host.bag.GetItemAt(pos); if (it == undefined || !fits(it, s.pos)) return; if (it.m_IsBoundToPlayer) { wear_(s, pos); return; } var self:SwlPadGear = this;
         ask.ask("Cross again: equip this, which may bind it to you" + binding(pos), function():String { return self.page + "/" + self.mode + "/" + self.sel + self.key(); }, function():Void { self.wear_(s, pos); });
     }
@@ -121,7 +122,7 @@ class SwlPadGear {
         if (s.direct) SwlPadBar.say("gear: AddItem to " + s.pos + " gave " + host.gadgets.AddItem(host.bag.GetInventoryID(), pos, s.pos)); else host.bag.UseItem(pos); // the same split as the game's sheet: these slots are named, talismans find their own
     }
     function takeOff():Void {
-        if (wait != undefined) { say("One moment..."); return; } var s:Object = slots[sel]; if (worn(sel) == undefined) { say("There is nothing here to take off.", true); return; } var free:Number = SwlPadCells.free(host.bag); if (free < 0) { say("Your bags are full.", true); return; }
+        if (wait != undefined) { remark("One moment..."); return; } var s:Object = slots[sel]; if (worn(sel) == undefined) { say("There is nothing here to take off.", true); return; } var free:Number = SwlPadCells.free(host.bag); if (free < 0) { say("Your bags are full.", true); return; }
         begin(); if (s.pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) host.bag.AddItem(host.gadgets.GetInventoryID(), s.pos, free); else host.gadgets.UseItem(s.pos); // using a worn item takes it off, but using a gadget would fire it
     }
     function binding(pos:Number):String { var d:Object = _global.com.GameInterface.Tooltip.TooltipDataProvider.GetInventoryItemTooltip(host.bag.GetInventoryID(), pos); var t:String = SwlPadQuestData.plain(d.m_ItemBindingDesc); return t == "" ? "" : " (" + t + ")"; }

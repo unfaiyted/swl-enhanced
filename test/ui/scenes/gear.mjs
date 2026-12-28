@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
   const hint = async () => { await fire('hint', 60); return logs.filter(l => l.startsWith('HINT ')).pop().slice(5); }; const YES = v => new RegExp('^Cross: ' + v + ' +Square: no +Circle: back$');
+  const msg = async () => { await fire('said', 60); return logs.filter(l => l.startsWith('SAID ')).pop().slice(5); };
   const count = s => logs.filter(l => l.startsWith(s)).length, last = s => logs.filter(l => l.startsWith(s)).pop(), openTips = () => count('TIP ') - count('TIPCLOSE');
   { // the ways between the places: every one leads somewhere, back again, and to every other
     const src = fs.readFileSync(new URL('../../../ui/SwlPadGearFigure.as', import.meta.url), 'utf8'), next = JSON.parse(src.match(/NEXT:Array = (\[\[.*?\]\])/)[1]);
@@ -12,7 +13,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, doub
   // down the middle, over the upgrade button to the first weapon
   await press('down', 'down', 'down'); await run(500); await shot('30b-gear-waist'); await press('down'); await run(200); await shot('30c-gear-upgrade'); await press('down'); await run(500); check('gear: down the figure to the weapon', last('TIP ').startsWith('TIP Fiery Shotgun'));
   await press('cross'); await run(600); await shot('31-gear-choose'); check('gear: best item first, compared', last('TIP ').startsWith('TIP Hammer of Woe + WORN Fiery Shotgun')); check('gear: one tooltip at a time', openTips() === 1);
-  await double('cross'); await run(700); check('gear: weapon goes to the chosen slot, once', count('ADD ') === 1 && saw('ADD 2:3 to 1:31')); await shot('32-gear-equipped');
+  await double('cross'); await run(700); check('gear: weapon goes to the chosen slot, once', count('ADD ') === 1 && saw('ADD 2:3 to 1:31')); check('gear: equipped is green', (await msg()) === 'good Equipped.'); await shot('32-gear-equipped');
   await press('square', 'right', 'cross'); await run(500); await press('cross'); await run(600); check('gear: second weapon slot', saw('ADD 2:3 to 1:32'));
   // now in the bag list of the second slot: find the unbound pistol (last), the refusing rifle and the asking axe
   await press('up', 'cross'); await run(200); await shot('33-gear-bind'); check('gear: unbound item asks first', count('ADD ') === 2); await press('down', 'up'); await press('cross'); check('gear: moving away cancels the question', count('ADD ') === 2); await run(500); await press('cross'); await run(600); check('gear: second press equips it', count('ADD ') === 3 && saw('ADD 2:4 to 1:32'));

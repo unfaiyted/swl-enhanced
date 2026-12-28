@@ -29,11 +29,11 @@ class SwlPadGearSets {
     function freeName():String { var i:Number = 1; while (builds["_Set " + i] != undefined) i++; return "Set " + i; }
     function key():String { var e:Object = list.current(); var a:Array = [e.id]; if (e != undefined) { var A:Array = (e.id == NEW ? builds.now : builds["_" + e.id]).m_ItemArray; for (var i:Number = 0; i < A.length; i++) a.push(SwlPadCells.kind(A[i].m_InventoryItem)); } return a.join("|"); } // the set under the cursor and what is in it
     function wornKey():String { var a:Array = []; for (var i:Number = 0; i < gear.slots.length; i++) a.push(SwlPadCells.kind(gear.worn(i))); return a.join("|"); }
-    function save(n:String, old:String):Void { saving = {id:n, old:old, at:getTimer()}; stale = true; gear.say("Saving..."); G().CreateBuild(n, undefined); } // no sections named: the game saves everything, as its own window does. The text first: an answer may come at once
-    function wear(n:String):Void { gear.acted = gear.host.tick; stale = true; gear.say("Asked the game to equip it."); SwlPadSound.play("done"); G().UseBuild(n); }
+    function save(n:String, old:String):Void { saving = {id:n, old:old, at:getTimer()}; stale = true; gear.remark("Saving..."); G().CreateBuild(n, undefined); } // no sections named: the game saves everything, as its own window does. The text first: an answer may come at once
+    function wear(n:String):Void { gear.acted = gear.host.tick; stale = true; gear.remark("Asked the game to equip it."); SwlPadSound.play("done"); G().UseBuild(n); }
     function press(b:Number):Void {
         if (pick.open) { if (pick.press(b) != "over") return; if (list.current().id != over) { gear.say(SwlPadAsk.CHANGED, true); return; } b = OVER; } // the entry of the menu. The question comes after it
-        if (list.move(b)) return; var e:Object = list.current(); if (e == undefined || (b != SwlPadMenu.CROSS && b != SwlPadMenu.SQUARE && b != OVER)) return; if (saving != undefined) { gear.say("Saving..."); return; } if (!gear.ask.steady(gear.key())) { gear.say(SwlPadAsk.CHANGED, true); return; }
+        if (list.move(b)) return; var e:Object = list.current(); if (e == undefined || (b != SwlPadMenu.CROSS && b != SwlPadMenu.SQUARE && b != OVER)) return; if (saving != undefined) { gear.remark("Saving..."); return; } if (!gear.ask.steady(gear.key())) { gear.say(SwlPadAsk.CHANGED, true); return; }
         if (e.id == NEW) { if (b == SwlPadMenu.CROSS) save(freeName()); return; } var self:SwlPadGearSets = this; var id:String = e.id; var now:Function = function():String { return self.gear.page + self.key() + "/" + self.wornKey(); };
         if (b == SwlPadMenu.SQUARE) { over = id; pick.show(270, 84 + (list.sel - list.top) * list.rh, id, [{id:"over", name:"Overwrite this set"}]); return; }
         if (b == OVER) { verb = "overwrite"; gear.ask.ask("Cross again: overwrite " + id + " with what you wear and use now", now, function():Void { self.save(id, id); }); return; }

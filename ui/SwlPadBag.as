@@ -2,7 +2,7 @@
 import com.GameInterface.InventoryItem;
 class SwlPadBag {
     static var W:Number = 522; static var H:Number = 502; static var TABS:Array = ["All", "Usable", "Gear", "Other"]; static var NONE:Array = ["No bags to show", "Nothing here that you can use", "No weapons, talismans or gadgets here", "Nothing else in your bags"];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var tabs:Array; var grid:SwlPadCells; var moving:Object; var placing:Boolean; var about:Object; var said:String; var bad:Boolean; // moving, about: {pos, kind} of what is carried, and of what the menu is about
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var tabs:Array; var grid:SwlPadCells; var moving:Object; var placing:Boolean; var about:Object; var said:String; var bad:Boolean; var calm:Boolean; // moving, about: {pos, kind} of what is carried, and of what the menu is about
     var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var tip:Object; var still:Number; var pick:SwlPadPick; var split:SwlPadSplit;
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
@@ -24,7 +24,8 @@ class SwlPadBag {
     }
     static function idOf(it:Object):Number { var id:Number = it.m_ACGItem.m_TemplateID0; return id > 0 && id < 1073741824 ? id : 0; }
     function still_(o:Object):Boolean { return o != undefined && SwlPadCells.kind(host.bag.GetItemAt(o.pos)) == o.kind; } // is it still there?
-    function say(s:String, no:Boolean):Void { said = s; bad = no == true; if (bad) SwlPadSound.play("refuse"); }
+    function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
+    function remark(s:String):Void { say(s); calm = true; } // nothing was done and nothing refused
 
     // ---- one step back ----
     function deep():Boolean { return open && (placing || moving != undefined || split.open || pick.open || ask.open()); }
@@ -44,7 +45,7 @@ class SwlPadBag {
         still = 0; hideTip(); redraw();
     }
     function act(b:Number):Void {
-        var it:Object = grid.item(); var pos:Number = grid.pos(); if (moving != undefined && b == SwlPadMenu.SQUARE) { moving = undefined; return; } if (it == undefined && moving == undefined) return; if (!ask.steady(grid.key())) { say(SwlPadAsk.CHANGED, true); return; } if (split.busy()) { say("One moment, the game is still splitting."); return; }
+        var it:Object = grid.item(); var pos:Number = grid.pos(); if (moving != undefined && b == SwlPadMenu.SQUARE) { moving = undefined; return; } if (it == undefined && moving == undefined) return; if (!ask.steady(grid.key())) { say(SwlPadAsk.CHANGED, true); return; } if (split.busy()) { remark("One moment, the game is still splitting."); return; }
         if (moving != undefined) { var o:Object = moving; moving = undefined; if (pos == o.pos) return; if (!still_(o)) { say("What you were moving is not there any more.", true); return; } host.bag.AddItem(host.bag.GetInventoryID(), o.pos, pos); return; }
         if (b == SwlPadMenu.SQUARE) { menu(it, pos); return; } if (it.m_Locked == true) { say("This is locked at the moment.", true); return; } // the game's own bags leave locked things alone too
         if (b == SwlPadMenu.TRIANGLE) carry(pos); else if (b == SwlPadMenu.CROSS) use(it, pos);
@@ -61,7 +62,7 @@ class SwlPadBag {
         if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } var c:MovieClip = grid.clip();
         if (k == "bar") { placing = true; host.edit(true); } else if (k == "move") carry(about.pos); else if (k == "craft") SwlPadCraft.start(host.bag, about.pos); else if (k == "split") { split.start(host.bag, about.pos, grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y); heard(); }
     }
-    function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; } }
+    function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; calm = false; } }
 
     // ---- drawing ----
     function shade(pos:Number):Number { return moving.pos == pos ? 45 : 100; }
@@ -69,7 +70,7 @@ class SwlPadBag {
         if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); grid.draw(host.bag, true, gather()); ask.saw(grid.key()); room.text = SwlPadCells.room(host.bag);
         var s:Object = placing ? host.bag.GetItemAt(about.pos) : moving != undefined ? host.bag.GetItemAt(moving.pos) : grid.item(); var plain:Boolean = !placing && moving == undefined; var a:Array = []; if (plain && s.m_StackSize > 1) a.push(s.m_StackSize + " in this stack."); if (plain && kind(s) == 2 && s.m_IsBoundToPlayer == false) a.push("Not bound to you yet."); if (plain && onBar(idOf(s))) a.push("On your hotbar.");
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
-            placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad);
+            placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad, undefined, calm);
         var T:Object = _global.Enums.Token; var c:Array = [T.e_Cash, T.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadShop.count(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
         help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot"] : moving != undefined ? ["Cross: put down"] : s == undefined ? [] : ["Cross: use / equip", "Square: more", tab == 0 ? "Triangle: move" : ""]);
     }
