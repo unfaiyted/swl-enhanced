@@ -15,6 +15,10 @@ class Light {
   }
   static function tones(t:TextField):Array { // every colour in a text but the dark ones; most texts have one
     var o:Array = []; var was:Number = -1; for (var i:Number = 0; i < Math.min(400, t.length); i++) { var c:Number = t.getTextFormat(i, i + 1).color; if (c == was || c == undefined) continue; was = c; if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 60) continue; var j:Number = 0; while (j < o.length && o[j] != c) j++; if (j == o.length) o.push(c); } return o; }
-  static function hide(v:Boolean):Void { for (var i:Number = 0; i < gone.length; i++) gone[i]._visible = !v; }
+  static var held:Array = [];
+  static function hold(m:MovieClip, depth:Number):Void { if (m.onEnterFrame != undefined) { held.push(m, m.onEnterFrame); delete m.onEnterFrame; } for (var k:String in m) { var c:Object = m[k]; if (typeof(c) == "movieclip" && c._parent == m && c._name == k && (depth || c.getDepth() < 100) && depth < 24) hold(MovieClip(c), depth + 1); } }
+  static function hide(v:Boolean):Void { // our clocks stand still meanwhile, or the dark edge of a number would show the next one
+    if (v) { held = []; hold(SwlPadBar.inst.root, 0); } else { for (var h:Number = 0; h < held.length; h += 2) held[h].onEnterFrame = held[h + 1]; held = []; }
+    for (var i:Number = 0; i < gone.length; i++) gone[i]._visible = !v; }
   static function start():Void { flash.external.ExternalInterface.addCallback("swltexts", null, texts); flash.external.ExternalInterface.addCallback("swltextless", null, hide); }
 }

@@ -86,15 +86,15 @@ class SwlPadBar {
         var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 370, 215); glow._alpha = 0;
         for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++)
             slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
-        var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -66, 34, 18, 6, 0x101318, 80); SwlPadArt.ring(tag, -17, -66, 34, 18, 6, 1, 0xFFFFFF, 35);
+        var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -66, 34, 18, 6, 0x101318, 92); SwlPadArt.ring(tag, -17, -66, 34, 18, 6, 1, 0xFFFFFF, 35);
         SwlPadArt.text(tag, "t", -20, -66, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
         var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 40; var pips:Array = [];
         for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 18, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
-        energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});
+        SwlPadArt.shade(e, -5, 7, 10, 0, 17, 60); SwlPadArt.shade(e, -36, 21, 72, 1, 14, 50); energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});
     }
     function makeSlot(p:MovieClip, n:Number, x:Number, y:Number, face:Boolean, i:Number):Object {
         var m:MovieClip = SwlPadArt.clip(p, "s" + n); m._x = x - SIZE / 2; m._y = y - SIZE / 2; var S:Number = SIZE;
-        var back:MovieClip = m.createEmptyMovieClip("back", 1); SwlPadArt.box(back, 0, 0, S, S, 6, 0x0D1016, 62); SwlPadArt.ring(back, .5, .5, S - 1, S - 1, 6, 1, 0xFFFFFF, 22);
+        var back:MovieClip = m.createEmptyMovieClip("back", 1); SwlPadArt.box(back, 0, 0, S, S, 6, 0x0D1016, 82); SwlPadArt.ring(back, .5, .5, S - 1, S - 1, 6, 1, 0xFFFFFF, 22);
         var art:MovieClip = m.createEmptyMovieClip("art", 2); var icon:MovieClip = art.createEmptyMovieClip("icon", 1);
         var dim:MovieClip = art.createEmptyMovieClip("dim", 2); SwlPadArt.box(dim, 0, 0, S, S, 0, 0x05070A, 62); dim._visible = false;
         var cd:MovieClip = art.createEmptyMovieClip("cd", 3); SwlPadArt.box(cd, 0, 0, S, S, 0, 0x05070A, 68); cd._visible = false;
@@ -106,7 +106,7 @@ class SwlPadBar {
         var hit:MovieClip = m.createEmptyMovieClip("hit", 8); SwlPadArt.box(hit, 0, 0, S, S, 6, 0xBFE6FF, 35); SwlPadArt.ring(hit, -1, -1, S + 2, S + 2, 7, 3, 0xFFFFFF, 100); hit._visible = false; // the button was pressed, whatever the game makes of it
         var top:MovieClip = m.createEmptyMovieClip("top", 7);
         return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge, hit:hit, push:0, left:m._x, top:m._y,
-            name:SwlPadArt.text(top, "name", -4, 12, S + 8, 11, "center", true, 0xDDE6F2), time:SwlPadArt.text(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:SwlPadArt.text(top, "count", 2, -2, 36, 13, "left", true, 0xFFFFFF),
+            name:SwlPadArt.text(top, "name", -4, 12, S + 8, 11, "center", true, 0xDDE6F2), time:new SwlPadEdge(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:new SwlPadEdge(top, "count", 2, -2, 36, 13, "left", true, 0xFFFFFF),
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
 

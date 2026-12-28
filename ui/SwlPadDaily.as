@@ -26,7 +26,7 @@ class SwlPadDaily {
     // ---- building ----
     function slot(p:MovieClip, n:String, x:Number, y:Number, size:Number):Object { // an item's picture with how many there are; setIcon() wants icon, art and path
         var m:MovieClip = SwlPadArt.clip(p, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, size, size, 4, SwlPadArt.CELL, 80); var art:MovieClip = SwlPadArt.clip(m, "art"); art._xscale = art._yscale = size / SwlPadBar.SIZE * 100; var edge:MovieClip = SwlPadArt.clip(m, "edge");
-        return {mc:m, art:art, icon:undefined, path:"", edge:edge, size:size, colour:-1, num:SwlPadArt.text(m, "num", -12, size - 17, size + 14, 13, "right", true, SwlPadArt.TEXT)};
+        return {mc:m, art:art, icon:undefined, path:"", edge:edge, size:size, colour:-1, num:new SwlPadEdge(m, "num", -12, size - 17, size + 14, 13, "right", true, SwlPadArt.TEXT)};
     }
     function fill(s:Object, it:Object):Void { s.mc._visible = it != undefined; if (it == undefined) return; host.setIcon(s, SwlPadBar.path(it.m_Icon)); s.num.text = it.m_StackSize > 1 ? String(it.m_StackSize) : ""; var c:Number = SwlPadQuests.colour(it); if (c != s.colour) { s.colour = c; s.edge.clear(); SwlPadArt.ring(s.edge, 0, 0, s.size, s.size, 4, 1.5, c, 85); } }
     static function tick_(p:MovieClip, n:String, x:Number, y:Number, k:Number):MovieClip { var m:MovieClip = SwlPadArt.clip(p, n); m._x = x; m._y = y; m.lineStyle(3, SwlPadArt.GROUND, 100); m.moveTo(-5 * k, 0); m.lineTo(-1.5 * k, 4 * k); m.lineTo(6 * k, -5 * k); m.lineStyle(2, SwlPadArt.GOOD, 100); m.moveTo(-5 * k, 0); m.lineTo(-1.5 * k, 4 * k); m.lineTo(6 * k, -5 * k); m.lineStyle(); return m; }

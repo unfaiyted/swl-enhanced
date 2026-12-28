@@ -59,7 +59,7 @@ class SwlPadQuestData {
     static function member():Boolean { return Character.GetClientCharacter()["IsMember"]() == true; }
     static function money(xp:Number, cash:Number):String { // with what members get on top; a text with icons
         var out:Array = []; var a:Array = [[xp, "{Icon_XP}", "SubscriberBonusXPPercent"], [cash, "{Icon_Cash}", "SubscriberBonusPaxPercent"]];
-        for (var i:Number = 0; i < 2; i++) if (a[i][0] > 0) { var more:Number = Math.ceil(a[i][0] * com.GameInterface.Utils.GetGameTweak(a[i][2]) / 100); out.push(number(a[i][0]) + " " + a[i][1] + (more > 0 ? "  {#" + (member() ? "FFD98A" : "8C8778") + "}+" + number(more) + (SwlPadIcon.ok("Icon_Member") ? " {Icon_Member}" : member() ? " as a member" : "") + (member() ? "" : " members only") + "{#}" : "")); }
+        for (var i:Number = 0; i < 2; i++) if (a[i][0] > 0) { var more:Number = Math.ceil(a[i][0] * com.GameInterface.Utils.GetGameTweak(a[i][2]) / 100); out.push(number(a[i][0]) + " " + a[i][1] + (more > 0 ? "  {#" + (member() ? "FFD98A" : "A39E8C") + "}+" + number(more) + (SwlPadIcon.ok("Icon_Member") ? " {Icon_Member}" : member() ? " as a member" : "") + (member() ? "" : " members only") + "{#}" : "")); }
         return out.join("          ");
     }
     static function items(r:Array):Array { var out:Array = []; for (var i:Number = 0; i < r.length; i++) { var it:Object = r[i].m_InventoryItem != undefined ? r[i].m_InventoryItem : r[i]; if (it.m_Name != undefined || it.m_Icon != undefined) out.push(it); } return out; } // quests wrap their items, reports do not

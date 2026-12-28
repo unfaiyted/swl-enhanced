@@ -2,7 +2,7 @@
 class SwlPadHint {
     static var KEYS:Array = [["Up / Down", "d", 5], ["Left / Right", "d", 10], ["D-pad up", "d", 1], ["D-pad right", "d", 2], ["D-pad down", "d", 4], ["D-pad left", "d", 8], ["D-pad", "d", 15], // name, kind, what: arms lit, 1 up 2 right 4 down 8 left
         ["Triangle", "f", 0], ["Circle", "f", 1], ["Cross", "f", 2], ["Square", "f", 3], ["L1", "s", 0], ["R1", "s", 0], ["L2", "s", 0], ["R2", "s", 0], ["L3", "r", 0], ["R3", "r", 0], ["Touchpad", "t", 0], ["Options", "o", 0]];
-    var mc:MovieClip; var w:Number; var size:Number; var align:String; var bold:Boolean; var col:Number; var said:String; var count:Number; var high:Number;
+    var mc:MovieClip; var w:Number; var size:Number; var align:String; var bold:Boolean; var col:Number; var said:String; var count:Number; var high:Number; var edge:Boolean; // edge: with a dark edge, where nothing dark is behind it
     function SwlPadHint(p:MovieClip, n:String, x:Number, y:Number, wide:Number, s:Number, a:String, b:Boolean, c:Number) { mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; w = wide; size = s; align = a; bold = b; col = c; said = ""; high = 0; }
     static function line(p:MovieClip, n:String, x:Number, y:Number, wide:Number, s:Number, a:String, b:Boolean, c:Number, words:String):SwlPadHint { var h:SwlPadHint = new SwlPadHint(p, n, x, y, wide, s, a, b, c); h.text = words; return h; }
     function get text():String { return said; }
@@ -26,13 +26,14 @@ class SwlPadHint {
             var k:Array = SwlPadIcon.starts(s, i); if (k == undefined) k = starts(s, i); if (k[1] == "c") { now = k[2] == undefined ? col : k[2]; i += k[0].length; continue; }
             var m:MovieClip = SwlPadArt.clip(mc, "p" + (count++)); var wide:Number; var key:Boolean = k != undefined;
             if (key) { i += k[0].length; if (k[1] != "i" && s.charAt(i) == ":") i++; wide = icon(m, k, size, now); } // the picture stands for "Cross:" with its colon
-            else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n" && (e == i || SwlPadIcon.starts(s, e) == undefined)) e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, now); t.text = word; wide = t.textWidth; i = e; }
+            else { var e:Number = i; while (e < n && s.charAt(e) != " " && s.charAt(e) != "\n" && (e == i || SwlPadIcon.starts(s, e) == undefined)) e++; var word:String = s.substring(i, e); if (word == "/" && wasKey && starts(s, e + 1) != undefined) { m.removeMovieClip(); count--; i = e; gap = 0; wasKey = true; continue; } if (edge) { var o:SwlPadEdge = new SwlPadEdge(m, "t", -2, 0, w, size, "left", bold, now); o.text = word; wide = o.t.textWidth; } else { var t:TextField = SwlPadArt.text(m, "t", -2, 0, w, size, "left", bold, now); t.text = word; wide = t.textWidth; } i = e; }
             m.lead = gap > space * 4; gap = Math.max(gap, key || wasKey ? space * 1.2 : 0); if (row.length && x + gap + wide > w) { // the button that this word belongs to goes along with all of its words, so that no part of a line of help is torn
                 var at:Number = row.length; if (!m.lead) { while (at > 0 && row[at - 1].key) at--; var j0:Number = row.length - 1; while (j0 > 0 && !row[j0].lead) j0--; if (j0 > 0 && x - row[j0]._x + gap + wide <= w) at = j0; } var along:Array = at > 0 ? row.splice(at, row.length - at) : []; finish(row, row[row.length - 1]._x + row[row.length - 1].wide); row = []; x = 0; y += size * 1.5;
                 var from:Number = along[0]._x; for (var j:Number = 0; j < along.length; j++) { along[j]._x -= from; along[j]._y = y; row.push(along[j]); x = along[j]._x + along[j].wide; } if (!row.length) gap = 0; } if (row.length) x += Math.max(gap, key || wasKey ? space * 1.2 : 0); m._x = x; m._y = y; m.key = key; m.wide = wide; row.push(m); x += wide; gap = 0; wasKey = key;
         }
         finish(row, x); high = y + size * 1.6;
     }
+    function wide():Number { var o:Number = 0; for (var i:Number = 0; i < count; i++) o = Math.max(o, align == "right" ? w - mc["p" + i]._x : mc["p" + i]._x + mc["p" + i].wide); return o; } // of what is written
     function finish(row:Array, wide:Number):Void { var d:Number = align == "center" ? (w - wide) / 2 : align == "right" ? w - wide : 0; for (var i:Number = 0; i < row.length; i++) row[i]._x += d; }
 
     // ---- the pictures, drawn. m's left edge, about as high as a line of text; returns the width ----
