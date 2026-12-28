@@ -6,6 +6,7 @@
 - The hotbar's pages go clockwise, like the buttons: Triangle, Circle, Cross, Square are page 1 to 4 (before: Triangle, Square, Circle, Cross)
 - Dodge is two taps of R1 now, with or without a trigger held, so changing the page never dodges by mistake. The setting "Dodge" (`DodgeTwice=0`) brings back the single tap
 - Main menu: the mark on Abilities shows ability points and passive points apart, each with the game's sign, and red at the limit. It appears only while they can buy something; the levels of a weapon's mastery now count as well
+- No more green health bar of the game in the middle of a scene: for a scene the client unloads our UI and only hides its health, target and team displays, and on its way out our UI showed them again
 - The game's hints for new players now really show controller buttons, and the mover for messages really moves hints, rewards, achievements and lore: the client names a module after its file (`geteffectscontroller`), not as in `Modules.xml` (`GetEffects`)
 - Map: a quest marker under the cursor shows the picture of its kind, the quest's name and what is to be done there, instead of only "Story quest". Cross tracks it, and opens the quest window if it is tracked already
 - The mover for the game's messages took a third of the UI's time in every frame although nothing was moved. It now looks at its settings three times a second, and leaves alone what was never moved

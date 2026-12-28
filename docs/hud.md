@@ -38,3 +38,5 @@ Second group of the HUD layout. The game has no settings for these, so they are 
 - Read from the game's files and tried with a stand-in only. Log: `moved: a text of the game, letters <size>`, once for each size.
 
 The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`).
+
+For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
