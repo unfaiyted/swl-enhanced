@@ -80,6 +80,7 @@ class SwlPadCfg {
         queue = {};
     }
     static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
+    static function steps(what:String, opening:Number, v:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", what + " " + seq + " " + opening + " " + v); } // see SwlPadBar.deep
     static function whisper(who:String):Void { tap("NONE"); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "type " + seq + " /" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); } // opens our typing bar
     static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }
     static function askLight(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n + "+"); } // D-pad, Cross, Circle and Triangle only: the player goes on moving and fighting
