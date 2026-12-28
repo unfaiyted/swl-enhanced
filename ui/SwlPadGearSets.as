@@ -4,8 +4,8 @@ class SwlPadGearSets {
     static var NEW:String = "\n"; // id of the "save as new" row; no real set can have this name
     var mc:MovieClip; var gear:SwlPadGear; var list:SwlPadList; var parts:SwlPadList; var name:TextField; var more:TextField; var builds:Object; var stale:Boolean; var on_:Boolean;
     function SwlPadGearSets(m:MovieClip, g:SwlPadGear) {
-        mc = m; gear = g; on_ = false; stale = true; builds = {}; list = new SwlPadList(mc, "names", g.host, 20, 80, 270, 12, 29, 80); var x:Number = 320; var w:Number = SwlPadGear.W - x - 24;
-        name = SwlPadArt.text(mc, "name", x, 78, w, 17, "left", true, 0xFFFFFF); parts = new SwlPadList(mc, "parts", g.host, x - 16, 110, w, 11, 27, 60); more = SwlPadArt.text(mc, "more", x, 412, w, 13, "left", false, 0x8FA3BD);
+        mc = m; gear = g; on_ = false; stale = true; builds = {}; SwlPadGearFigure.frame(mc, 12, 42, 246, 528); SwlPadGearFigure.frame(mc, 264, 76, 306, 494); SwlPadGearFigure.fade(mc, 278, 45, 280, 24, 0x8A8E96, 62, 0); list = new SwlPadList(mc, "names", g.host, 16, 46, 236, 16, 32, 50, 14); var x:Number = 286; var w:Number = SwlPadGear.W - x - 24;
+        name = SwlPadArt.text(mc, "name", x, 46, w, 17, "left", true, 0xFFFFFF); parts = new SwlPadList(mc, "parts", g.host, x - 16, 80, w + 12, 14, 32, 66, 14); more = SwlPadArt.text(mc, "more", x, 540, w, 14, "left", false, 0x8FA3BD);
     }
     static function G():Object { return _global.com.GameInterface.GearManager; }
     function listen(v:Boolean):Void {
@@ -21,8 +21,8 @@ class SwlPadGearSets {
     }
     function load():Void {
         stale = false; builds = {}; builds.now = G().GetCurrentCharacterBuild(); var n:Array = G().GetBuildList(); if (n == undefined) n = []; n = n.slice(); n.sort(); var out:Array = [];
-        for (var i:Number = 0; i < n.length; i++) { var b:Object = G().GetBuild(n[i]); builds["_" + n[i]] = b; var w:Boolean = wearing(b); out.push({id:n[i], name:gear.short(n[i], 160), mark:w, value:w ? "worn" : ""}); }
-        if (n.length < space()) out.push({id:NEW, name:"Save what you wear as new", colour:0x9FC7FF}); list.set(out);
+        for (var i:Number = 0; i < n.length; i++) { var b:Object = G().GetBuild(n[i]); builds["_" + n[i]] = b; var w:Boolean = wearing(b); out.push({id:n[i], name:n[i], mark:w, value:w ? "worn" : ""}); }
+        if (n.length < space()) out.push({id:NEW, name:"Save as a new set", colour:0x9FC7FF}); list.set(out);
     }
     function freeName():String { var i:Number = 1; while (builds["_Set " + i] != undefined) i++; return "Set " + i; }
     function press(b:Number, asked:String):Void {
@@ -39,7 +39,7 @@ class SwlPadGearSets {
     function redraw():Void {
         if (G() == undefined || !G().IsLoaded()) { list.set([]); parts.set([]); name.text = "The game has not loaded your sets yet"; more.text = ""; gear.info.text = ""; gear.help.text = "Circle: close"; stale = true; return; }
         if (stale || gear.host.tick % 60 == 0) load(); var e:Object = list.current(); var b:Object = e == undefined || e.id == NEW ? builds.now : builds["_" + e.id];
-        var a:Array = b.m_ItemArray; var T:Object = _global.Enums.ItemType; var out:Array = []; for (var i:Number = 0; i < a.length; i++) { var it:Object = a[i].m_InventoryItem; if (it != undefined) out.push({id:i, name:gear.short(it.m_Name, 220), icon:SwlPadBar.path(it.m_Icon), colour:SwlPadGear.colour(it), value:it.m_Rank > 1 ? "Level " + it.m_Rank : "", order:(it.m_ItemType == T.e_ItemType_Weapon ? 0 : it.m_ItemType == T.e_ItemType_Gadget ? 100 : 200) + i}); }
+        var a:Array = b.m_ItemArray; var T:Object = _global.Enums.ItemType; var out:Array = []; for (var i:Number = 0; i < a.length; i++) { var it:Object = a[i].m_InventoryItem; if (it != undefined) out.push({id:i, name:it.m_Name, icon:SwlPadBar.path(it.m_Icon), colour:SwlPadGear.colour(it), value:it.m_Rank > 1 ? "Level " + it.m_Rank : "", order:(it.m_ItemType == T.e_ItemType_Weapon ? 0 : it.m_ItemType == T.e_ItemType_Gadget ? 100 : 200) + i}); }
         out.sort(function(p:Object, q:Object):Number { return p.order - q.order; }); parts.set(out); for (var r:Number = 0; r < parts.lines.length; r++) parts.lines[r].hot._visible = false;
         name.text = e == undefined ? "No saved sets" : e.id == NEW ? "What you wear now" : e.id; var n:Number = SwlPadGear.num(b.m_AbilityArray.length); more.text = n ? "and " + n + (n == 1 ? " ability or passive" : " abilities and passives") : "";
         var used:Number = list.items.length - (list.items[list.items.length - 1].id == NEW ? 1 : 0); gear.info.text = gear.said != "" ? gear.said : used + " of " + space() + " places used"; gear.info.textColor = gear.said != "" ? 0xFFD98A : 0xB4C2D6;
