@@ -119,7 +119,7 @@ class SwlPadCraft {
     function price(cost:Number):String { return SwlPadQuestData.number(cost) + " " + SwlPadIcon.coin(coin()); }
     function warnings(it:Object, p:Number):Array {
         var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("already upgraded"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
-        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind, says the game"); if (tab == FUSE && it.m_Pips > bench.GetItemAt(TARGET).m_Pips) a.push("better than the one you keep"); return a;
+        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind, says the game"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > t.m_Pips) a.push("better than the one you keep"); return a;
     }
     function begin():Void {
         var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); if (t == undefined) { said = "First choose the item to work on."; return; } if (tab == APART) { said = "Choose what to do with the glyph or signet."; side = 0; spot = 1; return; } if (!u.length) { said = tab == FUSE ? "Add the second item." : "Add something to use up."; return; }
