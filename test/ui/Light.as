@@ -7,7 +7,7 @@ class Light {
   static function texts():Void { gone = []; var r:MovieClip = SwlPadBar.inst.root; walk(r, "", 100, 0) /* ours stand below depth 100, the stand-ins for the game above */; log("TEXTS end"); }
   static function walk(m:MovieClip, path:String, alpha:Number, depth:Number):Void {
     for (var k:String in m) { var c:Object = m[k]; var kind:String = typeof(c);
-      if (kind == "movieclip") { if (c._parent == m && c._name == k && (depth || c.getDepth() < 100) && c._visible && c._alpha > 0 && depth < 24) walk(MovieClip(c), path + "/" + k, alpha * Math.min(100, c._alpha) / 100, depth + 1); continue; }
+      if (kind == "movieclip") { if (k == "crosshaircontroller" || k == "mousemodeoverlay") continue; /* the game's */  if (c._parent == m && c._name == k && (depth || c.getDepth() < 100) && c._visible && c._alpha > 0 && depth < 24) walk(MovieClip(c), path + "/" + k, alpha * Math.min(100, c._alpha) / 100, depth + 1); continue; }
       if (kind != "object" || !(c instanceof TextField) || c._parent != m || !c._visible || !(c.textWidth > 0)) continue;
       var f:TextFormat = c.getTextFormat(0, 1); var cols:Array = tones(TextField(c)); if (!cols.length) continue; // the dark copy around a text belongs to its ground
       var w:Number = Math.min(c._width, c.textWidth + 4); var x:Number = c._x + (f.align == "right" ? c._width - w : f.align == "center" ? (c._width - w) / 2 : 0); var a:Object = {x:x, y:c._y}; var b:Object = {x:x + w, y:c._y + Math.min(c._height, c.textHeight + 5)}; m.localToGlobal(a); m.localToGlobal(b);
