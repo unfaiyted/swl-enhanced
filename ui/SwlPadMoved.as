@@ -5,7 +5,7 @@ class SwlPadMoved {
     static var PARTS:Array = [["Subtitles", "Subtitles", "t", "What people say appears here."], ["Fifo", "Short messages", "m", "A short message of the game", "FIFO"], ["Mission", "Mission progress", "m", "Mission tier complete", "MissionTierTextEffect"],
         ["Hint", "Hints for new players", "p", "A hint for new players", ["m_TutorialStartPos"]], ["Reward", "Rewards, titles and levels", "p", "You receive something", ["m_GetEffectStartPos", "m_TitleEffectStartPos", "m_LevelEffectStartPos"]], ["Lore", "Achievements and lore", "p", "Lore found", ["m_AchievementStartPos", "m_LoreStartPos"]], ["Pointer", "Line shown with the pointer", "m", "Press a button to aim again", "MouseModeOverlay"]];
     var host:SwlPadBar; var mc:MovieClip; var titles:Array; var tick:Number; var told:Object;
-    function SwlPadMoved(b:SwlPadBar) { host = b; titles = []; tick = 0; told = {}; mc = SwlPadArt.clip(b.root, "movedclock"); var self:SwlPadMoved = this; mc.onEnterFrame = function() { self.frame(); }; }
+    function SwlPadMoved(b:SwlPadBar) { host = b; titles = []; tick = 0; told = {}; mc = b.root.createEmptyMovieClip("movedclock", 76); var self:SwlPadMoved = this; mc.onEnterFrame = function() { self.frame(); }; }
     static function get(id:String, what:String):Number { return SwlPadCfg.num("Moved." + id + what); }
     static function scales(p:Array):Boolean { return p[2] != "p"; } // the game draws those in one size for all
     static function part(n:String):MovieClip { var c:MovieClip = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
