@@ -70,7 +70,7 @@ class SwlPadCfg {
         var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, MAP, WINDOW, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) { defs[key] = String(all[p][i][3]); return defs[key]; }
         for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
-        return "";
+        defs[key] = ""; return "";
     }
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
     static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
