@@ -130,7 +130,7 @@ class SwlPadBar {
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { if (shown == 0) SwlPadCfg.ask(n); else showScreen(n); }
-    function showScreen(n:Number):Void { next = n; if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
+    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
     function poll():Void {
         if (busy > 0 && tick - busy < 60) return; busy = tick;
         var x:XML = new XML(); var self:SwlPadBar = this;
@@ -152,7 +152,7 @@ class SwlPadBar {
     }
 
     function press(b:Number):Void {
-        if (b != TOUCH) { screens[shown].press(b); return; }
+        if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27, eighteenth round
+
+- Our windows look like the game's own: black glass, grey tabs, rarity frames, and one golden bar whenever something needs a second press. The measured style is in docs/style.md
+- Menus make the game's own small sounds (Settings > Look > "Sounds in our menus": off, on, or silent while only the selection moves)
+- A second press counts only after about a third of a second, now also when pausing a quest
+
 ## 2026-12-27, seventeenth round
 
 - Character screen rebuilt like the game's sheet: talismans and weapons where you wear them, main stats, title and rank at a glance, a menu for each place (upgrade, hide weapon, take off), and shortcuts to dressing room, mounts and pets, emotes and abilities. Bag items show the item power you would win or lose
