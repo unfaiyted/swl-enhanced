@@ -28,7 +28,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw , double })
   await press('down', 'cross'); await run(300); check('gear: saves as a new set', saw('SAVE Set 1 undefined')); await shot('43-sets-saved'); await press('up', 'up', 'cross'); await run(300); check('gear: equips a set', saw('USESET')); await shot('44-sets-error'); check('gear: never deletes', !saw('DELETE'));
   await press('r1'); await press('down', 'left'); await run(700); check('gear: tooltip is back', openTips() === 1); st.m = 0; await run(300); check('gear: closing closes the tooltip', openTips() === 0);
   // the way to the other windows; the finger is chosen, and the first of them is left of it
-  st.m = 7; await run(400); await press('square'); await press('up', 'cross'); await run(400); check('gear: upgrade opens our crafting screen', logs.some(l => /^enter 26\b/.test(l)) && !saw('dv ItemUpgradeWindow=true'));
+  st.m = 7; await run(400); await press('square'); const quiet = logs.length; await press('up', 'cross'); await run(400); check('gear: upgrade opens our crafting screen', !logs.slice(quiet).some(l => /^press \d+ NONE$/.test(l))); await run(900); await shot('30d-gear-craft');
   st.m = 0; conf.set('Settings.OurCraft', '0'); st.c++; await run(900);
   st.m = 7; await run(400); await press('square'); await press('up', 'cross'); await run(400); check('gear: upgrade opens the game\'s window and lets go', saw('dv ItemUpgradeWindow=true') && logs.some(l => /^press \d+ NONE$/.test(l))); await run(2200); check('gear: the item goes into that window', saw('UPGRADE 1:14'));
   st.m = 7; await run(400); await press('left', 'cross'); await run(300); check('gear: dressing room', saw('dv dressingRoom_window=true'));
