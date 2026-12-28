@@ -34,7 +34,7 @@ class SwlPadTrack {
 
     // ---- what to list ----
     function gather():Array { // the tracked quest first, then quests with news, then the rest
-        var all:Array = SwlPadQuestData.list(false, SwlPadCfg.num("Quests.Sort")); var t:Number = SwlPadQuestData.tracked(); var out:Array = []; var others:Boolean = open || SwlPadCfg.num("Quests.Others") != 0; var n:Number = SwlPadQuestData.waiting(); var i:Number; var hot:Object = {};
+        var all:Array = SwlPadQuestData.list(false, SwlPadCfg.num("Quests.Sort")); var t:Number = SwlPadQuestData.tracked(); var out:Array = []; var others:Boolean = open || SwlPadCfg.num("Quests.Others") != 0; var n:Number = SwlPadQuestData.waiting(); var i:Number; var hot:Object = {}; out = SwlPadPost.rows();
         for (var k:String in news) { if (getTimer() - news[k].at > FRESH) delete news[k]; else hot["q" + news[k].quest] = true; }
         if (n > 0) out.push({id:-1, name:n > 1 ? n + " mission reports ready" : "Mission report ready", colour:SwlPadArt.GOLD});
         for (i = 0; i < all.length; i++) if (all[i].id == t) out.push(all[i]); for (i = 0; i < all.length; i++) if (all[i].id != t && (all[i].area || hot["q" + all[i].id])) out.push(all[i]);
@@ -76,7 +76,7 @@ class SwlPadTrack {
             var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
             if (n > first && (y + tall > room || n >= most + first)) break; // the first one is always there
             picture(pics, "q" + n, q.pic, y, main ? 24 : 18); y = line(words, "q" + n, y, q.name, main ? 16 : 14, main || q.id < 0, main ? SwlPadArt.TEXT : q.colour);
-            if (q.id < 0) y = open ? hint("k" + n, y - 2, "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
+            if (q.id < 0) y = open ? hint("k" + n, y - 2, q.post ? "Cross: read it" : "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, q.post ? "Select this list to read it" : "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
             else {
                 if (q.full) { y = line(words, "k" + n, y - 2, facts(q, main), 13, false, q.colour); live.push({t:shades(words, "k" + n), q:q, main:main}); }
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g].hint != undefined ? words["g" + n + "_" + g].hint : words["g" + n + "_" + g], e.colour, e.fresh); }
@@ -117,13 +117,14 @@ class SwlPadTrack {
 
     var spans:Array; // where each quest stands, for the mouse
     function click(n:Number):Void { // the mouse: like Cross. A quest that is tracked already opens
-        var q:Object = rows[n]; if (q == undefined) return; if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
+        var q:Object = rows[n]; if (q == undefined) return; if (q.post) { SwlPadPost.read(q.post); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
     }
     static function canTrack(q:Object):Boolean { return q.id > 0 && !q.area && q.id != SwlPadQuestData.tracked(); }
     function press(b:Number):Void {
         var n:Number = rows.length; var q:Object = rows[sel]; if (!n) return;
         if (b == SwlPadMenu.UP) sel = (sel + n - 1) % n; else if (b == SwlPadMenu.DOWN) sel = (sel + 1) % n;
         else if (b == SwlPadMenu.CROSS && canTrack(q)) SwlPadQuestData.track(q.id); // the same buttons as in the quest window
+        else if (q.post && (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE)) { SwlPadPost.read(q.post); return; }
         else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE) { host.quests.focus(q.id < 0 ? "reports" : q.id); host.showScreen(4); return; }
         else if (b == SwlPadMenu.SQUARE && q.map) { SwlPadMapWin.quest(q.id); return; }
         redraw(); // follows the selected quest if tracking it moved it to the top

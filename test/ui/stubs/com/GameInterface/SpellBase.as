@@ -1,5 +1,6 @@
 class com.GameInterface.SpellBase { static function CastTeleportFromTag(id:Number):Void { flash.external.ExternalInterface.call("swllog", "TELEPORT " + id); }
   static var passives:Array = [53111, 53123, 0, 0, 0, 0, 0, 0]; static var m_PassivesList:Object = {}; static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static var letters:Object = {}; static function GetStat(id:Number, n:Number):Number { return n == 2222 && letters["b" + id] ? letters["b" + id] : 0; } static function ActivateNotification(n:Number):Void { log("MESSAGE " + n); }
   static function GetPassiveAbility(i:Number):Number { return passives[i]; } static function late(a:Array):Void { setTimeout(function() { com.GameInterface.SpellBase.passives = a; }, 300); }
   static function EquipPassiveAbility(i:Number, id:Number):Void { log("PASSIVE " + id + " at " + i); var a:Array = passives.slice(); a[i] = id; late(a); }
   static function UnequipPassiveAbility(i:Number):Void { log("PASSIVE off " + i); var a:Array = passives.slice(); a[i] = 0; late(a); }

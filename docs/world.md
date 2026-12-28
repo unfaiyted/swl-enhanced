@@ -13,6 +13,7 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 | line at the top while the pointer is up | `_root.mousemodeoverlay.m_OverlayText.m_OverlayText`, words `MiscGUI / MouseModeOverlayContinue` | ALT |
 | help line of the loot window | `m_LootBagMC.LootHelpText.LootText`, words `LootBagHelpText`; only while our loot window is on, whose "take all" is Triangle | - |
 | notice for a find ("(L) to view") | `_root.geteffectscontroller`, a clip `m_Animation` with `m_Id`, the tag: `m_LoreText.m_Hotkey`, `m_AchievementText.m_Description` or `m_Description.m_Text`; the kind from `LoreBase.GetTagType` | touchpad, which then opens our screen at that entry (`SwlPadKeys.open`) |
+| notice for a message of the faction handler | the same clip, but `m_Id` is a hidden effect (`Character.m_InvisibleBuffList`) whose stat `e_NotificationBuff` is not 0; its `onRelease` opens it and takes it away | touchpad |
 | hint for new players ("Press [I] to open your inventory") | `_root.geteffectscontroller.m_TutorialClip`: `m_TextClip.m_Text`, `m_DismissClip.m_DismissText` | see below |
 
 - **Hints for new players** (`SwlPadGuide`): the English ones that name a key or the mouse have a sentence of ours, found by a piece of the game's text. In others, and in other languages, keys in brackets or quotes become the button. A key without a button becomes the way through the main menu. Without a way the game's text stays. Circle closes the hint: as Esc, or with tab targeting through the module's own `EscapePressed`.
@@ -43,3 +44,8 @@ The client loads these with names we do not know, so `find` goes through `_root`
 - The keyboard for a computer goes where there is room beside the window (`beside`): the depth the client gives these windows is not known, and one above ours would cover it.
 - MTASC reads `typeof(x) == "y" ? a : b` as `typeof(...)` of all of it; the comparison needs brackets.
 - Log: `world: <kind> window, aiming before`, `world: the game's window (<kind>) is not as expected, leaving it alone`, `keys: no button for <key>, the game's hint stays`.
+
+## Messages with an envelope (`SwlPadPost`)
+
+`AnimaWheelLink` shows an envelope for hidden effects with the stat `e_NotificationBuff`, and other marks (claims, rewards). A click only calls `SpellBase.ActivateNotification(<that stat>)`; the game then shows the message in its own window. We make the same call from the quest list, where every message is a row above the mission reports.
+The sender is the title of the effect's tooltip. In the HUD layout the frame is the module's `m_EditModeMask`: its bounds would contain its hidden list. Not seen live yet.

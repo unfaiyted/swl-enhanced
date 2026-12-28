@@ -179,7 +179,7 @@ class SwlPadBar {
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
             if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
             else if (m == 0 && claim > 0 && claim == shown && getTimer() - claimAt < 600) { claim = asked = 0; echoes = []; SwlPadCfg.ask(shown); } // it closed the screen before, and had not heard of this one yet
-            else { echoes = []; claim = 0; told = m; if (m == 5) { m = screens[21].summon(); if (m == 5) { var v:Number = keys.open(); if (v) m = v; } } showScreen(m); } } if (esc) escaped(under); // screens may also switch among themselves while the DLL keeps the menu open
+            else { echoes = []; claim = 0; told = m; if (m == 5) { m = screens[21].summon(); if (m == 5) { var v:Number = keys.open(); if (v) m = v < 0 ? 0 : v; } } showScreen(m); } } if (esc) escaped(under); // screens may also switch among themselves while the DLL keeps the menu open
         if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == CIRCLE) goBack(n - 7 + i); else if (k != 99) press(k); } tellDeep(); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p; mouse.told(a.f); placing.told(a.a == "1"); if (placing.up) placing.look();
     }

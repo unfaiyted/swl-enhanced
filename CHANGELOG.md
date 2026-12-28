@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, thirty-seventh round
+
+- Messages from your faction handler need no pointer and no envelope any more. Press the touchpad while the notice is there (with tab targeting), or read them later: they wait at the top of the quest list, Cross opens them.
+- "Move the HUD" can move the envelope properly. It was listed as "Unspent points", with a frame far too large; now it is "Envelope and other notices". Settings > HUD can hide it.
+- Quests that name a key: crafting (Y), lore, agents, group finder, challenges, dressing room, friends and cabal have their button too now.
+
 ## 2026-12-28, thirty-sixth round
 
 - The mouse pointer no longer disappears on your other screen. The game hides it while you play, and on a desktop where a screen only gets the focus by a click it stayed hidden there too. With a controller in use, the real pointer is now visible while the mouse moves and two seconds longer, and stays when it leaves the game. It takes the place of the arrow we drew (`ShowMouse`, on; Settings, Camera)
