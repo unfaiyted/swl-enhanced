@@ -138,3 +138,11 @@ Both are off until switched on. With the free camera (Settings > Sticks) the lef
 | Sell | Cross sets a price: up / down price or amount, left / right 1, L1 / R1 10, L2 / R2 100, Triangle types it, Cross sells, Square goes back |
 | Your sales, Bought | Cross takes back, or takes it into the bags |
 | Mail | Cross reads, then takes everything. Triangle deletes, left / right scroll |
+
+## Cabal and friends
+
+L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online, Cross opens the menu for a person, Square leaves the cabal (overview) or goes back (menus), Triangle the game's window, Circle closes.
+
+## Effects
+
+Touchpad until the effects are marked. Left / right choose, up / down switch between you and your target, Cross twice ends a helpful effect of yours, Circle goes back.
