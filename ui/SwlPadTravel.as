@@ -94,12 +94,12 @@ class SwlPadTravel {
     // ---- drawing ----
     function row(e:Object, at:Object):Object {
         var s:String = state(e.id); var o:Object = {id:e.id, name:e.name, mark:e.id == at.id, dim:s == "not unlocked"}; if (s != "") { var l:String = left(e.id); o.vcolour = 0x8FA3BD; o.colour = 0x9FB2CC; o.coins = s == "on cooldown" ? (SwlPadIcon.ok("Icon_Modifier_Cooldown") ? "{Icon_Modifier_Cooldown} " : "") + (l == "" ? s : l) : (SwlPadIcon.ok("Icon_Modifier_Lock") ? "{Icon_Modifier_Lock} " : "") + s; return o; }
-        var p:Object = price(e.id); if (p.sum === 0) { o.value = "Free"; o.vcolour = 0x8FD6A4; } else if (p.sum > 0) { o.coins = amount(p, false); if (poor(p)) o.vcolour = 0xFF7A70; } else { o.value = "price unknown"; o.vcolour = 0x8FA3BD; } return o;
+        var p:Object = price(e.id); if (p.sum === 0) { o.value = "Free"; o.vcolour = 0x8FD6A4; } else if (p.sum > 0) { o.coins = p.type && !SwlPadIcon.ok("T" + p.type) ? SwlPadShop.count(p.sum) : amount(p, false); if (poor(p)) o.vcolour = 0xFF7A70; } else { o.value = "price unknown"; o.vcolour = 0x8FA3BD; } return o;
     }
     function widen():Void { // the list keeps the same room for every price; short ones leave more to the name
         for (var r:Number = 0; r < spots.rows; r++) { var o:Object = spots.items[spots.top + r]; if (o == undefined) return; var s:String = o.coins == undefined ? o.value : o.coins; var icon:Number = s.lastIndexOf("}") < 0 ? 0 : 26; if (s.charAt(0) == "{") s = s.substr(s.indexOf("}") + 2); else if (icon) s = s.substr(0, s.indexOf("{")); var t:TextField = spots.lines[r].name; t._width = W - 218 - 17 - 14 - icon - s.length * 7.5; spots.fit(t, o.name); }
     }
-    function wallet():String { var o:Array = []; var seen:Object = {}; for (var i:Number = 0; i < list.length && o.length < 3; i++) { var p:Object = price(list[i].id); if (p.sum > 0 && p.type && seen["t" + p.type] == undefined) { seen["t" + p.type] = 1; o.push(SwlPadShop.count(have(p.type)) + " " + SwlPadIcon.coin(p.type)); } } return o.length ? "You have  " + o.join("     ") : ""; }
+    function wallet():String { var o:Array = []; var seen:Object = {}; for (var i:Number = 0; i < list.length && o.length < (SwlPadIcon.ok("T10") ? 3 : 1); i++) { var p:Object = price(list[i].id); if (p.sum > 0 && p.type && seen["t" + p.type] == undefined) { seen["t" + p.type] = 1; o.push(SwlPadShop.count(have(p.type)) + " " + SwlPadIcon.coin(p.type)); } } return o.length ? "You have  " + o.join("     ") : ""; }
     function words(s:String):Void { // ends in dots where there is no room for more
         if (written == s) return; written = s; text.text = s; while (text.textHeight > text._height - 3 && s.length > 3) { var c:Number = s.lastIndexOf(" "); s = s.substr(0, c > 0 ? c : s.length - 4); text.text = s + "..."; }
     }
