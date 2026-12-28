@@ -34,6 +34,7 @@ class SwlPadHub {
             if (e[1] == "a") { host.menu.page = host.menu.pages.length - 1; host.showScreen(1); return; }
             if (e[1] == "q") { host.quests.focus(e[2]); host.showScreen(4); return; }
             if (e[1] == "w") { SwlPadMapWin.start(); return; }
+            if ((e[2] == "SHIFT+F" || e[2] == "SHIFT+G") && SwlPadCfg.num("Settings.OurCabal") != 0) { host.screens[25].start = e[2] == "SHIFT+F" ? SwlPadCabal.FRIENDS : SwlPadCabal.INFO; host.showScreen(25); return; } // cabal and friends
             if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
             if (e[1] == "r") SwlPadTravel.recall(host); if (e[1] == "m") SwlPadData.mark(host);
             if (e[1] == "v") DistributedValue.SetDValue(e[2], true);

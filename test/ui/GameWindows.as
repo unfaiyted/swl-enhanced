@@ -34,6 +34,7 @@ class GameWindows {
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "pets") PetsStub.start(a[1]);
+    if (a[0] == "cabal") CabalStub.start(a.slice(1));
     if (a[0] == "shop" || a[0] == "sellonly") { C.aiming = false; shop = new ShopInterface(npc); shop.only = a[0] == "sellonly"; ShopInterface.SignalOpenShop.Emit(shop); }
     else if (a[0] == "walkaway") shop.CloseShop(); else if (a[0] == "use") { C.aiming = false; QuestsBase.SignalOpenMissionWindow.Emit(npc); }
     else if (a[0] == "near") { DialogueBase.SignalNPCChatQuestionListReceived.Emit(npc, ["The Fog", "About this town", "Himself"]); DialogueBase.SignalConversationInfoReceived.Emit(npc, [2, 1, 3]); }

@@ -1,0 +1,127 @@
+// Cabal and friends: overview, members, ranks, log, friends. Takes the place of the game's two windows when they open; changing ranks, names and messages stays with those.
+import com.GameInterface.DistributedValue;
+import com.GameInterface.Game.CharacterBase;
+class SwlPadCabal {
+    static var W:Number = 640; static var H:Number = 470; static var ME:Number = 25; static var L2:Number = 16; static var INFO:Number = 0; static var MEMBERS:Number = 1; static var RANKS:Number = 2; static var LOG:Number = 3; static var FRIENDS:Number = 4; static var PAGES:Array = ["Overview", "Members", "Ranks", "Log", "Friends"];
+    static var AT:Array = [17, 206, 346, 498]; static var WIDE:Array = [186, 136, 150, 90]; static var PATIENCE:Number = 4000; // the columns of a list of people; how long an answer of the game may take
+    var mc:MovieClip; var body:MovieClip; var parts:Array; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var theirs:Array; var start:Number; var parked:Boolean; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number;
+    var page:Number; var tabs:Array; var by:Number; var only:Boolean; var all:Array; var due:Number; var list:SwlPadList; var heads:Array; var line:MovieClip; var name:TextField; var info:SwlPadHint; var count:TextField; var help:SwlPadHint; var said:String; var saidAt:Number; var wait:Object; var told:Boolean;
+    var title:TextField; var facts:Array; var note:TextField; var noteBar:MovieClip; var ranks:SwlPadList; var rights:Array; var log:SwlPadList; var kind:Number; var kinds:Array; var full:TextField;
+    var box:MovieClip; var back:MovieClip; var boxName:TextField; var boxText:TextField; var pick:SwlPadList; var boxHelp:SwlPadHint; var menu:Object;
+
+    function SwlPadCabal(m:MovieClip, b:SwlPadBar) {
+        mc = m; host = b; open = parked = only = told = aimed = false; n = getTimer(); page = INFO; by = 3; all = []; due = saidAt = shownAt = backAt = kind = 0; aimAt = -9999; said = ""; mc._visible = false; var i:Number; SwlPadParty.BIG.push(ME); // the party list makes room for it
+        theirs = [{clip:"cabalmanagement", variable:"guild_window", page:INFO, seen:false, given:0, at:0, tries:0}, {clip:"friendswindow", variable:"friends_window", page:FRIENDS, seen:false, given:0, at:0, tries:0}];
+        body = SwlPadArt.clip(mc, "body"); SwlPadArt.panel(body, W, H, "Cabal"); count = SwlPadArt.text(body, "count", W - 324, 15, 300, 13, "right", false, 0xB4C2D6); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, PAGES); parts = []; for (i = 0; i < PAGES.length - 1; i++) parts.push(SwlPadArt.clip(body, "part" + i));
+        var p:MovieClip = parts[INFO]; title = SwlPadArt.text(p, "title", 22, 80, W - 44, 21, "left", true, 0xFFFFFF); SwlPadArt.box(p, 24, 142, 372, 270, 8, 0x1A212D, 80); SwlPadArt.text(p, "t", 22, 118, 370, 14, "left", true, 0x9FC7FF).text = "Message of the day"; note = SwlPadArt.text(p, "note", 34, 150, 346, 14, "left", false, 0xE6EDF7); note.multiline = note.wordWrap = true; note._height = 254; noteBar = SwlPadArt.clip(p, "bar"); SwlPadArt.box(noteBar, 386, 0, 3, 100, 1, 0x9FC7FF, 60);
+        facts = []; var F:Array = ["Members", "Your rank", "Government", "Your rank allows"]; for (i = 0; i < F.length; i++) { SwlPadArt.text(p, "f" + i, 412, 118 + i * 50, 206, 14, "left", true, 0x9FC7FF).text = F[i]; var v:TextField = SwlPadArt.text(p, "v" + i, 412, 137 + i * 50, 206, 14, "left", false, 0xE6EDF7); facts.push(v); } facts[3].multiline = facts[3].wordWrap = true; facts[3]._height = 126;
+        p = parts[MEMBERS]; heads = []; for (i = 0; i < 4; i++) heads.push(SwlPadArt.text(p, "h" + i, 20 + AT[i], 78, WIDE[i], 13, i == 3 ? "right" : "left", true, 0x9FC7FF)); SwlPadArt.key(p, "sort", W - 30, 78, "Left / Right"); list = new SwlPadList(p, "list", host, 20, 100, 596, 10, 27, 388, 14);
+        for (i = 0; i < list.lines.length; i++) for (var c:Number = 1; c < 3; c++) list.lines[i]["c" + c] = SwlPadArt.text(list.lines[i].mc, "c" + c, AT[c], list.lines[i].name._y, WIDE[c], 14, "left", false, 0xE6EDF7);
+        p = parts[RANKS]; ranks = new SwlPadList(p, "ranks", host, 20, 84, 250, 10, 28, 90, 14); rights = []; SwlPadArt.box(p, 292, 84, 324, 300, 8, 0x1A212D, 80); for (i = 0; i < 12; i++) { var r:MovieClip = SwlPadArt.clip(p, "r" + i); r._x = 304; r._y = 92 + i * 24; SwlPadDaily.tick_(r, "tick", 8, 11, 1.1); r.t_ = SwlPadArt.text(r, "t", 24, 0, 280, 14, "left", false, 0xE6EDF7); rights.push(r); }
+        p = parts[LOG]; SwlPadArt.key(p, "k", 26, 78, "Left / Right"); kinds = []; for (i = 0; i < 4; i++) { var t:MovieClip = SwlPadArt.tab(p, "kind" + i, 60 + i * 112, 77, 108, SwlPadCabalData.KINDS[i]); t.t.textColor = SwlPadCabalData.COLOURS[i]; kinds.push(t); } log = new SwlPadList(p, "log", host, 20, 108, 596, 9, 27, 160, 14); full = SwlPadArt.text(p, "full", 22, 380, W - 44, 14, "left", false, 0xE6EDF7); full.multiline = full.wordWrap = true; full._height = 46;
+        line = SwlPadArt.clip(body, "line"); SwlPadArt.box(line, 24, 374, W - 48, 1, 0, 0x9FC7FF, 25); name = SwlPadArt.text(body, "name", 22, 378, W - 44, 17, "left", true, 0xFFFFFF); info = new SwlPadHint(body, "info", 24, 404, W - 48, 14, "left", false, 0xB4C2D6); help = new SwlPadHint(body, "help", 14, H - 31, W - 28, 13, "center", false, 0x9FB2CC);
+        box = SwlPadArt.clip(mc, "box"); back = SwlPadArt.clip(box, "back"); boxName = SwlPadArt.text(box, "name", 16, 10, 308, 16, "left", true, 0xFFFFFF); boxText = SwlPadArt.text(box, "text", 16, 12, 308, 15, "left", false, 0xFFFFFF); boxText.multiline = boxText.wordWrap = true; pick = new SwlPadList(box, "pick", host, 10, 38, 316, 9, 28, 4, 14); boxHelp = new SwlPadHint(box, "help", 10, 0, 316, 13, "center", false, 0x9FB2CC); box._visible = false;
+        var self:SwlPadCabal = this; clock = b.root.createEmptyMovieClip("cabalclock", 52); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+    }
+    function stop():Void { clock.removeMovieClip(); }
+
+    // ---- the game's two windows ----
+    function tick():Void {
+        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; for (var i:Number = 0; i < theirs.length; i++) follow(theirs[i]);
+        if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+    }
+    function follow(s:Object):Void {
+        if (_root[s.clip] == undefined || !Boolean(DistributedValue.GetDValue(s.variable, false))) { if (s.seen || n - s.given > PATIENCE) s.given = 0; s.seen = false; return; }
+        var fresh:Boolean = !s.seen; if (fresh) { s.seen = true; s.at = n; s.tries = 0; s.aimed = n - aimAt < 1500; } if (s.given > 0 || SwlPadCfg.num("Settings.OurCabal") == 0) return;
+        if (open) { var again:Boolean = fresh && n - shownAt > 500; aimed = s.aimed; backAt = n + 250; DistributedValue.SetDValue(s.variable, false); if (again && (s.page == FRIENDS) == (page == FRIENDS)) leave(); else if (s.page != page) turn(s.page); return; } // its key again while ours is up means close
+        if (host.shown == 10 || host.shown == 14 || s.tries > 2 || (s.tries > 0 && n - s.at < 3000)) return; s.tries++; s.at = n; start = s.page; host.request(ME); // again if the DLL missed it
+    }
+    function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
+    function original():Void { var s:Object = theirs[page == FRIENDS ? 1 : 0]; s.given = n; host.showScreen(0); DistributedValue.SetDValue(s.variable, true); SwlPadCfg.tap("NONE"); }
+    function show(v:Boolean):Void {
+        if (v == open) return; open = v; mc._visible = v; menu = undefined; box._visible = false; if (!v) { parked = host.next == 10; return; } // 10: a question of the game, after which we are back
+        shownAt = getTimer(); var to:Number = parked ? page : start == undefined ? INFO : start; start = undefined; if (!parked) { said = ""; wait = undefined; } parked = false; SwlPadArt.place(mc, W, H); SwlPadCabalData.ask(); turn(to);
+    }
+    function turn(to:Number):Void { page = to; list.items = []; list.sel = list.top = 0; if (to == LOG) { log.sel = log.top = 0; SwlPadCabalData.askLog(kind); } if (to == INFO) note.scroll = 1; refresh(); if (to == RANKS) { var m:Object = SwlPadCabalData.mine(); for (var i:Number = 0; i < ranks.items.length; i++) if (ranks.items[i].id == m.no) ranks.sel = i; } redraw(); }
+    static function mine(to:Number):Boolean { return to == INFO || to == FRIENDS || SwlPadCabalData.member(); } // is there such a page now?
+
+    // ---- what is there ----
+    function refresh():Void {
+        due = getTimer() + 1000; var C:Object = SwlPadCabalData; if (!mine(page)) { menu = undefined; turn(INFO); return; } if (page == INFO && menu != undefined && !C.member()) menu = undefined;
+        all = C.people(page == FRIENDS); settle(); if (said != "" && getTimer() - saidAt > 7000) said = "";
+        if (page == MEMBERS || page == FRIENDS) fill(); else if (page == LOG) log.set(C.records(kind)); else if (page == RANKS) { var a:Array = C.ranks(); var m:Object = C.mine(); var o:Array = []; for (var i:Number = 0; i < a.length; i++) { var c:Number = 0; for (var k:Number = 0; k < all.length; k++) if (all[k].rank == a[i].no) c++; o.push({id:a[i].no, name:a[i].name, mark:a[i].no == m.no, value:all.length ? c + (c == 1 ? " member" : " members") : "", vcolour:0x9FB2CC, access:a[i].access}); } ranks.set(o); }
+        if (menu.p != undefined) { var p:Object = find(menu.p.id); if (p == undefined) { menu = undefined; tell("This person is no longer on the list."); } else if (menu.k == undefined) { menu.p = p; entries(); } }
+        if (!told && getTimer() - shownAt > 5000 && C.member()) { told = true; var g:Object = C.guild(); var f:Number = page == FRIENDS ? C.people(false).length : all.length; SwlPadBar.say("cabal: " + f + " people from the friends' side, " + g.m_MemberArray.length + " from the cabal's, " + C.ranks().length + " ranks, " + C.rights().length + " rights, own rank " + (C.mine() != undefined) + ", name " + (C.name() != "") + ", the game's object " + (C.own == undefined)); } // no names
+    }
+    function fill():Void { var f:Boolean = page == FRIENDS; var o:Array = []; for (var i:Number = 0; i < all.length; i++) { var p:Object = all[i]; if (only && !p.online) continue; o.push(p); p.value = SwlPadCabalData.seen(p); p.vcolour = p.online ? 0x7FDB8A : 0x9FB2CC; p.colour = p.online ? 0xFFFFFF : 0x9FB2CC; p.mark = p.me; } SwlPadCabalData.sort(o, by, f); list.set(o); }
+    function find(id:String):Object { for (var i:Number = 0; i < all.length; i++) if (all[i].id == id) return all[i]; return undefined; }
+    function tell(s:String):Void { said = s; saidAt = getTimer(); }
+    function settle():Void { // what became of the last order. The server decides
+        if (wait == undefined) return; if (wait.k == "leave") { if (!SwlPadCabalData.member()) { wait = undefined; tell("You have left the cabal."); return; } } else if (page == FRIENDS) { if (getTimer() - wait.at > PATIENCE) wait = undefined; return; }
+        else if (all.length) { var p:Object = find(wait.id); if (wait.k == "remove" ? p == undefined : p != undefined && (wait.k == "promote" ? p.rank > wait.rank : p.rank < wait.rank)) { tell(wait.name + (p == undefined ? " is no longer in the cabal." : " is now " + SwlPadCabalData.rankName(p.rank) + ".")); wait = undefined; return; } }
+        if (getTimer() - wait.at > PATIENCE) { wait = undefined; tell("The game did not do it, or has not told us yet."); }
+    }
+
+    // ---- controller ----
+    function press(b:Number):Void {
+        n = getTimer(); if (b == SwlPadMenu.CROSS && n - shownAt < 350) return; said = ""; if (menu != undefined) { choose(b); redraw(); return; } // not the press that opened it
+        if (b == SwlPadMenu.TRIANGLE) { original(); return; } if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { var to:Number = page; do { to = (to + (b == SwlPadMenu.L1 ? PAGES.length - 1 : 1)) % PAGES.length; } while (!mine(to)); turn(to); return; } // the overview always is
+        var side:Number = b == SwlPadMenu.LEFT ? 3 : b == SwlPadMenu.RIGHT ? 1 : 0;
+        if (page == INFO) { if (b == SwlPadMenu.UP) note.scroll--; else if (b == SwlPadMenu.DOWN) note.scroll++; else if (b == SwlPadMenu.SQUARE && SwlPadCabalData.member()) { menu = {title:SwlPadCabalData.name()}; pick.sel = 0; entries(); } }
+        else if (page == RANKS) ranks.move(b); else if (page == LOG) { if (side) { kind = (kind + side) % 4; log.items = []; log.sel = log.top = 0; SwlPadCabalData.askLog(kind); log.set(SwlPadCabalData.records(kind)); } else log.move(b); }
+        else if (side) { do { by = (by + side) % 4; } while (page == FRIENDS && by == 2); list.items = []; list.sel = list.top = 0; fill(); } else if (b == L2) { only = !only; fill(); }
+        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { var p:Object = list.current(); if (p == undefined) return; if (p.me) tell("That is you."); else { menu = {p:p, title:p.name}; pick.sel = 0; entries(); if (!pick.items.length) { menu = undefined; tell("The game allows nothing with this person now."); } } }
+        else list.move(b); redraw();
+    }
+    function entries():Void { // what the open menu offers right now
+        if (menu.p != undefined) { pick.set(SwlPadCabalData.actions(menu.p, page == FRIENDS, host.character.IsInCombat() == true)); return; }
+        var m:Object = SwlPadCabalData.mine(); pick.set(m == undefined || SwlPadCabalData.leader(m) ? [{id:"game", name:"The game's window"}] : [{id:"game", name:"The game's window"}, {id:"leave", name:"Leave the cabal"}]); // who leads may lose more than a membership, so that stays there
+    }
+    function choose(b:Number):Void {
+        if (pick.move(b)) return; if (b == SwlPadMenu.SQUARE) { if (menu.k == undefined || menu.p == undefined) menu = undefined; else { menu = {p:menu.p, title:menu.title}; pick.sel = 0; entries(); } return; } if (b != SwlPadMenu.CROSS || pick.current() == undefined) return;
+        var k:String = pick.current().id; var p:Object = menu.p; if (menu.k != undefined) { if (getTimer() - menu.at < 400) return; k = k == "yes" ? menu.k : ""; if (k != "" && !still(k, p)) { menu = undefined; tell("Something has changed in the meantime. Please look again."); return; } }
+        else { if (k == "game") { original(); return; } var q:Object = SwlPadCabalData.question(k, p); if (q != undefined) { if (wait != undefined) { menu = undefined; tell("One moment, the game is still busy with the last change."); return; } menu = {p:p, k:k, title:menu.title, text:q.text, at:getTimer()}; pick.items = []; pick.sel = 0; pick.set([{id:"no", name:"No, change nothing"}, {id:"yes", name:q.yes, colour:0xFFB08A}]); return; } }
+        menu = undefined; if (k == "") return; if (k == "tell") { whisper(p.name); return; }
+        SwlPadCabalData.act(k, p); if (k == "leave" || k == "promote" || k == "demote" || k == "remove") { wait = {k:k, id:p.id, rank:p.rank, name:p.name, at:getTimer()}; tell("Asked the game..."); } else tell(k == "invite" || k == "join" ? "Invitation sent." : k == "meet" ? "Asked the game to bring you together." : "Done."); due = Math.min(due, getTimer() + 400);
+    }
+    function still(k:String, p:Object):Boolean { // the answer is about what was asked: same person, same rank, still allowed
+        if (k == "leave") { var m:Object = SwlPadCabalData.mine(); return SwlPadCabalData.member() && m != undefined && !SwlPadCabalData.leader(m); } all = SwlPadCabalData.people(page == FRIENDS); var now:Object = find(p.id); if (now == undefined || now.rank != p.rank) return false;
+        var a:Array = SwlPadCabalData.actions(now, page == FRIENDS, false); for (var i:Number = 0; i < a.length; i++) if (a[i].id == k) return true; return false;
+    }
+    function whisper(who:String):Void { host.showScreen(0); if (host.log.hidden) { SwlPadCfg.whisper(who); return; } _global.com.GameInterface.Chat.SetChatInput("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); SwlPadCfg.tap("NONE"); }
+
+    // ---- drawing ----
+    function redraw():Void {
+        if (!open) return; var C:Object = SwlPadCabalData; var i:Number; var some:Boolean = page == MEMBERS || page == FRIENDS; for (i = 0; i < tabs.length; i++) { SwlPadArt.lit(tabs[i], i == page); if (!mine(i)) tabs[i]._alpha = 35; else tabs[i]._alpha = 100; } for (i = 0; i < parts.length; i++) parts[i]._visible = i == page || (i == MEMBERS && some);
+        line._visible = some; name.text = info.text = ""; var on_:Number = 0; for (i = 0; i < all.length; i++) if (all[i].online) on_++; count.text = page == LOG || !all.length ? "" : on_ + " of " + all.length + " online"; body._alpha = menu == undefined ? 100 : 40; var tail:String = "Triangle: the game's window     Circle: close"; name.textColor = 0xFFFFFF;
+        if (page == INFO) help.text = overview(on_) + tail; else if (some) help.text = people() + tail; else if (page == RANKS) help.text = allowed() + tail; else help.text = history() + tail;
+        info.textColor = 0xB4C2D6; if (said != "") { if (page == LOG) full.text = ""; if (page != INFO) info.text = said; else facts[3].text = said; info.textColor = facts[3].textColor = 0xFFD24A; } else facts[3].textColor = 0xE6EDF7; ask();
+    }
+    function overview(on_:Number):String {
+        var C:Object = SwlPadCabalData; var p:MovieClip = parts[INFO]; var in_:Boolean = C.member(); var i:Number; for (i = 0; i < 4; i++) p["f" + i]._visible = in_; var g:Object = C.guild(); var m:Object = C.mine(); title.textColor = 0xFFFFFF; p.t._visible = in_;
+        var s:String; if (!in_) { title.text = "You are not in a cabal"; s = DistributedValue.GetDValue("Cabal_Allowed", true) == false ? "The game does not open cabals to you yet." : "A cabal is a lasting group of players with its own chat and bank.\n\nTo join one, somebody in it has to invite you. The invitation comes up by itself.\n\nTo found your own, press Triangle: the game's window asks for its name and says what is needed."; for (i = 0; i < 4; i++) facts[i].text = ""; }
+        else { title.text = C.name() == "" ? "Your cabal" : C.name(); s = C.message(); if (s == "") s = g.m_MessageOfTheDay == undefined ? "Waiting for the game..." : "There is no message today."; var c:Number = all.length ? all.length : g.m_NumMembers; facts[0].text = c > 0 ? c + (all.length ? ", " + on_ + " online" : "") : "..."; facts[1].text = m == undefined ? "..." : m.name + "  (" + m.no + " of " + C.ranks()[0].no + ")"; facts[2].text = C.government() == "" ? "..." : C.government();
+            var a:Array = C.rights(); var o:Array = []; for (i = 0; i < a.length; i++) if (m != undefined && (m.access & a[i].id) != 0) o.push(a[i].name); facts[3].text = !a.length || m == undefined ? "..." : o.length ? o.join("\n") : "Nothing beyond being a member"; }
+        if (note.text != s && note.text != s.split("\n").join("\r")) { note.text = s; note.scroll = 1; } var most:Number = note.maxscroll; noteBar._visible = most > 1; if (most > 1) { var lines:Number = most + 15; noteBar._yscale = 254 * 16 / lines; noteBar._y = 150 + 254 * (note.scroll - 1) / lines; }
+        return (most > 1 ? "Up / Down: scroll     " : "") + (in_ ? "Square: more     " : "");
+    }
+    function people():String {
+        var f:Boolean = page == FRIENDS; var N:Array = f ? ["Name", "Society", "", "Last seen"] : ["Name", "Rank", "Place", "Last seen"]; for (var h:Number = 0; h < 4; h++) { heads[h].text = N[h]; heads[h].textColor = h == by ? 0xFFD98A : 0x9FB2CC; }
+        list.draw(); for (var r:Number = 0; r < list.rows; r++) { var l:Object = list.lines[r]; var e:Object = list.items[list.top + r]; if (e == undefined) continue; list.fit(l.c1, f ? e.society : SwlPadCabalData.rankName(e.rank)); list.fit(l.c2, e.online ? e.place : ""); l.c1.textColor = l.c2.textColor = e.online ? 0xE6EDF7 : 0x9FB2CC; }
+        var p:Object = list.items.length ? list.current() : undefined; var early:Boolean = getTimer() - shownAt < PATIENCE; var o:String = "L2: " + (only ? "show all" : "only online") + "     Left / Right: sort     ";
+        if (p == undefined) { name.textColor = 0x9FB2CC; name.text = all.length ? "Nobody is online" : early ? "Waiting for the game..." : f ? "Your friends list is empty" : "The game has not sent the members yet"; if (!all.length && f && !early) info.text = "Cross on a member of your cabal, or the menu of any player, adds a friend."; return all.length ? o : ""; }
+        name.text = p.name + (p.me ? "  (you)" : ""); var a:Array = []; if (p.society != "") a.push(p.society); if (p.rank > 0) a.push(SwlPadCabalData.rankName(p.rank)); if (p.role != "" && p.role != SwlPadCabalData.rankName(p.rank)) a.push(p.role); if (p.online && p.place != "") a.push(p.place); a.push(p.online ? "online" : p.time > 0 ? "last seen: " + p.value.toLowerCase() : "offline"); info.text = a.join(",  "); return (p.me ? "" : "Cross: choose     ") + o;
+    }
+    function allowed():String {
+        var C:Object = SwlPadCabalData; ranks.draw(); var a:Array = C.rights(); var r:Object = ranks.items.length ? ranks.current() : undefined; for (var i:Number = 0; i < rights.length; i++) { var on_:Boolean = r != undefined && (r.access & a[i].id) != 0; rights[i]._visible = a[i] != undefined && r != undefined; rights[i].tick._visible = on_; rights[i].t.text = a[i] == undefined ? "" : a[i].name; rights[i].t.textColor = on_ ? 0xFFFFFF : 0x76839A; }
+        info.text = r == undefined || !a.length ? "Waiting for the game..." : C.guild().m_CanChangeGoverningform == true ? "You may change ranks and their rights. The game's window does that." : "The gold dot marks your own rank."; return "";
+    }
+    function history():String {
+        for (var i:Number = 0; i < 4; i++) SwlPadArt.lit(kinds[i], i == kind); log.draw(); var e:Object = log.items.length ? log.current() : undefined; full.textColor = e == undefined ? 0x9FB2CC : 0xE6EDF7; full.text = e == undefined ? (getTimer() - SwlPadCabalData.asked < PATIENCE ? "Waiting for the game..." : "Nothing of this kind in the log.") : e.value + "  " + e.type + ":  " + e.name; while (full.maxscroll > 1 && full.text.length > 8) full.text = full.text.substr(0, full.text.length - 8) + "..."; return "Left / Right: kind     ";
+    }
+    function ask():Void { // the small window on top: what to do with somebody, or a question about it
+        box._visible = menu != undefined; if (menu == undefined) return; var q:Boolean = menu.k != undefined; boxName.text = q ? "" : menu.title; boxText.text = q ? menu.text : ""; boxText._height = 90; var y:Number = q ? boxText.textHeight + 28 : 40; boxText._height = Math.max(24, boxText.textHeight + 8); pick.mc._y = y; pick.draw();
+        boxHelp.text = "Cross: choose     Square: back"; var h:Number = y + pick.items.length * pick.rh + 36; boxHelp.mc._y = h - 28; back.clear(); SwlPadArt.box(back, 0, 0, 336, h, 10, 0x121823, 98); SwlPadArt.ring(back, 0, 0, 336, h, 10, 1.5, q ? 0xFFB08A : 0x9FC7FF, 75); box._x = (W - 336) / 2; box._y = Math.max(76, (H - h) / 2);
+    }
+    function frame():Void { if (getTimer() >= due) { refresh(); redraw(); } }
+}
