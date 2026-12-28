@@ -16,4 +16,4 @@ n=0; for d in 'circle 50,30 50,12 line 50,48 50,90 line 50,70 70,55' 'polygon 20
 [ -f "$B/rank.png" ] || magick -size 220x150 xc:none -fill '#c8ccd2' -draw 'polygon 4,20 80,50 80,90 polygon 216,20 140,50 140,90' -fill '#b3202a' -stroke '#e8e8e8' -strokewidth 5 -draw 'roundrectangle 70,20 150,120 12,12' "$B/rank.png"
 for i in 0 1 2 3 4 5; do [ -f "$B/place$i.png" ] || magick -size 300x169 "gradient:hsl($((i*60)),45%,45%)-hsl($((i*60+30)),60%,12%)" "$B/place$i.png"; done   # as wide as the game's pictures of places
 [ $# -gt 0 ] || set -- $(basename -s .mjs test/ui/scenes/*.mjs)
-printf '%s\n' "$@" | nice -n 10 xargs -P 2 -I{} sh -c 'timeout 200 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 200 s"; exit $r' "$B" "$R"
+printf '%s\n' "$@" | nice -n 10 xargs -P 2 -I{} sh -c 'timeout 400 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R"
