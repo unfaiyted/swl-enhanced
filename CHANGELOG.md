@@ -2,6 +2,8 @@
 
 ## 2026-12-27, eighteenth round
 
+- New crafting screen: upgrade, fuse, and take glyphs and signets out with the controller, with your bags beside the workbench. Nothing is used up without a second press. Upgrade in the character screen opens it too; "Use our crafting window" turns it off
+- Square in the bags opens a small menu: put on the hotbar, upgrade, move
 - Our windows look like the game's own: black glass, grey tabs, rarity frames, and one golden bar whenever something needs a second press. The measured style is in docs/style.md
 - Menus make the game's own small sounds (Settings > Look > "Sounds in our menus": off, on, or silent while only the selection moves)
 - A second press counts only after about a third of a second, now also when pausing a quest

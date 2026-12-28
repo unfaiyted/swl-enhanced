@@ -98,9 +98,9 @@ class SwlPadGear {
         if (n == 0) upgrade(); else if (n == 1) window("dressingRoom_window"); else if (n == 4) host.showScreen(8); else { host.screens[22].tab = n == 2 ? SwlPadPets.MOUNTS : SwlPadPets.EMOTES; host.showScreen(22); }
     }
     function window(name:String):Void { DistributedValue.SetDValue(name, true); host.showScreen(0); SwlPadCfg.tap("NONE"); }
-    // The only place that knows how upgrading is opened, with or without an item that is worn. A screen of our own would be called here instead: host.showScreen(n).
+    // The only place that knows how upgrading is opened, with or without an item that is worn: our crafting screen, or the game's window if ours is off.
     function upgrade(pos:Number):Void {
-        if (DistributedValue.GetDValue("Crafting_Allowed", true) == false) { said = "The game does not allow upgrading yet."; redraw(); return; } window("ItemUpgradeWindow"); clearInterval(sending); if (pos == undefined) return;
+        if (DistributedValue.GetDValue("Crafting_Allowed", true) == false) { said = "The game does not allow upgrading yet."; redraw(); return; } if (SwlPadCraft.ours()) { if (pos == undefined) SwlPadCraft.start(); else SwlPadCraft.start(host.gadgets, pos); return; } window("ItemUpgradeWindow"); clearInterval(sending); if (pos == undefined) return;
         var inv:ID32 = host.gadgets.GetInventoryID(); var tries:Number = 0; sending = setInterval(function():Void { // the window needs a moment; then it takes the item as from a right click on the game's sheet
             var up:Boolean = _global.com.GameInterface.GUIModuleIF.FindModuleIF("ItemUpgradeGUI").IsActive() == true; if (!up && ++tries < 30) return; clearInterval(SwlPadGear.sending); if (up) _global.com.Utils.GlobalSignal.SignalSendItemToUpgrade.Emit(inv, pos); else SwlPadBar.say("gear: the upgrade window did not open");
         }, 100);

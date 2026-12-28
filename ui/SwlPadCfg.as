@@ -14,6 +14,7 @@ class SwlPadCfg {
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1],
         ["Use our auction house window", "Settings.OurTrade", "b", 1],
+        ["Use our crafting window", "Settings.OurCraft", "b", 1],
         ["Login rewards with the controller", "Settings.OurDaily", "b", 1],
         ["Cabal and friends with the controller", "Settings.OurCabal", "b", 1],
         ["Death, group and reward windows with the controller", "Settings.OurPopups", "b", 1], ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game

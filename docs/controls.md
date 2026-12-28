@@ -146,3 +146,7 @@ L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online,
 ## Effects
 
 Touchpad until the effects are marked. Left / right choose, up / down switch between you and your target, Cross twice ends a helpful effect of yours, Circle goes back.
+
+## Crafting
+
+Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Triangle again is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.
