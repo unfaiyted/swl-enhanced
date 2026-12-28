@@ -1,5 +1,6 @@
 // The main menu and the settings. t: see drive.mjs
 export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menus, entry, setting, big }) => {
+  const hint = async () => { await fire('hint', 60); return logs.filter(l => l.startsWith('HINT ')).pop().slice(5); }; const YES = v => new RegExp('^Cross: ' + v + ' +Square: no +Circle: back$');
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', close = async () => { st.m = 0; await run(250); }, main = async () => { await close(); st.m = 3; await run(350); }; let h, s;
   await fire('daily:some'); await run(1600); await main(); await run(1500); await shot('300-hub'); h = await menus('tell');
   check('hub: opens on Bags', h.page === 0 && h.sel === 0); check('hub: marks for what waits', h.marks[7] !== '' && h.marks[2] === '21'); check('hub: nothing to repeat yet', !h.help.includes('again'));
@@ -10,6 +11,8 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menu
   await fire('hub:wait:Group finder:1:Your group is ready.'); await run(1300); await entry('Group finder', false); h = await menus('tell'); check('hub: another screen can say that something waits', h.marks[0] === '1' && h.says === 'Your group is ready.'); await shot('303-waiting'); await press('l1'); await run(300); await shot('304-tab-mark'); await fire('hub:wait:Group finder:0');
   await main(); await entry('Journal'); await run(200); check('hub: a window of the game by its key', /^press \d+ J$/.test(last('press '))); await main(); await press('triangle'); await run(200); check('hub: and again with Triangle', logs.filter(l => /^press \d+ J$/.test(l)).length === 2);
   await main(); await entry('Game menu', false); await shot('305-system'); await big('305b-1080'); await press('r1'); await shot('306-game');
+
+  await main(); await entry('Mail', false); await shot('307-mail'); await press('cross'); await run(200); check('hub: Mail goes to the auction house', /^press \d+ H$/.test(last('press '))); await main(); h = await menus('tell'); check('hub: no debug mark among the entries, the reload stays', !h.pages.flat().includes('Mark for the debug log') && h.pages[2].includes('Reload the UI'));
 
   // settings: complete, and at their defaults with the file as it comes
   await close(); st.m = 1; await run(400); await shot('310-hotbar'); s = await menus('settings'); await fire('hub:all', 60); const all = JSON.parse(last('HUB ').slice(4)).filter(Boolean), shown = s.pages.flatMap(p => p.rows).filter(r => r.key);
@@ -24,6 +27,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menu
   await setting('Quests.Scale'); await shot('316-screen'); await press('r2', 'r2'); await shot('317-screen-2'); await setting('HUD.PlayerInfo'); await shot('318-displays');
   await big('318b-1080'); await setting('Settings.OurBank'); await shot('319-windows'); await press('right'); await run(600); check('settings: ours or the game\'s', conf.get('Settings.OurBank') === '0'); await shot('319b-windows'); await press('triangle');
   await setting('Settings.LookSpeedX'); st.k = [...st.k.slice(1), 3]; const a = Date.now(); for (let i = 0; i < 40; i++) { st.k = [...st.k.slice(1), 3]; st.n++; await run(20); } await run(700); console.log('     held 40 steps:', conf.get('Settings.LookSpeedX'), Date.now() - a, 'ms'); check('settings: a held slider stays in its limits', +conf.get('Settings.LookSpeedX') > 1100 && +conf.get('Settings.LookSpeedX') <= 4000); await shot('320-controls'); await press('triangle'); await run(700); check('settings: and back to default', conf.get('Settings.LookSpeedX') === '1100');
+  { const p = (await menus('settings')).pages, i = p.findIndex(x => x.rows.some(r => r.key === '@-1')); check('settings: the debug mark is the last thing before the addons', i === p.length - 2 && p[i].rows.at(-1).key === '@-1'); await setting('@-1'); await press('cross'); await shot('320b-mark'); check('settings: the mark leaves the menu open', st.m === 1); }
   await setting('Addons.status'); await shot('321-addons');
   await press('r1', 'r1', 'r1'); await setting('@13'); await press('cross'); await run(400); await shot('322-layout'); await close();
   await fire('hub:new'); st.m = 1; await run(400); s = await menus('settings'); const more = s.pages.find(p => p.name === 'More'); console.log('     more:', JSON.stringify(more?.rows.map(r => r.key || r.head))); check('settings: new ones turn up under More', ['Settings.Newest', 'Later.Show', 'Later.X'].every(k => more?.rows.some(r => r.key === k)) && s.pages.at(-1).name === 'Addons'); await close();

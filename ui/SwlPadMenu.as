@@ -78,7 +78,7 @@ class SwlPadMenu {
     function changed(e:Object):Boolean { if (e.r == undefined || SwlPadCfg.values[e.key] == undefined) return false; var d:String = SwlPadMenuRows.def(e.r); return e.r[2] == "k" ? SwlPadCfg.str(e.key).toUpperCase() != d.toUpperCase() : Math.abs(SwlPadCfg.num(e.key) - Number(d)) > .001; }
     function set(e:Object, v:String):Void { SwlPadCfg.change(e.key, v); }
     function adjust(e:Object, b:Number):Void {
-        if (b != LEFT && b != RIGHT && b != CROSS) return; var k:String = kind(e); if (k == "@") { if (b == CROSS) host.showScreen(e.link); return; } if (k == "k") { if (b == CROSS) pick(e.key); return; }
+        if (b != LEFT && b != RIGHT && b != CROSS) return; var k:String = kind(e); if (k == "@") { if (b == CROSS && e.link > 0) host.showScreen(e.link); else if (b == CROSS) { said = SwlPadData.mark(host); SwlPadSound.play(SwlPadData.works() ? "done" : "refuse"); } return; } if (k == "k") { if (b == CROSS) pick(e.key); return; }
         var r:Array = e.r; var v:Number = get_(e); var d:Number = b == LEFT ? -1 : 1;
         if (k == "n") { if (b == CROSS) return; var most:Number = Math.floor((r[5] - r[4]) / r[6] / 14); var fast:Number = many > 24 ? 10 : many > 12 ? 5 : many > 5 ? 2 : 1; if (fast > most) fast = most > 1 ? most : 1; v = Math.max(r[4], Math.min(r[5], Math.round((v + d * r[6] * fast) * 100) / 100)); } // held longer it goes faster
         else if (k == "e") { var n:Number = names(e).length; v = (v + d + n) % n; }
@@ -107,9 +107,9 @@ class SwlPadMenu {
         var c:Object = L[row]; var s:String = n == 0 ? "" : !here ? "" : picking != "" ? "Now: " + host.title(page == 0 ? host.slots[host.cursor].key : SwlPadCfg.str(picking).toUpperCase()) : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on, see Controls." : c.about;
         if (n == 0) s = "No addons found. They go into the folder swlpad\\addons in the game folder."; else if (here && picking == "") { if (kind(c) == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Our window is made for the controller. The game's own is used with the pointer."; if (kind(c) == "k" && s == "") s = "What this button does while no trigger is held."; if (c.r[8] == 2) s = "{#FF8A7A}Stopped by an error.{#} See swlpad.log in the game folder."; if (changed(c)) s += (s == "" ? "" : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r)); }
         else if (!here) s = "The yellow frame on the hotbar shows the chosen slot. Move it with the D-pad or the left stick.";
-        sure.key = said; sure.show(said); about.visible = said == ""; about.text = s;
+        var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
         var k:String = kind(c); help.text = host.help(picking != "" ? ["Cross: choose", "Triangle: default", "L2 / R2: next group"] : !here ? ["Cross: " + (host.carried >= 0 ? "put down" : "move"), "Square: choose what goes here", "Triangle: empty", "R2: look"]
-            : n == 0 ? [] : [k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", groups(L) > 1 || page == 0 ? "L2 / R2: next group" : ""]);
+            : n == 0 ? [] : [c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", groups(L) > 1 || page == 0 ? "L2 / R2: next group" : ""]);
     }
     static function groups(L:Array):Number { var n:Number = 0; for (var i:Number = 0; i < L.length; i++) if (L[i].head != undefined) n++; return n; }
     static function slotName(i:Number):String { return (i < 8 ? "L2" : "R2") + " + " + FACES[i % 8] + ":"; }
