@@ -74,3 +74,6 @@
 `SecretWorldLegendsDX11.exe` is 32-bit and already marked as able to use 4 GB. Measured in play on 2026-12-27: 2650 MB in use, largest gap 749 MB, 1.9 GB resident. Flash windows are small next to that (the largest of the HUD files is under 2 MB) and the game loads most of them only while they are open; what we hide through a game setting is unloaded by the game itself.
 
 Wine tells a 32-bit program that open space above 2 GB is reserved. Read that way the same game seems to have 219 MB left instead of 1053. `watch` therefore tries out whether a piece of such space can be reserved, and gives it back at once.
+
+## Signals and changing zones
+`com.Utils.Signal` keeps only weak references to the owner of a callback. A class as owner (`Connect(f, SomeClass)`) cannot be kept: `GetObject()` gives nothing, `Disconnect` never finds the connection, and when the game emits the signal it calls our function without an object. MTASC's functions then make Scaleform read through a null pointer (address 0x013981CE, "reading from 0x00000008"). Seen with `SignalClientLeftGroupFinder` and `SignalTagsReceived`, which the game sends while it changes the zone. Static code therefore connects with an object kept in a static variable. The UI tests fail when a class is used, and when anything of ours is still connected after `SwlPadBar.stop()`.

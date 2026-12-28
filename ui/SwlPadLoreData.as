@@ -8,8 +8,9 @@ class SwlPadLoreData {
     // A node: id, page, up, kids (undefined until asked for), type, locked, isNew, have and need (single ones below it), fresh (new ones below it), counted
 
     static function reset():Void { all = {}; roots = []; work = []; queued = []; news = []; version++; }
-    static function start():Void { var L:Object = LoreBase; L.SignalTagAdded.Connect(onTag, SwlPadLoreData); L.SignalTagsReceived.Connect(reset, SwlPadLoreData); }
-    static function stop():Void { var L:Object = LoreBase; L.SignalTagAdded.Disconnect(onTag, SwlPadLoreData); L.SignalTagsReceived.Disconnect(reset, SwlPadLoreData); reset(); }
+    static var ear:Object = new Object(); // whom the signals belong to; never a class, see SwlPadGroupData
+    static function start():Void { var L:Object = LoreBase; L.SignalTagAdded.Connect(onTag, ear); L.SignalTagsReceived.Connect(reset, ear); }
+    static function stop():Void { var L:Object = LoreBase; L.SignalTagAdded.Disconnect(onTag, ear); L.SignalTagsReceived.Disconnect(reset, ear); reset(); }
 
     // ---- the tree ----
     static function E():Object { return _global.Enums.LoreNodeType; }

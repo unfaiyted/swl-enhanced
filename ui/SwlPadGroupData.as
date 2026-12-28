@@ -11,13 +11,14 @@ class SwlPadGroupData {
     static function me():Object { return _global.com.GameInterface.Game.Character.GetClientCharacter(); }
     static function word(c:String, k:String, other:String):String { var s:String = SwlPadQuestData.plain(_global.com.Utils.LDBFormat.LDBGetText(c, k)); return s == "" ? other : s; }
 
+    static var ear:Object = new Object(); // whom the signals belong to. Never the class itself: the game only keeps weak references, cannot keep one to a class, and dies when it then calls our function for nobody
     // ---- the queue ----
     static function link():Void { // once the game's classes are there
         if (linked || F().SignalClientJoinedGroupFinder == undefined) return; linked = true; signals(true); if (P().RequestIsInMatchMaking != undefined) P().RequestIsInMatchMaking();
     }
     static function signals(v:Boolean):Void {
         var D:Object = SwlPadGroupData; var a:Array = [[F().SignalClientJoinedGroupFinder, D.joined], [F().SignalClientLeftGroupFinder, D.left], [F().SignalClientStartedGroupFinderActivity, D.left], [F().SignalNeededRolesUpdated, D.needs], [P().SignalYouAreInMatchMaking, D.matched], [P().SignalNoLongerInMatchMaking, D.unmatched]];
-        for (var i:Number = 0; i < a.length; i++) if (a[i][0] != undefined) { if (v) a[i][0].Connect(a[i][1], D); else a[i][0].Disconnect(a[i][1], D); }
+        for (var i:Number = 0; i < a.length; i++) if (a[i][0] != undefined) { if (v) a[i][0].Connect(a[i][1], ear); else a[i][0].Disconnect(a[i][1], ear); }
     }
     static function unlink():Void { if (linked) signals(false); linked = false; }
     static function joined():Void { if (since == 0) since = getTimer(); asked = 0; }
