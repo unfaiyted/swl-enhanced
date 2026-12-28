@@ -6,8 +6,8 @@ class SwlPadLayout {
         ["Left weapon energy", "LeftEnergy", "LeftEnergy"], ["Right weapon energy", "RightEnergy", "RightEnergy"], ["The game's ability bar", "AbilityBar", "AbilityBar"], ["Ultimate ability", "UltimateAbility", "UltimateAbility"], ["The game's mission tracker", "MissionTracker", "MissionTracker"], ["Notifications", "SignUpNotifications", "SignupNotifications"], ["Minimap", "", "Minimap"]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var parts:Array; var frame_:MovieClip; var box:MovieClip; var head:TextField; var sub:SwlPadHint;
     function SwlPadLayout(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; sel = 0; mc._visible = false; frame_ = SwlPadArt.clip(mc, "frame"); box = SwlPadArt.clip(mc, "box"); SwlPadArt.box(box, 0, 0, 470, 92, 12, 0x0B0E14, 88);
-        head = SwlPadArt.text(box, "head", 10, 8, 450, 18, "center", true, 0xFFFFFF); SwlPadArt.key(box, "from", 14, 7, "L1"); SwlPadArt.key(box, "next", 427, 7, "R1"); sub = new SwlPadHint(box, "sub", 10, 38, 450, 13, "center", false, 0xC4D0E0);
+        mc = m; host = b; open = false; sel = 0; mc._visible = false; frame_ = SwlPadArt.clip(mc, "frame"); box = SwlPadArt.clip(mc, "box"); SwlPadArt.glass(box, 0, 0, 470, 92, 6, SwlPadArt.CLEAR);
+        head = SwlPadArt.text(box, "head", 10, 8, 450, 18, "center", false, SwlPadArt.TEXT); SwlPadArt.key(box, "from", 14, 7, "L1"); SwlPadArt.key(box, "next", 427, 7, "R1"); sub = new SwlPadHint(box, "sub", 10, 38, 450, 13, "center", false, SwlPadArt.SOFT);
     }
     static function num(k:String, other:Number):Number { var n:Number = Number(DistributedValue.GetDValue(k)); return isNaN(n) ? other : n; }
     static function module(n:String):MovieClip { return n == "" ? undefined : _global.com.Utils.HUDController.GetModule(n); }
@@ -20,7 +20,7 @@ class SwlPadLayout {
     function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
     static function limit(key:String, v:Number):Number { var P:Array = SwlPadCfg.LOOK.concat(SwlPadCfg.QUESTS, SwlPadCfg.CHAT, SwlPadCfg.CAST, SwlPadCfg.MAP, SwlPadCfg.PARTY); for (var i:Number = 0; i < P.length; i++) if (P[i][1] == key) return Math.max(P[i][4], Math.min(P[i][5], v)); return v; }
     function move(p:Array, dx:Number, dy:Number):Void {
-        if (own(p)) { if (dx) SwlPadCfg.change(p[2] + ".X", String(limit(p[2] + ".X", SwlPadCfg.num(p[2] + ".X") + dx))); if (dy) SwlPadCfg.change(p[2] + ".Y", String(limit(p[2] + ".Y", SwlPadCfg.num(p[2] + ".Y") + dy))); host.applyConfig(); return; }
+        if (own(p)) { if (p[2] == "Map") host.map.keepPlace(); if (dx) SwlPadCfg.change(p[2] + ".X", String(limit(p[2] + ".X", SwlPadCfg.num(p[2] + ".X") + dx))); if (dy) SwlPadCfg.change(p[2] + ".Y", String(limit(p[2] + ".Y", SwlPadCfg.num(p[2] + ".Y") + dy))); host.applyConfig(); return; }
         if (p[2] == "Minimap") { map(Math.max(0, num("MinimapTopOffset", 25) + dy), Math.max(0, num("MinimapRightOffset", 0) - dx)); return; }
         var m:MovieClip = module(p[1]); var s:Object = Stage["visibleRect"]; var x:Number = m._x + dx; var y:Number = m._y + dy; var r:Object = m.getBounds(_root); // some of it always stays on the screen
         if (r.xMin + dx > s.x + s.width - 30 || r.xMax + dx < s.x + 30) x = m._x; if (r.yMin + dy > s.y + s.height - 30 || r.yMax + dy < s.y + 30) y = m._y;
@@ -46,11 +46,11 @@ class SwlPadLayout {
     function area(p:Array):Object {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
         if (p[2] == "Bar") { var z:Number = host.bar._xscale / 100; return {xMin:host.bar._x - 295 * z, xMax:host.bar._x + 295 * z, yMin:host.bar._y - 74 * z, yMax:host.bar._y + 74 * z}; } // without its soft shadow
-        return (p[2] == "Quests" ? host.tracker.mc : p[2] == "Chat" ? host.log.back : p[2] == "Map" ? host.map.back : p[2] == "Party" ? host.party.mc : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
+        return (p[2] == "Quests" ? host.tracker.mc : p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.back : p[2] == "Party" ? host.party.mc : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
     }
     function redraw():Void {
-        if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); frame_.clear(); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, 0xFFD24A, 100);
-        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = "D-pad: move     Triangle / Cross: larger / smaller\nSquare: standard place and size     Circle: done";
+        if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); frame_.clear(); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, SwlPadArt.GOLD, 100);
+        head.text = p[0] + "     " + (sel + 1) + " / " + parts.length; sub.text = "D-pad: move     Cross: smaller     Triangle: larger\nSquare: standard place and size     L1 / R1: part     Circle: close";
     }
     function frame():Void { if (host.tick % 10 == 0) redraw(); }
 }

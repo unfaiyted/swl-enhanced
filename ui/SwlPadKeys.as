@@ -64,7 +64,7 @@ class SwlPadKeys {
         var a:Number = f._alpha / 100; var p:Object = f._parent; while (p != undefined && p != _root) { a *= p._visible ? p._alpha / 100 : 0; p = p._parent; }
         var r:Object = room(f); var x:Number = (r.xMin + r.xMax) / 2; var y:Number = (r.yMin + r.yMax) / 2; if (!(a > .02) || !(r.xMax - r.xMin > 0) || covered(x, y)) { h.c._visible = false; return; }
         var tall:Number = r.yMax - r.yMin; if (h.hint == undefined) {
-            var wide:Number = h.words ? f._width : 240; var size:Number = h.words ? Math.max(13, Number(f.getTextFormat().size)) : S; if (!(size > 0)) size = 16; h.hint = new SwlPadHint(h.c, "h" + tick, -wide / 2, 0, wide, size, "center", false, h.words && f.textColor > 0 ? f.textColor : 0xFFFFFF); h.hint.text = h.said; }
+            var wide:Number = h.words ? f._width : 240; var size:Number = h.words ? Math.max(13, Number(f.getTextFormat().size)) : S; if (!(size > 0)) size = 16; h.hint = new SwlPadHint(h.c, "h" + tick, -wide / 2, 0, wide, size, "center", false, h.words && f.textColor > 0 ? f.textColor : SwlPadArt.TEXT); h.hint.text = h.said; }
         var k:Number = h.words ? (r.xMax - r.xMin) / f._width : (h.slim ? Math.max(15, Math.min(24, tall * .85)) : Math.max(20, Math.min(30, tall * 1.2))) / (S * 1.44); h.c._xscale = h.c._yscale = k * 100; h.c._x = x; h.c._y = h.words ? r.yMin : y - (S * .62 + 2) * k; h.c._alpha = a * 100; h.c._visible = true;
     }
     function covered(x:Number, y:Number):Boolean { var m:MovieClip = host.shown > 0 ? host.screens[host.shown].mc : undefined; if (m == undefined) return false; var g:Object = {x:x, y:y}; host.root.localToGlobal(g); return m.hitTest(g.x, g.y, true); } // a window of ours lies over it

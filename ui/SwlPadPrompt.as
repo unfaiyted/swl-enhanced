@@ -6,11 +6,12 @@ class SwlPadPrompt {
     var pop:SwlPadPopup; var kind:String; var w:Object; var sel:Number; var since:Number; var shownAt:Number; var did:Number; var hits:Number; var held:Boolean; var easy:Boolean; var mark:MovieClip; var drawn:String; var note:String; var noteAt:Number;
     function SwlPadPrompt(p:SwlPadPopup) { pop = p; easy = true; held = false; sel = -1; since = shownAt = did = noteAt = 0; note = drawn = ""; } // easy: only ever takes a few buttons
 
+    static var GROUP:Array = [["ready", "groupfinderreadyprompt"], ["roles", "groupfinderroleselection"], ["pvp", "joinminigameprompt"]];
     // ---- which window is up. After dying comes before everything else ----
     static function up(c:Object):Boolean { return c != undefined && c._parent != undefined && c._visible != false; }
     static function windows():Array {
         var o:Array = []; var d:Object = _root["deathwindowcontroller"]["m_CurrentWindow"]; if (up(d)) o.push({k:d._name == "i_BigWindow" ? "fallen" : "offer", w:d});
-        var a:Array = [["ready", "groupfinderreadyprompt"], ["roles", "groupfinderroleselection"], ["pvp", "joinminigameprompt"]]; for (var i:Number = 0; i < a.length; i++) { var c:Object = _root[a[i][1]]["m_Window"]; if (up(c) && up(c.m_Content)) o.push({k:a[i][0], w:c.m_Content}); }
+        var a:Array = GROUP; for (var i:Number = 0; i < a.length; i++) { var c:Object = _root[a[i][1]]["m_Window"]; if (up(c) && up(c.m_Content)) o.push({k:a[i][0], w:c.m_Content}); }
         var v:Object = _root["teamgui"]["m_VoteKickPrompt"]; if (up(v)) o.push({k:"kick", w:v});
         var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; if (r.length > 0) { var t:Object = r[0]; for (var j:Number = 1; j < r.length; j++) if (r[j].getDepth() > t.getDepth()) t = r[j]; if (up(t) && up(t.GetContent())) o.push({k:"reward", w:t.GetContent()}); } // the one in front
         return o;
@@ -86,7 +87,7 @@ class SwlPadPrompt {
     function label(c:Object):String { var b:Object = c.b; if (kind == "fallen") return plain(b.i_ReleaseText.text) + (wells() ? ": " + plain(_root["deathwindowcontroller"]["m_DataWellArray"][w.m_DropdownMenu.selectedIndex].m_Name) : ""); if (kind == "offer") return plain(b == w.i_YesButton ? b.i_YesText.text : b.i_NoText.text);
         if (c.a == "role") return plain((b == w.m_TankRole ? w.m_TankLabel : b == w.m_DPSRole ? w.m_DPSLabel : w.m_HealLabel).text); if (kind == "reward") return plain(w.m_SubjectText.text); if (c.a == "ConfirmEventHandler" || c.a == "JoinEventHandler") { var o:Array = choices(kind, w); for (var i:Number = 0; i < o.length; i++) if (o[i].a == "one" && o[i].b.selected) return plain(b.label) + ": " + plain(o[i].b.label); } return plain(b.label); }
     function title():String { return note != "" ? note : !pop.open ? "This window waits for you" : sel < 0 ? "Nothing chosen yet" : label(choices(kind, w)[sel]); }
-    function colour():Number { return note != "" ? 0xFFD24A : 0xFFFFFF; }
+    function colour():Number { return note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT; }
     function hint():String {
         if (!pop.open) return SwlPadPopup.key() + ": answer"; if (sel < 0) return "D-pad: choose     Circle: later"; var a:String = choices(kind, w)[sel].a;
         return "Cross: " + (kind == "reward" ? "collect     Circle: later" : (a == "role" || a == "one" ? "choose" : "confirm") + (wells() > 1 ? "     Left / Right: other place" : "") + "     Circle: later");
@@ -95,8 +96,7 @@ class SwlPadPrompt {
     // ---- drawing, in the game's window ----
     function look():Void {
         if (sel < 0) { unmark(); return; } var m:MovieClip = MovieClip(w); var b:Object = choices(kind, w)[sel].b.getBounds(m); if (b == undefined || b.xMin > 100000) return; var s:String = sel + " " + b.xMin + " " + b.yMin + " " + b.xMax; if (s == drawn && mark._parent != undefined) return; unmark(); drawn = s;
-        mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); var wide:Number = b.xMax - b.xMin; var tall:Number = b.yMax - b.yMin; mark._x = b.xMin; mark._y = b.yMin; SwlPadArt.box(mark, -2, -2, wide + 4, tall + 4, 6, 0x5CC8FF, 16); SwlPadArt.ring(mark, -2, -2, wide + 4, tall + 4, 6, 2, 0xBFE6FF, 95);
-        var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = -2; g._y = tall / 2; SwlPadArt.box(g, -10, -10, 20, 20, 10, 0x0A0C10, 95); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.3);
+        mark = SwlPadPopup.mark(m, b.xMin, b.yMin, b.xMax - b.xMin, b.yMax - b.yMin, -2, (b.yMax - b.yMin) / 2);
     }
     function unmark():Void { if (mark != undefined) mark.removeMovieClip(); mark = undefined; drawn = ""; }
 }

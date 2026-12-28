@@ -26,8 +26,10 @@ class SwlPadLogin {
     // ---- what the game shows ----
     static function alive(m:MovieClip):Boolean { return m != undefined && m._parent != undefined; }
     static function shown(m:MovieClip):Boolean { return alive(m) && m._visible; }
-    static function find(name:String, sign:String):MovieClip { // by name, or by a function only that screen has
-        if (_root[name][sign] != undefined) return _root[name]; for (var k:String in _root) if (typeof(_root[k]) == "movieclip" && _root[k][sign] != undefined) return _root[k]; return undefined;
+    static var found:Object = {}; static var missed:Object = {};
+    static function find(name:String, sign:String):MovieClip { // by name, or by a function only that screen has. What was found is kept, and the search through everything is made only now and then
+        if (_root[name][sign] != undefined) return _root[name]; var c:MovieClip = found[name]; if (alive(c) && c[sign] != undefined) return c; if (inst.tick - missed[name] < 10) return undefined;
+        for (var k:String in _root) if (typeof(_root[k]) == "movieclip" && _root[k][sign] != undefined) { found[name] = _root[k]; return _root[k]; } missed[name] = inst.tick; return undefined;
     }
     // {name, list:[{id, mc, group, sure, half}], first, back, hint}; no list: this is for the pointer
     function look():Object {
@@ -99,12 +101,12 @@ class SwlPadLogin {
     function clear():Void { mark.removeMovieClip(); mark = undefined; help.removeMovieClip(); help = undefined; drawn = said = ""; }
     function redraw():Void {
         var t:Object = link == 2 && told == 1 ? target() : undefined; var a:Object = t == undefined ? undefined : area(t); var s:String = a == undefined ? "" : [Math.round(a.x), Math.round(a.y), Math.round(a.w), Math.round(a.h), t.key, armed, stage.name].join(" ");
-        if (s != drawn || (s != "" && !alive(mark))) { drawn = s; mark.removeMovieClip(); mark = undefined; if (s != "") { var p:MovieClip = onto(); mark = p.createEmptyMovieClip("swlpadmark", p == root ? 14 : p.getNextHighestDepth()); mark._x = a.x; mark._y = a.y; var c:Number = armed == t.id ? 0xFFD24A : 0x5CC8FF; SwlPadArt.box(mark, 2, 2, a.w - 4, a.h - 4, 5, c, 20); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 5, 1.5, c == 0x5CC8FF ? 0xBFE6FF : c, 95);
-            var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = t.id == "list" ? a.w - 18 : a.w < 130 ? 1 : 18; g._y = a.h / 2; SwlPadArt.box(g, -9, -9, 18, 18, 9, 0x0A0C10, 85); SwlPadArt.glyph(g, true, t.key == 1 ? 1 : 2, 1.2); } }
+        if (s != drawn || (s != "" && !alive(mark))) { drawn = s; mark.removeMovieClip(); mark = undefined; if (s != "") { var p:MovieClip = onto(); mark = p.createEmptyMovieClip("swlpadmark", p == root ? 14 : p.getNextHighestDepth()); mark._x = a.x; mark._y = a.y; SwlPadArt.box(mark, 2, 2, a.w - 4, a.h - 4, 4, armed == t.id ? SwlPadArt.GOLD : SwlPadArt.LINE, armed == t.id ? 28 : 14); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 4, SwlPadArt.GROUND, 45); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 2, SwlPadArt.GOLD, 100); // the same as in the world
+            var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = t.id == "list" ? a.w - 18 : a.w < 130 ? 2 : 18; g._y = a.h / 2; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g, true, t.key == 1 ? 1 : 2, 1.2); } }
         var way:String = stage.list != undefined && link == 1 ? "Cross: click     Circle: back     D-pad: choose without the pointer" : stage.hint; var h:String = link == 0 || stage.hint == undefined || (stage.list == undefined && getTimer() - at > 15000) ? "" : armed != "" && t != undefined ? "Cross again: " + t.sure + "     Circle: no" : way; var v:Object = Stage["visibleRect"];
         var b:Object = stage.bar == undefined || !shown(stage.bar) ? undefined : stage.bar.getBounds(root); var y:Number = stage.list == undefined ? v.y + 8 : (b == undefined || !(b.yMin > v.y + v.height / 2 && b.yMin < v.y + v.height) ? v.y + v.height - 60 : b.yMin) - 36; if (stage.list == undefined && h != "") h += " ";
         if (h + Math.round(y) == said) return; said = h + Math.round(y); help.removeMovieClip(); help = undefined; if (h == "") return;
-        help = root.createEmptyMovieClip("help", 46); var W:Number = Math.min(860, v.width - 40); help._x = v.x + (v.width - W) / 2; help._y = y; SwlPadArt.box(help, 0, 0, W, 28, 8, 0x0B0E14, 80); SwlPadHint.line(help, "t", 10, 4, W - 20, 13, "center", false, armed != "" ? 0xFFD24A : 0xDDE6F2, h);
+        help = root.createEmptyMovieClip("help", 46); var W:Number = Math.min(860, v.width - 40); help._x = v.x + (v.width - W) / 2; help._y = y; SwlPadArt.glass(help, 0, 0, W, 28, 6, SwlPadArt.CLEAR); if (armed != "") { SwlPadArt.fade(help, 0, 0, W, 28, false, [SwlPadArt.GOLD, SwlPadArt.GOLD], [46, 14], [0, 255]); SwlPadArt.path(help, 0, 0, W, 28, 6); help.endFill(); } SwlPadHint.line(help, "t", 10, 2, W - 20, 14, "center", false, SwlPadArt.TEXT, h);
     }
 
     // ---- the DLL ----

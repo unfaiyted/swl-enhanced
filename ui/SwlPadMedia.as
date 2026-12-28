@@ -7,7 +7,6 @@ class SwlPadMedia {
     function begin(m:Object):Void { c = m; w = m.m_Window; }
     function alive():Boolean { return SwlPadWorld.up(c) && SwlPadWorld.up(c.m_Window); }
     function shown():Void {} function hidden():Void {} function end():Void {} function tick(o:Boolean):Void {}
-    function back():Boolean { return false; }
     function close():Void { c.CloseWindowHandler(); }
     function box():Object { return w; }
     function film():Object { var v:Object = w.GetContent().m_VideoPlayer; return (typeof(v.PausePlayVideo) == "function") ? v : undefined; }

@@ -5,7 +5,7 @@ class SwlPadWorld {
     var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; var note:String; var noteAt:Number; var mark:MovieClip; var marked:String; static var W:Number = 560;
     function SwlPadWorld(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
-        plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; name = SwlPadArt.text(plate, "name", 12, 6, W - 24, 15, "center", true, 0xFFFFFF); help = new SwlPadHint(plate, "help", 12, 30, W - 24, 14, "center", false, 0xC4D0E0);
+        plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; name = SwlPadArt.text(plate, "name", 12, 6, W - 24, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 12, 30, W - 24, 14, "center", false, SwlPadArt.SOFT);
         var self:SwlPadWorld = this; clock = b.root.createEmptyMovieClip("worldclock", 63); clock.onEnterFrame = function() { self.run(); };
     }
     function stop():Void { clock.removeMovieClip(); drop(); }
@@ -14,6 +14,7 @@ class SwlPadWorld {
     // ---- which window is up. The client loads them under names of its own, so they are known by what they are made of ----
     static function up(c:Object):Boolean { return c != undefined && c._parent != undefined; }
     function find():Object {
+        for (var o:String in odd) if (!up(_root[o])) delete odd[o]; // the names are made by the client and never come again
         for (var k:String in _root) { var c:Object = _root[k]; if (typeof(c) != "movieclip" || c == host.root || c._parent != _root) continue;
             for (var i:Number = 0; i < kinds.length; i++) if (kinds[i].like(c)) { if (kinds[i].fits(c)) return {kind:kinds[i], c:c}; strange(kinds[i].kind, c); } }
         return undefined;
@@ -31,7 +32,7 @@ class SwlPadWorld {
     function leave():Void { going = true; host.showScreen(0); SwlPadCfg.tap("NONE"); going = false; }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; if (v) { if (now == undefined) { open = false; leave(); return; } shownAt = n; tries = 0; now.shown(); draw(); return; }
-        plate._visible = false; unmark(); now.hidden(); if (going || now == undefined || host.next != 0) return; if (now.back()) return; now.close(); // Circle, which the DLL has already acted on
+        plate._visible = false; unmark(); now.hidden(); if (going || now == undefined || host.next != 0) return; if (now.typing) { now.words_(); return; } now.close(); // Circle, which the DLL has already acted on; from the keyboard over a computer it goes back to the words
     }
     function press(b:Number):Void { if (now == undefined || n - shownAt < 150) return; if (note != "") note = ""; now.press(b); if (open && now != undefined) draw(); }
     function frame():Void {}
@@ -44,18 +45,16 @@ class SwlPadWorld {
         return best;
     }
     function put(m:MovieClip, r:Object, glyph:Boolean):Void {
-        var s:String = Math.round(r.xMin) + " " + Math.round(r.yMin) + " " + Math.round(r.xMax) + " " + Math.round(r.yMax); if (s == marked && mark._parent == m) return; unmark(); marked = s; mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); mark._x = r.xMin; mark._y = r.yMin; var w:Number = r.xMax - r.xMin; var h:Number = r.yMax - r.yMin;
-        SwlPadArt.box(mark, -2, -2, w + 4, h + 4, 5, 0x5CC8FF, 20); SwlPadArt.ring(mark, -2, -2, w + 4, h + 4, 5, 2, 0xBFE6FF, 95); if (!glyph) return;
-        var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = w; g._y = h; SwlPadArt.box(g, -8, -8, 16, 16, 8, 0x0A0C10, 95); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1);
+        var s:String = Math.round(r.xMin) + " " + Math.round(r.yMin) + " " + Math.round(r.xMax) + " " + Math.round(r.yMax); if (s == marked && mark._parent == m) return; unmark(); marked = s; var w:Number = r.xMax - r.xMin; var h:Number = r.yMax - r.yMin; mark = SwlPadPopup.mark(m, r.xMin, r.yMin, w, h, glyph ? w : undefined, h);
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; marked = ""; }
 
     // ---- the line below the window ----
-    function tell(s:String):Void { note = s; noteAt = n; }
+    function tell(s:String):Void { note = s; noteAt = n; SwlPadSound.play("refuse"); }
     function draw():Void {
         if (note != "" && n - noteAt > 4000) note = ""; var b:Object = now.box().getBounds(mc); if (now.hint() == "" || b == undefined || b.xMin > 100000 || b.yMin == undefined) { plate._visible = false; return; }
         var s:String = note != "" ? note : now.title(); var h:String = now.hint(); var one:Boolean = s == ""; var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
-        if (drawn != s + "|" + h) { drawn = s + "|" + h; name.text = s; name.textColor = note != "" ? 0xFFD24A : 0xFFFFFF; help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.box(dark, 0, 0, W, (one ? 14 : 37) + help.high, 10, 0x0B0E14, 85); }
+        if (drawn != s + "|" + h) { drawn = s + "|" + h; name.text = s; name.textColor = note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT; help.text = h; help.mc._y = one ? 7 : 30; dark.clear(); SwlPadArt.glass(dark, 0, 0, W, (one ? 14 : 37) + help.high, 6, SwlPadArt.CLEAR); }
         var tall:Number = ((one ? 14 : 37) + help.high) * k; plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + tall > v.y + v.height) y = b.yMin - tall - 8; if (y < v.y + 4) y = v.y + v.height - tall - 6; plate._y = y;
     }
 }

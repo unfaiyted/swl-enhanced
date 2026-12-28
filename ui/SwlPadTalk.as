@@ -9,7 +9,7 @@ class SwlPadTalk {
 
     function SwlPadTalk(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); from = 0; sure = ""; cur = ""; setAt = 0; mc._visible = false; tag = SwlPadArt.clip(mc, "tag"); plate = SwlPadArt.clip(tag, "plate"); var g:MovieClip = SwlPadArt.clip(tag, "g"); g._x = 13; g._y = 12; SwlPadArt.glyph(g, true, 2, 1.2);
-        label = SwlPadArt.text(tag, "label", 24, 3, 300, 12, "left", true, 0xFFFFFF); wide = 0; ask = new SwlPadTalkAsk(b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
+        label = SwlPadArt.text(tag, "label", 24, 1, 300, 13, "left", true, SwlPadArt.TEXT); wide = 0; ask = new SwlPadTalkAsk(b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
         var self:SwlPadTalk = this; clock = b.root.createEmptyMovieClip("talkclock", 42); clock.onEnterFrame = function() { self.tick(); };
     }
     function stop():Void { QuestsBase.SignalOpenMissionWindow.Disconnect(onUse, this); dark(); npc = undefined; ask.stop(); clock.removeMovieClip(); }
@@ -25,10 +25,12 @@ class SwlPadTalk {
             w = gameWin(npc); if (w == undefined || !w["IsLocked"]()) { dark(); npc = undefined; } else if (!open && tries < 3 && (tries == 0 || n - at >= 3000)) { tries++; at = n; host.request(10); }
         }
         ask.tick(open, this); if (!open) return;
-        if (npc == undefined && ask.now == undefined) { back(); return; }
+        if (npc == undefined && ask.now == undefined) { away(); return; }
         tag._visible = ask.now == undefined && npc != undefined; if (npc != undefined) settle(w);
     }
-    function back():Void { var f:Number = from; from = 0; if (f > 0 && f != 10) host.showScreen(f); else leave(); } // a question may have come up over another screen
+    function deep():Boolean { return sure != "" || (ask.now != undefined && (npc != undefined || (from > 0 && from != 10))); } // a mission to replace, or a question of the game over a talk or another screen of ours
+    function back():Void { if (sure != "") sure = ""; else ask.dismiss(); } // tick() then goes back to where the question came up
+    function away():Void { var f:Number = from; from = 0; if (f > 0 && f != 10) host.showScreen(f); else leave(); } // a question may have come up over another screen
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; sure = "";
@@ -64,17 +66,17 @@ class SwlPadTalk {
     static function swaps(m:Object):Boolean { return m.isSwitchNecessary == true && m.state != 1; }
     function draw(r:Object):Void {
         var s:String = r.m != undefined ? (m_text(r)) : r.k == "d" ? "Topics" : r.clip.m_IsPlaying ? "Speaking" : r.clip.m_Disabled ? "Wait" : "Ask"; var ok:Boolean = r.m != undefined ? can(r.m) : r.k != "d" && !r.clip.m_IsPlaying && !r.clip.m_Disabled;
-        if (label.text != s || wide == 0) { label.text = s; wide = label.textWidth + 34; plate.clear(); SwlPadArt.box(plate, 0, 0, wide, 24, 12, 0x0B0E14, 82); } label.textColor = sure == cur ? 0xFFD24A : ok ? 0xFFFFFF : 0x9FB2CC; tag["g"]._alpha = ok ? 100 : 30;
+        if (label.text != s || wide == 0) { label.text = s; wide = label.textWidth + 34; plate.clear(); SwlPadArt.glass(plate, 0, 0, wide, 24, 6, SwlPadArt.CLEAR); } label.textColor = sure == cur ? SwlPadArt.GOLD : ok ? SwlPadArt.TEXT : SwlPadArt.FAINT; tag["g"]._alpha = ok ? 100 : 30;
         var b:Object = r.box.getBounds(mc); var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); tag._xscale = tag._yscale = k * 100; tag._x = Math.max(v.x + 4, b.xMin - (wide + 8) * k); tag._y = (b.yMin + b.yMax) / 2 - 12 * k;
     }
-    function m_text(r:Object):String { var m:Object = r.m; return sure == r.k ? "Press again: replaces a mission" : m.state == 0 ? "You are on this" : m.state == 2 ? "Not yet" : m.state == 4 || m.state == 6 ? "Locked" : m.state == 1 ? "Resume" : "Take mission"; }
+    function m_text(r:Object):String { var m:Object = r.m; return sure == r.k ? "again: replaces a mission" : m.state == 0 ? "You are on this" : m.state == 2 ? "Not yet" : m.state == 4 || m.state == 6 ? "Locked" : m.state == 1 ? "Resume" : "Take mission"; }
 
     function press(b:Number):Void {
         if (ask.now != undefined) { ask.press(b); return; } if (npc == undefined) return; var w:Object = gameWin(npc); var a:Array = rows(w); var i:Number = find(a, cur); if (i < 0) return; var c:Number = a.length;
         if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { if (c > 1) pick(w, a[(i + (b == SwlPadMenu.UP ? c - 1 : 1)) % c]); return; }
         if (b == SwlPadMenu.SQUARE) { sure = ""; return; } if (b != SwlPadMenu.CROSS || n - shownAt < 350) return; // the press that started the talk does nothing here
         var r:Object = a[i]; if (r.m == undefined) { if (r.clip != undefined) r.clip.onRelease(); return; }
-        if (!can(r.m) || w.m_IsOpeningInProgress || !w.IsMissionOpen(r.m.id)) return; if (swaps(r.m) && (sure != r.k || n - sureAt < 250)) { if (sure != r.k) sureAt = n; sure = r.k; return; }
+        if (!can(r.m)) { SwlPadSound.play("refuse"); return; } if (w.m_IsOpeningInProgress || !w.IsMissionOpen(r.m.id)) return; if (swaps(r.m) && (sure != r.k || n - sureAt < SwlPadSure.DELAY)) { if (sure != r.k) { sureAt = n; SwlPadSound.play("ask"); } sure = r.k; return; }
         lit = undefined; r.clip.onRelease(); // the game takes the mission, and ends the talk
     }
     function frame():Void {}

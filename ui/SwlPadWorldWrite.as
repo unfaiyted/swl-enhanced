@@ -2,8 +2,8 @@
 class SwlPadWorldWrite extends SwlPadWrite {
     var to_:Object; static var HINTS:Array = ["help", "help2"];
     function SwlPadWorldWrite(m:MovieClip, b:SwlPadBar, o:Object) {
-        super(m, b); to_ = o; m["head"].text = "Write"; m["from"].removeMovieClip(); m["next"].removeMovieClip(); for (var i:Number = 0; i < 2; i++) m[HINTS[i]].removeMovieClip();
-        SwlPadHint.line(m, "helpa", 10, SwlPadWrite.H - 48, SwlPadWrite.W - 20, 13, "center", false, 0x9FB2CC, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(m, "helpb", 10, SwlPadWrite.H - 28, SwlPadWrite.W - 20, 13, "center", false, 0x9FB2CC, "Circle: back to the words on the screen");
+        super(m, b); to_ = o; m["from"].removeMovieClip(); m["next"].removeMovieClip(); for (var i:Number = 0; i < 2; i++) m[HINTS[i]].removeMovieClip();
+        SwlPadHint.line(m, "helpa", 10, SwlPadWrite.H - 48, SwlPadWrite.W - 20, 13, "center", false, SwlPadArt.SOFT, "Cross: type   Square: delete   Triangle: space   R2: send   L2: shift"); SwlPadHint.line(m, "helpb", 10, SwlPadWrite.H - 28, SwlPadWrite.W - 20, 13, "center", false, SwlPadArt.SOFT, "Circle: back");
     }
     function start(s:String):Void { text = s; row = 1; col = 0; upper = signs = false; show(true); beside(to_.box().getBounds(mc._parent)); }
     function beside(b:Object):Void { // below, right, left or above the game's window, where it can be largest: the text stays readable, and we do not know which of the two lies on top
@@ -15,5 +15,5 @@ class SwlPadWorldWrite extends SwlPadWrite {
     function choose(d:Number):Void {}
     function ready():Void {}
     function send():Void { if (text != "") to_.written(text, true); }
-    function redraw():Void { super.redraw(); to.text = ""; }
+    function redraw():Void { super.redraw(); to.text = ""; mc["head"].text = "Write"; }
 }
