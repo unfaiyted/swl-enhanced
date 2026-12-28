@@ -176,16 +176,16 @@ public:
         }
         prev = down;
     }
+    static int pick(const Config& c, uint32_t down) { // most specific layer whose buttons are all held
+        int best = 0; for (int i = 1; i < c.layers; i++) if ((down & c.layer[i].mask) == c.layer[i].mask && weight(c.layer[i].mask) > weight(c.layer[best].mask)) best = i;
+        return best;
+    }
 private:
     enum Phase { IDLE, PENDING, HELD, PULSE };
     struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false; };
     Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink;
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
-    static int pick(const Config& c, uint32_t down) { // most specific layer whose buttons are all held
-        int best = 0; for (int i = 1; i < c.layers; i++) if ((down & c.layer[i].mask) == c.layer[i].mask && weight(c.layer[i].mask) > weight(c.layer[best].mask)) best = i;
-        return best;
-    }
     static int weight(uint32_t m) { return bits(m) * 2 + (m & (1u << LT | 1u << RT) ? 1 : 0); } // of two single buttons the trigger counts: with R1 held too, the hotbar goes on working
     void key(const Bind& b, bool d) {
         if (!b.vk || b.vk == NONE) return; if (b.vk >= PAGE1 && b.vk <= PAGE4) { if (d) page = b.vk - PAGE1; return; }

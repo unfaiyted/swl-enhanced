@@ -26,6 +26,15 @@ Seen in the game on 2026-12-28, camera 14 m away:
 - What the reticle finds (0xAB0880) is measured along the view from where your character stands, so a camera far away does not shorten its reach. A first look for things in the way starts at the camera, though: a wall or a counter between camera and person can hide them.
 - Only somebody who never became the target is left out of the next presses, for 10 seconds.
 
+## The circle of abilities placed on the ground (`src/place.h`, `src/circle.h`)
+Read from the installed client; not yet confirmed in the game.
+- The client has a controller of input modes. The usual mode stands at +0x18 (5: aiming), one laid over it at +0x1C; 4 there is `ActionModeGroundTargetting_c`, the circle.
+- **Set down:** the left button, down and up within `MouseClickTime` (half a second). Longer counts as dragging and does nothing, so a button held for a while never worked. We send a click of 60 ms, however long the button is held.
+- **The ability's key again** ends the mode instead of setting it down. That is why pressing it twice did nothing.
+- **Cancel:** the client has a function that takes nothing, looks for the circle itself and ends it. Circle calls it, on the thread of the game's window. Escape was not found to have anything to do with it.
+- Nothing of the client is changed, the mode is only read. If the bytes are not as expected, `place: this client is not as expected` is logged and all buttons do what they did before.
+- Log: `place: a circle is up, from R2`, `set down`, `given up with Circle`, `the circle is gone, after … ms`, `it is still up` (half a second after we did something about it).
+
 ## Open questions
 2. With aiming off (R3), do abilities hit the chosen target, also when it is not in front of the character?
 3. Does the server accept that, or does it insist on the aim?

@@ -12,6 +12,8 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menu
   st.m = 2; await run(500); await press('right', 'right', 'square', 'cross'); await run(200); await press('r2', 'r2'); await shot('807-bags-page-3'); await press('cross'); await run(700); check('bags: an item on page 3', holds().some(([k, v]) => /^Hold(LT|RT)3\./.test(k) && /^ITEM/.test(v))); await close();
   st.j = 2; await run(600); await shot('808-page-3'); st.j = 0; await run(400);
   st.m = 1; await run(400); await setting('Settings.BarPages'); await press('cross'); await run(700); check('pages: can be switched off', conf.get('Settings.BarPages') === '0'); await shot('809-off'); await press('cross'); await run(700); await close();
+  // ---- an ability that is placed on the ground ----
+  st.a = 1; await run(500); await shot('830-place'); st.t = 2; await run(500); await shot('831-place-r2'); st.t = 0; st.m = 2; await run(500); await shot('832-place-bags'); st.m = 0; await run(400); st.a = 0; await run(400); await shot('833-placed');
   // ---- leaving ----
   await main(); await entry('Character select', false); await shot('810-select'); await press('cross'); await run(200); check('select: asks first', !saw('QUIT')); await shot('811-asks'); await press('circle'); await run(200); check('select: Circle only ends the question', st.m === 3 && !saw('QUIT'));
   await press('cross'); await run(600); await press('left'); await press('right'); await press('cross'); await run(100); check('select: moving on ends it too', !saw('QUIT')); await press('circle'); await entry('Character select', false); await press('cross'); await run(600); await press('cross'); await run(900); check('select: the second press leaves', count('QUIT') === 1);

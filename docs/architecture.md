@@ -26,6 +26,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
+| `circle.h`, `place.h` | abilities placed on the ground: which button does what (testable), and the client's side of it |
 
 Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` open our screens, `ITEM<id>` uses a bag item, `OVERLAY` toggles the test display, `NONE` does nothing.
 
@@ -80,6 +81,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
+| `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
 | `SwlPadShop.as` | vendors |
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |

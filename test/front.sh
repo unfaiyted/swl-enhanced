@@ -9,6 +9,6 @@ A=1000 B=2000 Y=8000 L3=40 DOWN=2 START=10; pad 0 0 0; rm -f "$T/ClientLog.txt";
 FAKE_PAD=front FAKE_MS=30000 ./test/headless.sh > /dev/null & H=$!; till 'grep -q "before the world" $T/swlpad.log && grep -q "pointer mode: on" $T/swlpad.log'; sleep .5
 tap $A; tap $B; tap $Y; tap $L3; tap $DOWN; cp "$U/state.xml" "$T/s1"; say "front 2 1"; till 'grep -q "l=\"2\"" $U/state.xml'; tap $A; tap $DOWN; cp "$U/state.xml" "$T/s2"; pad 0 0 90; till 'grep -q "l=\"1\"" $U/state.xml'; pad 0 0 0; sleep .2; tap $A
 say "front 3 2"; sleep .3; tap $START; say "enter 9 now"; sleep .3; swap; tap $DOWN; say "front 4 0"; till 'grep -q "l=\"0\"" $U/state.xml'; sleep .2; tap $A; swap; tap $A; say "front 5 3"; till '[ $(tail -n 5 $T/swlpad.log | grep -c "before the world") = 1 ]'; sleep .3; tap $A; say "front 6 0"; sleep .3; tap $A
-wait $H; ck "unknown at first, although an old log says world" 'grep -q "l=\"1\"" $T/s1'; ck "the UI gets the presses" 'grep -q "l=\"2\" k=\"[0-9]*1201\"" $T/s2'
+wait $H; ck "unknown at first, although an old log says world" 'grep -q "l=\"1\"" $T/s1'; ck "the UI gets the presses" 'grep -q "l=\"2\" .*k=\"[0-9]*1201\"" $T/s2'
 want="click,key 1B ext0,key 28 ext1,click,key 1B ext0,key 28 ext1,key BC ext0,key BC ext0,click,key BC ext0"; ck "keys and clicks: $(got)" '[ "$(got)" = "$want" ]'
 rm -rf "$T/Data" "$T/ClientLog.txt" "$T/pad.txt" "$T/s1" "$T/s2"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS front" || { tail -30 "$T/swlpad.log"; exit 1; }

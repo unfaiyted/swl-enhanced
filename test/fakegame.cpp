@@ -6,12 +6,14 @@
 #include <stdlib.h>
 #include <string.h>
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
+#include "fakeplace.h"
 static int spaces, ws, moves; static bool (*g_onKey)(int);
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
     if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
+    if (g_places) placeMessage(m, w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
     if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
@@ -51,7 +53,7 @@ static __attribute__((noinline)) int hooks() { // how many places in this progra
 static int asks(const char* name, bool added) { static char m[0x130]; memset(m, 0, sizeof m); DWORD n = (DWORD)strlen(name); strcpy(m + 0x24, name); *(DWORD*)(m + 0x34) = n; m[0x38] = 15; m[0x4D] = added; return fk_guard(m); }
 int main(int c, char**) {
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
-    if (c > 5) ReportFault(0, 0);
+    if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
     SetForegroundWindow(h); SetFocus(h); SetCursorPos(200, 200);

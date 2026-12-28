@@ -24,6 +24,7 @@
 #include "loot.h"
 #include "keep.h"
 #include "legacy.h"
+#include "place.h"
 #include "early.h"
 #include "addons.h"
 
@@ -124,7 +125,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page); if (!strcmp(s, was)) return;
+    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -313,9 +314,11 @@ static DWORD WINAPI padThread(void*) {
             else if (steps >= 4 && dist > 12) g_ptr = PTR_GAME;
             lastPos = p;
         }
-        typing::g_pointer = pointer; mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
+        typing::g_pointer = pointer; mapper.cursor = pointer; const uint32_t pressed = btn;
+        if (place::step(g_cfg, btn, mapper.page, !front && inWorld(), g_picWnd, tick) && !g_held[VK_LBUTTON]) { mapped(VK_LBUTTON, true); Sleep(60); mapped(VK_LBUTTON, false); } // short, however long the button is held
+        mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }
-        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
+        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(pressed & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = pressed; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
         bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};
@@ -435,7 +438,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); 
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

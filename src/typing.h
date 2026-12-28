@@ -94,14 +94,15 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
     if (key(vk, m->lParam)) { g_eaten[vk] = true; m->message = WM_NULL; } else g_eaten[vk] = false;
 }
 static HHOOK g_hook; static LRESULT CALLBACK onQueue(int c, WPARAM w, LPARAM l) { In in; if (c == HC_ACTION && l) sift((MSG*)l, w == PM_REMOVE); return CallNextHookEx(0, c, w, l); }
+static bool g_ready; static void* volatile g_errand; static volatile DWORD g_errandFor;
+static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_errandFor = t; InterlockedExchangePointer(&g_errand, (void*)f); for (int i = 0; i < 60 && g_errand; i++) Sleep(4); return !InterlockedExchangePointer(&g_errand, 0); } // runs f once on the thread of that window, where the client takes its keys. false: it did not come by
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
-    In in; BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
+    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
 static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) ? 0 : oAsync(vk); }
 static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) ? 0 : oKey(vk); }
 static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (deaf(i)) k[i] &= 1; return r; }
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
-static bool g_ready;
 static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {
     snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }

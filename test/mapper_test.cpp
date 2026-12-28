@@ -1,6 +1,7 @@
 #include "../src/mapper.h"
 #include "../src/settings.h"
 #include "../src/front.h"
+#include "../src/circle.h"
 #include "../src/dualsense.h"
 #include "../src/steer.h"
 #include <string>
@@ -149,6 +150,15 @@ int main(int, char** a) {
       go(B("A")); go(0); go(B("B")); ok("circle: right after a press the UI decides", u.open == 3 && u.last[7] == 13 && u.asked); u.moved(u.id, 4); u.answer(u.id, u.count); go(0); for (int i = 0; i < 9; i++) go(0); go(B("B")); ok("circle: later it closes at once", !u.open); }
     { std::vector<int> k; Config c; char ini[] = "[Buttons]\nA=F\n"; parseConfig(ini, &c, lg); static std::vector<int>* o; o = &k; Mapper m([](int vk, bool d) { o->push_back(d ? vk : -vk); }); m.update(c, B("A"), 100); m.reset(); m.holding(B("A")); m.update(c, B("A"), 200);
       ok("new bindings: a held button is let go and not pressed again", k == std::vector<int>({'F', -'F'})); m.update(c, 0, 300); m.update(c, B("A"), 400); ok("new bindings: then it works", k.size() == 3 && k[2] == 'F'); }
+    { // the circle of an ability that is placed on the ground
+      cfg("[Buttons]\nA=F\nB=ESC\nY=SPACE\n[HoldLT]\nA=Z\n[HoldRT]\nA=Q\nX=E\n[HoldBack]\nA=I\n"); Placing p; uint32_t t = 0xFFFFFF00u, b = 0; bool up = false; const uint32_t R = B("RT"), LT_ = B("LT"), A = B("A"), RND = B("B"), X = B("X"); const int PUT = Placing::PLACE, END = Placing::CANCEL;
+      auto go = [&](uint32_t d, int page = 0) { t += 10; b = d; return p.step(C, up, b, page, t); };
+      ok("circle down: all as ever", !go(A) && b == A && !go(0) && !go(RND) && b == RND && !go(0)); ok("circle: the ability's press is the game's", !go(R) && !go(R|A) && b == (R|A)); up = true; ok("circle: it comes up, still held", !go(R|A) && p.up && b == (R|A) && p.from >= 0);
+      go(R); ok("circle: the same again sets it down, and is not pressed again", go(R|A) == PUT && b == R); up = false; ok("circle: once, and ours until let go", !go(R|A) && b == R && !go(R) && !go(R|A) && b == (R|A)); go(0);
+      go(R); go(R|A); up = true; go(R|A); go(0); ok("circle: Cross", go(A) == PUT && !b && !go(A)); go(0); ok("circle: Circle", go(RND) == END && !b); go(0); ok("circle: Triangle still jumps", !go(B("Y")) && b == B("Y")); go(0); ok("circle: Create + Cross is no Cross", !go(B("Back")) && !go(B("Back")|A) && b == (B("Back")|A)); go(0);
+      go(R); ok("circle: another ability goes to the game", !go(R|X) && b == (R|X)); go(0); go(LT_); ok("circle: the same shape on the other side too", !go(LT_|A) && b == (LT_|A)); go(0); go(R); ok("circle: and on another page", !go(R|A, 1) && b == (R|A)); go(R); ok("circle: its own still sets it down", go(R|A) == PUT); up = false; go(0);
+      go(R); go(R|X); go(0); t += 5000; up = true; go(0); ok("circle: long after a press it is not from there", p.from < 0); go(R); ok("circle: so the ability goes to the game", !go(R|X) && b == (R|X)); go(0); ok("circle: Cross all the same", go(A) == PUT); p.forget(); ok("circle: forgotten", !p.up && p.from < 0);
+      char s[300]; Menu u; ok("circle: told to the UI", writeState(s, 300, 0, u, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true) < 300 && strstr(s, " a=\"1\"") && writeState(s, 300, 0, u, 1) && strstr(s, " a=\"0\"")); }
     { // Circle goes back one step, and never traps anybody
       Menu u; uint32_t t = 0xFFFFFF00u; const uint32_t O = B("B"); auto go = [&](uint32_t b, int ms = 10) { bool q = true; for (; ms > 0; ms -= 10) { t += 10; q = u.update(b, 0, 0, t); } return q; }; char s[300]; // the clock runs over on the way
       auto open = [&](int n) { u.show(0, n); go(0); u.setDeep(u.opening(), 1); };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, twenty-sixth round
+
+- Abilities with a circle on the ground: Cross, or the ability's button once more, places them; Circle cancels. Until now only a click of the mouse did it, because the game takes a second press of the key for "never mind", and a click held for more than half a second for dragging
+- The mover for the game's messages took a third of the UI's time in every frame although nothing was moved. It now looks at its settings three times a second, and leaves alone what was never moved
+
 ## 2026-12-28, twenty-fifth round
 
 - Four pages of the cross hotbar: R1 + Triangle, Square, Circle or Cross. The middle of the hotbar shows which one. Settings, bags, mounts, pets and emotes can fill all of them (L2 / R2 turns the page). R1 alone now dodges when it is let go; with L2 or R2 held still at once. `BarPages=0` brings the old way back
