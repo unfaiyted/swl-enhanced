@@ -2,7 +2,7 @@
 # Our additions to the game's keys, in a custom copy of its hotkey file: / opens the chat as Enter does, and the client's own,
 # switched-off "previous / next enemy" commands get F6 and F7.
 # ./keys.sh [remove]   takes effect at the next start of the game
-G="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui"; O="$G/Custom/Hotkeys.xml"; M="made by swl-controller"
+cd "$(dirname "$0")" || exit 1; . ./where.sh; G="$G/Data/Gui"; O="$G/Custom/Hotkeys.xml"; M="made by swl-controller"
 if [ -e "$O" ] && ! grep -q "$M" "$O"; then echo "a custom Hotkeys.xml of someone else is there, leaving it alone"; exit 0; fi
 if [ "$1" = remove ]; then rm -f "$O"; exit; fi
 python3 -I - "$G/Default/Hotkeys.xml" "$O" "$M" <<'P'

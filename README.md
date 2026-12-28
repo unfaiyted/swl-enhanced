@@ -1,66 +1,99 @@
 # SWL Controller
 
-Native controller support for **Secret World Legends** (Steam, on Linux through Proton), modelled on Final Fantasy XIV's cross hotbar. The game has no controller support of its own.
+Full controller support for **Secret World Legends**, modelled on Final Fantasy XIV: a cross hotbar, and menus made for a controller in the look of the game. The game has none of this itself.
 
-A small DLL reads the pad and presses the game's keys. A Flash UI mod draws the cross hotbar, bags, menu and settings inside the game. No game file is modified, every action is one press by you, and nothing is automated.
+A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
-## What works
+> **Before you start**
+> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense over USB**, the game in English. Windows is untested, and the scripts here are for Linux.
+> - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
+> - Not made or supported by Funcom.
 
-| Feature | State |
-|---|---|
-| Moving, looking, all buttons, layers, tap/hold | in use in game |
-| Cross hotbar, 16 slots, hold L2 / R2 | in use in game |
-| Settings menu, hiding the game's own displays | in use in game |
-| Invert look, each axis separately | in use in game |
-| Pointer mode, bag window, main menu, bag items in hotbar slots | in use in game |
-| Quest list and quest window | first version in use in game; the richer one (completed quests, rewards, mission reports) tested off-screen, not yet confirmed in game |
-| Abilities and passives window | tested off-screen, not yet confirmed in game |
-| Chat window with tabs and history, cast bars, talking to the chosen person, hidden reticle | tested off-screen, not yet confirmed in game |
-| Shop and question screens, the controller in conversations | tested off-screen, not yet confirmed in game |
-| Addons in Lua or as DLLs, with drawing, live game data, chat commands and menu options ([docs/addons.md](docs/addons.md)) | DLL and commands confirmed in game; Lua tested off-screen |
-| Writing in the chat with the controller, `/` opens the chat | tested off-screen, not yet confirmed in game |
-| Tab targeting with the D-pad, target menu, minimap settings, HUD layout, `/pad` chat commands | tested off-screen, not yet confirmed in game |
-| Zoom on L1 + right stick, camera further away than the game allows | tested off-screen, not yet confirmed in game |
-| Our own pointer with the game's cursor picture, teleport list | tested off-screen, not yet confirmed in game |
-| Character screen: gear, stats, saved sets | tested off-screen, not yet confirmed in game |
-| Party list, kept enemy, free camera, icons of the game | tested off-screen; the party list is in use in game, the rest not yet confirmed there |
-| Map window, daily page, loot window, login screens, mounts / pets / emotes, mouse in the chat | tested off-screen, not yet confirmed in game |
-| DualSense over USB | in use |
-| Xbox-style pads (XInput) | tested with a fake pad only |
-| DualSense over Bluetooth | untested |
+<!-- pictures: docs/pictures, taken in the game with the stage addon -->
 
-Change history: [CHANGELOG.md](CHANGELOG.md). Next steps: [docs/roadmap.md](docs/roadmap.md).
+## Features
+
+**Used in the game**
+
+- Moving, looking, zoom, tap and hold, extra layers on Create, Options and the touchpad; inverted look per axis
+- Cross hotbar: 16 slots on L2 / R2, four pages on R1 + a shape, for abilities, items, mounts, pets and emotes
+- Bags, main menu, quest list and quest window, teleport, map, friends, daily rewards
+- The game's loot window with the controller, without stopping your character; optionally takes everything when opened
+- Conversations and questions in the game's own windows, with the choice marked
+- Chat window with tabs, typing bar and slash commands
+- Party list, targets on the D-pad (`/padtarget`; still being improved)
+- The controller on the login screens and the character list
+- Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
+- Addons in Lua or as DLLs, which reload while the game runs ([docs/addons.md](docs/addons.md))
+
+**Built and tested outside the game, not yet confirmed in it**
+
+- Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
+- Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
+- Xbox-style controllers (XInput), tried with a simulated one only
+
+**Missing**
+
+- An installer for Windows, and a ready-made download (see [below](#not-in-this-repository))
+- DualSense over Bluetooth is untested, other controllers only work if they appear as an Xbox-style one
+- Vibration, light bar and motion
+- Names in character creation need a keyboard, and so does the login with name and password
+- Our own texts are in English only
+- PvP has had no testing
+
+What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-Needs `git`, `curl`, `bsdtar`, `python3`, `clang++` and the game installed in Steam's default library.
+1. Install the game in Steam and start it once.
+2. Install the tools: `git`, `curl`, `bsdtar`, `python3`, `sha256sum`.
+   - Arch: `sudo pacman -S --needed git curl libarchive python`
+   - Debian, Ubuntu: `sudo apt install git curl libarchive-tools python3`
+   - Fedora: `sudo dnf install git curl bsdtar python3`
+3. Get this repository and run one command in its folder:
 
-```sh
-./setup.sh             # once: fetches the compilers and other people's files, checked by hash
-./build.sh test        # builds the DLLs and runs the logic tests
-./ui/build.sh          # builds the UI, using fonts from your own game install
-./install.sh           # copies everything into the game folder
-./install-directx.sh   # Microsoft's shader DLLs; without them the game stutters badly under Proton
-```
+   ```sh
+   ./start.sh
+   ```
 
-Then:
+   It fetches the compilers and other people's files (about 700 MB on disk, checked by hash), builds everything with the fonts and maps of your own game, and copies the result into the game's folder. It looks for the game in all your Steam libraries. If it does not find it: `SWL_DIR="/path/to/Secret World Legends" ./start.sh`
+4. In Steam, turn **Steam Input off** for the game (Properties > Controller). The DLL reads the controller itself.
+5. Start the game. If it was running, restart it once.
 
-1. Turn **Steam Input off** for the game (Properties > Controller). The DLL reads the pad directly.
-2. On a machine with two GPUs, make sure the game gets the fast one. Launch options used here (NVIDIA):
-   `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%`
-3. Start the game. The first install of the UI needs one full game restart.
+**Check that it works:** in the world the cross hotbar is at the bottom, and **Options** opens the main menu.
 
-**Update:** run the build and install steps again. The DLL core goes live within a second; for the UI type `/reloadui` or press Ctrl+Shift+F1.
+**Update:** `git pull`, then `./start.sh` again. Type `/reloadui` in the game's chat to load a new UI; the DLL is replaced within a second by itself. When a restart is needed, the script says so.
 
-**Remove:** `./install.sh remove` and `./install-directx.sh remove`. This also deletes your `swlpad.ini`, so copy it first if you want to keep your layout.
+**Remove:** `./install.sh remove` and `./install-directx.sh remove`. This deletes your settings (`swlpad.ini` in the game's folder) too, so copy that file first if you want to keep them.
 
-## Controls
+### If something is wrong
 
-See [docs/controls.md](docs/controls.md). The short version: hold **L2** or **R2** for the hotbar, **Options** for the main menu, **D-pad right** for bags, **Create + Options** for settings.
+| What you see | What helps |
+|---|---|
+| The controller does nothing | Is Steam Input off? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
+| No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
+| The game stutters badly | `./install-directx.sh`: Proton's own shader compiler cannot build this game's shaders |
+| Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |
+| Something looks wrong after an update | `/reloadui`, or Main menu > System > "Reload the UI" |
+| One of our windows misbehaves | Most can be switched off one by one in the settings; the game's own window then opens again |
+| The game's ability bar or chat stays hidden after removing | `/setoption ability_bar_visibility true` and `/setoption chat_group_windows_force_off false` in the chat |
+
+## First steps
+
+| Button | |
+|---|---|
+| Hold **L2** or **R2** + a shape or the D-pad | the hotbar |
+| **R1** + a shape | its pages; two taps of R1 dodge |
+| **Options** | main menu |
+| **Create + Options** | settings |
+| **D-pad right** | bags |
+| **Cross**, **Circle** | use and confirm, back |
+
+The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md). If you know FFXIV, try `/padtarget` for targets on the D-pad.
 
 ## Settings
 
-Everything lives in `swlpad.ini` in the game folder. The in-game menu edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. `install.sh` never overwrites yours, so new default bindings have to be added by hand after an update.
+Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. An update never overwrites yours, so new default buttons have to be added by hand.
 
 ## Documentation
 
@@ -73,4 +106,4 @@ Everything lives in `swlpad.ini` in the game folder. The in-game menu edits that
 
 ## Not in this repository
 
-The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/` either.
+The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/` either. That is why there is no ready-made download: everybody builds it from their own game, which `./start.sh` does.

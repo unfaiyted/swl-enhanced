@@ -2,6 +2,7 @@
 
 ## 2026-12-28, twenty-sixth round
 
+- `./start.sh` does the whole installation, and the scripts find the game in every Steam library (or in `SWL_DIR`). New README with features, what is missing, and help when something is wrong
 - Character creation works with the controller in the game's own pages: faction and its video, body, outfit, class. Only typing the names needs a keyboard, and creating asks a second time. The right stick turns the character, L2 / R2 zoom, R3 takes the pointer
 - Abilities with a circle on the ground: Cross, or the ability's button once more, places them; Circle cancels. Until now only a click of the mouse did it, because the game takes a second press of the key for "never mind", and a click held for more than half a second for dragging
 - The hotbar's pages go clockwise, like the buttons: Triangle, Circle, Cross, Square are page 1 to 4 (before: Triangle, Square, Circle, Cross)
