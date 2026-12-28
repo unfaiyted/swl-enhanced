@@ -22,6 +22,7 @@
 #include "loot.h"
 #include "keep.h"
 #include "legacy.h"
+#include "early.h"
 #include "addons.h"
 
 
@@ -102,6 +103,17 @@ static void releaseAll() {
 
 // ---------- talking to the Flash UI ----------
 static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
+static volatile LONG g_picW, g_picH; static HWND volatile g_picWnd; // the picture and its window
+static void jumps(uint32_t& btn, bool stick, uint32_t tick) { // way 2 on the login screens, only while our clip has not spoken
+    static pad::Hops hop; static int was = -2, lines, way; if (g_front.told == 1 || g_front.told == 2) { if (way != 1) { way = 1; logf_("login way 1, our own clip: has the controller, way 2 rests"); } hop.off(); return; }
+    int st = early::state(); if (st != was) { was = st; if (lines++ < 60) logf_("login: the client's state is %d", st); }
+    static const int arrow[4] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT}; for (int i = 0; i < 4; i++) { const pad::Bind& b = g_cfg.front.tap[i]; if (b.vk != arrow[i] || b.shift || b.ctrl || b.alt || g_cfg.front.hold[i].vk) st = -1; } // the player's own keys on the d-pad go first
+    POINT p, o = {}; RECT c; int w = g_picW, h = g_picH; HWND wnd = g_picWnd; if (!wnd || w <= 0 || h <= 0 || !GetCursorPos(&p) || !ClientToScreen(wnd, &o) || !GetClientRect(wnd, &c) || c.right <= 0 || c.bottom <= 0) { hop.off(); return; }
+    int to = hop.step(btn, stick, st, early::steam(), w, h, MulDiv(p.x - o.x, w, c.right), MulDiv(p.y - o.y, h, c.bottom), tick); if (to < 0) return;
+    if (way != 2) { way = 2; logf_("login way 2, d-pad to the game's buttons: in use, state %d, picture %dx%d, Steam %d", st, w, h, early::steam()); }
+    int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN); if (vw <= 0 || vh <= 0) return; int x = o.x + MulDiv(hop.at[to].x, c.right, w) - GetSystemMetrics(SM_XVIRTUALSCREEN), y = o.y + MulDiv(hop.at[to].y, c.bottom, h) - GetSystemMetrics(SM_YVIRTUALSCREEN);
+    INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK; i.mi.dx = (LONG)(((long long)x * 65536 + 32768) / vw); i.mi.dy = (LONG)(((long long)y * 65536 + 32768) / vh); inject(&i);
+}
 static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
@@ -215,7 +227,7 @@ static DWORD WINAPI padThread(void*) {
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
                 iniTime = a.ftLastWriteTime; reset(); loadConfig();
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
         g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
@@ -265,7 +277,8 @@ static DWORD WINAPI padThread(void*) {
             else if (b.vk < 0x100) { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); hold(b.vk, true); Sleep(60); hold(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); logf_("menu: tapped key %02X%s", b.vk, b.shift ? " with shift" : b.ctrl ? " with ctrl" : ""); }
         }
         const uint32_t raw = btn; bool marks = false; if (front) {
-            btn = g_front.route(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, tick, menu); g_link = g_front.link(); marks = g_link == 2; }
+            btn = g_front.route(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, tick, menu); g_link = g_front.link(); marks = g_link == 2;
+            const XINPUT_GAMEPAD& g = s.Gamepad; jumps(btn, abs(g.sThumbLX) > 8000 || abs(g.sThumbLY) > 8000 || abs(g.sThumbRX) > 8000 || abs(g.sThumbRY) > 8000, tick); }
         static bool pointer; { // is the game showing a mouse pointer? Has to hold for 100 ms, so a flicker changes nothing
             static DWORD next, since; if ((LONG)(tick - next) >= 0) {
                 next = tick + 25; CURSORINFO ci = {}; ci.cbSize = sizeof ci; bool v = (g_cfg.pointer || front) && GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
@@ -389,7 +402,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
-    LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
+    g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; LONG now = g_ptr; keepBlank(sd.OutputWindow, now != PTR_GAME); if (g_overlay || now == PTR_OURS || addons::g_active) drawOverlay(sc, sd.OutputWindow, now == PTR_OURS);
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -398,12 +411,12 @@ static bool coreHolds(int vk) {
 }
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    bool idle = typing::stop(pokeSlot); chat::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool idle = typing::stop(pokeSlot); chat::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
     bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok && idle && left; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
 }
