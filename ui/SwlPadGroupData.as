@@ -90,9 +90,9 @@ class SwlPadGroupData {
     static function keyText(k:Object):String { return k.have + (k.most > 0 ? " of " + k.most : ""); }
     static function timers():Array { // rows for a list
         var o:Array = []; var day:String = SwlPadQuestData.span(SwlPadDailyData.left()); var i:Number;
-        var K:Array = ["Dungeon", "Scenario", "Lair"]; for (i = 0; i < 3; i++) { var k:Object = keys(K[i]); if (k != undefined) o.push({id:K[i], name:k.name, value:keyText(k) + " left", vcolour:k.have > 0 ? 0x7FDB8A : 0xFF9A90}); }
+        var K:Array = ["Dungeon", "Scenario", "Lair"]; for (i = 0; i < 3; i++) { var k:Object = keys(K[i]); if (k != undefined) o.push({id:K[i], name:k.name, value:keyText(k) + " left", vcolour:k.have > 0 ? SwlPadArt.GOOD : SwlPadArt.BAD}); }
         o.push({id:"keys", name:word("MiscGUI", "LockoutTimers_KeyReset", "New keys"), value:"in " + day}); 
-        var B:Array = [[STORY_LOCK, "New York raid, story"], [ELITE_LOCK, "New York raid, elite"], [AGARTHA_LOCK, "Dark Agartha"]]; for (i = 0; i < 3; i++) { var l:Object = lock(B[i][0]); var n:String = SwlPadQuestData.plain(_global.com.GameInterface.SpellBase.GetBuffData(B[i][0]).m_Name); o.push({id:"b" + i, name:n == "" ? B[i][1] : n, value:!l.on_ ? "available" : l.left > 0 ? "again in " + SwlPadQuestData.span(l.left) : "taken", vcolour:l.on_ ? 0xFF9A90 : 0x7FDB8A}); }
+        var B:Array = [[STORY_LOCK, "New York raid, story"], [ELITE_LOCK, "New York raid, elite"], [AGARTHA_LOCK, "Dark Agartha"]]; for (i = 0; i < 3; i++) { var l:Object = lock(B[i][0]); var n:String = SwlPadQuestData.plain(_global.com.GameInterface.SpellBase.GetBuffData(B[i][0]).m_Name); o.push({id:"b" + i, name:n == "" ? B[i][1] : n, value:!l.on_ ? "available" : l.left > 0 ? "again in " + SwlPadQuestData.span(l.left) : "taken", vcolour:l.on_ ? SwlPadArt.BAD : SwlPadArt.GOOD}); }
         o.push({id:"daily", name:word("MiscGUI", "LockoutTimers_ChallengeReset", "New challenges"), value:"in " + day}, {id:"login", name:word("MiscGUI", "LockoutTimers_LoginRewards", "Next login reward"), value:"in " + day}); return o;
     }
 }
