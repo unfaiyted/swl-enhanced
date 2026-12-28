@@ -5,7 +5,7 @@ class SwlPadHub {
     static var PAGES:Array = ["Main", "Activities", "The game's own", "System"];
     static var ITEMS:Array = [ // per page: label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window, w = the map, m = mark for the debug log, e = page of the mounts window), value
         [["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "w", 0], ["Teleport", "s", 6], ["Return to Agartha", "r", 0], ["Mounts and pets", "e", 0], ["Chat", "s", 15], ["Daily rewards", "s", 23]],
-        [["Group finder", "k", "SHIFT+V"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["Auction house", "k", "H"], ["Crafting", "k", "Y"], ["Agents", "k", "P"], ["Emotes", "e", 2], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"]],
+        [["Group finder", "s", 27], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["Auction house", "k", "H"], ["Crafting", "k", "Y"], ["Agents", "k", "P"], ["Emotes", "e", 2], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"]],
         [["Bags", "k", "I"], ["Journal", "k", "J"], ["Character sheet", "v", "character_sheet"], ["Ability window", "k", "N"], ["Teleport window", "k", "SHIFT+T"], ["Full map", "k", "M"], ["Mounts and pets window", "k", "SHIFT+P"], ["Emotes window", "k", "O"], ["Challenges", "k", "SHIFT+J"], ["Login rewards", "v", "dailyLogin_window"], ["Game menu", "k", "ESC"]],
         [["Controller settings", "s", 1], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Reload the UI", "k", "CTRL+SHIFT+F1"], ["Mark for the debug log", "m", 0]]];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var tiles:Array; var tabs:Array;
@@ -43,7 +43,7 @@ class SwlPadHub {
     }
     function redraw():Void {
         for (var p:Number = 0; p < tabs.length; p++) { SwlPadArt.lit(tabs[p], p == page); var n:Number = 0; for (var j:Number = 0; j < ITEMS[p].length; j++) n += waiting(ITEMS[p][j]); mark(tabs[p], p == page ? 0 : n); }
-        for (var i:Number = 0; i < tiles.length; i++) { var e:Array = ITEMS[page][i]; tiles[i]._visible = e != undefined; tiles[i].t.text = e == undefined ? "" : e[0]; tiles[i].hot._visible = i == sel; mark(tiles[i], e == undefined ? 0 : waiting(e)); }
+        for (var i:Number = 0; i < tiles.length; i++) { var e:Array = ITEMS[page][i]; tiles[i]._visible = e != undefined; tiles[i].t.text = e == undefined ? "" : e[2] === 27 ? SwlPadGroupData.brief() : e[0]; tiles[i].hot._visible = i == sel; mark(tiles[i], e == undefined ? 0 : waiting(e)); }
     }
     function frame():Void { if (host.tick % 30 == 0) redraw(); }
 }
