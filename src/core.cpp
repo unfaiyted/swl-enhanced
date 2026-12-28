@@ -87,6 +87,7 @@ static bool inWorld() { return !g_front.on() && !g_front.gone; } // not while th
 static void mapped(int vk, bool down) { // Mapper output
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
+    if (vk == VK_RETURN && typing::g_ours && typing::g_ready && !typing::g_pointer && typing::g_field != 1) { if (down && !typing::g_on) typing::open(L"", 0, "controller"); return; } // Enter would open the game's own line, which is hidden
     if (vk < 0x100) { hold(vk, down); if (vk == 'F' && down && g_cfg.tabTarget) { g_useId = 8; g_uses++; } } // the game's key needs the reticle on somebody; the UI does it for the chosen target
     else if (vk == pad::WHEELUP || vk == pad::WHEELDOWN) { bool in = vk == pad::WHEELUP; if (typing::g_pointer || !(inWorld() && zoom::nudge(in ? -1.f : 1.f))) wheel(in ? WHEEL_DELTA : -WHEEL_DELTA); } // with a pointer it scrolls windows
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
@@ -145,23 +146,24 @@ static void tailOpen() {
 }
 static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
 static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
-    static char line[512]; static int n; static bool skip; char buf[4096]; DWORD got; pad::Change c[16]; int nc = 0;
+    static char line[512]; static int n; static bool skip; char buf[4096]; DWORD got; enum { MOST = 160 }; static pad::Change c[MOST]; int nc = 0; // a whole tab of settings can come at once
+    DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid); bool front = pid == GetCurrentProcessId(); // g_focused is only known with a controller
     if (g_tail == INVALID_HANDLE_VALUE) return false;
-    while (nc < 16 && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
+    while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
         line[n] = 0; if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
-        if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); }
+        if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot && typing::g_ready; // so the UI learns whether there is a typing bar at all
-        if (!skip && (!menu.open || menu.light) && g_focused && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
+        if (!skip && (!menu.open || menu.light) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && (!menu.open || menu.light) && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
         if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);
-        if (!skip && nc < 16 && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else nc++; } n = 0; skip = false;
+        if (!skip && nc < MOST && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else nc++; } n = 0; skip = false;
     }
     if (!nc) return false;
     static char text[32768]; size_t len = 0; FILE* f = fopen(g_ini, "rb"); if (!f) return false;
@@ -218,6 +220,7 @@ static DWORD WINAPI padThread(void*) {
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
+    uint32_t lastBtn = 0;
     auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
@@ -226,7 +229,8 @@ static DWORD WINAPI padThread(void*) {
         if ((LONG)(tick - nextIni) >= 0) { // live reload
             nextIni = tick + 1000; WIN32_FILE_ATTRIBUTE_DATA a; bool found = InterlockedExchange(&addons::g_changed, 0); // addons for the settings menu to list
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {
-                iniTime = a.ftLastWriteTime; reset(); loadConfig();
+                iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
+                if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
             early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
@@ -240,8 +244,8 @@ static DWORD WINAPI padThread(void*) {
             ds::State d;
             if (hid.poll(&d)) { s.Gamepad.wButtons = d.buttons; s.Gamepad.bLeftTrigger = d.lt; s.Gamepad.bRightTrigger = d.rt;
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
-            else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
-        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+            else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
@@ -267,11 +271,14 @@ static DWORD WINAPI padThread(void*) {
             if ((LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; }
         }
         if (bool f = g_cfg.frontEnd && g_front.on(); f != front) { front = f; reset(); menu.hide(); g_wantMenu = 0; g_pressing = false; was = false; g_link = f ? g_front.link() : 0; sendState(0, menu); logf_(f ? "before the world: login screens" : "in the world"); }
-        mapper.front = front; if (front) g_wantMenu = 0;
+        lastBtn = btn; mapper.front = front; if (front) g_wantMenu = 0;
         menu.sticks(s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, btn >> pad::LB & 1, tick);
         btn = menu.share(btn, tick); bool quiet = !menu.light && menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         if (was != (menu.open != 0)) logf_("menu closed%s", menu.why);
-        if (quiet) { if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; sendState(0, menu); continue; } // our screens need no pointer
+        if (quiet) { // our screens need no pointer, unless the real mouse moves: many small steps, as below
+            if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; static POINT q; static DWORD at; static int steps, dist; POINT p; GetCursorPos(&p); int by = abs(p.x - q.x) + abs(p.y - q.y); q = p;
+            if (tick - at > 200 || btn || tick - *g_host->lastRecentre <= 400) steps = dist = 0; if (by) { at = tick; steps++; dist += by; } if (steps >= 4 && dist > 12 && g_ptr == PTR_NONE) g_ptr = PTR_GAME;
+            sendState(0, menu); continue; }
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
             g_pressing = false; const pad::Bind& b = g_press;
             if (b.vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L"", 0, "controller"); else tapKey(VK_RETURN); }

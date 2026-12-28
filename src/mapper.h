@@ -150,6 +150,7 @@ public:
         for (auto& b : st) { if (b.phase == HELD || b.phase == PULSE) key(b.active, false); b = Btn(); }
         prev = 0; cur = 0;
     }
+    void holding(uint32_t down) { prev = down; } // after reset: buttons that are down already mean nothing until they are pressed again
     void update(const Config& c, uint32_t down, uint32_t now) {
         cur = front ? 0 : pick(c, down);
         // layer buttons first, so pressing a layer button and another together works

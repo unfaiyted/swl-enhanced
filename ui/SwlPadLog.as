@@ -90,7 +90,7 @@ class SwlPadLog {
     function echo():Void { echoed = true; }
     static function put(s:String):Void { _global.com.GameInterface.Chat.SetChatInput(s); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "enter " + seq + " now"); }
     function work():Void { // one line at a time. The first one finds out whether the game takes it while its window is hidden, with a command of ours that does nothing
-        if (jobs.length == 0) return; var n:Number = getTimer(); if (way == undefined) { var w:String = String(DistributedValue.GetDValue(WAY, "")); if (w == "hidden" || w == "shown") way = w; } // the game keeps this over a reload only if CharPrefs.xml has declared it, so we never rely on it
+        if (jobs.length == 0 || typing || (host.shown > 0 && host.opening > 0)) return; var n:Number = getTimer(); if (way == undefined) { var w:String = String(DistributedValue.GetDValue(WAY, "")); if (w == "hidden" || w == "shown") way = w; } // the game keeps this over a reload only if CharPrefs.xml has declared it, so we never rely on it
         if (step == 0) { if (n < since + 400) return; since = n; if (!hidden || way == "hidden") { put(String(jobs.shift())); return; } if (way == "shown") { step = 2; until = n + 1300; hide(false); } else { step = 1; echoed = false; put("/padecho"); } }
         else if (step == 1) { if (echoed || n - since > 1200) { way = echoed ? "hidden" : "shown"; DistributedValue.SetDValue(WAY, way); SwlPadBar.say("chat: lines are sent " + (echoed ? "without" : "through") + " the game's window"); step = 0; since = 0; } }
         else if (n - since > 450) { step = 0; since = n + 500; put(String(jobs.shift())); }

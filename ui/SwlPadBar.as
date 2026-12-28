@@ -28,7 +28,8 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; awake = restyle = bagNews = true; hide = []; signals = []; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
+    var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
         front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
@@ -136,8 +137,12 @@ class SwlPadBar {
         for (var h:Number = 0; h < hide.length; h++) { var c:MovieClip = _root[hide[h]]; if (c._visible) c._visible = false; }
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
-    function request(n:Number):Void { if (shown == 0) SwlPadCfg.ask(n); else showScreen(n); }
-    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); }
+    function request(n:Number):Void { if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
+    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
+    // The DLL has to know which screen has the pad: chat, map and screens beside the game are treated differently there. It answers by setting m, which then changes nothing.
+    function tell(n:Number, light:Boolean):Void { told = n; echoes.push(n); SwlPadCfg.steps("now", opening, light ? n + 256 : n); }
+    function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game
+
     function poll():Void {
         if (busy > 0 && tick - busy < 60) return; busy = tick;
         var x:XML = new XML(); var self:SwlPadBar = this;
@@ -148,17 +153,21 @@ class SwlPadBar {
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
         if (!linked) { linked = true; say("controller link is up"); }
-        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; } side = parseInt(a.t, 10); if (side != held) wake(); // always say decimal: Flash takes a leading zero to mean octal
+        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
-        var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; showScreen(m == 5 ? screens[21].summon() : m); } // screens may also switch among themselves while the DLL keeps the menu open
+        var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
+            if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
+            else if (m == 0 && claim > 0 && claim == shown && getTimer() - claimAt < 600) { claim = asked = 0; echoes = []; SwlPadCfg.ask(shown); } // it closed the screen before, and had not heard of this one yet
+            else { echoes = []; claim = 0; told = m; showScreen(m == 5 ? screens[21].summon() : m); } } // screens may also switch among themselves while the DLL keeps the menu open
         if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == CIRCLE) goBack(n - 7 + i); else press(k); } tellDeep(); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p;
     }
 
     function press(b:Number):Void {
+        if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
         if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
@@ -234,7 +243,7 @@ class SwlPadBar {
     }
     function useItem(id:Number):Void {
         if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
-        if (id == 1) { SwlPadTravel.recall(this); return; } if (id <= 8) { target.use(id); return; }
+        if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id <= 8) { target.use(id); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }

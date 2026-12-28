@@ -118,9 +118,12 @@ class SwlPadCraft {
     function has():Number { var v:Number = Number(host.character.GetTokens(coin())); return v > 0 ? v : 0; }
     function used():Array { var a:Array = []; for (var i:Number = tab == FUSE ? SECOND : FEED; i <= (tab == FUSE ? SECOND : LAST); i++) if (bench.GetItemAt(i) != undefined) a.push(i); return a; }
     function price(cost:Number):String { return SwlPadQuestData.number(cost) + " " + SwlPadIcon.coin(coin()); }
+    static function rival(it:Object, t:Object):Number { // the pips to compare with, as in the game's ConfirmFusion: a glyph with the glyph in the item, signets not at all
+        var k:Number = kind(it); if (k == 4) return 99; if (k != 3) return t.m_Pips; if (t.m_HasRemovablePrefix) { var g:Object = _global.com.GameInterface.Inventory.CreateACGItemFromTemplate(t.m_ACGItem.m_TemplateID1); return g == undefined ? 0 : g.m_Pips; } return kind(t) == 3 ? t.m_Pips : 99;
+    }
     function warnings(it:Object, p:Number):Array {
         var a:Array = []; var k:Number = kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn[p] != undefined) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
-        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > t.m_Pips) a.push("better than the kept one"); return a;
+        if (tab == UPGRADE && res.states[p - FEED] < 0) a.push("wrong kind"); var t:Object = bench.GetItemAt(TARGET); if (tab == FUSE && it.m_Pips > rival(it, t)) a.push("better than the kept one"); return a;
     }
     function begin():Void {
         var t:Object = bench.GetItemAt(TARGET); var u:Array = used(); if (t == undefined) { said = "First choose the item to work on."; return; } if (tab == APART) { said = "Choose what to do with the glyph or signet."; side = 0; spot = 1; return; } if (!u.length) { said = tab == FUSE ? "Add the second item." : "Add something to use up."; return; }
@@ -160,7 +163,7 @@ class SwlPadCraft {
     function deep():Boolean { return ask != undefined || view.pick.open; } // the question or the small menu
     function back():Void { still = 0; view.hideTip(); if (view.pick.open) view.pick.hide(); else answer(); view.redraw(); }
     function press(b:Number):Void {
-        var M:Object = SwlPadMenu; still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
+        var M:Object = SwlPadMenu; view.touched = true; still = 0; view.hideTip(); if (view.pick.open) { chosen(view.pick.press(b)); view.redraw(); return; }
         if (ask != undefined) { var a:Object = ask; if (b != a.b) answer(); else if (!changed()) { if (!view.sure.yes(about(a))) return; answer(); go(a); } view.redraw(); return; }
         said = ""; var C:Number = SwlPadCraftView.COLS; var most:Number = list.length;
         if (b == 7) { hand(); return; }
@@ -173,7 +176,7 @@ class SwlPadCraft {
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) turn((tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3);
         else if (b == SwlPadMenu.TRIANGLE) begin();
         else if (b == SwlPadMenu.SQUARE) menu();
-        else if (b == SwlPadMenu.CROSS) { if (side == 1) { if (list[sel] != undefined) use(list[sel]); } else if (place(spot) < 0) apart(actions()[spot - 1]); else if (current() == undefined) said = "Choose something on the right."; else if (spot == 0) clear(TARGET); else home(place(spot)); }
+        else if (b == SwlPadMenu.CROSS) { if (side == 1) { if (getTimer() - view.slipAt < 350) said = SwlPadAsk.CHANGED; else if (list[sel] != undefined) use(list[sel]); } else if (place(spot) < 0) apart(actions()[spot - 1]); else if (current() == undefined) said = "Choose something on the right."; else if (spot == 0) clear(TARGET); else home(place(spot)); }
         if (said != "") SwlPadSound.play("refuse"); view.redraw();
     }
     function menu():Void {

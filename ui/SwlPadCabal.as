@@ -75,16 +75,17 @@ class SwlPadCabal {
         if (page == INFO) { if (b == SwlPadMenu.UP) note.scroll--; else if (b == SwlPadMenu.DOWN) note.scroll++; else if (b == SwlPadMenu.SQUARE && SwlPadCabalData.member()) { if (leaves()) { if (!busy()) quit.yes(quits()); } else if (SwlPadCabalData.mine() != undefined) no("You lead this cabal, so leaving or closing it is only in the game's window."); } }
         else if (page == RANKS) ranks.move(b); else if (page == LOG) { if (side) { kind = (kind + side) % 4; log.items = []; log.sel = log.top = 0; SwlPadCabalData.askLog(kind); log.set(SwlPadCabalData.records(kind)); } else log.move(b); }
         else if (side) { do { by = (by + side) % 4; } while (page == FRIENDS && by == 2); list.items = []; list.sel = list.top = 0; fill(); } else if (b == L2) { only = !only; fill(); }
-        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { var p:Object = list.current(); if (p == undefined) return; if (p.me) no("That is you."); else { menu = {p:p, title:p.name}; pick.sel = 0; entries(); if (!pick.items.length) { menu = undefined; no("The game allows nothing with this person now."); } } }
+        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { var p:Object = list.current(); if (p == undefined) return; if (p.me) no("That is you."); else { menu = {p:p, title:p.name}; pick.sel = 0; pick.items = []; entries(); if (!pick.items.length) { menu = undefined; no("The game allows nothing with this person now."); } } }
         else list.move(b); redraw();
     }
-    function entries():Void { pick.set(SwlPadCabalData.actions(menu.p, page == FRIENDS, host.character.IsInCombat() == true)); } // what the open menu offers right now
+    var slipAt:Number;
+    function entries():Void { var was = pick.current().id; var first:Boolean = !pick.items.length; pick.set(SwlPadCabalData.actions(menu.p, page == FRIENDS, host.character.IsInCombat() == true)); if (!first && pick.current().id != was) { sure.no(); slipAt = getTimer(); } } // what the open menu offers right now
     static function leaves():Boolean { var m:Object = SwlPadCabalData.mine(); return SwlPadCabalData.member() && m != undefined && !SwlPadCabalData.leader(m); } // who leads may lose more than a membership, so that stays in the game's window
     static function quits():String { return leaves() ? "leave" + SwlPadCabalData.mine().no + SwlPadCabalData.name() : ""; }
     static function key(k:String, p:Object):String { return k + p.id + ":" + p.rank; } // what a question is about: it is void as soon as this changes
     function busy():Boolean { if (wait == undefined) return false; menu = undefined; no("One moment, the game is still busy with the last change."); return true; }
     function choose(b:Number):Void {
-        if (pick.move(b)) { sure.no(); return; } if (b != SwlPadMenu.CROSS || pick.current() == undefined) return; var k:String = pick.current().id; var p:Object = menu.p;
+        if (pick.move(b)) { sure.no(); return; } if (b != SwlPadMenu.CROSS || pick.current() == undefined || getTimer() - slipAt < 350) return; var k:String = pick.current().id; var p:Object = menu.p;
         if (SwlPadCabalData.question(k, p) != "") { if (busy()) return; if (!still(k, p)) { menu = undefined; sure.no(); no("Something has changed in the meantime. Please look again."); return; } if (!sure.yes(key(k, p))) return; }
         menu = undefined; if (k == "tell") { whisper(p.name); return; } act(k, p);
     }

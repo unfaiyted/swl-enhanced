@@ -14,7 +14,8 @@ class SwlPadWrite {
     }
     function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.plate(m, 0, 0, w, 36, 3, 100); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.chosen(hot, 0, 0, w, 36, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, SwlPadArt.TEXT)}; }
     function ask(title:String, verb:String, start:String, most:Number, back:Number, done:Function, me:Object):Void { kept = text; text = start; goal = {title:title, verb:verb, most:most, back:back, done:done, me:me}; if (start != "" && !isNaN(Number(start))) row = col = 0; host.showScreen(14); } // Circle leaves without an answer
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (!v && goal != undefined) { text = kept; goal = undefined; } if (v) { added = undefined; SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
+    function drop():Void { if (goal != undefined) { text = kept; goal = undefined; } } // kept while the game asks something in between
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (!v && host.next != 10) drop(); if (v) { added = undefined; SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
     static function word(token:String):String { var s = _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", token); return s == undefined || s == "" || String(s).indexOf(" ") >= 0 ? undefined : String(s); }
     function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
     function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }

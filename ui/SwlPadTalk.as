@@ -30,12 +30,13 @@ class SwlPadTalk {
     }
     function deep():Boolean { return sure != "" || (ask.now != undefined && (npc != undefined || (from > 0 && from != 10))); } // a mission to replace, or a question of the game over a talk or another screen of ours
     function back():Void { if (sure != "") sure = ""; else ask.dismiss(); } // tick() then goes back to where the question came up
-    function away():Void { var f:Number = from; from = 0; if (f > 0 && f != 10) host.showScreen(f); else leave(); } // a question may have come up over another screen
+    var beside:Boolean; // the screen we came from was beside the game
+    function away():Void { var f:Number = from; from = 0; if (f == 14 && host.write.goal == undefined) f = 0; if (f > 0 && f != 10) { if (beside) host.showLight(f); else host.showScreen(f); } else leave(); } // a question may have come up over another screen
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; sure = "";
         if (v) { shownAt = n; tag._visible = false; if (ask.now != undefined) ask.begin(); return; } // tick() picks which of the two to show
-        if (host.next == 0) ask.dismiss(); ask.unmark(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); from = 0;
+        if (host.next == 0) ask.dismiss(); ask.unmark(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); if (host.next != 14) host.write.drop(); from = 0;
     }
     function end(aim:Boolean):Void { // the game's window closes itself when aiming comes back; the second call is for when it did not
         dark(); var w:MovieClip = gameWin(npc); npc = undefined; if (aim) CharacterBase.SetReticuleMode(); if (w["IsLocked"]()) w["SlotEnteredReticuleMode"]();
