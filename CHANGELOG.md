@@ -6,6 +6,27 @@
 - Nothing needs fewer steps to be bought, sent, used up or answered than with the controller, and a double click never answers a question or a menu it has just opened
 - The mouse never moves the cursor of the controller by itself, and a click on a window does not reach what is behind it
 
+## 2026-12-28, thirty-seventh round
+
+- Messages from your faction handler need no pointer and no envelope any more. Press the touchpad while the notice is there (with tab targeting), or read them later: they wait at the top of the quest list, Cross opens them.
+- "Move the HUD" can move the envelope properly. It was listed as "Unspent points", with a frame far too large; now it is "Envelope and other notices". Settings > HUD can hide it.
+- Quests that name a key: crafting (Y), lore, agents, group finder, challenges, dressing room, friends and cabal have their button too now.
+
+## 2026-12-28, thirty-sixth round
+
+- The mouse pointer no longer disappears on your other screen. The game hides it while you play, and on a desktop where a screen only gets the focus by a click it stayed hidden there too. With a controller in use, the real pointer is now visible while the mouse moves and two seconds longer, and stays when it leaves the game. It takes the place of the arrow we drew (`ShowMouse`, on; Settings, Camera)
+- The Escape key of the keyboard closes our windows: menus, lists, questions (as no, or later) and the map, all with one press, together with the game's window behind ours, and the game's menu does not open. While you type, the first Escape only ends the typing
+
+## 2026-12-28, thirty-fifth round
+
+- The right stick scrolls long texts up and down in our windows: lore, quests and reports, mail, the cabal's message, abilities, challenges, group finder and the chat's history. A push is one line, further is faster. Texts that end in dots there show all of themselves when scrolled. If the stick was turning the view when the window came, it scrolls only after it has been let go. The old buttons for it still work
+- The notice for found lore and the like says "press the touchpad to view" beside the picture, as the picture alone did not say which button that is
+
+## 2026-12-28, thirty-fourth round
+
+- The dodge bar is only a bar now. Its button, the word "Dodge", the seconds left (with or without "Ready"), the dark background and the glow when it is back are settings of their own (Settings, HUD, Dodge); all but the glow are off until you want them. It stays centred whichever you show
+- Quests that tell you to press a key, "Press (N) to open your skill window", name the button instead: as a picture in the quest list, in words in the quest window and on the map
+
 ## 2026-12-28, thirty-third round
 
 - The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)

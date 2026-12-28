@@ -82,7 +82,7 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 ## The mouse beside the controller
 
-While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach.
+While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach. The pointer is there while the mouse moves and for two seconds after, and stays visible when you go to another screen (Settings > Camera, `ShowMouse`).
 
 All our windows take the mouse too, as a second way beside the controller:
 
@@ -102,8 +102,11 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
+**Long texts:** the right stick scrolls them up and down in every window of ours that has one (lore, quests and reports, mail, cabal, abilities, challenges, group finder, chat history). A push is one line, further is faster.
+
 - **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house. "Character select" and "Exit game" on the System tab ask first (Cross again); then the game counts down 15 seconds: Cross leaves at once, Circle stays.
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), L2 buys more slots (asks first, with the price), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
+- **Messages from your faction handler:** at the top of the quest list, Cross reads them. With tab targeting the touchpad opens one while its notice is there.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.
 - **Abilities (main menu):** L1 / R1 active abilities, passive skills, anima allocation; L2 / R2 weapon; the D-pad goes through the tree. Cross learns (asks first) or equips (then choose a slot), Triangle unequips, Square goes to your saved builds, R3 is the game's window. Square pictures can be equipped, round ones are bonuses that count once learned. 1 and 2 mark the weapons you carry. See [abilities.md](abilities.md).
@@ -125,6 +128,8 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Size and text (first in the settings):** the size of all menus, the text size in menus, and the size of everything on the screen (hotbar, quests, chat, health and so on together; each still has a size of its own). All act at once. Menus are larger by themselves on screens higher than 1000 pixels, and never larger than the screen.
 
 Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
+
+**Escape on the keyboard** closes everything of ours at once, from any page, and the game does not hear that press. An open question counts as no, or as later. While you type, the first Escape only ends the typing. With nothing of ours open Escape is the game's as always.
 
 **The same everywhere:** Square opens the menu with everything else you can do with the chosen thing, R3 hands over to the game's own window where there is one, and Triangle is one extra that the line at the bottom names.
 

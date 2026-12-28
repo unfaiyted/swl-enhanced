@@ -15,12 +15,13 @@ class SwlPadGuide {
         ["on the anima well", "You are suffering from Physical Exhaustion. Return to your body, or look at the Anima Well and {F} to recover."], ["click on send report", "Well done! You have finished the last tier of the mission. Send the report and claim your reward: {REPORTS}"],
         ["new teleport location", "You have unlocked a new teleport location. To go there: {TELEPORT}"], ["quest journal", "Your quests, with progress and clues: {QUESTS}"], ["holding a torch", "Holding a torch disables your normal actions. {E} drops the torch again. Some items grant unique abilities."],
         ["auction house can be", "The auction house can be used in Agartha, and from anywhere in the field: {H}"], ["moonwalk action", "Use a Moonwalk action over the metal pressure plates to avoid detection. Emotes: {PETS}"], ["moonwalk like", "You have learned how to Moonwalk like a Pro! It is among your emotes: {PETS}"],
-        ["cartwheeling", "You can perform actions like Cartwheeling as emotes: {PETS}"], ["facepalm", "You can perform actions like Facepalm or Cover eyes as emotes: {PETS}"], ["sent you a message", "Your faction handler has sent you a message. {ALT} brings the pointer: then click the envelope to read it."], ["between anima wells", "You can travel between Anima Wells at once: in the main menu choose Full map, then click their icons with the pointer."], ["click on this tip", "This hint opens the rules of the battlefield. {ALT} brings the pointer: then click the hint."], ["perform an emote", "You can perform emotes. Choose one here: {PETS}"]];
+        ["cartwheeling", "You can perform actions like Cartwheeling as emotes: {PETS}"], ["facepalm", "You can perform actions like Facepalm or Cover eyes as emotes: {PETS}"], ["sent you a message", "Your faction handler has sent you a message. It is the first entry in the list of quests: {POST}\nCross: reads it there."], ["between anima wells", "You can travel between Anima Wells at once: in the main menu choose Full map, then click their icons with the pointer."], ["click on this tip", "This hint opens the rules of the battlefield. {ALT} brings the pointer: then click the hint."], ["perform an emote", "You can perform emotes. Choose one here: {PETS}"]];
     // action, the game's key for the same, and where it is in our main menu if no button has it
-    static var WAYS:Array = [["BAGS", "I", "Bags"], ["MAPWINDOW", "M", "Map"], ["SKILLS", "N", "Abilities"], ["QUESTS", "J", "Quests"], ["TELEPORT", "SHIFT+T", "Teleport"], ["PETS", "O", "Mounts and pets"], ["H", "H", "Auction house"], ["REPORTS", "", "Mission reports"]];
+    static var WAYS:Array = [["BAGS", "I", "Bags"], ["MAPWINDOW", "M", "Map"], ["SKILLS", "N", "Abilities"], ["QUESTS", "J", "Quests"], ["TELEPORT", "SHIFT+T", "Teleport"], ["O", "O", "Emotes"], ["PETS", "SHIFT+P", "Mounts and pets"], ["H", "H", "Auction house"], ["REPORTS", "", "Mission reports"],
+        ["Y", "Y", "Crafting"], ["L", "L", "Achievements and lore"], ["P", "P", "Agents"], ["SHIFT+V", "SHIFT+V", "Group finder"], ["SHIFT+J", "SHIFT+J", "Challenges"], ["SHIFT+I", "SHIFT+I", "Dressing room"], ["SHIFT+F", "SHIFT+F", "Friends"], ["SHIFT+G", "SHIFT+G", "Cabal"]]; // all of the client's Hotkeys.xml that open a window the main menu has too
 
     static function how(k:String):String { // "" if there is no way
-        var b:String = SwlPadKeys.button(k); if (b != "") return b; for (var i:Number = 0; i < WAYS.length; i++) if (WAYS[i][0] == k || WAYS[i][1] == k) { b = SwlPadKeys.button(WAYS[i][0]); if (b == "" && WAYS[i][1] != "") b = SwlPadKeys.button(WAYS[i][1]); if (b != "") return b; b = SwlPadKeys.button("MAINMENU"); return b == "" ? "" : b + " " + WAYS[i][2]; } return "";
+        if (k == "POST") { var l:String = SwlPadCfg.num("Settings.TabTarget") != 0 ? SwlPadKeys.button("FOCUS") : ""; return l != "" ? l : SwlPadKeys.button("TRACKER"); } var b:String = SwlPadKeys.button(k); if (b != "") return b; for (var i:Number = 0; i < WAYS.length; i++) if (WAYS[i][0] == k || WAYS[i][1] == k) { b = SwlPadKeys.button(WAYS[i][0]); if (b == "" && WAYS[i][1] != "") b = SwlPadKeys.button(WAYS[i][1]); if (b != "") return b; b = SwlPadKeys.button("MAINMENU"); return b == "" ? "" : b + " " + WAYS[i][2]; } return "";
     }
     static function twice():Boolean { return SwlPadKeys.button("SHIFT") == "R1:" && SwlPadCfg.num("Settings.DodgeTwice") != 0 && SwlPadCfg.num("Settings.BarPages") != 0; } // as src/mapper.h has it
     static function words(s:String):String { // "": leave the game's own text
@@ -29,10 +30,18 @@ class SwlPadGuide {
         for (var i:Number = 0; i < TIPS.length; i++) if (l.indexOf(TIPS[i][0]) >= 0) return fill(tab && TIPS[i][2] != undefined ? TIPS[i][2] : TIPS[i][1], "{", "}", true);
         var o:String = s; var P:Array = ["[", "]", "(", ")", "'", "'"]; for (var p:Number = 0; p < P.length; p += 2) { var n:String = fill(o, P[p], P[p + 1], false); if (n != "") o = n; } return o == s ? "" : o; // another language, or one we have not seen: at least the keys
     }
+    // The words of a quest: only the keys in them, "(N)" or "[N]", and only where they speak of pressing one: "part (I)" is no key. pictures: for SwlPadHint, otherwise as plain words.
+    static var PRESS:Array = ["press", "key", "hit ", "tap ", "dr\u00FCck", "taste", "appuy", "touche"];
+    static function quest(s:String, pictures:Boolean):String {
+        if (s == undefined || (s.indexOf("(") < 0 && s.indexOf("[") < 0) || !SwlPadBar.inst.keys.on_()) return s; var l:String = s.toLowerCase(); var speaks:Boolean = false; for (var i:Number = 0; i < PRESS.length; i++) if (l.indexOf(PRESS[i]) >= 0) speaks = true; if (!speaks) return s;
+        bare = !pictures; var o:String = s; var n:String = fill(o, "(", ")", false); if (n != "") o = n; n = fill(o, "[", "]", false); if (n != "") o = n; bare = false; return o;
+    }
+    static var bare:Boolean = false;
+    static function said(b:String):String { return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
     static function fill(s:String, a:String, z:String, all:Boolean):String { // all: every one of them must have a button, or nothing is said
         var o:String = ""; var at:Number = 0; var did:Boolean = false; while (true) {
-            var i:Number = s.indexOf(a, at); var e:Number = i < 0 ? -1 : s.indexOf(z, i + 1); if (e < 0) return did || all ? o + s.substr(at) : ""; var k:String = s.substring(i + 1, e).toUpperCase(); var b:String = k.length > 0 && k.length < 13 && k.indexOf(" ") < 0 ? how(k) : "";
-            if (b == "") { if (all) return ""; o += s.substring(at, i + 1); at = i + 1; continue; } if (b.charAt(b.length - 1) == ":" && i > 0 && s.charAt(i - 1) != " " && s.charAt(i - 1) != "\n") b = " " + b; o += s.substring(at, i) + b; at = e + 1; did = true;
+            var i:Number = s.indexOf(a, at); var e:Number = i < 0 ? -1 : s.indexOf(z, i + 1); if (e < 0) return did || all ? o + s.substr(at) : ""; var k:String = s.substring(i + 1, e).toUpperCase().split(" + ").join("+"); var b:String = k.length > 0 && k.length < 13 && k.indexOf(" ") < 0 ? how(k) : "";
+            if (b == "") { if (all) return ""; o += s.substring(at, i + 1); at = i + 1; continue; } if (bare) b = said(b); else if (b.charAt(b.length - 1) == ":" && i > 0 && s.charAt(i - 1) != " " && s.charAt(i - 1) != "\n") b = " " + b; o += s.substring(at, i) + b; at = e + 1; did = true;
         }
     }
 }

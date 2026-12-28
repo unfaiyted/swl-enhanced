@@ -94,6 +94,8 @@ inline bool parseQuit(const char* s) { s = uiCommand(s, "quit"); return s && !st
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "beside <n> 0|1": our map window is open beside the game, so that Escape has something to close. -1 if it is another line.
+inline int parseBeside(const char* s) { s = uiCommand(s, "beside"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
 inline bool parseChatArea(const char* s, int* a) { char e; int n = (s = uiCommand(s, "chatarea")) ? sscanf(s, "%d %d %d %d%c", a, a + 1, a + 2, a + 3, &e) : 0; if (n != 4 && !(n == 5 && e == '\r')) return false; for (int i = 0; i < 4; i++) if (a[i] < 0 || a[i] > 10000) return false; return a[0] <= a[2] && a[1] <= a[3]; }
 // "deep <n> <opening> 0..3": 1 the open screen has a step to go back from, so that Circle goes to the UI; plus 2 it wants the sticks themselves, see Menu.want. "back <n> <opening> <press>": the UI has dealt with Circle, which was that press.
@@ -128,12 +130,13 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 struct Menu {
     // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
-    enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false, walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want): left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
+    enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false, walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want), for others only the right one: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }
     // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
     enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false, want = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet. want: the screen moves something with the left stick, which then is no d-pad there
     void forget() { deep = held = want = false; asked = 0; why = ""; }
-    void opens() { forget(); id = id % 99999 + 1; }
+    void opens() { forget(); id = id % 99999 + 1; turning = true; }
+    bool turning = false; // the right stick was held when the screen came: it was turning the view, and scrolls nothing until it is let go
     unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
     void setDeep(unsigned which, unsigned v) { if (which != opening() || !which || v > 3) return; deep = v & 1; want = v & 2; }
     void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
@@ -146,15 +149,19 @@ struct Menu {
     static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
-        if (open != MAP && !(open && want)) { rest(); return; } if (fresh) { fresh = false; openedAt = now; }
+        if (!open || (light && open != MAP)) { rest(); return; } bool all = open == MAP || want; if (rx * rx + ry * ry < .04f || open == MAP) turning = false; if (turning) rx = ry = 0; if (fresh) { fresh = false; openedAt = now; }
         if (open == MAP && lx * lx + ly * ly > .16f && now - openedAt >= 150) { open = 0; waitRelease = false; owned = prev; walked = true; rest(); return; } // walks at once; held buttons stay ours until they are let go. The short wait lets the UI see that it was open
         if (l1 && rx * rx + ry * ry > .16f) l1Used = true; if (now - zAt < 30) return; zAt = now;
         auto q = [](float a, float b) { float l = a * a + b * b; int v = l < .04f ? 10 : (int)(a * 10 + 10.5f); return v < 0 ? 0 : v > 20 ? 20 : v; };
-        snprintf(z, sizeof z, "%02d%02d%02d%02d%d", q(lx, ly), q(ly, lx), q(rx, ry), q(ry, rx), l1 ? 1 : 0);
+        snprintf(z, sizeof z, "%02d%02d%02d%02d%d", all ? q(lx, ly) : 10, all ? q(ly, lx) : 10, q(rx, ry), q(ry, rx), all && l1 ? 1 : 0); // every other full window: the right stick alone, for long texts (SwlPadScroll)
     }
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
+    // The Escape key of the keyboard closes all of ours at once, however deep, as Circle does it from the first page. The UI hears of it as a press, for what lies under a question. The on-screen keyboard is typing: only that is left, and the UI goes back to where it came from.
+    enum { ESCAPE = 99, WRITING = 14 }; bool beside = false; // beside: the map is open without the pad
+    bool closes() const { return open || beside; }
+    void escape() { if (!closes()) return; if (open != WRITING) push(ESCAPE); beside = false; if (open) hide(", Escape"); else { walked = false; rest(); } }
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
     bool light = false; uint32_t owned = 0;

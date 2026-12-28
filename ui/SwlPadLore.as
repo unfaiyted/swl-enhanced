@@ -114,6 +114,10 @@ class SwlPadLore {
         var m:Number = body._visible ? body.maxscroll : 1; if (!(m > 1)) { bar._visible = items.length > room && room > 0; if (bar._visible) steps(); return; } var see:Number = body.bottomScroll - body.scroll + 1; bar._y = body._y; SwlPadArt.slide(bar, body.scroll - 1, see, m + see - 1, body._height);
     }
     function long():Boolean { return (body._visible && body.maxscroll > 1) || (room > 0 && items.length > room); }
+    function roll(d:Number):Boolean { // line by line, with the right stick
+        if (node == undefined) return false; if (!(d < 0 && from > 0) && SwlPadScroll.field(body, d)) { moveBar(); return true; }
+        if (!(room > 0 && items.length > room)) return false; var f:Number = Math.max(0, Math.min(items.length - room, from + d)); if (f == from) return false; from = f; steps(); return true;
+    }
     function leaf(d:Number):Boolean { // a page on or back; false at the ends
         if (body._visible && body.maxscroll > 1) { var see:Number = Math.max(1, body.bottomScroll - body.scroll); var to:Number = Math.max(1, Math.min(body.maxscroll, body.scroll + d * see)); if (to != body.scroll && !(d < 0 && from > 0)) { body.scroll = to; moveBar(); return true; } }
         if (room > 0 && items.length > room) { var f:Number = Math.max(0, Math.min(items.length - room, from + d * room)); if (f != from) { from = f; steps(); return true; } } return false;
@@ -155,7 +159,7 @@ class SwlPadLore {
     }
     function hints():Void {
         var n:Object = node; var a:Array = []; var fold:Boolean = n != undefined && !SwlPadLoreData.entry(n); news.text = said;
-        if (n != undefined) { if (fold) a.push(opened["o" + n.id] ? "Cross: fold up" : "Cross: unfold"); else if (voice != "") a.push(voice == "playing" ? "Cross: pause the voice" : voice == "paused" ? "Cross: go on speaking" : "Cross: hear it"); if (long() && !fold) a.push("Left / Right: turn the page"); if (sides.length > 1) a.push("L2: " + SwlPadLoreData.viewName(sides[(view + 1) % sides.length])); }
+        if (n != undefined) { if (fold) a.push(opened["o" + n.id] ? "Cross: fold up" : "Cross: unfold"); else if (voice != "") a.push(voice == "playing" ? "Cross: pause the voice" : voice == "paused" ? "Cross: go on speaking" : "Cross: hear it"); if (long()) a.push("Right stick: scroll"); if (sides.length > 1) a.push("L2: " + SwlPadLoreData.viewName(sides[(view + 1) % sides.length])); }
         var c:Number = SwlPadLoreData.news.length; if (c) a.push("R2: next new one (" + c + ")"); a.push("R3: the game's window"); help.text = host.help(a);
     }
     function frame():Void {

@@ -25,10 +25,10 @@ ck "the game's window: everything else is drawn and hit every frame" '[ "$(tr -d
 ck "what an earlier run left is dropped" '! grep -q yesterday $T/chat.first $U/chatall.xml'
 ck "history survives a reload of the core, nothing twice" '[ $(grep -c "line 1 of" $U/chatall.xml) = 1 ] && [ $(grep -c "line 12 of" $U/chatall.xml) = 1 ] && [ $(grep -c "<L " $U/chatall.xml) = 17 ]'
 ck "no message is in the log" '! grep -q "of the talk\|Zombie" $L && grep -q "tab .General." $L'
-K=$(tr -d "\r" < "$T/out.txt" | grep -E "^(key|polled)" | sed "s/ ext.//" | grep -v "key BC\|key 65\|key 21\|key C0\|key 1B\|key 4D\|key 11" | paste -sd,); E=$(tr -d "\r" < "$T/out.txt" | grep -c "^key 1B")
+K=$(tr -d "\r" < "$T/out.txt" | grep -E "^(key|polled)" | sed "s/ ext.//" | grep -v "polled Esc\|key BC\|key 65\|key 21\|key C0\|key 1B\|key 4D\|key 11" | paste -sd,); E=$(tr -d "\r" < "$T/out.txt" | grep -c "^key 1B"); Z=$(tr -d "\r" < "$T/out.txt" | grep -E "^(key|up|polled)" | awk '/^polled Esc/ { n++; if (was !~ /^key 1B/) far = 1 } { was = $0; if (/^key 1B/ && far == 1 && n == 1) far = 0 } END { print far ? "no" : n + 0 }')
 ck "typing bar: left alone while the game shows its window" '[ $none = 0 ]'
 ck "typing bar: the game sees only the Enter before, the one that sends, keys that are its own, and the Enter for a line while the bags are open, but none while a question is ($K)" '[ "$K" = "key 0D,key 0D,key 47,key 7A,key BF,key 4A,key 52,key 0D" ]'
-ck "typing bar: Esc does not reach the game (only the pad's, $E)" '[ $E = 1 ]'
+ck "typing bar: Esc does not reach the game (only the pad's, $E, asked for next to it: $Z)" '[ $E = 1 ] && [ "$Z" = 1 ]'
 P=$(tr -d "\r" < "$T/out.txt" | grep -E "^up (48|49|58|08|25|41|09|BF|53|26|10)" | paste -sd,)
 ck "typing bar: letting go of a typed key does not reach the game either ($P)" '[ "$P" = "up BF" ]' # that one went to the text field
 ck "typing bar: the message queue is covered" 'grep -q "typing: ready" $L'

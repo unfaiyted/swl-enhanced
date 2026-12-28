@@ -20,6 +20,9 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
     if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
     return DefWindowProcA(h, m, w, l); }
+static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
+static void pointer(bool on) { g_calls = 1; if (on) while (ShowCursor(TRUE) < 0) g_calls++; else while (ShowCursor(FALSE) >= 0) g_calls++; g_hid = !on; SetCursor(on ? g_cur : 0); printf("pointer %s after %d\n", on ? "shown" : "hidden", g_calls); }
+static long long now() { FILETIME f; GetSystemTimeAsFileTime(&f); return ((long long)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000 - 11644473600000LL; } // as test/xcursor.py counts
 static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }
 static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns
     if (is("FAKE_CUR", "bad")) return (HCURSOR)0x1234;
@@ -50,10 +53,14 @@ __asm__(".text\n_fk_nul: ret $8\n_fk_nop: ret\n.balign 16\n_fk_mode: .byte 0x55,
     "_fk_state: .byte 0xA1; .long _fk_session; .byte 0x85,0xC0,0x75,0x24,0x50,0x6A,8,0x68,0xB0,1,0,0; call _fk_nop; .byte 0x83,0xC4,0x0C,0x85,0xC0,0x74,9,0x8B,0xF0; call _fk_nop; .byte 0xEB,2,0x33,0xC0,0xA3; .long _fk_session; .byte 0x8B,0x40,0x24,0x83,0xF8,0x0C,0x75,0; ret\n"
     "_fk_isSteam: .byte 0xA0; .long _fk_steam; ret\n_fk_bind: .byte 0xBF; .long _fk_isSteam; call _fk_nop; .byte 0x6A,0x0D,0x68; .long _fk_sname; ret; .fill 32,1,0x90\n.section .rdata,\"dr\"\n_fk_name: .asciz \"guimode\"\n_fk_sname: .asciz \"IsSteamClient\"\n.text\n");
 static __attribute__((noinline)) int hooks() { // how many places in this program lead into the core right now
-    void* at[] = {kTable.f[2], fcNodeTable.f[7], (void*)PeekMessageA, (void*)GetAsyncKeyState, (void*)GetKeyState, (void*)GetKeyboardState, (void*)SetCursor}; int n = 0;
+    void* at[] = {kTable.f[2], fcNodeTable.f[7], (void*)PeekMessageA, (void*)GetAsyncKeyState, (void*)GetKeyState, (void*)GetKeyboardState, (void*)SetCursor, (void*)ShowCursor}; int n = 0;
     for (void* p : at) { HMODULE h; char f[MAX_PATH] = ""; if (GetModuleHandleExA(6, (LPCSTR)p, &h)) GetModuleFileNameA(h, f, sizeof f); n += strstr(f, "swlpad_") != 0; } return n; }
 static int asks(const char* name, bool added) { static char m[0x130]; memset(m, 0, sizeof m); DWORD n = (DWORD)strlen(name); strcpy(m + 0x24, name); *(DWORD*)(m + 0x34) = n; m[0x38] = 15; m[0x4D] = added; return fk_guard(m); }
 int main(int c, char**) {
+    setvbuf(stdout, 0, _IONBF, 0); // tests look while it runs
+    if (getenv("FAKE_NOSHOW")) { // a client that hides its pointer in a way we do not know
+        BYTE* b = (BYTE*)GetModuleHandleA(0); auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + ((IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.DataDirectory[1].VirtualAddress);
+        for (; d->Name; d++) for (auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk); n->u1.AddressOfData; n++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal)) if (char* s = (char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name; !strcmp(s, "ShowCursor")) { DWORD o; VirtualProtect(s, 1, PAGE_READWRITE, &o); *s = '-'; } }
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
     if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
@@ -87,10 +94,10 @@ int main(int c, char**) {
     static volatile LONG heard, wrong; static bool slow = is("FAKE_DO", "slow"); if (slow) { // a core is replaced while threads of the game are in its code
         CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) { chat("General", "Say", "Ann", "slow"); InterlockedIncrement(&heard); } }, 0, 0, 0); CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) if (asks("SwlPadOther", true)) InterlockedIncrement(&wrong); }, 0, 0, 0); }
     int async = 0, kbs = 0, ks = 0, frames = 0, step = 0, seen = 0; const DWORD ms = getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000;
-    HCURSOR arrow = makeCursor(); bool once = is("FAKE_DO", "once"); if (is("FAKE_DO", "class")) SetClassLongA(h, GCL_HCURSOR, (LONG)LoadCursorA(0, (LPCSTR)IDC_ARROW));
+    HCURSOR arrow = g_cur = makeCursor(); bool once = is("FAKE_DO", "once"); if (is("FAKE_DO", "class") || is("FAKE_DO", "aim") || is("FAKE_DO", "leave")) SetClassLongA(h, GCL_HCURSOR, (LONG)LoadCursorA(0, (LPCSTR)IDC_ARROW));
     auto rawPos = (BOOL (WINAPI*)(int, int))GetProcAddress(GetModuleHandleA("user32.dll"), "SetCursorPos"); // not through the import, so the loader does not see it
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
-        if (!once || !frames) SetCursor(arrow);
+        if (g_hid) {} else if (!once || !frames) SetCursor(arrow);
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
@@ -104,9 +111,19 @@ int main(int c, char**) {
             static int st, k; static POINT p; auto real = (BOOL (WINAPI*)(LPPOINT))GetProcAddress(GetModuleHandleA("user32.dll"), "GetCursorPos"); auto said = [&](const char* w) { real(&p); POINT q; GetCursorPos(&q); printf("aim %s: turned %d, real %ld,%ld, asked %ld,%ld\n", w, g_turn, p.x, p.y, q.x, q.y); };
             auto hand = [] { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = 3; i.mi.dy = 1; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); };
             static int polled; static bool down; auto press = [](bool d) { if (d == down) return; down = d; mouse_event(d ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP, 0, 0, 0, 0); }; // a real button, once while aiming and once with a pointer
-            if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); while (ShowCursor(FALSE) >= 0) {} POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); g_aiming = true; }
+            if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); pointer(false); g_aiming = true; }
             if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2400 && n < 2500) press(true); else if (n > 2600) press(false); if (GetAsyncKeyState(VK_LBUTTON) < 0 && !polled++) printf("aim polled\n"); if (n > 2800) { st = 3; said("after the hand"); } }
-            if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); while (ShowCursor(TRUE) < 0) {} } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
+            if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
+        if (is("FAKE_DO", "stay")) { // a pointer all the time. The hand takes the mouse away at 3 s
+            static int st, k; static DWORD step; if (!st) { st = 1; SetWindowPos(h, 0, 0, 0, 400, 300, SWP_NOZORDER | SWP_NOMOVE); rawPos(250, 150); } if (n > 3000 && k < 8 && n - step > 12) { step = n; if (++k == 8) printf("mark %lld away\n", now()); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = k < 5 ? 5 : 12; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); } }
+        if (is("FAKE_DO", "leave")) { // in ms: what happens to the pointer. The window covers only a part of the screen, so there is somewhere to go
+            static int st; static DWORD step; auto mark = [&](const char* w) { POINT p; auto real = (BOOL (WINAPI*)(LPPOINT))GetProcAddress(GetModuleHandleA("user32.dll"), "GetCursorPos"); real(&p); ScreenToClient(h, &p); printf("mark %lld %s %ld,%ld\n", now(), w, p.x, p.y); };
+            auto hand = [&](int dx, int count) { static int k; if (n - step < 12) return false; step = n; if (k++ < count) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); return false; } k = 0; return true; };
+            if (st == 0) { st = 1; SetWindowPos(h, 0, 0, 0, 400, 300, SWP_NOZORDER | SWP_NOMOVE); RECT r; GetWindowRect(h, &r); printf("window %ld,%ld to %ld,%ld of %dx%d\n", r.left, r.top, r.right, r.bottom, GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN)); }
+            if (st == 1 && n > 1000) { st = 2; g_mid = {200, 120}; rawPos(150, 150); SetCapture(h); POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); pointer(false); g_aiming = true; }
+            if (st == 2 && n > 2500) { st = 3; mark("aims"); } if (st == 3 && hand(2, 20)) { st = 4; mark("moved"); }
+            if (st == 4 && n > 5800) { st = 5; mark("rests"); } if (st == 5 && hand(2, 20)) { st = 6; mark("again"); } if (st == 6 && n > 6500) st = 7; if (st == 7 && hand(12, 4)) { st = 8; mark("away"); }
+            if (st == 8 && n > 9600) { st = 9; mark("long away"); g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 9 && n > 10400) { st = 10; mark("shown"); pointer(false); } if (st == 10 && n > 11000) { st = 11; mark("end"); pointer(true); } }
         if (is("FAKE_DO", "focus") && step == (n > 3200) + (n > 3500) - 1) { step++; SetForegroundWindow(step == 1 ? GetDesktopWindow() : h); }
         if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
@@ -116,8 +133,9 @@ int main(int c, char**) {
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
             else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle
                 else { bool mid = v & 2; mouse_event(kd ? mid ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_LEFTUP : mid ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); if (kd) ki++; kd = !kd; } }
+            else if (n - kt > 45 && keys[ki] & 0x200) { static int held; kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), ++held > 4 ? KEYEVENTF_KEYUP : 0, 0); if (held > 4) { held = 0; ki++; } } // 0x2xx: held, so that it repeats
             else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x400 && !kd) keybd_event(VK_CONTROL, 0, 0, 0); if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (vk & 0x400 && kd) keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
-            static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); }
+            static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); static int esc; if (GetAsyncKeyState(VK_ESCAPE) & 0x8000 || GetKeyState(VK_ESCAPE) & 0x8000 || kk[VK_ESCAPE] & 0x80) if (!esc++) printf("polled Esc\n"); if (!GetAsyncKeyState(VK_ESCAPE)) esc = 0; }
         float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
     }
     { // wipe the block and draw it once more after the last Present

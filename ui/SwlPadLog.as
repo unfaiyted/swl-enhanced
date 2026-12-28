@@ -186,6 +186,7 @@ class SwlPadLog {
     }
     function grab():Object { var h:Number = high(); var t:Number = Math.max(20, h * h / Math.max(h, total)); return {y:TOP + (h - t) * (1 - off / Math.max(1, total - h)), h:t}; }
     function slide():Void { SwlPadArt.wipe(thumb); if (total <= high()) return; var t:Object = grab(); SwlPadArt.box(thumb, 6, TOP, 4, high(), 2, SwlPadArt.TRACK, 80); SwlPadArt.box(thumb, 6, t.y, 4, t.h, 2, SwlPadArt.THUMB, 100); } // the bar on the left
+    function roll(d:Number):Boolean { if (!open) return false; var was:Number = off; scroll(-d * step1()); return off != was; } // the right stick
     function scroll(d:Number):Void { shut(); var was:Number = off; off += d; if (off < 0) off = 0; rows(); if (off != was) fresh = getTimer(); }
     function newest():Void { off = 0; unread = 0; rows(); }
     function turn(i:Number):Void { tab = i; off = 0; unread = 0; shut(); redraw(); }
