@@ -34,7 +34,7 @@ class GameWindows {
   static function boxes(how:String):Void { // where the parts of the HUD are, to see whether any two overlap
     var h:SwlPadBar = SwlPadBar.inst; if (how == "map") h.map.appear(); if (how == "nomap") h.map.close(); var o:Array = []; var add = function(n:String, r:Object) { o.push(n + ":" + [Math.round(r.xMin), Math.round(r.yMin), Math.round(r.xMax), Math.round(r.yMax)].join(",")); };
     var N:Array = [["Bar", "", "Bar"], ["Minimap", "", "Minimap"], ["Quests", "", "Quests"], ["Chat", "", "Chat"]]; for (var i:Number = 0; i < 4; i++) add(N[i][0], h.screens[13].area(N[i])); if (h.party.mc._visible) add("Party", h.party.place()); if (h.map.open) add("Map", h.map.back.getBounds(_root));
-    add("Health", h.frames.me.mc.getBounds(_root)); if (h.frames.foe.mc._visible) add("Target", h.frames.foe.mc.getBounds(_root)); for (i = 0; i < 2; i++) if (h.cast.bars[i].mc._visible) add("Cast" + i, h.cast.bars[i].mc.getBounds(_root)); log("BOXES " + o.join(" ")); }
+    add("Health", h.frames.me.mc.getBounds(_root)); if (h.frames.foe.mc._visible) add("Target", h.frames.foe.mc.getBounds(_root)); for (var c:Number = 0; c < 2; c++) if (h.cast.bars[c].mc._visible) add("Cast" + c, h.cast.bars[c].mc.getBounds(_root)); log("BOXES " + o.join(" ")); }
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
