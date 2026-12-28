@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28, thirty-first round
+
+- Your dodge has a bar above the hotbar: bright when it is ready, with the seconds left while it recharges, and it lights up once when it is back. Settings, HUD: always, only in fights and while it recharges, or not at all; "Move the HUD" moves and resizes it
+
 ## 2026-12-28, thirtieth round
 
 - The buttons and the wheel of the real mouse do nothing in the game while you play with the controller, so a click by accident is no attack (`IgnoreMouseButtons`)

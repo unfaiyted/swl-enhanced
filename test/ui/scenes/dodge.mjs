@@ -1,0 +1,11 @@
+// Your dodge: ready, recharging, ready again; only in fights; moved in the HUD layout
+export default async ({ st, conf, logs, press, run, shot, check, fire }) => {
+  const set = async (k, v) => { conf.set(k, v); st.c++; await run(1200); }, near = { x: 280, y: 520, width: 640, height: 230 }, D = async () => { await fire('dodge?', 80); return JSON.parse(logs.filter(l => l.startsWith('DODGE ')).pop().slice(6)); }; let r;
+  await fire('frames:start', 900); await run(500); r = await D(); check('dodge: ready, full, with its button', r.seen && r.time === 'Ready' && r.fill === 100 && /^R1:? /.test(r.name)); await shot('860-ready', near);
+  await fire('dodge:4', 1000); r = await D(); const a = r.fill; check('dodge: recharges, with the seconds left', r.time > 2 && r.time < 3.6 && a > 8 && a < 50); await shot('861-recharging', near);
+  await run(1000); r = await D(); check('dodge: the bar fills', r.fill > a + 10 && r.fill < 100); await run(2600); r = await D(); check('dodge: not called ready before the game says so', r.time !== 'Ready');
+  await fire('dodge:ready', 150); r = await D(); check('dodge: ready again, and lights up', r.time === 'Ready' && r.fill === 100 && r.flash); await shot('862-again', near); await run(1200); r = await D(); check('dodge: only once', !r.flash); check('dodge: written down', logs.some(l => l === 'dodge: recharges for 4 s'));
+  await set('Dodge.Show', '2'); r = await D(); check('dodge: away outside a fight', !r.seen); await fire('fight:1', 100); r = await D(); check('dodge: there in one', r.seen); await fire('fight:0', 100); await fire('dodge:9', 200); r = await D(); check('dodge: and while it recharges', r.seen); await fire('dodge:ready', 1300); r = await D(); check('dodge: then it goes', !r.seen);
+  await set('Dodge.Show', '0'); await fire('dodge:9', 200); r = await D(); check('dodge: switched off', !r.seen); await fire('dodge:ready'); await set('Dodge.Show', '1');
+  st.m = 13; await run(400); await press('r1', 'r1'); await run(300); for (let i = 0; i < 12 && !conf.get('Dodge.Y'); i++) { await press('up'); await run(250); if (conf.get('Dodge.Y')) break; await press('down'); await press('r1'); await run(150); } await shot('863-layout'); check('dodge: can be moved', conf.get('Dodge.Y') === '-165'); await press('triangle'); await run(300); check('dodge: and made larger', +conf.get('Dodge.Scale') > 100);
+};

@@ -40,3 +40,7 @@ Second group of the HUD layout. The game has no settings for these, so they are 
 The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`).
 
 For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
+
+## Your dodge
+
+The client says nothing about the dodge itself. After one it keeps a hidden effect on the character, number `DashCooldownSpellID` (a tweak value), with its end in `m_TotalTime`; the game's ability bar draws its dodge line from that, and we hide that bar. The game's older `DodgeBar` module is commented out in `Modules.xml`. `SwlPadDodge.as` looks at `m_InvisibleBuffList` every frame: as long as the effect is there the bar fills up, and the dodge counts as ready when the game takes it away, not when our clock says so. `ClientLog.txt` gets `dodge: recharges for ... s` for the first five. How the real recharge looks is not confirmed in the game yet.

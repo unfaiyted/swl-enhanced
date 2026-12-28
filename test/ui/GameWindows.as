@@ -37,7 +37,9 @@ class GameWindows {
     add("Health", h.frames.me.mc.getBounds(_root)); if (h.frames.foe.mc._visible) add("Target", h.frames.foe.mc.getBounds(_root)); for (var c:Number = 0; c < 2; c++) if (h.cast.bars[c].mc._visible) add("Cast" + c, h.cast.bars[c].mc.getBounds(_root)); log("BOXES " + o.join(" ")); }
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
-    if (a[0] == "gone") GoneStub.start(a[1] == "1");
+    if (a[0] == "dodge") { var hidden:Object = SwlPadBar.inst.character.m_InvisibleBuffList; if (a[1] == "ready") delete hidden[9901]; else { var from:Number = getTimer(); SwlPadFrames.now = function() { return 5000 + (getTimer() - from) / 1000; }; hidden[9901] = {m_TotalTime:(5000 + Number(a[1])) * 1000}; } }
+    if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
+    if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));
     if (a[0] == "anima") AnimaStub.fire(a.slice(1)); if (a[0] == "skills") SkillsStub.fire(a.slice(1)); if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
     if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1)); if (a[0] == "travel") TravelStub.start(a[1], Number(a[2]));
