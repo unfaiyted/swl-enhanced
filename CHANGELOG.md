@@ -2,6 +2,7 @@
 
 ## 2026-12-27, twenty-first round
 
+- Quests, abilities, agents, crafting, cabal, group finder, teleport, pets, lore, dressing room and daily rewards share one look. Sending an agent, joining a queue and inviting to the cabal ask first. Questions lapse when the price or contents change. The login reward window is now found
 - Before login: the D-pad moves the pointer from button to button on the login screen and the character list, Cross presses. The game switches off every added menu there; `LoginClip=1` lets our own in, off as standard. Needs a full restart
 - Circle goes back one step inside a screen (a question, a list, something being moved) and closes from the first page. Holding Circle or pressing Options always closes
 - The hotbar costs less while nothing on it moves
