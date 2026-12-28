@@ -176,7 +176,7 @@ struct Menu {
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
 inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" z=\"%s\" l=\"%d\" g=\"%05u\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.z, front, m.opening());
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" l=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, front);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

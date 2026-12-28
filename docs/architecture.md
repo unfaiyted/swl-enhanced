@@ -32,7 +32,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last. It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -44,6 +44,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `enter <n> now` sends the line the UI has put into the game's chat input
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
+- `deep <n> <opening> 0|1` says whether the open screen has a step to go back from; `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report) and Ctrl+Shift+F1 (reload the UI).
@@ -88,7 +89,9 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |
 
-A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect game signals), and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing (Circle and Options always work); the UI may switch between screens by itself.
+A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect game signals), and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing; the UI may switch between screens by itself.
+
+**Circle.** A screen with inner steps (a question, a sub-page, a small menu, something being carried) also has `deep()`, true while there is a step to go back from, and `back()`, which leaves exactly one and draws the screen again. `SwlPadBar` asks `deep()` every frame and tells the DLL when it changes. While it is true the DLL hands Circle to the UI, which calls `back()` and answers; otherwise Circle closes the screen without asking. Nobody can be trapped: Options closes at once, holding Circle for 0.7 seconds closes, and so does a Circle that gets no answer within half a second (the log says which). The lines carry the number of the opening from `state.xml`, so a late one about an earlier screen changes nothing; the flag is also forgotten when a screen opens or closes and when the UI starts anew. Screens beside the game (`askLight`) keep the old rule, Circle closes them.
 
 ## Bag items
 
