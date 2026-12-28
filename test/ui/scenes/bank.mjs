@@ -8,7 +8,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, doub
   await run(400); await double('cross'); await run(700); check('bank: goes onto the stack there, once', last('MOVE') === 'MOVE 2:0 to 5:1' && count('MOVE') === 1); await shot('144-bank-merged');
   await press('right', 'cross'); await run(600); check('bank: otherwise into the first free space', last('MOVE') === 'MOVE 2:1 to 5:2');
   for (let i = 0; i < 5; i++) await press('right'); await press('cross'); await run(600); check('bank: and back again, across the middle', last('MOVE') === 'MOVE 5:0 to 2:0');
-  await press('down', 'up', 'right', 'square'); await shot('145-bank-carry'); await press('down', 'cross'); await run(600); check('bank: to a chosen space', last('MOVE') === 'MOVE 5:1 to 5:7');
+  await press('down', 'up', 'right', 'square'); await run(200); await shot('145b-bank-menu'); await press('cross'); await run(200); await shot('145-bank-carry'); await press('down', 'cross'); await run(600); check('bank: to a chosen space', last('MOVE') === 'MOVE 5:1 to 5:7');
   { const n = count('MOVE'); await press('cross'); await run(400); check('bank: not what is in a letter', count('MOVE') === n); }
   await press('left', 'left'); await fire('bank', 600); await press('triangle'); await run(1500); check('bank: merges stacks, never bound with unbound', last('MOVE') === 'MOVE 2:3 to 2:0'); await shot('146-bank-tidy');
   await press('r1'); await run(300); await shot('147-bank-cabal'); await press('up', 'up', 'left', 'left', 'left', 'left', 'left', 'left'); await run(200); await press('cross'); await run(600); check('bank: to the cabal', / to 6:0$/.test(last('MOVE 2:')));
