@@ -51,25 +51,43 @@ class SwlPadLoot {
 
     // ---- taking ----
     function say(s:String):Void { note = s; noteAt = pop.n; SwlPadPopup.message(s); SwlPadBar.say("loot: " + s); }
-    static function same(a:InventoryItem, b:InventoryItem):Boolean { return a != undefined && b != undefined && a.m_Name == b.m_Name && a.m_Rarity == b.m_Rarity; }
-    function fits(it:InventoryItem):Boolean { // a free space, or a stack with room
-        for (var i:Number = 0; i < from.GetMaxItems(); i++) { var h:InventoryItem = from.GetItemAt(i); if (h == undefined || (same(h, it) && h["m_MaxStackSize"] > 1 && h.m_StackSize + Math.max(1, it.m_StackSize) <= h["m_MaxStackSize"])) return true; } return false;
+    // A row goes only when it is certain that its thing was taken: once hidden, nobody can take it any more. What looks alike may have come from somewhere else.
+    static function like(a:Object, b:Object):Boolean { return a != undefined && b != undefined && a.m_Name == b.m_Name && a.m_Rarity == b.m_Rarity; }
+    static function off(a, b):Boolean { return a != undefined && b != undefined && a != b; }
+    static function same(a:Object, b:Object):Boolean { // what the game leaves unsaid on one side does not count against it
+        if (!like(a, b)) return false; var c:Object = a.m_ACGItem; var d:Object = b.m_ACGItem;
+        return !(off(c.m_TemplateID0, d.m_TemplateID0) || off(c.m_TemplateID1, d.m_TemplateID1) || off(c.m_TemplateID2, d.m_TemplateID2) || off(c.m_Level, d.m_Level) || off(a.m_Rank, b.m_Rank) || off(a.m_Pips, b.m_Pips));
     }
-    function has(it:InventoryItem):Boolean { for (var i:Number = 0; i < from.GetMaxItems(); i++) if (same(from.GetItemAt(i), it)) return true; return false; }
+    function total(it:Object):Number { var c:Number = 0; for (var i:Number = 0; i < from.GetMaxItems(); i++) { var h:Object = from.GetItemAt(i); if (same(h, it)) c += SwlPadCells.size(h); } return c; }
+    function fits(it:InventoryItem):Boolean { // a free space, or a stack with room
+        for (var i:Number = 0; i < from.GetMaxItems(); i++) { var h:InventoryItem = from.GetItemAt(i); if (h == undefined || (like(h, it) && h["m_MaxStackSize"] > 1 && h.m_StackSize + Math.max(1, it.m_StackSize) <= h["m_MaxStackSize"])) return true; } return false;
+    }
+    function has(it:InventoryItem):Boolean { for (var i:Number = 0; i < from.GetMaxItems(); i++) if (like(from.GetItemAt(i), it)) return true; return false; }
     function waits(slot:Object):Boolean { for (var i:Number = 0; i < asked.length; i++) if (asked[i].slot == slot) return true; return false; }
-    function expect(i:Number):Void { var s:Object = w.m_ItemSlots[i]; if (!waits(s)) asked.push({slot:s, pos:s.GetSlotID(), it:item(i), had:has(item(i)), at:pop.n, got:0}); }
+    function expect(i:Number):Void { var s:Object = w.m_ItemSlots[i]; if (!waits(s)) asked.push({slot:s, pos:s.GetSlotID(), it:item(i), had:has(item(i)), base:total(item(i)), at:pop.n, got:0, doubt:false}); }
     function take(i:Number):Void {
         if (waits(w.m_ItemSlots[i])) return; all = false; note = ""; expect(i); w.m_LootBag.TryLootItem(w.m_ItemSlots[i].GetSlotID(), w.m_Client.GetID(), 0); // what the game does on a double click
     }
     function takeAll():Void { for (var i:Number = 0; i < w.m_ItemSlots.length; i++) if (item(i) != undefined) expect(i); all = true; note = ""; w.m_LootBag.TryLootAll(); }
-    function onGot(inv:Object, pos:Number):Void { if (!asked.length) return; var it:InventoryItem = from.GetItemAt(pos); for (var i:Number = 0; i < asked.length; i++) if (asked[i].got == 0 && same(it, asked[i].it)) { asked[i].got = pop.n; return; } }
+    function onGot(inv:Object, pos:Number):Void { // more of it than before, and by just as much as was asked for? A change of what you have, or a move, adds nothing
+        if (!asked.length) return; var it:InventoryItem = from.GetItemAt(pos); if (it == undefined) return; var a:Object; var i:Number; var alike:Boolean = false;
+        for (i = 0; i < asked.length; i++) { a = asked[i]; if (a.got > 0 || !like(it, a.it)) continue; if (same(it, a.it)) break; alike = true; } if (i >= asked.length) { if (alike) SwlPadBar.say("loot: something similar came, but not this"); return; }
+        var first:Object = a.it; var more:Number = total(first) - a.base; if (!(more > 0)) return; var k:Array = []; var sum:Number = 0;
+        for (i = 0; i < asked.length && sum < more; i++) if (asked[i].got == 0 && same(asked[i].it, first)) { k.push(asked[i]); sum += SwlPadCells.size(asked[i].it); } if (sum != more) return;
+        for (i = 0; i < k.length; i++) k[i].got = pop.n; for (i = 0; i < asked.length; i++) if (same(asked[i].it, first)) asked[i].base += more;
+    }
+    function twin(a:Object):Boolean { for (var i:Number = 0; i < asked.length; i++) if (asked[i].got == 0 && same(asked[i].it, a.it)) return true; return false; } // another of the same has not come: which of the two did?
+    function went(a:Object):Void { // it is gone, so what came or comes is this one, not its twin
+        if (a.got > 0) return; var i:Number; for (i = 0; i < asked.length; i++) if (asked[i].got > 0 && same(asked[i].it, a.it)) { asked[i].got = 0; return; } for (i = 0; i < asked.length; i++) if (same(asked[i].it, a.it)) asked[i].base += SwlPadCells.size(a.it);
+    }
+    static function sure(a:Object):Boolean { return !a.doubt && a.it.m_ACGItem != undefined; } // your own loot has this (the game's window asks the same); everything else the game takes out of its window itself
     function check():Void {
         var why:String = ""; var n:Number = pop.n;
         for (var i:Number = 0; i < asked.length; i++) {
             var a:Object = asked[i]; var s:Object = a.slot; var here:Boolean = false; for (var k:Number = 0; k < w.m_ItemSlots.length; k++) if (w.m_ItemSlots[k] == s && s.GetData() != undefined) here = true;
-            if (!here) { asked.splice(i--, 1); continue; }
-            if (a.got > 0 ? n - a.got > 400 : w.m_Inventory.GetItemAt(a.pos) == undefined && n - a.at > 400) { asked.splice(i--, 1); w.SlotItemRemoved(w.m_Inventory.GetInventoryID(), a.pos, false); if (!whole(w)) return; continue; } // it has arrived, but the game leaves some items of your own to its window to remove
-            if (a.got > 0 || n - a.at < 1500) continue; asked.splice(i--, 1); var y:String = s.IsLocked() == true ? "roll" : !fits(a.it) ? "full" : a.had && a.it["m_Unique"] ? "one" : "no"; if (why == "" || y == "full") why = y;
+            if (!here) { asked.splice(i--, 1); went(a); continue; }
+            if ((a.got > 0 && n - a.got > 400 && sure(a) && !twin(a)) || (n - a.at > 400 && w.m_Inventory.GetItemAt(a.pos) == undefined)) { asked.splice(i--, 1); went(a); w.SlotItemRemoved(w.m_Inventory.GetInventoryID(), a.pos, false); if (!whole(w)) return; continue; } // it is gone from the bag or has arrived, but the game leaves some items of your own to its window to remove
+            if (n - a.at < 1500 || (a.got > 0 && n - a.got <= 400)) continue; asked.splice(i--, 1); for (var t:Number = 0; t < asked.length; t++) if (same(asked[t].it, a.it)) asked[t].doubt = true; var y:String = s.IsLocked() == true ? "roll" : !fits(a.it) ? "full" : a.had && a.it["m_Unique"] ? "one" : "no"; if (why == "" || y == "full") why = y;
         }
         if (why != "") say(why == "full" ? (all ? "Your bags are full, not everything fits" : "Your bags are full") : why == "one" ? "You can only carry one of these" : why == "roll" ? "This one is waiting for a roll" : all ? "Not everything could be taken" : "The game did not hand it over, try again");
     }
