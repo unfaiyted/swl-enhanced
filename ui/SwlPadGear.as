@@ -95,7 +95,7 @@ class SwlPadGear {
         else if (what == "active") { var C:Object = Character; C.SetNextWeaponActive(slots[sel].pos); fresh(); said = "The values on the left are now those with this weapon."; } // what the two small buttons above the values of the game's sheet do
     }
     function leave(n:Number):Void {
-        if (n == 0) upgrade(); else if (n == 1) window("dressingRoom_window"); else if (n == 4) host.showScreen(8); else { host.screens[22].tab = n == 2 ? SwlPadPets.MOUNTS : SwlPadPets.EMOTES; host.showScreen(22); }
+        if (n == 0) upgrade(); else if (n == 1) { if (SwlPadCfg.num("Settings.OurWardrobe") != 0) host.showScreen(29); else window("dressingRoom_window"); } else if (n == 4) host.showScreen(8); else { host.screens[22].tab = n == 2 ? SwlPadPets.MOUNTS : SwlPadPets.EMOTES; host.showScreen(22); }
     }
     function window(name:String):Void { DistributedValue.SetDValue(name, true); host.showScreen(0); SwlPadCfg.tap("NONE"); }
     // The only place that knows how upgrading is opened, with or without an item that is worn: our crafting screen, or the game's window if ours is off.
