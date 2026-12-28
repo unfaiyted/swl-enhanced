@@ -13,6 +13,23 @@
 - A map moved with the mouse goes along with you again as soon as you walk on
 - Fixed: a click on a tracked quest on the small map opened the quest window without giving it the controller
 
+## 2026-12-28, fortieth round
+
+- The view no longer wanders up or down while you turn sideways: the little that a thumb pushes up or down with it is left out (`LookStraight`, 15 %; Settings, Camera, "Keep the view level").
+- `swlpad.log` says so if the right stick rests outside its dead zone and turns the camera by itself.
+
+## 2026-12-28, thirty-ninth round
+
+- The touchpad opens found lore and achievements every time. After the first hint for new players, every later notice was taken for that hint, so its key stayed and the touchpad brought the quest list.
+- Lore you have not read yet waits at the top of the quest list, Cross opens it. For 25 seconds the touchpad goes straight to it, even when its notice is gone.
+
+## 2026-12-28, thirty-eighth round
+
+- "Inspect" opens a window of ours: level, name, title and faction, all ten places of the clothes, the talismans and the gadget on the body, both weapons, and how the player has split damage, survivability and healing
+- The D-pad moves over all of it. For talismans and weapons the details at the right show bonuses, glyph and signet, the item power beside yours, and what would change if you wore theirs; the right stick reads on
+- Clothes you do not have show their price; buying stays with the game's own window (R3). Square opens the menu for that player
+- If the player walks off, what was seen stays, and the window says so. Settings, "Our window, or the game's", "Inspecting players" switches it off
+
 ## 2026-12-28, thirty-seventh round
 
 - Messages from your faction handler need no pointer and no envelope any more. Press the touchpad while the notice is there (with tab targeting), or read them later: they wait at the top of the quest list, Cross opens them.

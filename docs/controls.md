@@ -208,6 +208,10 @@ L1 / R1 page, up / down chooses, Cross unfolds or plays the voice, left / right 
 
 L1 / R1 kind of clothing, up / down piece, left / right colour or group, Cross wears or takes off, Square undoes trying on, L2 only yours or all, R3 the game's window, Circle closes.
 
+## Looking at another player
+
+"Inspect" in the menu for a player opens it. D-pad moves between clothes, talismans and weapons, the right stick reads on in the details, Square opens the menu for that player (whisper, invite, trade), R3 the game's window, Circle closes.
+
 ## Agents
 
 L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross collects, chooses or sends, L2 / R2 sorts your agents, Square back, R3 the game's window, Circle closes.

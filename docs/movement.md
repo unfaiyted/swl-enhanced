@@ -67,3 +67,7 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 - Everything is put back on the window's own thread when the core goes. If that thread is busy, the next core takes over from window properties
 
 - `test/mouse.sh` plays both ways against a stand-in game that aims like the client, and looks at the cursor the X server really shows (`test/xcursor.py`)
+
+## The view drifts up or down
+
+Three things can do it. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), which we do not touch.

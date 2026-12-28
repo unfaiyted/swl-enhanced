@@ -350,6 +350,8 @@ static DWORD WINAPI padThread(void*) {
         } else if (r > g_cfg.lookDz && !front) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
             float k = powf(n, g_cfg.curve) / r;
+            { static DWORD at; static float x0, y0; static int lines; if (n > .2f || fabsf(rx - x0) > .03f || fabsf(ry - y0) > .03f) { at = tick; x0 = rx; y0 = ry; } else if (tick - at > 1500 && lines < 20) { lines++; at = tick + 10000; logf_("look: the right stick rests at %.2f,%.2f and turns the camera, the dead zone is %.2f", rx, ry, g_cfg.lookDz); } } // a worn stick, or a thumb that lies on it
+            pad::straighten(rx, ry, g_cfg.straight);
             ax += (g_cfg.invertX ? -rx : rx) * k * g_cfg.lookX * dt; ay += (g_cfg.invertY ? ry : -ry) * k * g_cfg.lookY * dt;
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
             if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }

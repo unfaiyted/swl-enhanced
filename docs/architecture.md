@@ -34,7 +34,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 30, inspecting a player, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -81,6 +81,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
+| `SwlPadInspect.as`, `SwlPadInspectView.as` | what another player wears: when it comes and what is asked of the client, and the drawing ([inspect.md](inspect.md)) |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and the window around the trees ([abilities.md](abilities.md)) |
 | `SwlPadSkillTree.as`, `SwlPadSkillNode.as`, `SwlPadSkillPanel.as`, `SwlPadSkillFacts.as` | its trees with lines and cursor, one picture in them, the side panel, and the names, levels and texts |

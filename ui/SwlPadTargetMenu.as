@@ -2,13 +2,13 @@
 import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadTargetMenu {
     static var W:Number = 250; static var RH:Number = 25; static var TOP:Number = 32; // about the size of the game's own menu for a person
-    var mc:MovieClip; var ground:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:SwlPadSure;
+    var mc:MovieClip; var ground:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:SwlPadSure; var whom:ID32; var other:Boolean; // whom: somebody other than the target, set before the screen is shown
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
-        id = host.target.current(); if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
+        other = whom != undefined; id = other ? whom : host.target.current(); whom = undefined; if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
         if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
         open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); beside(); mc._visible = true; redraw();
     }
@@ -25,7 +25,7 @@ class SwlPadTargetMenu {
             add("tell", "Whisper", true); add("inspect", "Inspect", true); add("trade", "Trade", true); add("meet", "Meet up", true); add("invite", "Invite to your group", F.CanInviteToGroup(id)); add("lead", "Make group leader", T.IsInClientTeam(id) && T.IsClientTeamLeader());
             add("kick", "Remove from the group", F.CanKickFromGroup(id)); add("friend", "Add as a friend", F.CanAddFriend(id)); add("unfriend", "Remove from your friends", F.CanRemoveFriend(id)); add("ignore", "Ignore", F.CanIgnore(who));
         }
-        add("map", "Open the map", true); add("clear", "Let go of this target", true); return a;
+        add("map", "Open the map", true); add("clear", "Let go of this target", !other); return a;
     }
     static function serious(k:String):Boolean { return k == "leave" || k == "lead" || k == "kick" || k == "unfriend" || k == "ignore"; }
     function press(b:Number):Void {
@@ -47,5 +47,5 @@ class SwlPadTargetMenu {
     function redraw():Void { // the question gets its own line, so the menu grows by one
         var q:Boolean = sure.key != ""; var h:Number = TOP + list.items.length * RH + (q ? 66 : 34); SwlPadArt.wipe(ground); SwlPadArt.glass(ground, 0, 0, W, h, 6, SwlPadArt.CLEAR); help.mc._y = h - 27; sure.show("Cross again: " + list.current().name.toLowerCase()); help.text = q ? host.helpAsk("do it") : host.help(["Cross: choose"]);
     }
-    function frame():Void { if (host.tick % 15 == 0 && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
+    function frame():Void { if (host.tick % 15 == 0 && !other && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone
 }

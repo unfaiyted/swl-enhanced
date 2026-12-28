@@ -28,8 +28,8 @@ class SwlPadKeys {
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
     // ---- "(L) to view": the notice for something you found. The touchpad opens it while it is there ----
     var found:Object; // {id, screen, at}: what the last notice was about
-    function notice():Object { // the clips all have the same name, so by depth, the newest first
-        var g:MovieClip = MovieClip(part("GetEffectsController")); if (g == undefined) return undefined; var top:Number = Math.min(200, g.getNextHighestDepth()); for (var d:Number = top - 1; d >= 0; d--) { var c:MovieClip = g.getInstanceAtDepth(d); if (c != undefined && c.m_Id > 0 && c != g.m_TutorialClip) return c; } return undefined;
+    function notice():Object { // the clips all have the same name, so by depth, the newest first. Never compare with m_TutorialClip: Flash finds a clip by its name, so once that hint is gone the variable means whatever notice came after it
+        var g:MovieClip = MovieClip(part("GetEffectsController")); if (g == undefined) return undefined; var top:Number = Math.min(200, g.getNextHighestDepth()); for (var d:Number = top - 1; d >= 0; d--) { var c:MovieClip = g.getInstanceAtDepth(d); if (c != undefined && c.m_Id > 0 && c.m_DismissClip == undefined && (SwlPadPost.is_(c) || screenOf(c.m_Id))) return c; } return undefined;
     }
     static function screenOf(id:Number):Number { var E:Object = _global.Enums.LoreNodeType; var y:Number = com.GameInterface.LoreBase.GetTagType(id); if (y == undefined) return 0; if (y == E.e_Pets || y == E.e_Mounts || y == E.e_Emotes) return 22; if (y == E.e_Teleports) return 6; return y == E.e_Lore || y == E.e_Achievement || y == E.e_SubAchievement || y == E.e_SeasonalAchievement || y == E.e_SeasonalSubAchievement ? 20 : 0; }
     function view(o:Array):Void {
@@ -39,7 +39,7 @@ class SwlPadKeys {
     }
     static var POST:Number = -1; // no screen of ours: the game shows the message itself
     function open():Number { // the touchpad was pressed: the screen for it, or 0. Three seconds longer than the notice, as one sees it go while reaching for the pad
-        if (found == undefined || getTimer() - found.at > 3000) return 0; var s:Number = found.screen; if (s == POST) { var f:Object = found; found = undefined; SwlPadPost.read(f.id, f.c); return s; } if (s == 20) SwlPadLoreData.latest = found.id; else if (s == 22) host.screens[22].turnTo(found.id); found = undefined; SwlPadBar.say("notice: opens " + s); return s;
+        if (found == undefined || getTimer() - found.at > 3000) { var late:Number = button("FOCUS") == "" ? 0 : SwlPadFound.fresh(); if (!late) return 0; SwlPadFound.take(late); SwlPadBar.say("notice: opens 20, late"); return 20; } var s:Number = found.screen; if (s == POST) { var f:Object = found; found = undefined; SwlPadPost.read(f.id, f.c); return s; } if (s == 20) SwlPadFound.take(found.id); else if (s == 22) host.screens[22].turnTo(found.id); found = undefined; SwlPadBar.say("notice: opens " + s); return s;
     }
     function rest():Array {
         var o:Array = []; var a:Object = _root["abilitybar"];
@@ -55,7 +55,7 @@ class SwlPadKeys {
         var p:Object = host.screens[21]; if (p.now != undefined && p.now == p.loot) { var bags:Array = _root["lootcontroller"]["m_LootBags"]; for (var g:Number = 0; g < bags.length; g++) sentence(o, bags[g].m_LootBagMC.LootHelpText.LootText, "LootBagHelpText", "Triangle:"); } // our loot window takes all with that
         return o;
     }
-    static function tip():Object { var c:Object = part("GetEffectsController")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 ? c : undefined; }
+    static function tip():Object { var c:Object = part("GetEffectsController")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 && c.m_TextClip.m_Text.text != undefined ? c : undefined; } // the text: see notice()
     function dismiss():Boolean { if (!on_() || tip() == undefined) return false; part("GetEffectsController")["EscapePressed"](); return true; } // Circle, where it is not the game's Escape
     function sentence(o:Array, f:Object, name:String, b:String, key:String):Void { // the game's own words around the key, in the player's language
         if (f == undefined || b == "") return; if (key != undefined && f.text != undefined && f.text.indexOf("<") < 0 && f.text.toUpperCase().indexOf(key) < 0) { once("another key in " + name + ", left alone"); return; }

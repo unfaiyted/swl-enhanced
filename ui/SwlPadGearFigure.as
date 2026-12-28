@@ -16,7 +16,7 @@ class SwlPadGearFigure {
         who = SwlPadArt.text(mc, "who", 100, 47, 370, 18, "center", true, SwlPadArt.TEXT); SwlPadArt.rule(mc, 130, 76, 310, 1, 55);
         title = SwlPadArt.button(mc, "title", 120, 84, 330, 25, ""); arrow(SwlPadArt.clip(title, "more"), 312, 12); badge = {mc:SwlPadArt.clip(mc, "badge"), path:"", icon:undefined, fit:false}; badge.art = SwlPadArt.clip(badge.mc, "art"); badge.mc._x = 482; badge.mc._y = 42;
         SwlPadArt.heading(mc, "h0", RIGHT, 121, RW, SwlPadGear.ldb("CharacterSkillsGUI", "EquipmentHeader", "Equipment"));
-        var box:MovieClip = SwlPadArt.clip(mc, "ground"); SwlPadArt.group(box, RIGHT, 146, RW, 284); if (SwlPadIcon.ok("Sheet_Ground")) { var c:MovieClip = box.attachMovie("Swl_Sheet_Ground", "g", 1); var b:Object = c.getBounds(box); c._xscale = (RW - 2) / (b.xMax - b.xMin) * 100; c._yscale = 100 * 424 / (b.yMax - b.yMin); c._x = RIGHT + 1 - b.xMin * c._xscale / 100; c._y = 148 - b.yMin * c._yscale / 100; c._alpha = 60; }
+        back(mc, RIGHT, RW);
         SwlPadArt.heading(mc, "h1", RIGHT, 463, RW, SwlPadGear.ldb("CharacterSkillsGUI", "WeaponsHeader", "Weapons"));
         SwlPadArt.text(mc, "first", MID - 122, 487, 120, 13, "center", false, SwlPadArt.FAINT).text = SwlPadGear.ldb("GenericGUI", "Primary", "Primary"); SwlPadArt.text(mc, "second", MID + 2, 487, 120, 13, "center", false, SwlPadArt.FAINT).text = SwlPadGear.ldb("GenericGUI", "Secondary", "Secondary");
         for (i = 0; i < CELLS.length; i++) cells.push(cell(i)); links.push(SwlPadArt.button(mc, "upgrade", MID - 84, 434, 168, 26, "Upgrade"));
@@ -28,6 +28,9 @@ class SwlPadGearFigure {
     }
     // ---- the game's look: dark, thin light lines, headings on a ground that fades out ----
     static function fade(m:MovieClip, x:Number, y:Number, w:Number, h:Number, col:Number, a:Number, b:Number):Void { m.lineStyle(); m.beginGradientFill("linear", [col, col], [a, b], [0, 255], {matrixType:"box", x:x, y:y, w:w, h:h, r:0}); m.moveTo(x, y); m.lineTo(x + w, y); m.lineTo(x + w, y + h); m.lineTo(x, y + h); m.lineTo(x, y); m.endFill(); }
+    static function back(p:MovieClip, x:Number, w:Number):Void { // the box behind the talismans, with the game's lines of a body in it
+        var box:MovieClip = SwlPadArt.clip(p, "ground"); SwlPadArt.group(box, x, 146, w, 284); if (!SwlPadIcon.ok("Sheet_Ground")) return; var c:MovieClip = box.attachMovie("Swl_Sheet_Ground", "g", 1); var b:Object = c.getBounds(box); c._xscale = (w - 2) / (b.xMax - b.xMin) * 100; c._yscale = 100 * 424 / (b.yMax - b.yMin); c._x = x + 1 - b.xMin * c._xscale / 100; c._y = 148 - b.yMin * c._yscale / 100; c._alpha = 60;
+    }
     static function ring(m:MovieClip, x:Number, y:Number, r:Number):Void {
         if (SwlPadIcon.ok("Sheet_Level")) { SwlPadIcon.put(m, "g", "Sheet_Level", x - r, y - r, 2 * r); return; }
         disc(m, x, y, r, SwlPadArt.CELL, 2, SwlPadArt.LINE); disc(m, x, y, r - 4, SwlPadArt.KEY, 1, SwlPadArt.SOFT); disc(m, x, y, r - 11, SwlPadArt.CELL, 0, 0);
@@ -37,8 +40,9 @@ class SwlPadGearFigure {
     function part(n:String, y:Number, s:String):Void { SwlPadArt.text(values, n, LEFT + 10, y, LW - 20, 14, "left", false, SwlPadArt.TEXT).text = s; SwlPadArt.wash(values, LEFT + 8, y + 22, LW - 16, 1, 55, 0); }
 
     // ---- one place ----
-    function cell(i:Number):Object { // drawn at the game's 40 by 40
-        var C:Array = CELLS[i]; var m:MovieClip = SwlPadArt.clip(mc, "cell" + i); m._xscale = m._yscale = C[3] / 40 * 100; m._x = MID + C[1] - C[3] / 2; m._y = C[2] - C[3] / 2;
+    function cell(i:Number):Object { return make(mc, i, MID, CELLS[i][2]); }
+    static function make(p:MovieClip, i:Number, mid:Number, y:Number):Object { // drawn at the game's 40 by 40. mid: the middle of the figure, y: of this place; SwlPadInspectView has the same figure
+        var C:Array = CELLS[i]; var m:MovieClip = SwlPadArt.clip(p, "cell" + i); m._xscale = m._yscale = C[3] / 40 * 100; m._x = mid + C[1] - C[3] / 2; m._y = y - C[3] / 2;
         var pick:MovieClip = SwlPadArt.clip(m, "pick"); SwlPadArt.ring(pick, -3, -3, 46, 46, 7, 3, SwlPadArt.GOLD, 100); // the same cursor as in the bags
         var own:Boolean = SwlPadIcon.ok("ItemBackground_" + C[0]) && SwlPadIcon.ok("ItemStroke_" + C[0]); var g:MovieClip; var e:MovieClip; m.createEmptyMovieClip("black", m.getNextHighestDepth());
         if (own) { g = m.attachMovie("Swl_ItemBackground_" + C[0], "back", m.getNextHighestDepth()); }
@@ -56,7 +60,10 @@ class SwlPadGearFigure {
     }
     static function warn(m:MovieClip, w:Number):Void { SwlPadArt.wipe(m); if (!w) return; SwlPadArt.box(m, 30, 22, 13, 13, 6.5, SwlPadArt.GROUND, 100); SwlPadArt.box(m, 31, 23, 11, 11, 5.5, w == 2 ? BROKEN : WORN, 100); SwlPadArt.box(m, 35.6, 25, 1.8, 4.6, .4, SwlPadArt.TEXT, 100); SwlPadArt.box(m, 35.6, 30.6, 1.8, 1.8, .4, SwlPadArt.TEXT, 100); }
     function drawCell(i:Number):Void {
-        var c:Object = cells[i]; var s:Object = gear.slots[i]; c.mc._visible = s != undefined; if (s == undefined) return; var it:Object = gear.worn(i); c.pick._visible = i == gear.sel; gear.host.setIcon(c, it == undefined ? "" : SwlPadBar.path(it.m_Icon));
+        var c:Object = cells[i]; var s:Object = gear.slots[i]; c.mc._visible = s != undefined; if (s != undefined) fill(gear.host, c, i, gear.worn(i), i == gear.sel);
+    }
+    static function fill(host:SwlPadBar, c:Object, i:Number, it:Object, on_:Boolean):Void { // puts an item, or nothing, into a place
+        c.pick._visible = on_; host.setIcon(c, it == undefined ? "" : SwlPadBar.path(it.m_Icon));
         var w:Number = it == undefined ? 0 : SwlPadGear.wear(it); var g:Object = ground(it); var col:Number = it == undefined ? SwlPadArt.OFF : SwlPadGear.colour(it); var n:Number = it == undefined ? 0 : SwlPadGear.num(it.m_Pips); var r:Number = it == undefined ? 0 : SwlPadGear.num(it.m_Rank); var look:String = [it == undefined, w, g.background, g.highlight, col, n, r].join("/"); if (look == c.look) return; c.look = look;
         paint(c.back.background, g.background); paint(c.back.highlight, g.highlight); paint(c.edge, col); c.hint._visible = it == undefined; pips(c.pips, n); warn(c.warn, w); c.tag._visible = r > 1; if (r > 1) tag(c.tag, r, col, 4000 / CELLS[i][3] * 1.12); // like the game: level 1 is not worth saying
     }

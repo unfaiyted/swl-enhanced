@@ -49,3 +49,8 @@ The client loads these with names we do not know, so `find` goes through `_root`
 
 `AnimaWheelLink` shows an envelope for hidden effects with the stat `e_NotificationBuff`, and other marks (claims, rewards). A click only calls `SpellBase.ActivateNotification(<that stat>)`; the game then shows the message in its own window. We make the same call from the quest list, where every message is a row above the mission reports.
 The sender is the title of the effect's tooltip. In the HUD layout the frame is the module's `m_EditModeMask`: its bounds would contain its hidden list. Not seen live yet.
+
+## Found lore (`SwlPadFound`)
+
+Told by `LoreBase.SignalTagAdded`, not by the notice. A row in the quest list until the game no longer calls it new (`IsNew`), at most three; achievements have only their notice. `ClientLog.txt` says `found: <tag> of kind <type>` for every tag.
+All notices of `GetEffectsController` are clips named `m_Animation`, and a variable that holds a clip finds it by its name: after a hint for new players is gone, `m_TutorialClip` means whatever notice came next. So a notice is told from a hint by its parts (`m_DismissClip`), never by comparing the two.
