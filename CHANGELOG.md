@@ -5,6 +5,9 @@
 - The boxes for details (quests, teleport and all other windows with one) have a solid, lighter ground instead of thin white glass, so their text can be read
 - The quest list on the screen keeps its size and place when it is selected: only a dark bar with a golden edge marks the quest, and one line below names the buttons
 - The teleport window is larger, with larger text and pictures
+- Loot: an item the game did not hand over no longer disappears from the window when a similar one reaches your bags
+- Messages that something was done are green in every window with items, and Mail has its own picture in the main menu
+- The dressing room opens its pages with far less work for the game and no longer floods its log
 
 ## 2026-12-27, twenty-first round
 
