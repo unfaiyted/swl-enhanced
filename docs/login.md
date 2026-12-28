@@ -22,15 +22,41 @@ There is no server or dimension screen: the character list always takes the firs
 
 "Quit" in the character list is really a logout that the game's authors replaced because it crashed; it ends the program.
 
-## Can our UI load there?
+## Why our clip did not load
 
-`guimode` has a bit for these screens, `GUIMODEFLAGS_LAUNCHER`, and one for creation, `GUIMODEFLAGS_CHARCREATE`. The game's own login clip is an ordinary module with a criteria on the first, so `ui/SwlPad/Modules.xml` has a second module, `SwlPadLogin`, on both. On the first try in the game (2026-12-27) the client compiled the entry before the login screen, yet the clip never said a word; the criteria was `guimode & (LAUNCHER | CHARCREATE)` then. It now names `login_characterselection_gui`, as the game's own entry does. Not confirmed yet. It has no variable, as some of the game's modules (`TradeController`), so it does not depend on settings that belong to a character. That the client reads added modules before the login is a **guess** until tried; if it does not, everything below marked "without the clip" still works.
+Read in the client (addresses of the build of December 2026). The client keeps a list of UI modules, first its own from `Gui/Default/Modules.xml`, then every `Modules.xml` found under `Gui/Custom`; modules of the second kind are marked as added (byte 0x4D). It reads both lists seconds before the login screens. Whenever something in a criteria changes, 0x4CCA30 decides anew whether a module is on, and there it says in effect: **if the module is added and `guimode` has `GUIMODEFLAGS_LAUNCHER` (4), it is off**, whatever its criteria says. The login screen and the character list always have that bit. So no criteria can work there, neither "always" nor one naming `login_characterselection_gui` (which would be visible, as it is in the same table as `guimode`). In the restart of 2026-12-27 22:46 the game's own clip with that criteria opened and ours did not, which fits.
+
+Most likely the rule is there to keep foreign clips away from the password field. Character creation has another bit (`GUIMODEFLAGS_CHARCREATE`, 8) and the rule does not look at that one, so there our clip may load by the ordinary way.
+
+## The ways, and which one is used
+
+1. **Our own clip** (`src/early.h`). The one call in that check is led through our DLL, which answers "no login screen" for a module named `SwlPadLogin` and passes every other question on. Nothing else about the check changes, other added clips stay out, and no file is touched. It is in place about three seconds before the client reads its modules. `[Settings] LoginClip=0` leaves the client's rule alone. If the client's code is not exactly as expected, nothing is changed.
+2. **The D-pad jumps** (`Hops` in `src/front.h`). Used until our clip speaks, and again while the clip says it sees nothing it knows. The D-pad puts the pointer on the game's own buttons and Cross clicks as before; where they are follows from the size of the picture, by the same sums as the game's layout code. Which screen it is comes from the client's login state (1 login, 6 character list, 2 to 5 and 7 connecting), and whether the Steam buttons are shown from the client's own flag. No key is sent. On a new screen the pointer goes to Play or Next by itself if the controller has been used and no stick has moved since. Deleting, renaming and buying a slot are not on the way; the stick reaches them. Only four characters fit on the screen; a longer list needs L2 / R2 over it.
+3. **Pointer only**, as before, when both are refused.
+
+Only one of 1 and 2 acts at a time: a line `front <n> 1` or `2` from the clip puts the second to rest, and from login state 8 on it has no places to jump to. Own keys on the D-pad in `[FrontEnd]` switch it off.
+
+What the logs say, `swlpad.log` in the game folder first:
+
+| Line | Meaning |
+|---|---|
+| `login way 1, our own clip: ready, waiting for the client to ask` | the check is led through us |
+| `login way 1, our own clip: the client has asked, and was told to let it in` | the client was about to refuse our clip and did not |
+| `login way 1, our own clip: has the controller, way 2 rests` | the clip runs and speaks |
+| `login way 1, our own clip: refused, ...` | not possible, with the reason |
+| `login way 2, d-pad to the game's buttons: possible` / `refused, ...` | the login state was found or not |
+| `login way 2, d-pad to the game's buttons: in use, state 1, picture ...` | the first jump |
+| `login: the client's state is 6` | which screen |
+
+In `ClientLog.txt` the clip says `login screens: started` and `login screens: sees login` (or characters, wait, question, nothing).
+
+All of this was checked against the installed program file and a stand-in, **not yet in the running game**.
 
 `SwlPadLogin.swf` is separate because `SwlPadBar` needs a character. All clips share one space for class names, so `ui/build.sh` gives its copies of the drawing classes other names. It finds the game's clip by name or by a function only that has, and presses buttons by calling what a click calls.
 
 ## Who has the pad
 
-`src/front.h`. The UI says where it is with `front <n> <v>` in the log: `SwlPadLogin` 1 (marks) or 2 (pointer), and 0 when it goes; `SwlPadBar` 0 when it starts and 3 when it goes. The DLL answers with `l` in `state.xml`: 0 world, 1 pointer, 2 marks.
+`src/front.h`. The UI says where it is with `front <n> <v>` in the log: `SwlPadLogin` 1 (marks) or 2 (pointer), 4 (it sees no screen it knows, so the jumps may help out), and 0 when it goes; `SwlPadBar` 0 when it starts and 3 when it goes. The DLL answers with `l` in `state.xml`: 0 world, 1 pointer, 2 marks.
 
 - Until anybody has spoken, it is before the world. The old "controller link is up" line counts as the world.
 - If the game keeps putting the pointer in the middle for a second (reticle), it is the world, even without any UI.
@@ -43,6 +69,6 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 ## Deleting, buying, private data
 
 - The DLL never sends Enter there and refuses it in `[FrontEnd]`, because it would confirm a deletion. The mark can reach the Delete button of the list, never by holding a direction, and that opens the game's question. In it our buttons only offer Cancel; the Delete button has to be clicked with the pointer.
-- Buying a character slot and quitting need a second press.
-- Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines and one line at the start.
+- With marks, buying a character slot and quitting need a second press. With the jumps they are clicks of the pointer: buying is not on the way, Quit is, and quits at once.
+- Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines, one line at the start, and the kind of screen.
 - The typing bar for the chat is switched off there, so nothing typed into the game's fields passes through it.
