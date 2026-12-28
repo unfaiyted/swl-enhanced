@@ -6,7 +6,11 @@ export default async ({ st, logs, press, run, check, js, fire, conf }) => {
     console.log(`     ${what}: ${sum.toFixed(1)} calls of ours a frame, ${draw.toFixed(2)} drawing calls a frame, ${fr} frames, ${logs.slice(lines).filter(l => !/^stockbar|^data /.test(l)).length} lines said`); console.log('       ' + own.sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => k.replace('SwlPad', '') + ' ' + (v / fr).toFixed(1)).join(', ')); const d = Object.entries(n).filter(([k]) => k.startsWith('native')).map(([k, v]) => k.slice(7) + ' ' + (v / fr).toFixed(2)).join(', '); if (d) console.log('       ' + d); return { sum, draw }; };
   const time = async (what, n = 300) => { const out = {}; for (const k of (await cost('parts')).split(',')) { let least = 1e9; for (let i = 0; i < 3; i++) least = Math.min(least, await js(`(()=>{const t=Date.now();p.swlcost('part:${k}:${n}');return Date.now()-t})()`)); out[k] = Math.round(least * 1000 / n); } await run(200);
     const all = Object.entries(out), clocks = all.filter(([k]) => /clock|person|keypictures/.test(k)).reduce((a, [, v]) => a + v, 0); console.log(`     microseconds, ${what}: frame ${out.frame} and all clocks ${clocks}; ` + all.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')); return out; };
-  await run(25000); /* until the cooldowns are over */ const idle = await look('playing, nothing happens'); await time('playing');
+  const asleep = async what => { const r = await cost('bar'); if (r !== 'same') console.log('       ' + r); check('hotbar: right while it rests, ' + what, r === 'same'); };
+  await run(25000); /* until the cooldowns are over */ const idle = await look('playing, nothing happens');
+  await asleep('from the start'); st.t = 1; await run(1500); await asleep('L2 held'); st.t = 2; await run(1500); await asleep('R2 held'); st.t = 0; await run(1500); await asleep('let go');
+  st.p = (st.p || 32) + 1; await run(1500); await asleep('after a press'); st.m = 1; await run(600); st.m = 0; await run(1500); await asleep('after the settings');
   const seen = {}; for (const [m, name] of [[1, 'settings'], [3, 'main menu'], [2, 'bags'], [4, 'quests'], [7, 'character'], [8, 'abilities'], [6, 'teleport']]) { st.m = m; seen[name] = await look(name + ' open', 2500); st.m = 0; await run(300); }
-  check('cost: nothing drawn while playing', idle.draw < .5); check('cost: few calls while playing', idle.sum < 400);
+  await time('playing');
+  check('cost: nothing drawn while playing', idle.draw < .5); check('cost: few calls while playing', idle.sum < 200); check('cost: every screen was measured', Object.values(seen).every(x => x.sum > 0));
 };

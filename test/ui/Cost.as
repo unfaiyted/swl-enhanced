@@ -7,6 +7,10 @@ class Cost {
       L = []; for (k in c) if (typeof(c[k]) == "function" && k != "main" && k != "run") L.push(k); for (j = 0; j < L.length; j++) wrap(c, L[j], names[i] + "." + L[j]); }
     if (done.native) return; done.native = true; var P:Object = MovieClip.prototype; var D:Array = ["clear", "beginFill", "lineTo", "curveTo", "createEmptyMovieClip", "createTextField", "removeMovieClip"]; for (var d:Number = 0; d < D.length; d++) wrap(P, D[d], "native." + D[d]); wrap(XML.prototype, "load", "native.XML.load");
   }
+  static function bar(B:SwlPadBar):String {
+    var o:Array = []; for (var h:Number = 0; h < 2; h++) { var m:MovieClip = B.halves[h]; o.push("half" + h, Math.round(m._alpha), Math.round(m._xscale), Math.round(m._x), Math.round(m._y), Math.round(m.glow._alpha)); }
+    for (var i:Number = 0; i < 16; i++) { var s:Object = B.slots[i]; o.push("slot" + i, s.mc._visible, Math.round(s.mc._alpha), Math.round(s.mc._xscale), s.edge._visible, Math.round(s.back._alpha), Math.round(s.badge._alpha), s.pick._visible, s.cd._visible, s.time.text, s.hit._visible, Math.round(s.flash._alpha)); } return o.join(" ");
+  }
   static function parts(B:SwlPadBar):Object {
     var L:Object = {frame:[B, "frame"], keepHidden:[B, "keepHidden"], refresh:[B, "refresh"], target:[B.target, "frame"], cast:[B.cast, "frame"], party:[B.party, "frame"], tracker:[B.tracker, "redraw"], log:[B.log, "always"], map:[B.map, "always"], frames:[B.frames, "always"], pets:[B.screens[22], "always"], data:[SwlPadData, "frame"]};
     if (B["hotbar"] != undefined) L.hotbar = [B, "hotbar"]; for (var c:String in B.root) if (typeof(B.root[c]) == "movieclip" && typeof(B.root[c].onEnterFrame) == "function" && c != "beat") L[c] = [B.root[c], "onEnterFrame"]; return L;
@@ -16,6 +20,7 @@ class Cost {
     if (a[0] == "wrap") { all(a[1].split(",")); return ""; }
     if (a[0] == "start") { n = {}; on1 = true; return ""; }
     if (a[0] == "stop") { on1 = false; for (var k:String in n) o.push("\"" + k + "\":" + n[k]); return "{" + o.join(",") + "}"; }
+    if (a[0] == "bar") { var one:String = bar(B); for (var z:Number = 0; z < 60; z++) { B.wake(); B.hotbar(); } var two:String = bar(B); return one == two ? "same" : one + " / " + two; } // the hotbar asleep must look like one that works every frame
     var L:Object = parts(B); if (a[0] == "parts") { for (var q:String in L) o.push(q); return o.join(","); }
     if (a[0] == "part") { var f:Array = L[a[1]]; var many:Number = Number(a[2]); for (var i:Number = 0; i < many; i++) f[0][f[1]](B); } // timed from outside: in here the clock stands still
     return "";

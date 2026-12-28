@@ -79,7 +79,7 @@ class SwlPadBar {
 
     // ---- building ----
     function makeHalf(h:Number):Void {
-        var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = 100; m.fade = 85; m.light = 0;
+        var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = m.fade = 100; m.light = 0; // as they are drawn now: hotbar() sets only what differs
         var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 370, 215); glow._alpha = 0;
         for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++)
             slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
