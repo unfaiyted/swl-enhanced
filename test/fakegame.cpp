@@ -61,6 +61,7 @@ int main(int c, char**) {
     bool srgb = is("FAKE_FMT", "srgb"), msaa = is("FAKE_FMT", "msaa");
     IDXGIFactory* f; CreateDXGIFactory(__uuidof(IDXGIFactory), (void**)&f);
     ID3D11Device* d; ID3D11DeviceContext* x; HRESULT r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, 0, 0, 0, D3D11_SDK_VERSION, &d, 0, &x);
+    if (FAILED(r)) { printf("no graphics chip (%08lx), drawing in software\n", r); r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_WARP, 0, 0, 0, 0, D3D11_SDK_VERSION, &d, 0, &x); }
     printf("device %08lx\n", r); if (FAILED(r)) return 1;
     DXGI_SWAP_CHAIN_DESC s = {}; s.BufferDesc.Width = W; s.BufferDesc.Height = H; s.BufferDesc.Format = srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
     s.SampleDesc.Count = msaa ? 4 : 1; s.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; s.BufferCount = 1; s.OutputWindow = h; s.Windowed = TRUE;

@@ -1,8 +1,11 @@
 #!/bin/bash
 # Fetches everything the build needs that is not ours to store in git. Pinned versions, checked by hash; safe to run again.
-# ./setup.sh   (about 700 MB on disk, nearly all of it the compiler)
+# ./setup.sh         (about 700 MB on disk, nearly all of it the compiler)
+# ./setup.sh build   only what building needs, without Microsoft's DLLs and the player for the UI tests
+# SWL_DOWNLOADS=<folder> keeps the downloaded files there and takes them from there the next time, checked all the same
 set -euo pipefail; cd "$(dirname "$0")"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-get() { curl -fsSL --retry 3 -o "$T/$2" "$1"; echo "$3  $T/$2" | sha256sum -c --quiet - || { echo "checksum mismatch: $1"; exit 1; }; }
+get() { local k="${SWL_DOWNLOADS:-}"; if [ -n "$k" ] && [ -f "$k/$3" ]; then cp "$k/$3" "$T/$2"; else curl -fsSL --retry 3 -o "$T/$2" "$1"; fi
+  echo "$3  $T/$2" | sha256sum -c --quiet - || { echo "checksum mismatch: $1"; exit 1; }; [ -z "$k" ] || { mkdir -p "$k"; cp "$T/$2" "$k/$3"; }; }
 
 if [ ! -x toolchain/bin/i686-w64-mingw32-clang++ ]; then echo "compiler: llvm-mingw 20261215"
   get https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz c.tar.xz 7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be
@@ -14,6 +17,8 @@ if [ ! -x toolchain-as2/x/usr/bin/mtasc ]; then echo "ActionScript 2 compiler: m
 
 if [ ! -d ui/api/secretworldlegends ]; then echo "game API declarations: descendent/secretworldlegends-as2"
   git clone -q https://github.com/descendent/secretworldlegends-as2 ui/api; git -C ui/api checkout -q edba1d0ba1ed570d631e3291344f1db7e9fb7dac; fi
+
+[ "${1:-}" != build ] || { echo "ready to build"; exit; }
 
 if [ ! -f vendor/directx/d3dcompiler_43.dll ]; then echo "DirectX June 2010 shader DLLs (Microsoft)"
   get https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe dx.exe 053f76dcbb28802e23341b6a787e3b0791c0fa5c8d4d011b1044172dbf89c73b

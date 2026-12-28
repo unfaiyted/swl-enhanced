@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28, a package for players
+
+- `release/package.sh <version>` makes a zip that needs no compiler and holds nothing of the game; its installer adds the fonts, icons and maps from the player's own copy
+- An installer for Windows (`install.ps1`), which needs nothing but Windows, and one for Linux. The mod itself is still untried in the game on Windows
+- GitHub builds a draft release from a version tag, after trying both installers on an invented game folder; see [docs/release.md](docs/release.md)
+- The installers leave a `faultrep.dll` of another mod alone
+
 ## 2026-12-28, twenty-seventh round
 
 - Abilities window, built anew after the game's own trees: three pages (active, passive, anima allocation) on L1 / R1, weapons on L2 / R2. Passive skills that can be equipped are square, bonuses that simply count once learned are round, and only the first are ever offered for a slot. Each shows whether it is equipped, learned, can be learned now, or what has to come first

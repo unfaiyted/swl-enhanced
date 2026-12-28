@@ -37,14 +37,14 @@
 
 ## Windows (wanted)
 
-The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so the mod itself should run there. Nothing has been tried: it needs somebody with a Windows computer.
+The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so the mod itself should run there. The package and its installer for Windows are built ([release.md](release.md)); the mod in the game has not been tried there and needs somebody with a Windows computer.
 
-1. **A package that needs no compiler, for Linux too.** Our DLLs and our UI *without* the game's fonts, icons and maps contain nothing of Funcom's and could be offered as a download. The installer then adds those from the player's own game, as `ui/addfonts.py`, `addicons.py`, `addmapicons.py` and `addmaps.py` do now. Check first that nothing else of the game is in the built files
-2. **An installer for Windows** (PowerShell, or a small program so that Python is not needed): finds the game through Steam's `libraryfolders.vdf`, does what `install.sh` and `keys.sh` do, never overwrites `swlpad.ini`, and can remove everything again
+1. **Run the workflow once by hand** (Actions > Release > Run workflow): the first real test of the installer in Windows PowerShell 5.1, and of whether Windows loads our `faultrep.dll`
+2. **A first release**, after choosing a licence for the repository
 3. **To find out on a real Windows:**
    - whether the game loads our `faultrep.dll` from its folder there; that name is also a DLL of Windows itself
    - the DualSense read directly over USB, and Xbox controllers through XInput
-   - whether the shader DLLs of `install-directx.sh` are needed at all (they are for Proton)
+   - that the shader DLLs are there: Steam runs the game's own `dxwebsetup.exe` at the first start, so our installer only points to it if they are missing
    - whether virus scanners complain about a DLL that installs hooks
    - writing into the game's folder if it lies under `Program Files`
 
