@@ -86,14 +86,13 @@ class SwlPadHub {
         return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : e[1] == "s" && e[2] == 19 ? SwlPadAgentsData.waiting() : e[1] == "q" ? SwlPadQuestData.waiting() : e[1] == "s" && e[2] == 8 ? points[0] + points[1] : 0;
     }
     function count():Void { // points that would buy something. Many players have plenty left and nothing to buy, and a mark that never goes away says nothing
-        points = [0, 0]; counted = true; most = [limit("LevelTokensCap", "e_PersonalAnimaTokenCap"), limit("SkillTokensCap", "e_PersonalSkillTokenCap")]; var ap:Number = Number(host.character.GetTokens(SwlPadSkills.token(0))); var sp:Number = Number(host.character.GetTokens(SwlPadSkills.token(1))); if (!(ap > 0) && !(sp > 0)) return;
+        points = [0, 0]; counted = true; most = [SwlPadSkillFacts.most(host, 0), SwlPadSkillFacts.most(host, 1)]; var ap:Number = Number(host.character.GetTokens(SwlPadSkills.token(0))); var sp:Number = Number(host.character.GetTokens(SwlPadSkills.token(1))); if (!(ap > 0) && !(sp > 0)) return;
         var owned:Object = {}; var k:String; var f:Object; var c:Number; for (var w:Number = 0; w < SwlPadSkills.WEAPONS.length; w++) owned["c" + SwlPadSkills.WEAPONS[w][1]] = true;
         counted = false; for (k in FeatInterface.m_FeatList) { f = FeatInterface.m_FeatList[k]; if (f != undefined) counted = true; c = f.m_ClusterIndex % 100; if (c == 10 && !f.m_Trained) owned["c" + (f.m_ClusterIndex - 10)] = false; }
         if (!counted) { FeatInterface.BuildFeatList(); return; } // the game makes this list when it is asked for; frame() looks again
         var act:Boolean = false; var pas:Boolean = false; for (k in FeatInterface.m_FeatList) { f = FeatInterface.m_FeatList[k]; if (f == undefined || f.m_Trained || !f.m_CanTrain || !(f.m_Cost > 0)) continue; c = f.m_ClusterIndex % 100; if (owned["c" + (f.m_ClusterIndex - c)] != true) continue; if ((c == 11 || c == 12) && f.m_Cost <= ap) act = true; else if (c == 21 && f.m_Cost <= sp) pas = true; if (act && pas) break; }
         points = [act ? ap : 0, pas ? sp : 0];
     }
-    function limit(tweak:String, own:String):Number { var n:Number = Number(com.GameInterface.Utils.GetGameTweak(tweak)); if (!(n > 0)) return 0; var id:Number = _global.Enums.Stat[own]; var more:Number = id == undefined ? 0 : Number(host.character["GetStat"](id, 2)); return n + (more > 0 ? more : 0); }
     static function full(p:Number):Boolean { return most[p] > 0 && points[p] >= most[p]; }
     static function coins(t:MovieClip, here:Boolean):Void { // on the abilities: the game's two signs, each with its number, red at the limit
         var y:Number = 5; for (var p:Number = 0; p < 2; p++) {
