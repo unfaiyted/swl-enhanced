@@ -16,7 +16,7 @@ How the controller works from the first screen on, and what is known about those
 | Rename | same clip, three text fields | Enter confirms, Tab goes on | pointer |
 | The game's questions (`DialogWindow`, `criteria = true`) | Flash, loaded everywhere | Esc | marks |
 | Main menu, options, credits, browser windows | the menu and options are native | Esc | pointer |
-| Character creation (`CharacterCreation.swf`) | Flash, not in `Modules.xml`, loaded by the program | the wheel zooms, dragging turns the character | pointer |
+| Character creation (`CharacterCreation.swf`) | Flash, not in `Modules.xml`, loaded by the program | the wheel zooms, dragging turns the character; Enter creates and Tab goes on in the name fields | marks, see below |
 
 There is no server or dimension screen: the character list always takes the first dimension. An EULA screen was not found among the game's Flash clips. No film files lie in the folder either; whether a film plays at the start was not seen.
 
@@ -56,7 +56,7 @@ All of this was checked against the installed program file and a stand-in, **not
 
 ## Who has the pad
 
-`src/front.h`. The UI says where it is with `front <n> <v>` in the log: `SwlPadLogin` 1 (marks) or 2 (pointer), 4 (it sees no screen it knows, so the jumps may help out), and 0 when it goes; `SwlPadBar` 0 when it starts and 3 when it goes. The DLL answers with `l` in `state.xml`: 0 world, 1 pointer, 2 marks.
+`src/front.h`. The UI says where it is with `front <n> <v>` in the log: `SwlPadLogin` 1 (marks), 5 (marks in character creation) or 2 (pointer), 4 (it sees no screen it knows, so the jumps may help out), and 0 when it goes; `SwlPadBar` 0 when it starts and 3 when it goes. The DLL answers with `l` in `state.xml`: 0 world, 1 pointer, 2 marks.
 
 - Until anybody has spoken, it is before the world. The old "controller link is up" line counts as the world.
 - If the game keeps putting the pointer in the middle for a second (reticle), it is the world, even without any UI.
@@ -65,6 +65,24 @@ All of this was checked against the installed program file and a stand-in, **not
 - A button held over a change does nothing until it is let go.
 
 With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options opens the game's menu. The right stick takes the pointer, the D-pad gives it back. Otherwise, and without the clip: the keys of `[FrontEnd]`. No other section of `swlpad.ini` counts there, so no letters end up in a name field. Without a pointer on the screen Cross is Esc. `[Settings] FrontEnd=0` switches it all off.
+
+## Character creation
+
+`ui/SwlPadCreate.as`, a part of the login clip. The game's pages stay as they are; a golden mark shows where we are, and Cross calls what a click would call.
+
+| Page | Buttons |
+|---|---|
+| Faction | Left / Right marks a faction, Cross chooses it, Triangle plays its video, Circle or Cross closes that, Circle goes back to the character list |
+| Body, outfit | L1 / R1 the parts (or Up / Down in their list), Cross goes to the pictures, the D-pad moves over pictures and colours without changing anything, Cross chooses. Sex and size are below the parts |
+| Class | Up / Down, Square goes on |
+| Names | Cross goes into a field and on to the next, Circle or moving away leaves it, **letters need the keyboard**. Square asks, and Cross or Square a second time creates |
+| Barber shop, plastic surgeon | the same code; paying needs a second press |
+| Everywhere | Square next page, Circle back, right stick turns the character and raises the camera, L2 / R2 zoom, R3 takes the pointer, D-pad or R3 gives it back, Options the game's menu |
+
+- For this the clip says `front <n> 5`. The DLL then also hands on L1, R1, L2 and R2 and writes the right stick into `z` of `state.xml`. With the pointer everything is as it was, the right stick moves it and L2 / R2 are the keys of `[FrontEnd]`.
+- A page whose parts are not found is left to the pointer, as is any window of the game's menu.
+- The clip never reads a name. Whether three names are there it sees from the game's own button, which is disabled until then.
+- Barber shop and surgeon open in the world. Whether `SwlPadLogin` is loaded there depends on the client's `GUIMODEFLAGS_CHARCREATE` (**guess**); if not, they are used with the pointer as before.
 
 ## Deleting, buying, private data
 
@@ -76,3 +94,5 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 ## Aiming in character creation
 
 Creation runs with the client's login state 12 (in play). Seen live on 2026-12-28: half a second after it opened, and again after every closing of the game's menu, the client hid the pointer (`swlpad.log`: `pointer mode: off`), so nothing could be clicked. `SwlPadLogin.free()` calls `ExitReticuleMode` while the creation clip is there, as the game's barber shop does. `ClientLog.txt`: `login screens: the game was aiming in character creation, pointer asked for`, with `still aiming` if the client refuses. Why the client aims there is not known.
+
+On the faction page the pointer then came back to the middle by itself (reported live on 2026-12-28, cause not known). The marks do not need it: they call the page's own handlers and never click at a place. While creation is open the DLL writes at most 40 lines like this to `swlpad.log`, one a second and only if something happened: `creation: pointer at 900,562 of 1800x1125, moved 340 (our stick 320), put somewhere by the client 12 times, mouse button 1 (ours), shown 1, confined to 1800x1125 at 0,0, front 2 pointer`. Many times "put somewhere" means that the client holds it in the middle; a small "confined to" means that it is locked in; neither, with a large "moved", means something else moves it back.

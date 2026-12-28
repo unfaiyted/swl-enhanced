@@ -19,7 +19,7 @@ class SwlPadLogin {
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
     function SwlPadLogin(mc:MovieClip) { root = mc; busy = asks = tick = link = tells = since = freed = frees = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = seen = ""; }
     function start():Void { say("login screens: started, fonts: " + SwlPadArt.chooseFonts(root)); at = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
-    function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); clear(); tell(0); }
+    function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); clear(); SwlPadCreate.leave(); tell(0); }
     function tell(v:Number):Void { told = v; toldAt = getTimer(); say("front " + toldAt + " " + v); } // the time makes every line a new one; the game merges equal ones
     function onAsk(d:DialogIF):Void { dialogs.push(d); if (dialogs.length > 10) dialogs.shift(); }
 
@@ -35,7 +35,7 @@ class SwlPadLogin {
     function look():Object {
         for (var i:Number = 0; i < WINDOWS.length; i++) if (DistributedValue.GetDValue(WINDOWS[i], false)) return {name:"window"};
         for (var d:Number = 0; d < dialogs.length; d++) { var w:MovieClip = dialogs[d].m_Window; if (shown(w)) return question(dialogs[d]); if (w != undefined && !alive(w)) dialogs.splice(d--, 1); }
-        if (find("charactercreation", "SlotCreateCharacterSucceded") != undefined) return {name:"creation", hint:"Sticks: pointer     Cross: click, hold it to turn the character     L2 / R2: zoom     Names need the keyboard"};
+        var cc:MovieClip = find("charactercreation", "SlotCreateCharacterSucceded"); if (cc != undefined) return SwlPadCreate.look(cc);
         var g:MovieClip = find("logincharacterselection", "LoginStatusChanged"); if (g == undefined) return {name:"nothing"};
         if (alive(g.m_RenameCharacterDialog)) return {name:"rename", hint:"Sticks: pointer     Cross: click     R1: next field     Names need the keyboard"};
         if (shown(g.m_Dialog)) { var ok:Boolean = g.m_Dialog.m_Button.label == com.Utils.LDBFormat.LDBGetText("GenericGUI", "Ok"); // Cancel is on Circle only: a second Cross while the world loads must not stop that
@@ -64,7 +64,8 @@ class SwlPadLogin {
     // ---- pressing ----
     function target():Object { for (var i:Number = 0; i < stage.list.length; i++) if (stage.list[i].id == sel) return stage.list[i]; return undefined; }
     function press(b:Number):Void {
-        var n:Number = getTimer(); if (stage.list == undefined || told != 1 || n - at < 400) return; // the press that brought this up must not answer it
+        var n:Number = getTimer(); if (stage.list == undefined || told != wants || n - at < 400) return; // the press that brought this up must not answer it
+        if (stage.page != undefined) { SwlPadCreate.press(b, n - moved < 300); if (b < 4) moved = n; return; }
         if (b < 4) { armed = ""; var quick:Boolean = n - moved < 300; moved = n; go(b == RIGHT ? 1 : b == LEFT ? -1 : 0, b == 1 ? 1 : b == 0 ? -1 : 0, quick); return; }
         if (b == OPTIONS && stage.screen != undefined) { armed = ""; DistributedValue.SetDValue("mainmenu_window", true); return; }
         if (b == CIRCLE) { armed = ""; if (stage.back != undefined) act(stage.back); else sel = stage.first; return; }
@@ -100,6 +101,7 @@ class SwlPadLogin {
     function middle(t:Object):Object { var a:Object = area(t); return {x:a.x + a.w / 2, y:a.y + a.h / 2}; }
     function clear():Void { mark.removeMovieClip(); mark = undefined; help.removeMovieClip(); help = undefined; drawn = said = ""; }
     function redraw():Void {
+        if (stage.page != undefined) { if (mark != undefined || help != undefined) clear(); SwlPadCreate.draw(told == 5 ? link : 0); return; } SwlPadCreate.leave();
         var t:Object = link == 2 && told == 1 ? target() : undefined; var a:Object = t == undefined ? undefined : area(t); var s:String = a == undefined ? "" : [Math.round(a.x), Math.round(a.y), Math.round(a.w), Math.round(a.h), t.key, armed, stage.name].join(" ");
         if (s != drawn || (s != "" && !alive(mark))) { drawn = s; mark.removeMovieClip(); mark = undefined; if (s != "") { var p:MovieClip = onto(); mark = p.createEmptyMovieClip("swlpadmark", p == root ? 14 : p.getNextHighestDepth()); mark._x = a.x; mark._y = a.y; SwlPadArt.box(mark, 2, 2, a.w - 4, a.h - 4, 4, armed == t.id ? SwlPadArt.GOLD : SwlPadArt.LINE, armed == t.id ? 28 : 14); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 4, SwlPadArt.GROUND, 45); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 2, SwlPadArt.GOLD, 100); // the same as in the world
             var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = t.id == "list" ? a.w - 18 : a.w < 130 ? 2 : 18; g._y = a.h / 2; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g, true, t.key == 1 ? 1 : 2, 1.2); } }
@@ -115,7 +117,7 @@ class SwlPadLogin {
         x.onLoad = function(ok:Boolean) { if (mine != self.asks) return; self.busy = 0; if (ok) self.onState(x.firstChild.attributes); }; x.load("SwlPad/state.xml");
     }
     function onState(a:Object):Void { // see SwlPadBar.onState: old presses are never replayed
-        if (a.k == undefined || a.k.length != 16) return; var l:Number = parseInt(a.l, 10); link = isNaN(l) ? 0 : l; if (link > 0) tells = 0;
+        if (a.k == undefined || a.k.length != 16) return; var l:Number = parseInt(a.l, 10); link = isNaN(l) ? 0 : l; if (link > 0) tells = 0; SwlPadCreate.stick(a.z, link == 2 && told == 5);
         var n:Number = parseInt(a.n, 10); if (presses != undefined && n > presses && link > 0) { var c:Number = Math.min(8, n - presses); for (var i:Number = 8 - c; i < 8; i++) press(parseInt(a.k.substr(i * 2, 2), 10)); } presses = n;
     }
     // Character creation counts as being in play, and the client may begin to aim there: no pointer, nothing can be clicked, not even Back. The game's own barber shop leaves the aim the same way.
@@ -127,8 +129,8 @@ class SwlPadLogin {
         tick++; var s:Object = look(); var n:Number = getTimer(); if (stage == undefined || s.name != stage.name) { stage = s; at = n; armed = ""; sel = s.first == undefined ? "" : s.first; } else { stage = s; if (s.list != undefined && target() == undefined) { sel = s.first; armed = ""; } }
         if (armed != "" && n - armedAt > 4000) armed = "";
         var what:String = s.window == undefined ? s.name : "question"; if (what != seen) { seen = what; say("login screens: sees " + what); }
-        var w:Number = what == "nothing" ? 4 : s.list == undefined ? 2 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
+        var w:Number = what == "nothing" ? 4 : s.list == undefined ? 2 : s.page != undefined ? 5 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
         if ((w != told && tick - since >= 2) || (link == 0 && tells < 5 && n - toldAt > 3000)) { if (w == told) tells++; tell(w); } // the DLL may have started after us
-        free(); poll(); redraw();
+        if (s.page != undefined) SwlPadCreate.frame(); free(); poll(); redraw();
     }
 }
