@@ -22,13 +22,13 @@ class SwlPadKeys {
 
     // ---- where the game names one. each: {f: text or clip, b: button, also: hidden with it, words: a sentence around it} ----
     function add(o:Array, f:Object, key:String, small:Boolean, also:Object):Void {
-        if (f == undefined) return; if (f.text != undefined) { key = keyOf(f.text, key, small); if (key == "") return; } var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also});
+        if (f == undefined) return; if (f.text != undefined) { key = keyOf(f.text, key, small); if (key == "") return; } var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also, slim:small && b.indexOf(" ") > 0 && b.charAt(2) == " "});
     }
     static function part(n:String):Object { var c:Object = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
     function rest():Array {
         var o:Array = []; var a:Object = _root["abilitybar"];
-        if (a != undefined && a._visible && a._width > 0) {
+        if (a != undefined && a._visible && a._width > 0 && SwlPadCfg.num("HUD.AbilityBar") == 0) { // with our own bar on, the game's is hidden
             for (var i:Number = 0; i < BAR.length; i++) { var l:Object = a[BAR[i][0]]; if (l.m_HotkeyText != undefined) add(o, l.m_HotkeyText, BAR[i][1], true, l.m_Background); else if (BAR[i][1].substr(0, 5) == "MOUSE") add(o, l, BAR[i][1], true); }
             add(o, a.m_Ultimate.m_Hotkey.m_Text, "Z", true, a.m_Ultimate.m_Hotkey.m_Background); for (var q:Number = 0; q < 3; q++) { var t:Object = a.m_ItemSlots[q].GetSlotMC()["m_ItemHotkeyLabel"]; add(o, t.m_HotkeyText, "SHIFT+" + (q + 1), true, t.m_Background); }
         }
@@ -50,7 +50,7 @@ class SwlPadKeys {
     function put(a:Array, set:Number):Void {
         for (var i:Number = 0; i < a.length; i++) { var h:Object = undefined; for (var k:Number = 0; k < held.length; k++) if (held[k].f == a[i].f) h = held[k];
             if (h == undefined) { if (a[i].f._visible == false) continue; h = {f:a[i].f, also:a[i].also, was:a[i].also._visible, set:set, said:""}; h.c = SwlPadArt.clip(mc, "k" + (ids++)); held.push(h); }
-            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
+            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; h.slim = a[i].slim; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
         drop(tick, set);
     }
     function drop(but:Number, set:Number):Void { // gives back what this pass did not find again
@@ -65,7 +65,7 @@ class SwlPadKeys {
         var r:Object = room(f); var x:Number = (r.xMin + r.xMax) / 2; var y:Number = (r.yMin + r.yMax) / 2; if (!(a > .02) || !(r.xMax - r.xMin > 0) || covered(x, y)) { h.c._visible = false; return; }
         var tall:Number = r.yMax - r.yMin; if (h.hint == undefined) {
             var wide:Number = h.words ? f._width : 240; var size:Number = h.words ? Math.max(13, Number(f.getTextFormat().size)) : S; if (!(size > 0)) size = 16; h.hint = new SwlPadHint(h.c, "h" + tick, -wide / 2, 0, wide, size, "center", false, h.words && f.textColor > 0 ? f.textColor : 0xFFFFFF); h.hint.text = h.said; }
-        var k:Number = h.words ? (r.xMax - r.xMin) / f._width : Math.max(20, Math.min(30, tall * 1.2)) / (S * 1.44); h.c._xscale = h.c._yscale = k * 100; h.c._x = x; h.c._y = h.words ? r.yMin : y - (S * .62 + 2) * k; h.c._alpha = a * 100; h.c._visible = true;
+        var k:Number = h.words ? (r.xMax - r.xMin) / f._width : (h.slim ? Math.max(15, Math.min(24, tall * .85)) : Math.max(20, Math.min(30, tall * 1.2))) / (S * 1.44); h.c._xscale = h.c._yscale = k * 100; h.c._x = x; h.c._y = h.words ? r.yMin : y - (S * .62 + 2) * k; h.c._alpha = a * 100; h.c._visible = true;
     }
     function covered(x:Number, y:Number):Boolean { var m:MovieClip = host.shown > 0 ? host.screens[host.shown].mc : undefined; if (m == undefined) return false; var g:Object = {x:x, y:y}; host.root.localToGlobal(g); return m.hitTest(g.x, g.y, true); } // a window of ours lies over it
 }
