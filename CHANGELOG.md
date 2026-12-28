@@ -2,6 +2,7 @@
 
 ## 2026-12-27, seventeenth round
 
+- Character screen rebuilt like the game's sheet: talismans and weapons where you wear them, main stats, title and rank at a glance, a menu for each place (upgrade, hide weapon, take off), and shortcuts to dressing room, mounts and pets, emotes and abilities. Bag items show the item power you would win or lose
 - Auction house window for the controller: search with filters, buy, sell with a price set on the D-pad, your own sales, things you bought, and mail. Everything that costs something asks first. R3 shows the game's own window; "Use our auction house window" turns ours off
 - Your health and your target's stand above the hotbar, with shields, effects and their time left; experience is a thin line below it. Each can be switched off, and the game's own display then returns. Cast bars line up with them; bars that stood in their place move above them once
 - The touchpad also stops at the effects: the D-pad steps through them with the game's explanation, Cross twice ends a helpful one of yours
