@@ -12,6 +12,7 @@
 #include "addon.h"
 #include "pointer.h"
 #include "luaaddon.h"
+#include "stagehand.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -107,16 +108,16 @@ static void unload(Slot& s) {
     if (s.marked) { char m[MAX_PATH + 80]; snprintf(m, sizeof m, "%sstarting", s.dir); DeleteFileA(m); s.marked = false; }
     dropCommands(&s);
     if (s.lua) { auto l = s.lua; AcquireSRWLockExclusive(&g_lock); s.lua = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active); luaaddon::close(l); say("addon %s: stopped", s.name); }
-    if (!s.a) return; const Addon* a = s.a; AcquireSRWLockExclusive(&g_lock); s.a = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active);
+    if (!s.a) return; if (!strcmp(s.name, "stage")) hand::g_drop = 1; const Addon* a = s.a; AcquireSRWLockExclusive(&g_lock); s.a = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active);
     if (!a->stop || a->stop()) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name);
-    s.mod = 0;
+    s.mod = 0; if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
 }
 static void load(Slot& s) {
     s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
     FILETIME m; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { say("addon %s: the game did not survive its last start, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
     if (FILE* f = fopen(mark, "wb")) { fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
-    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint}; s.frames = 0; s.slow = 0;
+    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
     if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
@@ -201,7 +202,7 @@ static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on bu
 static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
     static LARGE_INTEGER f; if (!f.QuadPart) QueryPerformanceFrequency(&f); float k = ptr::unit(d.Height); bool lin = ptr::isLinear(d.Format); if (!paintr.ready(dev)) return;
     AcquireSRWLockExclusive(&g_lock); if (g_dev != dev) { g_dev = dev; for (auto s : g_slots) s->canvas.drop(); }
-    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; if (s->lua ? s->lua->dead : !s->a->frame) continue;
+    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; if (hand::g_live && strcmp(s->name, "stage")) continue; /* not in the pictures */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
         Canvas& v = s->canvas; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.swapChain = sc; v.used = 0; LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0); if (s->lua) luaaddon::frame(s->lua, &v); else s->a->frame(&v); v.frame++;
         for (int i = 0; i < v.used && i < 8; i++) { Panel& p = v.panels[i]; int w = (int)ceilf(p.w * k), h = (int)ceilf(p.h * k); if (w < 1 || h < 1 || w > 2048 || h > 2048) continue;
             if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }

@@ -73,7 +73,7 @@ class SwlPadLore {
     function pick():Void { // the choice may have changed
         var e:Object = list.current(); var n:Object = e.node; if (n != node) settle(); node = n; if (n != undefined) kept[page] = n.id; restAt = getTimer(); rested = false; from = 0; want = undefined; hush(); sides = n == undefined ? [] : SwlPadLoreData.entry(n) ? SwlPadLoreData.views(n) : []; view = 0; compose(); body.scroll = 1; moveBar(); hints();
     }
-    function settle():Void { if (rested) { for (var i:Number = 0; i < shown.length; i++) SwlPadLoreData.seen(shown[i]); } shown = []; } // read long enough: no longer new once you go on
+    function settle():Void { if (rested && !SwlPadStage.live) { for (var i:Number = 0; i < shown.length; i++) SwlPadLoreData.seen(shown[i]); } shown = []; } // read long enough: no longer new once you go on
 
     // ---- the page on the right ----
     static function where(n:Object):String { var s:String = ""; for (var p:Object = n.up; p != undefined && p.up != undefined; p = p.up) s = SwlPadLoreData.title(p) + (s == "" ? "" : "  >  " + s); return s; }

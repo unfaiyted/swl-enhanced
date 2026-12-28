@@ -135,7 +135,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up); if (!strcmp(s, was)) return;
+    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, hand::g_stage.live); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -165,7 +165,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
@@ -252,7 +252,7 @@ static DWORD WINAPI padThread(void*) {
         g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
-            if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
+            if (!g_connected && !hand::g_stage.live && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
             static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); } }
         XINPUT_STATE s = {};
@@ -262,6 +262,11 @@ static DWORD WINAPI padThread(void*) {
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
             else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.live; // the developer's stage, docs/stage.md
+            if (had) { if (typing::g_on) st.end("the player is writing", menu, tick); tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
+            bool on = hand::step(menu, s.Gamepad, tick, p == GetCurrentProcessId(), inWorld(), !typing::g_on && !g_pressing && !g_wantMenu, typing::g_hand, logf_); static bool hands;
+            if (on && !had) { reset(); hands = typing::g_hand; typing::g_hand = false; if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; } else if (!on && had && !typing::g_hand) typing::g_hand = hands;
+            if (on || had) { g_page = mapper.page; sendState(st.side, menu); } if (on) { g_wantMenu = 0; g_pressing = false; if (hid.isOpen() || slot >= 0 || (LONG)(tick - nextScan) < 0) continue; } } // a controller may still be plugged in
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
@@ -357,7 +362,7 @@ static DWORD WINAPI padThread(void*) {
             if (ix || iy) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else ax = ay = 0;
     }
-    reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
+    hand::g_gone = 1; reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
 }
 
 // ---------- overlay (ClearView fills, which touch no pipeline state; the pointer swaps in a state of its own) ----------
@@ -391,7 +396,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer) {
         HRESULT q = c0->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c), v = dev->CreateRenderTargetView(bb, 0, &rtv);
         if (!logged) { logged = true; logf_("overlay: %ux%u ctx1=%08lx rtv=%08lx", d.Width, d.Height, q, v); }
         g_cannotDraw = !c || !rtv; // then the game keeps its own pointer
-        if (c && rtv && g_overlay) {
+        if (c && rtv && g_overlay && !hand::g_live) {
             const int X = 24, Y = 24; XINPUT_GAMEPAD p = g_pad;
             auto box = [&](int x, int y, int w, int h, float r, float g, float b) {
                 float col[4] = {r, g, b, 1}; D3D11_RECT rc = {X + x, Y + y, X + x + w, Y + y + h}; c->ClearView(rtv, col, &rc, 1); };

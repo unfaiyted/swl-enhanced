@@ -3,6 +3,7 @@
 #include "../src/front.h"
 #include "../src/circle.h"
 #include "../src/dualsense.h"
+#include "../src/stage.h"
 #include "../src/steer.h"
 #include <string>
 #include <vector>
@@ -199,5 +200,28 @@ int main(int, char** a) {
       keys(0, k); ok("keys ahead", K(k) == "W"); keys(PI, k); ok("keys back", K(k) == "S"); keys(PI / 2, k); ok("keys right", K(k) == "D"); keys(-PI * .75f, k); ok("keys back left", K(k) == "SA");
       walk(PI, 1, 2, false, k); ok("free: always ahead", K(k) == "W"); walk(PI, 1, 1, true, k); ok("facing the camera's way: as the game", K(k) == "S"); walk(PI / 2, 0, PI / 2, true, k); ok("facing right, stick right", K(k) == "W"); walk(0, 0, PI / 2, true, k); ok("facing right, stick ahead: sideways", K(k) == "A"); ok("ability keys", attack('Q') && attack(1) && !attack('F') && !attack('W') && !attack(9));
       cfg("[Settings]\nFreeCamera=1\nKeepTarget=1\n"); ok("free camera settings", !logs && C.freeCam == 1 && C.keepTarget == 1); cfg(""); ok("the camera is the game's by default, a chosen enemy stays", !C.freeCam && C.keepTarget); }
+    { // the developer's stage: what it may do, and when it ends (docs/stage.md)
+      namespace S = stage; S::Cmd c; char w[128]; auto P = [&](const char* t) { return S::parse(t, &c, w, sizeof w); };
+      ok("stage: commands", P("open bags") && c.what == S::OPEN && c.a == 2 && P("press R1") && c.what == S::PRESS && c.a == 9 && P("press circle") && P("hold l2 1500") && c.b == 1500 && P("start") && c.a == 2 && P("start names") && c.a == 1 && P("close") && P("stop"));
+      bool none = true; for (auto t : {"press cross", "press square", "press triangle", "press r3", "press l3", "press options", "press touch", "press 12", "press", "press up up", "open shop", "open dialogue", "open target", "open bank", "open person", "open popups", "open trade", "open world", "open 9", "hold r1", "hold l2 0", "hold l2 60000", "key ENTER", "", "start now", "stop it", "open bags now"}) if (P(t)) { none = false; printf("  %s\n", t); } ok("stage: nothing else is a command", none);
+      bool safe = true; for (auto& t : S::SCREENS) safe &= !(t.may & ~(uint32_t)(S::DPAD | S::TABS | S::L2 | S::R2)); ok("stage: only the D-pad and the shoulder buttons, in every screen", safe);
+      auto may = [&](const char* n) { return S::screen(n)->may; }; ok("stage: no buying, no sending, no settings", !(may("bags") & (S::L2 | S::R2)) && !(may("keyboard") & (S::L2 | S::R2)) && !(may("mounts") & (S::L2 | S::R2)) && !(may("lore") & S::R2) && !(may("hud") & S::DPAD) && !(may("minimap") & 0xC) && !(may("questlist") & 0xC) && !(may("cabal") & S::R2));
+      for (int n : {9, 10, 12, 16, 17, 21, 24, 28}) ok("stage: screens of the game's questions are not opened", !S::screen(n));
+      S::Stage g; Menu m; uint32_t t = 5000; const char* touch = 0; bool front = true, world = true, deaf = false, tidy = true, good = true; int shown = 0, deep = 0; unsigned at = 0;
+      auto say = [&](const std::string& x) { return g.line(("[2026-12-28 10:00:00Z #1] [ID:0] WARNING: Scaleform.SwlPad - " + x).c_str(), m, t); };
+      auto tick = [&](int k = 1) { int r = 0; while (k-- > 0 && !r) { t += 40; if (!deaf && g.live) { shown = m.open; at = m.count; say("stage 7 " + std::to_string(shown) + " " + std::to_string(deep) + " " + std::to_string(tidy) + " " + std::to_string(at) + " " + std::to_string(good)); } r = g.step({t, front, world, true, touch}, m); } return r; };
+      auto go = [&](const char* x) { if (!P(x)) return -2; g.take(c, t); return tick(400); };
+      ok("stage: off at first", go("open bags") == -1 && !m.open && strstr(g.said, "off")); ok("stage: starts", go("start") == 1 && g.live == 2 && g.ready(t)); ok("stage: opens", go("open bags") == 1 && m.open == 2);
+      ok("stage: presses are marked", go("press right") == 1 && m.last[7] == 53 && m.count == 1); ok("stage: refused by the list", go("press l2") == -1 && go("press r2") == -1 && m.count == 1); good = false; ok("stage: refused by the UI", go("press down") == -1 && m.count == 2); good = true;
+      deep = 1; ok("stage: nothing is pressed over a question", go("press down") == -1 && go("press circle") == -1 && m.open == 2 && m.count == 2); deep = 0; ok("stage: circle closes", go("press circle") == 1 && !m.open && m.count == 2);
+      ok("stage: a trigger is only shown", go("hold l2 300") == 1 && g.side == 1 && !tick(10) && !g.side); ok("stage: not over a screen", go("open gear") == 1 && go("hold r2") == -1 && !g.side);
+      ok("stage: the UI can ask for nothing", say("press 8 ENTER") && !m.open && say("quit 9 now") && say("enter 10 now") && say("look 11 use") && say("type 12 /tell X ") && g.live); ok("stage: names not hidden, no picture", (tidy = false, tick(2), !g.ready(t))); tidy = true;
+      go("open lore"); touch = "the player used the controller"; tick(); ok("stage: ends when the player touches anything", !g.live && !m.open && !strcmp(g.why, touch) && go("open bags") == -1); touch = 0;
+      auto again = [&](const char* n) { deaf = false; ok("stage: starts again", go("start names") == 1 && g.live == 1); if (n) go(n); }; again("open map"); front = false; tick(); ok("stage: ends behind another window", !g.live && !m.open); front = true;
+      again("open map"); world = false; tick(); ok("stage: ends while the client loads", !g.live && !m.open); world = true; again("open map"); say("stage 9 stop combat"); ok("stage: ends in a fight", !g.live && !m.open && !strcmp(g.why, "combat"));
+      again("open bags"); ok("stage: the game asks something, that screen stays", !say("now 4 " + std::to_string(m.opening()) + " 10") && !g.live && m.open == 2); m.moved(m.opening(), 10); ok("stage: and it is the player's", m.open == 10); m.hide();
+      again("open bags"); say("screen 5 9"); ok("stage: ends when a shop opens", !g.live && !m.open); again("open bags"); deaf = true; tick(100); ok("stage: ends without a word from the UI", !g.live && !m.open); again("open bags"); tick(3100); ok("stage: ends when nothing is asked of it", !g.live && !m.open);
+      tidy = false; ok("stage: clean or not at all", go("start") == -1 && !g.live && strstr(g.said, "clean")); tidy = true; again(0); P("open wardrobe"); g.take(c, t); tick(0); g.step({t, true, true, true, 0}, m); say("stage 4 no 29 off"); ok("stage: the UI refuses a screen", g.step({t, true, true, true, 0}, m) == -1 && !m.open && strstr(g.said, "off"));
+      char s1[300], s2[300]; ok("stage: told to the UI, same length", writeState(s1, 300, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 2) == writeState(s2, 300, 0, m, 1) && strstr(s1, " e=\"2\"") && strstr(s2, " e=\"0\"")); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

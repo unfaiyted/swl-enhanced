@@ -62,6 +62,7 @@ Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every
 - `frame(canvas)` runs every frame on the game's drawing thread, so no files, network or waiting there. Above 3 ms a frame the log says so. Call `panel` first, then `box` and `text` inside it. Panels are repainted only when their content changes, so keep them small.
 - `host->data(host, key, ...)` reads game data; `setting`, `save` and `saved` handle the addon's own values.
 - `host->print` writes a line to the chat window.
+- `host->stage` belongs to our developer's tool for taking pictures ([stage.md](stage.md)) and returns null for every other addon. It came with interface 4.
 - `stop` must end every thread and undo every hook the addon made.
 
 Positions are in units of a screen at least 900 high, so they fit every resolution.

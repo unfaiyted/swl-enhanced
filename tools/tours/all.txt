@@ -1,0 +1,126 @@
+# Every screen that can be opened anywhere, for tools/stage tour. One command a line.
+# Best in a quiet place, with nobody near, out of a fight. Screens that are switched off or busy are left out.
+wait 500
+shot hud
+hold l2 1500
+wait 500
+shot hotbar-l2
+wait 1300
+hold r2 1500
+wait 500
+shot hotbar-r2
+wait 1300
+open menu
+wait 700
+shot menu
+press down 2
+shot menu-2
+open bags
+wait 1500
+shot bags
+press right 3
+wait 700
+shot bags-item
+open gear
+wait 1500
+shot gear
+press right
+wait 700
+shot gear-2
+open abilities
+wait 1500
+shot abilities
+press r1
+wait 700
+shot abilities-2
+open quests
+wait 1200
+shot quests
+press down
+wait 500
+shot quests-2
+open questlist
+wait 600
+shot questlist
+open map
+wait 2000
+shot map
+open teleport
+wait 1000
+shot teleport
+open lore
+wait 1500
+shot lore
+press r1
+wait 900
+shot lore-2
+open agents
+wait 1500
+shot agents
+press r1
+wait 900
+shot agents-2
+open mounts
+wait 1500
+shot mounts
+press r1
+wait 900
+shot mounts-2
+open daily
+wait 1500
+shot daily
+press r1
+wait 900
+shot daily-2
+open groupfinder
+wait 1500
+shot groupfinder
+open crafting
+wait 2000
+shot crafting
+open wardrobe
+wait 2500
+shot wardrobe
+press r1
+wait 1500
+shot wardrobe-2
+# people: only the overview and the ranks, and look closely at the pictures
+open cabal
+wait 2000
+shot cabal
+open keyboard
+wait 700
+shot keyboard
+open minimap
+wait 700
+shot minimap-settings
+open hud
+wait 900
+shot hud-layout
+open settings
+wait 700
+shot settings
+press r1
+wait 500
+shot settings-2
+press r1
+wait 500
+shot settings-3
+# one short clip, while the marks move
+close
+wait 500
+clip menus 9
+open menu
+wait 700
+press down 2
+wait 300
+open bags
+wait 1200
+press right 5
+press down 2
+wait 500
+open abilities
+wait 1200
+press r1
+wait 700
+close
