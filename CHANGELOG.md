@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28, thirty-eighth round
+
+- "Inspect" opens a window of ours: level, name, title and faction, all ten places of the clothes, the talismans and the gadget on the body, both weapons, and how the player has split damage, survivability and healing
+- The D-pad moves over all of it. For talismans and weapons the details at the right show bonuses, glyph and signet, the item power beside yours, and what would change if you wore theirs; the right stick reads on
+- Clothes you do not have show their price; buying stays with the game's own window (R3). Square opens the menu for that player
+- If the player walks off, what was seen stays, and the window says so. Settings, "Our window, or the game's", "Inspecting players" switches it off
+
 ## 2026-12-28, thirty-seventh round
 
 - Messages from your faction handler need no pointer and no envelope any more. Press the touchpad while the notice is there (with tab targeting), or read them later: they wait at the top of the quest list, Cross opens them.

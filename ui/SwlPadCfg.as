@@ -22,6 +22,7 @@ class SwlPadCfg {
         ["Cabal and friends with the controller", "Settings.OurCabal", "b", 1],
         ["Achievements and lore in our window", "Settings.OurLore", "b", 1],
         ["Dressing room in our window", "Settings.OurWardrobe", "b", 1],
+        ["Look at other players in our window", "Settings.OurInspect", "b", 1],
         ["Use our window for agents", "Settings.OurAgents", "b", 1],
         ["Death, group and reward windows with the controller", "Settings.OurPopups", "b", 1], ["Loot window with the controller", "Settings.OurLoot", "b", 1], ["Take all loot when opening it", "Settings.AutoLoot", "b", 0, ["AutoLoot"]]]; // rows without a display of the game
     static var QUESTS:Array = [

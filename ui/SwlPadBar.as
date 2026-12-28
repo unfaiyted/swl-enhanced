@@ -62,6 +62,7 @@ class SwlPadBar {
         screens[27] = new SwlPadGroup(root.createEmptyMovieClip("group", 49), this);
         screens[28] = new SwlPadWorld(root.createEmptyMovieClip("world", 62), this);
         screens[26] = new SwlPadCraft(root.createEmptyMovieClip("craft", 40), this);
+        screens[30] = new SwlPadInspect(root.createEmptyMovieClip("inspect", 68), this);
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); root.placing.steady = true; readConfig();
         var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
