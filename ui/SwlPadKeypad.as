@@ -12,7 +12,6 @@ class SwlPadKeypad {
     function shown():Void { if (sel < 0) { var a:Array = keys(c); sel = 0; for (var i:Number = 0; i < a.length; i++) if (a[i] == c.m_Skin.m_numpad53) sel = i; } look(); }
     function hidden():Void { up_(); }
     function end():Void { up_(); }
-    function back():Boolean { return false; }
     function close():Void { c.CloseButtonHandler(); }
     function box():Object { return c.m_Skin.m_Background; }
     function tick(o:Boolean):Void { if (down != undefined && own.n - downAt > 110) up_(); if (o) look(); }
@@ -24,5 +23,5 @@ class SwlPadKeypad {
     }
     function look():Void { var b:Object = keys(c)[sel]; if (b != undefined) own.put(c.m_Skin, b.getBounds(c.m_Skin), true); }
     function title():String { return ""; }
-    function hint():String { return "Cross: press     Square: " + (c.m_Skin == c.phone ? "clear" : "delete") + "     Triangle: enter     Circle: leave"; }
+    function hint():String { return "Cross: press     Square: " + (c.m_Skin == c.phone ? "clear" : "delete") + "     Triangle: enter     Circle: close"; }
 }

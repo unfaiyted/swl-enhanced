@@ -13,7 +13,7 @@ class SwlPadComputer {
     function shown():Void { read(); if (typing) board.start(line()); }
     function hidden():Void { board.show(false); }
     function end():Void { plain(); board.show(false); typing = false; sel = -1; }
-    function back():Boolean { if (!typing) return false; if (board.text != "") put(board.text); typing = false; return true; } // from the keyboard back to the words; the game's line keeps what was typed
+    function words_():Void { if (board.text != "") put(board.text); typing = false; } // from the keyboard back to the words; the game's line keeps what was typed
     function close():Void { if (game) c.CloseWindowHandler(); else w.CloseComputerPuzzle(); }
     function box():Object { return game ? c.m_Window : w; }
 
@@ -62,5 +62,5 @@ class SwlPadComputer {
     }
     function tick(o:Boolean):Void { if (o) { read(); if (typing) own.unmark(); } }
     function title():String { if (typing) return ""; if (game && w.m_Error) return ""; var o:Object = words[sel]; return o == undefined ? "Words on the screen can be chosen with the D-pad" : "\"" + o.s + "\""; }
-    function hint():String { if (typing) return ""; if (game && w.m_Error) return "Cross: go on     Circle: leave"; return "D-pad: word     Cross: put it in     Square: take out     R2: send\nTriangle: keyboard" + (pages() ? "     L1 / R1: page" : "") + "     Circle: leave"; }
+    function hint():String { if (typing) return ""; if (game && w.m_Error) return "Cross: go on     Circle: close"; return "D-pad: word     Cross: put it in     Square: take out     R2: send\nTriangle: keyboard" + (pages() ? "     L1 / R1: page" : "") + "     Circle: close"; }
 }

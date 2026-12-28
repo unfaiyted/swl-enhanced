@@ -32,7 +32,7 @@ class SwlPadTalkAsk {
     function unmark():Void { if (mark != undefined) mark.removeMovieClip(); mark = undefined; drawn = ""; }
     function redraw():Void { // in the game's window itself, so it is above it and goes with it
         if (now == undefined) return; var w:MovieClip = now.d.m_Window; var b:Object = w.m_Button.getBounds(w); if (b == undefined || b.xMin > 100000) return; var wide:Number = (b.xMax - b.xMin) / count; var tall:Number = b.yMax - b.yMin; var s:String = sel + " " + b.xMin + " " + b.yMin + " " + wide; if (s == drawn && mark._parent != undefined) return;
-        unmark(); drawn = s; mark = w.createEmptyMovieClip("swlpadmark", w.getNextHighestDepth()); mark._x = b.xMin + sel * wide; mark._y = b.yMin; SwlPadArt.box(mark, 3, 3, wide - 6, tall - 6, 6, 0x5CC8FF, 22); SwlPadArt.ring(mark, 3, 3, wide - 6, tall - 6, 6, 1.5, 0xBFE6FF, 90); var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = 19; g._y = tall / 2; SwlPadArt.glyph(g, true, 2, 1.3);
+        unmark(); drawn = s; mark = SwlPadPopup.mark(w, b.xMin + sel * wide + 4, b.yMin + 4, wide - 8, tall - 8, 14, tall / 2 - 4);
     }
     function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); unmark(); wait = []; now = undefined; }
 }

@@ -14,7 +14,7 @@ class SwlPadChat {
         var a:Array = String(DistributedValue.GetDValue("SwlPadArgs", "")).split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined" && a[i] != "none") o.push(a[i]); return o.join(" ");
     }
     function typed():Void {
-        var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); SwlPadBar.say("chat: command " + n + " with '" + w + "'");
+        var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); SwlPadBar.say("chat: command " + n + (w == "" ? "" : ", " + w.length + " letters"));
         if (n >= 100) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "command " + seq + " " + n + " " + w); return; } // an addon's
         if (n == 1 && w != "") { var a:Object = {settings:2, hud:3, addons:4, target:5, help:6, chat:7}; n = a[w.toLowerCase()]; if (n == undefined) { print("/pad knows: settings, hud, addons, target, chat, help"); return; } }
         if (n == 8) { host.log.echo(); return; }
