@@ -50,9 +50,15 @@ class SwlPadCreate {
     static function picture(i:Number):MovieClip { var L:MovieClip = items(); for (var k:Number = 0; k < L.renderers.length; k++) { var r:MovieClip = L.renderers[k]; if (r.index == i && r.data != undefined) return r; } return undefined; }
     static function area(n:String, i:Number):Object {
         var m:MovieClip = n == "items" ? picture(i) : group(n)[i]; if (!ok(m)) return undefined; if (n == "items" && m.m_ImageMask != undefined) m = m.m_ImageMask; else if (n == "colors" && m.m_Color != undefined) m = m.m_Color; else if ((n == "nav" || n == "factions") && m.m_Background != undefined) m = m.m_Background;
-        return bounds(m, n == "size" ? 6 : n == "colors" ? 3 : 0);
+        if (n == "tabs") return row(m); if (n == "gender" || n == "outfit") return hex(m); if (n == "fields" && ok(m.m_Stroke)) m = m.m_Stroke; return bounds(m, n == "size" ? 6 : n == "colors" ? 3 : 0);
     }
     static function bounds(m:MovieClip, more:Number):Object { if (!ok(m)) return undefined; var b:Object = m.getBounds(SwlPadLogin.inst.root); var w:Number = b.xMax - b.xMin; if (!(w > 3 && w < 9000)) return undefined; return {x:b.xMin - more, y:b.yMin - more, w:w + 2 * more, h:b.yMax - b.yMin + 2 * more}; }
+    // What can be seen of a control: the light around a chosen one is a part of its clip and grows and shrinks.
+    static function row(m:MovieClip):Object { var a:Object = bounds(m, 0); var l:TextField = m.m_Label; if (a == undefined || l == undefined) return a; var y:Number = point(m, 0, l._y + l._height / 2).y; var h:Number = Math.min(y - a.y, a.y + a.h - y); if (!(h > 4)) return a; a.y = y - h; a.h = 2 * h; return a; }
+    static function hex(m:MovieClip):Object { var b:Object = m.getBounds(m); if (!(b.xMax >= 300 && b.yMax >= 260)) return bounds(m, 0); var p0:Object = point(m, 0, 0); var p1:Object = point(m, 300, 260); return {x:p0.x, y:p0.y, w:p1.x - p0.x, h:p1.y - p0.y}; } // the hexagon as it was drawn, 300 by 260
+    static function point(m:MovieClip, x:Number, y:Number):Object { var o:Object = {x:x, y:y}; m.localToGlobal(o); SwlPadLogin.inst.root.globalToLocal(o); return o; }
+    static var lit:MovieClip; // it has the look the game gives to what is under the mouse. Only its picture changes, nothing is told to the page
+    static function light(m:MovieClip):Void { if (m != lit) { if (ok(lit) && lit.state == "over") lit.setState("out"); lit = m; } if (ok(lit) && !lit.disabled && lit.setState != undefined && lit.state != "over" && lit.state != "down") lit.setState("over"); }
     static function middle(n:String, i:Number):Object { var a:Object = area(n, i); return a == undefined ? undefined : {x:a.x + a.w / 2, y:a.y + a.h / 2}; }
     static function click(m:MovieClip):Boolean { if (!ok(m) || m.disabled) return false; if (m.handleClick != undefined) m.handleClick(0, 0); else m.onRelease(); return true; } // the two kinds of buttons the game has there
 
@@ -123,7 +129,7 @@ class SwlPadCreate {
     }
 
     // ---- drawing ----
-    static function clear():Void { mark.removeMovieClip(); help.removeMovieClip(); mark = help = undefined; drawn = said = ""; }
+    static function clear():Void { light(undefined); mark.removeMovieClip(); help.removeMovieClip(); mark = help = undefined; drawn = said = ""; }
     static function leave():Void { if (page == "" && mark == undefined && help == undefined) return; clear(); page = ""; under = undefined; g = p = pay = undefined; rx = ry = 0; due = -1; armed = false; }
     static function hints(marks:Boolean):Array { // the most important first: what has no room is left out from the end
         if (armed) return ["Cross again: " + (page == "pay" ? "pay" : "create the character"), "Circle: no"]; if (note != "") return [note]; if (!marks) return ["Cross: click", "D-pad: choose without the pointer", "L2 / R2: zoom"];
@@ -133,9 +139,12 @@ class SwlPadCreate {
     static function face(m:MovieClip, x:Number, y:Number, i:Number):Void { var c:MovieClip = SwlPadArt.clip(m, "f" + i); c._x = x; c._y = y; SwlPadArt.box(c, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 95); SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, i, 1.2); }
     static function draw(link:Number):Void {
         var root:MovieClip = SwlPadLogin.inst.root; var marks:Boolean = link == 2; var a:Object = marks ? area(grp, at) : undefined; var B:Object = bounds(back(), 0); var N:Object = page == "video" || page == "pay" ? undefined : bounds(next(), 0); var T:Object = marks && page != "pay" && group("tabs").length ? bounds(box(), 0) : undefined; var P:Object = marks && page == "faction" ? area("plays", grp == "nav" ? 0 : at) : undefined;
+        var soft:Boolean = a != undefined && (grp == "tabs" || grp == "items" || grp == "gender" || grp == "outfit" || grp == "size"); var it:MovieClip = !soft ? undefined : grp == "items" ? picture(at) : grp == "size" ? p.m_CharacterSizeSlider.thumb : group(grp)[at]; light(it); // these show the place with the game's own look, not with a frame
         var s:String = !marks ? "" : [num(a), num(B), num(N), num(T), num(P), grp, page, armed].join(" ");
         if (s != drawn || (s != "" && !ok(mark))) { drawn = s; mark.removeMovieClip(); mark = undefined; if (s != "") { mark = root.createEmptyMovieClip("swlpadmarkc", 15);
-            if (a != undefined) { var c:MovieClip = SwlPadArt.clip(mark, "c"); c._x = a.x; c._y = a.y; var r:Number = a.w < 60 && grp != "size" ? 0 : 4; if (r) SwlPadArt.box(c, 2, 2, a.w - 4, a.h - 4, r, armed ? SwlPadArt.GOLD : SwlPadArt.LINE, armed ? 28 : 12); SwlPadArt.ring(c, 1, 1, a.w - 2, a.h - 2, r, 4, SwlPadArt.GROUND, 55); SwlPadArt.ring(c, 1, 1, a.w - 2, a.h - 2, r, 2, SwlPadArt.GOLD, 100); if (r && grp != "size" && grp != "nav" && page != "video") face(c, 0, 0, 2); } // on the corner: no label is there
+            if (soft) { if (grp != "size" && it.setState == undefined) SwlPadArt.box(SwlPadArt.clip(mark, "c"), a.x + 2, a.y + 2, a.w - 4, a.h - 4, 4, SwlPadArt.LINE, 14);
+                if (grp == "size") { SwlPadArt.box(SwlPadArt.clip(mark, "d"), a.x + a.w + 6, a.y + a.h / 2 - 12, 26, 24, 6, SwlPadArt.GROUND, 95); SwlPadHint.line(mark, "k", a.x + a.w + 6, a.y + a.h / 2 - 12, 26, 14, "center", false, SwlPadArt.TEXT, "Left / Right"); } else if (grp == "tabs") face(mark, a.x + a.w - 22, a.y + a.h / 2, 2); else face(mark, a.x + a.w * .75, a.y + 1, 2); } // the row's right end, the hexagon's upper right corner
+            else if (a != undefined) { var c:MovieClip = SwlPadArt.clip(mark, "c"); c._x = a.x; c._y = a.y; var r:Number = a.w < 60 && grp != "size" ? 0 : 4; if (r) SwlPadArt.box(c, 2, 2, a.w - 4, a.h - 4, r, armed ? SwlPadArt.GOLD : SwlPadArt.LINE, armed ? 28 : 12); SwlPadArt.ring(c, 1, 1, a.w - 2, a.h - 2, r, 4, SwlPadArt.GROUND, 55); SwlPadArt.ring(c, 1, 1, a.w - 2, a.h - 2, r, 2, SwlPadArt.GOLD, 100); if (r && grp != "size" && grp != "nav" && page != "video") face(c, 0, 0, 2); } // on the corner: no label is there
             if (B != undefined && page != "video" && page != "pay") face(mark, B.x + B.w + 14, B.y + B.h / 2, 1); if (N != undefined) face(mark, N.x - 14, N.y + N.h / 2, 3); if (P != undefined) face(mark, P.x + 26, P.y + P.h / 2, 0);
             if (T != undefined) { var y:Number = Math.max(2, T.y - 30); SwlPadArt.key(mark, "l1", T.x, y, "L1"); SwlPadArt.key(mark, "r1", T.x + T.w - 29, y, "R1"); } } }
         var H:Array = link == 0 ? [] : hints(marks); var v:Object = Stage["visibleRect"]; var bar:Object = bounds(p.m_NavigationBar, 0); var left:Number = B == undefined ? v.x + 20 : B.x + B.w + 32; var right:Number = v.x + v.width - 20; if (N != undefined) right = N.x - 32; else if (B != undefined) left = Math.max(left, v.x + 200); // in the empty middle of the game's bar

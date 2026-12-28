@@ -30,8 +30,11 @@ Most likely the rule is there to keep foreign clips away from the password field
 
 ## The ways, and which one is used
 
-1. **Our own clip** (`src/early.h`). The one call in that check is led through our DLL, which answers "no login screen" for a module named `SwlPadLogin` and passes every other question on. Nothing else about the check changes, other added clips stay out, and no file is touched. It is in place about three seconds before the client reads its modules. **Off as standard**, as it lifts a protection of the client; `[Settings] LoginClip=1` switches it on. If the client's code is not exactly as expected, nothing is changed.
-2. **The D-pad jumps** (`Hops` in `src/front.h`). Used until our clip speaks, and again while the clip says it sees nothing it knows. The D-pad puts the pointer on the game's own buttons and Cross clicks as before; where they are follows from the size of the picture, by the same sums as the game's layout code. Which screen it is comes from the client's login state (1 login, 6 character list, 2 to 5 and 7 connecting), and whether the Steam buttons are shown from the client's own flag. No key is sent. On a new screen the pointer goes to Play or Next by itself if the controller has been used and no stick has moved since. Deleting, renaming and buying a slot are not on the way; the stick reaches them. Only four characters fit on the screen; a longer list needs L2 / R2 over it.
+1. **Our own clip** (`src/early.h`). The one call in that check is led through our DLL, which answers "no login screen" for a module named `SwlPadLogin` and passes every other question on. Nothing else about the check changes, other added clips stay out, and no file is touched. It is in place about three seconds before the client reads its modules. If the client's code is not exactly as expected, nothing is changed. `[Settings] LoginClip`:
+   - **2, the standard: on the character list only.** Two things have to agree. The criteria of `SwlPadLogin` asks for `login_state == LoginStateWaitingToEnterGame` (6), a variable the client's own main menu asks for too; and our answer is "no login screen" only while the client's login state is 6. The client writes the state (0x427760) and publishes `login_state` right after it, and a change of a criteria's value makes it decide anew, so the clip comes with the list and is unloaded when state 6 is left, forwards or backwards. The password is entered in state 1, and the game empties its field when Login is pressed. (All read, not seen yet.)
+   - 1: on the login screen as well. That is a second module, `SwlPadLogon`, with the same clip for all other states. With 2 it is refused like any other added clip.
+   - 0: never. An ini from before 2026-12-28 has this value, as it was the standard then, and it is respected.
+2. **The D-pad jumps** (`Hops` in `src/front.h`). Used on the login screen and while connecting, until our clip speaks, and again while the clip says it sees nothing it knows. The D-pad puts the pointer on the game's own buttons and Cross clicks as before; where they are follows from the size of the picture, by the same sums as the game's layout code. Which screen it is comes from the client's login state (1 login, 6 character list, 2 to 5 and 7 connecting), and whether the Steam buttons are shown from the client's own flag. No key is sent. On a new screen the pointer goes to Play or Next by itself if the controller has been used and no stick has moved since. Deleting, renaming and buying a slot are not on the way; the stick reaches them. Only four characters fit on the screen; a longer list needs L2 / R2 over it.
 3. **Pointer only**, as before, when both are refused.
 
 Only one of 1 and 2 acts at a time: a line `front <n> 1` or `2` from the clip puts the second to rest, and from login state 8 on it has no places to jump to. Own keys on the D-pad in `[FrontEnd]` switch it off.
@@ -60,6 +63,7 @@ All of this was checked against the installed program file and a stand-in, **not
 
 - Until anybody has spoken, it is before the world. The old "controller link is up" line counts as the world.
 - If the game keeps putting the pointer in the middle for a second (reticle), it is the world, even without any UI.
+- A 0 in login state 1 to 7 comes from the clip going away with the list, not from the world; the DLL then goes on as if the clip saw nothing it knows.
 - After 3 the DLL waits three seconds, as `/reloadui` says it too.
 - A new core reads the lines of this session again; a log older than the program is ignored.
 - A button held over a change does nothing until it is let go.
@@ -68,7 +72,7 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 
 ## Character creation
 
-`ui/SwlPadCreate.as`, a part of the login clip. The game's pages stay as they are; a golden mark shows where we are, and Cross calls what a click would call.
+`ui/SwlPadCreate.as`, a part of the login clip. The game's pages stay as they are; a mark shows where we are, and Cross calls what a click would call. Factions, name fields and the buttons at the bottom get a golden frame. Parts, classes, pictures, sex, clothes and size have shapes of their own, so there the control gets the look it has under the mouse (`setState("over")`, which changes its picture and tells the page nothing) and the picture of Cross: at the right end of a row, on the upper right corner of a hexagon. What is chosen keeps the game's own glow, without a Cross. Colours are too small for that and keep a small box.
 
 | Page | Buttons |
 |---|---|
@@ -87,7 +91,7 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 ## Deleting, buying, private data
 
 - The DLL never sends Enter there and refuses it in `[FrontEnd]`, because it would confirm a deletion. The mark can reach the Delete button of the list, never by holding a direction, and that opens the game's question. In it our buttons only offer Cancel; the Delete button has to be clicked with the pointer.
-- With marks, buying a character slot and quitting need a second press. With the jumps they are clicks of the pointer: buying is not on the way, Quit is, and quits at once.
+- With marks, buying a character slot and quitting need a second press; Circle on the list asks for quitting. With the jumps they are clicks of the pointer: buying is not on the way, Quit is, and quits at once.
 - Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines, one line at the start, and the kind of screen.
 - The typing bar for the chat is switched off there, so nothing typed into the game's fields passes through it.
 
@@ -96,3 +100,5 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 Creation runs with the client's login state 12 (in play). Seen live on 2026-12-28: half a second after it opened, and again after every closing of the game's menu, the client hid the pointer (`swlpad.log`: `pointer mode: off`), so nothing could be clicked. `SwlPadLogin.free()` calls `ExitReticuleMode` while the creation clip is there, as the game's barber shop does. `ClientLog.txt`: `login screens: the game was aiming in character creation, pointer asked for`, with `still aiming` if the client refuses. Why the client aims there is not known.
 
 On the faction page the pointer then came back to the middle by itself (reported live on 2026-12-28, cause not known). The marks do not need it: they call the page's own handlers and never click at a place. While creation is open the DLL writes at most 40 lines like this to `swlpad.log`, one a second and only if something happened: `creation: pointer at 900,562 of 1800x1125, moved 340 (our stick 320), put somewhere by the client 12 times, mouse button 1 (ours), shown 1, confined to 1800x1125 at 0,0, front 2 pointer`. Many times "put somewhere" means that the client holds it in the middle; a small "confined to" means that it is locked in; neither, with a large "moved", means something else moves it back.
+
+In the first live run with this (2026-12-28, marks in use, the mouse moved by hand) all of over 14 lines said 0 times: during that run the client did not put the pointer back.

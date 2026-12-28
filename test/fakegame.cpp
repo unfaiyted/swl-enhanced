@@ -92,7 +92,7 @@ int main(int c, char**) {
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
         { TranslateMessage(&m); DispatchMessageA(&m); }
-        if (is("FAKE_DO", "login")) { static char session[0x1B0]; static int at = -1; if (frames % 5 == 0) if (FILE* q = fopen("login.txt", "rb")) { int v; if (fscanf(q, "%d", &v) == 1 && v != at) { at = v; *(int*)(session + 0x24) = v; fk_session = session; printf("state %d: ours %d, another %d, the game's %d\n", v, asks("SwlPadLogin", true), asks("SwlPadOther", true), asks("SwlPadLogin", false)); } fclose(q); } }
+        if (is("FAKE_DO", "login")) { static char session[0x1B0]; static int at = -1; if (frames % 5 == 0) if (FILE* q = fopen("login.txt", "rb")) { int v; if (fscanf(q, "%d", &v) == 1 && v != at) { at = v; *(int*)(session + 0x24) = v; fk_session = session; printf("state %d: list %d, logon %d, another %d, the game's %d\n", v, asks("SwlPadLogin", true), asks("SwlPadLogon", true), asks("SwlPadOther", true), asks("SwlPadLogin", false)); } fclose(q); } }
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once

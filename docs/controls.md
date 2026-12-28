@@ -4,7 +4,7 @@ Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the 
 
 ## Before the world
 
-D-pad or left stick chooses, Cross plays or presses, Circle back, Options the game's menu, right stick the pointer. In character creation: L1 / R1 the parts, Cross chooses, Square next page, Circle back, Triangle the video of a faction, right stick turns the character, L2 / R2 zoom, R3 the pointer; names need the keyboard. Keys are in `[FrontEnd]`; `FrontEnd=0` turns it off. See [login.md](login.md).
+D-pad or left stick chooses, Cross plays or presses, Circle back, Options the game's menu, right stick the pointer. On the character list Square makes a new character and Circle asks to quit. In character creation: L1 / R1 the parts, Cross chooses, Square next page, Circle back, Triangle the video of a faction, right stick turns the character, L2 / R2 zoom, R3 the pointer; names need the keyboard. Keys are in `[FrontEnd]`; `FrontEnd=0` turns it off. See [login.md](login.md).
 
 ## Always
 

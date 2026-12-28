@@ -15,11 +15,13 @@ inline int parseFront(const char* s) { // -1 if it is another line. The second f
 struct Front {
     int told = -1; bool marks = true; // marks: the d-pad was used last, so Cross is for the marked choice; otherwise for the pointer
     uint32_t block = 0, prev = 0, rep = 0, at = 0, aim = 0, goneAt = 0; bool aiming = false, gone = false, counting = false; int was = -2;
-    void line(int v) { if (v < 0) return; if (v == 3) { if (told == 0) gone = true; counting = false; return; } gone = false; if ((v == 1 || v == 5) && told != v) marks = true; told = v; } // the login screens may speak before the world's UI has gone, so that counts only if nobody else is there
+    void line(int v) { if (v < 0) return; if (v == 3) { if (told == 0) gone = true; counting = false; return; } gone = lent = false; if ((v == 1 || v == 5) && told != v) marks = true; told = v; } // the login screens may speak before the world's UI has gone, so that counts only if nobody else is there
     void look(bool now, uint32_t tick) { // the UI may only be loading again, so a while without it. Reticle, now: the game keeps putting the pointer in the middle: that is the world, whatever the UI (or a missing one) says
         if (gone) { if (!counting) { counting = true; goneAt = tick; } else if (tick - goneAt > 3000) { gone = false; told = 3; } }
         if (!now) { aiming = false; return; } if (!aiming) { aiming = true; aim = tick; } else if (tick - aim > 1000 && (told == -1 || told == 3 || gone)) { told = 0; gone = false; }
     }
+    // The clip on the character list says 0 when it goes, and it goes with the list: up to state 7 that is not the world yet, or the login screen again.
+    bool lent = false; void state(int s) { if (s >= 1 && s <= 7) { if (told == 0 && !gone) { told = 4; lent = true; } } else if (s > 7 && lent) { lent = false; if (told == 4) told = 0; } }
     bool on() const { return told != 0; }
     bool asks() const { return told == 1 || told == 5; } // our clip marks a choice
     char cam[10] = "101010100"; uint32_t camAt = 0; // the right stick in creation, as Menu::z

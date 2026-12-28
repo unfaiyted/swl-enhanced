@@ -12,6 +12,13 @@
     depth_layer = "Dialogs"
     sub_depth   = "5"
     variable    = ""
-    criteria    = "guimode &amp; (GUIMODEFLAGS_LAUNCHER | GUIMODEFLAGS_CHARCREATE)"
+    criteria    = "(guimode &amp; GUIMODEFLAGS_CHARCREATE) || ((guimode &amp; GUIMODEFLAGS_LAUNCHER) &amp;&amp; login_state == LoginStateWaitingToEnterGame)"
+  />
+  <Module name = "SwlPadLogon"
+    movie       = "SwlPad\SwlPadLogin.swf"
+    depth_layer = "Dialogs"
+    sub_depth   = "5"
+    variable    = ""
+    criteria    = "(guimode &amp; GUIMODEFLAGS_LAUNCHER) &amp;&amp; login_state != LoginStateWaitingToEnterGame"
   />
 </Root>

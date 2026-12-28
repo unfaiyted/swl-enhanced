@@ -4,7 +4,7 @@
 import com.GameInterface.DialogIF;
 import com.GameInterface.DistributedValue;
 class SwlPadLogin {
-    static var inst:SwlPadLogin; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var OPTIONS:Number = 4; static var CROSS:Number = 12; static var CIRCLE:Number = 13;
+    static var inst:SwlPadLogin; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var OPTIONS:Number = 4; static var CROSS:Number = 12; static var CIRCLE:Number = 13; static var SQUARE:Number = 14;
     static var WINDOWS:Array = ["mainmenu_window", "credits_window", "web_browser", "itemshop_window", "petition_browser", "leaderboards_browser", "facebook_browser"]; // the game's own windows that can lie above these screens
     var root:MovieClip; var busy:Number; var asks:Number; var tick:Number; var presses:Number; var link:Number; var told:Number; var toldAt:Number; var tells:Number; var wants:Number; var since:Number;
     var dialogs:Array; var stage:Object; var sel:String; var at:Number; var armed:String; var armedAt:Number; var moved:Number; var mark:MovieClip; var help:MovieClip; var drawn:String; var said:String; var seen:String; var freed:Number; var frees:Number;
@@ -46,7 +46,7 @@ class SwlPadLogin {
             var L:MovieClip = c.m_CharacterList; var s:MovieClip = L.m_CharacterSelectionScrollingList; var o:Array = [{id:"list", mc:s, group:"list"}];
             add(o, "slot", L.m_BuySlotButton, "panel", "buys a character slot with Aurum"); add(o, "rename", L.m_BuyRenameButton, "panel"); add(o, "delete", L.m_DeleteButton, "panel");
             add(o, "next", c.m_NextButton, "nav"); add(o, "account", c.m_AccountButton, "nav"); add(o, "settings", c.m_SettingsButton, "nav"); add(o, "quit", c.m_LogoutButton, "nav", "leaves the game");
-            return {name:"characters", list:o, first:"list", screen:c, bar:c.m_NavigationBar, hint:(create(s) ? "Cross: create a character" : "Cross: play") + "     Up / Down: character     Options: settings     Right stick: pointer"};
+            return {name:"characters", list:o, first:"list", screen:c, bar:c.m_NavigationBar, list_:s, faces:[[newRow(s), 3, true], [c.m_NextButton, 2], [c.m_SettingsButton, 4], [c.m_LogoutButton, 1]], hint:(create(s) ? "Cross: create a character" : "Cross: play     Square: new character") + "     Up / Down: character     Options: settings     Right stick: pointer"};
         }
         var l:MovieClip = g.m_LoginWindow; if (shown(l)) { var b:Array = [];
             add(b, "play", l.m_SteamPlayButton, "nav"); add(b, "login", l.m_LoginButton, "nav"); add(b, "settings", l.m_SteamSettingsButton, "nav"); add(b, "settings2", l.m_SettingsButton, "nav"); add(b, "credits", l.m_SteamCreditsButton, "nav"); add(b, "credits2", l.m_CreditsButton, "nav");
@@ -55,6 +55,8 @@ class SwlPadLogin {
         return {name:"nothing"};
     }
     static function add(o:Array, id:String, m:MovieClip, group:String, sure:String):Void { if (shown(m) && !m.disabled) o.push({id:id, mc:m, group:group, sure:sure}); }
+    static function newOne(s:MovieClip):Number { for (var i:Number = 0; i < s.dataProvider.length; i++) if (s.dataProvider[i].m_CreateCharacter == true) return i; return -1; }
+    static function newRow(s:MovieClip):MovieClip { var i:Number = newOne(s); return i < 0 || i == s.selectedIndex ? undefined : s.renderers[i - s.scrollPosition]; }
     static function create(s:MovieClip):Boolean { return s.dataProvider[s.selectedIndex].m_CreateCharacter == true; }
     function question(d:Object):Object { // the same window as in the world: one button clip with one or two halves. Two answers start on the safe one
         var b:Object = _global.Enums.StandardButtons; var one:Boolean = d.m_Buttons == b.e_ButtonsOk || d.m_Buttons == b.e_ButtonsCancel; var w:MovieClip = d.m_Window; var o:Array = one ? [{id:"no", mc:w.m_Button, group:"nav"}] : [{id:"yes", mc:w.m_Button, group:"nav", half:0}, {id:"no", mc:w.m_Button, group:"nav", half:1}];
@@ -68,6 +70,8 @@ class SwlPadLogin {
         if (stage.page != undefined) { SwlPadCreate.press(b, n - moved < 300); if (b < 4) moved = n; return; }
         if (b < 4) { armed = ""; var quick:Boolean = n - moved < 300; moved = n; go(b == RIGHT ? 1 : b == LEFT ? -1 : 0, b == 1 ? 1 : b == 0 ? -1 : 0, quick); return; }
         if (b == OPTIONS && stage.screen != undefined) { armed = ""; DistributedValue.SetDValue("mainmenu_window", true); return; }
+        if (b == SQUARE && stage.list_ != undefined) { var i:Number = newOne(stage.list_); armed = ""; if (i < 0) return; sel = "list"; if (stage.list_.selectedIndex != i) { stage.list_.selectedIndex = i; stage.screen.UpdateSelectedCharacter(i); } act("list"); return; } // as choosing that row and then the game's button
+        if (b == CIRCLE && stage.list_ != undefined && armed == "" && sel == "list" && pick("quit")) { armed = "quit"; armedAt = n; return; }
         if (b == CIRCLE) { armed = ""; if (stage.back != undefined) act(stage.back); else sel = stage.first; return; }
         var t:Object = target(); if (b != CROSS || t == undefined || t.key == 1) return; // key 1: Circle does it
         if (t.sure != undefined && (armed != t.id || n - armedAt > 4000)) { armed = t.id; armedAt = n; return; }
@@ -102,9 +106,11 @@ class SwlPadLogin {
     function clear():Void { mark.removeMovieClip(); mark = undefined; help.removeMovieClip(); help = undefined; drawn = said = ""; }
     function redraw():Void {
         if (stage.page != undefined) { if (mark != undefined || help != undefined) clear(); SwlPadCreate.draw(told == 5 ? link : 0); return; } SwlPadCreate.leave();
-        var t:Object = link == 2 && told == 1 ? target() : undefined; var a:Object = t == undefined ? undefined : area(t); var s:String = a == undefined ? "" : [Math.round(a.x), Math.round(a.y), Math.round(a.w), Math.round(a.h), t.key, armed, stage.name].join(" ");
+        var t:Object = link == 2 && told == 1 ? target() : undefined; var a:Object = t == undefined ? undefined : area(t); var s:String = a == undefined ? "" : [Math.round(a.x), Math.round(a.y), Math.round(a.w), Math.round(a.h), t.key, armed, stage.name, stage.faces[0][0]._y, stage.faces[0][0] == undefined].join(" ");
         if (s != drawn || (s != "" && !alive(mark))) { drawn = s; mark.removeMovieClip(); mark = undefined; if (s != "") { var p:MovieClip = onto(); mark = p.createEmptyMovieClip("swlpadmark", p == root ? 14 : p.getNextHighestDepth()); mark._x = a.x; mark._y = a.y; SwlPadArt.box(mark, 2, 2, a.w - 4, a.h - 4, 4, armed == t.id ? SwlPadArt.GOLD : SwlPadArt.LINE, armed == t.id ? 28 : 14); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 4, SwlPadArt.GROUND, 45); SwlPadArt.ring(mark, 2, 2, a.w - 4, a.h - 4, 4, 2, SwlPadArt.GOLD, 100); // the same as in the world
-            var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = t.id == "list" ? a.w - 18 : a.w < 130 ? 2 : 18; g._y = a.h / 2; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g, true, t.key == 1 ? 1 : 2, 1.2); } }
+            var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = t.id == "list" ? a.w - 18 : a.w < 130 ? 2 : 18; g._y = a.h / 2; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g, true, t.key == 1 ? 1 : 2, 1.2);
+            for (var f:Number = 0; f < stage.faces.length; f++) { var F:Array = stage.faces[f]; if (!shown(F[0]) || F[0].disabled) continue; var q:Object = area({mc:F[0]}); if (q == undefined || (t.id != "list" && F[0] == t.mc) || (F[1] == 2 && t.id != "list")) continue; var c:MovieClip = SwlPadArt.clip(mark, "k" + f); c._x = (F[2] ? q.x + q.w - 18 : q.x + 16) - a.x; c._y = q.y + q.h / 2 - a.y; // on the game's own buttons, which button presses them
+                SwlPadArt.box(c, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); if (F[1] == 4) SwlPadHint.line(c, "o", -9, -11, 20, 13, "center", false, SwlPadArt.TEXT, "Options"); else SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, F[1], 1.2); } } }
         var way:String = stage.list != undefined && link == 1 ? "Cross: click     Circle: back     D-pad: choose without the pointer" : stage.hint; var h:String = link == 0 || stage.hint == undefined || (stage.list == undefined && getTimer() - at > 15000) ? "" : armed != "" && t != undefined ? "Cross again: " + t.sure + "     Circle: no" : way; var v:Object = Stage["visibleRect"];
         var b:Object = stage.bar == undefined || !shown(stage.bar) ? undefined : stage.bar.getBounds(root); var y:Number = stage.list == undefined ? v.y + 8 : (b == undefined || !(b.yMin > v.y + v.height / 2 && b.yMin < v.y + v.height) ? v.y + v.height - 60 : b.yMin) - 36; if (stage.list == undefined && h != "") h += " ";
         if (h + Math.round(y) == said) return; said = h + Math.round(y); help.removeMovieClip(); help = undefined; if (h == "") return;

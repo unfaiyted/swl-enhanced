@@ -1,14 +1,16 @@
 // The client before the world. Two things are read or changed here, both only on this computer and in memory; see docs/login.md.
 // 1. While its login screens are up the client switches off every added UI module, whatever its criteria says (`if (added && guimode & LAUNCHER) active = false`). That is why SwlPadLogin never came.
-//    The one call in that check is led through here, and for a module of that name, and no other, the answer is "no login screen". That check keeps foreign code away from the password field, so SwlPadLogin must never look at a text field.
+//    The one call in that check is led through here, and for a module of ours, and no other, the answer is "no login screen". That check keeps foreign code away from the password field, so with LoginClip=2 it is so answered for SwlPadLogin in login state 6 (character list) only.
+//    SwlPadLogon, the same clip on the other screens (see Modules.xml), comes with LoginClip=1 alone. Neither may ever look at a text field.
 // 2. Which screen it is: the client's own login state, and whether it was started through Steam, which changes the login screen's buttons.
 #pragma once
 #include "patch.h"
 namespace early {
-static void (*g_log)(const char*, ...); static bool g_on, g_found, g_tried; static patch::Call g_call; static char** g_session; static const unsigned char* g_steam; enum { STATE = 0x24, STATES = 16 };
-extern "C" { void* swlpad_guardWas; volatile LONG swlpad_let; }
+static void (*g_log)(const char*, ...); static bool g_on, g_found, g_tried; static patch::Call g_call; static const unsigned char* g_steam; enum { STATE = 0x24, STATES = 16 };
+extern "C" { void* swlpad_guardWas; volatile LONG swlpad_let, swlpad_clip; char** swlpad_session; } static char**& g_session = swlpad_session; // clip: 1 all screens, 2 the character list
 // esi: the module, with its name (length 11) at 0x24. The caller only looks at eax and edx.
-__attribute__((naked)) static void onGuard() { __asm__(PATCH_IN "cmpl $11,0x34(%esi); jne 1f; cmpl $0x506C7753,0x24(%esi); jne 1f; cmpl $0x6F4C6461,0x28(%esi); jne 1f; cmpl $0x006E6967,0x2C(%esi); jne 1f; lock; incl _swlpad_let; xorl %eax,%eax; xorl %edx,%edx; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_guardWas"); }
+__attribute__((naked)) static void onGuard() { __asm__(PATCH_IN "cmpl $11,0x34(%esi); jne 1f; cmpl $0x506C7753,0x24(%esi); jne 1f; cmpl $0x6F4C6461,0x28(%esi); jne 1f; movl 0x2C(%esi),%eax; cmpl $0x006E6967,%eax; je 2f; cmpl $0x006E6F67,%eax; jne 1f; cmpl $1,_swlpad_clip; jne 1f; jmp 3f; "
+    "2: cmpl $1,_swlpad_clip; je 3f; cmpl $2,_swlpad_clip; jne 1f; movl _swlpad_session,%eax; testl %eax,%eax; jz 1f; movl (%eax),%eax; testl %eax,%eax; jz 1f; cmpl $6,0x24(%eax); jne 1f; 3: lock; incl _swlpad_let; xorl %eax,%eax; xorl %edx,%edx; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_guardWas"); }
 static bool findGuard(HMODULE m) {
     using namespace patch; U8* p = only(m, "80 7E 4D 00 74 12 E8 ?? ?? ?? ?? 83 E0 04 33 D2 0B C2 74 04 32 DB EB 3E 84 DB 74"); U8* f = p ? target(p + 6) : 0;
     if (!f || !same(f, "55 8B EC 83 E4 F8 83 EC 28 A1 ?? ?? ?? ?? 33 C4 89 44 24 24 56 57 6A 00 6A 00 8D 4C 24 18 E8 ?? ?? ?? ?? 6A 07 68")) return false;
@@ -29,12 +31,14 @@ static int state() { // -1: not known. 1 login, 6 character list, 2 to 5 and 7 o
     char* s = g_session ? *(char* volatile*)g_session : 0; if (!s || IsBadReadPtr(s + STATE, 4)) return -1; int v = *(volatile int*)(s + STATE); return v >= 0 && v < STATES ? v : -1;
 }
 static bool steam() { return !g_steam || *g_steam; }
-static void update(bool front, bool clip) { // about once a second. The first time is seconds before the client reads its modules
-    bool on = front && clip; if (front && !g_tried) { g_tried = true; HMODULE m = GetModuleHandleA(0); g_found = findGuard(m); if (!g_found) g_log("login way 1, our own clip: refused, the client's check of added clips is not as expected");
-        if (!findState(m)) g_log("login way 2, d-pad to the game's buttons: refused, the client's login state was not found"); else g_log("login way 2, d-pad to the game's buttons: possible%s", findSteam(m) ? "" : ", taking it for the Steam version"); }
+static void update(bool front, int clip) { // about once a second. The first time is seconds before the client reads its modules
+    swlpad_clip = clip == 1 || clip == 2 ? clip : 0; bool on = front && swlpad_clip; if (front && !g_tried) { g_tried = true; HMODULE m = GetModuleHandleA(0); g_found = findGuard(m); if (!g_found) g_log("login way 1, our own clip: refused, the client's check of added clips is not as expected");
+        if (!findState(m)) g_log("login way 2, d-pad to the game's buttons: refused, the client's login state was not found"); else g_log("login way 2, d-pad to the game's buttons: possible%s", findSteam(m) ? "" : ", taking it for the Steam version");
+        if (clip == 2 && !g_session) g_log("login way 1, our own clip: refused, only for the character list, and the login state is not known"); }
+    if (swlpad_clip == 2 && !g_session) on = false;
     static LONG told; if (LONG n = swlpad_let; n && !told) { told = n; g_log("login way 1, our own clip: the client has asked, and was told to let it in"); }
     if (on == g_on || !g_found) return; if (on) { if (!patch::lead(g_call)) { g_found = false; g_log("login way 1, our own clip: refused, no access to the client's check (%lu)", GetLastError()); return; } } else patch::undo(g_call);
-    g_on = on; g_log(on ? "login way 1, our own clip: ready, waiting for the client to ask" : "login way 1, our own clip: switched off");
+    g_on = on; g_log(on ? swlpad_clip == 2 ? "login way 1, our own clip: ready for the character list, waiting for the client to ask" : "login way 1, our own clip: ready, waiting for the client to ask" : "login way 1, our own clip: switched off");
 }
 static void start(void (*log)(const char*, ...)) { g_log = log; }
 static void stop() { if (g_on) { patch::undo(g_call); g_on = false; } g_session = 0; }
