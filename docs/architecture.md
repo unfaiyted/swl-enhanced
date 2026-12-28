@@ -80,8 +80,10 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
-| `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and its drawing |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
+| `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and the window around the trees ([abilities.md](abilities.md)) |
+| `SwlPadSkillTree.as`, `SwlPadSkillNode.as`, `SwlPadSkillPanel.as`, `SwlPadSkillFacts.as` | its trees with lines and cursor, one picture in them, the side panel, and the names, levels and texts |
+| `SwlPadAnima.as` | its third tab, anima allocation |
 | `SwlPadShop.as` | vendors |
 | `SwlPadCraft.as` | crafting: the bench and the buttons; `SwlPadCraftFacts` its rules, `SwlPadCraftView` and `SwlPadCraftPanes` the drawing, see [crafting.md](crafting.md) |
 | `SwlPadBuy.as` | the game's instant purchase as a list that any window can open |

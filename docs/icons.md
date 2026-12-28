@@ -9,6 +9,7 @@
 | `Icon_Modifier_<state>` | small mark: `Paused`, `Cooldown`, `InProgress`, `Lock`, `Checked` | `MissionJournalWindow`, `DialogueController` |
 | `Icon_XP`, `Icon_Cash`, `Icon_Member` | rewards | `MissionJournalWindow` |
 | `Icon_Trait_118` to `Icon_Trait_123`, `Icon_Stat_1` to `Icon_Stat_3`, `Icon_Clock` | what agents are good at, their three values, how long a mission takes; these have no name in the game and are found by their place (`PARTS` in `addicons.py`) | `AgentSystem` |
+| `BladesIcon`, `HammersIcon`, `FistsIcon`, `BloodIcon` and so on, `CastTimeIcon`, `ReCastTimeIcon` | weapons, cast time and recharge in the abilities window | `SkillHiveSimple` |
 | `MailIcon` | a letter, for Mail in the main menu; without it `SwlPadSign` draws one | `MainMenuWindow` |
 
 In the UI:

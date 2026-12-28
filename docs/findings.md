@@ -28,6 +28,7 @@
 
 ## Abilities
 - The ability window is `SkillHiveSimple`; `SkillHive` loads only with `showAdvancedSkillHive`.
+- Places in the trees: `m_CellIndex` is the row, `m_AbilityIndex` the place in it; see [abilities.md](abilities.md).
 - Abilities are in `FeatInterface.m_FeatList`, by `m_ClusterIndex`: weapon number (for example 4200 Blade) +10 unlock, +11 actives, +12 capstones, +21 passives. Actives and capstones cost `e_Anima_Point`, passives `e_Skill_Point`.
 - Active slots start at `e_PrimaryShortcutBarFirstSlot` (6 used), passive slots at 0 (5 used).
 - `eq` is a reserved word in mtasc.
