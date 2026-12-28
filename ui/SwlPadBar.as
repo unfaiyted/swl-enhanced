@@ -155,7 +155,7 @@ class SwlPadBar {
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
-    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
+    function showScreen(n:Number):Void { next = n; if (n != shown) mouse.spots.came = getTimer(); if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
     // The DLL has to know which screen has the pad: chat, map and screens beside the game are treated differently there. It answers by setting m, which then changes nothing.
     function tell(n:Number, light:Boolean):Void { told = n; echoes.push(n); SwlPadCfg.steps("now", opening, light ? n + 256 : n); }
     function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game
@@ -184,7 +184,7 @@ class SwlPadBar {
     }
 
     function press(b:Number):Void {
-        tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
+        presses_++; tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
         if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
@@ -192,7 +192,7 @@ class SwlPadBar {
     // ---- Circle ----
     // A screen with an inner step (a question, a sub-page, a small menu) has deep(), true while there is one, and back(), which leaves one. The DLL then hands us Circle and wants an answer to each;
     // otherwise it closes the screen by itself. It also closes when Circle is held, when no answer comes, and always on Options. opening is its number for this opening, 0 when it keeps Circle for itself.
-    static var CIRCLE:Number = 13;
+    static var CIRCLE:Number = 13; static var presses_:Number = 0; // presses_: counts them, see SwlPadList.roll
     function deep():Boolean { return shown > 0 && opening > 0 && screens[shown].deep() == true; }
     function tellDeep():Void { var d:Number = (deep() ? 1 : 0) + (shown > 0 && opening > 0 && screens[shown].analog() == true ? 2 : 0); if (d == toldDeep) return; toldDeep = d; if (opening > 0) SwlPadCfg.steps("deep", opening, d); } // analog(): the screen moves something with the left stick, see sticks
     function goBack(n:Number):Void { // n: the number of this press

@@ -10,7 +10,7 @@ class SwlPadBuy {
     var money:SwlPadHint; var about:SwlPadHint; var info:SwlPadHint; var help:SwlPadHint; var sure:SwlPadSure; var name:TextField; var asked:String; var said:String; var bad:Boolean; var crossAt:Number; var voidAt:Number; var H:Number; var logged:Boolean;
 
     function SwlPadBuy(p:MovieClip, n:String, b:SwlPadBar, h:Number) { // its place is set by the owner; h: at least 520
-        mc = SwlPadArt.clip(p, n); host = b; H = h; mc.window = {w:W, h:H}; mc._visible = open = heard = logged = false; offers = []; ids = []; rows = []; sel = top = 0; crossAt = voidAt = -99999; asked = said = "";
+        mc = SwlPadArt.clip(p, n); mc.modal = this; host = b; H = h; mc.window = {w:W, h:H}; mc._visible = open = heard = logged = false; offers = []; ids = []; rows = []; sel = top = 0; crossAt = voidAt = -99999; asked = said = "";
         SwlPadArt.panel(mc, W, H, calm(SwlPadGear.ldb("MiscGUI", "InstantBuy_Title", "Instant purchase"))); ground(mc, W, H); money = new SwlPadHint(mc, "money", 170, 13, W - 190, 14, "right", false, SwlPadArt.COIN);
         for (var i:Number = 0; i < ROWS; i++) rows.push(row(i)); thumb = SwlPadArt.scroller(mc, "thumb", W - 11, 46, ROWS * RH - 4); var y:Number = 48 + ROWS * RH; SwlPadArt.group(SwlPadArt.clip(mc, "box"), 12, y, W - 24, H - 34 - y);
         name = SwlPadArt.text(mc, "name", 20, y + 4, W - 40, 15, "left", true, SwlPadArt.TEXT); about = new SwlPadHint(mc, "about", 22, y + 28, W - 44, 13, "left", false, SwlPadArt.SOFT); info = new SwlPadHint(mc, "info", 22, H - 56, W - 44, 13, "left", false, SwlPadArt.SOFT); info.room = 20;

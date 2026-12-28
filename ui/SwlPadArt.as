@@ -91,11 +91,11 @@ class SwlPadArt {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
         SwlPadArt.label(text(t, "t", 0, 3, w, 13, "center", false, TEXT), label); return t;
     }
-    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
+    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k.btn = name; k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
     // A row of tabs with the buttons that go through them drawn at its ends. x and w include those buttons. The result's "ends" are the two pictures.
     static function strip(m:MovieClip, n:String, x:Number, y:Number, w:Number, gap:Number, labels:Array, a:String, b:String):Array {
         var room:Number = 33; var each:Number = (w - 2 * room + gap) / labels.length; var o:Array = []; o["base"] = clip(m, n + "base"); box(o["base"], x + room, y + 25, w - 2 * room, 1, 0, RULE, 100); for (var i:Number = 0; i < labels.length; i++) o.push(tab(m, n + i, x + room + i * each, y, each - gap, labels[i])); var all:Array = []; for (var j:Number = 0; j < o.length; j++) all.push(o[j].t); level(all);
-        o["ends"] = [key(m, n + "from", x, y, a == undefined ? "L1" : a), key(m, n + "to", x + w - 28.8, y, b == undefined ? "R1" : b)]; return o;
+        o["ends"] = [key(m, n + "from", x, y, a == undefined ? "L1" : a), key(m, n + "to", x + w - 28.8, y, b == undefined ? "R1" : b)]; o["base"].tabs = o; o["base"].from = a == undefined ? "L1" : a; o["base"].to = b == undefined ? "R1" : b; return o; // tabs, from, to: for the mouse
     }
     static function lit(t:MovieClip, v:Boolean):Void { t.hot._visible = v; t.t._alpha = v ? 100 : 72; }
     // ---- size and place ----

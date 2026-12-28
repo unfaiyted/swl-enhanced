@@ -10,9 +10,9 @@ class SwlPadTargetMenu {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
         id = host.target.current(); if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
         if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
-        open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); spot(); mc._visible = true; redraw();
+        open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); beside(); mc._visible = true; redraw();
     }
-    function spot():Void { // beside the target if it is on the screen, else beside the middle
+    function beside():Void { // beside the target if it is on the screen, else beside the middle
         var h:Number = TOP + list.items.length * RH + 34; sure.mc._y = h - 32; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(W, h + 32); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;
         if (p.x > 0 && p.y > 0 && !id.Equal(Character.GetClientCharID())) { x = p.x + 50; y = p.y; } mc._x = Math.max(v.x + 8, Math.min(v.x + v.width - W * k - 8, x)); mc._y = Math.max(v.y + 8, Math.min(v.y + v.height - (h + 32) * k - 8, y));
     }
