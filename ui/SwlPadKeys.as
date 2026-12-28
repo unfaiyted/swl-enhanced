@@ -33,7 +33,7 @@ class SwlPadKeys {
             add(o, a.m_Ultimate.m_Hotkey.m_Text, "Z", true, a.m_Ultimate.m_Hotkey.m_Background); for (var q:Number = 0; q < 3; q++) { var t:Object = a.m_ItemSlots[q].GetSlotMC()["m_ItemHotkeyLabel"]; add(o, t.m_HotkeyText, "SHIFT+" + (q + 1), true, t.m_Background); }
         }
         var t2:Object = tip(); if (t2 != undefined) { // a hint for new players
-            var w:String = SwlPadGuide.words(t2.m_TextClip.m_Text.text); if (w != "") o.push({f:t2.m_TextClip.m_Text, b:"", words:w, left:true, inside:true}); else once("a tip without keys, or one we do not know");
+            var w:String = SwlPadGuide.words(t2.m_TextClip.m_Text.text); if (w != "") o.push({f:t2.m_TextClip.m_Text, b:"", words:w, left:true, inside:true}); else once("a hint kept as it is: " + String(t2.m_TextClip.m_Text.text).substr(0, 90)); // the game's own words, so that a missing one can be added
             var c:String = button("ESC"); if (c == "" && SwlPadCfg.num("Settings.TabTarget") != 0) c = button("TARGETBACK"); if (c != "") o.push({f:t2.m_DismissClip.m_DismissText, b:"", words:c + " close", inside:true});
         }
         sentence(o, part("MouseModeOverlay")["m_OverlayText"]["m_OverlayText"], "MouseModeOverlayContinue", button("ALT"), "ALT");

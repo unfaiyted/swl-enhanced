@@ -19,6 +19,7 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 - The client puts the key into `<variable name='hotkey:...'/>`. Whether a script then reads "F" or the variable is not known. Both work; for a variable the game's standard key is taken.
 - The button is looked up in the player's settings: plain buttons first (with tab targeting on, its own come first), then the hotbar ("R2 + button"). Extra layers such as `[HoldBack]` are not in `bar.xml`, so a key that is only there keeps the game's text.
 - `w` in `state.xml` has 4 added while the keyboard or a mouse button was used last (`typing::g_hand`). Moving the mouse alone does not count: the game moves the pointer by itself.
+- All 38 hints in the client's English data that name a key or the mouse are covered. `ClientLog.txt` names one that is kept as it is (`keys: a hint kept as it is`).
 - Left as they are: "(key) to view" lines of achievements, pets and lore (short-lived, and most of those keys are on no button), tooltips of the top menu (mouse only), and mission texts, where the client fills in the key and nothing tells it from the other words.
 
 ## Windows (`SwlPadWorld`, screen 28)
