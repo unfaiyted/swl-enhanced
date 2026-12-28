@@ -17,7 +17,8 @@ struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     Layer front; int frontEnd, loginClip;                        // [FrontEnd], the only one in use before the world, see front.h. loginClip: see early.h
-    Bind page[3][2][NBTN]; int barPages; bool pageKey;   // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Square, Circle, Cross changes the page; pageKey: R1 is a layer for that reason alone
+    Bind page[3][2][NBTN]; int barPages, dodgeTwice; bool pageKey;   // dodgeTwice: R1's own key needs two taps, so one that was meant for a page never dodges.
+   // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Circle, Cross, Square (clockwise) changes the page; pageKey: R1 is a layer for that reason alone
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
     float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget, ourLoot, directChat; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
@@ -69,7 +70,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; c->loginClip = 0; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
-    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = 1; c->zoomOut = 200;
+    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = 1; c->zoomOut = 200;
     enum { FRONT = 100, PAGES = 200 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -121,7 +122,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f; else if (ieq(s,"LoginClip")) c->loginClip = (int)f;
-            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
+            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
@@ -138,7 +139,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     if (c->barPages) { // a [HoldRB] of the player's own comes first, button by button
         int l = 0; for (int i = 1; i < c->layers; i++) if (c->layer[i].mask == 1u << RB) l = i;
         if (!l && c->layers < MAXLAYER) { c->pageKey = !(c->layerKeys >> RB & 1); l = c->layers++; c->layer[l].mask = 1u << RB; c->layerKeys |= 1u << RB; snprintf(c->layer[l].name, sizeof c->layer[l].name, "HoldRB"); }
-        static const int at[4] = {15, 14, 13, 12}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
+        static const int at[4] = {15, 13, 12, 14}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
     }
 }
 
@@ -159,7 +160,7 @@ public:
     void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
     void reset() { // forget everything; keys still down are released
         for (auto& b : st) { if (b.phase == HELD || b.phase == PULSE) key(b.active, false); b = Btn(); }
-        prev = 0; cur = 0;
+        prev = 0; cur = 0; tapped = false;
     }
     void holding(uint32_t down) { prev = down; } // after reset: buttons that are down already mean nothing until they are pressed again
     void update(const Config& c, uint32_t down, uint32_t now) {
@@ -182,8 +183,8 @@ public:
     }
 private:
     enum Phase { IDLE, PENDING, HELD, PULSE };
-    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false; };
-    Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink;
+    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false, first = false; }; // first: the first of two taps, which does nothing by itself
+    Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink; bool tapped = false; uint32_t tapAt = 0; enum { TWICE = 400 }; // R1 was tapped, and when it went down; ms from there to the second press
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
     static int weight(uint32_t m) { return bits(m) * 2 + (m & (1u << LT | 1u << RT) ? 1 : 0); } // of two single buttons the trigger counts: with R1 held too, the hotbar goes on working
@@ -200,7 +201,7 @@ private:
         // look through every matching layer, most specific first, ending at [Buttons]
         if (front) { b.tap = c.front.tap[i]; b.hold = c.front.hold[i]; if (!cursor && b.tap.vk == 1) b.tap.vk = 0x1B; // without a pointer there is nothing to click, but Esc may skip a film
             if (b.hold.vk) b.phase = PENDING; else if (b.tap.vk) start(b, b.tap, HELD, now); return; }
-        bool plain = false; // from [Buttons], [TabTarget] or [Cursor]
+        bool plain = false, own = false; // own: from [Buttons] itself; plain: from [Buttons], [TabTarget] or [Cursor]
         for (uint32_t seen = 0;;) {
             int best = -1; for (int l = 0; l < c.layers; l++)
                 if (!(seen >> l & 1) && (others & c.layer[l].mask) == c.layer[l].mask && (best < 0 || weight(c.layer[l].mask) > weight(c.layer[best].mask))) best = l;
@@ -209,13 +210,17 @@ private:
             if (uint32_t m = c.layer[best].mask; page && slot(i) && (m == 1u << LT || m == 1u << RT)) { b.tap = c.page[page - 1][m >> RT & 1][i]; st[m >> RT & 1 ? RT : LT].used = true; break; } // an empty place does nothing, it is no jump and no "use"
             if (!best && cursor && c.cursorLayer && (c.layer[c.cursorLayer].tap[i].vk || c.layer[c.cursorLayer].hold[i].vk)) best = c.cursorLayer;
             else if (!best && c.tabTarget && c.tabLayer && (c.layer[c.tabLayer].tap[i].vk || c.layer[c.tabLayer].hold[i].vk)) best = c.tabLayer;
-            const Layer& L = c.layer[best]; if (!L.tap[i].vk && !L.hold[i].vk) continue;
+            own = !best; const Layer& L = c.layer[best]; if (!L.tap[i].vk && !L.hold[i].vk) continue;
             b.tap = L.tap[i]; b.hold = L.hold[i];
             for (int j = 0; j < NBTN; j++) if (j < NBTN && L.mask >> j & 1) st[j].used = true;
             break;
         }
         b.waits = i == LB && c.zoomStick && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
-        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
+        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
+        if (i == RB) {
+            bool second = tapped && now - tapAt < TWICE; tapped = false;
+            if (c.dodgeTwice && c.pageKey && own && b.tap.vk && !b.hold.vk) { if (second) start(b, b.tap, HELD, now); else { b.first = true; b.phase = PENDING; } return; } // also with a trigger held: one rule
+        }
         bool now_ = i == RB && c.pageKey && (!plain || down & (1u << LT | 1u << RT)); // while a trigger is held R1 changes no page, so it dodges at once
         if (b.waits || b.hold.vk || (c.layerKeys >> i & 1 && !now_)) b.phase = PENDING; // decide on release or after HoldTime
         else if (b.tap.vk) start(b, b.tap, HELD, now);
@@ -223,7 +228,8 @@ private:
     void release(const Config& c, Btn& b, uint32_t now) {
         if (b.phase == HELD) { key(b.active, false); b.phase = IDLE; }
         else if (b.phase == PENDING) {
-            if (!b.used && b.tap.vk && (int32_t)(now - b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
+            if (b.first) { tapped = !b.used && (int32_t)(now - b.at) < c.holdMs; tapAt = b.at; b.phase = IDLE; }
+            else if (!b.used && b.tap.vk && (int32_t)(now - b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
         }
     }
 };

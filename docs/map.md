@@ -43,8 +43,14 @@ Triangle on the small map, or "Show on the map" in the quest window (`SwlPadMapW
 - Up / down goes from row to row. The chosen marker stays chosen even if others lie on it, until the cursor is moved. Left / right shows one quest only. Cross tracks; on the tracked quest it opens the quest window. Square has the rest, Triangle goes back to you, Circle back to the small map (or the quest window it came from).
 - Walking makes it small again. The DLL gives the pad back as always.
 - Only the place you are in is shown. The client gives markers for that one; whether it has those of your quests in other places is not known, and `Quest` does not name a place. So nothing is guessed: such a quest has no marker, and the small menu offers the game's map if `m_CanLocateOnMap` says that it can show it.
-- Which quest: `hit()` compares the marker's number with quest, tier and goal, then its name with those of quests and goals, and last takes an active marker that is drawn on the screen for the tracked quest. What would fit two quests goes to the tracked one or to nobody. That the number means this is still a guess. `ClientLog.txt` says once per opening `map: 5 quest goals, known by number 3, by name 1, as the tracked one 1, not known 0`.
+- Which quest: `hit()` compares the marker's number with quest, tier and goal, then its name with those of quests and goals, then its kind if you have exactly one quest of that kind (for a marker without a name of its own, and for "Story quest" always), and last takes an active marker that is drawn on the screen for the tracked quest. What would fit two quests goes to the tracked one or to nobody. That the number means this is still a guess. `ClientLog.txt` says once per opening `map: 5 quest goals, known by number 3, by name 1, by kind 0, as the tracked one 1, not known 0`.
 - The quests are read once when it opens and again only after a signal about a quest. The list is drawn only when something in it differs.
+
+## A quest marker on the small map
+
+With the cursor on it (or the mouse), the lower edge shows the picture of the quest's kind, its name, how far it is, and what is to be done there. Cross tracks the quest; if it is tracked already, Cross opens it in the quest window. It uses the same `hit()`; the quests are read again when another marker is chosen and once a second or two while one stays chosen.
+
+A marker whose quest is not found keeps the game's words. `ClientLog.txt` then says once for each marker `map: no quest for a marker: Quest_Story, number ..., name "..."; quests: quest/tier/kind ...`.
 
 ## You, and where the camera looks
 

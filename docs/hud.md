@@ -30,9 +30,11 @@ Second group of the HUD layout. The game has no settings for these, so they are 
 | Subtitles | clips `_root.Layer2DText_<n>`, made by the game's `ProjectUtils.Show2DText`; letters of 44 (headlines) and 11 stay. Beside the edge of the screen the lines get narrower instead of leaving it |
 | Short messages | module `FIFO` |
 | Mission progress | module `MissionTierTextEffect`, grows around its text |
-| Hints, rewards, achievements and lore | the start places `m_...StartPos` inside `GetEffects`; the game reads them whenever it shows one, so they have no size of their own |
+| Hints, rewards, achievements and lore | the start places `m_...StartPos` inside `GetEffectsController`; the game reads them whenever it shows one, so they have no size of their own |
 | Line shown with the pointer | `MouseModeOverlay.m_OverlayText` |
 
 - The client has `FeedbackGUI_FIFO_SubtitleScreenPos` in its preferences, but no code that reads it.
 - Our UI is loaded only in play (`GUIMODEFLAGS_INPLAY`). Whether that includes cutscenes is not known; if it does not, their subtitles stay where they are.
 - Read from the game's files and tried with a stand-in only. Log: `moved: a text of the game, letters <size>`, once for each size.
+
+The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`).

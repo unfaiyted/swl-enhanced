@@ -40,8 +40,8 @@ class SwlPadKeys {
         var p:Object = host.screens[21]; if (p.now != undefined && p.now == p.loot) { var bags:Array = _root["lootcontroller"]["m_LootBags"]; for (var g:Number = 0; g < bags.length; g++) sentence(o, bags[g].m_LootBagMC.LootHelpText.LootText, "LootBagHelpText", "Triangle:"); } // our loot window takes all with that
         return o;
     }
-    static function tip():Object { var c:Object = part("GetEffects")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 ? c : undefined; }
-    function dismiss():Boolean { if (!on_() || tip() == undefined) return false; part("GetEffects")["EscapePressed"](); return true; } // Circle, where it is not the game's Escape
+    static function tip():Object { var c:Object = part("GetEffectsController")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 ? c : undefined; }
+    function dismiss():Boolean { if (!on_() || tip() == undefined) return false; part("GetEffectsController")["EscapePressed"](); return true; } // Circle, where it is not the game's Escape
     function sentence(o:Array, f:Object, name:String, b:String, key:String):Void { // the game's own words around the key, in the player's language
         if (f == undefined || b == "") return; if (key != undefined && f.text != undefined && f.text.indexOf("<") < 0 && f.text.toUpperCase().indexOf(key) < 0) { once("another key in " + name + ", left alone"); return; }
         var s:Object = _global.com.Utils.LDBFormat.LDBGetText("MiscGUI", name); var a:Array = s == undefined ? [] : bare(String(s)).split("%s"); if (a.length != 2) { once(name + " is not as expected, left alone"); return; } o.push({f:f, b:b, words:a[0] + " " + b + " " + a[1]});

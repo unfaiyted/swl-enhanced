@@ -13,7 +13,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | Left stick | move | Right stick | look |
 | Cross | interact | Circle | cancel (Esc) |
 | Triangle | jump | Square | sprint |
-| L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | tap: dodge; held with a shape: page of the hotbar |
+| L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | two taps: dodge; held with a shape: page of the hotbar |
 | L3 | autorun | R3 | reticle / cursor |
 | D-pad up / down | zoom | D-pad left | select the quest list |
 | D-pad right | bags | Options | main menu |
@@ -60,14 +60,14 @@ The first press brings up the circle, the right stick moves it. Then:
 
 The hotbar has four pages of 16 slots. The table above is page 1; the others start empty.
 
-| R1 + | Triangle | Square | Circle | Cross |
+| R1 + | Triangle | Circle | Cross | Square |
 |---|---|---|---|---|
 | page | 1 | 2 | 3 | 4 |
 
 - The four shapes in the middle of the hotbar show the page, its shape lit. Every start of the game begins on page 1.
 - Fill them in Settings > Hotbar: L2 / R2 turns the page while the yellow frame is on the slots, also while you carry one from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
 - An empty slot on page 2 to 4 does nothing. It does not jump or interact.
-- **Dodge:** R1 has to wait and see whether a shape follows, so it now dodges when you let go of a short tap. While L2 or R2 is held it dodges at once, as before, and also as soon as another button follows. Holding R1 longer and letting go does nothing. "R1 and a shape change the page" (`BarPages=0`) switches the pages off, and R1 dodges the moment it is pressed.
+- **Dodge:** tap R1 twice, the second press within 0.4 seconds of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Settings > Hotbar > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed.
 - Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.
 
 ## Hold another button
@@ -99,7 +99,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as previews, repairs and real-money windows always do.
 - **Mounts, pets and emotes (main menu, or R2 + D-pad down):** L1 / R1 pages. Cross rides, calls or plays; Triangle marks a favourite; Square puts it on the hotbar; L2 hides what you do not have; R2 on Mounts chooses what sprinting uses; Left / Right on Emotes changes the kind. Circle closes.
 - **Loot (the game's window):** D-pad chooses, Cross takes one, Triangle takes all, Circle closes. Sticks, L2 / R2 abilities, dodge and sprint go on working; the first ability closes the window and the loot stays where it is. Settings > HUD: "Take all loot when opening it". See [loot.md](loot.md).
-- **Map window:** Square without a target (tab targeting) or Map in the main menu. Right stick cursor (at the edge the map moves along), D-pad next marker, L1 + right stick zoom, R3 back to you, Cross track quest or flag, L1 / R1 filter, L2 / R2 floor, Triangle the large map, the left stick walks: the map stays open, see-through, and lets go of the controller; so does Square. Square takes it again, Circle closes it, also while you play (with tab targeting; Circle lets go of your target once the map is closed). On the large map: up / down goes from quest goal to quest goal, left / right shows one quest only, Cross tracks it or opens it in the quest window, Square more, Triangle back to you, R3 the game's full map, Circle small again. See [map.md](map.md).
+- **Map window:** Square without a target (tab targeting) or Map in the main menu. Right stick cursor (at the edge the map moves along), D-pad next marker, L1 + right stick zoom, R3 back to you, Cross track quest (once more: open it) or flag, L1 / R1 filter, L2 / R2 floor, Triangle the large map, the left stick walks: the map stays open, see-through, and lets go of the controller; so does Square. Square takes it again, Circle closes it, also while you play (with tab targeting; Circle lets go of your target once the map is closed). On the large map: up / down goes from quest goal to quest goal, left / right shows one quest only, Cross tracks it or opens it in the quest window, Square more, Triangle back to you, R3 the game's full map, Circle small again. See [map.md](map.md).
 - **Daily rewards (main menu):** L1 / R1 challenges / login reward, D-pad choose, Cross claim, L2 / R2 other calendar, R3 the game's own window, Circle close. In the game's login window: Cross the marked button, L1 / R1 or left / right other page, Circle close.
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list), beside the minimap wherever it stands:** big map, size, opacity, markers.

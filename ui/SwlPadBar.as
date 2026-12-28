@@ -97,7 +97,7 @@ class SwlPadBar {
     // In the middle: the four shapes that go with R1, the one of this page lit.
     function makePages():Void {
         var m:MovieClip = SwlPadArt.clip(bar, "pages"); m._y = -57; pages = {mc:m, at:-1, marks:[]}; SwlPadArt.box(SwlPadArt.clip(m, "back"), -37, -9, 74, 18, 9, 0x101318, 92);
-        for (var p:Number = 0; p < 4; p++) { var c:MovieClip = SwlPadArt.clip(m, "p" + p); c._x = -26 + p * 17.3; var hot:MovieClip = SwlPadArt.clip(c, "hot"); SwlPadArt.ring(hot, -8, -7.5, 16, 15, 5, 1.5, 0xFFFFFF, 100); SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, [0, 3, 1, 2][p], .95); pages.marks.push({mc:c, hot:hot}); }
+        for (var p:Number = 0; p < 4; p++) { var c:MovieClip = SwlPadArt.clip(m, "p" + p); c._x = -26 + p * 17.3; var hot:MovieClip = SwlPadArt.clip(c, "hot"); SwlPadArt.ring(hot, -8, -7.5, 16, 15, 5, 1.5, 0xFFFFFF, 100); SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, p, .95); pages.marks.push({mc:c, hot:hot}); }
     }
     function drawPages():Void { for (var p:Number = 0; p < 4; p++) { var o:Object = pages.marks[p]; o.hot._visible = p == SwlPadCfg.page; o.mc._alpha = p == SwlPadCfg.page ? 100 : 45; } pages.mc._visible = SwlPadCfg.page > 0 || editing || SwlPadCfg.num("Settings.BarPages") != 0; }
     function turn(p:Number):Void { // shows that page

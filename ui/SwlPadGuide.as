@@ -22,8 +22,10 @@ class SwlPadGuide {
     static function how(k:String):String { // "" if there is no way
         var b:String = SwlPadKeys.button(k); if (b != "") return b; for (var i:Number = 0; i < WAYS.length; i++) if (WAYS[i][0] == k || WAYS[i][1] == k) { b = SwlPadKeys.button(WAYS[i][0]); if (b == "" && WAYS[i][1] != "") b = SwlPadKeys.button(WAYS[i][1]); if (b != "") return b; b = SwlPadKeys.button("MAINMENU"); return b == "" ? "" : b + " " + WAYS[i][2]; } return "";
     }
+    static function twice():Boolean { return SwlPadKeys.button("SHIFT") == "R1:" && SwlPadCfg.num("Settings.DodgeTwice") != 0 && SwlPadCfg.num("Settings.BarPages") != 0; } // as src/mapper.h has it
     static function words(s:String):String { // "": leave the game's own text
         if (s == undefined) return ""; var l:String = s.split("\r").join(" ").split("\n").join(" ").toLowerCase(); var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0;
+        if (l.indexOf("dodge in that direction") >= 0 && twice()) return "Press " + SwlPadKeys.button("SHIFT") + " twice to dodge in the direction of the left stick. That is useful against powerful attacks.";
         for (var i:Number = 0; i < TIPS.length; i++) if (l.indexOf(TIPS[i][0]) >= 0) return fill(tab && TIPS[i][2] != undefined ? TIPS[i][2] : TIPS[i][1], "{", "}", true);
         var o:String = s; var P:Array = ["[", "]", "(", ")", "'", "'"]; for (var p:Number = 0; p < P.length; p += 2) { var n:String = fill(o, P[p], P[p + 1], false); if (n != "") o = n; } return o == s ? "" : o; // another language, or one we have not seen: at least the keys
     }

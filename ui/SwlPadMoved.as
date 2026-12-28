@@ -1,7 +1,7 @@
 // The game's own messages at places the player has chosen, second group in SwlPadLayout: subtitles, short messages, hints and so on. The game has no settings for these.
 // Everything is an offset from where the game puts it, so its own rules for screens and languages stay. 0 / 0 / 100: not touched at all.
 class SwlPadMoved {
-    // key in [Moved], label, kind: "t" subtitles, "m" a module (its name for HUDController or _root), "p" start places inside GetEffects. Then an example.
+    // key in [Moved], label, kind: "t" subtitles, "m" a module (its name for HUDController or _root), "p" start places inside GetEffectsController. Then an example.
     static var PARTS:Array = [["Subtitles", "Subtitles", "t", "What people say appears here."], ["Fifo", "Short messages", "m", "A short message of the game", "FIFO"], ["Mission", "Mission progress", "m", "Mission tier complete", "MissionTierTextEffect"],
         ["Hint", "Hints for new players", "p", "A hint for new players", ["m_TutorialStartPos"]], ["Reward", "Rewards, titles and levels", "p", "You receive something", ["m_GetEffectStartPos", "m_TitleEffectStartPos", "m_LevelEffectStartPos"]], ["Lore", "Achievements and lore", "p", "Lore found", ["m_AchievementStartPos", "m_LoreStartPos"]], ["Pointer", "Line shown with the pointer", "m", "Press a button to aim again", "MouseModeOverlay"]];
     var host:SwlPadBar; var mc:MovieClip; var titles:Array; var tick:Number; var told:Object; var chosen:Array; // chosen: what the player chose for each, read now and then; asking for all of it in every frame costs more than the rest of the UI
@@ -16,7 +16,7 @@ class SwlPadMoved {
     function read(open:Boolean):Void { for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; } } // on_: moved, now or before; the others are left alone altogether
     function apply(home:Boolean):Void { // home: everything back to where the game had it
         for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
-            if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffects"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y); } }
+            if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y); } }
     }
     static function middle(p:Array):Object { var v:Object = Stage["visibleRect"]; return p[0] == "Mission" ? {x:v.x + v.width / 2, y:v.y + v.height * .35} : {x:0, y:0}; } // the point that stays when it grows, in the module's own coordinates
     static function point(o:Object, x:Number, y:Number):Void { // read by the game whenever it shows one of these; it makes new points when the screen changes
@@ -46,7 +46,7 @@ class SwlPadMoved {
     // ---- for SwlPadLayout: where it is, or would be ----
     function live(p:Array):Object {
         if (p[2] == "t") { var c:MovieClip = titles[titles.length - 1]; if (c._parent == undefined) return undefined; var a:Object = c.getBounds(_root); return a; } // whole width: that is how far lines may go
-        var m:MovieClip = p[2] == "m" ? module(p) : p[0] == "Hint" ? part("GetEffects").m_TutorialClip : undefined; if (m._parent == undefined || !m._visible || !(m._width > 4)) return undefined; return m.getBounds(_root);
+        var m:MovieClip = p[2] == "m" ? module(p) : p[0] == "Hint" ? part("GetEffectsController").m_TutorialClip : undefined; if (m._parent == undefined || !m._visible || !(m._width > 4)) return undefined; return m.getBounds(_root);
     }
     function area(p:Array):Object {
         var v:Object = Stage["visibleRect"]; var u:Number = unit(); var k:Number = scales(p) ? get(p[0], "Scale") / 100 : 1; var x:Number = v.x + v.width / 2; var y:Number; var w:Number = 400 * u; var h:Number = 44 * u; // as the game works it out
