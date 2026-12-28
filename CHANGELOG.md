@@ -7,6 +7,8 @@
 - The teleport window is larger, with larger text and pictures
 - Loot: an item the game did not hand over no longer disappears from the window when a similar one reaches your bags
 - Messages that something was done are green in every window with items, and Mail has its own picture in the main menu
+- The map has a large view: Triangle on the small map, or "Show on the map" for a quest. It lists the goals of your quests in this area; step through them, show one quest only, track it or open it. The game's own full map is on R3 there
+- The first two times a window opens, a small strip names buttons that are easy to miss. It can be switched off, or all tips shown again, in the settings under Screen
 - The dressing room opens its pages with far less work for the game and no longer floods its log
 
 ## 2026-12-27, twenty-first round

@@ -54,7 +54,7 @@ class SwlPadMapWin {
         read(); k = least(); cx = Number(pic.w) / 2; cz = Number(pic.h) / 2; if (pic == undefined) { cx = px; cz = pz; } keep(); x = sx(px); y = sy(pz); var id:Number = want; want = 0; if (id) for (var i:Number = 0; i < goals.rows.length; i++) if (goals.rows[i].q.id == id) { k = Math.max(k, 1.2); keep(); goals.go(goals.rows[i]); break; } paint();
     }
     function deep():Boolean { return big; }
-    function back():Void { if (goals.pick.open) { goals.pick.hide(); words(); } else if (origin) quests(goals.current().q.id); else shrink(); }
+    function back():Void { if (goals.pick.open) { goals.pick.hide(); words(); } else if (origin) quests(goals.current().q.id); else if (kept) shrink(); else close(); } // without a small map before, nothing may stay behind that has the pad but cannot be seen
     function quests(id:Number):Void { if (id != undefined) host.quests.focus(id); host.showScreen(4); } // the other screen takes the pad, and the map goes back to what it was
     function remember():Void { var z:Number = Math.round(k * 100); if (z != SwlPadCfg.num("Map.Zoom")) SwlPadCfg.change("Map.Zoom", String(z)); }
 

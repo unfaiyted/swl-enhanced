@@ -112,7 +112,7 @@ class SwlPadTrack {
         if (b == SwlPadMenu.UP) sel = (sel + n - 1) % n; else if (b == SwlPadMenu.DOWN) sel = (sel + 1) % n;
         else if (b == SwlPadMenu.CROSS && canTrack(q)) SwlPadQuestData.track(q.id); // the same buttons as in the quest window
         else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE) { host.quests.focus(q.id < 0 ? "reports" : q.id); host.showScreen(4); return; }
-        else if (b == SwlPadMenu.SQUARE && q.map) { QuestsBase.ShowQuestOnMap(q.id); host.showScreen(0); SwlPadCfg.tap("NONE"); return; }
+        else if (b == SwlPadMenu.SQUARE && q.map) { SwlPadMapWin.quest(q.id); return; }
         redraw(); // follows the selected quest if tracking it moved it to the top
     }
     function frame():Void {}
