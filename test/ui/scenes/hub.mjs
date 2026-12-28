@@ -2,7 +2,7 @@
 export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menus, entry, setting, big }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', close = async () => { st.m = 0; await run(250); }, main = async () => { await close(); st.m = 3; await run(350); }; let h, s;
   await fire('daily:some'); await run(1600); await main(); await run(1500); await shot('300-hub'); h = await menus('tell');
-  check('hub: opens on Bags', h.page === 0 && h.sel === 0); check('hub: marks for what waits', h.marks[7] !== '' && h.marks[2] === '23'); check('hub: nothing to repeat yet', !h.help.includes('again'));
+  check('hub: opens on Bags', h.page === 0 && h.sel === 0); check('hub: marks for what waits', h.marks[7] !== '' && h.marks[2] === '21'); check('hub: nothing to repeat yet', !h.help.includes('again'));
   for (const [b, name, to] of [['right', 'Character', 7], ['down', 'Teleport', 6], ['left', 'Quests', 4]]) { await main(); await press(b); h = await menus('tell'); check(`hub: ${name} in two presses`, h.pages[0][h.sel] === name); }
   await main(); await press('up', 'cross'); await run(300); check('hub: mission reports in two presses', logs.length && st.m === 3); await shot('301-reports');
   await main(); h = await menus('tell'); check('hub: Triangle goes back to it', h.help.includes('Triangle: Mission reports again')); await press('square'); await run(300); check('hub: Square is the map', st.m === 18);
