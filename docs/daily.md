@@ -11,7 +11,7 @@ Learned from the UI sources in the game's `Data/Gui/Custom/Flash/Sources`. Not y
 
 ## Login rewards
 - `com.GameInterface.Claim`: `GetNumRewardTracks`, `GetRewardTrackLength`, `GetRewardTrackPos` (days collected), `GetReward(track, day)` (item templates: the reward, then the one for members), `RewardAvailable`, `ClaimReward`. The last track is shown first.
-- The game's window is the module `DailyLoginWindow`, opened by the variable `dailyLogin_window`. We expect it at `_root["dailyloginwindow"].m_Window.m_Content`, from the way other modules are named. It starts with a page of news (its button says "item shop" but leads to the rewards), then one page per track in `m_Skin`.
+- The game's window is the module `DailyLoginWindow`, opened by the variable `dailyLogin_window`. The live log shows it at `_root["dailylogin"].m_Window.m_Content` (clips carry the name of their file, `DailyLogin.swf`, not that of the module). It starts with a page of news (its button says "item shop" but leads to the rewards), then one page per track in `m_Skin`.
 - When it opens, also by itself, we keep it and mark its buttons (`SwlPadDailyGame.as`). The key in it opens the purchase of a membership; the controller never presses that.
 
 ## Agents: what a second step needs
