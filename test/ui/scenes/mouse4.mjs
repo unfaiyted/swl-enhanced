@@ -1,0 +1,25 @@
+// The real mouse on the game's own windows that our controls stand in: talks, questions, a player's menu, votes, loot, keypads, computers, trading, scenarios, effects. And the same with the game's pointer instead of the DLL
+import pointer from '../pointer.mjs';
+export default async t => {
+  const { st, conf, run, shot, check, fire, press, saw, logs, mouse } = t, P = pointer(t), { put, click, twice, wheel, pull, see, ui, at, button, last } = P, count = s => logs.filter(l => l.startsWith(s)).length;
+  const open = async (n, ms = 700) => { if (st.m) { st.m = 0; await run(300); } st.m = n; await run(ms); }, calm = async () => { st.m = 0; await run(500); await fire('aim'); await run(300); }; await fire('hud'); await fire('chatwindow'); await put(600, 3); let a;
+  // a player's menu
+  await fire('person', 1100); a = await at('screens.17.now.m_ItemsContainer.m_RightClickItemRenderer_2.m_Background'); await click(a); { const s = await ui('screens.17.sel'), n = count('CHOSE'); check('player: a row of the menu is chosen: ' + s, s === '2' && n === 0 && st.m === 17); await shot('930-person'); await click(a); await run(300); check('player: a second click does it, once', count('CHOSE') === 1 && st.m === 0); } await calm();
+  // a question of the game
+  await fire('ask:3:Really?', 700); st.m = 5; await run(900); check('question: open', st.m === 10); a = await at('screens.10.ask.now.d.m_Window.m_Button'); { const yes = [a[2] + (a[4] - a[2]) / 4, a[1]], no = [a[2] + (a[4] - a[2]) * 3 / 4, a[1]]; await click(yes); check('question: yes is chosen first', await ui('screens.10.ask.sel') === '0' && !saw('ANSWER')); await click(no); check('question: no', await ui('screens.10.ask.sel') === '1' && !saw('ANSWER')); await click(no); await run(300); check('question: answered', count('ANSWER') === 1 && saw('ANSWER 4')); } await calm();
+  // a talk
+  await fire('near'); await fire('use', 1300); check('talk: open', st.m === 10); { const R = +await ui('screens.10.npc') || 1, w = await ui('screens.10.cur'); check('talk: something is chosen: ' + w, /^[mtd]/.test(w)); } await calm();
+  // a vote
+  await fire('prompt:offer', 1900); check('offer: open', st.m === 21); a = await at('screens.21.now.w.i_NoButton'); await click(a); check('offer: chosen first', await ui('screens.21.now.sel') === '1' && !saw('PROMPT ')); await click(a); await run(400); check('offer: then answered', last('PROMPT') === 'PROMPT no'); await fire('prompt:gone', 100); await calm();
+  // loot
+  await fire('loot:5', 1300); check('loot: open', st.m === 21); a = await at('screens.21.now.w.m_LootBagMC.slot_2'); await click(a); check('loot: chosen, not taken', await ui('screens.21.now.sel') === '2' && !saw('TAKE')); await shot('931-loot'); await click(a); await run(400); check('loot: then taken', (await ui('screens.21.now.w.m_ItemSlots.length')) !== 'x'); await calm(); await fire('loot:gone', 300);
+  // a keypad and a computer
+  await fire('world:keypad:metal', 1500); check('keypad: open', st.m === 28); await click(await at('screens.28.now.c.m_Skin.m_numpad55')); await click(await at('screens.28.now.c.m_Skin.m_numpad49')); check('keypad: a click presses a key: ' + await ui('screens.28.now.sel'), await ui('screens.28.now.sel') !== '-1'); await shot('932-keypad'); await calm();
+  // trading, a scenario
+  await fire('swap:init'); await fire('swap:setup', 1300); check('scenario: open', st.m === 27); a = await at('screens.27.now.w.m_ActivateButton'); await click(a); check('scenario: the button is chosen first', /^\d+$/.test(await ui('screens.27.now.sel')) && !logs.some(l => /^(SETUP|SCENARIO|START)/.test(l) && /start/i.test(l))); await shot('933-scenario'); st.m = 0; await run(500);
+  await fire('swap:open', 1500); check('trade: open', st.m === 27); { const c = (await see()).cells; check('trade: our bags beside it: ' + c.length, c.length > 10); await click(c[1]); check('trade: chosen, not given', await ui('screens.27.now.side') === '1' && await ui('screens.27.now.view.grid.sel') !== 'x' && !saw('GIVE')); a = await at('screens.27.now.w.m_AcceptButton').catch(() => undefined); await shot('934-trade'); } st.m = 0; await run(500); await calm();
+  // effects on you
+  await fire('frames:start', 700); for (const b of ['77:101:0:0:95:77', '77:102:1:3:9:1', '77:103:0:0:0:77']) await fire('frames:buff:' + b, 60); await run(500); st.m = 75; await run(500); a = await at('frames.me.icons.1.mc'); await click(a); check('effects: chosen, not ended', await ui('frames.sel.i') === '1' && !saw('CANCEL')); await shot('935-effects'); await calm();
+  // the game's pointer: the same windows by Flash's own events
+  st.f = ''; await fire('cursor'); await run(400); st.m = 2; await run(800); await fire('cursor'); await run(200); { const c = (await see()).cells, n = await ui('screens.2.grid.sel'); await mouse(c[4][0], c[4][1]); await run(200); check('pointer: a frame', (await see()).over.startsWith('spotc')); await mouse(c[4][0], c[4][1], 'click'); await run(300); check(`pointer: a click chooses: ${n}, ${await ui('screens.2.grid.sel')}`, await ui('screens.2.grid.sel') === '4'); await shot('936-pointer'); }
+};

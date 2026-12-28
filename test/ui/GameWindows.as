@@ -41,11 +41,22 @@ class GameWindows {
     var T:SwlPadTrack = h.tracker; for (i = 0; i < T.spans.length; i++) { var o:Object = {x:SwlPadTrack.W - T.col - 20, y:(T.spans[i].y0 + T.spans[i].y1) / 2}; T.body.localToGlobal(o); q.push("[" + o.x + "," + o.y + "," + T.rows[T.spans[i].n].id + "," + (SwlPadTrack.canTrack(T.rows[T.spans[i].n]) ? 1 : 0) + "]"); }
     return "{\"slots\":[" + s + "],\"keys\":[\"" + keysOf(h).join("\",\"") + "\"],\"pages\":[" + p + "],\"party\":[" + r + "],\"quests\":[" + q + "],\"over\":\"" + h.mouse.over + "\"}";
   }
+  static function value(path:String) { var o = SwlPadBar.inst; var a:Array = path.split("."); for (var i:Number = 0; i < a.length; i++) o = o[a[i]]; return o; }
+  static function peek(path:String):String { return String(value(path)); } // a value of the UI
+  static function span_(b:Object):String { return "[" + (b.xMin + b.xMax) / 2 + "," + (b.yMin + b.yMax) / 2 + "," + b.xMin + "," + b.yMin + "," + b.xMax + "," + b.yMax + "]"; }
+  static function places():String { // what SwlPadSpot has found: buttons by name, tabs, rows and cells, each with its middle
+    var S:Object = SwlPadBar.inst.mouse.spots; S.look(); var b:Array = []; var t:Array = []; var r:Array = []; var c:Array = []; var top:Object = S.modal(); for (var i:Number = 0; i < S.found.length; i++) {
+      var e:Object = S.found[i]; if (!SwlPadSpot.seen(e.mc)) continue; var j:Number; if (e.k == "key") b.push("[\"" + e.mc.btn + "\"," + span_(e.mc.getBounds(_root)) + "]"); if (e.k == "hint") for (j = 0; j < e.o.count; j++) if (e.mc["p" + j].btn != undefined) b.push("[\"" + e.mc["p" + j].btn + "\"," + span_(e.mc["p" + j].getBounds(_root)) + "]");
+      if (e.modal != top) continue; if (e.k == "tabs") for (j = 0; j < e.mc.tabs.length; j++) t.push(span_(e.mc.tabs[j].hot.getBounds(_root))); if (e.k == "list") for (j = 0; j < e.o.rows; j++) if (e.o.lines[j].mc._visible) r.push(span_(e.o.lines[j].hot.getBounds(_root))); if (e.k == "cells") for (j = 0; j < e.o.slots.length; j++) if (e.o.slots[j].mc._visible) c.push(span_(e.o.slots[j].ground.getBounds(_root)));
+    }
+    return "{\"buttons\":[" + b + "],\"tabs\":[" + t + "],\"rows\":[" + r + "],\"cells\":[" + c + "],\"shown\":" + SwlPadBar.inst.shown + ",\"over\":\"" + SwlPadBar.inst.mouse.over + "\"}";
+  }
   static function keysOf(h:SwlPadBar):Array { var a:Array = []; for (var i:Number = 0; i < 16; i++) a.push(h.slots[i].kind + ":" + h.slots[i].key); return a; }
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "dodge") { var hidden:Object = SwlPadBar.inst.character.m_InvisibleBuffList; if (a[1] == "ready") delete hidden[9901]; else { var from:Number = getTimer(); SwlPadFrames.now = function() { return 5000 + (getTimer() - from) / 1000; }; hidden[9901] = {m_TotalTime:(5000 + Number(a[1])) * 1000}; } }
     if (what == "mouse?") { log("MOUSE " + spots()); return; }
+    if (what == "windows?") { log("SPOTS " + places()); return; } if (a[0] == "ui") { log("UI " + peek(what.substr(3))); return; } if (a[0] == "at") { var o_ = value(what.substr(3)); log("AT " + span_(o_.getBounds != undefined ? o_.getBounds(_root) : SwlPadSpot.area(o_._parent, o_._x, o_._y, o_._width, o_._height))); return; }
     if (what == "dodge?") { var g:Object = SwlPadBar.inst.dodge; log("DODGE {\"seen\":" + g.mc._visible + ",\"time\":\"" + g.state + "\",\"fill\":" + g.fill._xscale + ",\"flash\":" + g.flash._visible + ",\"name\":\"" + g.name.text + "\"}"); return; }
     if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));
