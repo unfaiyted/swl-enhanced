@@ -46,7 +46,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
-- `deep <n> <opening> 0|1` says whether the open screen has a step to go back from; `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
+- `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
 - `now <n> <opening> <screen>` says that the UI went to another of its screens by itself; 256 is added for one beside the game. Chat, map and screens beside the game are handled differently in the DLL, so it must know. It answers by changing `m`, which `SwlPadBar.onState` recognises as an echo. If the DLL closes a screen within 0.6 s of the game opening another one over it, the UI asks for the new one again
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
@@ -83,7 +83,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and the window around the trees ([abilities.md](abilities.md)) |
 | `SwlPadSkillTree.as`, `SwlPadSkillNode.as`, `SwlPadSkillPanel.as`, `SwlPadSkillFacts.as` | its trees with lines and cursor, one picture in them, the side panel, and the names, levels and texts |
-| `SwlPadAnima.as` | its third tab, anima allocation |
+| `SwlPadAnima.as`, `SwlPadAnimaView.as`, `SwlPadAnimaMath.as` | anima allocation, a tab of the abilities window: rules and buttons, drawing, arithmetic; see [anima.md](anima.md) |
 | `SwlPadShop.as` | vendors |
 | `SwlPadCraft.as` | crafting: the bench and the buttons; `SwlPadCraftFacts` its rules, `SwlPadCraftView` and `SwlPadCraftPanes` the drawing, see [crafting.md](crafting.md) |
 | `SwlPadBuy.as` | the game's instant purchase as a list that any window can open |

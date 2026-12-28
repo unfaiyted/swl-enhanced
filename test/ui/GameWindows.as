@@ -38,7 +38,7 @@ class GameWindows {
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));
-    if (a[0] == "skills") SkillsStub.fire(a.slice(1)); if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
+    if (a[0] == "anima") AnimaStub.fire(a.slice(1)); if (a[0] == "skills") SkillsStub.fire(a.slice(1)); if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
     if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1)); if (a[0] == "travel") TravelStub.start(a[1], Number(a[2]));
     if (a[0] == "shop" || a[0] == "sellonly") { C.aiming = false; shop = new ShopInterface(npc); shop.only = a[0] == "sellonly"; ShopInterface.SignalOpenShop.Emit(shop); }
     else if (a[0] == "walkaway") shop.CloseShop(); else if (a[0] == "use") { C.aiming = false; QuestsBase.SignalOpenMissionWindow.Emit(npc); }

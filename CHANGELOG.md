@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, twenty-seventh round
+
+- Abilities window, built anew after the game's own trees: three pages (active, passive, anima allocation) on L1 / R1, weapons on L2 / R2. Passive skills that can be equipped are square, bonuses that simply count once learned are round, and only the first are ever offered for a slot. Each shows whether it is equipped, learned, can be learned now, or what has to come first
+- New: anima allocation. The left stick or the D-pad moves the marker between damage, survivability and healing, with the values before and after; Cross saves, and asks first
+- `test/all.sh` writes down a pass as soon as it comes
+
 ## 2026-12-28, twenty-sixth round
 
 - `./start.sh` does the whole installation, and the scripts find the game in every Steam library (or in `SWL_DIR`). New README with features, what is missing, and help when something is wrong

@@ -75,6 +75,7 @@ class SwlPadSkills {
         var was:Number = page; page = (page + p + 3) % 3; weapon = (weapon + w + WEAPONS.length) % WEAPONS.length; hideTip(); still = 0; if (was != page && (was == 2 || page == 2)) anima.show(page == 2);
         if (page < 2) tree().build(cluster(page ? 21 : 11), page == 0 && cluster(12).length > 0); redraw();
     }
+    function analog():Boolean { return page == 2 && anima.analog(); } // the anima page asks for the left stick itself
     function deep():Boolean { return page == 2 ? anima.deep() : placing || asking != undefined; }
     function back():Void { if (page == 2) { anima.back(); redraw(); return; } forget(); placing = false; hideTip(); still = 0; redraw(); }
     function forget():Void { asking = undefined; view.panel.ask.no(); }

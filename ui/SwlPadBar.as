@@ -18,7 +18,7 @@ class SwlPadBar {
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Boolean; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
+    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -29,7 +29,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
     var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
@@ -164,7 +164,7 @@ class SwlPadBar {
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
         if (!linked) { linked = true; say("controller link is up"); }
-        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
+        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = 0; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); log.heard(parseInt(a.q, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
@@ -188,7 +188,7 @@ class SwlPadBar {
     // otherwise it closes the screen by itself. It also closes when Circle is held, when no answer comes, and always on Options. opening is its number for this opening, 0 when it keeps Circle for itself.
     static var CIRCLE:Number = 13;
     function deep():Boolean { return shown > 0 && opening > 0 && screens[shown].deep() == true; }
-    function tellDeep():Void { var d:Boolean = deep(); if (d == toldDeep) return; toldDeep = d; if (opening > 0) SwlPadCfg.steps("deep", opening, d ? 1 : 0); }
+    function tellDeep():Void { var d:Number = (deep() ? 1 : 0) + (shown > 0 && opening > 0 && screens[shown].analog() == true ? 2 : 0); if (d == toldDeep) return; toldDeep = d; if (opening > 0) SwlPadCfg.steps("deep", opening, d); } // analog(): the screen moves something with the left stick, see sticks
     function goBack(n:Number):Void { // n: the number of this press
         tip.gone(); if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", opening, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
     }
