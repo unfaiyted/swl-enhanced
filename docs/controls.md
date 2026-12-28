@@ -127,3 +127,14 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 ## Free camera and kept targets
 
 Both are off until switched on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
+
+## Auction house and mail
+
+| Page | Buttons |
+|---|---|
+| Everywhere | L1 / R1 page, Circle closes, R3 the game's window. In a question Cross is yes, Square is no |
+| Search | Left / right change a filter, Cross searches (on "Words" it opens the keyboard), Triangle clears, Square switches between filters and offers |
+| Offers | Cross buys, left / right turn the page, Triangle changes the order |
+| Sell | Cross sets a price: up / down price or amount, left / right 1, L1 / R1 10, L2 / R2 100, Triangle types it, Cross sells, Square goes back |
+| Your sales, Bought | Cross takes back, or takes it into the bags |
+| Mail | Cross reads, then takes everything. Triangle deletes, left / right scroll |

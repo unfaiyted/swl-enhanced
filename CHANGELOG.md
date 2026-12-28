@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27, seventeenth round
+
+- Auction house window for the controller: search with filters, buy, sell with a price set on the D-pad, your own sales, things you bought, and mail. Everything that costs something asks first. R3 shows the game's own window; "Use our auction house window" turns ours off
+
 ## 2026-12-27, sixteenth round
 
 - Map window: the left stick walks. The map stays open, see-through, and lets go of the controller. The right stick moves the cursor, L1 + right stick zooms as before. Circle closes the map while you play, too
