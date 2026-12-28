@@ -20,3 +20,19 @@ Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your
 The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second everything is read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
 
 The first time these displays run (no `Health.X` saved yet), a cast bar standing where they or their effects are moves to its new place above them. One that is far enough away stays.
+
+## The game's messages (`SwlPadMoved`)
+
+Second group of the HUD layout. The game has no settings for these, so they are offsets in `[Moved]`, applied every frame and taken back when our UI stops. At 0 / 0 / 100 nothing is touched.
+
+| Part | What is moved |
+|---|---|
+| Subtitles | clips `_root.Layer2DText_<n>`, made by the game's `ProjectUtils.Show2DText`; letters of 44 (headlines) and 11 stay. Beside the edge of the screen the lines get narrower instead of leaving it |
+| Short messages | module `FIFO` |
+| Mission progress | module `MissionTierTextEffect`, grows around its text |
+| Hints, rewards, achievements and lore | the start places `m_...StartPos` inside `GetEffects`; the game reads them whenever it shows one, so they have no size of their own |
+| Line shown with the pointer | `MouseModeOverlay.m_OverlayText` |
+
+- The client has `FeedbackGUI_FIFO_SubtitleScreenPos` in its preferences, but no code that reads it.
+- Our UI is loaded only in play (`GUIMODEFLAGS_INPLAY`). Whether that includes cutscenes is not known; if it does not, their subtitles stay where they are.
+- Read from the game's files and tried with a stand-in only. Log: `moved: a text of the game, letters <size>`, once for each size.

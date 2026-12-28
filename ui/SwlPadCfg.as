@@ -38,6 +38,7 @@ class SwlPadCfg {
     static var MAP:Array = [
         ["The map is", "Map.Use", "e", 0, ["Our map window", "The game's full map"]], ["Opacity", "Map.Opacity", "n", 90, 10, 100, 5, "%"], ["Opacity while you walk", "Map.Walk", "n", 35, 0, 100, 5, "%"], ["Follow you", "Map.Follow", "b", 1], ["Show where the camera looks", "Map.Cone", "b", 1], ["Picture", "Map.Style", "e", 0, ["Painted", "Plain"]], ["Left / right", "Map.X", "n", 24, 0, 6000, 8, ""], ["Up / down", "Map.Y", "n", 70, 0, 3000, 8, ""], ["Width", "Map.Width", "n", 420, 260, 1600, 20, ""], ["Height", "Map.Height", "n", 340, 180, 1200, 20, ""]];
     static var WINDOW:Array = [["", "Map.Zoom", "n", 100], ["", "Map.Open", "b", 0], ["", "Map.Flag", "k", "0"], ["", "HUD.BagSort", "n", 0]]; // what the map window and the bags remember by themselves
+    static var MOVED:Array = [["", "Moved.SubtitlesX", "n", 0], ["", "Moved.SubtitlesY", "n", 0], ["", "Moved.SubtitlesScale", "n", 100], ["", "Moved.FifoX", "n", 0], ["", "Moved.FifoY", "n", 0], ["", "Moved.FifoScale", "n", 100], ["", "Moved.MissionX", "n", 0], ["", "Moved.MissionY", "n", 0], ["", "Moved.MissionScale", "n", 100], ["", "Moved.HintX", "n", 0], ["", "Moved.HintY", "n", 0], ["", "Moved.RewardX", "n", 0], ["", "Moved.RewardY", "n", 0], ["", "Moved.LoreX", "n", 0], ["", "Moved.LoreY", "n", 0], ["", "Moved.PointerX", "n", 0], ["", "Moved.PointerY", "n", 0], ["", "Moved.PointerScale", "n", 100]]; // the game's messages, see SwlPadMoved
     static var STICKS:Array = [
         ["Look speed, left / right", "Settings.LookSpeedX", "n", 1100, 200, 4000, 50, ""], ["Look speed, up / down", "Settings.LookSpeedY", "n", 750, 200, 4000, 50, ""], ["Look curve (higher = finer aim)", "Settings.LookCurve", "n", 1.8, 1, 3, .1, ""],
         ["Invert left / right", "Settings.InvertX", "b", 0], ["Invert up / down", "Settings.InvertY", "b", 0],
@@ -69,7 +70,7 @@ class SwlPadCfg {
     static var defs:Object = {}; // what was found once: many settings are not in the file, and some are asked for every frame
     static function def(key:String):String {
         if (defs[key] != undefined) return defs[key];
-        var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, MAP, WINDOW, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
+        var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, MAP, WINDOW, MOVED, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) { defs[key] = String(all[p][i][3]); return defs[key]; }
         for (var s:Number = 0; s < 16; s++) if (slotKey(s, 0) == key) return SLOT_DEFAULTS[s]; if (key.substr(0, 4) == "Hold") return "NONE";
         defs[key] = ""; return "";

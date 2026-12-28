@@ -4,6 +4,7 @@
 
 - Four pages of the cross hotbar: R1 + Triangle, Square, Circle or Cross. The middle of the hotbar shows which one. Settings, bags, mounts, pets and emotes can fill all of them (L2 / R2 turns the page). R1 alone now dodges when it is let go; with L2 or R2 held still at once. `BarPages=0` brings the old way back
 - Main menu, System: "Character select" and "Exit game". Both ask first, and the game's countdown can be answered with the controller
+- HUD layout: a second group, "Messages" (L2 / R2), with what the game shows now and then: subtitles, short messages, mission progress, hints for new players, rewards and levels, achievements and lore, the line shown with the pointer. Each has an example in its place, so it can be moved before it ever appears. The first group also has the PvP score and the mark for unspent points while the game shows them
 - The game's hints for new players name the buttons of the controller instead of keys and mouse clicks, and Circle closes them
 
 ## 2026-12-28, twenty-fourth round
