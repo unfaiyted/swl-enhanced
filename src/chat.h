@@ -7,6 +7,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#include "patch.h"
 namespace chat {
 enum { KEEP = 200, NEWS = 40, LONGEST = 400 };
 struct Line { unsigned n; std::string tab, channel, from, text, at; }; // at: the time of day
@@ -46,17 +47,19 @@ static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // 
     }
     g_was(slot, edx, group, msg);
 }
+// Some answers of the game to what the player has written, such as "you are not in that channel", are not messages of a channel: they are put into a tab directly, and if its window is hidden they are dropped. So they are heard here.
+typedef void (__fastcall *Note)(void*, void*, const void*, int); static Note g_noteWas; static void** g_noteSlot;
+static void __fastcall note(void* node, void* edx, const void* s, int more) { patch::In in; std::string t = plain(get(s, 0)); if (!t.empty()) add(named(node, NODE_NAME, NODE_NAME2), "System", "", t); g_noteWas(node, edx, s, more); }
 
 // ---------- finding the handler: by its class name, which the compiler left in the program ----------
 static const char CLASS[] = ".?AV?$SlotFull2@VChatWindowNode_c@@U?$SignalSignatureObj2@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@VChatWindowNode_c@@@@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@@@";
+static bool poke(void** at, void* v) { DWORD o; if (!VirtualProtect(at, 4, PAGE_READWRITE, &o)) return false; *at = v; VirtualProtect(at, 4, o, &o); return true; }
 static void** find(HMODULE m) {
-    char* b = (char*)m; auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto s = IMAGE_FIRST_SECTION(nt); int n = nt->FileHeader.NumberOfSections;
-    auto each = [&](bool code, auto f) { for (int i = 0; i < n; i++) if (!!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) == code && s[i].Characteristics & IMAGE_SCN_MEM_READ && s[i].SizeOfRawData) if (auto r = f(b + s[i].VirtualAddress, (size_t)(s[i].Misc.VirtualSize < s[i].SizeOfRawData ? s[i].Misc.VirtualSize : s[i].SizeOfRawData))) return r; return (char*)0; };
-    auto word = [&](DWORD v, DWORD before, bool check) { return each(false, [&](char* p, size_t len) { for (size_t i = 12; i + 16 <= len; i += 4) if (*(DWORD*)(p + i) == v && (!check || (*(DWORD*)(p + i - 12) == before && *(DWORD*)(p + i - 8) == 0))) return p + i; return (char*)0; }); };
-    char* name = each(false, [&](char* p, size_t len) { for (size_t i = 0; i + sizeof CLASS <= len; i += 4) if (*(DWORD*)(p + i) == *(DWORD*)CLASS && !memcmp(p + i, CLASS, sizeof CLASS)) return p + i; return (char*)0; }); if (!name) return 0;
-    char* loc = word((DWORD)(name - 8), 0, true); if (!loc) return 0; char* ref = word((DWORD)(loc - 12), 0, false); if (!ref) return 0; void** table = (void**)(ref + 4); // type -> locator -> table
-    unsigned char* f = (unsigned char*)table[2]; if (!each(true, [&](char* p, size_t len) { return (char*)f >= p && (char*)f + 0x140 < p + len ? p : (char*)0; })) return 0;
-    for (int i = 0; i < 0x140; i++) if (f[i] == 0xC2) return f[i + 1] == 8 && f[i + 2] == 0 ? &table[2] : 0; return 0; // it must take two arguments, as ours does
+    void** t = patch::vtable(m, CLASS); if (!t || !patch::code(t[2], 0x140)) return 0; unsigned char* f = (unsigned char*)t[2];
+    for (int i = 0; i < 0x140; i++) if (f[i] == 0xC2) return f[i + 1] == 8 && f[i + 2] == 0 ? &t[2] : 0; return 0; // it must take two arguments, as ours does
+}
+static void** findNote(HMODULE m) { // the tab's own function for a line without a channel
+    void** t = patch::vtable(m, ".?AVChatWindowNode_c@@"); return t && patch::code(t[7], 0x60) && patch::same((patch::U8*)t[7], "55 8B EC 83 E4 F8 83 EC 54 A1 ?? ?? ?? ?? 33 C4 89 44 24 50 8B 55 08 53 56 8B D9 57 8D 4C 24 40") ? &t[7] : 0;
 }
 
 // ---------- for the UI: chat.xml has the latest lines, chatall.xml everything kept ----------
@@ -75,9 +78,10 @@ static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static unsigned g_told;
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {
     g_log = log; snprintf(g_news, sizeof g_news, "%s", news); snprintf(g_all, sizeof g_all, "%s", all); recall(g_all); if (g_count) g_changed = 1; else DeleteFileA(g_news);
     g_slot = find(GetModuleHandleA(0)); if (!g_slot) { log("chat: the game's chat handler was not found, so our chat window stays empty"); return; }
-    DWORD o; if (!VirtualProtect(g_slot, 4, PAGE_READWRITE, &o)) { g_slot = 0; return; } g_was = (Handler)*g_slot; *g_slot = (void*)hear; VirtualProtect(g_slot, 4, o, &o); log("chat: listening");
+    g_was = (Handler)*g_slot; if (!poke(g_slot, (void*)hear)) { g_slot = 0; return; } log("chat: listening");
+    g_noteSlot = findNote(GetModuleHandleA(0)); if (g_noteSlot) { g_noteWas = (Note)*g_noteSlot; if (!poke(g_noteSlot, (void*)note)) g_noteSlot = 0; } if (!g_noteSlot) log("chat: answers the game puts into a tab directly are not heard");
 }
-static void stop() { if (g_slot) { DWORD o; if (VirtualProtect(g_slot, 4, PAGE_READWRITE, &o)) { *g_slot = (void*)g_was; VirtualProtect(g_slot, 4, o, &o); } g_slot = 0; Sleep(50); } if (g_count) write(g_all, KEEP); } // lets a call in progress finish
+static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, KEEP); } // lets a call in progress finish
 static void publish(DWORD now) {
     static DWORD next, nextAll; static bool all; if (g_changed && (LONG)(now - next) >= 0) { next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); unsigned n = g_count; ReleaseSRWLockShared(&g_lock); if (!g_told) write(g_all, KEEP); write(g_news, NEWS); g_told = n; all = true; }
     if (all && (LONG)(now - nextAll) >= 0) { nextAll = now + 5000; all = false; write(g_all, KEEP); }

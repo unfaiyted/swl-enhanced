@@ -18,6 +18,7 @@
 #include "pointer.h"
 #include "chat.h"
 #include "typing.h"
+#include "veil.h"
 #include "zoom.h"
 #include "loot.h"
 #include "keep.h"
@@ -155,7 +156,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
-        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) typing::g_ours = h == 2 && chat::g_slot && typing::g_ready; // so the UI learns whether there is a typing bar at all
+        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
         if (!skip && (!menu.open || menu.light) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && (!menu.open || menu.light) && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
@@ -235,6 +236,7 @@ static DWORD WINAPI padThread(void*) {
             early::update(g_cfg.frontEnd != 0, g_cfg.loginClip != 0); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(g_cfg.keepTarget != 0); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
         g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
+        veil::update(typing::g_ours && inWorld(), tick);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); } typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
@@ -419,12 +421,12 @@ static bool coreHolds(int vk) {
 }
 static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    bool idle = typing::stop(pokeSlot); chat::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool idle = typing::stop(pokeSlot); chat::stop(); veil::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
     bool ok = addons::stop(); g_painter.release(); CloseHandle(g_thread); return ok && idle && left; // the loader has already stopped calling present
 }
 static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); loot::start(logf_); g_thread = CreateThread(0, 0, padThread, 0, 0, 0); return g_thread ? &g_core : 0;
 }

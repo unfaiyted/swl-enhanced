@@ -82,8 +82,8 @@ inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
     key[n] = 0; if (!n || *s++ != '=') return false; n = 0; for (; *s && *s != '\r' && n < vcap - 1; s++) if ((unsigned char)*s >= 32) val[n++] = *s;
     val[n] = 0; return true;
 }
-// "hidden <n> 0|1|2": whether the UI has hidden the game's chat window; 2 if it also draws our typing bar. -1 if it is another line.
-inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && *s >= '0' && *s <= '2' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "hidden <n> 0|1|2|3": whether the UI has hidden the game's chat window; 2 if it also draws our typing bar, 3 if the window is open just now to send a line, which nobody should see. -1 if it is another line.
+inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "enter <n> now": the UI has put a finished line into the game's chat input; one tap of Enter sends it.
 inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.

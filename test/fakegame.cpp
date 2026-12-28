@@ -36,6 +36,7 @@ static void put(char* o, int at, const char* s) { DWORD n = (DWORD)strlen(s); if
 static void chat(const char* tab, const char* channel, const char* from, const char* text) {
     static char node[0x100], group[0x100], msg[0x100], slot[0x40]; memset(node, 0, 256); memset(group, 0, 256); memset(msg, 0, 256); put(node, 0x30, tab); put(node, 0x4C, "x"); put(group, 0x1C, channel); put(group, 0x38, ""); put(msg, 0x24, from); put(msg, 0x40, text);
     *(void**)slot = kTable.f; *(char**)(slot + 8) = node + 0x10; typedef void (__attribute__((thiscall)) *Fn)(void*, void*, void*); ((Fn volatile*)kTable.f)[2](slot, group, msg); }
+#include "fakechat.h"
 // The places src/early.h looks for, with the client's bytes: the check of added clips (this one runs), its login state, and whether it came through Steam.
 extern "C" { char* fk_session __attribute__((used)); unsigned char fk_steam __attribute__((used)) = 1; int fk_cookie __attribute__((used)); int fk_guard(void* module); }
 __asm__(".text\n_fk_nul: ret $8\n_fk_nop: ret\n.balign 16\n_fk_mode: .byte 0x55,0x8B,0xEC,0x83,0xE4,0xF8,0x83,0xEC,0x28,0xA1; .long _fk_cookie; .byte 0x33,0xC4,0x89,0x44,0x24,0x24,0x56,0x57,0x6A,0,0x6A,0,0x8D,0x4C,0x24,0x18; call _fk_nul; .byte 0x6A,7,0x68; .long _fk_name; leal 8(%esp),%esp; popl %edi; popl %esi; movl $4,%eax; xorl %edx,%edx; movl %ebp,%esp; popl %ebp; ret\n"
@@ -89,7 +90,7 @@ int main(int c, char**) {
         if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
             if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
-        if (is("FAKE_DO", "chat")) { static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
+        if (is("FAKE_DO", "chat")) { chatFrame(n); static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
             else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle
@@ -111,5 +112,5 @@ int main(int c, char**) {
     for (int y = 0; y < H; y++) for (int i = 0; i < W; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
     RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
-    printf("chat passed on %d\n", g_passed); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
+    printf("chat passed on %d\n", g_passed); chatEnd(); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
 }

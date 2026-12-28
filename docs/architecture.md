@@ -41,7 +41,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `data <n> key=text` tells addons about the game
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
-- `hidden <n> 0|1` says whether the game's chat window is hidden
+- `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
 - `enter <n> now` sends the line the UI has put into the game's chat input
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open

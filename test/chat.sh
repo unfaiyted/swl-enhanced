@@ -1,13 +1,13 @@
 #!/bin/bash
 # The chat in the real DLL: heard, passed on, cleaned, kept over a reload of the core, and the game's own line brought up for Enter and /.
-cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; rm -rf "$T/Data"; mkdir -p "$U"; rm -f "$T/swlpad.log" "$T/press.txt" "$T/go.txt"; echo '<Chat><L n="900" w="Old" c="" f="" t="yesterday"/></Chat>' > "$U/chatall.xml"; cp test/test.ini "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll build/faultrep.dll "$T/"; sleep 1.1
+cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; rm -rf "$T/Data"; mkdir -p "$U"; rm -f "$T/swlpad.log" "$T/press.txt" "$T/go.txt" "$T/closed.txt"; echo '<Chat><L n="900" w="Old" c="" f="" t="yesterday"/></Chat>' > "$U/chatall.xml"; cp test/test.ini "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll build/faultrep.dll "$T/"; sleep 1.1
 say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$@" >> "$T/ClientLog.txt"; }
 till() { local i=0; until eval "$1" 2>/dev/null || [ $i -ge 120 ]; do sleep .1; i=$((i+1)); done; [ $i -lt 120 ] || { echo "gave up waiting for: $1"; tail -5 "$T/swlpad.log"; kill $H; wait $H 2>/dev/null; exit 1; }; }; key() { echo "$1" > "$T/p.new"; mv "$T/p.new" "$T/press.txt"; }
 FAKE_DO=chat FAKE_MS=30000 ./test/headless.sh > /dev/null & H=$!
 Y="$U/typed.xml"; till 'grep -q "line 4" $U/chat.xml'; cp "$U/chat.xml" "$T/chat.first"; key 0D; sleep .5; none=$(grep -c 'v="1"' "$Y")
-say "hidden 1 2"; till 'grep -q "w=\"[26]\"" $U/state.xml'; key "0D 148 49 58 08"; till 'grep -q "v=\"1\".*a=\"Hi\" b=\"\"" $Y'; till 'grep -q "w=\"[37]\"" $U/state.xml'; key "25 41 09 0D"; till 'grep -q "v=\"0\" c=\"1\" s=\"1\" a=\"\" b=\"\" l=\"Hai\"" $Y'; till 'grep -q "w=\"[26]\"" $U/state.xml'
+say "front 0 0" "hidden 1 2"; till 'grep -q "w=\"[26]\"" $U/state.xml'; sleep .5; : > "$T/closed.txt"; key "0D 148 49 58 08"; till 'grep -q "v=\"1\".*a=\"Hi\" b=\"\"" $Y'; till 'grep -q "w=\"[37]\"" $U/state.xml'; key "25 41 09 0D"; till 'grep -q "v=\"0\" c=\"1\" s=\"1\" a=\"\" b=\"\" l=\"Hai\"" $Y'; till 'grep -q "w=\"[26]\"" $U/state.xml'
 say "enter 2 now"; sleep .4; key "BF 53 26 1B"; till 'grep -q "v=\"0\" c=\"1\" s=\"1\"" $Y && [ ! -e $T/press.txt ]'; sleep .7; key "47"; sleep .3
-till 'grep -q "line 6" $U/chat.xml'; cp build/swlpad_core.dll "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll"; till '[ $(grep -c "chat: listening" $T/swlpad.log) -ge 2 ]'; : > "$T/go.txt"; till 'grep -q "line 12" $U/chat.xml'; sleep .3; say "hidden 2 1"; till 'grep -q "w=\"0\"" $U/state.xml'; say "hidden 3 2"; till 'grep -q "w=\"[26]\"" $U/state.xml'; key BF; till 'grep -q "v=\"1\".*a=\"/\"" $Y'; key 1B; till 'grep -q "v=\"0\"" $Y'; say "type 4 /tell Ann "; till 'grep -q "v=\"1\".*a=\"/tell Ann \"" $Y'; key 1B; till 'grep -q "v=\"0\"" $Y'
+till 'grep -q "line 6" $U/chat.xml'; cp build/swlpad_core.dll "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll"; till '[ $(grep -c "chat: listening" $T/swlpad.log) -ge 2 ]'; : > "$T/go.txt"; till 'grep -q "line 12" $U/chat.xml'; sleep .3; rm "$T/closed.txt"; sleep .4; say "hidden 2 1"; till 'grep -q "w=\"[04]\"" $U/state.xml'; sleep .4; say "hidden 3 3"; till 'grep -q "w=\"[26]\"" $U/state.xml'; sleep .4; : > "$T/closed.txt"; key BF; till 'grep -q "v=\"1\".*a=\"/\"" $Y'; key 1B; till 'grep -q "v=\"0\"" $Y'; say "type 4 /tell Ann "; till 'grep -q "v=\"1\".*a=\"/tell Ann \"" $Y'; key 1B; till 'grep -q "v=\"0\"" $Y'
 # the keys that would bring up the game's own chat line, the mouse, and the controller in our window
 S="$U/state.xml"; on() { till "grep -q 'v=\"1\".*$1' \$Y"; }; shut() { till 'grep -q "v=\"0\"" $Y && [ ! -e $T/press.txt ]'; }
 say "chatfocus 5 2" "chatarea 6 0 0 5000 5000"; sleep .3; key 52; on 'o="r"'; key "48 75 7A 1B"; shut; key 454; on 'o="t"'; key 41; on 'a="a"'; say "type 7 /tell "; on 'a="/tell a"'; key 1B; shut
@@ -17,8 +17,11 @@ wait $H; bad=0; L="$T/swlpad.log"; ck() { if eval "$2"; then echo "ok   $1"; els
 ck "heard, with tab, channel and sender" 'grep -q "w=\"General\" c=\"Say\" f=\"Ann\" t=\"line 1 of the talk\"" $T/chat.first && grep -q "w=\"Combat\" c=\"Combat\" f=\"\" t=\"You hit Zombie for a rather long 1234 points\"" $T/chat.first'
 ck "markup is gone, letters are right" 'grep -q "t=\"a &lt;b> &amp; c grüß é\"" $T/chat.first'
 ck "every message still reaches the game" 'grep -q "chat passed on 16" $T/out.txt'
+ck "an answer of the game that is no message is heard, and passed on" '[ $(grep -c "w=\"Answers\" c=\"System\" f=\"\" t=\"You are not in that channel\"" $U/chatall.xml) = 1 ] && grep -q "answers passed on 1" $T/out.txt'
+V=$(tr -d "\r" < "$T/out.txt" | sed -n "s/^chat window //p" | paste -sd";"); ck "the game's window: seen, unseen while hidden, seen when it is given back, unseen while open for sending ($V)" '[ "$V" = "drawn, takes the mouse;unseen, lets clicks through;drawn, takes the mouse;unseen, lets clicks through" ]'
+ck "the game's window: everything else is drawn and hit every frame" '[ "$(tr -d "\r" < $T/out.txt | sed -n "s/^others drawn \([0-9]*\) hit \([0-9]*\),.*/\1 \2/p" | awk "{ print (\$1 > 100 && \$1 == \$2) }")" = 1 ]'
 ck "what an earlier run left is dropped" '! grep -q yesterday $T/chat.first $U/chatall.xml'
-ck "history survives a reload of the core, nothing twice" '[ $(grep -c "line 1 of" $U/chatall.xml) = 1 ] && [ $(grep -c "line 12 of" $U/chatall.xml) = 1 ] && [ $(grep -c "<L " $U/chatall.xml) = 16 ]'
+ck "history survives a reload of the core, nothing twice" '[ $(grep -c "line 1 of" $U/chatall.xml) = 1 ] && [ $(grep -c "line 12 of" $U/chatall.xml) = 1 ] && [ $(grep -c "<L " $U/chatall.xml) = 17 ]'
 ck "no message is in the log" '! grep -q "of the talk\|Zombie" $L && grep -q "tab .General." $L'
 K=$(tr -d "\r" < "$T/out.txt" | grep -E "^(key|polled)" | sed "s/ ext.//" | grep -v "key BC\|key 65\|key 21\|key C0\|key 1B\|key 4D\|key 11" | paste -sd,); E=$(tr -d "\r" < "$T/out.txt" | grep -c "^key 1B")
 ck "typing bar: left alone while the game shows its window" '[ $none = 0 ]'
@@ -32,4 +35,4 @@ ck "a text field of the game keeps the keyboard" '[ $field = 0 ]'; ck "mouse: a 
 ck "mouse: the game gets every click, but not the middle button over our window ($M)" '[ "$M" = "click 50 click 300 middle 300 middle up 300" ]'
 ck "controller in the chat: Esc leaves it, without opening the bar" '[ $bar = 0 ]'
 ck "nothing typed is in the log" '! grep -q "Hai" $L'
-rm -rf "$T/Data" "$T/ClientLog.txt" "$T/chat.first" "$T/press.txt" "$T/go.txt"; [ $bad = 0 ] && echo "PASS chat" || { cat "$L"; tr -d '\r' < "$T/out.txt" | tail -20; exit 1; }
+rm -rf "$T/Data" "$T/ClientLog.txt" "$T/chat.first" "$T/press.txt" "$T/go.txt" "$T/closed.txt"; [ $bad = 0 ] && echo "PASS chat" || { cat "$L"; tr -d '\r' < "$T/out.txt" | tail -20; exit 1; }

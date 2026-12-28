@@ -21,12 +21,21 @@ static U8* only(HMODULE m, const char* sig) { // the one place with these bytes;
     return hit;
 }
 static U8* target(U8* call) { U8* t = call + 5 + *(int*)(call + 1); return *call == 0xE8 && inside(t, 16) ? t : 0; }
+static void** vtable(HMODULE m, const char* cls) { // of a class of the client, by the name its compiler left in the program: name -> type -> locator (of the whole object) -> table
+    char* b = (char*)m; auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto s = IMAGE_FIRST_SECTION(nt); size_t l = strlen(cls) + 1; g_base = (U8*)b; g_end = g_base + nt->OptionalHeader.SizeOfImage;
+    auto each = [&](auto f) { for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) if (!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) && s[i].Characteristics & IMAGE_SCN_MEM_READ && s[i].SizeOfRawData) if (char* r = f(b + s[i].VirtualAddress, (size_t)(s[i].Misc.VirtualSize < s[i].SizeOfRawData ? s[i].Misc.VirtualSize : s[i].SizeOfRawData))) return r; return (char*)0; };
+    auto word = [&](DWORD v, bool loc) { return each([&](char* p, size_t n) { for (size_t i = 12; i + 16 <= n; i += 4) if (*(DWORD*)(p + i) == v && (!loc || (!*(DWORD*)(p + i - 12) && !*(DWORD*)(p + i - 8)))) return p + i; return (char*)0; }); };
+    char* name = each([&](char* p, size_t n) { for (size_t i = 0; i + l <= n; i += 4) if (*(DWORD*)(p + i) == *(DWORD*)cls && !memcmp(p + i, cls, l)) return p + i; return (char*)0; }); if (!name) return 0;
+    char* loc = word((DWORD)(name - 8), true); char* ref = loc ? word((DWORD)(loc - 12), false) : 0; return ref ? (void**)(ref + 4) : 0;
+}
+static bool code(const void* p, size_t n) { Text t[8]; for (int i = 0, k = texts((HMODULE)g_base, t, 8); i < k; i++) if ((U8*)p >= t[i].at && (U8*)p + n < t[i].at + t[i].len) return true; return false; }
 struct Call { U8* at; void* to; void* was; }; // `was` is set before the call can reach us
 static bool write(U8* at, LONG rel) { DWORD o; if (!VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &o)) return false; InterlockedExchange((LONG*)(at + 1), rel); VirtualProtect(at, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 5); return true; } // in one go: the game may be running this very line
 static bool lead(Call& c) { return write(c.at, (LONG)((U8*)c.to - c.at - 5)); }
 static void undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) == c.to) write(c.at, (LONG)((U8*)c.was - c.at - 5)); }
 static volatile LONG g_in; // game threads inside our code right now
-static bool quiet() { Sleep(50); for (int i = 0; i < 200 && g_in; i++) Sleep(5); return !g_in; }
+static bool quiet() { Sleep(50); for (int i = 0; i < 200 && g_in; i++) Sleep(5); if (g_in) return false; Sleep(20); return !g_in; } // the last wait: a thread that has just been counted out still has a jump of ours to do
+struct In { In() { InterlockedIncrement(&g_in); } ~In() { InterlockedDecrement(&g_in); } };
 // What our code must not disturb: the client's compiler keeps values in any register across its own small functions
 #define PATCH_SAVE "pushal; subl $128,%esp; movups %xmm0,(%esp); movups %xmm1,16(%esp); movups %xmm2,32(%esp); movups %xmm3,48(%esp); movups %xmm4,64(%esp); movups %xmm5,80(%esp); movups %xmm6,96(%esp); movups %xmm7,112(%esp);"
 #define PATCH_LOAD "movups (%esp),%xmm0; movups 16(%esp),%xmm1; movups 32(%esp),%xmm2; movups 48(%esp),%xmm3; movups 64(%esp),%xmm4; movups 80(%esp),%xmm5; movups 96(%esp),%xmm6; movups 112(%esp),%xmm7; leal 128(%esp),%esp; popal;" // keeps the flags

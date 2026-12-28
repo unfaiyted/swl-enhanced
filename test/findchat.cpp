@@ -1,5 +1,6 @@
 // Does src/chat.h find the chat handler in the installed client? The file is mapped, none of its code runs. usage: findchat.exe <client>
 #include "../src/chat.h"
+#include "../src/veil.h"
 #include "../src/zoom.h"
 #include "../src/loot.h"
 #include "../src/keep.h"
@@ -64,6 +65,18 @@ static int guarded() {
     auto ask = [&](const char* name) { memset(m, 0, sizeof m); strcpy(m + 0x24, name); *(int*)(m + 0x34) = (int)strlen(name); int a, d, b = 77, s = (int)m, D = 88; __asm__ volatile("call *%%eax" : "=a"(a), "=d"(d), "+b"(b), "+S"(s), "+D"(D) : "0"((void*)early::onGuard) : "ecx", "memory", "cc"); ok("registers", b == 77 && s == (int)m && D == 88 && !d); return a; };
     ok("let in", ask("SwlPadLogin") == 0 && !g_real); ok("others refused", ask("SwlPadLogix") == 4 && ask("SwlPadLog") == 4 && ask("SwlPadLoginX") == 4 && ask("Other") == 4 && ask("") == 4 && g_real == 5); early::swlpad_guardWas = was; if (!bad) puts("ok   only our login clip is let in"); return bad;
 }
+// The game's chat window goes undrawn, with the client's own functions behind the places: they are called for something of another class, which is hidden the client's way, and for the chat window, which is not.
+static float drawn(void* fn, void* view, float depth) { float o; int c = (int)view, a, d; int di; __asm__ volatile("movl %%esp,%%esi; pushl $0; pushl $0; pushl %[z]; call *%[f]; subl %%esp,%%esi" : "=t"(o), "+c"(c), "=a"(a), "=d"(d), "=S"(di) : [z] "D"(*(int*)&depth), [f] "b"(fn) : "memory", "cc"); return di ? -1 : o; }
+static bool asked(void* fn, void* view) { int c = (int)view, a, d, di; __asm__ volatile("movl %%esp,%%esi; pushl $0; pushl $0; pushl $0; call *%[f]; subl %%esp,%%esi" : "+c"(c), "=a"(a), "=d"(d), "=S"(di) : [f] "b"(fn) : "memory", "cc", "xmm0"); return !di; }
+static int unseen(char* b) {
+    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL %s\n", w); } }; if (!veil::find((HMODULE)b)) { puts("CHAT WINDOW NOT FOUND"); return 1; } for (auto& c : veil::g_calls) printf("found: chat window site %08lx\n", (unsigned long)((char*)c.at - b));
+    patch::U8 was[veil::SITES][5]; for (int i = 0; i < veil::SITES; i++) memcpy(was[i], veil::g_calls[i].at, 5); static char view[0x600]; static void* other[1]; *(void**)view = other; *(int*)(view + 0xB8) = 1; *(float*)(view + 0x31C) = 0; *(float*)(view + 0x320) = 1; // hidden by the client, and out of reach of the mouse
+    veil::g_log = say; veil::g_tried = veil::g_found = true; veil::set(true); for (auto& c : veil::g_calls) ok("led through", patch::target(c.at) == 0 && c.at + 5 + *(int*)(c.at + 1) == c.to);
+    LONG n = veil::swlpad_veiled; ok("another part: the client's own function", drawn((void*)veil::onDraw, view, 2.5f) == 2.5f && asked((void*)veil::onHit, view) && veil::swlpad_veiled == n);
+    *(void**)view = veil::swlpad_chatWindow; *(int*)(view + 0xB8) = 0; ok("the chat window: not drawn", drawn((void*)veil::onDraw, view, 7.f) == 7.f && veil::swlpad_veiled == n + 1); ok("the chat window: not hit", asked((void*)veil::onHit, view));
+    veil::update(true, 1000); for (DWORD t = 1000; t < 4900; t += 100) { veil::swlpad_veiled++; veil::update(true, t); } ok("unseen while it is needed", veil::g_on); for (DWORD t = 4900; t < 6000; t += 100) { veil::swlpad_veiled++; veil::update(true, t); } ok("shown if it stays", !veil::g_on); veil::told(); veil::update(true, 7000); ok("and unseen again for the next line", veil::g_on);
+    for (DWORD t = 7000; t < 20000; t += 100) { if (t % 3000 < 1300) veil::swlpad_veiled++; veil::update(true, t); } ok("opened now and then", veil::g_on); veil::stop(); for (int i = 0; i < veil::SITES; i++) ok("put back", !memcmp(was[i], veil::g_calls[i].at, 5)); void** t = chat::findNote((HMODULE)b); if (t) printf("found: answers table %08lx\n", (unsigned long)((char*)t - b)); ok("answers", t); if (!bad) puts("ok   the chat window is unseen"); return bad;
+}
 int main(int c, char** v) {
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
@@ -76,5 +89,5 @@ int main(int c, char** v) {
     loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
-    int bad = !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    int bad = unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }
