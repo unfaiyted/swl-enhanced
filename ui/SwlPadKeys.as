@@ -28,7 +28,7 @@ class SwlPadKeys {
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
     function rest():Array {
         var o:Array = []; var a:Object = _root["abilitybar"];
-        if (a != undefined && a._visible && a._width > 0 && SwlPadCfg.num("HUD.AbilityBar") == 0) { // with our own bar on, the game's is hidden
+        if (a != undefined && a._visible && a._width > 0 && SwlPadCfg.num("HUD.AbilityBar") != 0) { // 0: we hide it
             for (var i:Number = 0; i < BAR.length; i++) { var l:Object = a[BAR[i][0]]; if (l.m_HotkeyText != undefined) add(o, l.m_HotkeyText, BAR[i][1], true, l.m_Background); else if (BAR[i][1].substr(0, 5) == "MOUSE") add(o, l, BAR[i][1], true); }
             add(o, a.m_Ultimate.m_Hotkey.m_Text, "Z", true, a.m_Ultimate.m_Hotkey.m_Background); for (var q:Number = 0; q < 3; q++) { var t:Object = a.m_ItemSlots[q].GetSlotMC()["m_ItemHotkeyLabel"]; add(o, t.m_HotkeyText, "SHIFT+" + (q + 1), true, t.m_Background); }
         }

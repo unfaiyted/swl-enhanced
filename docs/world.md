@@ -9,7 +9,7 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 | Hint | Where | Key |
 |---|---|---|
 | box beside the crosshair (talk, open, climb ...) | `_root.crosshaircontroller.m_UseBox.UseBoxHotKey`; a new box for every thing looked at | F |
-| labels of the ability bar | `_root.abilitybar`: `m_HotkeyLabel0..5`, `_Gadget`, `_Potion`, `_Sprint`, `m_LMB_Hotkey`, `m_RMB_Hotkey`, `m_Ultimate.m_Hotkey`, `m_ItemSlots[i]` | their own |
+| labels of the ability bar (only with `HUD.AbilityBar=1`, else we hide it) | `_root.abilitybar`: `m_HotkeyLabel0..5`, `_Gadget`, `_Potion`, `_Sprint`, `m_LMB_Hotkey`, `m_RMB_Hotkey`, `m_Ultimate.m_Hotkey`, `m_ItemSlots[i]` | their own |
 | line at the top while the pointer is up | `_root.mousemodeoverlay.m_OverlayText.m_OverlayText`, words `MiscGUI / MouseModeOverlayContinue` | ALT |
 | help line of the loot window | `m_LootBagMC.LootHelpText.LootText`, words `LootBagHelpText`; only while our loot window is on, whose "take all" is Triangle | - |
 

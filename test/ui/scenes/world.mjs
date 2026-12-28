@@ -10,8 +10,8 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) =>
   await fire('world:box:Empty', 300); h = await hints(); check('hint: a box without a key', !h.includes('Cross'));
   await fire('world:box:Talk:F', 300); await set('Buttons.A', 'SPACE'); await set('Buttons.Y', 'F'); h = await hints(); check('hint: follows the player\'s buttons', h.endsWith('pictures Triangle:')); await set('Buttons.A', 'F'); await set('Buttons.Y', 'SPACE');
   st.w = 4; await run(400); h = await hints(); check('hint: the key again with the keyboard', h.startsWith('HINTS true,F') && h.endsWith('pictures ')); st.w = 0; await run(400);
-  await set('HUD.AbilityBar', '0'); await run(2500); await fire('world:bar'); await fire('world:overlay', 900); h = await hints(); check('hint: ability bar and the line on top', h.includes('false,false,false false') && /R2 \S+.*\|.*Press R3: *to go on playing/.test(h)); await shot('302-bar');
-  await set('Settings.ButtonHints', '0'); h = await hints(); check('hint: turned off, all as it was', h.startsWith('HINTS true,F true,true,true true') && h.endsWith('pictures ')); await set('Settings.ButtonHints', '1'); await set('HUD.AbilityBar', '1'); await run(2500);
+  await set('HUD.AbilityBar', '1'); await run(2500); await fire('world:bar'); await fire('world:overlay', 900); h = await hints(); check('hint: ability bar and the line on top', h.includes('false,false,false false') && /R2 \S+.*\|.*Press R3: *to go on playing/.test(h)); await shot('302-bar');
+  await set('Settings.ButtonHints', '0'); h = await hints(); check('hint: turned off, all as it was', h.startsWith('HINTS true,F true,true,true true') && h.endsWith('pictures ')); await set('Settings.ButtonHints', '1'); await set('HUD.AbilityBar', '0'); await run(2500);
   await fire('world:overlay:odd', 900); h = await hints(); check('hint: an unusual line is left alone, with a line in the log', saw('MouseModeOverlayContinue is not as expected') && / true pictures/.test(h));
   // keypads
   const mine = () => st.m === 28, count = s => logs.filter(l => l.startsWith(s)).length;
