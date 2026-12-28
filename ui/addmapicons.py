@@ -1,8 +1,10 @@
 # Puts the game's own signs for its map in a compiled SWF, taken from the local install (nothing is stored in this project).
 # usage: addmapicons.py <the game's Default/gfx/WorldmapGUI> <swf to patch>      each becomes a symbol "map_<name>", centred, one unit per pixel
+# Numbers in a SWF must be unique: fonts have 60001 on, addicons.py 61000 to 64000, these 64001 on. A number used twice shows the other picture.
 import sys, os, zlib, struct
-WANT = """arrowself playerposition player player_dragons player_illuminati player_templars shop missiongiver missiongiver_new missionitem missionitem_new questlocation questdirection resurrectionpoint
-resurrectionpoint_red tracking marker marker_green tower facility boss boss_grey enemy_spawns npc_help radar_blip energy_cybernetic tombstone bank postoffice tradepost vista entrance_zone entrance_dungeon entrance_agartha npc""".split()
+WANT = """arrowself player playerdirection player_dragons player_illuminati player_templars shop missiongiver missiongiver_new missionitem missionitem_new questlocation questdirection resurrectionpoint
+resurrectionpoint_red tracking marker marker_green tower facility boss boss_grey enemy_spawns npc_help radar_blip energy_cybernetic tombstone tombstonedirection entrance_zone entrance_dungeon entrance_agartha npc
+control_dragons control_illuminati control_templars spawn_dragons spawn_illuminati spawn_templars hotspot""".split()
 def tga(p): # 32 or 24 bits, plain or run-length coded
     d = open(p, "rb").read(); kind, w, h, bpp, desc = d[2], *struct.unpack_from("<HHBB", d, 12); o = 18 + d[0]; z = bpp // 8; assert kind in (2, 10) and z in (3, 4), p
     if kind == 2: px = d[o:o + w * h * z]
@@ -21,7 +23,7 @@ class Bits:
     def u(s, v, n): s.v = s.v << n | (v & (1 << n) - 1); s.n += n; return s
     def out(s): p = -s.n % 8; return (s.v << p).to_bytes((s.n + p) // 8, "big")
 tag = lambda c, d: struct.pack("<HI", c << 6 | 63, len(d)) + d
-out, names, i = b"", [], 61001
+out, names, i = b"", [], 64001
 for n in WANT:
     p = os.path.join(sys.argv[1], "minimap_%s.tga" % n)
     if not os.path.exists(p): print("map signs: no", n); continue

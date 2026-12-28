@@ -155,7 +155,7 @@ def main(folder, swf):
             except Exception as e: src.next, src.new = keep[1:]; del src.out[keep[0]:]; bad.append('%s: %s %s' % (n, type(e).__name__, e))
         out += b''.join(src.out); first = src.next
     for n, i in have.items(): out += tag(56, struct.pack('<HH', 1, i) + b'Swl_' + n.lstrip('_').encode('latin1') + b'\0')
-    if first > 65500: raise ValueError('too many parts')
+    if first > 64000: raise ValueError('too many parts') # addmapicons.py goes on from there
     ver, b = load(swf); s = start(b); body = b[:s] + out + b[s:]
     open(swf, 'wb').write(b'CWS' + bytes([ver]) + struct.pack('<I', len(body) + 8) + zlib.compress(body, 9))
     print('%d icons of the game, %d parts, %d kB' % (len(have), first - 61000, len(out) // 1024) + ''.join('\n  left out ' + x for x in bad)); return sorted(have)
