@@ -1,0 +1,14 @@
+// Lore and achievements: the game's own window, its key, and its notices for a find.
+import { walk } from './lore.mjs';
+export default async t => {
+  const { st, conf, logs, press, run, shot, check, saw, fire } = t, { go } = walk(t); const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length;
+  await fire('chatwindow'); await fire('lore:some'); st.m = 20; await run(1500); await go('Solomon Island', 'cross'); await go('Kingsmouth', 'cross'); await go('The Black House'); await run(500);
+  await press('r3'); await run(300); check('the game\'s own window, at the same place', st.m === 0 && last('GAMELORE') === 'GAMELORE opens at 20180'); await run(800); check('and it stays', st.m === 0); await fire('lore:key'); await run(300); st.m = 0;
+  { const near = { x: 380, y: 90, width: 460, height: 170 }; const tab = conf.get('Settings.TabTarget'), touch = conf.get('TabTarget.Touch'); const set = (k, v) => { if (v === undefined) conf.delete(k); else conf.set(k, v); }; set('Settings.TabTarget', '0'); st.c++; await run(500);
+    await fire('lore:notice:20112', 500); st.m = 5; await run(500); check('notice: without a button for it the quest list stays', !saw('notice: opens')); st.m = 0; await run(400); await fire('lore:noticeoff'); set('Settings.TabTarget', '1'); set('TabTarget.Touch', 'FOCUS'); st.c++; await run(600);
+    await fire('lore:notice:20112', 500); await shot('730-notice-lore', near); st.m = 5; await run(700); check('notice: the touchpad opens it', st.m === 20 && saw('notice: opens 20')); await shot('731-notice-opened'); st.m = 0; await run(400); await fire('lore:notice:31002', 500); await shot('732-notice-deed', near);
+    await fire('lore:noticeoff'); await run(3600); const n = count('notice: opens'); st.m = 5; await run(500); check('notice: long after it the touchpad is the quest list again', count('notice: opens') === n); st.m = 0; set('Settings.TabTarget', tab); set('TabTarget.Touch', touch); st.c++; await run(600); }
+  await fire('lore:gain:20183'); await fire('aim'); await fire('lore:key'); await run(1500); check('its key brings ours, at what was just found', st.m === 20 && last('GAMELORE') === 'GAMELORE closes'); await shot('733-from-notice'); await fire('lore:key'); await run(700); check('its key again closes ours', st.m === 0);
+  await fire('lore:gain:20185:12'); st.m = 20; await run(500); await press('r2'); await run(200); st.m = 0; await run(200); check('what others find is not yours', !saw('READ 20185')); st.m = 0; await run(300);
+  conf.set('Settings.OurLore', '0'); st.c++; await run(700); st.m = 20; await run(900); check('switched off: the game\'s window from the menu', st.m === 0 && last('GAMELORE').startsWith('GAMELORE opens')); await fire('lore:key'); await fire('lore:key'); await run(900); check('switched off: and its key', st.m === 0 && last('GAMELORE').startsWith('GAMELORE opens'));
+};

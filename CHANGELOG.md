@@ -1,5 +1,12 @@
 # Changelog
 
+## Next: achievements and lore, richer
+
+- Each page begins with an overview: how far you are in everything and in every region or group, with bars and numbers, what is closest to done (Cross goes there), and what you found last
+- Lore shows its parts as numbered marks: lit when found, with a padlock when missing, with a red mark when new, and framed while you read them. The Buzzing and the Filth have a line and a colour each, and the Filth grows over the picture as in the game
+- Achievements have their pictures in the list and large beside it: dark with a padlock, bright with a wheel when under way, with a tick when done. The list shows counters, steps, points and whether there is a reward
+- Bars in the game's blue, green when nothing is missing. The window is a little larger
+
 ## 2026-12-28, thirty-fourth round
 
 - The dodge bar is only a bar now. Its button, the word "Dodge", the seconds left (with or without "Ready"), the dark background and the glow when it is back are settings of their own (Settings, HUD, Dodge); all but the glow are off until you want them. It stays centred whichever you show

@@ -6,6 +6,7 @@ class SwlPadArt {
     static var GOLD:Number = 0xFFD24A; static var COIN:Number = 0xFFD98A; static var BAD:Number = 0xFF8A7A; static var GOOD:Number = 0x9BE3B0; // the cursor and questions, amounts, refused, done
     static var GROUND:Number = 0x000000; static var LINE:Number = 0xFFFFFF; static var CELL:Number = 0x1C1C1C; static var PANE:Number = 0x2C2C2C; static var KEY:Number = 0x3A3A3A; static var THUMB:Number = 0xDBDBDB; static var TRACK:Number = 0x444444;
     static var TAB:Array = [0x5D5D5D, 0x464646]; static var TABON:Array = [0x868686, 0x646464]; static var RULE:Number = 0x656565; static var CLEAR:Number = 88; // of a window, in percent; the game has 80, ours carry more text
+    static var BAR:Array = [0x0375BE, 0x36ACEA]; static var FULL:Array = [0x3E8F5E, 0x9BE3B0]; static var BUZZ:Array = [0x0375BE, 0x02548A]; static var FILTH:Array = [0x66731A, 0x434C10]; static var MURK:Number = 0xCDD3B4; // how far one is, in the blue of the game's achievements, and all of it done; found lore of its two sides, dark enough for white letters; long texts of the second side
     // The blue-greys our screens were first written with. They still come in as numbers, so they are turned into the game's greys here.
     static var OLD:Array = [0xE6EDF7, TEXT, 0xD3DCE8, SOFT, 0xC4D0E0, SOFT, 0xB4C2D6, SOFT, 0x9FB2CC, SOFT, 0x9FB0C4, FAINT, 0x8FA3BD, FAINT, 0x76839A, OFF, 0x9FC7FF, TEXT, 0x0B0E14, GROUND, 0x141B27, 0x101010, 0x1A212D, CELL, 0x2B3442, KEY, 0x2A3548, KEY, 0x75849A, 0x7A7A7A, 0x27415F, KEY, 0x2F6FC4, 0x646464];
     static var now:Object;
