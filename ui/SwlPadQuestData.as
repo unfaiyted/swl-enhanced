@@ -18,7 +18,7 @@ class SwlPadQuestData {
     }
     static function entry(q:Object, i:Number, k:Array):Object { // k: kinds(), passed in because completed lists are long
         var n:Number = kind(q.m_MissionType); var task:Object = q.m_CurrentTask; var level:Number = Number(task.m_PlayerLevel);
-        return {id:q.m_ID, pic:SwlPadIcon.mission(q.m_MissionType), name:plain(q.m_MissionName), kind:n < 0 ? "Mission" : k[n][0], detail:detail(q.m_MissionType), colour:n < 0 ? 0xD5DCE6 : k[n][1], order:(n < 0 ? 5.5 : n) * 1000 + i, area:n == k.length - 1, tier:task.m_Tier, tiers:q.m_TierMax, map:q.m_CanLocateOnMap == true, level:level > 0 ? level : 0, night:q.m_MissionIsNightmare == true, quest:q};
+        return {id:q.m_ID, pic:SwlPadIcon.mission(q.m_MissionType), name:plain(q.m_MissionName), kind:n < 0 ? "Mission" : k[n][0], detail:detail(q.m_MissionType), colour:n < 0 ? SwlPadArt.TEXT : k[n][1], order:(n < 0 ? 5.5 : n) * 1000 + i, area:n == k.length - 1, tier:task.m_Tier, tiers:q.m_TierMax, map:q.m_CanLocateOnMap == true, level:level > 0 ? level : 0, night:q.m_MissionIsNightmare == true, quest:q};
     }
     static function list(paused:Boolean, sort:Number):Array {
         var src:Array = paused ? QuestsBase.GetAllAbandonedQuests() : QuestsBase.GetAllActiveQuests(); var out:Array = []; var k:Array = kinds();
@@ -52,8 +52,8 @@ class SwlPadQuestData {
 
     // ---- level, rewards, media ----
     static function level(n:Number):Object { // measured against yours, with the same steps as the game's journal
-        var d:Number = n - Number(Character.GetClientCharacter()["GetStat"](_global.Enums.Stat.e_Level, 2)); if (!(n > 0)) return undefined; if (isNaN(d)) return {text:"Level " + n, colour:0xD3DCE8};
-        return d <= -2 ? {text:"Level " + n + ", easy", colour:0x8FD18A} : d <= 0 ? {text:"Level " + n + ", fair", colour:0xE6EDF7} : d <= 2 ? {text:"Level " + n + ", challenging", colour:0xFFD24A} : {text:"Level " + n + ", hard", colour:0xFF7A6B};
+        var d:Number = n - Number(Character.GetClientCharacter()["GetStat"](_global.Enums.Stat.e_Level, 2)); if (!(n > 0)) return undefined; if (isNaN(d)) return {text:"Level " + n, colour:SwlPadArt.SOFT};
+        return d <= -2 ? {text:"Level " + n + ", easy", colour:SwlPadArt.GOOD} : d <= 0 ? {text:"Level " + n + ", fair", colour:SwlPadArt.TEXT} : d <= 2 ? {text:"Level " + n + ", challenging", colour:SwlPadArt.COIN} : {text:"Level " + n + ", hard", colour:SwlPadArt.BAD};
     }
     static function number(n:Number):String { var s:String = String(Math.round(n)); for (var i:Number = s.length - 3; i > 0; i -= 3) s = s.substring(0, i) + "," + s.substring(i); return s; }
     static function member():Boolean { return Character.GetClientCharacter()["IsMember"]() == true; }
