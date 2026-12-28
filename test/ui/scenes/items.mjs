@@ -1,7 +1,7 @@
 // Things in the bags and the bank: splitting stacks, and buttons that must never reach something the player has not seen there.
 export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
   const all = s => logs.filter(l => l.startsWith(s)), last = s => all(s).pop() || '', count = s => all(s).length; const until = async (f, ms = 15000) => { for (const t = Date.now(); !f() && Date.now() < t + ms;) await run(100); return f(); };
-  const back = async () => { const n = count('BACK'); await fire('back', 150); await until(() => count('BACK') > n); return last('BACK') === 'BACK one step'; };
+  const back = async () => { const n = count('BACK'); await fire('back', 150); await until(() => count('BACK') > n); return last('BACK') === 'BACK true'; };
   // the bank first: it brings bags that really hold things
   await fire('bank', 600); await until(() => st.m === 16); await run(500);
   await press('square'); await run(200); await press('down', 'cross'); await run(500); await shot('400-split'); await press('right', 'up', 'r1', 'l1', 'l1', 'down'); await shot('401-split-least'); await press('r1', 'r1', 'left', 'left'); await shot('402-split-most');
