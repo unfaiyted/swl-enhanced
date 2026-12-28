@@ -6,4 +6,5 @@
   <Value name="SwlPadChatProven" value="no" />
   <Value name="SwlPadChatHid" value="no" />
   <Value name="SwlPadChatWay" value="unknown" />
+  <Value name="SwlPadTips" value="none" />
 </Root>
