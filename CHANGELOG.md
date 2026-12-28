@@ -6,6 +6,13 @@
 - Nothing needs fewer steps to be bought, sent, used up or answered than with the controller, and a double click never answers a question or a menu it has just opened
 - The mouse never moves the cursor of the controller by itself, and a click on a window does not reach what is behind it
 
+## Next: the mouse on the map
+
+- The real mouse works on our map while you play with the controller: drag it, zoom at the pointer with the wheel, point at a marker for its name, click one to do what Cross does there (track the quest, then open it; else the flag). The rows of the large map, L1 / R1, the line of help, the small menu, the head and the corner of the window can be clicked too. A right click goes back to you. Pointing never moves the controller's cursor
+- And on the game's minimap: a click opens the large map, a right click its settings, its small buttons work, pointing at a marker names it, and the wheel zooms it. The last two have only been tried against a stand-in
+- A map moved with the mouse goes along with you again as soon as you walk on
+- Fixed: a click on a tracked quest on the small map opened the quest window without giving it the controller
+
 ## 2026-12-28, thirty-seventh round
 
 - Messages from your faction handler need no pointer and no envelope any more. Press the touchpad while the notice is there (with tab targeting), or read them later: they wait at the top of the quest list, Cross opens them.

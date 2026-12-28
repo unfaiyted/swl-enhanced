@@ -20,7 +20,7 @@ class SwlPadSpot {
 
     // ---- looking ----
     function look():Void { // once for each window, and again now and then, as some build parts of theirs anew
-        screen = host.shown; at = host.tick; found = []; if (screen > 0) walk(host.screens[screen].mc, 0, undefined);
+        screen = host.shown; at = host.tick; found = []; if (screen > 0 && screen != 18) walk(host.screens[screen].mc, 0, undefined);
     }
     function walk(m:MovieClip, deep:Number, modal:MovieClip):Void {
         for (var n:String in m) {
@@ -33,7 +33,7 @@ class SwlPadSpot {
     }
     function modal():MovieClip { for (var i:Number = 0; i < found.length; i++) if (found[i].k == "modal" && seen(found[i].mc)) return found[i].mc; return undefined; } // the small window that has the buttons now
     function find(px:Number, py:Number, again:Boolean):Object {
-        var n:Number = host.shown; if (!(n > 0)) return undefined; var s:Object = host.screens[n]; if (s.mc != undefined && !s.mc._visible) return undefined; if (typeof(s.spot) == "function") { var own:Object = s.spot(px, py); if (own.key != undefined) return own; } if (n == 18) return undefined;
+        var n:Number = host.shown; if (!(n > 0) || n == 18) return undefined; var s:Object = host.screens[n]; if (s.mc != undefined && !s.mc._visible) return undefined; if (typeof(s.spot) == "function") { var own:Object = s.spot(px, py); if (own.key != undefined) { own.whole = true; return own; } } // whole: all notches of the wheel at once, ours take them one by one. The map (18) is asked by SwlPadMouse, as it is also there beside the game
         if (again || n != screen || host.tick - at > 45 || host.tick < at) look(); var top:MovieClip = modal(); var z:Object = press(px, py, top); if (z != undefined) return z;
         if (top != undefined) { z = SwlPadSpots.small(host, s, top, px, py); if (z == undefined) z = rows(px, py, top, s, n); if (z != undefined) return done(z, n, s); if (hit(top, px, py)) return {key:""}; }
         else { z = SwlPadSpots.on_(n, host, s, px, py); if (z == undefined) z = rows(px, py, undefined, s, n); if (z != undefined) return done(z, n, s); }

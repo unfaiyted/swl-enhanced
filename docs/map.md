@@ -68,6 +68,20 @@ The window looks where you are every third frame, and every frame while somethin
 
 The cursor is four golden corners with an open middle, there only while the map has the pad.
 
+## The mouse
+
+`SwlPadMapMouse.as` for our window, `SwlPadMiniMouse.as` for the game's minimap, `SwlPadMouseTag.as` for the words beside the pointer. `SwlPadMouse` asks both by `spot(px, py)` (in `_root`), which says what is there: `{key, box or rect, left, right, wheel, drag, name}`. With a pointer of the game, Flash handlers on our window ask the same `spot()`.
+
+**Our window.** A press takes hold of the map, the head or the corner; the rest happens in `always()` until the button is up. Less than 5 pixels of movement is a click, at the place of the press. If the DLL stops telling where the mouse is, it is none. A click puts the cursor there and is Cross. Pointing leaves the controller's cursor alone while the map has the pad and shows the name beside the mouse; without the pad, the lower edge shows it. A right click goes back to you. After the mouse has moved the small map it follows you again (`Map.Follow`) once you walk.
+
+**The minimap** is no Flash clip either: the client draws it (`HUDMapView`, `Views/HUDMapView.xml`), and it has no ActionScript functions except `MoveMinimap` and `ForceShowMinimap`. With a pointer the client deals with it as ever and we stay out. While you aim we work out where it is (`SwlPadLayout.area`) and do the same by other ways. Read from the installed program file (DX11 client, base 0x400000):
+
+- Its buttons, from the left, 20 x 21 each in the lower right corner, unless `ShowMinimapButtons` is off: map (0x110B730 sets `fullscreen_map`; we press M), group (0x110B640 sets `groupFinder_window`; we open our own group finder), zoom out (0x110B540) and in (0x110B450).
+- The zoom is 0 to 2 in halves, kept in the object only (renderer +0x420, there +0x49C). The destructor (0x110B080) writes it as `map_scale` into the setting `HUDMapConfig`, the constructor reads it (0x110AF46, 1 if missing). So the wheel puts -7 there, switches `hud_map_window` off, waits until the client has written the real number, puts the new one there and switches it on again. The minimap is gone for a few frames. If nothing is written within 40 frames, or the setting cannot be written, it comes back, `ClientLog.txt` says `minimap: the wheel cannot zoom it`, and it is not tried again before the next start.
+- Names need the zoom: the scale is 0.1 to 1 by powers of two (0xB9C060, `RegionMapRenderer.xml`), of the finest picture with 4 pixels per metre. It is known from that setting at the start and after each turn of the wheel. Once a pointer was on the zoom buttons it is unknown, and no names are shown until the wheel has been used.
+
+Not seen in the game yet, only against a stand-in (`MiniStub.as`): whether ActionScript may write `HUDMapConfig`, that you are always in the middle of the minimap, its scale, and the place of the buttons to the pixel. Changing the zoom without the short gap needs the DLL: 0x110B450 and 0x110B540 with the `HUDMapView` in ecx, in the client's main thread.
+
 ## Controls and the DLL
 
 While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, right y as 00 to 20 (10 is the middle), then 1 while L1 is held. The left stick belongs to the character: as soon as it is pushed, the DLL gives the pad back, the last digit becomes 2, and the window stays open without the pad (`Menu.sticks`). It is open for at least 150 ms first, so that the UI has seen it. L1 counts when it is let go, unless it was used to zoom. The camera does not see any of it.

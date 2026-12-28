@@ -8,6 +8,7 @@ class SwlPadMapSigns {
     static var ARROWS:Object = {player:"playerdirection", questlocation:"questdirection", tombstone:"tombstonedirection"}; // what the game shows at the edge for those further away
     static var kinds:Object;
     static function kindOf(type:Number):Array { if (kinds == undefined) { var T:Object = _global.Enums.WaypointType; kinds = {}; for (var i:Number = 0; i < KINDS.length; i++) if (T["e_RMWP" + KINDS[i][0]] != undefined) kinds["t" + T["e_RMWP" + KINDS[i][0]]] = KINDS[i]; } return kinds["t" + type]; }
+    static function name(d:Array, label:String):String { return label == undefined || label == "" ? d[2] : label == d[2] ? label : label + " (" + d[2] + ")"; }
     static function tint(w:Object):Number { return w.m_Color > 0 && w.m_Color < 0xFFFFFF ? w.m_Color : 0xFFB347; }
     static function pennant(c:MovieClip):Void { for (var o:Number = 0; o < 2; o++) { c.lineStyle(o ? 2 : 5, o ? SwlPadArt.TEXT : SwlPadArt.GROUND, o ? 100 : 70); c.moveTo(0, 0); c.lineTo(0, -20); if (o) c.lineStyle(); c.beginFill(0xE5383B, 100); c.moveTo(1, -20); c.lineTo(13, -15); c.lineTo(1, -10); c.lineTo(1, -20); c.endFill(); } c.lineStyle(); }
     static function halo(m:Object, v:Number):Void { // a goal on the large map: 1 stands on a dark disc, so that it shows on any ground; 2 is of the tracked quest and has a ring
