@@ -4,9 +4,9 @@ import com.GameInterface.Game.*; import com.GameInterface.ProjectUtils; import c
 class SwlPadParty {
     static var W:Number = 262; static var H:Number = 40; static var SMALL_W:Number = 200; static var SMALL_H:Number = 23; static var HEAD:Number = 22; static var BIG:Array = [1, 2, 3, 4, 6, 7, 8, 9, 14, 16, 22, 23]; // BIG: screens with a large window
      static var COLUMN:Number = 10; static var ICONS:Number = 8; static var FAR:Number = 40; static var DEAD:Number = 9212298; // the buff the game's own window goes by
-    var mc:MovieClip; var host:SwlPadBar; var head:TextField; var body:MovieClip; var list:Array; var rows:Array; var was:String; var trying:Boolean; var hid:Boolean; var due:Number; var counted:Number; var fast:Number; var turn:Number; var active:Boolean; var seen:Number; var levels:Object; var roles:Array; var signals:Array;
+    var mc:MovieClip; var host:SwlPadBar; var head:Object; var body:MovieClip; var list:Array; var rows:Array; var was:String; var trying:Boolean; var hid:Boolean; var due:Number; var counted:Number; var fast:Number; var turn:Number; var active:Boolean; var seen:Number; var levels:Object; var roles:Array; var signals:Array;
     function SwlPadParty(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; list = []; rows = []; was = ""; trying = hid = active = false; seen = 0; due = counted = fast = turn = 0; levels = {}; mc._visible = false; head = SwlPadArt.text(mc, "head", 2, 0, 200, 13, "left", true, 0xE6EDF7);
+        mc = m; host = b; list = []; rows = []; was = ""; trying = hid = active = false; seen = 0; due = counted = fast = turn = 0; levels = {}; mc._visible = false; head = SwlPadFrames.twice(mc, "head", 2, 0, 200, 13, "left", 0xE6EDF7);
         roles = [undefined, tweak("Tank"), tweak("Healer"), tweak("DamageDealer")]; var T:Object = TeamInterface; signals = [T.SignalClientJoinedTeam, T.SignalClientLeftTeam, T.SignalClientJoinedRaid, T.SignalClientLeftRaid]; for (var i:Number = 0; i < signals.length; i++) signals[i].Connect(changed, this); Object(Character).SignalClientCharacterAlive.Connect(alive, this);
     }
     static function tweak(n:String):Number { return ProjectUtils.GetUint32TweakValue("GroupFinder_" + n + "_Buff"); }
@@ -82,7 +82,7 @@ class SwlPadParty {
         r.under = plain(c, "under2", x, 35, r.bw, 2, 0x000000, 70); r.charge = plain(c, "charge", x, 35, r.bw, 2, 0xFFB347, 100); r.under._visible = r.charge._visible = false; if (!small) r.hp = SwlPadArt.text(c, "hp", w - 74, 18, 70, 13, "right", true, 0xFFFFFF); return r;
     }
     function build(small:Boolean):Void { // same members: keep the rows. Else new ones, but what was learned about somebody moves along
-        var old:Object = {}; var i:Number; for (i = 0; i < rows.length; i++) old[rows[i].id] = rows[i]; body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._y = HEAD; rows = []; var y:Number = 0; var last:Number = 0;
+        var old:Object = {}; var i:Number; for (i = 0; i < rows.length; i++) old[rows[i].id] = rows[i]; body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 9); body._y = HEAD; rows = []; var y:Number = 0; var last:Number = 0;
         for (i = 0; i < list.length; i++) { var r:Object = make(i, small); var col:Number = small ? Math.floor(i / COLUMN) : 0; if (i % COLUMN == 0) y = 0; else if (small && list[i].team != last) y += 4; last = list[i].team; r.mc._x = col * (SMALL_W + 6); r.mc._y = y; y += small ? SMALL_H + 1 : H + 2; r.id = key(list[i]); var o:Object = old[r.id]; if (o != undefined) { r.who = o.who; r.role = o.role; r.charges = o.charges; } rows.push(r); }
     }
     static function key(e:Object):String { return e.fake ? e.name : SwlPadTarget.key(e.id); }
@@ -115,7 +115,7 @@ class SwlPadParty {
         if (host.shown != seen) { seen = host.shown; due = 0; } var n:Number = getTimer(); if (n < due) return; due = n + (n < fast ? 60 : 200); var i:Number;
         if (n >= counted) { counted = n + 1000; list = order(); if (trying && list.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; list.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } }
         active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; if (!v) return;
-        var small:Boolean = list.length > 5; var sign:String = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; if (sign != was) { was = sign; build(small); head.text = small ? "RAID   " + list.length : "PARTY"; turn = -1; }
+        var small:Boolean = list.length > 5; var sign:String = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; if (sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
         var now:ID32 = host.target.current(); var friend:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); var parts:Number = Math.ceil(list.length / COLUMN); if (turn >= 0) turn = (turn + 1) % parts;
         for (i = 0; i < rows.length; i++) { // big raids a part at a time; whom you chose always
             var r:Object = rows[i]; var e:Object = list[i]; var hot:Boolean = !e.fake && SwlPadTarget.real(now) && now.Equal(e.id); var soft:Boolean = !e.fake && !hot && SwlPadTarget.real(friend) && friend.Equal(e.id); if (r.hot._visible != hot) r.hot._visible = hot; if (r.soft._visible != soft) r.soft._visible = soft; if (turn < 0 || i % parts == turn) draw(r, e);

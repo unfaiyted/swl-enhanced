@@ -4,7 +4,7 @@
 # What cannot be found or copied is left out; the UI then writes words.
 import sys, os, re, zlib, struct
 WANT = [('WalletController', r'T\d+'), ('MainMenuWindow', r'T\d+'), ('AgentSystem', r'T\d+'), ('MissionJournalWindow', r'_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)'),
-        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+')] # the first file that has a name wins
+        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+'), ('TargetInfo', r'MT_\w+')] # the first file that has a name wins
 SHAPES = {2: 1, 22: 2, 32: 3, 83: 4}; PICTURES = (6, 20, 21, 35, 36, 90); u16 = lambda b, o=0: struct.unpack_from('<H', b, o)[0]
 def load(p):
     d = open(p, 'rb').read(); return d[3], (zlib.decompress(d[8:]) if d[:1] == b'C' else d[8:])

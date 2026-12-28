@@ -32,7 +32,7 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
 const frames = () => js('p.swlframes ? p.swlframes() : -1');
 const run = async ms => { // time, and frames of the UI too: on a busy machine it draws few of them, and nothing happens in between
   const t = Date.now(), f = await frames(), need = f < 0 ? 0 : Math.max(9, Math.ceil(ms / 50)); while (Date.now() < t + ms || (need && Date.now() < t + ms + 10000 && await frames() < f + need)) { await sleep(40); await pump(); } };
-const shot = async n => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 750, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
+let wide = 1200, high = 750; const shot = async (n, clip = {}) => { const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: wide, height: high, ...clip, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
 const B = { up: 0, down: 1, left: 2, right: 3, r3: 7, l1: 8, r1: 9, l2: 16, r2: 17, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15, options: 4 };
 const press = async (...bs) => { for (const b of bs) { st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
@@ -42,6 +42,7 @@ const fire = async (what, ms = 300) => { await js(`p.swlfire(${JSON.stringify(wh
 const reload = async () => { const links = () => logs.filter(l => l.includes('link is up')).length, n = links(); await cdp('Page.reload'); for (let i = 0; i < 100 && links() === n; i++) await run(100); await run(900); }; // as after /reloadui: the UI starts anew, the DLL's side stays
 const mouse = async (x, y, what = 'move', d = 0) => { const at = { x, y, button: 'none', buttons: 0 }, e = (type, o = {}) => cdp('Input.dispatchMouseEvent', { ...at, type, ...o }), left = { button: 'left', buttons: 1, clickCount: 1 };
   if (what !== 'up') await e('mouseMoved', what === 'drag' ? { button: 'left', buttons: 1 } : {}); if (what === 'wheel') { await run(60); await e('mouseWheel', { deltaX: 0, deltaY: d }); } if (what === 'down' || what === 'click') { await run(80); await e('mousePressed', left); await run(80); } if (what === 'up' || what === 'click') await e('mouseReleased', { ...left, buttons: 0 }); await run(200); };
+const size = async (w, h) => { wide = w; high = h; await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${w}px';p.style.height='${h}px'`); await fire(`frames:size:${w}:${h}`, 900); }; // another screen
 const scenery = css => js(`document.body.style.background = ${JSON.stringify(css)}`);
 const saw = s => logs.some(l => l.includes(s));
 try {
@@ -53,6 +54,6 @@ try {
   check('hides the stock bar', saw('dv ability_bar_visibility=false') && saw('dv left_energy=false')); check('leaves other displays alone', !saw('dv main_menu') && !saw('dv player_info')); check('old item use not replayed', !saw('USED'));
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, size });
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);

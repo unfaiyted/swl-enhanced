@@ -1,0 +1,20 @@
+# Your health, your target, experience
+
+`ui/SwlPadFrames.as` draws them. Settings: `[Health]`, `[Target]` and `[Xp]` in `swlpad.ini`, page "Health" in the settings menu.
+
+## Where the numbers come from (read in the game's UI source, not yet confirmed in play)
+- Health, barrier and your AEGIS shield: the same stats as in the party list, see [party.md](party.md).
+- The target is the one `SwlPadTarget.current()` gives: the enemy the game holds, which is what the reticle or our target choice has set, or the friend you chose last.
+- An enemy can carry three shields, `e_CurrentPinkShield`, `...Blue...`, `...Red...`, always used up in this order. The full size is `e_Absolute...Shield` plus maximum health times `e_Percent...Shield`. The strip is the present one, the small squares are those still to come.
+- The number before an enemy's name is `e_Band`. Its sign follows `IsBoss`, `IsRare`, `IsQuestTarget` (a lieutenant) and `e_GradeType` (1 swarm, 2 elite), the small marks on it `e_EncounterType`. The colour of the sign is the difference between `e_Band` and your `e_PowerRank`. The pictures are taken from the local `TargetInfo.swf` when the UI is built.
+- `GetLockedTo()` names whoever an enemy belongs to; if that is not you, your team or your raid, we write "Taken".
+- `m_TotalTime` of an effect is its end, in thousandths of a second on the clock `Utils.GetNormalTime()`. `m_CasterId` is the instance number of whoever put it there.
+- Experience: `e_XP` (plus `e_XP_Billions`) between `e_LastXP` and `e_NextXP`. At the highest level `e_NextXP` is 0; the line then shows the way to the next ability point (`GetXPToNextAP` of `GetXPPerAP(level)`), which is a guess.
+
+## The game's displays
+`_root.playerinfo`, `_root.targetinfo` and `_root.xpbar` are only made invisible, every frame. Nothing is saved, so they are there again when ours are switched off or our UI is gone. The settings on the page "HUD" that remove the game's displays altogether still work, and matter only while ours are off. Notices (`fifo`) and damage numbers stay with the game.
+
+Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your target is left out as the game does not show it either.
+
+## What it costs
+The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second everything is read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
