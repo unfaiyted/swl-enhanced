@@ -31,6 +31,7 @@ Settings > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]
 | Circle | let go of the target |
 | L3 | sprint, held: autorun |
 | Touchpad click | quest list, then chat, then minimap, then out again |
+| Touchpad click while a notice says "to view" | what you just found: lore, achievement, pet, mount, emote or the teleport list; up to three seconds after it too |
 | Touchpad + D-pad up / down | zoom |
 
 Cross still interacts and Triangle still jumps. If nobody is under the reticle, Cross uses the person you have chosen, within 5 m: it opens the conversation, or turns the view to a vendor and presses the use key once. Never for enemies or players. See [targeting.md](targeting.md) for what is proven so far.

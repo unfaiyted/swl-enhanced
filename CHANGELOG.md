@@ -3,6 +3,7 @@
 ## 2026-12-28, thirty-third round
 
 - The dodge is more reliable. With an ability button held, R1 used a pocket item instead of dodging, because the game reads Shift together with any other key that is down first; those keys are let go of now, walking goes on. Shift is let go of at once, so an ability pressed right after a dodge is an ability and no item. The second tap may come half a second after the first (it was 0.4)
+- Found lore, an achievement, a pet, a mount, an emote or a place to teleport to? The game's notice shows the touchpad instead of "(L) to view", and while it is there (and three seconds longer) the touchpad opens just that
 - `swlpad.log` says for every dodge that it was sent, how far apart the taps were and whether you were moving, and when two taps were too slow
 
 ## 2026-12-28, thirty-second round

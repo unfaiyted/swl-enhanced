@@ -26,6 +26,20 @@ class SwlPadKeys {
     }
     static function part(n:String):Object { var c:Object = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
+    // ---- "(L) to view": the notice for something you found. The touchpad opens it while it is there ----
+    var found:Object; // {id, screen, at}: what the last notice was about
+    function notice():Object { // the clips all have the same name, so by depth, the newest first
+        var g:MovieClip = MovieClip(part("GetEffectsController")); if (g == undefined) return undefined; var top:Number = Math.min(200, g.getNextHighestDepth()); for (var d:Number = top - 1; d >= 0; d--) { var c:MovieClip = g.getInstanceAtDepth(d); if (c != undefined && c.m_Id > 0 && c != g.m_TutorialClip) return c; } return undefined;
+    }
+    static function screenOf(id:Number):Number { var E:Object = _global.Enums.LoreNodeType; var y:Number = com.GameInterface.LoreBase.GetTagType(id); if (y == undefined) return 0; if (y == E.e_Pets || y == E.e_Mounts || y == E.e_Emotes) return 22; if (y == E.e_Teleports) return 6; return y == E.e_Lore || y == E.e_Achievement || y == E.e_SubAchievement || y == E.e_SeasonalAchievement || y == E.e_SeasonalSubAchievement ? 20 : 0; }
+    function view(o:Array):Void {
+        var c:Object = notice(); if (c == undefined) return; var s:Number = screenOf(c.m_Id); if (!s) return; var b:String = button("FOCUS"); if (b == "") { once("no button for the parts of the HUD, so a notice keeps its key"); return; } found = {id:c.m_Id, screen:s, at:getTimer()};
+        var T:Object = c.m_AchievementText; var f:Object = c.m_LoreText != undefined ? c.m_LoreText.m_Hotkey : T != undefined ? T.m_Description : c.m_Description.m_Text; if (f.text == undefined) { once("a notice is not as expected, its key stays"); return; }
+        var v:String = String(_global.com.Utils.LDBFormat.LDBGetText("MiscGUI", "toView")); if (v == "undefined" || v == "") v = "to view"; var w:String = b + " " + v; if (s == 20 && T != undefined) { var t:String = bare(String(com.GameInterface.LoreBase.GetTagText(c.m_Id))); if (t != "" && t != "undefined") w = t + "   " + w; } o.push({f:f, b:b, words:w, inside:true});
+    }
+    function open():Number { // the touchpad was pressed: the screen for it, or 0. Three seconds longer than the notice, as one sees it go while reaching for the pad
+        if (found == undefined || getTimer() - found.at > 3000) return 0; var s:Number = found.screen; if (s == 20) SwlPadLoreData.latest = found.id; else if (s == 22) host.screens[22].turnTo(found.id); found = undefined; SwlPadBar.say("notice: opens " + s); return s;
+    }
     function rest():Array {
         var o:Array = []; var a:Object = _root["abilitybar"];
         if (a != undefined && a._visible && a._width > 0 && SwlPadCfg.num("HUD.AbilityBar") != 0) { // 0: we hide it
@@ -36,7 +50,7 @@ class SwlPadKeys {
             var w:String = SwlPadGuide.words(t2.m_TextClip.m_Text.text); if (w != "") o.push({f:t2.m_TextClip.m_Text, b:"", words:w, left:true, inside:true}); else once("a hint kept as it is: " + String(t2.m_TextClip.m_Text.text).substr(0, 90)); // the game's own words, so that a missing one can be added
             var c:String = button("ESC"); if (c == "" && SwlPadCfg.num("Settings.TabTarget") != 0) c = button("TARGETBACK"); if (c != "") o.push({f:t2.m_DismissClip.m_DismissText, b:"", words:c + " close", inside:true});
         }
-        sentence(o, part("MouseModeOverlay")["m_OverlayText"]["m_OverlayText"], "MouseModeOverlayContinue", button("ALT"), "ALT");
+        view(o); sentence(o, part("MouseModeOverlay")["m_OverlayText"]["m_OverlayText"], "MouseModeOverlayContinue", button("ALT"), "ALT");
         var p:Object = host.screens[21]; if (p.now != undefined && p.now == p.loot) { var bags:Array = _root["lootcontroller"]["m_LootBags"]; for (var g:Number = 0; g < bags.length; g++) sentence(o, bags[g].m_LootBagMC.LootHelpText.LootText, "LootBagHelpText", "Triangle:"); } // our loot window takes all with that
         return o;
     }

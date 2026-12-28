@@ -2,6 +2,10 @@
 
 Read from the interface sources that ship with the game and from the names in the client. Points marked (guess) were not seen in the running game.
 
+## The notice for a find
+
+The game announces lore and achievements with "(L) to view". `SwlPadKeys.view` puts the touchpad there instead, and a click opens this window at that entry (`SwlPadKeys.open`), as long as the notice stands and three seconds more. It needs tab targeting and the setting for button hints; without them the game's text stays and the touchpad does what it always does. While our window is open the notice can lie over it.
+
 ## Lore and achievements
 
 - Everything is a tree of tags, read with `com.GameInterface.LoreBase`. `GetHeaderNodeId` gives the top for lore, achievements and seasonal ones, `GetTagChildrenIdArray(id, 0)` the next level.

@@ -12,6 +12,7 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 | labels of the ability bar (only with `HUD.AbilityBar=1`, else we hide it) | `_root.abilitybar`: `m_HotkeyLabel0..5`, `_Gadget`, `_Potion`, `_Sprint`, `m_LMB_Hotkey`, `m_RMB_Hotkey`, `m_Ultimate.m_Hotkey`, `m_ItemSlots[i]` | their own |
 | line at the top while the pointer is up | `_root.mousemodeoverlay.m_OverlayText.m_OverlayText`, words `MiscGUI / MouseModeOverlayContinue` | ALT |
 | help line of the loot window | `m_LootBagMC.LootHelpText.LootText`, words `LootBagHelpText`; only while our loot window is on, whose "take all" is Triangle | - |
+| notice for a find ("(L) to view") | `_root.geteffectscontroller`, a clip `m_Animation` with `m_Id`, the tag: `m_LoreText.m_Hotkey`, `m_AchievementText.m_Description` or `m_Description.m_Text`; the kind from `LoreBase.GetTagType` | touchpad, which then opens our screen at that entry (`SwlPadKeys.open`) |
 | hint for new players ("Press [I] to open your inventory") | `_root.geteffectscontroller.m_TutorialClip`: `m_TextClip.m_Text`, `m_DismissClip.m_DismissText` | see below |
 
 - **Hints for new players** (`SwlPadGuide`): the English ones that name a key or the mouse have a sentence of ours, found by a piece of the game's text. In others, and in other languages, keys in brackets or quotes become the button. A key without a button becomes the way through the main menu. Without a way the game's text stays. Circle closes the hint: as Esc, or with tab targeting through the module's own `EscapePressed`.

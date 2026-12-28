@@ -98,8 +98,9 @@ class SwlPadPets {
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; placing = bad = false; said = ""; host.edit(false); if (!v) return;
         for (var t:Number = PETS; t <= EMOTES; t++) { var w:String = t == EMOTES ? "emotes_window" : "petInventory_window"; if (DistributedValue.GetDValue(w, false) == true) DistributedValue.SetDValue(w, false); } // it would write its own idea of the favourites over ours when it closes
-        SwlPadArt.place(mc, W, H); turn(tab);
+        SwlPadArt.place(mc, W, H); turn(tab); if (aim > 0) { for (var i:Number = 0; i < list.length; i++) if (list[i].id == aim) sels[tab] = i; aim = undefined; redraw(); }
     }
+    var aim:Number; function turnTo(id:Number):Void { tab = kindOf(id); group = 0; aim = id; } // opens there next time
     function turn(t:Number):Void { tab = t; list = []; top = 0; load(); redraw(); }
     function deep():Boolean { return placing; }
     function back():Void { said = ""; placing = false; host.edit(false); redraw(); }
