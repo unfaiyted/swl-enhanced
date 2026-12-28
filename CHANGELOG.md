@@ -2,6 +2,7 @@
 
 ## 2026-12-27, twenty-first round
 
+- Before login: the D-pad moves the pointer from button to button on the login screen and the character list, Cross presses. The game switches off every added menu there; `LoginClip=1` lets our own in, off as standard. Needs a full restart
 - Circle goes back one step inside a screen (a question, a list, something being moved) and closes from the first page. Holding Circle or pressing Options always closes
 - The hotbar costs less while nothing on it moves
 - Chat is easier to read: each player has their own name colour and channels are framed tags. The quest list can be read on bright scenes. The map makes room for the party list. Windows used while playing share one look and one mark
