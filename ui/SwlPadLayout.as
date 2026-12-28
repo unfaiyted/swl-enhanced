@@ -15,7 +15,7 @@ class SwlPadLayout {
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; mode(v); host.cast.preview(v); host.party.preview(v); host.frames.preview(v); if (!v) { SwlPadCfg.flush(); return; }
         parts = []; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var m:MovieClip = module(p[1]); if (p[1] == "" ? p[2] == "Minimap" || (p[2] == "Map" ? host.map.open : SwlPadCfg.num(p[2] + ".Show") != 0) : m != undefined && m._visible) parts.push(p); }
-        if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; box._x = s.x + (s.width - 470) / 2; box._y = s.y + s.height * .4; redraw();
+        if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(470, 92); box._xscale = box._yscale = k * 100; box._x = s.x + (s.width - 470 * k) / 2; box._y = s.y + s.height * .4; redraw();
     }
     function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
     static function limit(key:String, v:Number):Number { var P:Array = SwlPadCfg.LOOK.concat(SwlPadCfg.QUESTS, SwlPadCfg.CHAT, SwlPadCfg.CAST, SwlPadCfg.MAP, SwlPadCfg.PARTY); for (var i:Number = 0; i < P.length; i++) if (P[i][1] == key) return Math.max(P[i][4], Math.min(P[i][5], v)); return v; }

@@ -86,11 +86,22 @@ the screen. L1 / R1 stand at the tabs, so the line of help leaves them out there
 `play("refuse")` when it says no, `play("done")` when something took effect, `play("learn")` for abilities; that replaces the click.
 Nothing is played for the quest list, chat, map and the game's small windows, as those are on screen while you play. Setting: `Sounds` in `[Settings]`, 0 off, 1 on, 2 silent when only the selection moves.
 
+**Sizes.** Draw everything at factor 1; the settings come later. `SwlPadArt.scale(w, h)` gives the factor for a window of that size: 1 up to
+1000 px of screen height, then growing with it to 1.8, times "Size of all menus" (`HUD.MenuSize`), and never more than fits with 12 px to spare. `place()` and
+`fit(m, w, h)` do this; a window that finds its own place asks `scale(w, h)`, and a strip or tag at one of the game's windows takes `strip_(w)`,
+which stays at two or less. Parts of the HUD use `SwlPadCfg.size("Bar.Scale")` and the like, which contains "Size of everything on the screen" (`HUD.Size`).
+
+**Letters.** Fields made with `SwlPadArt.text` follow "Text size in menus" (`HUD.TextSize`, 90 to 125 %) by themselves; `SwlPadHint` too, as large as fits on
+the same number of lines, and not higher than its `room`. Write into a field with `label(field, text)` (one line, smaller letters if it is too long, then `short`) or
+`words(field, text)` (several lines), not with `.text =`, or a long text is cut at 125 %. Leave about a quarter of air below a line, or compute the next line from
+`textHeight`. `clip.steady = true` keeps the letters in a clip as drawn: HUD parts, keys, numbers on icons.
+
 **Old colour numbers.** The first screens carry blue-grey numbers. `box`, `ring`, `text`, the list and `SwlPadHint` turn those into the
 greys above (`SwlPadArt.OLD`), and a wide box in one of the two old selection blues becomes the chosen row. Only a direct
 `field.textColor = 0x...` slips through. New code uses the names; once no screen has the numbers any more, the table can go.
 
-**All of it on one sheet:** `test/ui.sh style` draws every part (`test/ui/Gallery.as`), picture `build/uitest/240-style.png`.
+**All of it on one sheet:** `test/ui.sh style` draws every part (`test/ui/Gallery.as`), picture `build/uitest/240-style.png`. `SIZES=150,125 test/ui.sh shop` runs a scene at
+menus 150 % and text 125 %, and prints every text of ours that is cut or leaves its window with each picture. The scene `sizes` does this for all windows on three screens.
 
 **Cost.** Shapes are drawn once, in the constructor, and then only shown, hidden or scaled. No filters, no bitmaps, nothing drawn per
 frame. `SwlPadSlot` and the rows of `SwlPadList` redraw a frame only when its colour changes.

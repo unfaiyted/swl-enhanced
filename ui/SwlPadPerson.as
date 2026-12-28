@@ -34,7 +34,7 @@ class SwlPadPerson {
     }
     function ask(i:Number):Void { if (sure >= 0) { row(sure)["m_Label"].text = item(sure).m_Label; row(sure)["m_Label"].textColor = was; } sure = i; sureAt = n; sureFrom = host.tick; if (i >= 0) { var l:TextField = row(i)["m_Label"]; was = l.textColor; l.textColor = SwlPadArt.GOLD; SwlPadSound.play("ask"); } remark(); mark.removeMovieClip(); mark = undefined; redraw(); }
     function remark():Void { // the question in full, in our own look: the game's menu is only as wide as its words. Below the menu, or above it
-        tag.no(); if (!(sure >= 0)) return; tag.key = "?"; tag.show("Cross again: " + item(sure).m_Label + "     Circle: no"); var b:Object = now.getBounds(clock._parent); var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); var t:MovieClip = tag.mc; t._xscale = t._yscale = 100 * k;
+        tag.no(); if (!(sure >= 0)) return; tag.key = "?"; tag.show("Cross again: " + item(sure).m_Label + "     Circle: no"); var b:Object = now.getBounds(clock._parent); var v:Object = Stage["visibleRect"]; var k:Number = Math.min(SwlPadArt.scale(), (v.width - 12) / 380); var t:MovieClip = tag.mc; t._xscale = t._yscale = 100 * k;
         t._x = Math.max(v.x + 6, Math.min(v.x + v.width - 380 * k - 6, b.xMin)); t._y = b.yMax + 6 + 26 * k > v.y + v.height ? b.yMin - 26 * k - 6 : b.yMax + 6;
     }
     function deep():Boolean { return sure >= 0; }

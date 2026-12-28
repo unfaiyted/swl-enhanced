@@ -8,7 +8,7 @@ class SwlPadList {
         for (var r:Number = 0; r < rows; r++) {
             var l:MovieClip = SwlPadArt.clip(mc, "row" + r); l._y = r * rh; var hot:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.chosen(hot, 0, 0, w, rh - 2, 100); var star:MovieClip = SwlPadArt.clip(l, "star"); SwlPadArt.box(star, 5, (rh - 10) / 2, 8, 8, 4, SwlPadArt.GOLD, 100);
             var slot:SwlPadSlot = new SwlPadSlot(l, "slot", 17, 1, (rh - 4) / SwlPadBar.SIZE * 100, true);
-            lines.push({mc:l, hot:hot, star:star, art:slot.art, slot:slot, icon:undefined, path:"", pic:"", wide:0, coins:new SwlPadHint(l, "c", w - valueWidth - 8, ty, valueWidth - 2, size, "right", false, SwlPadArt.COIN), full:w - valueWidth - 22, name:SwlPadArt.text(l, "n", 17, ty, w - valueWidth - 22, size, "left", false, SwlPadArt.TEXT), val:SwlPadArt.text(l, "v", w - valueWidth - 8, ty, valueWidth, size, "right", false, SwlPadArt.COIN)});
+            lines.push({mc:l, hot:hot, star:star, art:slot.art, slot:slot, icon:undefined, path:"", pic:"", wide:0, coins:new SwlPadHint(l, "c", w - valueWidth - 8, ty, valueWidth - 2, size, "right", false, SwlPadArt.COIN), full:w - valueWidth - 22, vx:w - valueWidth - 8, vw:valueWidth, more:0, name:SwlPadArt.text(l, "n", 17, ty, w - valueWidth - 22, size, "left", false, SwlPadArt.TEXT), val:SwlPadArt.text(l, "v", w - valueWidth - 8, ty, valueWidth, size, "right", false, SwlPadArt.COIN)});
         }
         bar = SwlPadArt.scroller(mc, "bar", w + 4, 0, rows * rh - 2);
     }
@@ -24,8 +24,10 @@ class SwlPadList {
         for (var r:Number = 0; r < rows; r++) { var l:Object = lines[r]; var e:Object = items[top + r]; l.mc._visible = e != undefined; if (e == undefined) continue;
             var on_:Boolean = top + r == sel && !cold; l.hot._visible = on_; l.star._visible = e.mark == true; host.setIcon(l, e.icon == undefined ? "" : e.icon); var pic:String = (e.pic == undefined ? "" : e.pic) + "|" + (e.badge == undefined ? "" : e.badge); if (pic != l.pic) { l.pic = pic; l.wide = SwlPadIcon.quest(l.mc, "pic", e.pic, e.badge, 17, 1.5, rh - 5); } l.mc.pic._alpha = e.dim ? 45 : 100;
             if (e.edge == undefined || e.icon == undefined || e.icon == "") l.slot.bare(); else l.slot.dress(e.edge, e.line, 0);
-            var in_:Number = l.wide ? l.wide + 7 : e.icon == undefined || e.icon == "" ? 0 : rh; l.name._x = 17 + in_; l.name._width = l.full - in_;
-            fit(l.name, e.name); l.name.textColor = on_ ? (e.dim ? SwlPadArt.SOFT : SwlPadArt.TEXT) : e.dim ? SwlPadArt.OFF : e.colour == undefined ? SwlPadArt.TEXT : SwlPadArt.tone(e.colour); l.coins.text = e.coins == undefined ? "" : e.coins; l.val.text = e.value == undefined || l.coins.text != "" ? "" : e.value; var v:Number = e.vcolour == undefined ? SwlPadArt.COIN : e.vcolour; if (on_ && weak(v)) v = e.dim ? SwlPadArt.SOFT : SwlPadArt.TEXT; l.val.textColor = l.coins.textColor = v; }
+            var in_:Number = l.wide ? l.wide + 7 : e.icon == undefined || e.icon == "" ? 0 : rh; l.coins.text = e.coins == undefined ? "" : e.coins; l.val.text = e.value == undefined || l.coins.text != "" ? "" : e.value;
+            var more:Number = SwlPadArt.grown > 1 && l.val.text != "" ? Math.max(0, l.val.textWidth + 5 - l.vw) : 0; if (more != l.more) { l.more = more; l.val._x = l.vx - more; l.val._width = l.vw + more; } // larger letters: the value takes what it needs from the name
+            l.name._x = 17 + in_; l.name._width = l.full - in_ - more;
+            fit(l.name, e.name); l.name.textColor = on_ ? (e.dim ? SwlPadArt.SOFT : SwlPadArt.TEXT) : e.dim ? SwlPadArt.OFF : e.colour == undefined ? SwlPadArt.TEXT : SwlPadArt.tone(e.colour); var v:Number = e.vcolour == undefined ? SwlPadArt.COIN : e.vcolour; if (on_ && weak(v)) v = e.dim ? SwlPadArt.SOFT : SwlPadArt.TEXT; l.val.textColor = l.coins.textColor = v; }
         SwlPadArt.slide(bar, top, rows, n);
     }
 }

@@ -53,14 +53,14 @@ class SwlPadPopup {
     }
     function press(b:Number):Void { if (now != undefined) now.press(b); if (open && now != undefined) draw(); }
     function beside():Void { // for windows whose tooltips would cover a line below: a small column at the left, or at the right if there is no room
-        plate._visible = false; var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.95, Math.min(1.25, v.height / 1000)); keys.text = now.side();
+        plate._visible = false; var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.7, Math.min(1.7, Math.max(.95, Math.min(1.25, v.height / 1000)) * SwlPadArt.wanted())); keys.text = now.side();
         small._visible = true; small._xscale = small._yscale = k * 100; var x:Number = b.xMin - 92 * k - 6; small._x = x < v.x + 4 ? b.xMax + 6 : x; small._y = Math.max(v.y + 4, Math.min(v.y + v.height - 72 * k - 4, b.yMin));
     }
     function draw():Void { // below the game's window, as ours lies under it
         if (now.side != undefined) { beside(); return; } small._visible = false;
-        var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { plate._visible = small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); plate._visible = true; plate._xscale = plate._yscale = k * 100;
+        var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { plate._visible = small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(W); plate._visible = true; plate._xscale = plate._yscale = k * 100;
         var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; name.textColor = c; help.text = h; dark.clear(); SwlPadArt.glass(dark, 0, 0, W, 56, 6, SwlPadArt.CLEAR); }
-        plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; plate._y = y + 56 * k > v.y + v.height ? b.yMin - 64 * k : y;
+        plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + 56 * k > v.y + v.height) y = b.yMin - 56 * k - 8; plate._y = Math.max(v.y + 4, y);
     }
     function frame():Void {}
 }

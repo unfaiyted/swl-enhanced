@@ -10,7 +10,7 @@ class SwlPadGroup {
     function SwlPadGroup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = foot = own = false; tab = 0; part = [0, 0, 0, 0, 0]; parts = []; boxes = []; opts = []; chosen = {}; mine = [false, false, false]; opt = GO; said = ""; at = 0; mc._visible = false; body = SwlPadArt.clip(mc, "body"); SwlPadParty.BIG.push(27); // our party list makes room for it
         SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
-        for (var t:Number = 0; t < ICONS.length; t++) if (SwlPadIcon.put(tabs[t], "pic", "Icon_Mission_" + ICONS[t], 5, 2, 21) > 0) tabs[t].t._x += 11;
+        for (var t:Number = 0; t < ICONS.length; t++) if (SwlPadIcon.put(tabs[t], "pic", "Icon_Mission_" + ICONS[t], 5, 2, 21) > 0) { var l:TextField = tabs[t].t; l._width -= 30; l._x = 26; }
         finder = SwlPadArt.clip(body, "finder"); SwlPadArt.group(finder, 384, 98, PW + 20, 280); kinds = SwlPadArt.clip(finder, "kinds"); SwlPadArt.key(kinds, "k", 24, 77, "Left / Right"); kind = new SwlPadHint(finder, "kind", 52, 78, 330, 14, "left", true, SwlPadArt.TEXT); keys = new SwlPadHint(finder, "keys", 394, 78, PW, 14, "right", false, SwlPadArt.SOFT);
         list = new SwlPadList(finder, "list", b, 44, 104, 322, ROWS, RH, 112, 14); for (var r:Number = 0; r < ROWS; r++) boxes.push(box(finder, "box" + r, 24, 104 + r * RH + 5));
         times = new SwlPadList(body, "times", b, 24, 84, W - 52, ROWS, 30, 240, 15);
@@ -31,7 +31,7 @@ class SwlPadGroup {
     function para(n:String, col:Number):TextField { var t:TextField = SwlPadArt.text(finder, n, 392, 230, PW + 4, 14, "left", false, col); t.multiline = t.wordWrap = true; return t; }
     static function box(p:MovieClip, n:String, x:Number, y:Number):MovieClip { var m:MovieClip = SwlPadArt.clip(p, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, 15, 15, 3, SwlPadArt.CELL, 100); SwlPadArt.ring(m, 0, 0, 15, 15, 3, 1, SwlPadArt.LINE, 60); SwlPadDaily.tick_(m, "tick", 7, 8, 1); return m; }
     function option(i:Number, x:Number, w:Number, s:String):Object {
-        var m:MovieClip = SwlPadArt.button(finder, "opt" + i, x, 390, w, 28, s); if (i < GO) m.t._x += 10; return {mc:m, t:m.t, box:i < GO ? box(m, "box", 7, 6) : undefined};
+        var m:MovieClip = SwlPadArt.button(finder, "opt" + i, x, 390, w, 28, s); if (i < GO) { m.t._x = 24; m.t._width = w - 28; } return {mc:m, t:m.t, box:i < GO ? box(m, "box", 7, 6) : undefined};
     }
     function fit(c:MovieClip):Void { var k:Number = Math.min(PW / c._width, PH / c._height); if (!(k > 0 && k < 100)) return; c._xscale = c._yscale = 100 * k; c._x = (PW - c._width) / 2; c._y = (PH - c._height) / 2; }
 
@@ -87,7 +87,7 @@ class SwlPadGroup {
 
     // ---- drawing ----
     function headline():Void {
-        var D:Object = SwlPadGroupData; var s:Number = D.state(); var t:String = D.waited(); state.text = s == D.ACTIVE ? "In an activity" : s == D.QUEUED ? "In the queue" + (t == "" ? "" : "  " + t) : s == D.JOINING ? "Signing up..." : "Not in a queue"; state.textColor = s == D.QUEUED ? SwlPadArt.GOOD : s == D.NONE ? SwlPadArt.FAINT : SwlPadArt.COIN;
+        var D:Object = SwlPadGroupData; var s:Number = D.state(); var t:String = D.waited(); SwlPadArt.label(state, s == D.ACTIVE ? "In an activity" : s == D.QUEUED ? "In the queue" + (t == "" ? "" : "  " + t) : s == D.JOINING ? "Signing up..." : "Not in a queue"); state.textColor = s == D.QUEUED ? SwlPadArt.GOOD : s == D.NONE ? SwlPadArt.FAINT : SwlPadArt.COIN;
     }
     function redraw():Void {
         if (!open || now != undefined) return; var D:Object = SwlPadGroupData; for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == tab); headline(); finder._visible = tab != TIMES; times.mc._visible = tab == TIMES;
@@ -105,9 +105,9 @@ class SwlPadGroup {
     static function short(s:String, n:Number):String { return s.length > n ? s.substr(0, n - 2) + "..." : s; }
     function detail(e:Object):Void { // the picture and words the game has for the selected one
         var D:Object = SwlPadGroupData; if (e.image != shown) { shown = e.image; pic.art.removeMovieClip(); if (e != undefined && _global.Enums.RDBID.e_RDB_GUI_Image != undefined) loader.loadClip(SwlPadBar.path(new com.Utils.ID32(_global.Enums.RDBID.e_RDB_GUI_Image, e.image)), pic.createEmptyMovieClip("art", 1)); }
-        if (e == undefined) { name.textColor = SwlPadArt.FAINT; name.text = "Nothing to join yet"; stop_.text = ""; about._y = 230; about._height = 146; about.text = D.F() == undefined ? "The game's group finder is not there yet. Open this window again in a moment." : "The game has not listed any. Open this window again in a moment, or look into the game's window."; return; } name.textColor = SwlPadArt.TEXT; list.fit(name, e.name); var no:String = D.why(e, tab, own); var l:Object = D.lock(e.lock); var r:String = D.need(e);
-        stop_.textColor = no != "" || l.on_ ? SwlPadArt.BAD : SwlPadArt.COIN; stop_.text = no != "" ? no : l.on_ ? "You had its best loot" + (l.left > 0 ? ". Again in " + SwlPadQuestData.span(l.left) : "") + ", you can still join." : r != "" ? word("Need" + (r == "Tank" ? "Tanks" : r == "Healer" ? "Healers" : "Damage"), "Players for this role are in demand: " + r + ".") : e.lock != undefined ? "Its best loot is still open to you." : "";
-        stop_._height = Math.min(76, stop_.textHeight + 6); about._y = stop_.text == "" ? 230 : 234 + stop_._height; about._height = 376 - about._y; about.text = tight(D.about(e)); var s:String = about.text; while (s.length > 20 && about.textHeight > about._height - 4) { s = s.substr(0, s.length - 12); about.text = s + "..."; }
+        if (e == undefined) { name.textColor = SwlPadArt.FAINT; SwlPadArt.label(name, "Nothing to join yet"); stop_.text = ""; about._y = 230; about._height = 146; SwlPadArt.words(about, D.F() == undefined ? "The game's group finder is not there yet. Open this window again in a moment." : "The game has not listed any. Open this window again in a moment, or look into the game's window."); return; } name.textColor = SwlPadArt.TEXT; list.fit(name, e.name); var no:String = D.why(e, tab, own); var l:Object = D.lock(e.lock); var r:String = D.need(e);
+        stop_.textColor = no != "" || l.on_ ? SwlPadArt.BAD : SwlPadArt.COIN; stop_._height = 76; SwlPadArt.words(stop_, no != "" ? no : l.on_ ? "You had its best loot" + (l.left > 0 ? ". Again in " + SwlPadQuestData.span(l.left) : "") + ", you can still join." : r != "" ? word("Need" + (r == "Tank" ? "Tanks" : r == "Healer" ? "Healers" : "Damage"), "Players for this role are in demand: " + r + ".") : e.lock != undefined ? "Its best loot is still open to you." : "");
+        stop_._height = Math.min(76, stop_.textHeight + 6); about._y = stop_.text == "" ? 230 : 234 + stop_._height; about._height = 376 - about._y; SwlPadArt.words(about, tight(D.about(e))); var s:String = about.text; while (s.length > 20 && about.textHeight > about._height - 4) { s = s.substr(0, s.length - 12); SwlPadArt.words(about, s + "..."); }
     }
     static function tight(s:String):String { var a:Array = s.split("\r").join("\n").split("\n"); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i].length > 1) o.push(a[i]); return o.join("\n"); } // the game leaves empty lines, there is no room for them here
     static function word(k:String, other:String):String { return SwlPadGroupData.word("GroupSearchGUI", k, other); }

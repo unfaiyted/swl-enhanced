@@ -2,6 +2,7 @@
 
 ## 2026-12-28, twenty-second round
 
+- New first group in the settings, "Size and text": the size of all menus, the text size in menus, and the size of everything on the screen. Menus are also larger by themselves on high screens and never leave the screen
 - The boxes for details (quests, teleport and all other windows with one) have a solid, lighter ground instead of thin white glass, so their text can be read
 - The quest list on the screen keeps its size and place when it is selected: only a dark bar with a golden edge marks the quest, and one line below names the buttons
 - The teleport window is larger, with larger text and pictures

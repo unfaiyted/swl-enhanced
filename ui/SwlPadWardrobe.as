@@ -36,7 +36,7 @@ class SwlPadWardrobe {
     function original():Void { given = getTimer(); if (there()) _root[CLIP]._visible = true; else DistributedValue.SetDValue(VAR, true); leave(); }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } open = v; mc._visible = v; if (!v) { undress(); return; }
-        given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; came = there(); if (!came) DistributedValue.SetDValue(VAR, true); var s:Object = Stage["visibleRect"]; SwlPadArt.place(mc, W, H); var k:Number = mc._yscale / 100; mc._x = s.x + s.width * .05; mc._y = s.y + Math.max(20, (s.height - H * k) / 2); strips(); turn(slot);
+        given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; came = there(); if (!came) DistributedValue.SetDValue(VAR, true); var s:Object = Stage["visibleRect"]; SwlPadArt.place(mc, W, H); var k:Number = mc._yscale / 100; mc._x = Math.min(mc._x, s.x + s.width * .05); mc._y = s.y + (s.height - H * k) / 2; strips(); turn(slot);
     }
     function undress():Void { // back to what you wear, and to the game
         if (any()) DressingRoom.ClearPreview(); tried = {}; came = false; if (!(given > 0)) { if (there()) backAt = getTimer() + 250; DistributedValue.SetDValue(VAR, false); }
@@ -91,10 +91,10 @@ class SwlPadWardrobe {
 
     // ---- drawing ----
     function redraw():Void {
-        var p:Object = piece(); var n:Object = now(); var k:Boolean = named() && kinds.length > 1; var i:Number; title.text = !slots.length ? "" : SwlPadQuestData.plain(slots[slot].m_Name) + (named() && kinds.length ? "  -  " + SwlPadQuestData.plain(kinds[kind].m_Name) : ""); title._x = k ? 52 : 20; sides._visible = k;
+        var p:Object = piece(); var n:Object = now(); var k:Boolean = named() && kinds.length > 1; var i:Number; SwlPadArt.label(title, !slots.length ? "" : SwlPadQuestData.plain(slots[slot].m_Name) + (named() && kinds.length ? "  -  " + SwlPadQuestData.plain(kinds[kind].m_Name) : "")); title._x = k ? 52 : 20; sides._visible = k;
         var last:Number = Math.min(list.items.length, Math.max(list.top, list.sel) + ROWS + 1); for (i = Math.max(0, Math.min(list.top, list.sel) - ROWS); i < last; i++) { var e:Object = list.items[i]; var q:Object = e.p; e.name = q.name; e.colour = q.own == 0 ? SwlPadArt.FAINT : undefined; e.value = q.worn ? "you wear it" : q.own == 0 ? "not yours" : q.kids.length > 1 ? q.own + " of " + q.kids.length + " colours" : ""; e.vcolour = q.worn ? SwlPadArt.GOOD : q.own ? SwlPadArt.COIN : SwlPadArt.FAINT; } list.draw(); // only what is on the screen, and a page around it
-        var mine:Number = 0; for (i = 0; i < all.length; i++) if (all[i].own > 0) mine++; count.text = !ready || !all.length ? "" : whole ? mine + " of " + all.length + " are yours" : mine + (mine == 1 ? " is yours" : " are yours");
-        none.text = !slots.length ? "The game does not show your clothes yet. Try again in a moment." : !ready ? "Looking..." : list.items.length ? "" : all.length ? "Nothing of this kind is yours. L2 shows what there is." : "There is nothing of this kind.";
+        var mine:Number = 0; for (i = 0; i < all.length; i++) if (all[i].own > 0) mine++; SwlPadArt.label(count, !ready || !all.length ? "" : whole ? mine + " of " + all.length + " are yours" : mine + (mine == 1 ? " is yours" : " are yours"));
+        SwlPadArt.words(none, !slots.length ? "The game does not show your clothes yet. Try again in a moment." : !ready ? "Looking..." : list.items.length ? "" : all.length ? "Nothing of this kind is yours. L2 shows what there is." : "There is nothing of this kind.");
         name.text = tone.text = state.text = ""; if (p != undefined) { list.fit(name, p.name); }
         var many:Number = p == undefined || named() ? 0 : p.kids.length; var first:Number = many > DOTS ? Math.max(0, Math.min(many - DOTS, (Math.floor(colour / LINE) - 1) * LINE)) : 0; for (i = 0; i < DOTS; i++) dot(dots[i], i < many - first ? p.kids[first + i] : undefined, first + i == colour);
         if (n != undefined) {

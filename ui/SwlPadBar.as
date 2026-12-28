@@ -34,12 +34,12 @@ class SwlPadBar {
     function start():Void {
         front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
-        loader = new MovieClipLoader(); character = Character.GetClientCharacter(); me = Character.GetClientCharID();
+        loader = new MovieClipLoader(); SwlPadArt.base = root; character = Character.GetClientCharacter(); me = Character.GetClientCharID();
         gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
         bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
         potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
         var fonts:String = SwlPadArt.chooseFonts(root); SwlPadIcon.probe = root;
-        bar = root.createEmptyMovieClip("bar", 10); bar._visible = false; // shown once settings arrive
+        bar = root.createEmptyMovieClip("bar", 10); bar.steady = true; bar._visible = false; // shown once settings arrive
         for (var h:Number = 0; h < 2; h++) makeHalf(h);
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
@@ -67,6 +67,7 @@ class SwlPadBar {
         screens[26] = new SwlPadCraft(root.createEmptyMovieClip("craft", 40), this);
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); chat = new SwlPadChat(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); readConfig();
+        var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
     }
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
@@ -118,7 +119,7 @@ class SwlPadBar {
     }
     function applyConfig():Void {
         var v:Object = Stage["visibleRect"];
-        bar._x = v.x + v.width / 2 + SwlPadCfg.num("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.num("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.num("Bar.Scale");
+        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
         wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i));
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
@@ -126,7 +127,7 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
-        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); map.apply(); party.apply(); frames.apply();
+        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); map.apply(); party.apply(); frames.apply();
     }
     static function reticle(v:Boolean):Void { // the game has a kind of crosshair that draws nothing, though it does not offer it
         var now:Number = Number(DistributedValue.GetDValue("CrosshairType", 0)); var kept:Number = SwlPadCfg.num("HUD.ReticleKind");
@@ -138,7 +139,7 @@ class SwlPadBar {
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
-    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) screens[n].show(true); tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
+    function showScreen(n:Number):Void { next = n; if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
     // The DLL has to know which screen has the pad: chat, map and screens beside the game are treated differently there. It answers by setting m, which then changes nothing.
     function tell(n:Number, light:Boolean):Void { told = n; echoes.push(n); SwlPadCfg.steps("now", opening, light ? n + 256 : n); }
     function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game
@@ -301,7 +302,7 @@ class SwlPadBar {
     }
 
     function frame():Void {
-        tick++; SwlPadCfg.age++; poll(); keepHidden();
+        tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();

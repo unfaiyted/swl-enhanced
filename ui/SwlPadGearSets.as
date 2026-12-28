@@ -40,11 +40,11 @@ class SwlPadGearSets {
         for (var i:Number = 0; i < list.items.length; i++) if (list.items[i].mark) { wear(id); return; } verb = "equip"; gear.ask.ask("Cross again: equip this. What you wear now is not saved as a set", now, function():Void { self.wear(id); });
     }
     function redraw():Void {
-        if (G() == undefined || !G().IsLoaded()) { list.set([]); parts.set([]); name.text = "One moment..."; more.text = "The game has not loaded your sets yet."; gear.tell(""); pick.hide(); gear.help.text = gear.host.help([]); stale = true; return; }
+        if (G() == undefined || !G().IsLoaded()) { list.set([]); parts.set([]); SwlPadArt.label(name, "One moment..."); SwlPadArt.label(more, "The game has not loaded your sets yet."); gear.tell(""); pick.hide(); gear.help.text = gear.host.help([]); stale = true; return; }
         if (stale || gear.host.tick % 60 == 0) load(); var e:Object = list.current(); var b:Object = e == undefined || e.id == NEW ? builds.now : builds["_" + e.id];
         var a:Array = b.m_ItemArray; var T:Object = _global.Enums.ItemType; var out:Array = []; for (var i:Number = 0; i < a.length; i++) { var it:Object = a[i].m_InventoryItem; if (it != undefined) out.push({id:i, name:it.m_Name, icon:SwlPadBar.path(it.m_Icon), edge:SwlPadGear.colour(it), line:it.m_ColorLine, colour:SwlPadGear.colour(it), value:it.m_Rank > 1 ? "Level " + it.m_Rank : "", order:(it.m_ItemType == T.e_ItemType_Weapon ? 0 : it.m_ItemType == T.e_ItemType_Gadget ? 100 : 200) + i}); }
         out.sort(function(p:Object, q:Object):Number { return p.order - q.order; }); parts.cold = true; parts.set(out);
-        SwlPadArt.short(name, e == undefined ? "No saved sets" : e.id == NEW ? "What you wear now" : e.id); var n:Number = SwlPadGear.num(b.m_AbilityArray.length); more.text = n ? "and " + n + (n == 1 ? " ability or passive" : " abilities and passives") : "";
+        SwlPadArt.short(name, e == undefined ? "No saved sets" : e.id == NEW ? "What you wear now" : e.id); var n:Number = SwlPadGear.num(b.m_AbilityArray.length); SwlPadArt.label(more, n ? "and " + n + (n == 1 ? " ability or passive" : " abilities and passives") : "");
         var used:Number = list.items.length - (list.items[list.items.length - 1].id == NEW ? 1 : 0); gear.tell(used + " of " + space() + " places used");
         gear.help.text = pick.open ? "" : gear.ask.open() ? gear.host.helpAsk(verb) : gear.host.help(e == undefined ? [] : e.id == NEW ? ["Cross: save"] : ["Cross: equip", "Square: more"]);
     }

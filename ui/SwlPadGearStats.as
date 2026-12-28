@@ -26,7 +26,7 @@ class SwlPadGearStats {
     }
     function press(b:Number):Void { if (!list.items.length) return; list.move(b); if (list.current().head) list.move(b); }
     function redraw():Void {
-        var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); SwlPadArt.short(name, e == undefined ? "The game names no values yet" : e.full); value.text = e == undefined ? "" : e.value; var t:String = about(e); if (t != body.text) body.text = t;
+        var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); SwlPadArt.short(name, e == undefined ? "The game names no values yet" : e.full); SwlPadArt.label(value, e == undefined ? "" : e.value); var t:String = about(e); if (t != body.text) SwlPadArt.words(body, t);
         gear.tell(""); gear.help.text = gear.host.help(["Up / Down: explain"]);
     }
     static function about(e:Object):String {

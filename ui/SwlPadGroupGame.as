@@ -60,6 +60,6 @@ class SwlPadGroupGame {
         under(plate, W, 56, w._parent);
     }
     static function under(p:MovieClip, wide:Number, high:Number, win:MovieClip):Void { // below the game's window, or above it if there is no room
-        var b:Object = bounds(win["m_Background"] != undefined ? win["m_Background"] : win, p._parent); if (b == undefined) return; var v:Object = Stage["visibleRect"]; var k:Number = Math.max(.9, Math.min(1.5, v.height / 850)); p._xscale = p._yscale = k * 100; p._x = Math.max(v.x + 4, Math.min(v.x + v.width - wide * k - 4, (b.xMin + b.xMax) / 2 - wide * k / 2)); var y:Number = b.yMax + 8; if (y + high * k > v.y + v.height) y = Math.max(v.y + 4, b.yMin - (high + 8) * k); p._y = y;
+        var b:Object = bounds(win["m_Background"] != undefined ? win["m_Background"] : win, p._parent); if (b == undefined) return; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(wide); p._xscale = p._yscale = k * 100; p._x = Math.max(v.x + 4, Math.min(v.x + v.width - wide * k - 4, (b.xMin + b.xMax) / 2 - wide * k / 2)); var y:Number = b.yMax + 8; if (y + high * k > v.y + v.height) y = Math.max(v.y + 4, b.yMin - (high + 8) * k); p._y = y;
     }
 }
