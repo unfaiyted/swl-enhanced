@@ -3,7 +3,7 @@ import com.GameInterface.InventoryItem;
 class SwlPadBag {
     static var COLS:Number = 10; static var ROWS:Number = 6; static var CELL:Number = 47; static var W:Number = 522; static var H:Number = 476;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var sel:Number; var top:Number; var tabs:Array; var cells:Array; var list:Array; var moving:Number; var placing:Boolean; var said:String;
-    var name:TextField; var info:TextField; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var worth:SwlPadHint; var thumb:MovieClip; var tip:Object; var still:Number;
+    var name:TextField; var info:TextField; var help:SwlPadHint; var room:TextField; var money:SwlPadHint; var worth:SwlPadHint; var thumb:MovieClip; var tip:Object; var still:Number; var pick:SwlPadPick;
     static var TABS:Array = ["All", "Usable", "Gear", "Other"];
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
@@ -19,10 +19,10 @@ class SwlPadBag {
         thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 14, 0, 4, 100, 2, 0x9FC7FF, 60);
         name = SwlPadArt.text(mc, "name", 24, 372, W - 48, 17, "left", true, 0xFFFFFF); info = SwlPadArt.text(mc, "info", 24, 399, W - 48, 14, "left", false, 0xB4C2D6);
         worth = new SwlPadHint(mc, "worth", W - 204, 399, 180, 14, "right", false, 0xB4C2D6);
-        help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, 0x9FB2CC);
+        help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, 0x9FB2CC); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; moving = -1; placing = false; said = ""; host.edit(false); hideTip();
+        if (v == open) return; open = v; mc._visible = v; moving = -1; placing = false; said = ""; host.edit(false); hideTip(); pick.hide();
         if (v) { SwlPadArt.place(mc, W, H); still = 0; redraw(); }
     }
     function kind(it:InventoryItem, pos:Number):Number { // 1 usable, 2 gear, 3 other
@@ -47,6 +47,7 @@ class SwlPadBag {
             else if (b == SwlPadMenu.SQUARE) { placing = false; host.edit(false); }
             redraw(); return;
         }
+        if (pick.open && (b == SwlPadMenu.L1 || b == SwlPadMenu.R1)) pick.hide(); if (pick.open) { chosen(pick.press(b)); still = 0; redraw(); return; }
         var n:Number = list.length;
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { tab = (tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4; sel = 0; top = 0; moving = -1; }
         else if (b == SwlPadMenu.LEFT) { if (sel > 0) sel--; } else if (b == SwlPadMenu.RIGHT) { if (sel < n - 1) sel++; }
@@ -63,8 +64,13 @@ class SwlPadBag {
         if (it == undefined) return;
         if (b == SwlPadMenu.CROSS) { host.bag.UseItem(pos); cells[sel - top * COLS].mc._alpha = 40; }
         else if (b == SwlPadMenu.TRIANGLE) { if (tab == 0) moving = pos; else said = "Moving works on the All page."; }
-        else if (b == SwlPadMenu.SQUARE) { if (host.bag["CanAddItemToShortcuts"](pos) && idOf(it)) { placing = true; host.edit(true); } else said = "The game does not allow this item on a hotbar."; }
+        else if (b == SwlPadMenu.SQUARE) menu(it, pos);
     }
+    function menu(it:InventoryItem, pos:Number):Void { // what else can be done with it, beside its cell
+        var a:Array = []; if (host.bag["CanAddItemToShortcuts"](pos) && idOf(it)) a.push({id:"bar", name:"Put on the hotbar"}); if (SwlPadCraft.kind(it) > 0) a.push({id:"craft", name:SwlPadCraft.kind(it) == 5 ? "Use for crafting" : "Upgrade"}); if (tab == 0) a.push({id:"move", name:"Move"});
+        if (!a.length) { said = "There is nothing more to do with this."; return; } var c:MovieClip = cells[sel - top * COLS].mc; pick.show(c._x + SwlPadBar.SIZE + 8, c._y, it.m_Name, a);
+    }
+    function chosen(k:String):Void { if (k == "bar") { placing = true; host.edit(true); } else if (k == "move") moving = list[sel]; else if (k == "craft") SwlPadCraft.start(host.bag, list[sel]); }
     function redraw():Void {
         if (!open) return; gather(); var row:Number = Math.floor(sel / COLS); if (row < top) top = row; if (row >= top + ROWS) top = row - ROWS + 1;
         for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab);
@@ -79,7 +85,7 @@ class SwlPadBag {
         info.text = said != "" ? said : placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving >= 0 ? "Go to the space where it should go." : s == undefined ? "" : (s.m_StackSize > 1 ? s.m_StackSize + " in this stack.  " : "") + (onBar(idOf(s)) ? "On your hotbar." : "");
         var t:Object = _global.Enums.Token; var c:Array = [t.e_Cash, t.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadQuestData.number(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
         worth.text = s == undefined || said != "" || placing || moving >= 0 || !(s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0) ? "" : "Sells for " + SwlPadQuestData.number(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1);
-        help.text = placing ? "D-pad: pick a slot     Cross: place     Square: back" : moving >= 0 ? "Cross: put down     Square: cancel" : "Cross: use / equip     Square: to hotbar     Triangle: move     Circle: close";
+        help.text = placing ? "D-pad: pick a slot     Cross: place     Square: back" : moving >= 0 ? "Cross: put down     Square: cancel" : pick.open ? "" : "Cross: use / equip     Square: more     Triangle: move     Circle: close";
     }
     function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }
     static function rarity(it:InventoryItem):Number { var c:Number = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return c == undefined ? 0xFFFFFF : c; }
@@ -91,5 +97,5 @@ class SwlPadBag {
         tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
-    function frame():Void { still++; if (still == 9 && !placing && moving < 0) showTip(); if (host.tick % 12 == 0) redraw(); }
+    function frame():Void { still++; if (still == 9 && !placing && moving < 0 && !pick.open) showTip(); if (host.tick % 12 == 0) redraw(); }
 }

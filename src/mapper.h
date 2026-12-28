@@ -101,6 +101,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         *v++ = 0; s = trim(s); v = trim(v); if (char* cm = strstr(v, " ;")) { *cm = 0; v = trim(v); }
         if (settings) {
             if (ieq(s,"OurShop") || ieq(s,"OurBank") || ieq(s,"OurTalk") || ieq(s,"OurPrompts") || ieq(s,"OurDaily") || ieq(s,"TargetNpcs")) continue; // only the on-screen UI uses these
+            if (ieq(s,"OurCraft")) continue; // the same
             if (ieq(s,"OurPopups") || ieq(s,"AutoLoot")) continue; // the same
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
             float f = (float)atof(v);
