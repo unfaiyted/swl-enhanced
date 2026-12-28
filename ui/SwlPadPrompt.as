@@ -1,4 +1,4 @@
-// The game's windows that ask for something: after dying, a resurrection offer, group finder, PvP, the reason for a vote to remove someone, a mission report. One press marks, the next answers; nothing is marked beforehand where the answer matters.
+// The game's windows that ask for something: the countdown before you leave, after dying, a resurrection offer, group finder, PvP, the reason for a vote to remove someone, a mission report. One press marks, the next answers; nothing is marked beforehand where the answer matters.
 import com.GameInterface.Game.CharacterBase;
 import com.GameInterface.Game.Character;
 import com.GameInterface.QuestsBase;
@@ -13,6 +13,7 @@ class SwlPadPrompt {
         var o:Array = []; var d:Object = _root["deathwindowcontroller"]["m_CurrentWindow"]; if (up(d)) o.push({k:d._name == "i_BigWindow" ? "fallen" : "offer", w:d});
         var a:Array = GROUP; for (var i:Number = 0; i < a.length; i++) { var c:Object = _root[a[i][1]]["m_Window"]; if (up(c) && up(c.m_Content)) o.push({k:a[i][0], w:c.m_Content}); }
         var v:Object = _root["teamgui"]["m_VoteKickPrompt"]; if (up(v)) o.push({k:"kick", w:v});
+        var l:Object = _root["logoutwindow"]; if (l == undefined) l = _root["LogoutWindow"]; if (up(l) && up(l.m_Window) && up(l.m_Window.m_Content)) o.push({k:"leave", w:l.m_Window.m_Content});
         var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; if (r.length > 0) { var t:Object = r[0]; for (var j:Number = 1; j < r.length; j++) if (r[j].getDepth() > t.getDepth()) t = r[j]; if (up(t) && up(t.GetContent())) o.push({k:"reward", w:t.GetContent()}); } // the one in front
         return o;
     }
@@ -26,6 +27,7 @@ class SwlPadPrompt {
         if (k == "ready") return [{b:w.m_AcceptButton, a:"AcceptClickHandler"}, {b:w.m_CancelButton, a:"CancelClickHandler"}];
         if (k == "roles") return [{b:w.m_TankRole, a:"role"}, {b:w.m_DPSRole, a:"role"}, {b:w.m_HealRole, a:"role"}, {b:w.m_AcceptButton, a:"AcceptClickHandler"}, {b:w.m_CancelButton, a:"CancelClickHandler"}];
         if (k == "kick") return [{b:w.m_OfflineButton, a:"one"}, {b:w.m_AFKButton, a:"one"}, {b:w.m_HarassmentButton, a:"one"}, {b:w.m_ConfirmButton, a:"ConfirmEventHandler"}, {b:w.m_CancelButton, a:"CancelEventHandler"}];
+        if (k == "leave") return [{b:w.m_ExitButton, a:"SlotExit"}, {b:w.m_CancelButton, a:"SlotCancel"}];
         if (k == "reward") return [{b:w.m_CollectButton, a:"collect"}];
         var o:Array = []; var u:Object = w.m_UniformTypes; if (u != undefined) o.push({b:u.m_HighPoweredWeaponryRadioButton, a:"one"}, {b:u.m_ReinforcedArmorRadioButton, a:"one"}, {b:u.m_IntegratedAnimaConduitsRadioButton, a:"one"});
         o.push({b:w.m_JoinButton, a:"JoinEventHandler"}, {b:w.m_DeclineButton, a:"DeclineEventHandler"}); return o;
@@ -39,17 +41,18 @@ class SwlPadPrompt {
         SwlPadBar.say("popup: " + kind + " window, " + (pop.aimed ? "aiming before" : "pointer before") + ", " + (CharacterBase.IsInReticuleMode() ? "aiming" : "pointer") + " now" + (fight() ? ", in a fight" : ""));
     }
     static function dead():Boolean { return Character.GetClientCharacter().IsDead() == true; }
-    function fight():Boolean { return kind != "fallen" && kind != "offer" && Character.GetClientCharacter().IsInCombat() == true; }
+    function fight():Boolean { return kind != "fallen" && kind != "offer" && kind != "leave" && Character.GetClientCharacter().IsInCombat() == true; }
     function over():Boolean { return dead() && (kind == "fallen" || kind == "offer"); } // may come up over another screen of ours
     function ready():Boolean { return wants() && (pop.mine || !fight()); }
     function wants():Boolean { return !(kind == "ready" && off(w.m_AcceptButton) && off(w.m_CancelButton)); } // answered: it stays up until the others have answered too
     function ours():Boolean { return false; }
-    function shown():Void { shownAt = pop.n; hits = pop.host.hits; if (kind == "reward") sel = 0; look(); }
+    function shown():Void { shownAt = pop.n; hits = pop.host.hits; if (kind == "reward" || kind == "leave") sel = 0; look(); }
+    function stay():Void { if (kind != "leave" || !alive()) return; SwlPadBar.say("popup: staying"); w.SlotCancel(); } // Circle: an unseen countdown would be a bad surprise
     function end(shut:Boolean):Void {
         unmark(); sel = -1; if (kind != "reward" || !shut) return; // the report keeps waiting on our list
         var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; var c:Array = []; for (var i:Number = 0; i < r.length; i++) c.push(r[i].GetContent()); for (var j:Number = 0; j < c.length; j++) c[j].Close();
     }
-    function box(m:MovieClip):Object { var c:Object = kind == "ready" || kind == "roles" || kind == "pvp" ? w._parent : kind == "reward" ? w._parent : w; return c.getBounds(m); }
+    function box(m:MovieClip):Object { var c:Object = kind == "ready" || kind == "roles" || kind == "pvp" || kind == "leave" ? w._parent : kind == "reward" ? w._parent : w; return c.getBounds(m); }
     function tick(open:Boolean):Void {
         if (note != "" && pop.n - noteAt > 4000) note = ""; if (!open) return;
         var h:Boolean = pop.host.hits != hits && pop.host.slots[pop.host.hits % 16].kind == "spell"; hits = pop.host.hits; if (!wants() || h || (fight() && !pop.mine)) { pop.leave(); return; } // a fight needs all buttons; the window stays up
@@ -90,7 +93,7 @@ class SwlPadPrompt {
     function colour():Number { return note != "" ? SwlPadArt.BAD : SwlPadArt.TEXT; }
     function hint():String {
         if (!pop.open) return SwlPadPopup.key() + ": answer"; if (sel < 0) return "D-pad: choose     Circle: later"; var a:String = choices(kind, w)[sel].a;
-        return "Cross: " + (kind == "reward" ? "collect     Circle: later" : (a == "role" || a == "one" ? "choose" : "confirm") + (wells() > 1 ? "     Left / Right: other place" : "") + "     Circle: later");
+        if (kind == "leave") return "Cross: confirm     Circle: stay"; return "Cross: " + (kind == "reward" ? "collect     Circle: later" : (a == "role" || a == "one" ? "choose" : "confirm") + (wells() > 1 ? "     Left / Right: other place" : "") + "     Circle: later");
     }
 
     // ---- drawing, in the game's window ----

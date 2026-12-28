@@ -10,7 +10,7 @@
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
     for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
-    for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget"}) if (ieq(s, n)) return 2;
+    for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget", "HoldLT2", "HoldRT2", "HoldLT3", "HoldRT3", "HoldLT4", "HoldRT4"}) if (ieq(s, n)) return 2;
     return 0;
 }
 // Splits a copy of one ini line. Returns 1 for "[section]", 2 for "key=value", 0 for anything else.
@@ -86,6 +86,8 @@ inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
 inline int parseHidden(const char* s) { s = uiCommand(s, "hidden"); return s && *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "enter <n> now": the UI has put a finished line into the game's chat input; one tap of Enter sends it.
 inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
+// "quit <n> now": the player has chosen "Exit game" and confirmed it. The window is asked to close, for which the client does what its own menu entry does: it counts down and can still be stopped.
+inline bool parseQuit(const char* s) { s = uiCommand(s, "quit"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
@@ -183,8 +185,8 @@ struct Menu {
 // Place on the cross hotbar of a button pressed while a trigger is held, in the UI's order (SwlPadCfg.SLOTS), or -1. side: 1 left, 2 right.
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0) {
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front);
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0) {
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page);
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

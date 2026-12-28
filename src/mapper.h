@@ -7,8 +7,8 @@
 #include <stdint.h>
 
 namespace pad {
-enum { L3 = 6, R3 = 7, LB = 8, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
-enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, MAPWINDOW, PETS, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range
+enum { L3 = 6, R3 = 7, LB = 8, RB = 9, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
+enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, MAPWINDOW, PETS, PAGE1, PAGE2, PAGE3, PAGE4, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
 struct Bind { int vk; bool shift, ctrl, alt; };
@@ -17,6 +17,7 @@ struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     Layer front; int frontEnd, loginClip;                        // [FrontEnd], the only one in use before the world, see front.h. loginClip: see early.h
+    Bind page[3][2][NBTN]; int barPages; bool pageKey;   // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Square, Circle, Cross changes the page; pageKey: R1 is a layer for that reason alone
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
     float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget, ourLoot, directChat; // zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
@@ -25,6 +26,8 @@ typedef void (*LogFn)(const char*, ...);
 inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 inline bool ieq(const char* a, const char* b) { while (*a && lower(*a) == lower(*b)) a++, b++; return lower(*a) == lower(*b); }
 inline int button(const char* s) { for (int i = 0; i < NBTN; i++) if (kBtn[i] && ieq(s, kBtn[i])) return i; return -1; }
+
+inline bool slot(int b) { return b < 4 || (b >= 12 && b < 16); } // has a place on the hotbar: D-pad and the four shapes
 
 inline int vkFromName(const char* s) {
     static const struct { const char* n; int v; } t[] = {
@@ -36,7 +39,7 @@ inline int vkFromName(const char* s) {
         {"LBRACKET",0xDB},{"BACKSLASH",0xDC},{"RBRACKET",0xDD},{"QUOTE",0xDE},
         {"=",0xBB},{",",0xBC},{"-",0xBD},{".",0xBE},{"/",0xBF},{"`",0xC0},{"[",0xDB},{"\\",0xDC},{"]",0xDD},{"'",0xDE},
         {"NUMADD",0x6B},{"NUMSUB",0x6D},{"NUMMUL",0x6A},{"NUMDIV",0x6F},{"NUMDOT",0x6E},{"NUMLOCK",0x90},
-        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"CHAT",CHAT},{"WRITE",WRITE},{"MAPWINDOW",MAPWINDOW},{"PETS",PETS},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT},{"TARGETBACK",TARGETBACK},{"TARGETMENU",TARGETMENU},{"PARTYPREV",PARTYPREV},{"PARTYNEXT",PARTYNEXT},{"FOCUS",FOCUS}};
+        {"OVERLAY",OVERLAY},{"NONE",NONE},{"MENU",MENU},{"BAGS",BAGS},{"MAINMENU",MAINMENU},{"QUESTS",QUESTS},{"TRACKER",TRACKER},{"TELEPORT",TELEPORT},{"GEAR",GEAR},{"SKILLS",SKILLS},{"RECALL",RECALL},{"CHAT",CHAT},{"WRITE",WRITE},{"MAPWINDOW",MAPWINDOW},{"PETS",PETS},{"PAGE1",PAGE1},{"PAGE2",PAGE2},{"PAGE3",PAGE3},{"PAGE4",PAGE4},{"TARGETPREV",TARGETPREV},{"TARGETNEXT",TARGETNEXT},{"TARGETBACK",TARGETBACK},{"TARGETMENU",TARGETMENU},{"PARTYPREV",PARTYPREV},{"PARTYNEXT",PARTYNEXT},{"FOCUS",FOCUS}};
     for (auto& e : t) if (ieq(s, e.n)) return e.v;
     char* end; long n;
     if (lower(s[0]) == 'f' && s[1]) { n = strtol(s + 1, &end, 10); if (!*end && n >= 1 && n <= 24) return 0x70 + (int)n - 1; }
@@ -66,8 +69,8 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; c->loginClip = 0; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
-    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = 1; c->zoomOut = 200;
-    enum { FRONT = 100 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
+    c->pointer = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = 1; c->zoomOut = 200;
+    enum { FRONT = 100, PAGES = 200 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
         next = strchr(line, '\n'); if (next) *next++ = 0;
@@ -86,6 +89,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
                 if (!c->cursorLayer && c->layers < MAXLAYER) { c->cursorLayer = c->layers++; Layer& L = c->layer[c->cursorLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "Cursor"); } // bit 31 is no button, so it never matches by itself
                 sec = c->cursorLayer ? c->cursorLayer : -1; continue;
             }
+            if (strlen(s) == 7 && s[6] >= '2' && s[6] <= '4') { char k = s[6]; s[6] = 0; int side = ieq(s, "HoldLT") ? 0 : ieq(s, "HoldRT") ? 1 : -1; s[6] = k; if (side >= 0) { sec = PAGES + (k - '2') * 2 + side; continue; } }
             char nm[40]; snprintf(nm, sizeof nm, "%s", s); uint32_t mask = 0; bool ok = strlen(s) > 4; char* p = s + 4;
             if (ok) { char k = s[4]; s[4] = 0; ok = ieq(s, "Hold"); s[4] = k; }
             while (ok && p) { char* q = strchr(p, '+'); if (q) *q++ = 0; int b = button(trim(p)); if (b < 0) ok = false; else mask |= 1u << b; p = q; }
@@ -117,7 +121,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f; else if (ieq(s,"LoginClip")) c->loginClip = (int)f;
-            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
+            else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
@@ -127,8 +131,14 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (!*v) continue;
             Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
             if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
+            if (sec >= PAGES) { if (hold || !slot(b)) log("config: %s does not belong on a page of the hotbar", s); else c->page[(sec - PAGES) / 2][(sec - PAGES) % 2][b] = k; continue; }
             Layer& L = sec == FRONT ? c->front : c->layer[sec]; (hold ? L.hold : L.tap)[b] = k;
         }
+    }
+    if (c->barPages) { // a [HoldRB] of the player's own comes first, button by button
+        int l = 0; for (int i = 1; i < c->layers; i++) if (c->layer[i].mask == 1u << RB) l = i;
+        if (!l && c->layers < MAXLAYER) { c->pageKey = !(c->layerKeys >> RB & 1); l = c->layers++; c->layer[l].mask = 1u << RB; c->layerKeys |= 1u << RB; snprintf(c->layer[l].name, sizeof c->layer[l].name, "HoldRB"); }
+        static const int at[4] = {15, 14, 13, 12}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
     }
 }
 
@@ -139,6 +149,7 @@ public:
     explicit Mapper(Sink s) : sink(s) {}
     int layer() const { return cur; }
     bool cursor = false; // the game is showing a pointer
+    int page = 0;        // of the hotbar, 0 to 3. Stays as it is over reset()
     bool front = false;  // before the world: [FrontEnd] and nothing else. Reset when this changes
     // L1 is both a key of its own (dodge) and, with the right stick, the zoom. True once it may be the zoom: at once if its key is waiting, a moment later if it went out already.
     bool canZoom(const Config& c, uint32_t down, uint32_t now) const {
@@ -172,11 +183,12 @@ private:
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
     static int pick(const Config& c, uint32_t down) { // most specific layer whose buttons are all held
-        int best = 0; for (int i = 1; i < c.layers; i++) if ((down & c.layer[i].mask) == c.layer[i].mask && bits(c.layer[i].mask) > bits(c.layer[best].mask)) best = i;
+        int best = 0; for (int i = 1; i < c.layers; i++) if ((down & c.layer[i].mask) == c.layer[i].mask && weight(c.layer[i].mask) > weight(c.layer[best].mask)) best = i;
         return best;
     }
+    static int weight(uint32_t m) { return bits(m) * 2 + (m & (1u << LT | 1u << RT) ? 1 : 0); } // of two single buttons the trigger counts: with R1 held too, the hotbar goes on working
     void key(const Bind& b, bool d) {
-        if (!b.vk || b.vk == NONE) return;
+        if (!b.vk || b.vk == NONE) return; if (b.vk >= PAGE1 && b.vk <= PAGE4) { if (d) page = b.vk - PAGE1; return; }
         if (d) { if (b.shift) sink(0xA0, 1); if (b.ctrl) sink(0xA2, 1); if (b.alt) sink(0xA4, 1); }
         if (d || b.vk < 0x100) sink(b.vk, d);
         if (!d) { if (b.alt) sink(0xA4, 0); if (b.ctrl) sink(0xA2, 0); if (b.shift) sink(0xA0, 0); }
@@ -188,11 +200,13 @@ private:
         // look through every matching layer, most specific first, ending at [Buttons]
         if (front) { b.tap = c.front.tap[i]; b.hold = c.front.hold[i]; if (!cursor && b.tap.vk == 1) b.tap.vk = 0x1B; // without a pointer there is nothing to click, but Esc may skip a film
             if (b.hold.vk) b.phase = PENDING; else if (b.tap.vk) start(b, b.tap, HELD, now); return; }
+        bool plain = false; // from [Buttons], [TabTarget] or [Cursor]
         for (uint32_t seen = 0;;) {
             int best = -1; for (int l = 0; l < c.layers; l++)
-                if (!(seen >> l & 1) && (others & c.layer[l].mask) == c.layer[l].mask && (best < 0 || bits(c.layer[l].mask) > bits(c.layer[best].mask))) best = l;
+                if (!(seen >> l & 1) && (others & c.layer[l].mask) == c.layer[l].mask && (best < 0 || weight(c.layer[l].mask) > weight(c.layer[best].mask))) best = l;
             if (best < 0) break;
-            seen |= 1u << best;
+            seen |= 1u << best; plain = !best;
+            if (uint32_t m = c.layer[best].mask; page && slot(i) && (m == 1u << LT || m == 1u << RT)) { b.tap = c.page[page - 1][m >> RT & 1][i]; st[m >> RT & 1 ? RT : LT].used = true; break; } // an empty place does nothing, it is no jump and no "use"
             if (!best && cursor && c.cursorLayer && (c.layer[c.cursorLayer].tap[i].vk || c.layer[c.cursorLayer].hold[i].vk)) best = c.cursorLayer;
             else if (!best && c.tabTarget && c.tabLayer && (c.layer[c.tabLayer].tap[i].vk || c.layer[c.tabLayer].hold[i].vk)) best = c.tabLayer;
             const Layer& L = c.layer[best]; if (!L.tap[i].vk && !L.hold[i].vk) continue;
@@ -201,7 +215,9 @@ private:
             break;
         }
         b.waits = i == LB && c.zoomStick && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
-        if (b.waits || b.hold.vk || (c.layerKeys >> i & 1)) b.phase = PENDING; // decide on release or after HoldTime
+        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
+        bool now_ = i == RB && c.pageKey && (!plain || down & (1u << LT | 1u << RT)); // while a trigger is held R1 changes no page, so it dodges at once
+        if (b.waits || b.hold.vk || (c.layerKeys >> i & 1 && !now_)) b.phase = PENDING; // decide on release or after HoldTime
         else if (b.tap.vk) start(b, b.tap, HELD, now);
     }
     void release(const Config& c, Btn& b, uint32_t now) {

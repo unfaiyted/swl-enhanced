@@ -12,12 +12,14 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 | labels of the ability bar (only with `HUD.AbilityBar=1`, else we hide it) | `_root.abilitybar`: `m_HotkeyLabel0..5`, `_Gadget`, `_Potion`, `_Sprint`, `m_LMB_Hotkey`, `m_RMB_Hotkey`, `m_Ultimate.m_Hotkey`, `m_ItemSlots[i]` | their own |
 | line at the top while the pointer is up | `_root.mousemodeoverlay.m_OverlayText.m_OverlayText`, words `MiscGUI / MouseModeOverlayContinue` | ALT |
 | help line of the loot window | `m_LootBagMC.LootHelpText.LootText`, words `LootBagHelpText`; only while our loot window is on, whose "take all" is Triangle | - |
+| hint for new players ("Press [I] to open your inventory") | `_root.geteffects.m_TutorialClip`: `m_TextClip.m_Text`, `m_DismissClip.m_DismissText` | see below |
 
+- **Hints for new players** (`SwlPadGuide`): the English ones that name a key or the mouse have a sentence of ours, found by a piece of the game's text. In others, and in other languages, keys in brackets or quotes become the button. A key without a button becomes the way through the main menu. Without a way the game's text stays. Circle closes the hint: as Esc, or with tab targeting through the module's own `EscapePressed`.
 - The bubble in `GUI/Interaction` never loads: its condition in `Modules.xml` and in the compiled `Modules.bxml` is `!interaction_gui && interaction_gui`. The crosshair's box is what the player sees.
 - The client puts the key into `<variable name='hotkey:...'/>`. Whether a script then reads "F" or the variable is not known. Both work; for a variable the game's standard key is taken.
 - The button is looked up in the player's settings: plain buttons first (with tab targeting on, its own come first), then the hotbar ("R2 + button"). Extra layers such as `[HoldBack]` are not in `bar.xml`, so a key that is only there keeps the game's text.
 - `w` in `state.xml` has 4 added while the keyboard or a mouse button was used last (`typing::g_hand`). Moving the mouse alone does not count: the game moves the pointer by itself.
-- Left as they are: "(key) to view" lines of achievements, pets and lore (short-lived, and most of those keys are on no button), tooltips of the top menu (mouse only), and tutorial and mission texts, where the client fills in the key and nothing tells it from the other words.
+- Left as they are: "(key) to view" lines of achievements, pets and lore (short-lived, and most of those keys are on no button), tooltips of the top menu (mouse only), and mission texts, where the client fills in the key and nothing tells it from the other words.
 
 ## Windows (`SwlPadWorld`, screen 28)
 

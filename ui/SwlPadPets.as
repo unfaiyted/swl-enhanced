@@ -124,8 +124,7 @@ class SwlPadPets {
         else if (b == SwlPadMenu.SQUARE) { if (e.locked) refuse(e.name + " is not yours yet"); else { placing = true; host.edit(true); } }
     }
     function place(b:Number):Void {
-        if (b == SwlPadMenu.UP) host.moveCursor(0, -1); else if (b == SwlPadMenu.DOWN) host.moveCursor(0, 1); else if (b == SwlPadMenu.LEFT) host.moveCursor(-1, 0); else if (b == SwlPadMenu.RIGHT) host.moveCursor(1, 0);
-        else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { placing = false; host.edit(false); if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "TAG" + current().id); said = "Placed on the hotbar."; SwlPadSound.play("done"); } }
+        if (host.arrange(b)) {} else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.SQUARE) { placing = false; if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "TAG" + current().id); said = "Placed on the hotbar."; SwlPadSound.play("done"); } host.edit(false); }
     }
     static function lines(s:String):Array { var a:Array = SwlPadQuestData.plain(s).split("\r\n").join("\n").split("\r").join("\n").split("\n"); return a; }
     static function about(e:Object, t:Number):String { // for what you do not have the game's text ends with where it comes from
@@ -137,7 +136,7 @@ class SwlPadPets {
         if (tab == MOUNTS) { var y:Number = LoreBase.GetTagMountType(e.id); if (y == 1 || y == 2) { var k:String = SwlPadGear.ldb("GenericGUI", y == 1 ? "MountTypeSprint" : "MountTypeClassic", ""); if (k != "") s.push(k); } }
         if (e.fav) s.push("favourite"); if (onBar(e.id)) s.push("on your hotbar"); if (e.locked) { var p:Object = _global.com.GameInterface.ShopInterface.GetTagPriceInfo(e.id); s.push(p[1] > 0 ? "not yours yet, sold in the game's own window" : "not yours yet"); } var o:String = s.join(", "); return o.charAt(0).toUpperCase() + o.substr(1);
     }
-    static function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (SwlPadCfg.slot(i) == "TAG" + id) return true; return false; }
+    static function onBar(id:Number):Boolean { return SwlPadCfg.onBar("TAG" + id) > 0; }
     function redraw():Void {
         if (!open) return; if (stale) load(); var em:Boolean = tab == EMOTES; var i:Number = sels[tab]; var n:Number = list.length; var e:Object = current(); var c:Number;
         for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == tab); kinds._visible = rows.mc._visible = em; dice._visible = false; thumb._visible = false;
@@ -154,7 +153,7 @@ class SwlPadPets {
         var pic:String = em || e == undefined || e.id < 3 ? "" : SwlPadBar.path(icon(e.id)); big.mc._visible = !em && e != undefined; host.setIcon(big.slot, pic); big.slot.art._alpha = e.locked ? 45 : 100; big.slot.dress(em || e == undefined || e.id < 3 || e.locked ? -1 : rank(e), undefined, 0); big.dice._visible = e.id < 3; name._x = info._x = text._x = em || e == undefined ? 24 : 94;
         SwlPadArt.label(name, e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"); name.textColor = e == undefined || e.locked ? SwlPadArt.FAINT : em || e.id < 3 ? SwlPadArt.TEXT : rank(e);
         SwlPadArt.label(info, e == undefined ? "" : facts(e)); SwlPadArt.words(text, placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""); text.textColor = placing ? SwlPadArt.TEXT : said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
-        if (placing) { help.text = host.help(["Cross: put here", "D-pad: slot"]); return; }
+        if (placing) { help.text = host.help(["Cross: put here", "D-pad: slot", "L2 / R2: page"]); return; }
         help.text = host.help([e == undefined || e.locked ? "" : em ? "Cross: play" : tab == PETS ? "Cross: call or send away" : "Cross: ride or get off", e == undefined || e.locked ? "" : "Square: to hotbar", e == undefined || e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"), "L2: " + (hidden(tab) ? "show all" : "only yours"), tab == MOUNTS ? "R2: sprint uses " + STYLES[style()] : ""]);
     }
     function frame():Void { if (host.tick % 30 == 0 && !placing) redraw(); }

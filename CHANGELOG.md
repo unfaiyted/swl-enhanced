@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, twenty-fifth round
+
+- Four pages of the cross hotbar: R1 + Triangle, Square, Circle or Cross. The middle of the hotbar shows which one. Settings, bags, mounts, pets and emotes can fill all of them (L2 / R2 turns the page). R1 alone now dodges when it is let go; with L2 or R2 held still at once. `BarPages=0` brings the old way back
+- Main menu, System: "Character select" and "Exit game". Both ask first, and the game's countdown can be answered with the controller
+- The game's hints for new players name the buttons of the controller instead of keys and mouse clicks, and Circle closes them
+
 ## 2026-12-28, twenty-fourth round
 
 - The real cause of the pale, see-through headers, tags and chosen rows: the client does not blend two fills drawn in one clip, the later one takes the place of the earlier, so the dark ground was missing wherever a light stood on it. Every window, tag, strip of buttons and chosen row is now dark there too. The tests look for it from now on

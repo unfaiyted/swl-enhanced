@@ -32,10 +32,16 @@ class SwlPadKeys {
             for (var i:Number = 0; i < BAR.length; i++) { var l:Object = a[BAR[i][0]]; if (l.m_HotkeyText != undefined) add(o, l.m_HotkeyText, BAR[i][1], true, l.m_Background); else if (BAR[i][1].substr(0, 5) == "MOUSE") add(o, l, BAR[i][1], true); }
             add(o, a.m_Ultimate.m_Hotkey.m_Text, "Z", true, a.m_Ultimate.m_Hotkey.m_Background); for (var q:Number = 0; q < 3; q++) { var t:Object = a.m_ItemSlots[q].GetSlotMC()["m_ItemHotkeyLabel"]; add(o, t.m_HotkeyText, "SHIFT+" + (q + 1), true, t.m_Background); }
         }
+        var t2:Object = tip(); if (t2 != undefined) { // a hint for new players
+            var w:String = SwlPadGuide.words(t2.m_TextClip.m_Text.text); if (w != "") o.push({f:t2.m_TextClip.m_Text, b:"", words:w, left:true}); else once("a tip without keys, or one we do not know");
+            var c:String = button("ESC"); if (c == "" && SwlPadCfg.num("Settings.TabTarget") != 0) c = button("TARGETBACK"); if (c != "") o.push({f:t2.m_DismissClip.m_DismissText, b:"", words:c + " close"});
+        }
         sentence(o, part("MouseModeOverlay")["m_OverlayText"]["m_OverlayText"], "MouseModeOverlayContinue", button("ALT"), "ALT");
         var p:Object = host.screens[21]; if (p.now != undefined && p.now == p.loot) { var bags:Array = _root["lootcontroller"]["m_LootBags"]; for (var g:Number = 0; g < bags.length; g++) sentence(o, bags[g].m_LootBagMC.LootHelpText.LootText, "LootBagHelpText", "Triangle:"); } // our loot window takes all with that
         return o;
     }
+    static function tip():Object { var c:Object = part("GetEffects")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 ? c : undefined; }
+    function dismiss():Boolean { if (!on_() || tip() == undefined) return false; part("GetEffects")["EscapePressed"](); return true; } // Circle, where it is not the game's Escape
     function sentence(o:Array, f:Object, name:String, b:String, key:String):Void { // the game's own words around the key, in the player's language
         if (f == undefined || b == "") return; if (key != undefined && f.text != undefined && f.text.indexOf("<") < 0 && f.text.toUpperCase().indexOf(key) < 0) { once("another key in " + name + ", left alone"); return; }
         var s:Object = _global.com.Utils.LDBFormat.LDBGetText("MiscGUI", name); var a:Array = s == undefined ? [] : bare(String(s)).split("%s"); if (a.length != 2) { once(name + " is not as expected, left alone"); return; } o.push({f:f, b:b, words:a[0] + " " + b + " " + a[1]});
@@ -50,7 +56,7 @@ class SwlPadKeys {
     function put(a:Array, set:Number):Void {
         for (var i:Number = 0; i < a.length; i++) { var h:Object = undefined; for (var k:Number = 0; k < held.length; k++) if (held[k].f == a[i].f) h = held[k];
             if (h == undefined) { if (a[i].f._visible == false) continue; h = {f:a[i].f, also:a[i].also, was:a[i].also._visible, set:set, said:""}; h.c = SwlPadArt.clip(mc, "k" + (ids++)); held.push(h); }
-            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; h.slim = a[i].slim; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
+            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; h.slim = a[i].slim; h.left = a[i].left == true; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
         drop(tick, set);
     }
     function drop(but:Number, set:Number):Void { // gives back what this pass did not find again
@@ -64,8 +70,8 @@ class SwlPadKeys {
         var a:Number = f._alpha / 100; var p:Object = f._parent; while (p != undefined && p != _root) { a *= p._visible ? p._alpha / 100 : 0; p = p._parent; }
         var r:Object = room(f); var x:Number = (r.xMin + r.xMax) / 2; var y:Number = (r.yMin + r.yMax) / 2; if (!(a > .02) || !(r.xMax - r.xMin > 0) || covered(x, y)) { h.c._visible = false; return; }
         var tall:Number = r.yMax - r.yMin; if (h.hint == undefined) {
-            var wide:Number = h.words ? f._width : 240; var size:Number = h.words ? Math.max(13, Number(f.getTextFormat().size)) : S; if (!(size > 0)) size = 16; h.hint = new SwlPadHint(h.c, "h" + tick, -wide / 2, 0, wide, size, "center", false, h.words && f.textColor > 0 ? f.textColor : SwlPadArt.TEXT); h.hint.edge = true; h.hint.text = h.said; }
-        var k:Number = h.words ? (r.xMax - r.xMin) / f._width : (h.slim ? Math.max(15, Math.min(24, tall * .85)) : Math.max(20, Math.min(30, tall * 1.2))) / (S * 1.44); h.c._xscale = h.c._yscale = k * 100; h.c._x = x; h.c._y = h.words ? r.yMin : y - (S * .62 + 2) * k; h.c._alpha = a * 100; h.c._visible = true;
+            var wide:Number = h.words ? f._width : 240; var size:Number = h.words ? Math.max(13, Number(f.getTextFormat().size)) : S; if (!(size > 0)) size = 16; h.hint = new SwlPadHint(h.c, "h" + tick, -wide / 2, 0, wide, size, h.left ? "left" : "center", false, h.words && f.textColor > 0 ? f.textColor : SwlPadArt.TEXT); h.hint.edge = true; h.hint.room = 72; h.hint.text = h.said; while (h.left && h.hint.high > 72 && size > 9) { h.hint.mc.removeMovieClip(); size--; h.hint = new SwlPadHint(h.c, "h" + tick + "_" + size, -wide / 2, 0, wide, size, "left", false, SwlPadArt.TEXT); h.hint.edge = true; h.hint.room = 72; h.hint.text = h.said; } }
+        var k:Number = h.words ? (r.xMax - r.xMin) / f._width : (h.slim ? Math.max(15, Math.min(24, tall * .85)) : Math.max(20, Math.min(30, tall * 1.2))) / (S * 1.44); h.c._xscale = h.c._yscale = k * 100; h.c._x = x; h.c._y = h.left ? y - h.hint.high * k / 2 : h.words ? r.yMin : y - (S * .62 + 2) * k; h.c._alpha = a * 100; h.c._visible = true;
     }
     function covered(x:Number, y:Number):Boolean { var m:MovieClip = host.shown > 0 ? host.screens[host.shown].mc : undefined; if (m == undefined) return false; var g:Object = {x:x, y:y}; host.root.localToGlobal(g); return m.hitTest(g.x, g.y, true); } // a window of ours lies over it
 }

@@ -18,7 +18,7 @@ class SwlPadMenuRows {
                 ["HUD.CastBars", "", "The game's cast bars. They stay away while ours are on."], ["HUD.Team", "", "The game's team window. It stays away while ours is on."], ["HUD.XpBar", "", "The game's experience bar. It stays away while ours is on."], ["HUD.TopMenu", "", "The game's menu line at the top, with the compass."], ["HUD.Reticle", "", "The aiming mark in the middle of the screen."]]]]],
         ["Hotbar", [
             ["Look of the hotbar", [
-                ["Bar.Show", "", "The bar with the abilities for L2 and R2 at the bottom of the screen."], ["Bar.Scale", "", "Size of the whole hotbar."], ["Bar.Empty", "", "When slots with nothing in them are drawn."], ["Bar.Energy", "", "Small marks above the bar that count your weapon energy."],
+                ["Bar.Show", "", "The bar with the abilities for L2 and R2 at the bottom of the screen."], ["Bar.Scale", "", "Size of the whole hotbar."], ["Bar.Empty", "", "When slots with nothing in them are drawn."], ["Settings.BarPages", "", "R1 + Triangle, Square, Circle or Cross: page 1, 2, 3 or 4. Without a trigger held, R1 then dodges when you let go of it, otherwise at once."], ["Bar.Energy", "", "Small marks above the bar that count your weapon energy."],
                 ["Bar.Grow", "", "How much the side grows while you hold its trigger."], ["Bar.Glow", "Shadow behind the held side", "A soft shadow that makes the held side easier to see."], ["Bar.Idle", "", "How solid the bar is while no trigger is held."], ["Bar.Fade", "", "How solid the other side is while one trigger is held."],
                 ["@13", "Move the hotbar", "Opens the screen on which every part of the display can be moved."]]]]],
         ["Buttons", [
@@ -37,7 +37,7 @@ class SwlPadMenuRows {
     // What our swlpad.ini comes with where SwlPadCfg notes how the game itself is without it.
     static var DEFAULTS:Array = [["HUD.AbilityBar", "0"], ["HUD.WeaponEnergy", "0"], ["HUD.Backdrop", "0"], ["HUD.Missions", "0"]];
     static var ACTIONS:Array = [ // the long list of what a button can do, in groups; what is in none of them comes last
-        ["Fighting", ["MOUSE1", "MOUSE2", "Q", "1", "2", "E", "Z", "C", "TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3", "SHIFT+R", "CTRL", "SHIFT"]], ["Moving and looking", ["F", "SPACE", "X", "MOUSE3", "ESC", "ALT", "WHEELUP", "WHEELDOWN", "V"]], ["Targets", ["TARGETPREV", "TARGETNEXT", "PARTYPREV", "PARTYNEXT", "TARGETMENU", "TARGETBACK"]],
+        ["Fighting", ["MOUSE1", "MOUSE2", "Q", "1", "2", "E", "Z", "C", "TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3", "SHIFT+R", "CTRL", "SHIFT"]], ["Moving and looking", ["F", "SPACE", "X", "MOUSE3", "ESC", "ALT", "WHEELUP", "WHEELDOWN", "V"]], ["Hotbar pages", ["PAGE1", "PAGE2", "PAGE3", "PAGE4"]], ["Targets", ["TARGETPREV", "TARGETNEXT", "PARTYPREV", "PARTYNEXT", "TARGETMENU", "TARGETBACK"]],
         ["Our screens", ["MAINMENU", "BAGS", "GEAR", "SKILLS", "QUESTS", "TRACKER", "MAPWINDOW", "TELEPORT", "RECALL", "PETS", "CHAT", "WRITE", "FOCUS"]], ["The game's windows", ["I", "N", "J", "M", "L", "Y", "H", "P", "O", "B", "SHIFT+P", "SHIFT+T", "SHIFT+V", "SHIFT+J", "SHIFT+I", "SHIFT+F", "SHIFT+G"]]];
 
     static function isRow(r:Array):Boolean { var k:String = r[2]; return typeof(r[1]) == "string" && r[0] != "" && r[1].indexOf(".") > 0 && (k == "n" || k == "b" || k == "h" || k == "e" || k == "k"); }

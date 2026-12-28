@@ -1,1 +1,1 @@
-class com.GameInterface.ProjectUtils { static function GetInteractionType(i):Number { return 4; } static function GetUint32TweakValue(n:String):Number { return n == "PlayerStartSlotSpells" ? 100 : 200; } }
+class com.GameInterface.ProjectUtils { static function StartQuitGame():Void { flash.external.ExternalInterface.call("swllog", "QUIT to the characters"); PromptStub.leaving(); } static function GetInteractionType(i):Number { return 4; } static function GetUint32TweakValue(n:String):Number { return n == "PlayerStartSlotSpells" ? 100 : 200; } }

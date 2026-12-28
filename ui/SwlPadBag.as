@@ -36,8 +36,7 @@ class SwlPadBag {
     function press(b:Number):Void {
         ask.touch(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); return; } if (ask.press(b)) { still = 0; redraw(); return; } say("");
         if (placing) {
-            if (b == SwlPadMenu.UP) host.moveCursor(0, -1); else if (b == SwlPadMenu.DOWN) host.moveCursor(0, 1); else if (b == SwlPadMenu.LEFT) host.moveCursor(-1, 0); else if (b == SwlPadMenu.RIGHT) host.moveCursor(1, 0);
-            else if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "ITEM" + about.id); settle(); say("Placed on the hotbar."); SwlPadSound.play("done"); } else if (b == SwlPadMenu.SQUARE) settle();
+            if (host.arrange(b)) {} else if (b == SwlPadMenu.CROSS) { host.put(host.cursor, "ITEM" + about.id); settle(); say("Placed on the hotbar."); SwlPadSound.play("done"); } else if (b == SwlPadMenu.SQUARE) settle();
             redraw(); return;
         }
         if (split.open) { split.press(b); still = 0; heard(); redraw(); return; }
@@ -73,9 +72,9 @@ class SwlPadBag {
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
             placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad, undefined, calm);
         var T:Object = _global.Enums.Token; var c:Array = [T.e_Cash, T.e_Premium_Token]; var o:Array = []; for (var m:Number = 0; m < 2; m++) { var v:Number = Number(host.character.GetTokens(c[m])); if (c[m] != undefined && !isNaN(v)) o.push(SwlPadShop.count(v) + " " + SwlPadIcon.coin(c[m])); } money.text = o.join("     ");
-        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot"] : moving != undefined ? ["Cross: put down"] : s == undefined ? ["R2: sort"] : ["Cross: use / equip", "Square: more", tab == 0 && order() == 0 ? "Triangle: move" : "", "R2: sort"]);
+        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("equip") : host.help(placing ? ["Cross: place", "D-pad: choose a slot", "L2 / R2: page"] : moving != undefined ? ["Cross: put down"] : s == undefined ? ["R2: sort"] : ["Cross: use / equip", "Square: more", tab == 0 && order() == 0 ? "Triangle: move" : "", "R2: sort"]);
     }
-    function onBar(id:Number):Boolean { for (var i:Number = 0; i < 16; i++) if (id > 0 && SwlPadCfg.slot(i) == "ITEM" + id) return true; return false; }
+    function onBar(id:Number):Boolean { return id > 0 && SwlPadCfg.onBar("ITEM" + id) > 0; }
     static function rarity(it:Object):Number { return SwlPadSlot.frameOf(it); }
 
     // The game's own item tooltip, beside the window, once the selection rests for a moment.

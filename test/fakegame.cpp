@@ -14,6 +14,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
+    if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
     return DefWindowProcA(h, m, w, l); }
 static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }
 static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns

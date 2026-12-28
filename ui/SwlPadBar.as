@@ -15,6 +15,7 @@ class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
+    var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Boolean; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
@@ -28,7 +29,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = toldDeep = false; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
     var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
@@ -40,7 +41,7 @@ class SwlPadBar {
         potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
         var fonts:String = SwlPadArt.chooseFonts(root); SwlPadIcon.probe = root;
         bar = root.createEmptyMovieClip("bar", 10); bar.steady = true; bar._visible = false; // shown once settings arrive
-        for (var h:Number = 0; h < 2; h++) makeHalf(h);
+        for (var h:Number = 0; h < 2; h++) makeHalf(h); makePages();
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
         gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
@@ -93,6 +94,15 @@ class SwlPadBar {
         for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 18, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
         energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});
     }
+    // In the middle: the four shapes that go with R1, the one of this page lit.
+    function makePages():Void {
+        var m:MovieClip = SwlPadArt.clip(bar, "pages"); m._y = -57; pages = {mc:m, at:-1, marks:[]}; SwlPadArt.box(SwlPadArt.clip(m, "back"), -37, -9, 74, 18, 9, 0x101318, 92);
+        for (var p:Number = 0; p < 4; p++) { var c:MovieClip = SwlPadArt.clip(m, "p" + p); c._x = -26 + p * 17.3; var hot:MovieClip = SwlPadArt.clip(c, "hot"); SwlPadArt.ring(hot, -8, -7.5, 16, 15, 5, 1.5, 0xFFFFFF, 100); SwlPadArt.glyph(SwlPadArt.clip(c, "g"), true, [0, 3, 1, 2][p], .95); pages.marks.push({mc:c, hot:hot}); }
+    }
+    function drawPages():Void { for (var p:Number = 0; p < 4; p++) { var o:Object = pages.marks[p]; o.hot._visible = p == SwlPadCfg.page; o.mc._alpha = p == SwlPadCfg.page ? 100 : 45; } pages.mc._visible = SwlPadCfg.page > 0 || editing || SwlPadCfg.num("Settings.BarPages") != 0; }
+    function turn(p:Number):Void { // shows that page
+        if (p == SwlPadCfg.page) return; SwlPadCfg.page = p; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i)); pages.mc._xscale = pages.mc._yscale = 125; refresh(); drawPages(); wake();
+    }
     function makeSlot(p:MovieClip, n:Number, x:Number, y:Number, face:Boolean, i:Number):Object {
         var m:MovieClip = SwlPadArt.clip(p, "s" + n); m._x = x - SIZE / 2; m._y = y - SIZE / 2; var S:Number = SIZE;
         var back:MovieClip = m.createEmptyMovieClip("back", 1); SwlPadArt.box(back, 0, 0, S, S, 6, 0x0D1016, 82); SwlPadArt.ring(back, .5, .5, S - 1, S - 1, 6, 1, 0xFFFFFF, 22);
@@ -121,7 +131,7 @@ class SwlPadBar {
         var v:Object = Stage["visibleRect"];
         bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
-        wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i));
+        wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i)); drawPages();
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
             var row:Array = SwlPadCfg.HUD[h]; if (SwlPadCfg.values[row[1]] == undefined) continue;
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
@@ -154,7 +164,7 @@ class SwlPadBar {
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
         if (!linked) { linked = true; say("controller link is up"); }
-        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); // always say decimal: Flash takes a leading zero to mean octal
+        sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = false; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); log.heard(parseInt(a.q, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
@@ -288,16 +298,20 @@ class SwlPadBar {
     function onPotionCdEnd():Void { cool("potion", 0); }
 
     // ---- editing, driven by the menu ----
-    function edit(v:Boolean):Void { editing = v; wake(); if (!v) carried = -1; bar._visible = v || SwlPadCfg.num("Bar.Show") != 0; }
-    function moveCursor(dx:Number, dy:Number):Void { // nearest slot in that direction
+    function edit(v:Boolean):Void { editing = v; wake(); if (!v) { carried = -1; turn(live); } drawPages(); bar._visible = v || SwlPadCfg.num("Bar.Show") != 0; }
+    function arrange(b:Number):Boolean { // the D-pad over the slots, L2 / R2 through the pages. false: another button, or down from the lowest slot
+        if (b == SwlPadMenu.L2 || b == SwlPadMenu.R2) { turn((SwlPadCfg.page + (b == SwlPadMenu.L2 ? 3 : 1)) % 4); return true; } if (b > 3) return false;
+        return moveCursor(b == SwlPadMenu.LEFT ? -1 : b == SwlPadMenu.RIGHT ? 1 : 0, b == SwlPadMenu.UP ? -1 : b == SwlPadMenu.DOWN ? 1 : 0) || b != SwlPadMenu.DOWN;
+    }
+    function moveCursor(dx:Number, dy:Number):Boolean { // nearest slot in that direction
         var c:Object = slots[cursor]; var best:Number = -1; var score:Number = 1e9;
         for (var i:Number = 0; i < 16; i++) { var s:Object = slots[i]; var a:Number = (s.x - c.x) * dx + (s.y - c.y) * dy; var o:Number = Math.abs((s.x - c.x) * dy) + Math.abs((s.y - c.y) * dx); if (a > 5 && a + o * 1.5 < score && o <= a * 1.6) { score = a + o * 1.5; best = i; } }
-        if (best >= 0) cursor = best;
+        if (best >= 0) cursor = best; return best >= 0;
     }
     function put(i:Number, key:String):Void { SwlPadCfg.change(SwlPadCfg.slotKey(i), key); assign(slots[i], key); refresh(); }
     function pickOrDrop():Void {
-        if (carried < 0) { if (slots[cursor].kind != "empty") carried = cursor; return; }
-        if (carried != cursor) { var a:String = slots[carried].key; var b:String = slots[cursor].key; put(cursor, a); put(carried, b); }
+        if (carried < 0) { if (slots[cursor].kind != "empty") { carried = cursor; from = SwlPadCfg.page; } return; }
+        if (carried != cursor || from != SwlPadCfg.page) { var a:String = SwlPadCfg.slot(carried, from); var b:String = SwlPadCfg.slot(cursor); put(cursor, a); if (from == SwlPadCfg.page) put(carried, b); else SwlPadCfg.change(SwlPadCfg.slotKey(carried, from), b); }
         carried = -1;
     }
 
@@ -318,12 +332,13 @@ class SwlPadBar {
             m._xscale = m._yscale = m.grow; m._alpha = m.fade; m._y = -(m.grow - 100) * .5; m._x = (h ? 1 : -1) * (HALF + (m.grow - 100) * .9);
             m.glow._alpha = m.light;
         }
+        if (pages.mc._xscale > 100) { more = true; pages.mc._xscale = pages.mc._yscale = near(pages.mc._xscale, 100); }
         if (side != 0 && halves[side - 1].getDepth() < halves[2 - side].getDepth()) halves[side - 1].swapDepths(halves[2 - side]); // the grown side sits on top
         if (style) { var empties:Number = SwlPadCfg.num("Bar.Empty"); for (i = 0; i < 16; i++) {
             s = slots[i]; var held:Boolean = side == (i < 8 ? 1 : 2);
             s.mc._visible = s.filled || editing || empties == 2 || (empties == 1 && held);
             s.edge._visible = s.filled; s.back._alpha = s.filled ? 100 : 60; s.badge._alpha = s.filled || held ? 100 : 45;
-            s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i ? 45 : 100;
+            s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i && from == SwlPadCfg.page ? 45 : 100;
         } }
         for (i = 0; i < 16; i++) {
             s = slots[i]; var left:Number = s.t1 - now;

@@ -4,7 +4,7 @@ class SwlPadCfg {
     static var LOOK:Array = [ // label, key, type, default, min, max, step, unit or names
         ["Show the cross hotbar", "Bar.Show", "b", 1], ["Size", "Bar.Scale", "n", 100, 60, 200, 5, "%"], ["Left / right", "Bar.X", "n", 0, -800, 800, 5, ""], ["Height", "Bar.Y", "n", -84, -900, -40, 4, ""],
         ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
-        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["Size of all menus", "HUD.MenuSize", "n", 100, 70, 170, 5, "%"], ["Text size in menus", "HUD.TextSize", "n", 100, 90, 125, 5, "%"], ["Size of everything on the screen", "HUD.Size", "n", 100, 70, 150, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]], ["Show button tips", "Settings.Tips", "b", 1]];
+        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["R1 and a shape change the page", "Settings.BarPages", "b", 1], ["Size of all menus", "HUD.MenuSize", "n", 100, 70, 170, 5, "%"], ["Text size in menus", "HUD.TextSize", "n", 100, 90, 125, 5, "%"], ["Size of everything on the screen", "HUD.Size", "n", 100, 70, 150, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]], ["Show button tips", "Settings.Tips", "b", 1]];
     static var HUD:Array = [
         ["Controller test overlay (top left)", "Settings.Overlay", "b", 0],
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
@@ -53,7 +53,7 @@ class SwlPadCfg {
         ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", ""], ["SHIFT+2", "Quick item 2", ""], ["SHIFT+3", "Quick item 3", ""], ["SHIFT+R", "Swap weapons", "SWAP"],
         ["F", "Interact", "USE"], ["SPACE", "Jump", "JUMP"], ["SHIFT", "Dodge", "DODGE"], ["X", "Sprint", "SPRINT"], ["CTRL", "Auto-aim", "AIM"], ["ALT", "Reticle / cursor", "CURSOR"], ["MOUSE3", "Autorun", "RUN"],
         ["ESC", "Cancel / game menu", "ESC"], ["WHEELUP", "Zoom in", "ZOOM +"], ["WHEELDOWN", "Zoom out", "ZOOM -"], ["BAGS", "Bags", "BAGS"], ["MAINMENU", "Controller menu", "MENU"], ["TRACKER", "Select the quest list", "QUESTS"], ["QUESTS", "Quests", "QUESTS"], ["TELEPORT", "Teleport", "TRAVEL"], ["RECALL", "Return to Agartha", "AGARTHA"], ["TARGETPREV", "Target to the left", "TARGET <"], ["TARGETNEXT", "Target to the right", "TARGET >"], ["PARTYPREV", "Group: previous", "GROUP <"], ["PARTYNEXT", "Yourself and your group", "GROUP >"], ["TARGETMENU", "Target menu, or the map", "TARGET"], ["TARGETBACK", "Let go of the target", "BACK"], ["FOCUS", "Go through the HUD", "HUD"], ["CHAT", "Go through the chat", "CHAT"], ["WRITE", "Write in the chat", "WRITE"], ["F6", "The game's previous target (test)", "PREV"], ["F7", "The game's next target (test)", "NEXT"], ["GEAR", "Character and gear", "GEAR"], ["SKILLS", "Abilities and passives", "SKILLS"], ["I", "The game's own bags", "BAGS"], ["N", "Abilities", "SKILLS"], ["J", "The game's own journal", "QUESTS"], ["MAPWINDOW", "Map window", "MAP"], ["M", "The game's full map", "MAP"],
-        ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["PETS", "Mounts, pets and emotes", "PETS"], ["SHIFT+P", "The game's own pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
+        ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["PETS", "Mounts, pets and emotes", "PETS"], ["PAGE1", "Hotbar page 1", "PAGE 1"], ["PAGE2", "Hotbar page 2", "PAGE 2"], ["PAGE3", "Hotbar page 3", "PAGE 3"], ["PAGE4", "Hotbar page 4", "PAGE 4"], ["SHIFT+P", "The game's own pets and mounts", "PETS"], ["SHIFT+T", "The game's own teleport window", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"],
         ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["O", "The game's own emotes", "EMOTES"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["B", "Browser", "WEB"], ["V", "Vanity camera", "CAMERA"]];
     static var TARGET:Array = [
         ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Your enemy stays the target", "Settings.KeepTarget", "e", 1, ["No", "Until another", "Until you change"]],
@@ -63,13 +63,15 @@ class SwlPadCfg {
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
     static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
-    static function slotKey(i:Number):String { return (i < 8 ? "HoldLT." : "HoldRT.") + SLOTS[i % 8]; }
+    static var page:Number = 0; // the page of the hotbar that is shown, 0 to 3
+    static function slotKey(i:Number, p:Number):String { if (p == undefined) p = page; return (i < 8 ? "HoldLT" : "HoldRT") + (p > 0 ? String(p + 1) : "") + "." + SLOTS[i % 8]; }
+    static function onBar(key:String):Number { for (var p:Number = 0; p < 4; p++) for (var i:Number = 0; i < 16; i++) if (slot(i, p) == key) return p + 1; return 0; } // the page it is on
     static var defs:Object = {}; // what was found once: many settings are not in the file, and some are asked for every frame
     static function def(key:String):String {
         if (defs[key] != undefined) return defs[key];
         var all:Array = [LOOK, HUD, QUESTS, CHAT, CAST, MAP, WINDOW, PARTY, STICKS, BUTTONS, TARGET, ADDONS];
         for (var p:Number = 0; p < all.length; p++) for (var i:Number = 0; i < all[p].length; i++) if (all[p][i][1] == key) { defs[key] = String(all[p][i][3]); return defs[key]; }
-        for (var s:Number = 0; s < 16; s++) if (slotKey(s) == key) return SLOT_DEFAULTS[s];
+        for (var s:Number = 0; s < 16; s++) if (slotKey(s, 0) == key) return SLOT_DEFAULTS[s]; if (key.substr(0, 4) == "Hold") return "NONE";
         defs[key] = ""; return "";
     }
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
@@ -78,7 +80,7 @@ class SwlPadCfg {
     static function whole():Number { return Math.max(.7, Math.min(Math.max(1, Stage["visibleRect"].width / 1200), Math.min(1.5, num("HUD.Size") / 100))); } // on a narrow screen only as far as hotbar, health, chat and quest list fit beside each other
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
     static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
-    static function slot(i:Number):String { return values[slotKey(i)] == undefined ? "NONE" : values[slotKey(i)].toUpperCase(); }
+    static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
     static function change(key:String, v:String):Void { values[key] = v; queue[key] = v; dirty = true; age = 0; }
     static function flush():Void {
         if (!dirty) return; dirty = false;
@@ -86,6 +88,7 @@ class SwlPadCfg {
         queue = {};
     }
     static function tap(key:String):Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "press " + seq + " " + key); } // the DLL closes the menu and taps it
+    static function quit():Void { flush(); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "quit " + seq + " now"); } // the DLL closes the menu and does what "Exit game" of the game's menu does
     static function steps(what:String, opening:Number, v:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", what + " " + seq + " " + opening + " " + v); } // see SwlPadBar.deep
     static function whisper(who:String):Void { tap("NONE"); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "type " + seq + " /" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); } // opens our typing bar
     static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }

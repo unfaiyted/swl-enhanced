@@ -10,6 +10,7 @@
 | choice of roles | `_root.groupfinderroleselection.m_Window.m_Content` | `m_TankRole`, `m_DPSRole`, `m_HealRole` (`selected`), then accept |
 | PvP | `_root.joinminigameprompt.m_Window.m_Content` | `JoinEventHandler`, `DeclineEventHandler`, sometimes three kinds of equipment to choose from |
 | reason for a vote to remove someone | `_root.teamgui.m_VoteKickPrompt` | three reasons, `ConfirmEventHandler`, `CancelEventHandler` |
+| countdown before leaving | `_root.logoutwindow.m_Window.m_Content` | `SlotExit` (at once), `SlotCancel`; Circle takes the second, so it never runs on unseen |
 | mission reports | `_root.missionrewardcontroller.m_RewardWindows[i].GetContent()` | `m_CollectButton` |
 
 - Group and raid invitations and requests to join are ordinary questions (`DialogIF`), so `SwlPadTalkAsk` has them. Votes, duels, trades and summons come from the client itself; that they are `DialogIF` questions too is a guess.

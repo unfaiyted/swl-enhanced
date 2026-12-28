@@ -54,7 +54,7 @@ class SwlPadTarget {
         SwlPadBar.say("target: group, " + (at + 1) + " of " + a.length + ", " + said(a[at].id) + (a[at].away ? " (away)" : "") + ", aiming " + CharacterBase.IsInReticuleMode());
     }
     function choose(id:ID32):Void { away = undefined; got = false; picked = id; goal = undefined; turn = undefined; TargetingInterface.SetTarget(id); due = host.tick + 30; }
-    function back():Void { if (host.map.open && host.shown == 0) { host.map.close(); return; } if (real(away)) { away = undefined; host.party.wake(); return; } if (!real(current())) return; SwlPadBar.say("target: let go of " + said(current())); choose(new ID32(0, 0)); }
+    function back():Void { if (host.keys.dismiss()) return; if (host.map.open && host.shown == 0) { host.map.close(); return; } if (real(away)) { away = undefined; host.party.wake(); return; } if (!real(current())) return; SwlPadBar.say("target: let go of " + said(current())); choose(new ID32(0, 0)); }
 
     function lost():Void { // the reticle cannot take a kept target away (src/keep.h), so let go of one that is of no more use
         var foe:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); if (!real(foe) || (SwlPadCfg.num("Settings.KeepTarget") != 1 && !foe.Equal(picked))) return; var c:Object = Character.GetCharacter(foe); if (c == undefined) return; var far:Number = c.GetDistanceToPlayer();

@@ -6,6 +6,7 @@
 - `ABOUT` holds picture and sentence by label. An entry without a row there works; it gets a plain window as its picture. Pictures are drawn, see `SwlPadSign.as`: the game has only some of its own, in several styles.
 - Something waits behind an entry: `SwlPadHub.tell("Group finder", 1, "Your group is ready.")`. The number becomes the mark (0 takes it away); the sentence is optional and replaces the usual one. Built in: daily rewards, mission reports, and points, those only if they would buy something.
 - The menu always opens on Bags. The entries one step away from it, going round the edges (Character, Quests, Teleport, Mission reports), are the ones used most; Square is the map, Triangle whatever was used last. Think of this before moving entries of the first tab.
+- **Leaving the game** (kind `x`): "Character select" calls `ProjectUtils.StartQuitGame()`. "Exit game" has no such function; the DLL gets `quit <n> now` and sends the window `WM_CLOSE`, which the client answers exactly as its own menu entry does (both read from the client's code). Only while the main menu is open.
 - More than three rows on a tab scroll.
 
 ## Settings (`ui/SwlPadMenu.as`, `ui/SwlPadMenuRows.as`)

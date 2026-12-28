@@ -83,7 +83,7 @@ static void hold(int vk, bool down) {
 }
 enum { PTR_GAME, PTR_OURS, PTR_NONE }; static volatile LONG g_ptr; // whose pointer is on the screen, see below
 static void tapKey(int vk) { hold(vk, true); Sleep(60); hold(vk, false); }
-static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
+static HWND volatile g_wnd; static int g_wantMenu; static pad::Bind g_press; static bool g_pressing; static unsigned g_uses, g_useId; // item uses are carried out by the UI, one per press
 static pad::Front g_front; static int g_link; // before the world, and what the UI is told about it
 static bool inWorld() { return !g_front.on() && !g_front.gone; } // not while the client loads a zone: it may be rebuilding the tables we look into
 static void mapped(int vk, bool down) { // Mapper output
@@ -118,12 +118,13 @@ static void jumps(uint32_t& btn, bool stick, uint32_t tick) { // way 2 on the lo
     int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN); if (vw <= 0 || vh <= 0) return; int x = o.x + MulDiv(hop.at[to].x, c.right, w) - GetSystemMetrics(SM_XVIRTUALSCREEN), y = o.y + MulDiv(hop.at[to].y, c.bottom, h) - GetSystemMetrics(SM_YVIRTUALSCREEN);
     INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK; i.mi.dx = (LONG)(((long long)x * 65536 + 32768) / vw); i.mi.dy = (LONG)(((long long)y * 65536 + 32768) / vh); inject(&i);
 }
+static int g_page; // of the hotbar
 static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report()); if (!strcmp(s, was)) return;
+    static char was[300]; char s[300]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -155,6 +156,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
         line[n] = 0; if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
+        if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
@@ -184,7 +186,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
 // blanked and ours is drawn at the position the game sees. Touching the real mouse brings the normal one back.
 typedef HCURSOR (WINAPI *SetCursorFn)(HCURSOR);
 static SetCursorFn oSetCursor; static void** g_curSlot; static HCURSOR volatile g_gameCursor;
-static volatile bool g_blank, g_cannotDraw; static HWND volatile g_wnd; static const char KEPT[] = "swlpad.cursor"; // window property: hands the game's cursor to the next core
+static volatile bool g_blank, g_cannotDraw; static const char KEPT[] = "swlpad.cursor"; // window property: hands the game's cursor to the next core
 static HCURSOR WINAPI hSetCursor(HCURSOR c) { HCURSOR was = g_gameCursor; g_gameCursor = c; bool b = g_ptr != PTR_GAME; g_blank = b; HCURSOR r = oSetCursor(b ? 0 : c); return was ? was : r; }
 // Compares with what is really set, every frame: a switch there and back between two frames, or Windows setting the window's own cursor, would slip through otherwise.
 static void keepBlank(HWND w, bool ours) {
@@ -313,7 +315,7 @@ static DWORD WINAPI padThread(void*) {
         }
         typing::g_pointer = pointer; mapper.cursor = pointer; mapper.update(g_cfg, btn, tick); g_layer = mapper.layer();
         if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }
-        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; sendState(side, menu); }
+        { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(btn & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = btn; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
         bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};

@@ -13,7 +13,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | Left stick | move | Right stick | look |
 | Cross | interact | Circle | cancel (Esc) |
 | Triangle | jump | Square | sprint |
-| L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | dodge |
+| L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | tap: dodge; held with a shape: page of the hotbar |
 | L3 | autorun | R3 | reticle / cursor |
 | D-pad up / down | zoom | D-pad left | select the quest list |
 | D-pad right | bags | Options | main menu |
@@ -48,6 +48,20 @@ Cross still interacts and Triangle still jumps. If nobody is under the reticle, 
 | D-pad left | quick item 2 | swap weapons |
 | D-pad right | quick item 3 | empty |
 
+### Pages
+
+The hotbar has four pages of 16 slots. The table above is page 1; the others start empty.
+
+| R1 + | Triangle | Square | Circle | Cross |
+|---|---|---|---|---|
+| page | 1 | 2 | 3 | 4 |
+
+- The four shapes in the middle of the hotbar show the page, its shape lit. Every start of the game begins on page 1.
+- Fill them in Settings > Hotbar: L2 / R2 turns the page while the yellow frame is on the slots, also while you carry one from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
+- An empty slot on page 2 to 4 does nothing. It does not jump or interact.
+- **Dodge:** R1 has to wait and see whether a shape follows, so it now dodges when you let go of a short tap. While L2 or R2 is held it dodges at once, as before, and also as soon as another button follows. Holding R1 longer and letting go does nothing. "R1 and a shape change the page" (`BarPages=0`) switches the pages off, and R1 dodges the moment it is pressed.
+- Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.
+
 ## Hold another button
 
 - **Create:** Cross game's bags, Circle abilities, Square quests, Triangle lore, L1 `G`, R1 browser, R3 vanity camera, L3 Enter, **Options controller settings**
@@ -63,7 +77,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
-- **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house.
+- **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house. "Character select" and "Exit game" on the System tab ask first (Cross again); then the game counts down 15 seconds: Cross leaves at once, Circle stays.
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.
