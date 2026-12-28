@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 const lum = c => [16, 8, 0].map(b => (c >> b & 255) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0), contrast = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
 const mix = (a, b, k) => [16, 8, 0].reduce((o, s) => o | Math.round((a >> s & 255) * k + (b >> s & 255) * (1 - k)) << s, 0);
-export default async ({ st, conf, logs, run, check, saw, press, fire, shot, mouse, scenery }) => {
+export default async ({ st, conf, logs, run, check, saw, press, fire, shot, mouse, scenery, entry, setting }) => {
   { const src = fs.readFileSync('ui/SwlPadLog.as', 'utf8'), cols = [...src.match(/static var KINDS[^;]*;/)[0].matchAll(/0x([0-9A-F]{6})/g), ...src.matchAll(/static var (?:SPOKEN|QUIET|DIM):Number = 0x([0-9A-F]{6})/g), ...[...src.match(/static var PEOPLE[^;]*;/)[0].matchAll(/0x([0-9A-F]{6})/g)], ['', 'FFE3FA'], ['', 'FFD98A']].map(m => parseInt(m[1], 16)); const under = mix(0x000000, 0xFFFFFF, +conf.get('Chat.Back') / 100);
     const worst = cols.map(c => [contrast(c, under), c.toString(16)]).sort((a, b) => a[0] - b[0])[0]; check(`colours: at least 4.5 to 1 even in front of pure white (${cols.length} of them, worst ${worst[1]} with ${worst[0].toFixed(2)})`, cols.length > 35 && worst[0] >= 4.5); }
   const last = s => logs.filter(l => l.startsWith(s)).pop(), count = s => logs.filter(l => l.startsWith(s)).length; const off = () => last('dv chat_group_windows_force_off');
@@ -25,7 +25,7 @@ export default async ({ st, conf, logs, run, check, saw, press, fire, shot, mous
   st.deaf = true; st.w = 0; const h = count('hidden '); await run(3800); check('chat: tells a new DLL again', count('hidden ') > h); await run(10500); check('chat: with nobody to open our bar the game\'s window comes back', off().endsWith('=false') && saw('does not answer')); st.deaf = false; await run(4000); check('chat: and goes again', off().endsWith('=true'));
   conf.set('Chat.HideGame', '0'); st.c++; await run(900); check('chat: the game\'s window can stay', off().endsWith('=false')); conf.set('HUD.Reticle', '0'); st.c++; await run(900);  check('reticle: off', last('dv CrosshairType') === 'dv CrosshairType=11'); await run(2500); conf.set('HUD.Reticle', '1'); st.c++; await run(2500); check('reticle: back as it was', last('dv CrosshairType') !== 'dv CrosshairType=11');
   check('casts: the game\'s bars make room', saw('dv player_cast_bar=false')); await fire('progress:.4'); await fire('cast:0:Healing Surge:0'); await shot('123-cast'); st.i = 3; st.u++; await run(600); await fire('cast:1:Big Slam:1:firm'); await shot('124-cast-both'); await fire('cast:0:end'); await fire('cast:1:end'); await shot('125-cast-none');
-  st.m = 13; await run(400); await press('r1', 'r1', 'r1', 'up'); await run(500); await shot('126-cast-layout'); check('casts: can be moved', conf.get('Cast.Y') === '-298'); st.m = 1; await run(300); for (let i = 0; i < 4; i++) await press('l1'); await shot('127-settings'); st.m = 0; await run(300);
+  st.m = 13; await run(400); await press('r1', 'r1', 'r1', 'up'); await run(500); await shot('126-cast-layout'); check('casts: can be moved', conf.get('Cast.Y') === '-298'); st.m = 1; await run(300); await setting('CastTarget.Show'); await shot('127-settings'); st.m = 0; await run(300);
 };
 // What the lines look like, and the mouse.
 async function looks({ st, conf, run, check, saw, press, fire, shot, mouse, scenery, logs, last, count }) {
