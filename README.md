@@ -5,7 +5,7 @@ Full controller support for **Secret World Legends**, modelled on Final Fantasy 
 A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
-> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense over USB**, the game in English. Windows is untested, and the scripts here are for Linux.
+> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense over USB**, the game in English. There is an installer for Windows, but nobody has tried the mod in the game there yet.
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
@@ -34,7 +34,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 **Missing**
 
-- An installer for Windows, planned but in need of somebody to test it ([docs/roadmap.md](docs/roadmap.md#windows-wanted)), and a ready-made download (see [below](#not-in-this-repository))
+- Windows in practice: the installer is there, but the mod needs somebody to try it in the game ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
 - DualSense over Bluetooth is untested, other controllers only work if they appear as an Xbox-style one
 - Vibration, light bar and motion
 - Names in character creation need a keyboard, and so does the login with name and password
@@ -44,6 +44,23 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
+
+### The ready-made download (from the first release on)
+
+There is no release yet. Until then, use the way [below](#building-it-yourself-linux).
+
+1. Install the game in Steam and start it once.
+2. Download `swl-controller-<version>.zip` from the project's Releases page and unpack it into a folder of its own.
+3. Run the installer in it:
+   - **Windows 10 and 11:** right-click `install.ps1` > "Run with PowerShell". Nothing else is needed.
+   - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`
+
+   It takes the fonts, icons and maps from your own game, which is why the download has none.
+4. In Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.
+
+**Update:** the same with the new zip; your settings are kept. **Remove:** `remove.ps1` on Windows, `./install.sh remove` on Linux. More is in the `README.txt` of the zip.
+
+### Building it yourself (Linux)
 
 1. Install the game in Steam and start it once.
 2. Install the tools: `git`, `curl`, `bsdtar`, `python3`, `sha256sum`.
@@ -102,8 +119,9 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 - [docs/development.md](docs/development.md): building, testing, adding things
 - [docs/findings.md](docs/findings.md): what we learned about the game, including the traps
 - [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/trade.md](docs/trade.md), [docs/cabal.md](docs/cabal.md), [docs/hud.md](docs/hud.md), [docs/style.md](docs/style.md), [docs/crafting.md](docs/crafting.md), [docs/lore.md](docs/lore.md), [docs/agents.md](docs/agents.md), [docs/world.md](docs/world.md), [docs/group.md](docs/group.md), [docs/teleport.md](docs/teleport.md), [docs/menus.md](docs/menus.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/loot.md](docs/loot.md), [docs/map.md](docs/map.md), [docs/daily.md](docs/daily.md): how single parts work
+- [docs/release.md](docs/release.md): how a release is made and what is in it
 - [docs/roadmap.md](docs/roadmap.md): what is unconfirmed and what comes next
 
 ## Not in this repository
 
-The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/` either. That is why there is no ready-made download: everybody builds it from their own game, which `./start.sh` does.
+The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/ui` either. The zip that `release/package.sh` makes is free of all that: its installer adds the game's parts on the player's computer.

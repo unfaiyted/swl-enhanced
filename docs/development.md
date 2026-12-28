@@ -11,6 +11,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | Command | Checks |
 |---|---|
 | `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
+| `test/release/linux.sh`, `test/release/windows.ps1` | the installers of a release, in an invented game folder, see [release.md](release.md) |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |

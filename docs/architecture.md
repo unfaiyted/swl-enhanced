@@ -96,7 +96,8 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
 | `SwlPadData.as` | live game data for addons |
 | `SwlPadArt.as` | shapes, text, font choice |
-| `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |
+| `bare.sh` | compiles the UI with nothing of the game in it, as a release has it |
+| `addgame.sh` | then adds fonts, icons, map signs and maps from the local install (`addfonts.py`, `addicons.py`, `addmapicons.py`, `addmaps.py`); `addgame.cs` is the same for Windows |
 
 A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect game signals), and sits in `SwlPadBar.screens` at its `m` number. The DLL owns opening and closing; the UI may switch between screens by itself.
 
