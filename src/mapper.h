@@ -13,6 +13,11 @@ static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
 struct Bind { int vk; bool shift, ctrl, alt; };
 struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
+// A thumb never pushes exactly sideways, and without this the little that goes up or down with it tilts the view slowly. What the smaller direction has must be more than this share of the larger one; from there on it grows from 0, so nothing jumps.
+inline void straighten(float& x, float& y, float share) {
+    float a = x < 0 ? -x : x, b = y < 0 ? -y : y; if (share <= 0 || a == b) return; float& small = a < b ? x : y; float most = a < b ? b : a, least = a < b ? a : b;
+    float rest = (least - share * most) / (1 - share); small = rest <= 0 ? 0 : small < 0 ? -rest : rest;
+}
 struct Config {
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
@@ -20,7 +25,7 @@ struct Config {
     Bind page[3][2][NBTN]; int barPages, dodgeTwice; bool pageKey;   // dodgeTwice: R1's own key needs two taps, so one that was meant for a page never dodges.
    // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Circle, Cross, Square (clockwise) changes the page; pageKey: R1 is a layer for that reason alone
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse; // freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
+    float moveDz, lookDz, lookX, lookY, curve, straight; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse; // freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -67,7 +72,7 @@ inline char* trim(char* s) {
 // Parses ini text (modified in place). Bad lines are logged and skipped, never fatal.
 inline void parseConfig(char* text, Config* c, LogFn log) {
     memset(c, 0, sizeof *c); c->layers = 1; snprintf(c->layer[0].name, sizeof c->layer[0].name, "Buttons");
-    c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->trig = 60; c->overlay = 0;
+    c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->straight = .15f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; c->loginClip = 2; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
     c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = 1; c->zoomOut = 200;
@@ -119,7 +124,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             float f = (float)atof(v);
             if (ieq(s,"MoveDeadzone")) c->moveDz = f; else if (ieq(s,"LookDeadzone")) c->lookDz = f < .9f ? f : .9f;
             else if (ieq(s,"LookSpeedX")) c->lookX = f; else if (ieq(s,"LookSpeedY")) c->lookY = f;
-            else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
+            else if (ieq(s,"LookCurve")) c->curve = f; else if (ieq(s,"LookStraight")) c->straight = f < 0 ? 0 : f > 50 ? .5f : f / 100; else if (ieq(s,"TriggerThreshold")) c->trig = (int)f;
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f; else if (ieq(s,"LoginClip")) c->loginClip = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;

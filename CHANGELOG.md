@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, fortieth round
+
+- The view no longer wanders up or down while you turn sideways: the little that a thumb pushes up or down with it is left out (`LookStraight`, 15 %; Settings, Camera, "Keep the view level").
+- `swlpad.log` says so if the right stick rests outside its dead zone and turns the camera by itself.
+
 ## 2026-12-28, thirty-ninth round
 
 - The touchpad opens found lore and achievements every time. After the first hint for new players, every later notice was taken for that hint, so its key stayed and the touchpad brought the quest list.
