@@ -23,7 +23,7 @@ class SwlPadTrade {
         detail = new SwlPadDetail(mc, "detail", b, 14, 372, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
         stores();
         var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Connect(onResults, this); T.SignalNewMail.Connect(onMail, this); T.SignalMailUpdated.Connect(onMail, this); T.SignalMailDeleted.Connect(onMailGone, this);
-        var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     function stores():Void { var I:Object = _global.Enums.InvType; storesAt = getTimer(); sales = SwlPadCells.store(sales, I.e_Type_GC_TradepostContainer, host.me); bought = SwlPadCells.store(bought, I.e_Type_GC_TradepostPurchaseContainer, host.me); }
     function buildSell(p:MovieClip):Void {

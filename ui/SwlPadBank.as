@@ -15,7 +15,7 @@ class SwlPadBank {
         SwlPadArt.heading(mc, "left", 24, 47, 282, "Your bags"); alone = SwlPadArt.clip(mc, "alone"); SwlPadArt.heading(alone, "right", X2, 47, 282, "Bank"); tabs = SwlPadArt.strip(mc, "tab", X2, 44, 282, 5, ["Bank", "Cabal bank"]);
         rooms = [SwlPadArt.text(mc, "room0", 160, 48, 144, 13, "right", false, SwlPadArt.FAINT), SwlPadArt.text(mc, "room1", X2, 15, 282, 13, "right", false, SwlPadArt.FAINT)]; panes = [new SwlPadCells(mc, "pane0", b, 24, 78, 6, 7, this), new SwlPadCells(mc, "pane1", b, X2, 78, 6, 7, this)];
         detail = new SwlPadDetail(mc, "detail", b, 14, 410, W - 28); ask = detail.ask; more = new SwlPadMore(b, ask); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
-        var self:SwlPadBank = this; clock = b.root.createEmptyMovieClip("bankclock", 43); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        var self:SwlPadBank = this; clock = b.root.createEmptyMovieClip("bankclock", 43); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     function look():Boolean { // the bank's contents: true if they have just come
         var I:Object = _global.Enums.InvType; var v:Object = win().m_Content.m_ViewsContainer; var guild:Boolean = _global.com.GameInterface.Guild.GuildBase.HasGuild() == true; var a:Boolean = SwlPadCells.live(own); var b:Boolean = shared.IsInitialized() && SwlPadCells.live(shared); if (a && (b || !guild)) return false;

@@ -35,18 +35,14 @@ class SwlPadBar {
     function start():Void {
         front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
-        loader = new MovieClipLoader(); SwlPadArt.base = root; character = Character.GetClientCharacter(); me = Character.GetClientCharID();
-        gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
-        bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
+        loader = new MovieClipLoader(); SwlPadArt.base = root; belongings(true);
         potionIcon = com.GameInterface.Spell.GetSpellData(POTION).m_Icon; if (potionIcon == undefined) potionIcon = com.GameInterface.Spell.GetBuffData(POTION).m_Icon;
         var fonts:String = SwlPadArt.chooseFonts(root); SwlPadIcon.probe = root;
         bar = root.createEmptyMovieClip("bar", 10); bar.steady = true; bar._visible = false; // shown once settings arrive
         for (var h:Number = 0; h < 2; h++) makeHalf(h); makePages();
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
-        gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
-        var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (var q:Number = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
-        potions(true); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
+        SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
         menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
@@ -70,6 +66,17 @@ class SwlPadBar {
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); root.placing.steady = true; readConfig();
         var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
     }
+    function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
+        var q:Number; if (!v) {
+            gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
+            for (q = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this); signals = []; return;
+        }
+        character = Character.GetClientCharacter(); me = Character.GetClientCharID();
+        gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
+        bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
+        gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
+        potions(true); var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (q = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
+    }
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
     function stop():Void {
@@ -77,8 +84,7 @@ class SwlPadBar {
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
-        gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
-        for (var q:Number = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this);
+        belongings(false);
         potions(false);
     }
 
@@ -315,7 +321,11 @@ class SwlPadBar {
         carried = -1;
     }
 
+    // Between two servers (after character creation, a scene, some teleports) the old character is taken away while we are here already, and asking for something in its bags ends the client (see gone.h). A character who is gone has no level.
+    var away:Boolean;
+    function gone():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
+        if (gone()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; say("a character is here, with bags of its own"); }
         tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) screens[22].always();

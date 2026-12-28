@@ -23,6 +23,7 @@
 #include "zoom.h"
 #include "loot.h"
 #include "keep.h"
+#include "gone.h"
 #include "legacy.h"
 #include "place.h"
 #include "early.h"
@@ -247,7 +248,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
         }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
@@ -437,7 +438,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = typing::stop(pokeSlot); chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
+    bool idle = typing::stop(pokeSlot); chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet(); unhookCursor(); if (g_blank && g_wnd && g_gameCursor) SetPropA(g_wnd, KEPT, (HANDLE)g_gameCursor);
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -448,7 +449,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::start(h->dir, g_ini, logf_); hookCursor(); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

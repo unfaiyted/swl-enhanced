@@ -20,7 +20,7 @@ class SwlPadWardrobe {
         name = SwlPadArt.text(mc, "name", 20, LOW - 2, W - 40, 17, "left", true, SwlPadArt.TEXT); tone = SwlPadArt.text(mc, "tone", 20, LOW + 21, W - 40, 14, "left", false, SwlPadArt.SOFT); state = new SwlPadHint(mc, "state", 22, LOW + 40, W - 44, 14, "left", false, SwlPadArt.COIN);
         dots = []; for (i = 0; i < DOTS; i++) { var d:MovieClip = SwlPadArt.clip(mc, "dot" + i); d._x = 24 + (i % LINE) * STEP; d._y = LOW + 82 + Math.floor(i / LINE) * STEP; var pick:MovieClip = SwlPadArt.clip(d, "pick"); SwlPadArt.ring(pick, -3, -3, DOT + 6, DOT + 6, 6, 3, SwlPadArt.GOLD, 100); dots.push({mc:d, paint:SwlPadArt.clip(d, "paint"), on_:SwlPadDaily.tick_(d, "tick", DOT / 2, DOT / 2, 1.2), pick:pick, was:""}); }
         help = new SwlPadHint(mc, "help", 10, H - 46, W - 20, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, LOW + 152, W - 44, 13, "left", false, SwlPadArt.GOOD);
-        var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     function stop():Void { clock.removeMovieClip(); if (open) undress(); }
 

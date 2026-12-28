@@ -13,7 +13,7 @@ class SwlPadShop {
         tabs = SwlPadArt.strip(mc, "tab", 24, 44, 360, 5, TABS); note = SwlPadArt.text(mc, "note", 390, 48, W - 414, 13, "right", false, SwlPadArt.FAINT);
         list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); detail = new SwlPadDetail(mc, "detail", b, 14, 355, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
         back_(); ShopInterface.SignalOpenShop.Connect(onOpen, this);
-        var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
 
     // ---- following the game's shop ----

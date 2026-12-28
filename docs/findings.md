@@ -85,5 +85,14 @@ Wine tells a 32-bit program that open space above 2 GB is reserved. Read that wa
 
 The rules: never a class, or anything else that is a function, as the owner; and never let the game call a function that uses `super` without an object. Static code connects with an object kept in a static variable, as the signal holds its owners only weakly. The UI tests fail when a function is used as owner, and when anything of ours is still connected after `SwlPadBar.stop()`.
 
+## A character who has left takes the bags along
+
+On the way to another server (after character creation, a scene, some teleports) the client removes the old character first, while the new UI is running already. An `Inventory` of that character is then an empty shell. `GetItemAt`, `GetMaxItems` and `GetFirstFreeItemSlot` call a function that is no longer there; the client throws `bad_function_call`, nobody catches it, and the game ends (two dumps of 2026-12-28, both `Inventory.GetItemAt` from a script).
+
+- `IsInitialized()` does not help: it only says that the shell exists. `GetMaxItems()` is no test either, it ends the game in the same way
+- What does tell: the client character has no level (`GetStat(e_Level, 2)` is 0). `SwlPadBar.gone()` asks that; until the next character is there nothing of ours runs, then the inventories are made anew. Clocks of windows that run while hidden ask it as well
+- `src/gone.h` leads the three calls in the client through a check, so that they answer "nothing", "none", "no space". This covers the game's own windows too. `swlpad.log` says `gone: ready` at the start and once when it was needed
+- The scene `gone` writes down every such call made while the character is away
+
 ## Things kept elsewhere: ask when they are there
 An `Inventory` made before the client has that container (bank, cabal bank, sales, purchases, buyback, workbench) reports 0 places and stays empty, even after the contents have arrived. The bags and what is worn exist from the start. The game's windows make theirs while they open. So do ours: `SwlPadCells.store()`, again until `GetMaxItems()` is more than 0. The stand-ins for tests behave the same (`Inventory.epoch`). Seen on 2026-12-28: our bank said "0 of 0 used" next to the game's 23 of 24.

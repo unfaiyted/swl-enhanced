@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, twenty-eighth round
+
+- Fixed: the game could end while loading, seen after character creation and after a skipped scene. The hotbar asked for the weapon slots of a character who had already been taken away. Our UI now waits for the next character, and the client itself answers such questions with "nothing"
+- Character list: no golden frame around the chosen character, only the Cross at its right end
+
 ## 2026-12-28, a package for players
 
 - `release/package.sh <version>` makes a zip that needs no compiler and holds nothing of the game; its installer adds the fonts, icons and maps from the player's own copy

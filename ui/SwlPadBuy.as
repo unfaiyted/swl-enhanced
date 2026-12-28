@@ -71,7 +71,7 @@ class SwlPadBuy {
 
     // ---- the purchase: asked for once, then we look whether it really happened ----
     function go(o:Object, money:Number):Void {
-        wait = {id:o.id, name:o.name, n:o.n, type:o.type, had:owned(o.id), money:money, at:getTimer(), by:this}; said = ""; var self:SwlPadBuy = this; clock = SwlPadArt.clip(host.root, "buyclock"); clock.onEnterFrame = function() { self.look(); }; // goes on after the list is closed
+        wait = {id:o.id, name:o.name, n:o.n, type:o.type, had:owned(o.id), money:money, at:getTimer(), by:this}; said = ""; var self:SwlPadBuy = this; clock = SwlPadArt.clip(host.root, "buyclock"); clock.onEnterFrame = function() { if (!self.host.gone()) self.look(); }; // goes on after the list is closed
         var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; if (C != undefined) { heard = true; C.Connect(onNews, this); } SwlPadBar.say("buy: asked for one " + o.id + " at " + o.n + " of currency " + o.type); shop().BuyItemTemplate(o.id, o.type, o.n);
     }
     function onNews(s:String):Void { if (wait.by != this) return; s = SwlPadQuestData.plain(s); if (s != "" && wait.news == undefined) { wait.news = s; wait.newsAt = getTimer(); } } // often why it said no; what counts is what you have

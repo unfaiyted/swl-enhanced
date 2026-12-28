@@ -14,7 +14,7 @@ class SwlPadCraft {
     function SwlPadCraft(m:MovieClip, b:SwlPadBar) {
         inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = news = "";
         table(); view = new SwlPadCraftView(m, this);
-        var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     // From other screens: opens crafting with this item on the bench. inventory: host.bag, or host.gadgets for what is worn. Without arguments it only opens.
     static function start(inventory:Object, slot:Number):Void {
