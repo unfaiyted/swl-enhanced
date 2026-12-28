@@ -61,6 +61,9 @@ class SwlPadSpots2 {
         for (var c:Number = 0; c < D && from + c < most; c++) if (SwlPadSpot.seen(s.dots[c].mc) && SwlPadSpot.hit(s.dots[c].paint, x, y)) { var i:Number = from + c; return {key:"d" + i + "/" + c, box:s.dots[c].paint, chosen:s.colour == i, wheel:SwlPadSpots.steps(h, SwlPadMenu.LEFT, SwlPadMenu.RIGHT), pick:function() { s.said = ""; s.colour = i; s.changed(); s.redraw(); }}; }
         return undefined;
     }
+    static function s30(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // looking at another player: the places on the body, and the clothes
+        var v:Object = s.view; var pick:Function = function(i:Number) { s.sel = i; s.moved = true; s.still = 0; s.redraw(); }; var z:Object = many("g", v.cells, 0, SwlPadInspectView.ROW, s.sel, x, y, pick); return z != undefined ? z : many("l", v.rows, SwlPadInspectView.ROW, 99, s.sel, x, y, pick);
+    }
     static function s75(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // effects on you and on your target
         var F:Array = [s.me, s.foe]; for (var k:Number = 0; k < 2; k++) { var f:Object = F[k]; if (!f.shown) continue; for (var c:Number = 0; c < f.icons.length && f.first + c < f.list.length; c++) { var m:MovieClip = f.icons[c].mc; if (!SwlPadSpot.seen(m) || !SwlPadSpot.hit(m, x, y)) continue; var i:Number = f.first + c; return {key:"e" + k + i, box:m, chosen:s.sel.f == f && s.sel.i == i, pick:function() { s.sel.f = f; s.choose(i); }}; } }
         return undefined;
