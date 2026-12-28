@@ -5,6 +5,7 @@ class SwlPadGroup {
     static var TABS:Array = ["Dungeons", "Raids", "Scenarios", "PvP", "Timers"]; static var ICONS:Array = ["Dungeon", "Raid", "Scenario", "PvP"]; static var OWN:Number = 3; static var GO:Number = 4; // OWN, GO: places in the row at the bottom, after the three roles
     var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var tab:Number; var parts:Array; var part:Array; var tabs:Array; var list:SwlPadList; var times:SwlPadList; var boxes:Array; var finder:MovieClip; var kinds:MovieClip; var kind:SwlPadHint; var state:TextField; var keys:SwlPadHint;
     var pic:MovieClip; var shown:Number; var loader:MovieClipLoader; var name:TextField; var stop_:TextField; var about:TextField; var opts:Array; var foot:Boolean; var opt:Number; var own:Boolean; var mine:Array; var chosen:Object; var told:SwlPadHint; var help:SwlPadHint; var said:String; var sure:Number; var at:Number;
+    var scene:SwlPadGroupGame; var swap:SwlPadSwap; var now:Object; var quiet:Boolean; var tries:Number; var triedAt:Number; // now: a window of the game that this screen drives instead of showing the finder
 
     function SwlPadGroup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = foot = own = false; tab = 0; part = [0, 0, 0, 0, 0]; parts = []; boxes = []; opts = []; chosen = {}; mine = [false, false, false]; opt = GO; said = ""; sure = at = 0; mc._visible = false; body = SwlPadArt.clip(mc, "body"); SwlPadParty.BIG.push(27); // our party list makes room for it
@@ -17,9 +18,16 @@ class SwlPadGroup {
         name = SwlPadArt.text(finder, "name", 392, 208, PW + 4, 16, "left", true, 0xFFFFFF); stop_ = para("stop", 0xFF9A90); about = para("about", 0xC4D0E0); var line:MovieClip = SwlPadArt.clip(finder, "line"); SwlPadArt.box(line, 24, 382, W - 48, 1, 0, 0x9FC7FF, 25);
         var x:Number = 24; var L:Array = SwlPadGroupData.ROLE_NAMES.concat(["Own group only", ""]); var S:Array = [92, 92, 92, 142, 142]; for (var o:Number = 0; o < 5; o++) { opts.push(option(o, x, S[o], L[o])); x += S[o] + 8; }
         told = new SwlPadHint(body, "told", 24, 426, W - 48, 14, "center", false, 0xFFD98A); help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, 0x9FB2CC);
-        clock = b.root.createEmptyMovieClip("groupclock", 60); clock.onEnterFrame = function() { SwlPadGroupData.link(); };
+        quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); clock = b.root.createEmptyMovieClip("groupclock", 60); clock.onEnterFrame = function() { SwlPadGroupData.link(); self.look(); };
     }
-    function stop():Void { clock.removeMovieClip(); SwlPadGroupData.unlink(); }
+    function stop():Void { clock.removeMovieClip(); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
+    static function ours():Boolean { return SwlPadCfg.num("Settings.OurGroups") != 0; }
+    function look():Void { // every frame: has the game opened a window for us?
+        var trade:Boolean = swap.find(); var setup:Boolean = scene.find(); if (trade) swap.watch_(); if (now != undefined && now.w == undefined) { now.end(false); now = undefined; if (open) away(); return; }
+        var want:Object = trade && swap.wants() ? swap : setup && scene.wants() ? scene : undefined; if (want == undefined || !ours()) { tries = 0; return; } if (now != undefined) return;
+        if (open) { if (!asking()) { body._visible = false; take(want); } return; } if (host.shown != 0 || asking() || tries > 2 || (tries > 0 && getTimer() - triedAt < 3000)) return; tries++; triedAt = getTimer(); host.request(27);
+    }
+    function take(o:Object):Void { now = o; now.begin(); }
     function para(n:String, col:Number):TextField { var t:TextField = SwlPadArt.text(finder, n, 392, 230, PW + 4, 14, "left", false, col); t.multiline = t.wordWrap = true; return t; }
     static function box(p:MovieClip, n:String, x:Number, y:Number):MovieClip { var m:MovieClip = SwlPadArt.clip(p, n); m._x = x; m._y = y; SwlPadArt.box(m, 0, 0, 15, 15, 3, 0x05070A, 100); SwlPadArt.ring(m, 0, 0, 15, 15, 3, 1.3, 0x9FC7FF, 70); SwlPadDaily.tick_(m, "tick", 7, 8, 1); return m; }
     function option(i:Number, x:Number, w:Number, s:String):Object {
@@ -29,13 +37,15 @@ class SwlPadGroup {
 
     // ---- opening ----
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; said = SwlPadGroupData.note; SwlPadGroupData.note = ""; sure = 0; foot = false; opt = GO; if (!v) return;
-        if (SwlPadCfg.num("Settings.OurGroups") == 0) { host.showScreen(0); SwlPadCfg.tap("SHIFT+V"); return; }
+        if (v == open) return; open = v; mc._visible = v; said = SwlPadGroupData.note; SwlPadGroupData.note = ""; sure = 0; foot = false; opt = GO;
+        if (!v) { if (now != undefined) { now.end(!quiet && host.next == 0); now = undefined; } quiet = false; return; } tries = 0;
+        if (!ours()) { host.showScreen(0); SwlPadCfg.tap("SHIFT+V"); return; }
+        mc._x = mc._y = 0; mc._xscale = mc._yscale = 100; body._visible = false; if (swap.waits()) { take(swap); return; } if (scene.waits()) { take(scene); return; } body._visible = true;
         if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); // it would write its own idea of the roles over ours when it closes
         if (SwlPadGroupData.F() == undefined) SwlPadBar.say("group: the game's group finder is not there"); SwlPadGroupData.link(); mine = SwlPadGroupData.roles(); ask(); if (part[0] == 0 && !SwlPadGroupData.eliteOpen()) part[0] = 1; SwlPadArt.place(mc, W, H); turn(tab);
     }
     static function ask():Void { var F:Object = SwlPadGroupData.F(); if (F.RequestNeededRoles != undefined) F.RequestNeededRoles(); }
-    function away():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
+    function away():Void { quiet = true; host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function turn(t:Number):Void { tab = t; parts = t == TIMES ? [] : SwlPadGroupData.sections(t); if (part[t] >= parts.length) part[t] = 0; list.items = []; list.sel = list.top = 0; redraw(); }
     function current():Object { return parts[part[tab]].items[list.sel]; }
 
@@ -46,6 +56,7 @@ class SwlPadGroup {
         var o:Array = []; for (var k:String in chosen) { var c:Object = chosen[k]; if (SwlPadGroupData.why(c.e, c.tab, own) == "") o.push(c.e); else delete chosen[k]; } o.sortOn("id", Array.NUMERIC); return o;
     }
     function press(b:Number):Void {
+        if (now != undefined) { now.press(b); return; }
         var was:Number = sure; sure = 0; said = ""; var D:Object = SwlPadGroupData; var side:Boolean = b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT;
         if (b == SwlPadMenu.TRIANGLE) { host.showScreen(0); DistributedValue.SetDValue(tab == TIMES ? "lockoutTimers_window" : VAR, true); SwlPadCfg.tap("NONE"); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { foot = false; turn((tab + (b == SwlPadMenu.L1 ? TABS.length - 1 : 1)) % TABS.length); return; }
@@ -73,7 +84,7 @@ class SwlPadGroup {
         var D:Object = SwlPadGroupData; var s:Number = D.state(); var t:String = D.waited(); state.text = s == D.ACTIVE ? "In an activity" : s == D.QUEUED ? "In the queue" + (t == "" ? "" : "  " + t) : s == D.JOINING ? "Signing up..." : "Not in a queue"; state.textColor = s == D.QUEUED ? 0x7FDB8A : s == D.NONE ? 0x9FB2CC : 0xFFD98A;
     }
     function redraw():Void {
-        if (!open) return; var D:Object = SwlPadGroupData; for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == tab); headline(); finder._visible = tab != TIMES; times.mc._visible = tab == TIMES;
+        if (!open || now != undefined) return; var D:Object = SwlPadGroupData; for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == tab); headline(); finder._visible = tab != TIMES; times.mc._visible = tab == TIMES;
         if (tab == TIMES) { times.set(D.timers()); told.text = ""; help.text = "L1 / R1: page     Triangle: the game's window     Circle: close"; return; }
         var now:Object = parts[part[tab]]; var all:Array = now.items; var rows:Array = []; var lock:Object; var s:Number = D.state(); var stop:String = s == D.NONE ? D.blocked() : ""; kinds._visible = parts.length > 1; kind.mc._x = parts.length > 1 ? 52 : 24; kind.text = now.name + (parts.length > 1 ? "  {#76839A}" + (part[tab] + 1) + " of " + parts.length + "{#}" : "");
         for (var i:Number = 0; i < all.length; i++) { var e:Object = all[i]; var no:String = D.why(e, tab, own); lock = D.lock(e.lock); var r:String = D.need(e); rows.push({id:e.id, name:e.name, dim:no != "" || (stop != "" && !on_(e)), value:no != "" ? "not yet" : lock.on_ ? (lock.left > 0 ? "loot in " + SwlPadQuestData.span(lock.left) : "loot taken") : r != "" ? r + " wanted" : "", vcolour:no != "" ? 0x76839A : lock.on_ ? 0xFF9A90 : 0xFFD98A}); }
@@ -97,7 +108,7 @@ class SwlPadGroup {
     // The role, ready and PvP windows of the game come up over ours, and SwlPadPopup answers them once we are gone.
     static function asking():Boolean { var a:Array = SwlPadPrompt.windows(); for (var i:Number = 0; i < a.length; i++) { var w:Object = a[i].w; if (a[i].k == "roles" || a[i].k == "pvp" || (a[i].k == "ready" && !(w.m_AcceptButton.disabled == true && w.m_CancelButton.disabled == true))) return true; } return false; }
     function frame():Void {
-        var D:Object = SwlPadGroupData; if (asking()) { away(); return; } if (D.note != "") { said = D.note; D.note = ""; redraw(); }
+        var D:Object = SwlPadGroupData; if (asking()) { away(); return; } if (now != undefined) { now.tick(); return; } if (D.note != "") { said = D.note; D.note = ""; redraw(); }
         if (D.asked > 0 && getTimer() - D.asked > 12000) { D.asked = 0; said = "The game has not answered. You can try again."; } if (sure > 0 && getTimer() - sure > 6000) { sure = 0; redraw(); }
         if (at > 0 && (D.state() == D.NONE || getTimer() - at > 8000)) { said = D.state() == D.NONE ? "You are out of it." : "The game has not let you go yet."; at = 0; redraw(); } if (host.tick % 600 == 0) ask(); if (host.tick % 15 == 0) redraw(); else if (host.tick % 5 == 0) headline();
     }
