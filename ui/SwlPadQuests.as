@@ -59,7 +59,7 @@ class SwlPadQuests {
         redraw();
     }
     function away():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); } // makes room for a window of the game
-    function map(q:Object):Void { QuestsBase.ShowQuestOnMap(q.quest.m_ID); away(); }
+    function map(q:Object):Void { SwlPadMapWin.quest(q.quest.m_ID); } // our large map, or the game's if that is of no use
     function reportPress(b:Number, e:Object):Void {
         if (b == 7 && SwlPadQuestData.waiting() > 0) { host.showScreen(0); SwlPadCfg.tap("CTRL+R"); return; }
         if (e == undefined) return;

@@ -46,7 +46,7 @@ class SwlPadLayout {
     function area(p:Array):Object {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
         if (p[2] == "Bar") { var z:Number = host.bar._xscale / 100; return {xMin:host.bar._x - 295 * z, xMax:host.bar._x + 295 * z, yMin:host.bar._y - 74 * z, yMax:host.bar._y + 74 * z}; } // without its soft shadow
-        return (p[2] == "Quests" ? host.tracker.mc : p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.back : p[2] == "Party" ? host.party.mc : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
+        return (p[2] == "Quests" ? host.tracker.mc : p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.pane : p[2] == "Party" ? host.party.mc : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
     }
     function redraw():Void {
         if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); frame_.clear(); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, SwlPadArt.GOLD, 100);

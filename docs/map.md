@@ -6,7 +6,7 @@
 
 The game's map (`RegionMapWindow` in `Modules.xml`, variable `fullscreen_map`) is not a Flash clip. The client draws it itself (`RegionMapWindow_c`, `RegionMapRenderer_c`), full screen, and leaves aiming mode for it. ActionScript can open it (`QuestsBase.ShowQuestOnMap`, the M key) but there is no call to zoom, pan, resize, fade, move the cursor or read the selection, and only the mouse works it. Changing its size would mean changing the game's own view files.
 
-What the window needs is reachable without it: the pictures lie in the resource files, and the markers come through `WaypointInterface`. So the window is ours and the game's full map stays where it was (Triangle in the window, M, "Full map" in the main menu). `Map.Use=1` makes the game's map the one everything opens.
+What the window needs is reachable without it: the pictures lie in the resource files, and the markers come through `WaypointInterface`. So the window is ours and the game's full map stays where it was (R3 on the large map, M, "Full map" in the main menu). `Map.Use=1` makes the game's map the one everything opens.
 
 ## Pictures
 
@@ -33,7 +33,18 @@ At the edge of the window, quest goals, your group and the place where you died 
 
 Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed, and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
 
-A waypoint does not say which quest it belongs to. `questOf()` tries its number (quest, tier, goal) and then its name. That the number means this is a guess to be confirmed in the game.
+A waypoint does not say which quest it belongs to, see the next part.
+
+## The large map
+
+Triangle on the small map, or "Show on the map" in the quest window (`SwlPadMapWin.quest`). It is the same window and the same screen 18, over most of the screen, with `ui/SwlPadMapGoals.as` at its right side. The game's own full map cannot be used for this: the client draws it, ActionScript can only open it, for a quest too (`ShowQuestOnMap`), and nothing can be put on it, moved or chosen with the controller. R3 opens it.
+
+- One row for each marker of a quest: the tracked quest first (its markers have a white ring), then as in the quest window, the nearest first. Then the quests without a marker here, which say "not here".
+- Up / down goes from row to row. The chosen marker stays chosen even if others lie on it, until the cursor is moved. Left / right shows one quest only. Cross tracks; on the tracked quest it opens the quest window. Square has the rest, Triangle goes back to you, Circle back to the small map (or the quest window it came from).
+- Walking makes it small again. The DLL gives the pad back as always.
+- Only the place you are in is shown. The client gives markers for that one; whether it has those of your quests in other places is not known, and `Quest` does not name a place. So nothing is guessed: such a quest has no marker, and the small menu offers the game's map if `m_CanLocateOnMap` says that it can show it.
+- Which quest: `hit()` compares the marker's number with quest, tier and goal, then its name with those of quests and goals, and last takes an active marker that is drawn on the screen for the tracked quest. What would fit two quests goes to the tracked one or to nobody. That the number means this is still a guess. `ClientLog.txt` says once per opening `map: 5 quest goals, known by number 3, by name 1, as the tracked one 1, not known 0`.
+- The quests are read once when it opens and again only after a signal about a quest. The list is drawn only when something in it differs.
 
 ## You, and where the camera looks
 
@@ -57,4 +68,4 @@ While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, r
 
 `screen <n> 18` is accepted while another screen is open, so any screen can hand over to the map. `MAPWINDOW` can be put on a button.
 
-`SwlPadMapWin.start()` opens the map, `SwlPadMapWin.quest(id)` opens it at a quest; without a marker for that quest in this place it opens the game's map there.
+`SwlPadMapWin.start()` opens the map, `SwlPadMapWin.quest(id)` opens the large map at a quest; without a marker for that quest in this place it opens the game's map there.
