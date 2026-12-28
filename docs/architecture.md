@@ -93,6 +93,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
+| `SwlPadMapMouse.as`, `SwlPadMiniMouse.as`, `SwlPadMouseTag.as` | the mouse on our map and on the game's minimap, and the name beside it, see [map.md](map.md) |
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
 | `SwlPadData.as` | live game data for addons |

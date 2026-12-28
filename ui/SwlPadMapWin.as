@@ -1,17 +1,17 @@
 // The map window: a small map that stays open while you play. Fades while you walk, takes the pad when it is selected. Triangle makes it large, with the goals of your quests beside it (SwlPadMapGoals).
 // The game's own map is drawn by the client and cannot be moved from here, so this one shows the same pictures (addmaps.py) and the same markers itself. See docs/map.md.
-import com.GameInterface.Game.CharacterBase; import com.GameInterface.QuestsBase;
+import com.GameInterface.QuestsBase;
 class SwlPadMapWin {
     static var HEAD:Number = 26; static var EDGE:Number = 3; static var BLOCK:Number = 256; static var CLOSEST:Number = 4; static var REACH:Number = 24; // metres a block covers; most pixels per metre; how near the cursor counts, in pixels
     static var FILTERS:Array = ["Everything", "Quests", "Services", "People"]; static var PATHS:Array = ["SwlPad/maps/", "maps/", "SwlPad\\maps\\"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var focused:Boolean; var leaving:Boolean; var ready:Boolean; var W:Number; var H:Number; var VW:Number; var VH:Number; var k:Number; var cx:Number; var cz:Number; var px:Number; var pz:Number; var heading:Number; // centre of the view and you, in metres; k: pixels per metre
     var pane:MovieClip; var view:MovieClip; var mask:MovieClip; var ground:MovieClip; var base:MovieClip; var tiles:MovieClip; var marks:MovieClip; var me:MovieClip; var cross:MovieClip; var ring:MovieClip; var head:MovieClip; var foot:MovieClip; var edge:MovieClip; var cone:MovieClip; var dot:MovieClip; var zone:TextField; var filterName:TextField; var info:TextField; var none:TextField; var hint:SwlPadHint; var keys:Array;
     var maps:Object; var pf:Number; var pic:Object; var floor:Number; var way:Number; var sure:Boolean; var loader:MovieClipLoader; var blocks:Object; var source:Object; var sourceOf:Number; var list:Array; var filter:Number; var sel:Object;
-    var x:Number; var y:Number; var follow:Boolean; var moved:Number; var last:Number; var seenX:Number; var seenZ:Number; var view_:Number; var camera:Object; var checked:Boolean; var drawn:Object; var stirred:Number; var drag:String; var dx:Number; var dy:Number; var travelled:Number; var mouseX:Number; var mouseY:Number; var hover:Boolean; var stale:Boolean; var fit:String; var goal:Object; var wheel:Object;
+    var x:Number; var y:Number; var follow:Boolean; var moved:Number; var last:Number; var seenX:Number; var seenZ:Number; var view_:Number; var camera:Object; var checked:Boolean; var drawn:Object; var stirred:Number; var stale:Boolean; var fit:String; var goal:Object; var hand:SwlPadMapMouse;
     var todo:TextField; var big:Boolean; var goals:SwlPadMapGoals; var side:MovieClip; var origin:Number; var kept:Boolean; var smallK:Number; var smallFilter:Number; var want:Number; // large: the quest window it was opened from (its screen, or 0), whether the small map was open before, and what that goes back to; want: the quest to go to first
 
     function SwlPadMapWin(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = focused = leaving = ready = sure = hover = big = kept = false; origin = want = 0; mc._visible = false; way = floor = filter = moved = 0; list = []; blocks = {}; heading = stirred = 0; checked = false; drawn = {}; follow = true; drag = ""; k = 1; cx = cz = px = pz = 0; pf = -1; W = H = 0; last = getTimer(); x = y = 0; stale = true;
+        mc = m; host = b; open = focused = leaving = ready = sure = big = kept = false; origin = want = 0; mc._visible = false; way = floor = filter = moved = 0; list = []; blocks = {}; heading = stirred = 0; checked = false; drawn = {}; follow = true; k = 1; cx = cz = px = pz = 0; pf = -1; W = H = 0; last = getTimer(); x = y = 0; stale = true;
         pane = SwlPadArt.clip(mc, "back"); view = SwlPadArt.clip(mc, "view"); view._x = EDGE; view._y = HEAD; mask = SwlPadArt.clip(mc, "mask"); mask._x = EDGE; mask._y = HEAD; view.setMask(mask);
         var all:MovieClip = SwlPadArt.clip(view, "all"); ground = SwlPadArt.clip(view, "ground"); base = SwlPadArt.clip(ground, "base"); tiles = SwlPadArt.clip(ground, "tiles"); none = SwlPadArt.text(view, "none", 0, 0, 300, 13, "center", false, SwlPadArt.SOFT); cone = SwlPadArt.clip(view, "cone"); SwlPadMapSigns.fan(cone); marks = SwlPadArt.clip(view, "marks"); me = SwlPadArt.clip(view, "me"); ring = SwlPadArt.clip(view, "ring"); SwlPadArt.ring(ring, -14, -14, 28, 28, 14, 2.5, SwlPadArt.GOLD, 100); cross = SwlPadArt.clip(view, "cross");
         SwlPadMapSigns.cursor(cross); dot = cross.dot;
@@ -19,14 +19,12 @@ class SwlPadMapWin {
         var shut:MovieClip = SwlPadArt.clip(head, "shut"); SwlPadArt.box(shut, 0, 0, 20, 20, 4, SwlPadArt.KEY, 0); shut.lineStyle(2, SwlPadArt.SOFT, 90); shut.moveTo(6, 6); shut.lineTo(14, 14); shut.moveTo(14, 6); shut.lineTo(6, 14); shut._y = 3;
         foot = SwlPadArt.clip(mc, "foot"); foot._x = EDGE; info = SwlPadArt.text(foot, "info", 8, 4, 200, 14, "left", true, SwlPadArt.TEXT); todo = SwlPadArt.text(foot, "todo", 8, 23, 200, 13, "left", false, SwlPadArt.TEXT); hint = new SwlPadHint(foot, "hint", 8, 24, 200, 13, "left", false, SwlPadArt.SOFT); side = SwlPadArt.clip(mc, "side"); goals = new SwlPadMapGoals(side, this, b); edge = SwlPadArt.clip(mc, "edge"); var grip:MovieClip = SwlPadArt.clip(mc, "grip");
         SwlPadArt.box(grip, -18, -18, 20, 20, 0, 0, 0); grip.lineStyle(1.5, SwlPadArt.SOFT, 80); for (var g:Number = 1; g < 4; g++) { grip.moveTo(-3, -4 * g); grip.lineTo(-4 * g, -3); }
-        var self:SwlPadMapWin = this; var take = function(c:MovieClip, n:String) { c.useHandCursor = false; c.onPress = function() { self.grab(n); }; c.onRelease = c.onReleaseOutside = function() { self.drop(); }; };
-        take(grab, "move"); take(grip, "size"); take(all, "pan"); shut.onRelease = function() { self.close(); };
-        wheel = {onMouseWheel:function(d) { if (self.inside()) self.zoom(d > 0 ? 1.2 : 1 / 1.2, self.view._xmouse, self.view._ymouse, true); }}; _global.Mouse.addListener(wheel);
+        var self:SwlPadMapWin = this; hand = new SwlPadMapMouse(this, b);
         loader = new MovieClipLoader(); loader.addListener({onLoadInit:function(t) { if (!self.sure) { self.sure = true; SwlPadBar.say("map pictures come from " + SwlPadMapWin.PATHS[self.way]); } }, onLoadError:function(t, e) { self.missing(e); }});
         camera = _global.com.GameInterface.Game.Camera; if (me.attachMovie("map_arrowself", "a", 1) == undefined) { SwlPadBar.say("map: the game's own sign for you is missing"); me.lineStyle(1.5, 0, 80); me.beginFill(0xFF9A1F, 100); me.moveTo(0, -10); me.lineTo(7, 8); me.lineTo(0, 4); me.lineTo(-7, 8); me.lineTo(0, -10); me.endFill(); }
         var index:XML = new XML(); index.ignoreWhite = true; index.onLoad = function(ok:Boolean) { self.maps = {}; if (ok) for (var n:XMLNode = index.firstChild.firstChild; n != null; n = n.nextSibling) { var a:Object = n.attributes; self.maps["m" + a.i] = {i:a.i, w:Number(a.w), h:Number(a.h), v:String(a.v), same:a["as"]}; } else SwlPadBar.say("maps.xml not readable: the map has no pictures"); self.pf = -1; }; index.load("SwlPad/maps/maps.xml");
     }
-    function stop():Void { goals.end(); _global.Mouse.removeListener(wheel); }
+    function stop():Void { goals.end(); hand.stop(); host.mouse.mini.stop(); }
 
     // ---- opening, for everything that offers a map ----
     static function get():SwlPadMapWin { return SwlPadMapWin(SwlPadBar.inst.screens[18]); }
@@ -43,7 +41,7 @@ class SwlPadMapWin {
         if (!leaving && host.next == 0 && host.sticks.charAt(8) != "2") close(); else { leaving = false; follow = SwlPadCfg.num("Map.Follow") != 0; goal = undefined; remember(); paint(); }
     }
     function appear(quiet:Boolean):Void { open = true; mc._visible = true; mc._alpha = 0; follow = true; goal = undefined; moved = 0; watchCamera(); place(); where(); cx = px; cz = pz; stale = true; if (!quiet && SwlPadCfg.num("Map.Open") != 1) SwlPadCfg.change("Map.Open", "1"); }
-    function close():Void { if (focused) { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } open = false; mc._visible = false; drag = ""; remember(); SwlPadCfg.change("Map.Open", "0"); }
+    function close():Void { if (focused) { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } open = false; mc._visible = false; hand.drop(false); hand.hush(); remember(); SwlPadCfg.change("Map.Open", "0"); }
     function release():Void { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); }
     // Large, over the whole screen: everything the game knows about your quests here. The player does not walk meanwhile; as soon as he does, it is the small map again.
     function enlarge(from:Number):Void {
@@ -55,21 +53,21 @@ class SwlPadMapWin {
     }
     function deep():Boolean { return big; }
     function back():Void { if (goals.pick.open) { goals.pick.hide(); words(); } else if (origin) quests(goals.current().q.id); else if (kept) shrink(); else close(); } // without a small map before, nothing may stay behind that has the pad but cannot be seen
-    function quests(id:Number):Void { if (id != undefined) host.quests.focus(id); host.showScreen(4); } // the other screen takes the pad, and the map goes back to what it was
+    function quests(id:Number):Void { if (id != undefined) host.quests.focus(id); if (focused) host.showScreen(4); else host.request(4); } // the other screen takes the pad, and the map goes back to what it was
     function remember():Void { var z:Number = Math.round(k * 100); if (z != SwlPadCfg.num("Map.Zoom")) SwlPadCfg.change("Map.Zoom", String(z)); }
 
     // ---- the window itself ----
-    function apply():Void { if (drag != "") return; if (!ready) { ready = true; k = SwlPadCfg.num("Map.Zoom") / 100; if (SwlPadCfg.num("Map.Open") != 0 && SwlPadCfg.num("Map.Use") == 0) appear(); } if (SwlPadCfg.num("Map.Use") != 0 && open && !focused) { open = false; mc._visible = false; } place(); choose(); if (open) { watchCamera(); stale = true; } }
+    function apply():Void { if (hand.drag != "") return; if (!ready) { ready = true; k = SwlPadCfg.num("Map.Zoom") / 100; if (SwlPadCfg.num("Map.Open") != 0 && SwlPadCfg.num("Map.Use") == 0) appear(); } if (SwlPadCfg.num("Map.Use") != 0 && open && !focused) { open = false; mc._visible = false; } place(); choose(); if (open) { watchCamera(); stale = true; } }
     function place():Void {
         if (big) { var a:Object = Stage["visibleRect"]; var f:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = f * 100; var wide:Number = Math.min(a.width - 40, Math.max(1500 * f, a.width * .8)); var high:Number = Math.min(a.height - 60, Math.max(900 * f, a.height * .8)); mc._x = Math.round(a.x + (a.width - wide) / 2); mc._y = Math.round(a.y + (a.height - high) / 2); size(wide / f, high / f); side._x = W - EDGE - SwlPadMapGoals.W; side._y = HEAD; goals.fit(VH); return; }
         var v:Object = Stage["visibleRect"]; var w:Number = Math.min(v.width - 20, SwlPadCfg.num("Map.Width")); var h:Number = Math.min(v.height - 20, SwlPadCfg.num("Map.Height"));
-        var p:Object = spot(v, w, h); mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w, h);
+        var p:Object = stand(v, w, h); mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w, h);
     }
-    function spot(v:Object, w:Number, h:Number):Object { // Left alone in its standard place it makes room for the party list: below it if the chat leaves enough there, else beside it. Never into the middle of the screen
+    function stand(v:Object, w:Number, h:Number):Object { // Left alone in its standard place it makes room for the party list: below it if the chat leaves enough there, else beside it. Never into the middle of the screen
         var o:Object = {x:SwlPadCfg.num("Map.X"), y:SwlPadCfg.num("Map.Y")}; if (o.x != Number(SwlPadCfg.def("Map.X")) || o.y != Number(SwlPadCfg.def("Map.Y")) || !host.party.active) return o; var p:Object = host.party.place(); var a:Number = p.xMax - v.x; var b:Number = p.yMax - v.y;
         if (o.x >= a || o.x + w <= p.xMin - v.x || o.y >= b || o.y + h <= p.yMin - v.y) return o; if (b + 8 + h <= (host.log.mc._visible ? host.log.mc._y - v.y - 8 : v.height)) o.y = b + 8; else if (a + 8 + w <= v.width * .45) o.x = a + 8; return o;
     }
-    function settle():Void { if (open && drag == "") place(); }
+    function settle():Void { if (open && hand.drag == "") place(); }
     function keepPlace():Void { var v:Object = Stage["visibleRect"]; var x0:Number = Math.round(mc._x - v.x); var y0:Number = Math.round(mc._y - v.y); if (x0 != SwlPadCfg.num("Map.X")) SwlPadCfg.change("Map.X", String(x0)); if (y0 != SwlPadCfg.num("Map.Y")) SwlPadCfg.change("Map.Y", String(y0)); } // moving starts where it stands
     function size(w:Number, h:Number):Void {
         if (w == W && h == H) return; W = w; H = h; VW = W - 2 * EDGE - (big ? SwlPadMapGoals.W + 4 : 0); VH = H - HEAD - EDGE; SwlPadArt.wipe(pane); SwlPadArt.glass(pane, 0, 0, W, H, 6, 92); if (big) SwlPadArt.box(pane, EDGE + VW, HEAD, W - VW - 2 * EDGE, VH, 5, SwlPadArt.CELL, 100); SwlPadArt.wipe(mask); SwlPadArt.box(mask, 0, 0, VW, VH, 5, 0xFFFFFF, 100);
@@ -89,19 +87,9 @@ class SwlPadMapWin {
     function largeHelp(row:Object, n:Number):Array {
         var q:Object = row.q; var some:Boolean = goals.rows.length > 0; return [q != undefined ? "Cross: " + (SwlPadMapGoals.canTrack(q) ? "track" : "quest window") : "Cross: " + (sel.flag ? "clear" : "flag"), "Square: more", "Triangle: where you are", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: the game's window", some ? "Up / Down: goal" : "", some ? "Left / Right: one quest" : ""];
     }
-    // The pointer is over the window; there is none while aiming
-    function inside():Boolean { return open && CharacterBase.IsInReticuleMode() != true && mc._xmouse >= 0 && mc._xmouse <= (big ? VW : W) && mc._ymouse >= 0 && mc._ymouse <= H; }
-    function grab(n:String):Void { if (big && n != "pan") return; drag = n; dx = mc._xmouse; dy = mc._ymouse; travelled = 0; }
-    function drop():Void {
-        var n:String = drag; drag = ""; var v:Object = Stage["visibleRect"];
-        if (n == "move") { SwlPadCfg.change("Map.X", String(Math.round(mc._x - v.x))); SwlPadCfg.change("Map.Y", String(Math.round(mc._y - v.y))); } else if (n == "size") { SwlPadCfg.change("Map.Width", String(Math.round(W))); SwlPadCfg.change("Map.Height", String(Math.round(H))); }
-        else if (n == "pan" && travelled < 5) { x = view._xmouse; y = view._ymouse; goals.at = ""; pick(); if (big) cross_(); else act(); }
-    }
-    function dragging():Void {
-        var v:Object = Stage["visibleRect"]; var ax:Number = mc._xmouse - dx; var ay:Number = mc._ymouse - dy; travelled += Math.abs(ax) + Math.abs(ay);
-        if (drag == "move") { mc._x = Math.max(v.x, Math.min(v.x + v.width - W, mc._x + ax)); mc._y = Math.max(v.y, Math.min(v.y + v.height - H, mc._y + ay)); }
-        else { if (drag == "size") size(Math.max(260, Math.min(v.x + v.width - mc._x, W + ax)), Math.max(180, Math.min(v.y + v.height - mc._y, H + ay))); else if (travelled >= 5) pan(-ax, -ay); dx = mc._xmouse; dy = mc._ymouse; }
-    }
+    // The mouse, see SwlPadMapMouse
+    function spot(ax:Number, ay:Number):Object { return hand.spot(ax, ay); }
+    function click(ax:Number, ay:Number):Void { x = ax; y = ay; goals.at = ""; pick(); if (big) cross_(); else act(); } // on the map: the cursor goes there, then it is Cross
 
     // ---- which picture ----
     function placeName():String { var s:String = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); return s == undefined || s == "" ? "Map" : s; }
@@ -139,13 +127,14 @@ class SwlPadMapWin {
     function mark(was:Object, id:String, d:Array, wx:Number, wz:Number, label:String, w:Object):Object {
         var m:Object = was[id]; if (m == undefined || m.kind[1] != d[1]) { m.mc.removeMovieClip(); m = {id:id, mc:SwlPadArt.clip(marks, id)}; if (d[1] == "") SwlPadMapSigns.pennant(m.mc); else if (m.mc.attachMovie("map_" + d[1], "i", 2) == undefined) { SwlPadArt.box(m.mc, -6, -6, 12, 12, 6, SwlPadArt.GROUND, 90); SwlPadArt.box(m.mc, -4, -4, 8, 8, 4, d[3] == 1 ? 0xFFB347 : d[3] == 2 ? SwlPadArt.GOOD : SwlPadArt.TEXT, 100); } if (SwlPadMapSigns.ARROWS[d[1]] != undefined) { m.arrow = m.mc.attachMovie("map_" + SwlPadMapSigns.ARROWS[d[1]], "arrow", 3); m.arrow._visible = false; } }
         if (d[1] == "questlocation") { var q:Number = SwlPadMapSigns.tint(w); if (m.col != q) { m.col = q; m.drawn = undefined; stale = true; for (var n:Number = 0; n < 2; n++) { var paint_ = new Color(n ? m.arrow : m.mc.i); paint_.setTransform({ra:(q >> 16) / 2.55, ga:(q >> 8 & 255) / 2.55, ba:(q & 255) / 2.55, aa:100, rb:0, gb:0, bb:0, ab:0}); } } } // the signs themselves are white
-        if (m.x != wx || m.z != wz) stale = true; m.kind = d; m.x = wx; m.z = wz; m.name = label == undefined || label == "" ? d[2] : label == d[2] ? label : label + " (" + d[2] + ")"; m.w = w; m.keep = true; m.flag = false;
+        if (m.x != wx || m.z != wz) stale = true; m.kind = d; m.x = wx; m.z = wz; m.name = SwlPadMapSigns.name(d, label); m.w = w; m.keep = true; m.flag = false;
         var active:Boolean = w.m_WaypointState == undefined || w.m_WaypointState != _global.Enums.QuestWaypointState.e_WPStateInactive; m.mc._alpha = active || (big && d[1] == "questlocation") ? 100 : 60; var wide:Number = d[3] == 1 && active && w.m_Radius > 0 ? w.m_Radius : 0; var stays:Boolean = id == "flag" || d[1] == "player" || d[1] == "tombstone" || (d[3] == 1 && w.m_WaypointState == _global.Enums.QuestWaypointState.e_WPStateActive && w.m_IsScreenWaypoint == true); if (m.radius != wide || m.edge != stays) stale = true; m.radius = wide; m.edge = stays; return m;
     }
     function pick():Void { // the marker the cursor is on or near, or the one the D-pad has chosen, even under others
         if (goals.at != "") { sel = undefined; for (var j:Number = 0; j < list.length; j++) if (list[j].id == goals.at) sel = list[j]; return; }
-        var best:Object = undefined; var d:Number = REACH * REACH; for (var i:Number = 0; i < list.length; i++) { var m:Object = list[i]; var a:Number = m.mc._x - x; var b:Number = m.mc._y - y; if (m.mc._visible && a * a + b * b < d) { d = a * a + b * b; best = m; } } sel = best;
+        sel = near(x, y);
     }
+    function near(ax:Number, ay:Number):Object { var best:Object = undefined; var d:Number = REACH * REACH; for (var i:Number = 0; i < list.length; i++) { var m:Object = list[i]; var a:Number = m.mc._x - ax; var b:Number = m.mc._y - ay; if (m.mc._visible && a * a + b * b < d) { d = a * a + b * b; best = m; } } return best; }
     function jump(ax:Number, ay:Number):Void { // the next marker that way, also just outside the window
         var best:Object = undefined; var score:Number = 1e9; for (var i:Number = 0; i < list.length; i++) { var m:Object = list[i]; var a:Number = sx(m.x) - x; var b:Number = sy(m.z) - y; var on_:Number = a * ax + b * ay; var off:Number = Math.abs(a * ay) + Math.abs(b * ax); if (m != sel && on_ > 6 && off <= on_ * 1.4 && on_ + off * 1.5 < score) { score = on_ + off * 1.5; best = m; } }
         if (best == undefined) return; follow = false; goal = undefined; var nx:Number = sx(best.x); var ny:Number = sy(best.z); var tx:Number = Math.max(40, Math.min(VW - 40, nx)); var ty:Number = Math.max(40, Math.min(VH - 80, ny)); pan(nx - tx, ny - ty); x = sx(best.x); y = sy(best.z); draw(); pick();
@@ -217,10 +206,10 @@ class SwlPadMapWin {
         var now:Number = getTimer(); var dt:Number = Math.min(.1, (now - last) / 1000); last = now; if (!open || maps == undefined) return; var t:Number = host.tick;
         if (pf < 0 || t % 15 == 0) locate();
         if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } if (t % 12 == 0) read(); // every frame while something moves
-        if (drag != "") dragging(); else if (focused) sticks(dt);
+        hand.always(); if (hand.drag == "" && focused) sticks(dt);
         var to:Object = goal != undefined ? goal : follow ? {x:px, z:pz} : undefined; if (to != undefined) { var need:Boolean = stale; var a:Number = cx; var b:Number = cz; cx += (to.x - cx) * .25; cz += (to.z - cz) * .25; keep(); if (goal != undefined && Math.abs(cx - a) + Math.abs(cz - b) < .2) { x = sx(goal.x); y = sy(goal.z); goal = undefined; } else if (Math.abs(cx - a) + Math.abs(cz - b) < .02) stale = need; }
-        if (stale) draw(); var mine:Boolean = inside(); if (mine && (mc._xmouse != mouseX || mc._ymouse != mouseY)) { hover = true; x = Math.max(0, Math.min(VW, view._xmouse)); y = Math.max(0, Math.min(VH, view._ymouse)); } else if (!mine) hover = false; mouseX = mc._xmouse; mouseY = mc._ymouse;
+        if (stale) draw(); var hover:Boolean = hand.hover;
         var before:Object = sel; if (focused || hover) pick(); else sel = undefined; if (sel != before || (sel != undefined && t % 10 == 0)) { if (!big && (sel != before || t % 60 == 0)) goals.stale = true; words(); } cross._visible = focused; cross._x = x; cross._y = y; dot._visible = sel == undefined && Math.abs(x - me._x) + Math.abs(y - me._y) > 14; ring._visible = sel != undefined; ring._x = sel.mc._x; ring._y = sel.mc._y;
-        var full:Number = focused || hover || drag != "" ? 100 : now - moved < 700 && moved > 0 ? SwlPadCfg.num("Map.Walk") : SwlPadCfg.num("Map.Opacity"); if (Math.abs(mc._alpha - full) > .8) mc._alpha += (full - mc._alpha) * Math.min(1, dt * 7); head.shut._visible = hover && !big; mc.grip._alpha = hover ? 100 : 35;
+        var full:Number = focused || hover || hand.drag != "" ? 100 : now - moved < 700 && moved > 0 ? SwlPadCfg.num("Map.Walk") : SwlPadCfg.num("Map.Opacity"); if (Math.abs(mc._alpha - full) > .8) mc._alpha += (full - mc._alpha) * Math.min(1, dt * 7); head.shut._visible = hover && !big; mc.grip._alpha = hover ? 100 : 35;
     }
 }

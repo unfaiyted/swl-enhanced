@@ -14,7 +14,7 @@ class SwlPadMapGoals {
     function fit(h:Number):Void { if (open && h != high) { build(h); was = drawn = ""; list.set([]); done(); } } // another size of the screen
     function onNews():Void { stale = true; }
     function build(h:Number):Void {
-        high = h; for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); else if (mc[c] instanceof TextField) mc[c].removeTextField();
+        high = h; for (var c:String in mc) if (typeof(mc[c]) == "movieclip") mc[c].removeMovieClip(); else if (mc[c] instanceof TextField) mc[c].removeTextField(); mc.clear(); SwlPadArt.box(mc, 0, 0, W, h, 0, 0, 0); // so that it takes a click
         var n:Number = Math.max(3, Math.floor((h - TOP - LOW - 8) / RH)); title = SwlPadArt.heading(mc, "title", 8, 5, W - 16, ""); none = SwlPadArt.text(mc, "none", 14, TOP + 4, W - 28, 14, "left", false, SwlPadArt.SOFT); none.multiline = none.wordWrap = true; none._height = 66;
         list = new SwlPadList(mc, "list", host, 6, TOP, W - 22, n, RH, 74, 14); card = SwlPadArt.clip(mc, "card"); card._x = 6; card._y = h - LOW; SwlPadArt.group(card, 0, 0, W - 12, LOW - 6); pic = SwlPadArt.clip(card, "pic"); pic._x = 9; pic._y = 9;
         name = SwlPadArt.text(card, "name", 10, 8, W - 32, 15, "left", true, SwlPadArt.TEXT); name.multiline = name.wordWrap = true; name._height = 44; kind = SwlPadArt.text(card, "kind", 10, 50, W - 32, 13, "left", false, SwlPadArt.SOFT); body = SwlPadArt.text(card, "body", 10, 72, W - 32, 14, "left", false, SwlPadArt.SOFT); body.multiline = body.wordWrap = true; body._height = LOW - 84;
