@@ -4,7 +4,7 @@ class SwlPadWorld {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var tick:Number; var n:Number; var kinds:Array; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var going:Boolean; var shownAt:Number; var odd:Object;
     var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; var note:String; var noteAt:Number; var mark:MovieClip; var marked:String; static var W:Number = 560;
     function SwlPadWorld(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this)];
+        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
         plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; name = SwlPadArt.text(plate, "name", 12, 6, W - 24, 15, "center", true, 0xFFFFFF); help = new SwlPadHint(plate, "help", 12, 30, W - 24, 14, "center", false, 0xC4D0E0);
         var self:SwlPadWorld = this; clock = b.root.createEmptyMovieClip("worldclock", 63); clock.onEnterFrame = function() { self.run(); };
     }
