@@ -62,7 +62,7 @@ class SwlPadArt {
         r = Math.min(r, 3); fade(m, x, y, w, h, false, [LINE, LINE], [.24 * a, .05 * a], [0, 255]); path(m, x, y, w, h, r); m.endFill(); wash(m, x, y, w, 1, .6 * a, .12 * a); wash(m, x, y + h - 1, w, 1, .6 * a, .12 * a); wash(m, x, y + 1, 1, h - 2, .6 * a, .6 * a, true);
     }
     static function chosen(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number):Void { // where the cursor is, for rows and buttons. Brighter than the game's own, as there is no mouse pointer to show the place
-        m.lineStyle(); m.beginFill(GROUND, .7 * a); path(m, x, y, w, h, 0); m.endFill(); /* the same over any ground */ fade(m, x, y, w, h, false, [LINE, LINE], [.33 * a, .2 * a], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); m.beginFill(GOLD, a); path(m, x, y, 3, h, 0); m.endFill();
+        m.lineStyle(); m.beginFill(GROUND, .7 * a); path(m, x, y, w, h, 0); m.endFill(); /* the same over any ground */ fade(m, x, y, w, h, false, [LINE, LINE], [.34 * a, .26 * a], [0, 255]); path(m, x, y, w, h, 0); m.endFill(); wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); m.beginFill(GOLD, a); path(m, x, y, 3, h, 0); m.endFill();
     }
     // A button, used like a tab: lit(b, true) is the cursor on it, able(b, false) greys it out, b.t is its text.
     static function button(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, label:String):MovieClip { var b:MovieClip = clip(p, n); b._x = x; b._y = y; plate(b, 0, 0, w, h, 3, 100); var hot:MovieClip = clip(b, "hot"); chosen(hot, 0, 0, w, h, 100); hot._visible = false; text(b, "t", 4, (h - 21) / 2 - 1, w - 8, 14, "center", false, TEXT).text = label; return b; }

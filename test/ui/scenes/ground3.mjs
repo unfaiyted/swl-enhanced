@@ -3,6 +3,7 @@ import { judge } from './ground.mjs';
 export default async t => {
   const { st, press, run, fire } = t, see = judge(t), shut = async () => { st.m = st.light = 0; await run(400); };
   await fire('hud'); await fire('chatwindow'); await fire('tips'); await run(500);
+  await fire('walkto4:10'); for (const i of [3, 3, 5]) { st.i = i; st.u++; await run(400); } await run(500); if (!st.m) st.m = 12; await run(500); await see('target-menu', 4); await shut(); st.i = 4; st.u++; await run(300);
   await fire('person', 900); await see('person', 4); await shut();
   await fire('prompt:dead:on', 50); await fire('prompt:fallen:3', 1700); await see('fallen', 3); await fire('prompt:gone', 300); await fire('aim'); await fire('prompt:dead:off'); await shut();
   for (const [what, name] of [['ready', 'group-ready'], ['roles', 'roles'], ['pvp', 'pvp'], ['kick', 'vote'], ['reward:2', 'report']]) { await fire('prompt:' + what, 1200); await press('down'); await see(name, 1); await fire('prompt:gone', 200); await fire('aim'); await shut(); }
