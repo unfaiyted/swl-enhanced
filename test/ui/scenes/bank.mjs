@@ -1,8 +1,8 @@
 // Bank: opening with the game's window, moving both ways, merging, the cabal's bank, a server that refuses, and every way out. Also the menu's pages.
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double, entry, setting }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length; let k = 0; const state = async () => { await fire('bankstate:' + ++k, 200); return last('BANK shown'); };
-  await fire('marker'); st.m = 3; await run(300); await shot('140-menu'); await press('r1'); await shot('141-menu-activities'); await press('r1', 'r1'); await shot('142-menu-system'); await press('left', 'cross'); await run(200); check('menu: mark says when the log is off', saw('CHAT The debug log is off')); 
-  st.m = 0; await run(200); st.m = 3; await run(300); await press('left', 'cross'); await run(200); check('menu: reload the UI', /^press \d+ CTRL\+SHIFT\+F1$/.test(last('press '))); st.m = 0; await run(200);
+  await fire('marker'); st.m = 3; await run(300); await shot('140-menu'); await press('r1'); await shot('141-menu-activities'); await entry('Mark for the debug log', false); await shot('142-menu-system'); await press('cross'); await run(200); check('menu: mark says when the log is off', saw('CHAT The debug log is off')); 
+  st.m = 0; await run(200); st.m = 3; await run(300); await entry('Reload the UI'); await run(200); check('menu: reload the UI', /^press \d+ CTRL\+SHIFT\+F1$/.test(last('press '))); st.m = 0; await run(200);
   conf.set('Addons.watch', '1'); st.c++; await run(1500); check('watch: tells which windows are loaded', saw('watch: loaded')); await fire('tips'); await fire('bank', 900);
   check('bank: asks for the pad', logs.some(l => /^screen \d+ 16$/.test(l)) && st.m === 16); check('bank: the game\'s window is hidden, not closed', (await state()).startsWith('BANK shown=false open=true')); check('watch: sees the bank come', saw('watch: loaded bank')); await shot('143-bank');
   await run(400); await double('cross'); await run(700); check('bank: goes onto the stack there, once', last('MOVE') === 'MOVE 2:0 to 5:1' && count('MOVE') === 1); await shot('144-bank-merged');

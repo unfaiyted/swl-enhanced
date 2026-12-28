@@ -63,7 +63,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
-- **Main menu (Options):** opens our screens, or the game's windows through their hotkeys.
+- **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys.
 - **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page), L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square shows the map, or looks at a report's items; Triangle: more (reward items, attached media, share, pause, sort), or the game's own window on Reports; Left / Right scrolls the text.
@@ -82,7 +82,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
-- **Settings (Create + Options):** Hotbar (move abilities, fill slots with actions or bag items), Buttons, Look, HUD, Quests, Chat, Casts, Map, Party, Targets, Sticks, Addons. Square restores a default.
+- **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
 
 Circle or Options closes any screen.
 

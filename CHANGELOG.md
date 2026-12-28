@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27, twentieth round
+
+- Main menu with pictures, marks for waiting rewards, reports and points, and a line about each entry; Triangle opens the last one again
+- Settings in six tabs with groups, sliders, switches and explanations. Changed values are marked, and defaults can be restored per row or per tab, with undo
+
 ## 2026-12-27, nineteenth round
 
 - Teleport window: places sorted by region with Agartha on top, price, cooldown time, lock, picture and description; marks where you are; asks before a teleport that costs something and says why a place is closed

@@ -1,8 +1,8 @@
 // Cabal and friends: pages, sorting, the menu for a member with and without rights, questions, late and changing data, no cabal, and taking over from the game's windows. All names are invented.
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double, entry, setting }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length;
   const open = async () => { st.m = 0; await run(200); st.m = 25; await run(500); };
-  await fire('cabal:member'); st.m = 3; await run(300); await press('r1', 'right', 'right', 'right', 'cross'); await run(500); check('menu: Cabal opens ours, not the game\'s', !saw('GAMEWINDOW') && !logs.some(l => /^press \d+ SHIFT\+G/.test(l)) && saw('ASKINFO')); await shot('250-cabal-overview');
+  await fire('cabal:member'); st.m = 3; await run(300); await entry('Cabal'); await run(500); check('menu: Cabal opens ours, not the game\'s', !saw('GAMEWINDOW') && !logs.some(l => /^press \d+ SHIFT\+G/.test(l)) && saw('ASKINFO')); await shot('250-cabal-overview');
   await press('r1'); await run(200); await shot('251-cabal-members'); await press('right'); await shot('252-cabal-sort-name'); await press('left', 'l2'); await shot('253-cabal-online'); await press('l2', 'down', 'cross'); await run(100); await shot('254-cabal-menu-norights');
   await press('up'); await press('cross'); await run(400); check('member without rights: the last entry is Ignore, and it asks', !saw('PROMOTE') && !saw('REMOVE') && !saw('IGNORE')); await shot('255-cabal-ask-ignore'); await press('square', 'square'); await press('r1'); await run(200); await shot('256-cabal-ranks');
   await press('r1'); await run(700); check('log: asks for all kinds', last('ASKLOG') === 'ASKLOG true,true,true,0,100'); await press('down', 'down'); await shot('257-cabal-log'); await press('right'); check('log: asks for one kind', last('ASKLOG') === 'ASKLOG true,false,false,0,100'); await run(600); await shot('258-cabal-log-bank');
@@ -26,6 +26,6 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, doub
   await run(600); await fire('cabal:window'); await run(600); check('its key again closes ours', st.m === 0 && count('GAMEWINDOW gone') === 2);
   await fire('cabal:friendswindow'); await run(900); check('friends window: ours on its page', st.m === 25 && count('GAMEWINDOW gone') === 3); await shot('280-cabal-over-friends');
   await press('l1', 'l1', 'l1', 'l1', 'triangle'); await run(100); await fire('cabal:window'); await run(4500); check('Triangle: the game\'s window stays', st.m === 0 && count('GAMEWINDOW gone') === 3); await fire('cabal:shut'); await run(400);
-  conf.set('Settings.OurCabal', '0'); st.c++; await run(1200); await fire('cabal:window'); await run(900); check('turned off: the game\'s window stays', st.m === 0 && count('GAMEWINDOW gone') === 4); await fire('cabal:shut'); st.m = 3; await run(300); await press('cross'); await run(200); check('turned off: the menu uses the key', /^press \d+ SHIFT\+G$/.test(last('press ')));
+  conf.set('Settings.OurCabal', '0'); st.c++; await run(1200); await fire('cabal:window'); await run(900); check('turned off: the game\'s window stays', st.m === 0 && count('GAMEWINDOW gone') === 4); await fire('cabal:shut'); st.m = 3; await run(300); await entry('Cabal'); await run(200); check('turned off: the menu uses the key', /^press \d+ SHIFT\+G$/.test(last('press ')));
   check('no names in the log', !logs.some(l => l.startsWith('cabal') && /Alder|Lantern/.test(l)) && saw('cabal: '));
 };

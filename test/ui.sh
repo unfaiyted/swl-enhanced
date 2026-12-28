@@ -1,8 +1,8 @@
 #!/bin/bash
 # Renders and drives the real UI against a stand-in game API, invisibly. usage: test/ui.sh [scene ...]   (default: every file in test/ui/scenes)
-# Screenshots and logs land in build/uitest. One run at a time on this machine, two scenes at once.
+# Screenshots and logs land in build/uitest. One run at a time on this machine, five scenes at once, as each needs one core only.
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; rm -rf "$B/src"; mkdir -p "$B/src"
-exec 9>"/tmp/swlpad-ui-$(id -u).lock"; flock -w 1700 9 || { echo "another UI test is still running"; exit 1; }
+[ -n "$NOLOCK" ] || { exec 9>"/tmp/swlpad-ui-$(id -u).lock"; flock -w 1700 9 || { echo "another UI test is still running"; exit 1; }; }
 cp ui/SwlPad*.as "$B/src/"; for f in Bar Login; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
 ui/compile.sh "$M" "$B/t.swf" -cp $M/share/mtasc/std -cp $M/share/mtasc/std8 -cp test/ui/stubs -cp "$B/src" -cp test/ui -version 8 -header 1200:750:30 -main test/ui/Harness.as || exit 1
 F="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash"; python3 -I ui/addfonts.py "$F/gfxfontlib.swf" "$B/t.swf" || exit 1
@@ -16,4 +16,4 @@ n=0; for d in 'circle 50,30 50,12 line 50,48 50,90 line 50,70 70,55' 'polygon 20
 [ -f "$B/rank.png" ] || magick -size 220x150 xc:none -fill '#c8ccd2' -draw 'polygon 4,20 80,50 80,90 polygon 216,20 140,50 140,90' -fill '#b3202a' -stroke '#e8e8e8' -strokewidth 5 -draw 'roundrectangle 70,20 150,120 12,12' "$B/rank.png"
 for i in 0 1 2 3 4 5; do [ -f "$B/place$i.png" ] || magick -size 300x169 "gradient:hsl($((i*60)),45%,45%)-hsl($((i*60+30)),60%,12%)" "$B/place$i.png"; done   # as wide as the game's pictures of places
 [ $# -gt 0 ] || set -- $(basename -s .mjs test/ui/scenes/*.mjs)
-printf '%s\n' "$@" | nice -n 10 xargs -P 2 -I{} sh -c 'timeout 400 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R"
+printf '%s\n' "$@" | nice -n 10 xargs -P 5 -I{} sh -c 'timeout 400 node test/ui/drive.mjs "$0" "$1" "$0/bar.xml" {} > "$0/{}.out" 2>&1 9>&-; r=$?; cat "$0/{}.out"; [ $r != 124 ] || echo "{}: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R"

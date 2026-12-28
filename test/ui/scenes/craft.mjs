@@ -1,10 +1,10 @@
 // Crafting: moving things onto the bench and back, upgrading, fusing, taking glyphs out, questions before anything is used up, and every way things could get lost.
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double, entry, setting }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length;
   const state = async (what = 'state', ms = 200) => { const c = count('BENCH'); await fire('craftstate:' + what, ms); while (count('BENCH') === c) await run(50); return last('BENCH'); };
   const open = async (how = '') => { await fire('craft:' + how); st.m = 26; await run(900); }, close = async () => { st.m = 0; await run(1800); };
   const put = async p => { await state('pick:' + p, 60); await press('cross'); await run(550); };
-  await fire('craft'); st.m = 3; await run(300); await press('r1', 'down', 'right', 'right', 'cross'); await run(900); await shot('260-craft-open');
+  await fire('craft'); st.m = 3; await run(300); await entry('Crafting'); await run(900); await shot('260-craft-open');
   check('craft: the menu opens it and the game\'s window stays hidden', (await state()).endsWith('window false')); check('craft: the game\'s bags are closed again', last('dv inventory_visible') === 'dv inventory_visible=false');
   await press('cross'); await run(600); check('craft: what you wear can be put on', last('MOVE') === 'MOVE 1:31 to 9:0'); await shot('261-craft-item'); check('craft: nothing goes in by itself', count('MOVE') === 1);
   await press('triangle'); await shot('262-craft-nothing'); check('craft: needs something to use up', count('WORK') === 0);
