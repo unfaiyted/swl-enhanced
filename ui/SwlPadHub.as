@@ -1,49 +1,132 @@
 // Controller main menu. Our own screens open directly; the game's windows open through their hotkey, tapped once by the DLL.
+// It always opens on the first tab with Bags chosen: the entries around it (left, right, up and down go round) are two presses away, the map and the last thing used are one.
 import com.GameInterface.DistributedValue;
+import com.GameInterface.FeatInterface;
 class SwlPadHub {
-    static var COLS:Number = 3; static var ROWS:Number = 4; static var W:Number = 600; static var H:Number = 286;
-    static var PAGES:Array = ["Main", "Activities", "The game's own", "System"];
-    static var ITEMS:Array = [ // per page: label, kind (s = our screen, k = hotkey, v = window variable, q = page of the quest window, w = the map, m = mark for the debug log, e = page of the mounts window), value
-        [["Bags", "s", 2], ["Character", "s", 7], ["Abilities", "s", 8], ["Quests", "s", 4], ["Map", "w", 0], ["Teleport", "s", 6], ["Return to Agartha", "r", 0], ["Mounts and pets", "e", 0], ["Chat", "s", 15], ["Daily rewards", "s", 23]],
-        [["Group finder", "k", "SHIFT+V"], ["Mission reports", "q", "reports"], ["Friends", "k", "SHIFT+F"], ["Cabal", "k", "SHIFT+G"], ["Auction house", "k", "H"], ["Crafting", "k", "Y"], ["Agents", "k", "P"], ["Emotes", "e", 2], ["Dressing room", "k", "SHIFT+I"], ["Achievements and lore", "k", "L"]],
-        [["Bags", "k", "I"], ["Journal", "k", "J"], ["Character sheet", "v", "character_sheet"], ["Ability window", "k", "N"], ["Teleport window", "k", "SHIFT+T"], ["Full map", "k", "M"], ["Mounts and pets window", "k", "SHIFT+P"], ["Emotes window", "k", "O"], ["Challenges", "k", "SHIFT+J"], ["Login rewards", "v", "dailyLogin_window"], ["Game menu", "k", "ESC"]],
-        [["Controller settings", "s", 1], ["Addons", "a", 0], ["Move the HUD", "s", 13], ["Reload the UI", "k", "CTRL+SHIFT+F1"], ["Mark for the debug log", "m", 0]]];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var tiles:Array; var tabs:Array;
+    static var COLS:Number = 4; static var ROWS:Number = 3; static var W:Number = 640; static var H:Number = 404; static var TW:Number = 144; static var TH:Number = 76; static var GAP:Number = 8; static var TOP:Number = 82;
+    static var TILE:Number = 0x1A212D; static var HOT:Number = 0x2F6FC4; static var EDGE:Number = 0x9FC7FF; static var INK:Number = 0xE6EDF7; static var SOFT:Number = 0x9FB2CC; static var MARK:Number = 0xFFD24A; static var DARK:Number = 0x14181F;
+    static var PAGES:Array = ["Main", "Activities", "System", "The game's own"];
+    // One row per entry: label, kind, value. Kinds: s = our screen, k = hotkey, v = window variable, q = page of the quest window, w = the map, m = mark for the debug log, e = page of the mounts window, a = the addons in the settings, r = back to Agartha.
+    // A fourth column may set something on our screen before it opens: ["Friends", "s", 25, {start:1}]. Picture and sentence are in ABOUT, by label.
+    static var ITEMS:Array = [
+        [
+            ["Bags", "s", 2],
+            ["Character", "s", 7],
+            ["Abilities", "s", 8],
+            ["Quests", "s", 4],
+            ["Teleport", "s", 6],
+            ["Map", "w", 0],
+            ["Return to Agartha", "r", 0],
+            ["Daily rewards", "s", 23],
+            ["Mission reports", "q", "reports"],
+            ["Mounts and pets", "e", 0],
+            ["Dressing room", "k", "SHIFT+I"],
+            ["Chat", "s", 15]
+        ], [
+            ["Group finder", "k", "SHIFT+V"],
+            ["Agents", "k", "P"],
+            ["Auction house", "k", "H"],
+            ["Crafting", "k", "Y"],
+            ["Achievements and lore", "k", "L"],
+            ["Friends", "k", "SHIFT+F"],
+            ["Cabal", "k", "SHIFT+G"],
+            ["Emotes", "e", 2]
+        ], [
+            ["Controller settings", "s", 1],
+            ["Addons", "a", 0],
+            ["Move the HUD", "s", 13],
+            ["Game menu", "k", "ESC"],
+            ["Reload the UI", "k", "CTRL+SHIFT+F1"],
+            ["Mark for the debug log", "m", 0]
+        ], [
+            ["Bags", "k", "I"],
+            ["Character sheet", "v", "character_sheet"],
+            ["Ability window", "k", "N"],
+            ["Journal", "k", "J"],
+            ["Teleport window", "k", "SHIFT+T"],
+            ["Full map", "k", "M"],
+            ["Mounts and pets window", "k", "SHIFT+P"],
+            ["Emotes window", "k", "O"],
+            ["Challenges", "k", "SHIFT+J"],
+            ["Login rewards", "v", "dailyLogin_window"]
+        ]];
+    static var ABOUT:Array = [ // label, picture (see SwlPadSign), what it is. An entry that is missing here gets a plain window as its picture
+        ["Bags", "bags", "Use, equip and move what you carry, or put it on the hotbar."], ["Character", "character", "Your equipment, your stats and your saved gear sets."], ["Abilities", "abilities", "Learn abilities and passives and choose the ones you use."], ["Quests", "quests", "What you are doing, what is paused and what you have finished."],
+        ["Teleport", "teleport", "Travel to a place you have already found."], ["Map", "map", "The map of this area. You can walk on while it is open."], ["Return to Agartha", "home", "Teleports you to Agartha at once."], ["Daily rewards", "gift", "Challenges of the day and the reward for logging in."],
+        ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look."], ["Chat", "chat", "Read back in the chat and write to others."],
+        ["Group finder", "group", "Find people for dungeons, raids and scenarios."], ["Agents", "agent", "Send your agents on missions and collect what they bring."], ["Auction house", "scales", "Buy and sell with other players, and collect your mail."], ["Crafting", "hammer", "Improve, combine and take apart equipment."],
+        ["Achievements and lore", "book", "What you have achieved, and the lore you have found."], ["Friends", "friends", "Who is online, and the people you ignore."], ["Cabal", "shield", "Your cabal, its members and its ranks."], ["Emotes", "smile", "Gestures and dances for your character."],
+        ["Controller settings", "pad", "Hotbar, buttons, what is on the screen, windows and sticks."], ["Addons", "addons", "Switch extra parts of this UI on and off."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's options, log out and quit."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."], ["Mark for the debug log", "flag", "Leaves a mark in the log, to find this moment again later."],
+        ["Character sheet", "character", "Everything about your character in one window."], ["Ability window", "abilities", "Needed for learning a new weapon."], ["Journal", "quests", "The quest journal."], ["Teleport window", "teleport", "The list of places to travel to."], ["Full map", "map", "The map over the whole screen."], ["Mounts and pets window", "paw", "Mounts and pets, with previews."], ["Emotes window", "smile", "The list of emotes."], ["Challenges", "target", "Challenges of the day and the week."], ["Login rewards", "gift", "The calendar of login rewards."]];
+    static var told:Object = {}; static var points:Number = 0; // what other screens said with tell(); points that can be spent, counted when the menu opens
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var top:Number; var kept:Array; var tiles:Array; var tabs:Array; var says:SwlPadHint; var help:SwlPadHint; var thumb:MovieClip; var last:Array;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; page = sel = 0; tiles = []; tabs = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Menu");
-        tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, PAGES);
+        mc = m; host = b; open = false; page = sel = top = 0; kept = [0, 0, 0, 0]; tiles = []; tabs = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Menu"); tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, PAGES);
         for (var i:Number = 0; i < COLS * ROWS; i++) {
-            var t:MovieClip = SwlPadArt.clip(mc, "t" + i); t._x = 20 + (i % COLS) * 189; t._y = 82 + Math.floor(i / COLS) * 40; SwlPadArt.box(t, 0, 0, 182, 34, 7, 0x1A212D, 90);
-            var hot:MovieClip = SwlPadArt.clip(t, "hot"); SwlPadArt.box(hot, 0, 0, 182, 34, 7, 0x2F6FC4, 100); SwlPadArt.text(t, "t", 0, 6, 182, 14, "center", true, 0xFFFFFF); badge(t, 160, 9); tiles.push(t);
+            var t:MovieClip = SwlPadArt.clip(mc, "t" + i); t._x = 20 + (i % COLS) * (TW + GAP); t._y = TOP + Math.floor(i / COLS) * (TH + GAP); SwlPadArt.box(t, 0, 0, TW, TH, 7, TILE, 90); SwlPadArt.ring(t, 0, 0, TW, TH, 7, 1, 0xFFFFFF, 10);
+            var hot:MovieClip = SwlPadArt.clip(t, "hot"); SwlPadArt.box(hot, 0, 0, TW, TH, 7, HOT, 100); SwlPadArt.ring(hot, 0, 0, TW, TH, 7, 2, EDGE, 100); SwlPadArt.text(t, "t", 2, 47, TW - 4, 14, "center", true, 0xFFFFFF); badge(t, TW - 5, 5); t.pic = ""; tiles.push(t);
         }
-        for (var p:Number = 0; p < tabs.length; p++) badge(tabs[p], 108, 5);
-        SwlPadHint.line(mc, "help", 14, H - 34, W - 28, 13, "center", false, 0x9FB2CC, "Cross: open     Square: map     Circle: close");
+        for (var p:Number = 0; p < tabs.length; p++) badge(tabs[p], tabs[p]._width - 4, 5);
+        thumb = SwlPadArt.clip(mc, "thumb"); SwlPadArt.box(thumb, W - 13, 0, 3, 100, 1, EDGE, 60);
+        SwlPadArt.box(mc, 20, H - 70, W - 40, 1, 0, 0xFFFFFF, 14); says = new SwlPadHint(mc, "says", 14, H - 62, W - 28, 14, "center", false, INK); help = new SwlPadHint(mc, "help", 14, H - 33, W - 28, 13, "center", false, SOFT);
     }
-    static function badge(t:MovieClip, x:Number, y:Number):Void { var b:MovieClip = SwlPadArt.clip(t, "badge"); b._x = x; b._y = y; SwlPadArt.box(b, 0, 0, 17, 16, 8, 0xFFD24A, 100); SwlPadArt.text(b, "t", -6, -2, 29, 12, "center", true, 0x14181F); }
-    static function waiting(e:Array):Number { return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : 0; } // things to claim behind this entry
-    static function mark(t:MovieClip, n:Number):Void { t.badge._visible = n > 0; t.badge.t.text = String(n); }
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (v) { SwlPadArt.place(mc, W, H); redraw(); } }
+    static function badge(t:MovieClip, right:Number, y:Number):Void { var b:MovieClip = SwlPadArt.clip(t, "badge"); b._x = right; b._y = y; SwlPadArt.clip(b, "back"); SwlPadArt.text(b, "t", -40, -2, 40, 12, "center", true, DARK); b.was = -1; }
+    static function mark(t:MovieClip, n:Number):Void { // a round mark that grows to the left
+        var b:MovieClip = t.badge; b._visible = n > 0; if (!(n > 0) || b.was === n) return; b.was = n; b.t.text = n > 99 ? "99+" : String(n); var w:Number = n > 99 ? 32 : n > 9 ? 23 : 17; b.back.clear(); SwlPadArt.box(b.back, -w, 0, w, 16, 8, MARK, 100); b.t._x = -w / 2 - 20;
+    }
+    // ---- what waits. Other screens call SwlPadHub.tell("Group finder", 1, "Your group is ready.") when it changes: how many things wait there (0 takes the mark away), and, if wanted, a sentence that takes the place of the usual one ("" for the usual one again) ----
+    static function tell(name:String, n:Number, words:String):Void { told["n" + name] = {n:n > 0 ? n : 0, words:words == undefined ? "" : words}; }
+    static function waiting(e:Array):Number {
+        if (e == undefined) return 0; var o:Number = own(e) ? told["n" + e[0]].n : 0; if (o > 0) return o;
+        return e[1] == "s" && e[2] == 23 ? SwlPadDailyData.waiting() : e[1] == "q" ? SwlPadQuestData.waiting() : e[1] == "s" && e[2] == 8 ? points : 0;
+    }
+    static function own(e:Array):Boolean { for (var i:Number = 0; i < ITEMS[3].length; i++) if (ITEMS[3][i] == e) return false; return true; } // "Bags" is there twice: marks belong to ours
+    function count():Void { // points that would buy something. Many players have plenty left and nothing to buy, and a mark that never goes away says nothing
+        points = 0; var ap:Number = Number(host.character.GetTokens(SwlPadSkills.token(0))); var sp:Number = Number(host.character.GetTokens(SwlPadSkills.token(1))); if (!(ap > 0) && !(sp > 0)) return;
+        var owned:Object = {}; var k:String; var f:Object; var c:Number; for (var w:Number = 0; w < SwlPadSkills.WEAPONS.length; w++) owned["c" + SwlPadSkills.WEAPONS[w][1]] = true;
+        for (k in FeatInterface.m_FeatList) { f = FeatInterface.m_FeatList[k]; c = f.m_ClusterIndex % 100; if (c == 10 && !f.m_Trained) owned["c" + (f.m_ClusterIndex - 10)] = false; }
+        var act:Boolean = false; var pas:Boolean = false; for (k in FeatInterface.m_FeatList) { f = FeatInterface.m_FeatList[k]; if (f == undefined || f.m_Trained || !f.m_CanTrain || !(f.m_Cost > 0)) continue; c = f.m_ClusterIndex % 100; if (owned["c" + (f.m_ClusterIndex - c)] != true) continue; if (c == 11 && f.m_Cost <= ap) act = true; else if (c == 21 && f.m_Cost <= sp) pas = true; if (act && pas) break; }
+        points = (act ? ap : 0) + (pas ? sp : 0);
+    }
+    static function about(e:Array):Array { for (var i:Number = 0; i < ABOUT.length; i++) if (ABOUT[i][0] == e[0]) return ABOUT[i]; return [e[0], "window", ""]; }
+    function sentence(e:Array):String {
+        if (e == undefined) return ""; var n:Number = waiting(e); var t:Object = own(e) ? told["n" + e[0]] : undefined; if (t.words != undefined && t.words != "") return t.words;
+        if (n > 0 && e[1] == "q") return n == 1 ? "A mission report is ready to be sent." : n + " mission reports are ready to be sent."; if (n > 0 && e[2] === 23) return n == 1 ? "A reward is waiting for you." : n + " rewards are waiting for you."; if (n > 0 && e[2] === 8) return "You have points left for something new.";
+        var s:String = about(e)[2]; if (e[1] == "s" && e[2] == 6) return s; return s + (e[1] == "v" || (e[1] == "k" && e[2] != "CTRL+SHIFT+F1") ? (s == "" ? "" : " ") + "The game's window, with the pointer." : "");
+    }
+
+    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (!v) { kept[page] = sel; return; } SwlPadArt.place(mc, W, H); page = sel = top = 0; count(); redraw(); }
     function press(b:Number):Void {
-        var n:Number = ITEMS[page].length; var row:Number = Math.floor(sel / COLS); var last:Number = Math.floor((n - 1) / COLS); var c:Number = sel % COLS;
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { page = (page + (b == SwlPadMenu.L1 ? PAGES.length - 1 : 1)) % PAGES.length; sel = 0; }
-        else if (b == SwlPadMenu.LEFT) sel = (sel + n - 1) % n; else if (b == SwlPadMenu.RIGHT) sel = (sel + 1) % n;
-        else if (b == SwlPadMenu.UP) sel = Math.min(n - 1, (row == 0 ? last : row - 1) * COLS + c); else if (b == SwlPadMenu.DOWN) sel = Math.min(n - 1, (row == last ? 0 : row + 1) * COLS + c);
+        var n:Number = ITEMS[page].length; var row:Number = Math.floor(sel / COLS); var end:Number = Math.floor((n - 1) / COLS); var c:Number = sel % COLS; var wide:Number = Math.min(COLS, n - row * COLS);
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { kept[page] = sel; page = (page + (b == SwlPadMenu.L1 ? PAGES.length - 1 : 1)) % PAGES.length; sel = kept[page]; top = 0; }
+        else if (b == SwlPadMenu.LEFT) sel = row * COLS + (c + wide - 1) % wide; else if (b == SwlPadMenu.RIGHT) sel = row * COLS + (c + 1) % wide;
+        else if (b == SwlPadMenu.UP) sel = Math.min(n - 1, (row == 0 ? end : row - 1) * COLS + c); else if (b == SwlPadMenu.DOWN) sel = Math.min(n - 1, (row == end ? 0 : row + 1) * COLS + c);
         else if (b == SwlPadMenu.SQUARE) { SwlPadMapWin.start(); return; }
-        else if (b == SwlPadMenu.CROSS) {
-            var e:Array = ITEMS[page][sel]; if (e[1] == "s") { host.showScreen(e[2]); return; }
-            if (e[1] == "a") { host.menu.page = host.menu.pages.length - 1; host.showScreen(1); return; }
-            if (e[1] == "q") { host.quests.focus(e[2]); host.showScreen(4); return; }
-            if (e[1] == "w") { SwlPadMapWin.start(); return; }
-            if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
-            if (e[1] == "r") SwlPadTravel.recall(host); if (e[1] == "m") SwlPadData.mark(host);
-            if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
-            host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE"); return;
-        }
+        else if (b == SwlPadMenu.TRIANGLE) { if (last != undefined) start(last); return; }
+        else if (b == SwlPadMenu.CROSS) { start(ITEMS[page][sel]); return; }
         redraw();
     }
+    function start(e:Array):Void {
+        if (e == undefined) return; if (e[1] != "r" && e[1] != "m" && e[2] != "CTRL+SHIFT+F1") last = e; // these three are not places to go back to
+        if (e[1] == "s") { for (var k:String in e[3]) host.screens[e[2]][k] = e[3][k]; host.showScreen(e[2]); return; }
+        if (e[1] == "a") { host.menu.page = host.menu.pages.length - 1; host.showScreen(1); return; }
+        if (e[1] == "q") { host.quests.focus(e[2]); host.showScreen(4); return; }
+        if (e[1] == "w") { SwlPadMapWin.start(); return; }
+        if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
+        if (e[1] == "r") SwlPadTravel.recall(host); if (e[1] == "m") SwlPadData.mark(host);
+        if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
+        host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE");
+    }
     function redraw():Void {
-        for (var p:Number = 0; p < tabs.length; p++) { SwlPadArt.lit(tabs[p], p == page); var n:Number = 0; for (var j:Number = 0; j < ITEMS[p].length; j++) n += waiting(ITEMS[p][j]); mark(tabs[p], p == page ? 0 : n); }
-        for (var i:Number = 0; i < tiles.length; i++) { var e:Array = ITEMS[page][i]; tiles[i]._visible = e != undefined; tiles[i].t.text = e == undefined ? "" : e[0]; tiles[i].hot._visible = i == sel; mark(tiles[i], e == undefined ? 0 : waiting(e)); }
+        var L:Array = ITEMS[page]; if (!(sel >= 0 && sel < L.length)) sel = 0; var row:Number = Math.floor(sel / COLS); var all:Number = Math.ceil(L.length / COLS); if (row < top) top = row; if (row >= top + ROWS) top = row - ROWS + 1;
+        for (var p:Number = 0; p < tabs.length; p++) { SwlPadArt.lit(tabs[p], p == page); var n:Number = 0; for (var j:Number = 0; j < ITEMS[p].length; j++) n += waiting(ITEMS[p][j]) > 0 ? 1 : 0; mark(tabs[p], p == page ? 0 : n); } // on a tab: how many of its entries have something
+        for (var i:Number = 0; i < tiles.length; i++) {
+            var t:MovieClip = tiles[i]; var e:Array = L[top * COLS + i]; t._visible = e != undefined; if (e == undefined) continue; var on_:Boolean = top * COLS + i == sel; t.hot._visible = on_; mark(t, waiting(e));
+            var pic:String = about(e)[1] + on_; if (t.pic != pic) { t.pic = pic; SwlPadSign.put(t, "sign", about(e)[1], TW / 2 - 15, 12, 30, on_ ? 0xFFFFFF : 0xB9C7DA); }
+            if (t.t.text != e[0]) { t.t.text = e[0]; t.t._xscale = 100; t.t._x = 2; if (t.t.textWidth > TW - 10) { var k:Number = (TW - 10) / t.t.textWidth; t.t._width = (TW - 4) / k; t.t._xscale = 100 * k; } else t.t._width = TW - 4; } t.t._alpha = on_ ? 100 : 88;
+        }
+        thumb._visible = all > ROWS; thumb._yscale = ROWS * (TH + GAP) * ROWS / all; thumb._y = TOP + ROWS * (TH + GAP) * top / all;
+        says.text = sentence(L[sel]); help.text = "Cross: open     Square: map     " + (last != undefined ? "Triangle: " + last[0] + " again     " : "") + "Circle: close";
     }
     function frame():Void { if (host.tick % 30 == 0) redraw(); }
 }
