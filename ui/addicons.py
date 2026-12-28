@@ -5,6 +5,8 @@
 import sys, os, re, zlib, struct
 WANT = [('WalletController', r'T\d+'), ('MainMenuWindow', r'T\d+'), ('AgentSystem', r'T\d+'), ('MissionJournalWindow', r'_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)'),
         ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+')] # the first file that has a name wins
+PARTS = [('AgentSystem', 'Icon_Trait_%d' % (118 + i), 'RosterIcon', 'm_TraitCategories', 'm_' + n) for i, n in enumerate(('Charisma', 'Dexterity', 'Intelligence', 'Power', 'Resilience', 'Supernatural'))] \
+    + [('AgentSystem', 'Icon_Stat_%d' % i, 'RosterIcon', 'm_Stat%d' % i, '') for i in (1, 2, 3)] + [('AgentSystem', 'Icon_Clock', 'MissionSlot', 'm_DurationIcon')] # icons without a name of their own: file, our name, and the way to them by the names inside; '' is a part without one
 SHAPES = {2: 1, 22: 2, 32: 3, 83: 4}; PICTURES = (6, 20, 21, 35, 36, 90); u16 = lambda b, o=0: struct.unpack_from('<H', b, o)[0]
 def load(p):
     d = open(p, 'rb').read(); return d[3], (zlib.decompress(d[8:]) if d[:1] == b'C' else d[8:])
@@ -81,6 +83,20 @@ class Copy:
             elif c == 56:
                 o = 2
                 for _ in range(u16(d)): e = d.index(b'\0', o + 2); s.names[d[o + 2:e].decode('latin1')] = u16(d, o); o = e + 1
+    def inside(s, way): # the number of a part, found by the names it goes by
+        i = s.names[way[0]]
+        for want in way[1:]:
+            for c, x in tags(s.defs[i][1], 4):
+                if c not in (26, 70) or not x[0] & 2 or (c == 70 and x[1] & 8): continue
+                a = 3 if c == 26 else 4; o = matrix(x, a + 2) if x[0] & 4 else a + 2
+                if x[0] & 8: r = Bits(x, o); k = r.u(1) + r.u(1); r.u(4 * k * r.u(4)); o = r.end()
+                if x[0] & 16: o += 2
+                if (x[o:x.index(b'\0', o)].decode('latin1') if x[0] & 32 else '') == want and s.defs[u16(x, a)][0] == 39: i = u16(x, a); break
+            else: raise ValueError('no part ' + want)
+        return i
+    def lighter(s, i): # the same part in a light grey, for dark marks that lie under a number in the game
+        v = [40, 40, 40, 700, 170, 185, 205, 0]; bits = '11' + '1011' + ''.join(format(x & 2047, '011b') for x in v); bits += '0' * (-len(bits) % 8) # adds and multiplies, 11 bits each
+        d = tag(26, bytes([10, 1, 0]) + struct.pack('<H', i) + int(bits, 2).to_bytes(len(bits) // 8, 'big')) + tag(1, b'') + tag(0, b''); n = s.next; s.next += 1; s.out.append(tag(39, struct.pack('<HH', n, 1) + d)); return n
     def take(s, i):
         if i in s.new: return s.new[i]
         c, d = s.defs[i]
@@ -111,6 +127,11 @@ def main(folder, swf):
             if n in have or not re.fullmatch(wanted, n): continue
             keep = len(src.out), src.next, dict(src.new)
             try: have[n] = src.take(src.names[n])
+            except Exception as e: src.next, src.new = keep[1:]; del src.out[keep[0]:]; bad.append('%s: %s %s' % (n, type(e).__name__, e))
+        for file, n, *way in PARTS:
+            if file != name: continue
+            keep = len(src.out), src.next, dict(src.new)
+            try: i = src.take(src.inside(way)); have[n] = src.lighter(i) if '_Stat_' in n else i
             except Exception as e: src.next, src.new = keep[1:]; del src.out[keep[0]:]; bad.append('%s: %s %s' % (n, type(e).__name__, e))
         out += b''.join(src.out); first = src.next
     for n, i in have.items(): out += tag(56, struct.pack('<HH', 1, i) + b'Swl_' + n.lstrip('_').encode('latin1') + b'\0')
