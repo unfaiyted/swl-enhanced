@@ -19,4 +19,4 @@
 
 ## Taking over
 
-`cabalmanagement` (`guild_window`) is the name seen in the live game, `friendswindow` (`friends_window`) is derived from `Modules.xml`. When one appears we ask for the pad, and close it once ours is up. Its key again closes ours. `OurCabal=0` leaves both to the pointer.
+`cabalmanagement` (`guild_window`) is the name seen in the live game, `friendswindow` (`friends_window`) is derived from `Modules.xml`. The main menu taps the friends key, so that entry comes the same way. When one appears we ask for the pad, and close it once ours is up. Its key again closes ours. `OurCabal=0` leaves both to the pointer.
