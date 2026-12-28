@@ -26,3 +26,41 @@ Addresses are those of the DX11 client installed in December 2026. Nothing here 
 It is shown while `chat_group_windows && !chat_group_windows_force_off && (chat_group_windows_force_on || in play and no cinematic)`. `force_off` starts as false in every session, and these set it back:
 our own unloading (each change of area and `/reloadui`), closing the abilities window of the game, and sending a line on clients that need the window for that.
 We listen to the variable and hide again on the next frame, hide from the first frame after a reload, and give the window back when the DLL does not confirm the typing bar within 12 seconds.
+
+### Kept unseen while a line is sent
+
+The window is not Flash but a native part of the client (`ChatWindow_c`), so there is no clip to fade, and its opacity settings are the player's own and do not cover tabs and scroll bar.
+Its input line only exists while the window is up: `ChatWindowController_c::SetChatInput` (0x5ADF00) returns at once otherwise. So on such a client the UI lifts `force_off` for 1.3 seconds per line,
+and `veil.h` makes sure that nothing of it is seen:
+
+- Every part of the screen is drawn by one function (`View::Render`, 0xB3B0E0, called from 0xB1E5FC, 0xB1E7DA and four places in itself) and asked whether the mouse is on it by another
+  (`View::HitTest`, 0xB39B80, called from 0xB1C051 and from itself). These eight calls are led through us. For an object whose first word is the table of `ChatWindow_c` nothing is drawn, with everything in it, and nothing is hit,
+  so clicks go to what is behind. For everything else the client's function runs untouched.
+- The object itself is not changed. It keeps the keyboard and takes Enter, and is back in the next frame when we let go.
+- We let go when our chat or `HideGame` is off, the UI unloads (it says `hidden 0`), the world is left, the typing bar is not confirmed, or the core stops. If the window is drawn for more than 4 seconds without a new word from the UI, it is shown too, and the log says so.
+- The sites are found by their bytes, the table by its class name. If one of them is not as expected none is touched, and the window shows for a moment as before.
+
+What the player would have read there: messages of channels, whispers and errors in the system channel reach our window through the handler `chat.h` listens to, hidden or not. Some answers do not come that way: "not authorised", talking to a channel one
+is not in, answering without a whisper. The client puts those into the tab directly (0x5B4520, entry 7 of the table of `ChatWindowNode_c`) and drops them if the tab has no window. `chat.h` listens there as well and shows them as system lines. Questions are windows of their own and not affected.
+
+### Without the window: the direct way (`DirectChat=1`, off by default)
+
+What happens to a line in the client, once Enter is pressed in the game's chat line:
+
+1. The key goes to 0x438BB0, which offers it to the windows first (call of 0xB1D330 at 0x438C0C; the key is the third value, 1 in `al` means that a window took it) and then to the hotkeys.
+2. The chat view (0xF7B010) drops an empty line and hands any other to its tab: `ChatWindowNode_c::OnInput` (0x5B4470, the tab in `ecx`, the text on the stack). Taken from the edit box as it is; no check, change or limit in between was found.
+3. `OnInput` gives it to the commands' interpreter (0x5A8520). What that does not know as a command goes to the tab's channel. Rights, channels, text in brackets, flood limits: all of that is in here, or on the server.
+
+`direct.h` joins at step 2, on the same thread and as deep in the client as a real Enter:
+
+- The UI calls `Chat.SetChatInput("/swlpaddirect <number> <line>")` and asks for one Enter as before. The call from there to `ChatWindowController_c::SetChatInput` (at 0xBF314D) is led through us. We take a marked line, everything else goes on untouched.
+  If the mark ever got through, the game would see a command it does not know, and nobody would read it.
+- The call at 0x438C0C is led through us too. An Enter for which a line waits is taken, and the line goes to `OnInput` of the tab in use (0x5ADD10, or 0x5AE850, the first fitting one, if none is).
+- **Once**: the line is taken away and reported as sent before the call; a number is not accepted twice; a line waits 1.5 seconds for its Enter at most and is then dropped.
+- **Only what the player wrote**: a line is refused unless send was pressed for it, on the keyboard or on the on-screen one, and unless it begins with `/`, as all lines of our bar do. The exception is `/padecho`, a command of ours that does nothing.
+- The answer is `q` in `state.xml`: the number times ten, plus 1 ready, 2 sent, 3 not taken; 0 is off. After 3 the UI sends the line through the window. Without any answer it does **not** send it again, tells the player, and uses the window from then on.
+- Before the first line `/padecho` goes ahead this way. If it does not come back, the window is used, and the log says so.
+- Every place is found by its bytes and checked; if one is not as expected nothing is touched.
+
+`test/findchat.sh` runs the installed client's own `OnInput` and its search for the tab in use on made-up objects, with recorders in place of the interpreter; `test/direct.sh` runs the whole way in the real DLL. What neither can show is the interpreter and the server
+at the other end, and whether a tab counts as "in use" while the window is hidden. That is why it is off until somebody has tried it in the game.

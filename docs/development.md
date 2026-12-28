@@ -12,13 +12,14 @@ All are invisible and never touch the desktop's focus or pointer.
 |---|---|
 | `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
-| `test/reload.sh` | five core swaps, one of them a broken file |
+| `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
-| `test/findchat.sh` | the chat handler and the camera limit are still found in the installed client; run it after a game update |
+| `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |
+| `test/findchat.sh` | everything `src/` looks for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
 The Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.

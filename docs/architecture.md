@@ -14,7 +14,7 @@ SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
 
 ## Loader and core (`src/`)
 
-The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
+The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. Everything the core puts into the client counts the threads that are inside it: the core is only unloaded once nobody is, and stays loaded otherwise. A core that cannot start takes all of it out again first. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
 
 | File | Job |
 |---|---|
@@ -41,8 +41,8 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `data <n> key=text` tells addons about the game
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
-- `hidden <n> 0|1` says whether the game's chat window is hidden
-- `enter <n> now` sends the line the UI has put into the game's chat input
+- `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
+- `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `deep <n> <opening> 0|1` says whether the open screen has a step to go back from; `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press

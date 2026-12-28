@@ -6,10 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
-static int spaces, ws, moves;
+static int spaces, ws, moves; static bool (*g_onKey)(int);
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
+    if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
@@ -30,20 +31,25 @@ static HRESULT STDMETHODCALLTYPE noShader(ID3D11Device*, const void*, SIZE_T, ID
 // A chat tab as the client has it: the class name and the two tables MSVC would write, a slot that leads to the tab, and strings of its kind.
 #define CHATCLASS ".?AV?$SlotFull2@VChatWindowNode_c@@U?$SignalSignatureObj2@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@VChatWindowNode_c@@@@XV?$Ptr_c@VChatGroupNode_c@@@@V?$Ptr_c@VChatGroupMessage_c@@@@@@"
 static struct { void* a; void* b; char name[sizeof CHATCLASS + 4]; } kType __attribute__((used)) = {0, 0, CHATCLASS}; static struct { DWORD sig, off, cd; void* type; void* h; } kLoc __attribute__((used)) = {0, 0, 0, &kType, 0};
-static volatile int g_passed; __attribute__((thiscall, noinline)) static void chatTab(void*, void* g, void* m) { if (g && m) g_passed = g_passed + 1; }
+static volatile int g_passed; __attribute__((thiscall, noinline)) static void chatTab(void*, void* g, void* m) { if (is("FAKE_DO", "slow")) Sleep(400); if (g && m) g_passed = g_passed + 1; }
 static struct { void* loc; void* f[3]; } kTable __attribute__((used)) = {&kLoc, {0, 0, (void*)chatTab}};
 static void put(char* o, int at, const char* s) { DWORD n = (DWORD)strlen(s); if (n < 16) { strcpy(o + at, s); *(DWORD*)(o + at + 20) = 15; } else { *(char**)(o + at) = _strdup(s); *(DWORD*)(o + at + 20) = n; } *(DWORD*)(o + at + 16) = n; }
 static void chat(const char* tab, const char* channel, const char* from, const char* text) {
     static char node[0x100], group[0x100], msg[0x100], slot[0x40]; memset(node, 0, 256); memset(group, 0, 256); memset(msg, 0, 256); put(node, 0x30, tab); put(node, 0x4C, "x"); put(group, 0x1C, channel); put(group, 0x38, ""); put(msg, 0x24, from); put(msg, 0x40, text);
     *(void**)slot = kTable.f; *(char**)(slot + 8) = node + 0x10; typedef void (__attribute__((thiscall)) *Fn)(void*, void*, void*); ((Fn volatile*)kTable.f)[2](slot, group, msg); }
+#include "fakechat.h"
 // The places src/early.h looks for, with the client's bytes: the check of added clips (this one runs), its login state, and whether it came through Steam.
 extern "C" { char* fk_session __attribute__((used)); unsigned char fk_steam __attribute__((used)) = 1; int fk_cookie __attribute__((used)); int fk_guard(void* module); }
 __asm__(".text\n_fk_nul: ret $8\n_fk_nop: ret\n.balign 16\n_fk_mode: .byte 0x55,0x8B,0xEC,0x83,0xE4,0xF8,0x83,0xEC,0x28,0xA1; .long _fk_cookie; .byte 0x33,0xC4,0x89,0x44,0x24,0x24,0x56,0x57,0x6A,0,0x6A,0,0x8D,0x4C,0x24,0x18; call _fk_nul; .byte 0x6A,7,0x68; .long _fk_name; leal 8(%esp),%esp; popl %edi; popl %esi; movl $4,%eax; xorl %edx,%edx; movl %ebp,%esp; popl %ebp; ret\n"
     ".globl _fk_guard\n_fk_guard: pushl %ebx; pushl %esi; movl 12(%esp),%esi; movb $1,%bl; .byte 0x80,0x7E,0x4D,0,0x74,0x12; call _fk_mode; .byte 0x83,0xE0,4,0x33,0xD2,0x0B,0xC2,0x74,4,0x32,0xDB,0xEB,0x3E,0x84,0xDB,0x74,0x3A; .fill 0x3A,1,0x90; movzbl %bl,%eax; popl %esi; popl %ebx; ret\n"
     "_fk_state: .byte 0xA1; .long _fk_session; .byte 0x85,0xC0,0x75,0x24,0x50,0x6A,8,0x68,0xB0,1,0,0; call _fk_nop; .byte 0x83,0xC4,0x0C,0x85,0xC0,0x74,9,0x8B,0xF0; call _fk_nop; .byte 0xEB,2,0x33,0xC0,0xA3; .long _fk_session; .byte 0x8B,0x40,0x24,0x83,0xF8,0x0C,0x75,0; ret\n"
     "_fk_isSteam: .byte 0xA0; .long _fk_steam; ret\n_fk_bind: .byte 0xBF; .long _fk_isSteam; call _fk_nop; .byte 0x6A,0x0D,0x68; .long _fk_sname; ret; .fill 32,1,0x90\n.section .rdata,\"dr\"\n_fk_name: .asciz \"guimode\"\n_fk_sname: .asciz \"IsSteamClient\"\n.text\n");
+static __attribute__((noinline)) int hooks() { // how many places in this program lead into the core right now
+    void* at[] = {kTable.f[2], fcNodeTable.f[7], (void*)PeekMessageA, (void*)GetAsyncKeyState, (void*)GetKeyState, (void*)GetKeyboardState, (void*)SetCursor}; int n = 0;
+    for (void* p : at) { HMODULE h; char f[MAX_PATH] = ""; if (GetModuleHandleExA(6, (LPCSTR)p, &h)) GetModuleFileNameA(h, f, sizeof f); n += strstr(f, "swlpad_") != 0; } return n; }
 static int asks(const char* name, bool added) { static char m[0x130]; memset(m, 0, sizeof m); DWORD n = (DWORD)strlen(name); strcpy(m + 0x24, name); *(DWORD*)(m + 0x34) = n; m[0x38] = 15; m[0x4D] = added; return fk_guard(m); }
 int main(int c, char**) {
+    if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
     if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
@@ -72,12 +78,15 @@ int main(int c, char**) {
 
     if (is("FAKE_DO", "noshader")) { void** slot = &(*(void***)d)[15]; DWORD o; VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &o); *slot = (void*)noShader; } // ID3D11Device::CreatePixelShader
 
+    static volatile LONG heard, wrong; static bool slow = is("FAKE_DO", "slow"); if (slow) { // a core is replaced while threads of the game are in its code
+        CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) { chat("General", "Say", "Ann", "slow"); InterlockedIncrement(&heard); } }, 0, 0, 0); CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) if (asks("SwlPadOther", true)) InterlockedIncrement(&wrong); }, 0, 0, 0); }
     int async = 0, kbs = 0, ks = 0, frames = 0, step = 0, seen = 0; const DWORD ms = getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000;
     HCURSOR arrow = makeCursor(); bool once = is("FAKE_DO", "once"); if (is("FAKE_DO", "class")) SetClassLongA(h, GCL_HCURSOR, (LONG)LoadCursorA(0, (LPCSTR)IDC_ARROW));
     auto rawPos = (BOOL (WINAPI*)(int, int))GetProcAddress(GetModuleHandleA("user32.dll"), "SetCursorPos"); // not through the import, so the loader does not see it
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (!once || !frames) SetCursor(arrow);
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
+        { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
         { TranslateMessage(&m); DispatchMessageA(&m); }
         if (is("FAKE_DO", "login")) { static char session[0x1B0]; static int at = -1; if (frames % 5 == 0) if (FILE* q = fopen("login.txt", "rb")) { int v; if (fscanf(q, "%d", &v) == 1 && v != at) { at = v; *(int*)(session + 0x24) = v; fk_session = session; printf("state %d: ours %d, another %d, the game's %d\n", v, asks("SwlPadLogin", true), asks("SwlPadOther", true), asks("SwlPadLogin", false)); } fclose(q); } }
@@ -89,7 +98,7 @@ int main(int c, char**) {
         if (n > 1200 && step == 0 && frames % 100 == 0) { // resize, as the game does when its window changes: fails if anyone still holds the back buffer
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
             if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
-        if (is("FAKE_DO", "chat")) { static int said; static DWORD spoke; if (n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
+        if (g_direct) directFrame(); if (is("FAKE_DO", "chat") || g_direct) { if (!g_direct) chatFrame(n); static int said; static DWORD spoke; if (!g_direct && n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
             else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle
@@ -111,5 +120,5 @@ int main(int c, char**) {
     for (int y = 0; y < H; y++) for (int i = 0; i < W; i++) fwrite((BYTE*)m.pData + y * m.RowPitch + i * 4, 1, 3, o); fclose(o);
     RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
-    printf("chat passed on %d\n", g_passed); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
+    printf("chat passed on %d\n", g_passed); chatEnd(); if (slow) printf("slow: heard %ld, wrong answers %ld\n", heard, wrong); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
 }

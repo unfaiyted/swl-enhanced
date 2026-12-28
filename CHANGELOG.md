@@ -6,6 +6,8 @@
 - The boxes for details (quests, teleport and all other windows with one) have a solid, lighter ground instead of thin white glass, so their text can be read
 - The quest list on the screen keeps its size and place when it is selected: only a dark bar with a golden edge marks the quest, and one line below names the buttons
 - The teleport window is larger, with larger text and pictures
+- The game's own chat window no longer shows up behind ours when you send a message, and answers the game used to drop while it was hidden now appear in our chat. New and off as standard: `DirectChat=1` sends your lines without that window at all
+- Replacing the core while a chat or login hook runs waits for it, and a core that cannot start leaves no hook behind
 - Loot: an item the game did not hand over no longer disappears from the window when a similar one reaches your bags
 - Messages that something was done are green in every window with items, and Mail has its own picture in the main menu
 - The map has a large view: Triangle on the small map, or "Show on the map" for a quest. It lists the goals of your quests in this area; step through them, show one quest only, track it or open it. The game's own full map is on R3 there
