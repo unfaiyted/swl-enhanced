@@ -1,12 +1,12 @@
 // What is closest to done on a page, and what was found last: for the overview. Looked for a little in every frame, once the page has been counted and only while the overview is open.
 import com.GameInterface.LoreBase;
 class SwlPadLoreNear {
-    static var MOST:Number = 90; static var BUDGET:Number = 2; static var AGAIN:Number = 60000; static var SHOWN:Number = 3; // tags and milliseconds for one frame; counters go up while you play, so look again after a minute; how many are kept
+    static var MOST:Number = 90; static var BUDGET:Number = 3; static var AGAIN:Number = 60000; static var SHOWN:Number = 3; // tags and milliseconds for one frame; counters go up while you play, so look again after a minute; how many are kept
     static var best:Array = []; static var page:Number = -1; static var stamp:Number = -1; static var at:Number = 0; static var work:Array; static var found:Array;
     static function frame(p:Number):Boolean { // true when there is something new to show
         var D:Object = SwlPadLoreData; var r:Object = D.root(p); if (r == undefined || !r.counted) return false; var t:Number = getTimer();
         if (page != p || stamp != D.version) { page = p; stamp = D.version; work = [r]; found = []; } else if (work == undefined) { if (t - at < AGAIN) return false; work = [r]; found = []; }
-        for (var i:Number = 0; i < MOST && work.length && getTimer() - t < BUDGET; i++) { var n:Object = work.pop(); if (D.entry(n)) { i += look(n); continue; } if (n.have >= n.need) continue; var k:Array = D.kids(n); for (var j:Number = k.length - 1; j >= 0; j--) if (D.shows(k[j])) work.push(k[j]); }
+        for (var i:Number = 0; i < MOST && work.length && getTimer() - t < BUDGET; i++) { var n:Object = work.pop(); if (D.entry(n)) { i += look(n); continue; } if (n.have >= n.need) continue; var k:Array = D.kids(n); for (var j:Number = k.length - 1; j >= 0; j--) if (k[j].have < k[j].need && D.shows(k[j])) work.push(k[j]); }
         if (work.length) return false; work = undefined; at = getTimer(); var was:String = key(best[p]); best[p] = found; return key(found) != was;
     }
     static function key(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) s += a[i].n.id + ":" + a[i].have + ","; return s; }
