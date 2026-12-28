@@ -1,0 +1,14 @@
+#!/bin/bash
+# The login screens without our clip: the d-pad puts the pointer on the game's buttons, Cross clicks there, no key goes out, also while our clip sees nothing it knows, and it stops when the clip takes over or the world loads. Also: only our clip is let past the client's check.
+cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; rm -rf "$T/Data"; mkdir -p "$U"; rm -f "$T/swlpad.log" "$T/out.txt" "$T/ClientLog.txt" "$T/login.txt"; sed "s/PointerMode=0/PointerMode=1/; /FrontEnd=0/d" test/test.ini > "$T/swlpad.ini"; cp build/swlpad_core.dll "$T/"
+say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$@" >> "$T/ClientLog.txt"; }
+pad() { echo "$*" > "$T/p.new"; mv "$T/p.new" "$T/pad.txt"; }; tap() { pad "$1" 0 0; sleep .25; pad 0 0 0; sleep .25; }; state() { echo "$1" > "$T/l.new"; mv "$T/l.new" "$T/login.txt"; till "grep -q 'state is $1' $T/swlpad.log"; }
+till() { local i=0; until eval "$1" 2>/dev/null || [ $i -ge 120 ]; do sleep .1; i=$((i+1)); done; [ $i -lt 120 ] || { echo "gave up waiting for: $1"; bad=1; }; }
+bad=0; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }; A=1000 UP=1 DOWN=2 LEFT=4; pad 0 0 0
+FAKE_PAD=front FAKE_DO=login FAKE_SIZE=1600x900 FAKE_MS=22000 ./test/headless.sh > /dev/null & H=$!; till 'grep -q "pointer mode: on" $T/swlpad.log'; sleep .5
+state 1; tap $A; tap $A; say "front 1 4"; sleep .2; tap $LEFT; tap $A; state 3; state 6; sleep 1; tap $A; tap $UP; tap $UP; tap $A; say "front 2 1"; till 'grep -q "way 2 rests" $T/swlpad.log'; tap $LEFT; tap $A; echo 12 > "$T/login.txt"; say "front 3 0"; till 'grep -q "in the world" $T/swlpad.log'; tap $LEFT; wait $H
+tr -d '\r' < "$T/out.txt" > "$T/o"; read -r cw ch < <(sed -n 's/^client area \([0-9]*\)x\([0-9]*\).*/\1 \2/p' "$T/o"); want=""; for p in "800 872" "397 877" "1512 874" "486 450"; do set -- $p; want="$want$(( $1 * cw / 1600 )),$(( $2 * ch / 900 )) "; done
+got=$(sed -n 's/^click //p' "$T/o" | paste -sd' ')
+near() { python3 -I -c 'import sys; a,b=[[tuple(map(int,p.split(","))) for p in s.split()] for s in sys.argv[1:]]; sys.exit(len(a)!=len(b) or any(abs(p-q)>2 for x,y in zip(a,b) for p,q in zip(x,y)))' "$1" "$2"; }
+ck "clicks on Play, Credits, Next and a character: $got, wanted $want" 'near "$got" "$want"'; ck "no keys" '! grep -q "^key" $T/o'; ck "our clip is let in, others are not" '[ "$(grep -c "ours 1, another 0, the game.s 1" $T/o)" -ge 4 ] && ! grep -q "ours 0" $T/o'; ck "way 1 said so" 'grep -q "was told to let it in" $T/swlpad.log'; ck "way 2 said so" 'grep -q "way 2.*in use, state 1, picture 1600x900, Steam 1" $T/swlpad.log'
+rm -rf "$T/Data" "$T/ClientLog.txt" "$T/pad.txt" "$T/login.txt"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS login" || { tail -40 "$T/swlpad.log"; cat "$T/o"; exit 1; }

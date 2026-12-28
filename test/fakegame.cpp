@@ -36,6 +36,13 @@ static void put(char* o, int at, const char* s) { DWORD n = (DWORD)strlen(s); if
 static void chat(const char* tab, const char* channel, const char* from, const char* text) {
     static char node[0x100], group[0x100], msg[0x100], slot[0x40]; memset(node, 0, 256); memset(group, 0, 256); memset(msg, 0, 256); put(node, 0x30, tab); put(node, 0x4C, "x"); put(group, 0x1C, channel); put(group, 0x38, ""); put(msg, 0x24, from); put(msg, 0x40, text);
     *(void**)slot = kTable.f; *(char**)(slot + 8) = node + 0x10; typedef void (__attribute__((thiscall)) *Fn)(void*, void*, void*); ((Fn volatile*)kTable.f)[2](slot, group, msg); }
+// The places src/early.h looks for, with the client's bytes: the check of added clips (this one runs), its login state, and whether it came through Steam.
+extern "C" { char* fk_session __attribute__((used)); unsigned char fk_steam __attribute__((used)) = 1; int fk_cookie __attribute__((used)); int fk_guard(void* module); }
+__asm__(".text\n_fk_nul: ret $8\n_fk_nop: ret\n.balign 16\n_fk_mode: .byte 0x55,0x8B,0xEC,0x83,0xE4,0xF8,0x83,0xEC,0x28,0xA1; .long _fk_cookie; .byte 0x33,0xC4,0x89,0x44,0x24,0x24,0x56,0x57,0x6A,0,0x6A,0,0x8D,0x4C,0x24,0x18; call _fk_nul; .byte 0x6A,7,0x68; .long _fk_name; leal 8(%esp),%esp; popl %edi; popl %esi; movl $4,%eax; xorl %edx,%edx; movl %ebp,%esp; popl %ebp; ret\n"
+    ".globl _fk_guard\n_fk_guard: pushl %ebx; pushl %esi; movl 12(%esp),%esi; movb $1,%bl; .byte 0x80,0x7E,0x4D,0,0x74,0x12; call _fk_mode; .byte 0x83,0xE0,4,0x33,0xD2,0x0B,0xC2,0x74,4,0x32,0xDB,0xEB,0x3E,0x84,0xDB,0x74,0x3A; .fill 0x3A,1,0x90; movzbl %bl,%eax; popl %esi; popl %ebx; ret\n"
+    "_fk_state: .byte 0xA1; .long _fk_session; .byte 0x85,0xC0,0x75,0x24,0x50,0x6A,8,0x68,0xB0,1,0,0; call _fk_nop; .byte 0x83,0xC4,0x0C,0x85,0xC0,0x74,9,0x8B,0xF0; call _fk_nop; .byte 0xEB,2,0x33,0xC0,0xA3; .long _fk_session; .byte 0x8B,0x40,0x24,0x83,0xF8,0x0C,0x75,0; ret\n"
+    "_fk_isSteam: .byte 0xA0; .long _fk_steam; ret\n_fk_bind: .byte 0xBF; .long _fk_isSteam; call _fk_nop; .byte 0x6A,0x0D,0x68; .long _fk_sname; ret; .fill 32,1,0x90\n.section .rdata,\"dr\"\n_fk_name: .asciz \"guimode\"\n_fk_sname: .asciz \"IsSteamClient\"\n.text\n");
+static int asks(const char* name, bool added) { static char m[0x130]; memset(m, 0, sizeof m); DWORD n = (DWORD)strlen(name); strcpy(m + 0x24, name); *(DWORD*)(m + 0x34) = n; m[0x38] = 15; m[0x4D] = added; return fk_guard(m); }
 int main(int c, char**) {
     if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
@@ -73,6 +80,7 @@ int main(int c, char**) {
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
         { TranslateMessage(&m); DispatchMessageA(&m); }
+        if (is("FAKE_DO", "login")) { static char session[0x1B0]; static int at = -1; if (frames % 5 == 0) if (FILE* q = fopen("login.txt", "rb")) { int v; if (fscanf(q, "%d", &v) == 1 && v != at) { at = v; *(int*)(session + 0x24) = v; fk_session = session; printf("state %d: ours %d, another %d, the game's %d\n", v, asks("SwlPadLogin", true), asks("SwlPadOther", true), asks("SwlPadLogin", false)); } fclose(q); } }
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once

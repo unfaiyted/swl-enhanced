@@ -4,6 +4,7 @@
 #include "../src/loot.h"
 #include "../src/keep.h"
 #include "../src/legacy.h"
+#include "../src/early.h"
 #include <stdarg.h>
 static void tell(const char* f, ...) { va_list a; va_start(a, f); vprintf(f, a); va_end(a); puts(""); }
 static void say(const char*, ...) {}
@@ -56,6 +57,13 @@ static int lootAim() {
     loot::g_usedAt = GetTickCount() - 9000; open(5); ok("with the keyboard: the game's way", g_left == 1 && ctrl[loot::OPEN] == 1 && !ctrl[loot::MODE]); loot::g_on = false; loot::g_usedAt = GetTickCount(); open(5); ok("off", g_left == 1); swlpad_lootWas = was; if (!bad) puts("ok   loot leaves the aim alone"); return bad;
 }
 
+// The check of added clips: only our login clip gets the other answer, and no register is touched that the client still needs
+static int g_real; extern "C" { __attribute__((used)) void swlpad_realMode() { g_real++; } } __attribute__((naked)) static void realMode() { __asm__("pushl %ecx; call _swlpad_realMode; popl %ecx; movl $4,%eax; xorl %edx,%edx; ret"); }
+static int guarded() {
+    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL login clip: %s\n", w); } }; void* was = early::swlpad_guardWas; early::swlpad_guardWas = (void*)realMode; static char m[0x130];
+    auto ask = [&](const char* name) { memset(m, 0, sizeof m); strcpy(m + 0x24, name); *(int*)(m + 0x34) = (int)strlen(name); int a, d, b = 77, s = (int)m, D = 88; __asm__ volatile("call *%%eax" : "=a"(a), "=d"(d), "+b"(b), "+S"(s), "+D"(D) : "0"((void*)early::onGuard) : "ecx", "memory", "cc"); ok("registers", b == 77 && s == (int)m && D == 88 && !d); return a; };
+    ok("let in", ask("SwlPadLogin") == 0 && !g_real); ok("others refused", ask("SwlPadLogix") == 4 && ask("SwlPadLog") == 4 && ask("SwlPadLoginX") == 4 && ask("Other") == 4 && ask("") == 4 && g_real == 5); early::swlpad_guardWas = was; if (!bad) puts("ok   only our login clip is let in"); return bad;
+}
 int main(int c, char** v) {
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
@@ -66,5 +74,7 @@ int main(int c, char** v) {
     bool y = legacy::find((HMODULE)b); if (y) printf("found: move site %08lx, camera %08lx, position %08lx\n", (unsigned long)((char*)legacy::g_call.at - b), (unsigned long)(legacy::g_cam - b), legacy::g_pos ? (unsigned long)((char*)legacy::g_pos - b) : 0); else puts("MOVE NOT FOUND");
     if (k && y) { patch::Call* all[] = {keep::g_calls, keep::g_calls + 1, keep::g_calls + 2, &legacy::g_call}; for (auto c : all) { patch::U8 was[5]; memcpy(was, c->at, 5); if (!patch::lead(*c) || c->at + 5 + *(int*)(c->at + 1) != c->to) { puts("FAIL led through"); k = false; } patch::undo(*c); if (memcmp(was, c->at, 5)) { puts("FAIL put back"); k = false; } } } // only in this mapped copy
     loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
-    int bad = !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
+    if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
+    int bad = !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }
