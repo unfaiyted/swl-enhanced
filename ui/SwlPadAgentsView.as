@@ -19,7 +19,7 @@ class SwlPadAgentsView {
         o.mc._visible = id > 0 ? true : false; if (!(id > 0)) return; o.t.text = name.charAt(0); var p:String = SwlPadBar.path(SwlPadAgentsData.portrait(id)); if (p == o.path) return; o.path = p; o.pic.removeMovieClip(); if (p != "") { o.pic = o.art.createEmptyMovieClip("pic", 1); loader.loadClip(p, o.pic); }
     }
     static function thing(p:MovieClip, n:String, size:Number, room:Number):Object { // an item with its name beside it
-        var m:MovieClip = SwlPadArt.clip(p, n); var o:Object = {mc:m, slot:new SwlPadSlot(m, "slot", 0, 0, size / SwlPadBar.SIZE * 100, true), size:size, said:""}; o.num = SwlPadArt.text(m, "num", -12, size - 17, size + 14, 13, "right", true, SwlPadArt.TEXT); if (room > 0) o.name = SwlPadArt.text(m, "n", size + 4, size / 2 - 11, room, 13, "left", false, SwlPadArt.TEXT); return o;
+        var m:MovieClip = SwlPadArt.clip(p, n); var o:Object = {mc:m, slot:new SwlPadSlot(m, "slot", 0, 0, size / SwlPadBar.SIZE * 100, true), size:size, said:""}; o.num = new SwlPadEdge(m, "num", -12, size - 17, size + 14, 13, "right", true, SwlPadArt.TEXT); if (room > 0) o.name = SwlPadArt.text(m, "n", size + 4, size / 2 - 11, room, 13, "left", false, SwlPadArt.TEXT); return o;
     }
     function fill(o:Object, it:Object):Void {
         o.mc._visible = it != undefined; if (it == undefined) return; o.slot.item(host, it); o.num.text = it.m_StackSize > 1 ? String(it.m_StackSize) : ""; o.name.textColor = SwlPadQuests.colour(it); if (o.name != undefined && o.said != it.m_Name) { o.said = it.m_Name; SwlPadDaily.cut(o.name, it.m_Name); }
@@ -29,11 +29,11 @@ class SwlPadAgentsView {
         var o:Object = ground(p, n, x, y, wide, 70); var m:MovieClip = o.mc; o.stripe = SwlPadArt.clip(m, "stripe"); o.tint = -1; o.face = portrait(m, "face", 10, 6, 58); o.gift = thing(m, "gift", 44, 0); o.gift.mc._x = 17; o.gift.mc._y = 13;
         o.name = SwlPadArt.text(m, "name", 78, 4, wide - 190, 15, "left", true, SwlPadArt.TEXT); o.a = new SwlPadHint(m, "a", 80, 27, wide - 190, 13, "left", false, SwlPadArt.SOFT); o.b = new SwlPadHint(m, "b", 80, 47, wide - 100, 13, "left", false, SwlPadArt.SOFT); o.a.room = o.b.room = 23; o.plain = SwlPadArt.text(m, "plain", 20, 23, wide - 40, 15, "left", false, SwlPadArt.FAINT);
         o.bar = SwlPadArt.clip(m, "bar"); o.bar._x = 80; o.bar._y = 54; SwlPadArt.box(o.bar, 0, 0, wide - 196, 6, 3, SwlPadArt.CELL, 100); o.full = SwlPadArt.clip(o.bar, "full"); SwlPadArt.box(o.full, 0, 0, wide - 196, 6, 3, SwlPadArt.THUMB, 100);
-        o.big = SwlPadArt.text(m, "big", wide - 122, 9, 110, 20, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 122, 36, 110, 13, "right", false, SwlPadArt.FAINT); return o;
+        o.big = SwlPadArt.text(m, "big", wide - 122, 9, 110, 20, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 122, 36, 110, 13, "right", false, SwlPadArt.SOFT); return o;
     }
     static function tint(o:Object, c:Number):Void { if (c == o.tint) return; o.tint = c; o.stripe.clear(); if (c >= 0) SwlPadArt.box(o.stripe, 0, 6, 3, o.h - 12, 1, c, 100); } // how rare it is, at the left edge
     function agent(p:MovieClip, n:String, x:Number, y:Number, wide:Number):Object { // 43 high
-        var o:Object = ground(p, n, x, y, wide, 43); var m:MovieClip = o.mc; o.face = portrait(m, "face", 5, 3, 37); o.name = SwlPadArt.text(m, "name", 50, 1, 184, 15, "left", true, SwlPadArt.TEXT); o.a = new SwlPadHint(m, "a", 52, 21, 184, 13, "left", false, SwlPadArt.SOFT); o.a.room = 22; o.b = new SwlPadHint(m, "b", 236, 11, 168, 14, "left", false, SwlPadArt.SOFT); o.big = SwlPadArt.text(m, "big", wide - 94, 8, 86, 17, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 94, 21, 86, 13, "right", false, SwlPadArt.FAINT); return o;
+        var o:Object = ground(p, n, x, y, wide, 43); var m:MovieClip = o.mc; o.face = portrait(m, "face", 5, 3, 37); o.name = SwlPadArt.text(m, "name", 50, 1, 184, 15, "left", true, SwlPadArt.TEXT); o.a = new SwlPadHint(m, "a", 52, 21, 184, 13, "left", false, SwlPadArt.SOFT); o.a.room = 22; o.b = new SwlPadHint(m, "b", 236, 11, 168, 14, "left", false, SwlPadArt.SOFT); o.big = SwlPadArt.text(m, "big", wide - 94, 8, 86, 17, "right", true, SwlPadArt.TEXT); o.cap = SwlPadArt.text(m, "cap", wide - 94, 21, 86, 13, "right", false, SwlPadArt.SOFT); return o;
     }
 
     // ---- the card. It is written from the top: ["h", a line with icons], ["a", a text, most lines], ["i", items], each below the one before ----

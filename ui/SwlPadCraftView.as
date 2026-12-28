@@ -23,7 +23,7 @@ class SwlPadCraftView {
         return {mc:k, slot:s, on_:on_, good:good, bad:bad};
     }
     function fill(k:Object, it, picked:Boolean):Void { k.slot.item(host, it); k.slot.pick._visible = picked; }
-    static function dim(k:Object, v:Boolean):Void { var s:SwlPadSlot = k.slot; s.art._alpha = s.edge._alpha = s.ground._alpha = s.count._alpha = v ? 34 : 100; }
+    static function dim(k:Object, v:Boolean):Void { var s:SwlPadSlot = k.slot; s.art._alpha = s.edge._alpha = s.ground._alpha = s.count._alpha = v ? 45 : 100; }
     function question():Void {
         var w:Number = 520; q = SwlPadArt.clip(mc, "ask"); q._x = (W - w) / 2; q._y = 96; SwlPadArt.clip(q, "shade");
         qhead = SwlPadArt.text(q, "h", 20, 14, w - 40, 16, "left", true, SwlPadArt.TEXT); qrows = []; for (var i:Number = 0; i < 5; i++) { var r:MovieClip = SwlPadArt.clip(q, "r" + i); r._x = 20; r._y = 48 + i * 36; var a:MovieClip = SwlPadArt.clip(r, "a"); a._xscale = a._yscale = 76; qrows.push({mc:r, cell:cell(a, "c", 0, 0), name:SwlPadArt.text(r, "n", 40, -2, w - 84, 14, "left", true, SwlPadArt.TEXT), warn:SwlPadArt.text(r, "w", 40, 15, w - 80, 13, "left", false, SwlPadArt.BAD)}); }

@@ -87,6 +87,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as` | chat window, cast bars |
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
+| `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
 | `SwlPadData.as` | live game data for addons |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `addfonts.py` | puts the game's fonts, from the local install, in the built SWF |

@@ -59,6 +59,7 @@ brighter chosen row with a golden edge, because without a mouse pointer the row 
 | Window with title | `SwlPadArt.panel(mc, w, h, title)` | title at 22, 11, size 18; line at 39; tabs at 44; content from 78 |
 | Window without title | `SwlPadArt.glass(m, x, y, w, h, 6, SwlPadArt.CLEAR)` | also for small menus on top of a window (97) |
 | Heading | `heading(m, name, x, y, w, text)` | 22 high; returns the text field |
+| Text on the scenery, on a picture or on a coloured bar | `new SwlPadEdge(m, name, x, y, w, size, align, bold, colour)`; `SwlPadHint.edge = true` | a dark edge, made of copies. Over the bare scenery also `shade(m, x, y, w, h, r, 60)` behind it: soft darkness on all sides, no box |
 | Box around a part | `group(m, x, y, w, h)` | for the details beside or below a list; solid, see above. Text on it: `FAINT` or brighter |
 | Line | `rule(m, x, y, w, 1, 55)`, `wash(m, x, y, w, 1, 55, 0)` | gone at both ends; running out to the right |
 | Tabs | `strip(...)`, `lit(tab, on)` | with the pictures of the buttons at both ends and the line below |
@@ -102,6 +103,11 @@ greys above (`SwlPadArt.OLD`), and a wide box in one of the two old selection bl
 
 **All of it on one sheet:** `test/ui.sh style` draws every part (`test/ui/Gallery.as`), picture `build/uitest/240-style.png`. `SIZES=150,125 test/ui.sh shop` runs a scene at
 menus 150 % and text 125 %, and prints every text of ours that is cut or leaves its window with each picture. The scene `sizes` does this for all windows on three screens.
+
+**Readable over anything.** The scenery may be snow, leaves or night. A text needs 4.5 to 1 against what is really behind it, 3 to 1 if it is large (24, or 18.5 and heavy) or stands for something not available now. The scenes `ground`, `ground2` and `ground3` measure this for every part over three grounds, and `LIGHT=1 test/ui.sh <scene>` does it for every picture of any scene.
+- `FAINT` is for windows and `group`, not for the chosen row or a chosen tile: use `SOFT` there. `chosen` lays a dark ground first, so it looks the same everywhere.
+- Fading a whole part takes its dark ground away as well. Not below 60 percent where the text still matters.
+- Allowed to be weak: the half of the hotbar whose trigger is not the one held (setting "Opacity of the other side"), and the letter behind an agent's portrait.
 
 **Cost.** Shapes are drawn once, in the constructor, and then only shown, hidden or scaled. No filters, no bitmaps, nothing drawn per
 frame. `SwlPadSlot` and the rows of `SwlPadList` redraw a frame only when its colour changes.

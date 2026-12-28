@@ -1,5 +1,5 @@
 // Renders the real UI in an invisible browser and plays the DLL's part. usage: node drive.mjs <work dir> <ruffle dir> <bar.xml> <scene>
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { png, contrast, need } from './light.mjs';
 const [dir, ruffle, barFile, scene] = process.argv.slice(2); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const titles = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="[^"]*" t="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const conf = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="([^"]*)"/g)].map(m => [m[1], m[2]]));
@@ -13,6 +13,8 @@ performance.now=()=>T;window.requestAnimationFrame=f=>{Q.push([++id,f]);return i
 window.fetch=async(...a)=>{P++;try{const r=await F(...a);await r.clone().arrayBuffer();return r}finally{P--}};
 window.SHOW=false;for(const G of [window.WebGL2RenderingContext,window.WebGLRenderingContext])if(G)for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear','blitFramebuffer','clearBufferfv']){const f=G.prototype[n];if(f)G.prototype[n]=function(...a){if(window.SHOW)return f.apply(this,a)}}
 window.step=async()=>{T+=1000/30+.01;const q=Q;Q=[];for(const [,f] of q)f(T);do{await turn();await turn()}while(P)}})();`;
+// What the UI stands on: plain (GROUND=... for another one in every picture), or the pictures ui.sh paints. LIGHT=1 judges the texts in every picture of a scene, see light().
+const GROUNDS = { plain: '#4b4a3a', dark: '#07080a url(ground-dark.png)', bright: '#e9eef3 url(ground-bright.png)', busy: '#4b5a3a url(ground-busy.png)' }; const home = GROUNDS[process.env.GROUND] || GROUNDS.plain;
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
@@ -21,7 +23,7 @@ const srv = http.createServer((q, r) => {
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t, h = '21:07']) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}" h="${h}"/>`).join('\n') + '\n</Chat>\n';
   else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
-  else if (u === '/') { type = 'text/html'; body = `<body style="margin:0;background:#4b4a3a url(bg.png)"><script>${clock}window.L=[];window.swllog=s=>{L.push(s)};window.RufflePlayer={config:{allowScriptAccess:true,wmode:'transparent',autoplay:'on',unmuteOverlay:'hidden',splashScreen:false,preferredRenderer:'webgl',logLevel:'warn'}}</script><script src="/r/ruffle.js"></script><script>const p=RufflePlayer.newest().createPlayer();p.style.cssText='width:1200px;height:750px;display:block';document.body.append(p);p.load({url:'t.swf',allowScriptAccess:true,wmode:'transparent',base:'/'});</script>`; }
+  else if (u === '/') { type = 'text/html'; body = `<body style="margin:0;background:${home}"><script>${clock}window.L=[];window.swllog=s=>{L.push(s)};window.RufflePlayer={config:{allowScriptAccess:true,wmode:'transparent',autoplay:'on',unmuteOverlay:'hidden',splashScreen:false,preferredRenderer:'webgl',logLevel:'warn'}}</script><script src="/r/ruffle.js"></script><script>const p=RufflePlayer.newest().createPlayer();p.style.cssText='width:1200px;height:750px;display:block';document.body.append(p);p.load({url:'t.swf',allowScriptAccess:true,wmode:'transparent',base:'/'});</script>`; }
   else { const f = u.startsWith('/r/') ? path.join(ruffle, path.basename(u)) : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } body = fs.readFileSync(f); type = types[path.extname(f)] || 'application/octet-stream'; }
   r.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); r.end(body);
 }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
@@ -42,10 +44,19 @@ const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs
   const w = l.match(/^now \d+ (\d+) (\d+)$/); if (w && !st.old && +w[1] === opening() && +w[1]) { const to = +w[2] & 255; if (to === 18 && st.m !== 18) st.m = 18; else { st.m = st.was = to; if (+w[2] & 256) { st.light = 1; st.deep = false; } } } // the same opening, another screen
   const a = l.match(/^screen \d+ (\d+)(\+?)$/); if (a && (!st.m || +a[1] === 18 || st.light)) { st.m = +a[1]; st.light = !!a[2]; if (st.with) { st.k = [...st.k.slice(1), B[st.with]]; st.n++; st.with = null; } } else if (/^press \d+ /.test(l)) st.m = st.light = 0; } }; // press and screen lines get the DLL's answers
 const run = async ms => { for (let n = Math.max(9, Math.ceil(ms / 33.3)); n > 0; n--) { await cdp('Runtime.evaluate', { expression: 'step()', awaitPromise: true }); await pump(); } }; // time for the UI; never less than nine frames, as a press needs a few to get there and back
-let wide = 1200, high = 750; const paint = async () => { await js('SHOW=true;p.swlpaint()'); await cdp('Runtime.evaluate', { expression: 'step().then(step)', awaitPromise: true }); await js('SHOW=false'); await pump(); }; const shot = async (n, clip = {}) => { if (SIZES) await looked(n); await paint(); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: wide, height: high, ...clip, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
+let wide = 1200, high = 750; const paint = async () => { await js('SHOW=true;p.swlpaint()'); await cdp('Runtime.evaluate', { expression: 'step().then(step)', awaitPromise: true }); await js('SHOW=false'); await pump(); }; const shot = async (n, clip = {}) => { if (SIZES) await looked(n); if (process.env.LIGHT && scene !== 'ground') await light(n); await paint(); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: wide, height: high, ...clip, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); };
 // SIZES=170,125,100,1800,1125 test/ui.sh ... : any scene with other sizes (menus, text, screen, width, height). Every picture is then also searched for texts that are cut off or lie over each other; what the checks of the scene say counts for the usual sizes only.
 const SIZES = process.env.SIZES?.split(',').map(Number), faults = async () => { await fire('sizes:look', 60); return JSON.parse(logs.filter(l => l.startsWith('SIZES ')).pop().slice(6)); }, found = new Map(); const looked = async n => { for (const f of (await faults()).faults) if (!found.has(f)) found.set(f, n); };
 if (SIZES) { conf.set('HUD.MenuSize', SIZES[0]); conf.set('HUD.TextSize', SIZES[1]); if (SIZES[2]) conf.set('HUD.Size', SIZES[2]); }
+const weak = new Map(); let judged = 0;
+const light = async (name, { keep = [], skip } = {}) => { // measures every text of ours over the dark, the bright and the busy ground. keep: grounds to save as pictures; skip: tests for texts that may be weak. Returns what is too weak
+  const grab = async g => { await scenery(GROUNDS[g]); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: wide, height: high, scale: 1 } }); return Buffer.from(r.data, 'base64'); }, G = ['dark', 'bright', 'busy'], on = [], off = [];
+  const from = logs.length; await paint(); for (const g of G) { const b = await grab(g); if (keep.includes(g)) fs.writeFileSync(path.join(dir, `${name}-${g}.png`), b); on.push(png(b)); }
+  await js('p.swltexts()'); await pump(); const T = logs.slice(from).filter(l => l.startsWith('TEXTS /')).map(l => { const [p, x0, y0, x1, y1, col, alpha, size, bold, zoom, text] = l.slice(6).split('\t'); return { p, x0: +x0, y0: +y0, x1: +x1, y1: +y1, col: +col, alpha: +alpha, size: +size, bold: bold === '1', zoom: +zoom, text }; });
+  for (let i = logs.length - 1; i >= from; i--) if (logs[i].startsWith('TEXTS')) logs.splice(i, 1);
+  await js('p.swltextless(true)'); await paint(); for (const g of G) off.push(png(await grab(g))); await js('p.swltextless(false)'); await scenery();
+  const bad = []; let seen = 0, low = 99; for (const t of T) { const r = contrast(t, G.map((g, i) => ({ on: on[i], off: off[i] }))); if (!r) continue; seen++; judged++; r.forEach((v, i) => { const id = t.p.replace(/\d+/g, '#') + ' ' + t.col.toString(16), short = need(t) / v.ratio; low = Math.min(low, v.ratio * 4.5 / need(t)); if (short <= 1) return; if (skip?.some(f => f(t))) return; const e = { p: t.p, on: G[i], ratio: +v.ratio.toFixed(2), need: need(t), col: t.col.toString(16).padStart(6, '0'), alpha: t.alpha, ground: v.ground.toString(16).padStart(6, '0'), size: t.size, text: t.text, name, at: v.at }; bad.push(e); const was = weak.get(id); if (!was || was.short < short) weak.set(id, { ...e, short, n: (was?.n || 0) + 1 }); else was.n++; }); }
+  return { bad, seen, low: +low.toFixed(2) }; };
 const B = { up: 0, down: 1, left: 2, right: 3, r3: 7, l1: 8, r1: 9, l2: 16, r2: 17, touch: 11, cross: 12, circle: 13, square: 14, triangle: 15, options: 4 };
 const press = async (...bs) => { for (const b of bs) { opening(); if (st.m && (b === 'options' || (b === 'circle' && !st.deep))) { st.m = st.light = 0; await run(130); continue; } st.k = [...st.k.slice(1), B[b]]; st.n++; await run(130); } };
 const double = async b => { st.k = [...st.k.slice(2), B[b], B[b]]; st.n += 2; await run(130); }; // two presses in one update
@@ -67,7 +78,7 @@ const big = async (n, w = 1920, h = 1080) => { // a picture of the open menu on 
   const to = async (x, y) => { await cdp('Emulation.setDeviceMetricsOverride', { width: x, height: y, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${x}px';p.style.height='${y}px'`); await fire(`hub:size:${x}:${y}`, 700); };
   await to(w, h); await paint(); const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(r.data, 'base64')); await to(1200, 750); };
 const size = async (w, h) => { wide = w; high = h; await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`p.style.width='${w}px';p.style.height='${h}px'`); await fire(`frames:size:${w}:${h}`, 900); }; // another screen
-const scenery = css => js(`document.body.style.background = ${JSON.stringify(css)}`);
+const scenery = (css = home) => js(`document.body.style.background = ${JSON.stringify(css)}`);
 const saw = s => logs.some(l => l.includes(s));
 try {
   await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 750, deviceScaleFactor: 1, mobile: false });
@@ -79,9 +90,10 @@ try {
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   if (SIZES?.[3]) await size(SIZES[3], SIZES[4]);
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults, light });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, scene === 'cost' || (!!l && !/ SwlPad/.test(l))); } // (the cost scene wraps our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
   check('every signal belongs to an object the game can hold', !logs.some(l => l.startsWith('NOBODY') && l.includes(' SwlPad')));
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
+if (process.env.LIGHT) { console.log(`     ${scene}: ${judged} texts judged, ${weak.size} kinds too weak`); for (const e of [...weak.values()].sort((a, b) => b.short - a.short)) console.log(`     weak ${e.ratio} of ${e.need}, ${e.on}, ${e.name}, ${e.p}, ${e.col} at ${e.alpha}% on ${e.ground} at ${e.at}, size ${e.size}, "${e.text.slice(0, 30)}", ${e.n}x`); }
 fs.writeFileSync(path.join(dir, scene + '.log'), logs.join('\n')); console.log(scene + (fails ? `: ${fails} FAILED` : ': UI PASS')); process.exit(fails ? 1 : 0);

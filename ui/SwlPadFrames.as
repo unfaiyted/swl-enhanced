@@ -30,11 +30,11 @@ class SwlPadFrames {
     }
 
     // ---- building ----
-    static function twice(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, col:Number):Object { return {under:SwlPadArt.text(p, n + "0", x + 1, y + 1, w, size, align, true, SwlPadArt.GROUND), t:SwlPadArt.text(p, n, x, y, w, size, align, true, col)}; } // readable on any colour without a filter
-    static function write(o:Object, s:String):Void { if (o.t.text == s) return; o.under.text = o.t.text = s; }
+    static function twice(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, col:Number):Object { return new SwlPadEdge(p, n, x, y, w, size, align, true, col); } // readable on any colour without a filter
+    static function write(o:Object, s:String):Void { o.text = s; }
     function make(n:Number):Object {
         var m:MovieClip = SwlPadArt.clip(mc, PARTS[n]); var L:Number = -W / 2; var up:Number = n ? TITLE : 0; var f:Object = {n:n, mc:m, id:"", icons:[], list:[], first:0, part:0, ghost:0, fresh:true, turned:true, shown:false}; m._visible = false;
-        f.back = SwlPadArt.clip(m, "back"); SwlPadArt.box(f.back, L, -up, W, H + up, 5, SwlPadArt.GROUND, 100); f.back._alpha = 68; f.trail = SwlPadParty.plain(m, "trail", L + 2, 2, W - 4, H - 4, SwlPadArt.LINE, 75); f.life = []; for (var i:Number = 0; i < 4; i++) { var c:MovieClip = SwlPadParty.plain(m, "life" + i, L + 2, 2, W - 4, H - 4, i < 3 ? LIFE[i] : LOW, 100); SwlPadArt.box(c, 0, 0, W - 4, 5, 0, 0xFFFFFF, 14); c._visible = false; f.life.push(c); }
+        f.back = SwlPadArt.clip(m, "back"); SwlPadArt.box(f.back, L, -up, W, H + up, 5, SwlPadArt.GROUND, 100); f.back._alpha = 80; f.trail = SwlPadParty.plain(m, "trail", L + 2, 2, W - 4, H - 4, SwlPadArt.LINE, 75); f.life = []; for (var i:Number = 0; i < 4; i++) { var c:MovieClip = SwlPadParty.plain(m, "life" + i, L + 2, 2, W - 4, H - 4, i < 3 ? LIFE[i] : LOW, 100); SwlPadArt.box(c, 0, 0, W - 4, 5, 0, 0xFFFFFF, 14); c._visible = false; f.life.push(c); }
         f.extra = SwlPadParty.plain(m, "extra", L + 2, 2, W - 4, H - 4, BARRIER, 100); f.shield = SwlPadParty.plain(m, "shield", L + 2, 0, W - 4, 3, 0xFFFFFF, 100); f.dots = SwlPadArt.clip(m, "dots"); f.hp = twice(m, "hp", L + 6, 0, 180, 14, "left", 0xFFFFFF); f.more = twice(m, "more", L + W - 136, 0, 130, 14, "right", SwlPadArt.TEXT);
         if (n) { f.sign = SwlPadArt.clip(m, "sign"); f.rank = SwlPadArt.text(m, "rank", 0, -TITLE + 1, 60, 13, "left", false, SwlPadArt.SOFT); f.name = SwlPadArt.text(m, "name", 0, -TITLE, W, 14, "left", true, 0xFFFFFF); f.state = SwlPadArt.text(m, "state", L + W - 104, -TITLE + 1, 100, 13, "right", false, SwlPadArt.SOFT); }
         f.row = SwlPadArt.clip(m, "row"); f.row._x = L; f.row._y = -up - 5 - ICON - 16; f.rest = twice(f.row, "rest", (FIT - 1) * STEP - 2, 4, 34, 14, "left", 0xFFFFFF); return f;

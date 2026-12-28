@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, twenty-third round
+
+- Texts can now be read over snow, bright sky and busy scenery: hotbar numbers, effects, cast bars and the party list have dark edges or darker grounds, and the chosen row looks the same everywhere
+- The quest list has dark edges around its letters and one soft darkness behind it, the same whether it is selected or not (Settings, Screen, Quest list: "Darkness behind the quest list")
+
 ## 2026-12-28, twenty-second round
 
 - New first group in the settings, "Size and text": the size of all menus, the text size in menus, and the size of everything on the screen. Menus are also larger by themselves on high screens and never leave the screen
