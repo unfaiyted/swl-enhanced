@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var hand:Boolean; var keys:SwlPadKeys; // hand: the keyboard or mouse was used last
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Boolean; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
@@ -66,7 +66,7 @@ class SwlPadBar {
         screens[28] = new SwlPadWorld(root.createEmptyMovieClip("world", 62), this);
         screens[26] = new SwlPadCraft(root.createEmptyMovieClip("craft", 40), this);
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
-        target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); chat = new SwlPadChat(this); readConfig();
+        target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); chat = new SwlPadChat(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); readConfig();
     }
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
@@ -167,7 +167,7 @@ class SwlPadBar {
     }
 
     function press(b:Number):Void {
-        if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
+        tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
         if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
@@ -179,7 +179,7 @@ class SwlPadBar {
     function deep():Boolean { return shown > 0 && opening > 0 && screens[shown].deep() == true; }
     function tellDeep():Void { var d:Boolean = deep(); if (d == toldDeep) return; toldDeep = d; if (opening > 0) SwlPadCfg.steps("deep", opening, d ? 1 : 0); }
     function goBack(n:Number):Void { // n: the number of this press
-        if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", opening, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
+        tip.gone(); if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", opening, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
     }
     // The line of help of a screen, always in the same order and with the right word for Circle, unless a part brings its own ("Circle: cancel the trade"): host.help(["Cross: open", ready ? "Square: more" : "", "L1 / R1: page"]). "" is left out. Call it whenever the screen draws its texts.
     static var ORDER:Array = ["Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "L3", "R3", "Left", "Right", "Up", "Down", "D-pad", "Touchpad", "Options"];
@@ -306,7 +306,7 @@ class SwlPadBar {
         if (linked) screens[22].always();
         target.frame(); log.always(); cast.frame(); map.always(); if (linked) { party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) tracker.redraw();
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
-        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tellDeep();
+        if (awake || editing) hotbar(); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep();
     }
     static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
     function hotbar():Void { // only while something moves, runs down or has changed
