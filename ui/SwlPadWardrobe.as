@@ -10,11 +10,11 @@ class SwlPadWardrobe {
     static var AWAY:Array = ["bar", "chatlog", "cast", "party", "mapwindow", "tracker"]; // of our own displays, while you look at yourself
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var slots:Array; var tabs:Array; var strip:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var count:TextField; var list:SwlPadList; var none:TextField;
     var name:TextField; var tone:TextField; var state:SwlPadHint; var dots:Array; var help:SwlPadHint; var news:SwlPadHint;
-    var every:Boolean; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var ready:Boolean; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var bad:Boolean; var saidAt:Number;
+    var every:Boolean; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var ready:Boolean; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var bad:Boolean; var saidAt:Number;
     var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = every = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; aimAt = -9999; said = ""; mc._visible = false; var i:Number;
+        mc = m; host = b; open = every = whole = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; aimAt = -9999; said = ""; mc._visible = false; var i:Number;
         SwlPadArt.panel(mc, W, H, "Dressing room"); count = SwlPadArt.text(mc, "count", W - 224, 14, 200, 13, "right", false, SwlPadArt.FAINT); title = SwlPadArt.text(mc, "title", 22, 80, W - 44, 16, "left", true, SwlPadArt.TEXT); sides = SwlPadArt.clip(mc, "sides"); SwlPadArt.key(sides, "k", 22, 81, "Left / Right");
         list = new SwlPadList(mc, "list", b, 20, TOP, W - 46, ROWS, RH, 110, 14); none = SwlPadArt.text(mc, "none", 30, TOP + 8, W - 64, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120; SwlPadArt.group(SwlPadArt.clip(mc, "pane"), 12, LOW - 8, W - 24, 156);
         name = SwlPadArt.text(mc, "name", 20, LOW - 2, W - 40, 17, "left", true, SwlPadArt.TEXT); tone = SwlPadArt.text(mc, "tone", 20, LOW + 21, W - 40, 14, "left", false, SwlPadArt.SOFT); state = new SwlPadHint(mc, "state", 22, LOW + 40, W - 44, 14, "left", false, SwlPadArt.COIN);
@@ -44,6 +44,9 @@ class SwlPadWardrobe {
     }
 
     // ---- what there is ----
+    // GetChildren makes the client look up the names of all it returns, once in each session, and it writes a line of errors for every name it lacks: that is every single colour. So the colours are asked for only where they are needed:
+    // of the pieces that are yours, and of the others once they are to be shown. The game's own list relies on the same: NodeOwned of a piece says whether any of its colours is yours. trust: whether that held in a list we read completely (0 not known yet, 1 yes, -1 no)
+    static var trust:Number = 0; static var full:Object = {}; // full: the lists read completely, whose names the client knows by now
     static function kids(id:Number):Array { var a:Array = DressingRoom.GetChildren(id); return a == undefined ? [] : a; }
     function strips():Void { // a picture for every kind of clothing
         slots = kids(DressingRoom.GetRootNodeId()); if (slots.length == WINGS + 1 && LoreBase.IsLocked(WINGTAG) == true) slots.pop(); if (slot >= slots.length) slot = 0; if (tabs.length == slots.length) return; if (strip != undefined) strip.removeMovieClip(); strip = SwlPadArt.clip(mc, "strip"); tabs = []; if (!slots.length) return;
@@ -51,15 +54,18 @@ class SwlPadWardrobe {
     }
     function named():Boolean { var id:Number = slots[slot].m_NodeId; return id == SKINS || id == BUNDLES; }
     function turn(to:Number):Void {
-        var i:Number; slot = to; for (i = 0; i < tabs.length; i++) { SwlPadArt.lit(tabs[i], i == slot); tabs[i].pic._alpha = i == slot ? 100 : 55; } var a:Array = slots.length ? kids(slots[slot].m_NodeId) : []; kinds = []; kind = 0; if (named()) { for (i = 0; i < a.length; i++) if (kids(a[i].m_NodeId).length) kinds.push(a[i]); var k:Object = kept[slot]; if (k.kind < kinds.length) kind = k.kind; a = kinds.length ? kids(kinds[kind].m_NodeId) : []; } gather(a);
+        var i:Number; slot = to; for (i = 0; i < tabs.length; i++) { SwlPadArt.lit(tabs[i], i == slot); tabs[i].pic._alpha = i == slot ? 100 : 55; } var a:Array = slots.length ? kids(slots[slot].m_NodeId) : []; kinds = []; kind = 0; if (named()) { kinds = a; var k:Object = kept[slot]; if (k.kind < a.length) kind = k.kind; a = things(1); if (!a.length) kinds = []; } gather(a);
     }
-    function gather(a:Array):Void { raw = a; at = turn_ = 0; all = []; ready = false; list.items = []; list.sel = list.top = 0; wait = undefined; list.draw(); redraw(); }
+    function things(way:Number):Array { // of the kind chosen, or of the next one that has any
+        for (var i:Number = 0; i < kinds.length; i++) { var a:Array = kids(kinds[kind].m_NodeId); if (a.length) return a; kind = (kind + kinds.length + way) % kinds.length; } return [];
+    }
+    function gather(a:Array):Void { whole = every || trust < 1 || named() || full["s" + slots[slot].m_NodeId] == true; alike = apart = 0; raw = a; at = turn_ = 0; all = []; ready = false; list.items = []; list.sel = list.top = 0; wait = undefined; list.draw(); redraw(); }
     function read():Void { // a few of them in every frame; the list comes when all are known, as those you wear and own stand first
-        var t:Number = getTimer(); var n:Boolean = named(); while (at < raw.length && getTimer() - t < BUDGET) { var c:Object = raw[at++]; var k:Array = n ? [c] : kids(c.m_NodeId); if (!k.length) continue; var p:Object = {id:c.m_NodeId, node:c, name:SwlPadQuestData.plain(c.m_Name), kids:k}; if (p.name == "") p.name = "Without a name"; look(p); all.push(p); }
-        if (at < raw.length) return; ready = true; SwlPadBar.say("dressing room: " + all.length + " pieces"); all.sort(function(a:Object, b:Object):Number { return a.worn != b.worn ? (a.worn ? -1 : 1) : (a.own > 0) != (b.own > 0) ? (a.own > 0 ? -1 : 1) : a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id; }); filter(); var keep:Object = kept[slot]; if (keep != undefined && keep.kind == kind) for (var i:Number = 0; i < list.items.length; i++) if (list.items[i].id == keep.id) list.sel = i; pick();
+        var t:Number = getTimer(); var n:Boolean = named(); while (at < raw.length && getTimer() - t < BUDGET) { var c:Object = raw[at++]; var mine:Boolean = !n && (DressingRoom.NodeOwned(c.m_NodeId) == true || DressingRoom.NodeEquipped(c.m_NodeId) == true); var k:Array = n ? [c] : ((whole || mine) ? kids(c.m_NodeId) : undefined); if (k != undefined && !k.length) continue; var p:Object = {id:c.m_NodeId, node:c, name:SwlPadQuestData.plain(c.m_Name), kids:k, own:0, worn:false}; if (p.name == "") p.name = "Without a name"; look(p); all.push(p); if (whole && !n) { if (mine != (p.own > 0 || p.worn)) apart++; else if (mine) alike++; } }
+        if (at < raw.length) return; ready = true; if (whole && !n && raw.length) full["s" + slots[slot].m_NodeId] = true; if (apart) trust = -1; else if (alike && alike < all.length && trust == 0) trust = 1; SwlPadBar.say("dressing room: " + all.length + " pieces" + (apart ? ", " + apart + " told apart from their colours" : whole ? "" : ", only yours looked at")); all.sort(function(a:Object, b:Object):Number { return a.worn != b.worn ? (a.worn ? -1 : 1) : (a.own > 0) != (b.own > 0) ? (a.own > 0 ? -1 : 1) : a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id; }); filter(); var keep:Object = kept[slot]; if (keep != undefined && keep.kind == kind) for (var i:Number = 0; i < list.items.length; i++) if (list.items[i].id == keep.id) list.sel = i; pick();
     }
     static function look(p:Object):Boolean { // what of it is yours and worn now; true if that changed
-        var own:Number = 0; var worn:Boolean = false; for (var i:Number = 0; i < p.kids.length; i++) { var id:Number = p.kids[i].m_NodeId; if (DressingRoom.NodeOwned(id) == true) own++; if (DressingRoom.NodeEquipped(id) == true) worn = true; } var other:Boolean = p.own != own || p.worn != worn; p.own = own; p.worn = worn; return other;
+        if (p.kids == undefined) { if (DressingRoom.NodeOwned(p.id) != true) return false; p.kids = kids(p.id); } var own:Number = 0; var worn:Boolean = false; for (var i:Number = 0; i < p.kids.length; i++) { var id:Number = p.kids[i].m_NodeId; if (DressingRoom.NodeOwned(id) == true) own++; if (DressingRoom.NodeEquipped(id) == true) worn = true; } var other:Boolean = p.own != own || p.worn != worn; p.own = own; p.worn = worn; return other;
     }
     function filter():Void { var i:Number; var o:Array = []; for (i = 0; i < all.length; i++) if (every || all[i].own > 0) o.push({id:all[i].id, p:all[i]}); var keep:Number = list.current().id; list.items = o; list.sel = Math.max(0, Math.min(list.sel, o.length - 1)); for (i = 0; i < o.length; i++) if (o[i].id == keep) list.sel = i; }
     function piece():Object { return list.current().p; }
@@ -87,7 +93,7 @@ class SwlPadWardrobe {
     function redraw():Void {
         var p:Object = piece(); var n:Object = now(); var k:Boolean = named() && kinds.length > 1; var i:Number; title.text = !slots.length ? "" : SwlPadQuestData.plain(slots[slot].m_Name) + (named() && kinds.length ? "  -  " + SwlPadQuestData.plain(kinds[kind].m_Name) : ""); title._x = k ? 52 : 20; sides._visible = k;
         var last:Number = Math.min(list.items.length, Math.max(list.top, list.sel) + ROWS + 1); for (i = Math.max(0, Math.min(list.top, list.sel) - ROWS); i < last; i++) { var e:Object = list.items[i]; var q:Object = e.p; e.name = q.name; e.colour = q.own == 0 ? SwlPadArt.FAINT : undefined; e.value = q.worn ? "you wear it" : q.own == 0 ? "not yours" : q.kids.length > 1 ? q.own + " of " + q.kids.length + " colours" : ""; e.vcolour = q.worn ? SwlPadArt.GOOD : q.own ? SwlPadArt.COIN : SwlPadArt.FAINT; } list.draw(); // only what is on the screen, and a page around it
-        var mine:Number = 0; for (i = 0; i < all.length; i++) if (all[i].own > 0) mine++; count.text = !ready || !all.length ? "" : mine + " of " + all.length + " are yours";
+        var mine:Number = 0; for (i = 0; i < all.length; i++) if (all[i].own > 0) mine++; count.text = !ready || !all.length ? "" : whole ? mine + " of " + all.length + " are yours" : mine + (mine == 1 ? " is yours" : " are yours");
         none.text = !slots.length ? "The game does not show your clothes yet. Try again in a moment." : !ready ? "Looking..." : list.items.length ? "" : all.length ? "Nothing of this kind is yours. L2 shows what there is." : "There is nothing of this kind.";
         name.text = tone.text = state.text = ""; if (p != undefined) { list.fit(name, p.name); }
         var many:Number = p == undefined || named() ? 0 : p.kids.length; var first:Number = many > DOTS ? Math.max(0, Math.min(many - DOTS, (Math.floor(colour / LINE) - 1) * LINE)) : 0; for (i = 0; i < DOTS; i++) dot(dots[i], i < many - first ? p.kids[first + i] : undefined, first + i == colour);
@@ -111,8 +117,8 @@ class SwlPadWardrobe {
         said = ""; var n:Number = list.items.length; var p:Object = piece(); var s:Number = slots.length;
         if (b == 7) { original(); return; } if (!s) return;
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((slot + s + (b == SwlPadMenu.L1 ? -1 : 1)) % s); return; }
-        if (b == L2) { every = !every; if (ready) { filter(); pick(); } }
-        else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && named()) { if (kinds.length > 1) { kind = (kind + kinds.length + (b == SwlPadMenu.LEFT ? -1 : 1)) % kinds.length; gather(kids(kinds[kind].m_NodeId)); return; } }
+        if (b == L2) { every = !every; if (every && !whole) { gather(raw); return; } if (ready) { filter(); pick(); } }
+        else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && named()) { if (kinds.length > 1) { var way:Number = b == SwlPadMenu.LEFT ? -1 : 1; kind = (kind + kinds.length + way) % kinds.length; gather(things(way)); return; } }
         else if (p == undefined) {}
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { var c:Number = p.kids.length; colour = (colour + c + (b == SwlPadMenu.LEFT ? -1 : 1)) % c; changed(); }
         else if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { list.sel = (list.sel + n + (b == SwlPadMenu.UP ? -1 : 1)) % n; pick(); return; }
