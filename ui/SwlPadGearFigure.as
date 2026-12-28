@@ -75,7 +75,7 @@ class SwlPadGearFigure {
     }
     function enter():Void { rank = rankNow(); if (!had) { had = true; SwlPadBar.say("gear: rank " + rank + ", title " + current()); } }
     function drawHead():Void {
-        var c:Object = Character.GetClientCharacter(); var S:Object = _global.Enums.Stat; level.text = String(SwlPadGear.num(c.GetStat(S.e_Level, 2))); var nick:String = c.GetName(); var a:String = c.GetFirstName(); var b:String = c.GetLastName();
+        var c:Object = Character.GetClientCharacter(); var S:Object = _global.Enums.Stat; SwlPadArt.label(level, String(SwlPadGear.num(c.GetStat(S.e_Level, 2)))); var nick:String = c.GetName(); var a:String = c.GetFirstName(); var b:String = c.GetLastName();
         SwlPadArt.short(who, nick == undefined ? "" : a == undefined || b == undefined ? nick : a + " \"" + nick + "\" " + b); var t:Number = current(); SwlPadArt.short(title.t, t ? LoreBase.GetTagName(t) : SwlPadGear.ldb("MiscGUI", "NullTitle", "No title"), 270); title.hot._visible = gear.sel == TITLE;
         var id:Number = rank ? LoreBase.GetIcon(rank) : 0; if (rank && !(id > 0)) id = LoreBase.GetIcon(LoreBase.GetTagParent(rank)); var p:String = id > 0 ? SwlPadBar.path(new ID32(_global.Enums.RDBID.e_RDB_FlashFile, id)) : "";
         if (p != badge.path) { gear.host.setIcon(badge, p); badge.fit = false; badge.mc._visible = false; }

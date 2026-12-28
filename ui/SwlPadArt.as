@@ -73,7 +73,7 @@ class SwlPadArt {
     // Puts a text into a field, cut to its width with dots. The results are kept, as measuring is slow; font and size belong to what they are kept under.
     static var cuts:Object = {}; static var held:Number = 0;
     static function short(t:TextField, s:String, room:Number):Void {
-        var own:Object = t._parent.sized[t._name]; own.room = room; own.full = s; own.cut = undefined; t.text = s; if (room == undefined) room = t._width - 5; if (!(t.textWidth > room)) return; var f:TextFormat = t.getTextFormat(); var k:String = Math.round(room) + "/" + f.size + f.font + s; var c:String = cuts[k];
+        var own:Object = t._parent.sized[t._name]; own.room = room; own.full = s; own.cut = undefined; if (grown != 1 && !(own.mates.length > 1)) { own.mates = undefined; resize(t, letters(own.size, growth(t._parent))); } t.text = s; if (room == undefined) room = t._width - 5; if (!(t.textWidth > room)) return; var f:TextFormat = t.getTextFormat(); var k:String = Math.round(room) + "/" + f.size + f.font + s; var c:String = cuts[k];
         if (c == undefined) { if (held++ > 600) { cuts = {}; held = 0; } c = s; while (t.textWidth > room && c.length > 1) { c = c.substr(0, c.length - 1); t.text = c + "..."; } while (c.charAt(c.length - 1) == " ") c = c.substr(0, c.length - 1); cuts[k] = c += "..."; } t.text = c; own.cut = c;
     }
     static function appear(m:MovieClip):Void { // a quick fade in; the game's own windows are simply there, so this is short
@@ -118,8 +118,8 @@ class SwlPadArt {
         var o:Object = t._parent.sized[t._name]; if (o == undefined || o.now == z) return; o.now = z; var f:TextFormat = new TextFormat(); f.size = z; t.setTextFormat(f); var g:TextFormat = t.getNewTextFormat(); g.size = z; t.setNewTextFormat(g);
         if (Math.abs(t._height - o.high) < 1) { o.high = z * 1.6; t._height = o.high; } if (Math.abs(t._y - o.at) < .1) { o.at = o.y - (z - o.size) * .65; t._y = o.at; }
     }
-    static function grow(root:MovieClip, k:Number):Void { // what is on the screen follows at once, the rest one clip a frame, see work()
-        base = root; k = Math.max(.9, Math.min(1.25, k)); if (k == grown) return; grown = k; todo = []; for (var n:String in root) { var c:MovieClip = root[n]; if (typeof(c) == "movieclip" && c._parent == root && !c.steady) { if (c._visible) again(c); else todo.push(c); } }
+    static function grow(root:MovieClip, k:Number):Boolean { // what is on the screen follows at once, the rest one clip a frame, see work()
+        base = root; k = Math.max(.9, Math.min(1.25, k)); if (k == grown) return false; grown = k; todo = []; for (var n:String in root) { var c:MovieClip = root[n]; if (typeof(c) == "movieclip" && c._parent == root && !c.steady) { if (c._visible) again(c); else todo.push(c); } } return true;
     }
     static function work(all:Boolean):Void { while (todo.length) { again(MovieClip(todo.pop())); if (!all) return; } }
     static function again(m:MovieClip):Void {
@@ -129,9 +129,9 @@ class SwlPadArt {
     static function level(a:Array):Void { // labels that belong together: all as large as the setting says, or as much of it as the longest has room for
         var o:Object = a[0]._parent.sized[a[0]._name]; var z:Number = letters(o.size, growth(a[0]._parent)); for (;; z--) { var ok:Boolean = true; for (var i:Number = 0; i < a.length; i++) { var t:TextField = a[i]; t._parent.sized[t._name].mates = a; resize(t, z); if (t.textWidth > t._width - 4) ok = false; } if (ok || z <= o.size) return; }
     }
-    static function label(t:TextField, s:String):Void { t.text = s; level([t]); } // one alone
+    static function label(t:TextField, s:String):Void { t.text = s; if (grown == 1) { var o:Object = t._parent.sized[t._name]; if (o.now == o.size) { if (o.mates == undefined) o.mates = [t]; return; } } level([t]); } // one alone; use it instead of "text =" for whatever has no other lines below it
     static function words(t:TextField, s:String):Void { // a paragraph in a field with a fixed height: larger letters only as far as there is room
-        var o:Object = t._parent.sized[t._name]; o.tall = true; t.text = s; var z:Number = letters(o.size, growth(t._parent)); for (;; z--) { resize(t, z); if (z <= o.size || t.textHeight + 4 <= t._height) return; }
+        var o:Object = t._parent.sized[t._name]; o.tall = true; t.text = s; if (grown == 1 && o.now == o.size) return; var z:Number = letters(o.size, growth(t._parent)); for (;; z--) { resize(t, z); if (z <= o.size || t.textHeight + 4 <= t._height) return; }
     }
     // d-pad arrow (0 up, 1 right, 2 down, 3 left) or PlayStation shape (triangle, circle, cross, square), centred on the clip
     static function glyph(c:MovieClip, face:Boolean, i:Number, k:Number):Void {

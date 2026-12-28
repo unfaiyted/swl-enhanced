@@ -62,7 +62,7 @@ class SwlPadPets {
     static function title(id:Number):String { return id == 1 ? "Random mount" : id == 2 ? "Random pet" : LoreBase.GetTagName(id); }
     static function caption(id:Number):String { return id == 1 ? "MOUNT ?" : id == 2 ? "PET ?" : title(id).split(" ")[0].toUpperCase().substr(0, 8); } // on a hotbar slot without a picture
     function load():Void {
-        stale = false; all = gather(tab); groups = []; var i:Number; var had:Number = 0; for (i = 0; i < all.length; i++) if (!all[i].locked) had++; count.text = all.length ? had + " of " + all.length + " are yours" : "";
+        stale = false; all = gather(tab); groups = []; var i:Number; var had:Number = 0; for (i = 0; i < all.length; i++) if (!all[i].locked) had++; SwlPadArt.label(count, all.length ? had + " of " + all.length + " are yours" : "");
         if (tab == EMOTES) { var a:Array = children(header(EMOTES)); groups = [{name:"All"}, {name:"Favourites"}]; for (i = 0; i < a.length; i++) groups.push({name:LoreBase.GetTagName(a[i]), id:i}); if (group >= groups.length) group = 0; }
         filter();
     }
@@ -142,7 +142,7 @@ class SwlPadPets {
         if (!open) return; if (stale) load(); var em:Boolean = tab == EMOTES; var i:Number = sels[tab]; var n:Number = list.length; var e:Object = current(); var c:Number;
         for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == tab); kinds._visible = rows.mc._visible = em; dice._visible = false; thumb._visible = false;
         if (em) {
-            for (c = 0; c < cells.length; c++) cells[c].mc._visible = false; kindName.text = groups.length ? groups[group].name + (group ? "" : " emotes") : ""; var o:Array = []; for (var k:Number = 0; k < n; k++) o.push({id:list[k].id, name:list[k].name, value:list[k].locked ? "not yours yet" : group ? "" : groups[list[k].group + 2].name, vcolour:SwlPadArt.FAINT, mark:list[k].fav, dim:list[k].locked}); rows.items = o; rows.sel = i; rows.draw();
+            for (c = 0; c < cells.length; c++) cells[c].mc._visible = false; SwlPadArt.label(kindName, groups.length ? groups[group].name + (group ? "" : " emotes") : ""); var o:Array = []; for (var k:Number = 0; k < n; k++) o.push({id:list[k].id, name:list[k].name, value:list[k].locked ? "not yours yet" : group ? "" : groups[list[k].group + 2].name, vcolour:SwlPadArt.FAINT, mark:list[k].fav, dim:list[k].locked}); rows.items = o; rows.sel = i; rows.draw();
         } else {
             var row:Number = Math.floor(i / COLS); if (row < top) top = row; if (row >= top + ROWS) top = row - ROWS + 1; var all_:Number = Math.ceil(n / COLS); if (top > Math.max(0, all_ - ROWS)) top = Math.max(0, all_ - ROWS);
             for (c = 0; c < cells.length; c++) {
@@ -152,8 +152,8 @@ class SwlPadPets {
             SwlPadArt.slide(thumb, top, ROWS, all_);
         }
         var pic:String = em || e == undefined || e.id < 3 ? "" : SwlPadBar.path(icon(e.id)); big.mc._visible = !em && e != undefined; host.setIcon(big.slot, pic); big.slot.art._alpha = e.locked ? 45 : 100; big.slot.dress(em || e == undefined || e.id < 3 || e.locked ? -1 : rank(e), undefined, 0); big.dice._visible = e.id < 3; name._x = info._x = text._x = em || e == undefined ? 24 : 94;
-        name.text = e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"; name.textColor = e == undefined || e.locked ? SwlPadArt.FAINT : em || e.id < 3 ? SwlPadArt.TEXT : rank(e);
-        info.text = e == undefined ? "" : facts(e); text.text = placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""; text.textColor = placing ? SwlPadArt.TEXT : said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
+        SwlPadArt.label(name, e != undefined ? e.name : !all.length ? "The game lists none" : em && group == 1 ? "No favourites yet" : "None of these are yours yet"); name.textColor = e == undefined || e.locked ? SwlPadArt.FAINT : em || e.id < 3 ? SwlPadArt.TEXT : rank(e);
+        SwlPadArt.label(info, e == undefined ? "" : facts(e)); SwlPadArt.words(text, placing ? "Choose a hotbar slot below. Whatever is there is replaced." : said != "" ? said : e != undefined ? (e.id < 3 ? "" : about(e, tab)) : !all.length ? "It may still be loading. Try again in a moment." : em && group == 1 ? "Triangle on an emote puts it here." : hidden(tab) ? "The ones you do not have are hidden." : ""); text.textColor = placing ? SwlPadArt.TEXT : said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
         if (placing) { help.text = host.help(["Cross: put here", "D-pad: slot"]); return; }
         help.text = host.help([e == undefined || e.locked ? "" : em ? "Cross: play" : tab == PETS ? "Cross: call or send away" : "Cross: ride or get off", e == undefined || e.locked ? "" : "Square: to hotbar", e == undefined || e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"), "L2: " + (hidden(tab) ? "show all" : "only yours"), tab == MOUNTS ? "R2: sprint uses " + STYLES[style()] : ""]);
     }

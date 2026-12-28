@@ -13,7 +13,7 @@ class SwlPadDetail {
     // said: a message, which takes the place of the third line; bad: it says no
     function show(it:Object, title:String, right:String, second:String, third:String, said:String, bad:Boolean, colour:Number):Void {
         var x:Number = it == undefined ? 12 : small ? 58 : 78; slot.mc._visible = it != undefined; if (it != undefined) slot.item(host, it); name._x = x; name._width = w - 12 - x; SwlPadArt.short(name, title); name.textColor = colour != undefined ? colour : it == undefined ? SwlPadArt.FAINT : SwlPadSlot.frameOf(it);
-        grade.text = right; grade._x = small ? x + 2 : grade._x; line.mc._x = x + 2; if (!small) info.mc._x = x + 2; line.text = small ? "" : second; var q:Boolean = ask.open(); info.text = q ? "" : said != "" ? said : third; info.textColor = said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.TEXT;
+        SwlPadArt.label(grade, right); grade._x = small ? x + 2 : grade._x; line.mc._x = x + 2; if (!small) info.mc._x = x + 2; line.text = small ? "" : second; var q:Boolean = ask.open(); info.text = q ? "" : said != "" ? said : third; info.textColor = said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.TEXT;
         if (q && ask.now == ask.two) line.text = grade.text = ""; // the long question needs that room
     }
 }

@@ -67,7 +67,7 @@ class SwlPadTalk {
     static function swaps(m:Object):Boolean { return m.isSwitchNecessary == true && m.state != 1; }
     function draw(r:Object):Void {
         var s:String = r.m != undefined ? (m_text(r)) : r.k == "d" ? "Topics" : r.clip.m_IsPlaying ? "Speaking" : r.clip.m_Disabled ? "Wait" : "Ask"; var ok:Boolean = r.m != undefined ? can(r.m) : r.k != "d" && !r.clip.m_IsPlaying && !r.clip.m_Disabled;
-        if (label.text != s || wide == 0) { label.text = s; wide = label.textWidth + 34; plate.clear(); SwlPadArt.glass(plate, 0, 0, wide, 24, 6, SwlPadArt.CLEAR); } label.textColor = sure == cur ? SwlPadArt.GOLD : ok ? SwlPadArt.TEXT : SwlPadArt.FAINT; tag["g"]._alpha = ok ? 100 : 30;
+        if (label.text != s || wide == 0) { SwlPadArt.label(label, s); wide = label.textWidth + 34; plate.clear(); SwlPadArt.glass(plate, 0, 0, wide, 24, 6, SwlPadArt.CLEAR); } label.textColor = sure == cur ? SwlPadArt.GOLD : ok ? SwlPadArt.TEXT : SwlPadArt.FAINT; tag["g"]._alpha = ok ? 100 : 30;
         var b:Object = r.box.getBounds(mc); var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(wide + 8); tag._xscale = tag._yscale = k * 100; tag._x = Math.max(v.x + 4, b.xMin - (wide + 8) * k); tag._y = (b.yMin + b.yMax) / 2 - 12 * k;
     }
     function m_text(r:Object):String { var m:Object = r.m; return sure == r.k ? "again: replaces a mission" : m.state == 0 ? "You are on this" : m.state == 2 ? "Not yet" : m.state == 4 || m.state == 6 ? "Locked" : m.state == 1 ? "Resume" : "Take mission"; }

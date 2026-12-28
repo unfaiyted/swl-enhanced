@@ -39,5 +39,5 @@ class SwlPadSplit {
         if (open && !same()) { hide(); lost = true; tell("This stack has changed. Look again.", true); } if (wait == undefined) return; var it:Object = inv.GetItemAt(wait.to); if (it != undefined && it.m_ACGItem.m_TemplateID0 == wait.id && SwlPadCells.size(it) == wait.amount) { tell("Split. " + (wait.amount == 1 ? "The one" : "The new stack of " + wait.amount) + " lies in the first free space.", false); wait = undefined; }
         else if (getTimer() - wait.at > LATE) { wait = undefined; tell("The game did not split the stack.", true); }
     }
-    function draw():Void { part.text = String(amount); rest.text = String(size - amount); bar._xscale = 100 * amount / size; }
+    function draw():Void { SwlPadArt.label(part, String(amount)); SwlPadArt.label(rest, String(size - amount)); bar._xscale = 100 * amount / size; }
 }

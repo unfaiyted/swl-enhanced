@@ -134,12 +134,12 @@ class SwlPadGear {
     function drawWear():Void {
         if (wait != undefined) { var now:String = sig(host.gadgets.GetItemAt(wait.pos)); if (now != wait.was) { say(now == "" ? "Taken off." : "Equipped."); SwlPadSound.play("done"); wait = undefined; } else if (getTimer() > wait.end) { say("Nothing changed. The game may refuse this, for example in combat.", true); wait = undefined; } }
         if (mode == FITS) gather(); figure.draw(); list.mc._visible = mode == FITS; more.mc._visible = mode > FITS; var s:Object = slots[sel]; var it:Object = mode == FITS ? host.bag.GetItemAt(list.current().id) : worn(sel); var word:String = "";
-        if (s == undefined) { name.text = sel == SwlPadGearFigure.TITLE ? "Your title" : sel == SwlPadGearFigure.UPGRADE ? "Upgrade" : SwlPadGearFigure.NAMES[sel - SwlPadGearFigure.LINKS]; name.textColor = SwlPadArt.TEXT; worth.text = ""; word = ABOUT[sel - PLACES.length]; }
+        if (s == undefined) { SwlPadArt.label(name, sel == SwlPadGearFigure.TITLE ? "Your title" : sel == SwlPadGearFigure.UPGRADE ? "Upgrade" : SwlPadGearFigure.NAMES[sel - SwlPadGearFigure.LINKS]); name.textColor = SwlPadArt.TEXT; worth.text = ""; word = ABOUT[sel - PLACES.length]; }
         else {
-            var p:Number = power(mode == FITS, mode == FITS ? list.current().id : s.pos, it); SwlPadArt.short(name, it == undefined ? s.label + ": empty" : it.m_Name); name.textColor = it == undefined ? SwlPadArt.FAINT : colour(it); worth.text = p ? "Item power " + p : "";
+            var p:Number = power(mode == FITS, mode == FITS ? list.current().id : s.pos, it); SwlPadArt.short(name, it == undefined ? s.label + ": empty" : it.m_Name); name.textColor = it == undefined ? SwlPadArt.FAINT : colour(it); SwlPadArt.label(worth, p ? "Item power " + p : "");
             var a:String = it == undefined ? s.hint : about(it); word = it == undefined ? a : s.label + (a == "" ? "" : "     " + a) + (sel < 2 && mode != FITS && hidden() ? "     Hidden on your character" : "");
         }
-        figure.head.text = mode == TITLES ? "Titles" : s.label + (mode == FITS ? ": " + list.items.length + " in your bags" : ""); tell(word);
+        SwlPadArt.label(figure.head, mode == TITLES ? "Titles" : s.label + (mode == FITS ? ": " + list.items.length + " in your bags" : "")); tell(word);
         help.text = ask.open() ? host.helpAsk("equip") : host.help(mode ? ["Cross: " + (mode == FITS ? "equip" : "choose")] : s == undefined ? ["Cross: " + (sel == SwlPadGearFigure.TITLE ? "change" : "open")] : [fitting() ? "Cross: change" : "", "Square: more", it != undefined ? "Triangle: take off" : ""]);
     }
     static function about(it:Object):String {

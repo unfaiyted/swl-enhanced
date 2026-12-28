@@ -100,7 +100,7 @@ class SwlPadSwap {
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; drawn = ""; }
     function draw():Void {
-        if (w == undefined) return; var ok:Boolean = mineOk(); var q:Boolean = asked != ""; grid.mc._visible = room._visible = detail.mc._visible = !q; sum._visible = q; head.text = q ? "Confirm this trade?" : "Your bags"; var e:Object = side == 0 ? here() : undefined; var mk:String = side == 0 && !q ? String(at) : "";
+        if (w == undefined) return; var ok:Boolean = mineOk(); var q:Boolean = asked != ""; grid.mc._visible = room._visible = detail.mc._visible = !q; sum._visible = q; SwlPadArt.label(head, q ? "Confirm this trade?" : "Your bags"); var e:Object = side == 0 ? here() : undefined; var mk:String = side == 0 && !q ? String(at) : "";
         if (mk != drawn || (mk != "" && mark._parent == undefined)) { unmark(); if (mk != "") mark = SwlPadGroupGame.ring(c(), at, true); drawn = mk; }
         if (q) { // SwlPadSure's bar, with a stricter answer: see confirm()
             for (var p:Number = 0; p < 2; p++) table(p); sure.key = asked; sure.show(getTimer() - movedAt < CALM ? "Something just moved. One moment..." : goods(1).length || cash > 0 ? "Cross again: trade this" : "Cross again: give this for nothing!"); help.text = host.helpAsk("trade"); return;
@@ -116,7 +116,7 @@ class SwlPadSwap {
         var L:SwlPadList = lists[p]; if (o.length > L.rows) o = o.slice(0, L.rows - 1).concat([{id:-3, name:"and " + (o.length - L.rows + 1) + " more, see the window", colour:SwlPadArt.TEXT}]); if (p == 0) { under._y = o.length * 20 + 42; lists[1].mc._y = 74 + under._y; } L.sel = 0; L.items = o; L.cold = true; L.draw();
     }
     function shade(pos:Number, it:Object):Number { return it.m_IsBoundToPlayer == true || (it != undefined && offered(pos)) ? 40 : 100; }
-    function bag():Void { room.text = SwlPadCells.room(host.bag); grid.draw(host.bag, side == 1); grid.mc._alpha = side == 1 ? 100 : 70; for (var i:Number = 0; i < ticks.length; i++) { var p:Number = grid.top * grid.cols + i; ticks[i]._visible = p < grid.most && host.bag.GetItemAt(p) != undefined && offered(p); } }
+    function bag():Void { SwlPadArt.label(room, SwlPadCells.room(host.bag)); grid.draw(host.bag, side == 1); grid.mc._alpha = side == 1 ? 100 : 70; for (var i:Number = 0; i < ticks.length; i++) { var p:Number = grid.top * grid.cols + i; ticks[i]._visible = p < grid.most && host.bag.GetItemAt(p) != undefined && offered(p); } }
     function showTip():Void { // the game's own, for what is marked
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var e:Object = side == 0 ? here() : undefined; if (e.k != undefined) return; var v:Inventory = side == 1 ? host.bag : inv(e.p); var pos:Number = side == 1 ? grid.pos() : e.pos; if (v.GetItemAt(pos) == undefined) return;
         var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);

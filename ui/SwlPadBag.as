@@ -66,7 +66,7 @@ class SwlPadBag {
     // ---- drawing ----
     function shade(pos:Number):Number { return moving.pos == pos ? 45 : 100; }
     function redraw():Void {
-        if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); grid.draw(host.bag, true, gather()); ask.saw(grid.key()); room.text = SwlPadCells.room(host.bag);
+        if (!open) return; for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); grid.draw(host.bag, true, gather()); ask.saw(grid.key()); SwlPadArt.label(room, SwlPadCells.room(host.bag));
         var s:Object = placing ? host.bag.GetItemAt(about.pos) : moving != undefined ? host.bag.GetItemAt(moving.pos) : grid.item(); var plain:Boolean = !placing && moving == undefined; var a:Array = []; if (plain && s.m_StackSize > 1) a.push(s.m_StackSize + " in this stack."); if (plain && kind(s) == 2 && s.m_IsBoundToPlayer == false) a.push("Not bound to you yet."); if (plain && onBar(idOf(s))) a.push("On your hotbar.");
         detail.show(s, s == undefined ? (grid.most ? "Empty space" : NONE[tab]) : s.m_Name, SwlPadDetail.quality(s), plain && s.m_TokenCurrencySellType1 > 0 && s.m_TokenCurrencySellPrice1 > 0 ? "Sells for  " + SwlPadShop.count(s.m_TokenCurrencySellPrice1) + " " + SwlPadIcon.coin(s.m_TokenCurrencySellType1) : "",
             placing ? "Choose a hotbar slot below. Whatever is there is replaced." : moving != undefined ? "Go to the space where it should go." : a.join("  "), said, bad);

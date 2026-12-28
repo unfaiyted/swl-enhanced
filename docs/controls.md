@@ -83,6 +83,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Minimap (touchpad, from the quest list):** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
 - **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. The mark for the debug log is the last entry of the Controls tab. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
+- **Size and text (first in the settings):** the size of all menus, the text size in menus, and the size of everything on the screen (hotbar, quests, chat, health and so on together; each still has a size of its own). All act at once. Menus are larger by themselves on screens higher than 1000 pixels, and never larger than the screen.
 
 Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
 

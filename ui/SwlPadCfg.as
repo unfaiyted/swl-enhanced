@@ -75,7 +75,7 @@ class SwlPadCfg {
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
     static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
     // "Size of everything on the screen": one factor on top of the sizes of the single parts. The parts around the hotbar move out from the middle of the lower edge by as much, so they stand to each other as before.
-    static function whole():Number { return Math.max(.7, Math.min(1.5, num("HUD.Size") / 100)); }
+    static function whole():Number { return Math.max(.7, Math.min(Math.max(1, Stage["visibleRect"].width / 1150), Math.min(1.5, num("HUD.Size") / 100))); } // on a narrow screen only as far as the hotbar and the quest list fit beside each other
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
     static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
     static function slot(i:Number):String { return values[slotKey(i)] == undefined ? "NONE" : values[slotKey(i)].toUpperCase(); }

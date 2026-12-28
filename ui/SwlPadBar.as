@@ -127,7 +127,7 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
         }
-        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100); menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); map.apply(); party.apply(); frames.apply();
+        reticle(SwlPadCfg.num("HUD.Reticle") != 0); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); map.apply(); party.apply(); frames.apply();
     }
     static function reticle(v:Boolean):Void { // the game has a kind of crosshair that draws nothing, though it does not offer it
         var now:Number = Number(DistributedValue.GetDValue("CrosshairType", 0)); var kept:Number = SwlPadCfg.num("HUD.ReticleKind");
