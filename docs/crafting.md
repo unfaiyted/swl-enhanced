@@ -25,6 +25,7 @@ Laid out as the game's: the item large at the top left with its level, new level
 - **Stat changes.** `GetInventoryItemTooltipCompareACGItem` gives lines with a sign ("Weapon Power +14"), as the game's window shows them. The value before is looked up under the same name in the item's own tooltip, and the two make "184 > 198". A line that does not read like that is shown as it is.
 - **The rules** are the game's texts, group `Crafting`, by the numbers in the feedback; before the game says anything, ours. From them, in the installed English texts: two things of the same type and quality, *both at their highest level*, become one of the next quality; glyphs and signets need the same name.
 - Cross on an empty place goes to your things, on the empty place of the second item to the list of catalysts. The button below the places can be reached with the D-pad too, Triangle starts from anywhere.
+- Of a stack only one goes to the second place (`SplitItem`), so that never more than one catalyst is at stake.
 
 ## Instant purchase (`ui/SwlPadBuy.as`)
 
@@ -37,7 +38,7 @@ What ours takes care of:
 - No price or currency is written in our code. If one cannot be read, or there are two at once, nothing is sold and R3 leads to the game's list. The first time a line `buy: ... cannot be sold here` says so.
 - The first Cross asks, with name, price, what you have and what is left; the second buys one. The offer is read again at both. Another price ends the question, and for 0.7 s Cross does nothing.
 - A Cross within 450 ms of the one before never counts, so neither a double press nor a button that repeats while it is held can ask and answer.
-- One purchase at a time, for all lists together (`SwlPadBuy.wait`). It counts as done when there is one more of it in the bags. A message of the game followed by three seconds without payment is a refusal. After 8 s without an answer a line says so; only after 30 s can something be bought again.
+- One purchase at a time, for all lists together (`SwlPadBuy.wait`). It counts as done when there is one more of it in the bags. A message of the game followed by three seconds without payment is a refusal. After 8 s without an answer a line says so; only after 30 s can something be bought again. Leaving the world in between does not shorten that.
 - Too little money, full bags, or a player whom the game does not let buy yet: it says so and does not ask.
 
 For other lists (`show(templates, {fit, done, hand})`; `fit(id)` says why it is useful or "", `done(id)` hears of a purchase while the list is open, `hand()` clears the way for the game's window): the game sells ability points in `ActivesPage`, passive points in `PassivesPage`, boosters for agents in `Roster`, each with one `SignalOpenInstantBuy.Emit([...])`.
