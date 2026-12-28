@@ -1,8 +1,8 @@
 // Challenges and login rewards: our window, claiming, failures, the mark in the main menu, and the game's own login window that opens by itself.
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double, entry, setting }) => {
   const count = s => logs.filter(l => l.startsWith(s)).length; let k = 0; const win = async () => { await fire('daily:tell:' + ++k, 150); return logs.filter(l => l.startsWith('DAILYWINDOW') && l.endsWith('#' + k)).pop() || ''; };
   await fire('tips'); await fire('daily:login:none'); await fire('daily:none'); st.m = 23; await run(600); await shot('200-daily-empty'); await press('cross', 'r1', 'cross', 'down'); await shot('201-daily-nologin'); check('daily: nothing there, nothing claimed', !saw('ACCEPT') && !saw('CLAIM')); st.m = 0; await run(300);
-  await fire('daily:some'); await fire('daily:login:two'); await run(1600); st.m = 3; await run(400); await shot('202-daily-hub'); await press('left', 'cross'); await run(500); await shot('203-daily-challenges');
+  await fire('daily:some'); await fire('daily:login:two'); await run(1600); st.m = 3; await run(400); await shot('202-daily-hub'); await entry('Daily rewards'); await run(500); await shot('203-daily-challenges');
   check('daily: tooltip of the reward', saw('TIP acg 90')); await double('cross'); check('daily: cross claims the first one that is ready, once', count('ACCEPT 1504 undefined') === 1 && count('ACCEPT') === 1); await shot('204-daily-claiming'); await run(900); await shot('205-daily-claimed');
   await press('cross'); check('daily: then the next one', count('ACCEPT 2 undefined') === 1); await run(900); await press('cross'); check('daily: one in progress cannot be claimed', count('ACCEPT') === 2); await shot('206-daily-progress'); await press('down', 'down'); await shot('207-daily-weekly-later'); await press('down'); await shot('208-daily-done');
   await fire('daily:alldone', 900); await press('up'); await press('up', 'up', 'up', 'up'); await shot('209-daily-weekly');
