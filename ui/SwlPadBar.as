@@ -12,7 +12,7 @@ import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
 
 class SwlPadBar {
-    static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 69; static var HALF:Number = 155; static var POTION:Number = 9269472;
+    static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 52; static var HALF:Number = 115; static var WIDE:Number = 422; /* the whole hotbar */ static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
@@ -85,13 +85,13 @@ class SwlPadBar {
     // ---- building ----
     function makeHalf(h:Number):Void {
         var m:MovieClip = SwlPadArt.clip(bar, "half" + h); m._x = h ? HALF : -HALF; halves.push(m); m.grow = m.fade = 100; m.light = 0; // as they are drawn now: hotbar() sets only what differs
-        var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 370, 215); glow._alpha = 0;
-        for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++)
-            slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
+        var glow:MovieClip = SwlPadArt.clip(m, "glow"); SwlPadArt.shadow(glow, 290, 215); glow._alpha = 0;
+        for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++) // a closed cross: left and right touch, up and down sit over and under their middle
+            slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP / 2 : i == 3 ? -STEP / 2 : 0), i == 0 ? -STEP : i == 2 ? STEP : 0, g == 1, i));
         var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -66, 34, 18, 6, 0x101318, 92); SwlPadArt.ring(tag, -17, -66, 34, 18, 6, 1, 0xFFFFFF, 35);
         SwlPadArt.text(tag, "t", -20, -66, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
         var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 40; var pips:Array = [];
-        for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 18, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
+        for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -25 + p * 3.6; SwlPadArt.box(q, 0, 18, 2.8, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
         energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});
     }
     // In the middle: the four shapes that go with R1, the one of this page lit.

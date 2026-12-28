@@ -86,7 +86,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 ## Screens
 
 - **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house. "Character select" and "Exit game" on the System tab ask first (Cross again); then the game counts down 15 seconds: Cross leaves at once, Circle stays.
-- **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
+- **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), L2 buys more slots (asks first, with the price), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.
 - **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back, R3 is the game's window. A gold mark shows the weapons you carry.
@@ -134,6 +134,7 @@ Opens with the game's bank window. Left / Right goes across the middle.
 - **Cross** puts the item in, or takes it out. It joins a stack there if one has room
 - **Square** picks it up; go to a space on either side, Cross puts it down
 - **Triangle** merges split stacks on that side, never bound with unbound, and not in the cabal's bank
+- **L2** buys more slots for the side you are on, bags or bank, as the game's "+" does: it says how many and the price, Cross buys, Square is no
 - **L1 / R1** changes between your bank and the cabal's. If you may not take things out of it again, a second press is needed
 - **R3** gives you the game's own window, **Circle** closes the bank
 

@@ -7,7 +7,7 @@ class SwlPadLogin {
     static var inst:SwlPadLogin; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var OPTIONS:Number = 4; static var CROSS:Number = 12; static var CIRCLE:Number = 13;
     static var WINDOWS:Array = ["mainmenu_window", "credits_window", "web_browser", "itemshop_window", "petition_browser", "leaderboards_browser", "facebook_browser"]; // the game's own windows that can lie above these screens
     var root:MovieClip; var busy:Number; var asks:Number; var tick:Number; var presses:Number; var link:Number; var told:Number; var toldAt:Number; var tells:Number; var wants:Number; var since:Number;
-    var dialogs:Array; var stage:Object; var sel:String; var at:Number; var armed:String; var armedAt:Number; var moved:Number; var mark:MovieClip; var help:MovieClip; var drawn:String; var said:String; var seen:String;
+    var dialogs:Array; var stage:Object; var sel:String; var at:Number; var armed:String; var armedAt:Number; var moved:Number; var mark:MovieClip; var help:MovieClip; var drawn:String; var said:String; var seen:String; var freed:Number; var frees:Number;
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -17,7 +17,7 @@ class SwlPadLogin {
     }
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadLogin(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
-    function SwlPadLogin(mc:MovieClip) { root = mc; busy = asks = tick = link = tells = since = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = seen = ""; }
+    function SwlPadLogin(mc:MovieClip) { root = mc; busy = asks = tick = link = tells = since = freed = frees = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = seen = ""; }
     function start():Void { say("login screens: started, fonts: " + SwlPadArt.chooseFonts(root)); at = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
     function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); clear(); tell(0); }
     function tell(v:Number):Void { told = v; toldAt = getTimer(); say("front " + toldAt + " " + v); } // the time makes every line a new one; the game merges equal ones
@@ -118,12 +118,17 @@ class SwlPadLogin {
         if (a.k == undefined || a.k.length != 16) return; var l:Number = parseInt(a.l, 10); link = isNaN(l) ? 0 : l; if (link > 0) tells = 0;
         var n:Number = parseInt(a.n, 10); if (presses != undefined && n > presses && link > 0) { var c:Number = Math.min(8, n - presses); for (var i:Number = 8 - c; i < 8; i++) press(parseInt(a.k.substr(i * 2, 2), 10)); } presses = n;
     }
+    // Character creation counts as being in play, and the client may begin to aim there: no pointer, nothing can be clicked, not even Back. The game's own barber shop leaves the aim the same way.
+    function free():Void {
+        var CB:Object = com.GameInterface.Game.CharacterBase; var n:Number = getTimer(); if (n - freed < 300 || find("charactercreation", "SlotCreateCharacterSucceded") == undefined || CB.IsInReticuleMode() != true) return;
+        freed = n; frees++; CB.ExitReticuleMode(); if (frees < 8) say("login screens: the game was aiming in character creation, pointer asked for" + (CB.IsInReticuleMode() == true ? ", still aiming" : ""));
+    }
     function frame():Void {
         tick++; var s:Object = look(); var n:Number = getTimer(); if (stage == undefined || s.name != stage.name) { stage = s; at = n; armed = ""; sel = s.first == undefined ? "" : s.first; } else { stage = s; if (s.list != undefined && target() == undefined) { sel = s.first; armed = ""; } }
         if (armed != "" && n - armedAt > 4000) armed = "";
         var what:String = s.window == undefined ? s.name : "question"; if (what != seen) { seen = what; say("login screens: sees " + what); }
         var w:Number = what == "nothing" ? 4 : s.list == undefined ? 2 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
         if ((w != told && tick - since >= 2) || (link == 0 && tells < 5 && n - toldAt > 3000)) { if (w == told) tells++; tell(w); } // the DLL may have started after us
-        poll(); redraw();
+        free(); poll(); redraw();
     }
 }

@@ -7,14 +7,14 @@ class SwlPadBank {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var looks:Number; var lookedAt:Number;
     var panes:Array; var side:Number; var tabs:Array; var alone:MovieClip; var rooms:Array; var cabal:Boolean; var own:Inventory; var shared:Inventory; // alone: the heading in place of the tabs, for somebody without a cabal
     var carry:Object; var about:Object; var wait:Object; var tidy:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; var shownAt:Number; // carry, about: {p, pos, kind} of what is carried, and of what the menu is about
-    var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var pick:SwlPadPick; var split:SwlPadSplit;
+    var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var pick:SwlPadPick; var split:SwlPadSplit; var more:SwlPadMore;
 
     function SwlPadBank(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = parked = given = seen = cabal = bad = false; n = at = getTimer(); tries = 0; side = 0; said = ""; still = 0; mc._visible = false;
         SwlPadArt.panel(mc, W, H, "Bank"); looks = lookedAt = 0; look();
         SwlPadArt.heading(mc, "left", 24, 47, 282, "Your bags"); alone = SwlPadArt.clip(mc, "alone"); SwlPadArt.heading(alone, "right", X2, 47, 282, "Bank"); tabs = SwlPadArt.strip(mc, "tab", X2, 44, 282, 5, ["Bank", "Cabal bank"]);
         rooms = [SwlPadArt.text(mc, "room0", 160, 48, 144, 13, "right", false, SwlPadArt.FAINT), SwlPadArt.text(mc, "room1", X2, 15, 282, 13, "right", false, SwlPadArt.FAINT)]; panes = [new SwlPadCells(mc, "pane0", b, 24, 78, 6, 7, this), new SwlPadCells(mc, "pane1", b, X2, 78, 6, 7, this)];
-        detail = new SwlPadDetail(mc, "detail", b, 14, 410, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
+        detail = new SwlPadDetail(mc, "detail", b, 14, 410, W - 28); ask = detail.ask; more = new SwlPadMore(b, ask); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
         var self:SwlPadBank = this; clock = b.root.createEmptyMovieClip("bankclock", 43); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
     function look():Boolean { // the bank's contents: true if they have just come
@@ -86,6 +86,7 @@ class SwlPadBank {
         if (split.open) { split.press(b); heard(); still = 0; redraw(); return; } if (pick.open && (b == SwlPadMenu.L1 || b == SwlPadMenu.R1)) pick.hide(); if (pick.open) { chosen(pick.press(b)); still = 0; redraw(); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { if (!hasCabal()) say("There is no cabal bank to show.", true); else if (wait != undefined || split.busy()) remark(WAIT); else { cabal = !cabal; if (carry.p == 1) carry = undefined; panes[1].sel = panes[1].top = 0; } }
         else if (b == 7) { hand(); return; }
+        else if (b == SwlPadMenu.L2) { if (carry != undefined) {} else if (wait != undefined || split.busy()) remark(WAIT); else if (side == 1 && cabal) remark("Slots for the cabal's bank cannot be bought here."); else { more.offer(inv(side), side ? "bank" : "bag"); extra(); } }
         else if (panes[side].move(b, true)) {} else if (b == SwlPadMenu.LEFT) { if (side == 1) step(0); } else if (b == SwlPadMenu.RIGHT) { if (side == 0) step(1); } else act(b);
         still = 0; hideTip(); redraw();
     }
@@ -105,8 +106,9 @@ class SwlPadBank {
         if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } if (k == "move") { carry = about; return; } if (wait != undefined) { remark(WAIT); return; } if (mailed(about.p, about.pos)) { say(LETTER, true); return; }
         var c:MovieClip = panes[side].clip(); split.start(inv(about.p), about.pos, panes[side].mc._x + c._x + SwlPadBar.SIZE + 8, panes[side].mc._y + c._y); heard();
     }
+    function extra():Void { if (more.told != "") { say(more.told, more.bad); calm = more.calm; more.told = ""; } }
     function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; calm = false; } }
-    function hand():Void { given = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } // selling and buying more room are only in the game's window
+    function hand():Void { given = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } // selling is only in the game's window
     function step(to:Number):Void { var a:SwlPadCells = panes[side]; var b:SwlPadCells = panes[to]; var row:Number = Math.floor(a.sel / a.cols) - a.top + b.top; side = to; b.sel = Math.max(0, Math.min(inv(to).GetMaxItems() - 1, row * b.cols + (to ? 0 : b.cols - 1))); }
     function key():String { return side + panes[side].key(); }
 
@@ -118,7 +120,7 @@ class SwlPadBank {
         rooms[0].text = SwlPadCells.room(host.bag); rooms[1].text = (cabal ? "Cabal bank:  " : "Bank:  ") + SwlPadCells.room(inv(1)); alone._visible = !guild; tabs["base"]._visible = guild; for (var t:Number = 0; t < 2; t++) { SwlPadArt.lit(tabs[t], (t == 1) == cabal); tabs[t]._visible = tabs["ends"][t]._visible = guild; }
         var s:Object = carry != undefined ? inv(carry.p).GetItemAt(carry.pos) : panes[side].item(); var most:Number = panes[side].most;
         detail.show(s, s == undefined ? (most ? "Empty space" : "The game has not loaded this yet") : s.m_Name, SwlPadDetail.quality(s), s.m_StackSize > 1 ? s.m_StackSize + " in this stack." : "", wait != undefined || split.busy() || tidy != undefined ? "One moment..." : carry != undefined ? "Go to the space where it should go, on either side." : "", said, bad, undefined, calm);
-        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk("put it in") : host.help(carry != undefined ? ["Cross: put down"] : [s == undefined ? "" : "Cross: " + (side ? "take out" : "put in"), s == undefined ? "" : "Square: more", side == 1 && cabal ? "" : "Triangle: merge stacks", "R3: the game's window"]);
+        help.text = split.open || pick.open ? "" : ask.open() ? host.helpAsk(ask.now.words.text.indexOf("slots for") > 0 ? "buy" : "put it in") : host.help(carry != undefined ? ["Cross: put down"] : [s == undefined ? "" : "Cross: " + (side ? "take out" : "put in"), s == undefined ? "" : "Square: more", side == 1 && cabal ? "" : "Triangle: merge stacks", side == 1 && cabal ? "" : "L2: more slots", "R3: the game's window"]);
     }
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var pos:Number = panes[side].pos(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || panes[side].item() == undefined) return;
@@ -126,6 +128,6 @@ class SwlPadBank {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        var busy:Boolean = wait != undefined || tidy != undefined || split.busy(); var was:String = ask.seen; if (looks < 60 && n - lookedAt > 500 && look()) redraw(); arrived(); merge(); split.frame(); if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 9 && !deep() && !busy) showTip(); if (busy || host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; }
+        var busy:Boolean = wait != undefined || tidy != undefined || split.busy(); var was:String = ask.seen; if (looks < 60 && n - lookedAt > 500 && look()) redraw(); arrived(); merge(); if (more.frame()) { extra(); redraw(); } split.frame(); if (split.news != "") { if (split.lost) { split.lost = false; ask.lost(); } heard(); redraw(); } if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 9 && !deep() && !busy) showTip(); if (busy || host.tick % 12 == 0) redraw(); if (was != ask.seen) { hideTip(); still = 0; }
     }
 }

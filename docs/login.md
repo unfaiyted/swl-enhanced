@@ -72,3 +72,7 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 - With marks, buying a character slot and quitting need a second press. With the jumps they are clicks of the pointer: buying is not on the way, Quit is, and quits at once.
 - Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines, one line at the start, and the kind of screen.
 - The typing bar for the chat is switched off there, so nothing typed into the game's fields passes through it.
+
+## Aiming in character creation
+
+Creation runs with the client's login state 12 (in play). Seen live on 2026-12-28: half a second after it opened, and again after every closing of the game's menu, the client hid the pointer (`swlpad.log`: `pointer mode: off`), so nothing could be clicked. `SwlPadLogin.free()` calls `ExitReticuleMode` while the creation clip is there, as the game's barber shop does. `ClientLog.txt`: `login screens: the game was aiming in character creation, pointer asked for`, with `still aiming` if the client refuses. Why the client aims there is not known.

@@ -2,7 +2,7 @@
 // The game's signals only leave a mark; whatever is marked is read once in the next frame, and only what differs is drawn. See docs/hud.md.
 import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadFrames {
-    static var W:Number = 290; static var H:Number = 20; static var ICON:Number = 26; static var STEP:Number = 29; static var FIT:Number = 10; static var TITLE:Number = 22; static var LINE:Number = 590;
+    static var W:Number = 290; static var H:Number = 20; static var ICON:Number = 26; static var STEP:Number = 29; static var FIT:Number = 10; static var TITLE:Number = 22; static var LINE:Number = 422;
     static var SCREEN:Number = 75; static var PARTS:Array = ["Health", "Target", "Xp"]; static var CLIPS:Array = ["playerinfo", "targetinfo", "xpbar"]; static var RESCAN:Number = 15; // SCREEN: only the UI knows this number, the DLL goes on with the one it opened. CLIPS: the game's displays, in the order you, target, experience
     static var LIFE:Array = [0x2E9A52, 0xB89A2A, 0xB8372C]; static var LOW:Number = 0xD0402F; static var BARRIER:Number = 0x6E9FD0; static var NAMES:Array = [0x7DE8A8, 0xFFF07B, 0xFF8478, 0x9FC7FF]; static var SHIELDS:Array = [0xFF7AD8, 0x4FE3FF, 0xFF5A4A]; // friend, neutral, enemy, another player
     static var RINGS:Array = [0xD2D2D2, 0xFF5A4C, 0xFFFFFF]; static var XP:Number = 0xE3BE5A;  // rings: helpful, harmful, harmful and yours (white, as gold is the cursor)
