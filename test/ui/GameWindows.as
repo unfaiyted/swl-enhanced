@@ -4,8 +4,8 @@ class GameWindows {
   static var shop:ShopInterface; static var npc:ID32 = new ID32(50000, 9); static var queue:Array = []; static var ids:Number = 0; static var dialog:DialogIF;
   static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
   static function init():Void {
-    var E:Object = _global.Enums; E.InvType.e_Type_GC_BuybackInventory = 3; E.InvType.e_Type_GC_BankContainer = 5; E.InvType.e_Type_GC_GuildContainer = 6; E.Token = {e_Cash:10, e_Premium_Token:201}; E.ItemPowerLevel = {e_Superior:1, e_Enchanted:2, e_Rare:3, e_Epic:4, e_Legendary:5, e_Red:6}; E.Stat.e_Level = 5; E.StandardButtonID = {e_ButtonIDYes:3, e_ButtonIDNo:4};
-    E.StandardButtons = {e_ButtonsOk:1, e_ButtonsCancel:2, e_ButtonsYesNo:3, e_ButtonsOkCancel:4, e_ButtonsAcceptDecline:5}; flash.external.ExternalInterface.addCallback("swlfire", null, fire); }
+    var E:Object = _global.Enums; E.InvType.e_Type_GC_BuybackInventory = 3; E.InvType.e_Type_GC_BankContainer = 5; E.InvType.e_Type_GC_GuildContainer = 6; E.InvType.e_Type_GC_CraftingInventory = 9; E.Token = {e_Cash:10, e_Premium_Token:201, e_Gold_Bullion_Token:201}; E.ItemPowerLevel = {e_Superior:1, e_Enchanted:2, e_Rare:3, e_Epic:4, e_Legendary:5, e_Red:6}; E.Stat.e_Level = 5; E.StandardButtonID = {e_ButtonIDYes:3, e_ButtonIDNo:4};
+    E.StandardButtons = {e_ButtonsOk:1, e_ButtonsCancel:2, e_ButtonsYesNo:3, e_ButtonsOkCancel:4, e_ButtonsAcceptDecline:5}; flash.external.ExternalInterface.addCallback("swlfire", null, fire); TradeStub.init(); }
   // A conversation window that behaves like the game's as far as we use it: missions that open one at a time, topics behind a button.
   static function row(p:MovieClip, n:String, y:Number, s:String, c:Number):MovieClip { var m:MovieClip = p.createEmptyMovieClip(n, p.getNextHighestDepth()); m._y = y; SwlPadArt.box(m, 0, 0, 34, 34, 6, c, 100); SwlPadArt.text(m, "t", 44, 6, 300, 14, "left", true, 0xFFFFFF).text = s; return m; }
   static function person(t:MovieClip):Void {
@@ -34,7 +34,8 @@ class GameWindows {
   static function fire(what:String):Void {
     var C = CharacterBase; var a:Array = what.split(":");
     if (a[0] == "hub") HubStub.fire(a.slice(1));
-    if (a[0] == "pets") PetsStub.start(a[1]);
+    if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
+    if (a[0] == "cabal") CabalStub.start(a.slice(1));
     if (a[0] == "shop" || a[0] == "sellonly") { C.aiming = false; shop = new ShopInterface(npc); shop.only = a[0] == "sellonly"; ShopInterface.SignalOpenShop.Emit(shop); }
     else if (a[0] == "walkaway") shop.CloseShop(); else if (a[0] == "use") { C.aiming = false; QuestsBase.SignalOpenMissionWindow.Emit(npc); }
     else if (a[0] == "near") { DialogueBase.SignalNPCChatQuestionListReceived.Emit(npc, ["The Fog", "About this town", "Himself"]); DialogueBase.SignalConversationInfoReceived.Emit(npc, [2, 1, 3]); }
@@ -56,6 +57,7 @@ class GameWindows {
     else if (a[0] == "tips") _global.com.GameInterface.Tooltip = {TooltipInterface:{e_OrientationHorizontal:1}, TooltipDataProvider:{GetACGItemTooltip:function(i, r) { return "acg " + i.m_TemplateID0 + " rank " + r; }, GetInventoryItemTooltip:function(i, p) { return "inv " + i.a + ":" + p; }}, TooltipManager:{GetInstance:function() { return {ShowTooltip:function(m, o, d, t) { GameWindows.log("TIP " + t); return {Close:function() { GameWindows.log("TIPCLOSE"); }}; }}; }}};
     else if (a[0] == "map") { if (a[1] == undefined) MapStub.start(); else MapStub.tell(a); }
     else if (a[0] == "prompt") PromptStub.start(a.slice(1)); else if (a[0] == "loot") LootStub.start(a.slice(1));
+    else if (a[0] == "craft") CraftStub.start(a[1]); else if (a[0] == "craftstate") CraftStub.tell(a.slice(1));
     else if (a[0] == "before") LoginStub.fire(a[1], a[2]);
-    else if (a[0] == "person") PersonStub.start(a[1]); else if (a[0] == "daily") DailyStub.start(a.slice(1)); else if (a[0] == "party") PartyStub.start(a.slice(1)); else if (a[0] == "bank") BankStub.start(a[1]); else if (a[0] == "bankstate") BankStub.tell(a[1]); else if (a[0] == "marker") _global.com.GameInterface.UtilsBase = {PrintChatText:function(s) { GameWindows.log("CHAT " + s); }};
+    else if (a[0] == "person") PersonStub.start(a[1]); else if (a[0] == "daily") DailyStub.start(a.slice(1)); else if (a[0] == "party") PartyStub.start(a.slice(1)); else if (a[0] == "frames") FramesStub.begin(a.slice(1)); else if (a[0] == "bank") BankStub.start(a[1]); else if (a[0] == "bankstate") BankStub.tell(a[1]); else if (a[0] == "marker") _global.com.GameInterface.UtilsBase = {PrintChatText:function(s) { GameWindows.log("CHAT " + s); }};
     else if (a[0] == "state") log("STATE shop=" + (_root.shopcontroller.m_Window == undefined ? "none" : _root.shopcontroller.m_Window._visible) + " talk=" + _root.dialoguecontroller.m_DialogueWindows[String(npc)].locked + "," + _root.dialoguecontroller.m_DialogueWindows[String(npc)]._visible + " ask=" + (dialog == undefined ? "none" : dialog.m_Window._visible) + " #" + a[1]); } }

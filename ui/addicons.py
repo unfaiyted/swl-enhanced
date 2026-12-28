@@ -4,7 +4,9 @@
 # What cannot be found or copied is left out; the UI then writes words.
 import sys, os, re, zlib, struct
 WANT = [('WalletController', r'T\d+'), ('MainMenuWindow', r'T\d+'), ('AgentSystem', r'T\d+'), ('MissionJournalWindow', r'_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)'),
-        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+')] # the first file that has a name wins
+        ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+'), ('TargetInfo', r'MT_\w+'),
+        ('CharacterSheet2D', r'Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+')] # the first file that has a name wins
+INSIDE = {'CharacterSheet2D': dict([('Sheet_Hint%d' % i, ('Equipment', 'icon_chakra_%d' % i, 'm_Watermark')) for i in range(1, 8)], Sheet_HintW=('Equipment', 'icon_firstweapon', 'm_Watermark'), Sheet_Ground=('Equipment', 1), Sheet_Level=('CharacterSheet2DContent', 'm_NameBox', 1))} # parts without a name of their own: where they sit in one that has a name, by name or by order
 SHAPES = {2: 1, 22: 2, 32: 3, 83: 4}; PICTURES = (6, 20, 21, 35, 36, 90); u16 = lambda b, o=0: struct.unpack_from('<H', b, o)[0]
 def load(p):
     d = open(p, 'rb').read(); return d[3], (zlib.decompress(d[8:]) if d[:1] == b'C' else d[8:])
@@ -81,6 +83,18 @@ class Copy:
             elif c == 56:
                 o = 2
                 for _ in range(u16(d)): e = d.index(b'\0', o + 2); s.names[d[o + 2:e].decode('latin1')] = u16(d, o); o = e + 1
+    def inside(s, i, where): # the number of what stands at that place
+        o, n = 4, 0
+        for c, x in tags(s.defs[i][1], o):
+            if c == 1: break
+            if c not in (26, 70) or not x[0] & 2: continue
+            f = x[0]; o = 5 if c == 26 else 6
+            if f & 4: o = matrix(x, o)
+            if f & 8: r = Bits(x, o); k = r.u(1) + r.u(1); b = r.u(4); r.u(4 * k * b); o = r.end()
+            if f & 16: o += 2
+            if n == where or (f & 32 and x[o:x.index(b'\0', o)].decode('latin1') == where): return u16(x, 3 if c == 26 else 4)
+            n += 1
+        raise KeyError(where)
     def take(s, i):
         if i in s.new: return s.new[i]
         c, d = s.defs[i]
@@ -107,6 +121,12 @@ def main(folder, swf):
     for name, wanted in WANT:
         try: src = Copy(load(os.path.join(folder, name + '.swf'))[1], first)
         except Exception as e: bad.append('%s.swf: %s' % (name, e)); continue
+        for n, (at, *way) in INSIDE.get(name, {}).items():
+            try:
+                i = src.names[at]
+                for w in way: i = src.inside(i, w)
+                src.names[n] = i
+            except Exception as e: bad.append('%s: %s %s' % (n, type(e).__name__, e))
         for n in sorted(src.names):
             if n in have or not re.fullmatch(wanted, n): continue
             keep = len(src.out), src.next, dict(src.new)

@@ -9,7 +9,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -73,7 +73,7 @@ inline bool parsePress(const char* s, Bind* b) {
 enum { LIGHT = 0x100 };
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= 24 ? n + light : 0;
+    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= 30 ? n + light : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {

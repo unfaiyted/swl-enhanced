@@ -68,7 +68,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or the mission reports, Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square shows the map, or looks at a report's items; Triangle: more (reward items, attached media, share, pause, sort), or the game's own window on Reports; Left / Right scrolls the text.
 - **Abilities (main menu):** Left / Right weapon, L1 / R1 active or passive, Cross equips (then choose a slot) or learns (asks first), Triangle unequips, Square goes back. A gold mark shows the weapons you carry.
-- **Character (main menu):** L1 / R1 pages. Equipment: Cross picks from the bag items that fit the slot, Cross again equips, Triangle takes off, Square goes back. Stats: the game's values with explanations. Sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
+- **Character (main menu):** L1 / R1 pages. Equipment: the D-pad goes through your talismans, weapons and buttons the way they are laid out. Cross picks from the bag items that fit (green or red: item power won or lost), Cross again equips. Square opens the menu of a place (upgrade, hide the weapon and so on), Triangle takes off. In a list Square or left goes back. Up from the head is your title. All stats: the game's values with explanations. Gear sets: Cross equips, Square twice overwrites, the last row saves a new set. No rename or delete.
 - **Teleport (Options + L1, or the main menu):** the game's own destinations, with locks and cooldowns.
 - **Shop (opens with a vendor):** Cross buys, sells or buys back, L1 / R1 pages, Triangle shows only what you can use and afford. Special currency, large sums and rare items ask first. Circle leaves.
 - **Conversation (opens when you talk to someone):** the game's own window. Up / down goes through missions and topics, Cross takes a mission or asks, again if it would replace a mission. Circle ends the talk.
@@ -127,3 +127,26 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 ## Free camera and kept targets
 
 Both are off until switched on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
+
+## Auction house and mail
+
+| Page | Buttons |
+|---|---|
+| Everywhere | L1 / R1 page, Circle closes, R3 the game's window. In a question Cross is yes, Square is no |
+| Search | Left / right change a filter, Cross searches (on "Words" it opens the keyboard), Triangle clears, Square switches between filters and offers |
+| Offers | Cross buys, left / right turn the page, Triangle changes the order |
+| Sell | Cross sets a price: up / down price or amount, left / right 1, L1 / R1 10, L2 / R2 100, Triangle types it, Cross sells, Square goes back |
+| Your sales, Bought | Cross takes back, or takes it into the bags |
+| Mail | Cross reads, then takes everything. Triangle deletes, left / right scroll |
+
+## Cabal and friends
+
+L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online, Cross opens the menu for a person, Square leaves the cabal (overview) or goes back (menus), Triangle the game's window, Circle closes.
+
+## Effects
+
+Touchpad until the effects are marked. Left / right choose, up / down switch between you and your target, Cross twice ends a helpful effect of yours, Circle goes back.
+
+## Crafting
+
+Cross puts in or takes out, L1 / R1 changes the kind of work (upgrade, fuse, take apart), Triangle starts and asks: Triangle again is yes, any other button no. Square more, R3 the game's window, Circle takes everything back and closes. In the bags, Square opens the item's menu with Upgrade in it.

@@ -76,7 +76,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             sec = -1; settings = false; char* e = strchr(s, ']'); if (e) *e = 0; s = trim(s + 1);
             if (ieq(s, "Settings")) { settings = true; continue; }
             if (ieq(s, "Buttons")) { sec = 0; continue; }
-            if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Chat") || ieq(s, "Cast") || ieq(s, "CastTarget") || ieq(s, "Map") || ieq(s, "Party") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
+            if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Chat") || ieq(s, "Cast") || ieq(s, "CastTarget") || ieq(s, "Map") || ieq(s, "Party") || ieq(s, "Health") || ieq(s, "Target") || ieq(s, "Xp") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
             if (ieq(s, "FrontEnd")) { sec = FRONT; continue; }
             if (ieq(s, "TabTarget")) {
                 if (!c->tabLayer && c->layers < MAXLAYER) { c->tabLayer = c->layers++; Layer& L = c->layer[c->tabLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "TabTarget"); }
@@ -101,7 +101,10 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         *v++ = 0; s = trim(s); v = trim(v); if (char* cm = strstr(v, " ;")) { *cm = 0; v = trim(v); }
         if (settings) {
             if (ieq(s,"OurShop") || ieq(s,"OurBank") || ieq(s,"OurTalk") || ieq(s,"OurPrompts") || ieq(s,"OurDaily") || ieq(s,"TargetNpcs")) continue; // only the on-screen UI uses these
+            if (ieq(s,"OurTrade")) continue; // and this
+            if (ieq(s,"OurCraft")) continue; // the same
             if (ieq(s,"OurPopups") || ieq(s,"AutoLoot")) continue; // the same
+            if (ieq(s,"OurCabal")) continue; // and this
             if (ieq(s,"Source")) { c->source = ieq(v,"dualsense") ? 1 : ieq(v,"xinput") ? 2 : 0; if (!c->source && !ieq(v,"auto")) log("config: unknown source '%s'", v); continue; }
             if (ieq(s,"Sounds")) continue; // of the menus, only the on-screen UI uses it
             float f = (float)atof(v);

@@ -5,7 +5,9 @@
 // scripted pad: left stick up + right stick right throughout, one button step every 150 ms
 extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     if (i) return ERROR_DEVICE_NOT_CONNECTED;
-    static DWORD t0 = GetTickCount(); DWORD n = (GetTickCount() - t0) / 150;
+    static DWORD t0 = GetTickCount(), last = t0; DWORD now = GetTickCount(); static bool plain = !GetEnvironmentVariableA("FAKE_PAD", 0, 0) && !GetEnvironmentVariableA("FAKE_DO", 0, 0);
+    if (plain) { DWORD who = 0; GetWindowThreadProcessId(GetForegroundWindow(), &who); static bool front; if (!front) { front = who == GetCurrentProcessId(); t0 = now; } else if (now - last > 50) t0 += now - last - 50; } // headless.sh: starts with the game in front, and waits when nobody asked for a while, so a busy computer cannot swallow a press
+    last = now; DWORD n = (now - t0) / 150;
     static const WORD step[] = {0,0,0,0,0,0, XINPUT_GAMEPAD_A,0, XINPUT_GAMEPAD_B,0, XINPUT_GAMEPAD_X,0, XINPUT_GAMEPAD_Y,0, XINPUT_GAMEPAD_DPAD_UP,0,
         XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_A, 0, XINPUT_GAMEPAD_START,0,0, XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,XINPUT_GAMEPAD_START,0};
     char mode[8]; if (GetEnvironmentVariableA("FAKE_PAD", mode, sizeof mode)) { // open the menu, press down, wait for test/menu.sh, close it, press A, hold R2

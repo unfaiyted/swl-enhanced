@@ -1,44 +1,46 @@
-// Character screen: what you wear and the bag items that fit each slot. The Stats and Sets pages are SwlPadGearStats and SwlPadGearSets.
+// Character screen: what you wear, in the places where you wear it, and the bag items that fit each. SwlPadGearFigure draws the first page; the other two are SwlPadGearStats and SwlPadGearSets.
 import com.GameInterface.Game.Character;
+import com.GameInterface.LoreBase;
+import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
 class SwlPadGear {
-    static var W:Number = 680; static var H:Number = 500; static var RH:Number = 36; static var LW:Number = 306; static var TABS:Array = ["Equipment", "Stats", "Sets"];
+    static var W:Number = 582; static var H:Number = 650; static var TABS:Array = ["Equipment", "All stats", "Gear sets"]; static var FITS:Number = 1; static var MENU:Number = 2; static var TITLES:Number = 3; // what the left side shows instead of the values
     // enum name, our label, the game's hint for an empty slot (GenericGUI). The game's own sheet shows these ten; it leaves the auxiliary weapon out too.
-    static var PLACES:Array = [["e_Wear_First_WeaponSlot", "Primary weapon", ""], ["e_Wear_Second_WeaponSlot", "Secondary weapon", ""], ["e_Aegis_Talisman_1", "Gadget", "Gadget_shorttext"], ["e_Chakra_7", "Head talisman", "AstralChakra_shorttext"],
-        ["e_Chakra_4", "Major talisman 1", "HeartChakra_shorttext"], ["e_Chakra_5", "Major talisman 2", "CreationChakra_shorttext"], ["e_Chakra_6", "Major talisman 3", "ProphecyChakra_shorttext"],
-        ["e_Chakra_1", "Minor talisman 1", "BodyChakra_shorttext"], ["e_Chakra_2", "Minor talisman 2", "InstinctChakra_shorttext"], ["e_Chakra_3", "Minor talisman 3", "MightChakra_shorttext"]];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var rows:Array; var slots:Array; var sel:Number; var inside:Boolean; var list:SwlPadList; var stats:SwlPadGearStats; var sets:SwlPadGearSets;
-    var who:TextField; var room:TextField; var info:SwlPadHint; var help:SwlPadHint; var gauge:TextField; var cut:Object; var said:String; var sure:String; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean;
+    static var PLACES:Array = [["e_Wear_First_WeaponSlot", "Primary weapon", ""], ["e_Wear_Second_WeaponSlot", "Secondary weapon", ""], ["e_Aegis_Talisman_1", "Gadget", "Gadget_shorttext"], ["e_Chakra_7", "Head", "AstralChakra_shorttext"],
+        ["e_Chakra_4", "Finger", "HeartChakra_shorttext"], ["e_Chakra_5", "Neck", "CreationChakra_shorttext"], ["e_Chakra_6", "Wrist", "ProphecyChakra_shorttext"],
+        ["e_Chakra_1", "Luck", "BodyChakra_shorttext"], ["e_Chakra_2", "Waist", "InstinctChakra_shorttext"], ["e_Chakra_3", "Occult", "MightChakra_shorttext"]];
+    static var ABOUT:Array = ["Make an item better, in the game's own window.", "Try on and change clothes, in the game's own window.", "Your sprints, mounts and pets.", "Everything your character can act out.", "Abilities and passives of your weapons.", "The title others see below your name."];
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var slots:Array; var sel:Number; var mode:Number; var list:SwlPadList; var more:SwlPadList; var figure:SwlPadGearFigure; var stats:SwlPadGearStats; var sets:SwlPadGearSets;
+    var name:TextField; var worth:TextField; var info:SwlPadHint; var help:SwlPadHint; var gauge:TextField; var edge:MovieClip; var cut:Object; var said:String; var sure:String; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean; static var sending:Number;
 
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; page = 0; sel = 0; inside = false; tabs = []; rows = []; slots = []; cut = {}; pow = {}; todo = []; said = sure = tipKey = ""; still = 0; acted = -1000; told = false; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Character"); who = SwlPadArt.text(mc, "who", W - 422, 16, 400, 12, "right", false, 0x8FA3BD); gauge = SwlPadArt.text(mc, "gauge", 20, 20, 600, 13, "left", false, 0); gauge._visible = false;
-        tabs = SwlPadArt.strip(mc, "tab", 20, 44, 390, 5, TABS);
-        body = SwlPadArt.clip(mc, "wear");
-        for (var r:Number = 0; r < PLACES.length; r++) {
-            var l:MovieClip = SwlPadArt.clip(body, "slot" + r); l._x = 20; l._y = 78 + r * RH; SwlPadArt.box(l, 0, 0, LW, RH - 3, 6, 0x1A212D, 70); var hot:MovieClip = SwlPadArt.clip(l, "hot"); SwlPadArt.box(hot, 0, 0, LW, RH - 3, 6, 0x27415F, 100); var pick:MovieClip = SwlPadArt.clip(l, "pick"); SwlPadArt.ring(pick, 0, 0, LW, RH - 3, 6, 2, 0xFFD24A, 100);
-            var ic:MovieClip = SwlPadArt.clip(l, "ic"); ic._x = 4; ic._y = 2; ic._xscale = ic._yscale = 29 / SwlPadBar.SIZE * 100; SwlPadArt.box(ic, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 5, 0x0D1016, 80);
-            var art:MovieClip = SwlPadArt.clip(ic, "art"); rows.push({mc:l, hot:hot, pick:pick, art:art, edge:SwlPadArt.clip(ic, "edge"), pips:SwlPadArt.clip(ic, "pips"), icon:undefined, path:"", look:"", label:SwlPadArt.text(l, "label", 40, 0, 190, 10, "left", false, 0x8FA3BD),
-                name:SwlPadArt.text(l, "n", 40, 12, 212, 13, "left", false, 0xE6EDF7), level:SwlPadArt.text(l, "lv", LW - 66, 0, 60, 10, "right", false, 0x8FA3BD), power:SwlPadArt.text(l, "p", LW - 56, 12, 50, 13, "right", false, 0xFFD98A)});
-        }
-        room = SwlPadArt.text(body, "room", 346, 78, W - 370, 13, "left", true, 0xB4C2D6); list = new SwlPadList(body, "fits", b, 340, 104, W - 370, 11, 30, 92);
+        mc = m; host = b; open = false; page = 0; sel = 3; mode = 0; tabs = []; slots = []; cut = {}; pow = {}; todo = []; said = sure = tipKey = ""; still = 0; acted = -1000; told = false; mc._visible = false;
+        SwlPadArt.box(mc, 0, 0, W, H, 8, 0x08090B, 94); SwlPadGearFigure.fade(mc, 1, 1, W - 2, 34, 0x6E737C, 30, 8); SwlPadArt.ring(mc, 0, 0, W, H, 8, 1.5, 0xC9CDD4, 50); SwlPadArt.text(mc, "head", 20, 5, 160, 18, "left", true, 0xFFFFFF).text = "Character";
+        edge = SwlPadArt.clip(mc, "edge"); SwlPadArt.box(edge, 0, 0, W, H, 0, 0, 0); // the game puts its tooltips beside this, so it must be exactly the window
+        gauge = SwlPadArt.text(mc, "gauge", 20, 20, 600, 13, "left", false, 0); gauge._visible = false; tabs = SwlPadArt.strip(mc, "tab", 200, 5, W - 212, 5, TABS);
+        body = SwlPadArt.clip(mc, "wear"); figure = new SwlPadGearFigure(body, this); var x:Number = SwlPadGearFigure.LEFT; var w:Number = SwlPadGearFigure.LW;
+        list = new SwlPadList(figure.side, "fits", b, x + 4, 152, w - 12, 13, 32, 44, 14); more = new SwlPadList(figure.side, "more", b, x + 4, 152, w - 12, 13, 32, 34, 14);
         stats = new SwlPadGearStats(SwlPadArt.clip(mc, "stats"), this); sets = new SwlPadGearSets(SwlPadArt.clip(mc, "sets"), this);
-        info = new SwlPadHint(mc, "info", 24, 444, W - 48, 13, "left", false, 0xFFD98A); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 12, "center", false, 0x9FB2CC);
+        SwlPadGearFigure.rule(mc, 20, 579, W - 40, false); name = SwlPadArt.text(mc, "name", 20, 581, W - 170, 16, "left", true, 0xFFFFFF); worth = SwlPadArt.text(mc, "worth", W - 150, 583, 130, 14, "right", false, 0xFFD98A);
+        info = new SwlPadHint(mc, "info", 22, 603, W - 44, 14, "left", false, 0xFFD98A); help = new SwlPadHint(mc, "help", 10, H - 24, W - 20, 13, "center", false, 0x9FB2CC);
     }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; hideTip(); said = sure = ""; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
         SwlPadArt.place(mc, W, H); mc._x = Stage["visibleRect"].x + 24; // on the left, so the game's two tooltips fit beside it
-        slots = places(); inside = false; list.sel = 0; turn(0); if (!told) { told = true; report(); }
+        slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); turn(0); if (!told) { told = true; report(); }
     }
     function stop():Void { hideTip(); sets.listen(false); watchDialogs(false); }
-    function turn(n:Number):Void { page = n; inside = false; said = sure = ""; wait = undefined; body._visible = n == 0; stats.mc._visible = n == 1; sets.mc._visible = n == 2; sets.listen(n == 2); if (n == 1) stats.enter(); if (n == 2) sets.enter(); redraw(); }
+    function turn(n:Number):Void {
+        page = n; mode = 0; said = sure = ""; name.text = worth.text = ""; wait = undefined; body._visible = n == 0; stats.mc._visible = n == 1; sets.mc._visible = n == 2; sets.listen(n == 2); if (n == 1) stats.enter(); else if (n == 2) sets.enter(); else fresh(); redraw();
+    }
+    static function fresh():Void { _global.com.GameInterface.SkillsBase.UpdateAllSkills(); } // the game's sheet asks for fresh values too
     // If the game asks something because of what we just did, its window needs the pad: get out of the way.
     function watchDialogs(v:Boolean):Void { var s:Object = _global.com.GameInterface.DialogIF.SignalShowDialog; if (s == undefined) return; s.Disconnect(onDialog, this); if (v) s.Connect(onDialog, this); }
     function onDialog():Void { if (!open || host.tick - acted > 90) return; host.showScreen(0); SwlPadCfg.tap("NONE"); }
 
     // ---- facts about items ----
     static function ldb(cat:String, token, other:String):String { var t:String = _global.com.Utils.LDBFormat.LDBGetText(cat, token); t = SwlPadQuestData.plain(t); return t == "" ? other : t; }
-    static function places():Array { var E:Object = _global.Enums.ItemEquipLocation; var out:Array = []; for (var i:Number = 0; i < PLACES.length; i++) { var p:Array = PLACES[i]; if (E[p[0]] != undefined) out.push({pos:E[p[0]], label:p[1], hint:p[2] == "" ? "" : ldb("GenericGUI", p[2], ""), direct:i < 3}); } return out; }
+    static function places():Array { var E:Object = _global.Enums.ItemEquipLocation; var out:Array = []; for (var i:Number = 0; i < PLACES.length; i++) { var p:Array = PLACES[i]; out.push(E[p[0]] == undefined ? undefined : {pos:E[p[0]], label:p[1], hint:p[2] == "" ? "" : ldb("GenericGUI", p[2], ""), direct:i < 3}); } return out; } // the order is that of SwlPadGearFigure.CELLS
     // The rule the game's sheet uses to light up slots: the item's own position, and any primary weapon also fits the second slot.
     static function fits(it:Object, pos:Number):Boolean { var E:Object = _global.Enums.ItemEquipLocation; var d:Number = it.m_DefaultPosition; return d != undefined && (d == pos || (d == E.e_Wear_First_WeaponSlot && pos == E.e_Wear_Second_WeaponSlot)); }
     static function sig(it:Object):String { return it == undefined ? "" : [it.m_Name, it.m_Rank, it.m_Rarity, it.m_Pips, it.m_XP, it.m_GlyphRank, it.m_SignetRank, it.m_ACGItem.m_TemplateID0].join("|"); }
@@ -62,18 +64,46 @@ class SwlPadGear {
     }
 
     // ---- buttons ----
+    function step(b:Number):Void { // the way the figure is laid out, past places this client does not have
+        var way:Number = b == SwlPadMenu.UP ? 0 : b == SwlPadMenu.DOWN ? 1 : b == SwlPadMenu.LEFT ? 2 : 3; for (var i:Number = 0; i < 16; i++) { sel = SwlPadGearFigure.NEXT[sel][way]; if (sel >= PLACES.length || slots[sel] != undefined) return; }
+    }
     function press(b:Number):Void {
         var asked:String = sure; sure = ""; said = "";
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((page + (b == SwlPadMenu.L1 ? 2 : 1)) % 3); return; }
         if (page == 1) stats.press(b); else if (page == 2) sets.press(b, asked);
-        else if (inside) {
-            if (b == SwlPadMenu.SQUARE || b == SwlPadMenu.LEFT) inside = false; else if (b == SwlPadMenu.CROSS) equip(asked); else list.move(b);
-        } else if (slots.length) {
-            var n:Number = slots.length; if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { sel = (sel + (b == SwlPadMenu.UP ? n - 1 : 1)) % n; list.sel = list.top = 0; list.items = []; }
-            else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.RIGHT) { if (list.items.length) inside = true; else said = "Nothing in your bag fits here."; }
-            else if (b == SwlPadMenu.TRIANGLE) takeOff();
+        else if (mode) {
+            var l:SwlPadList = mode == FITS ? list : more; if (b == SwlPadMenu.SQUARE || b == SwlPadMenu.LEFT) mode = 0; else if (b != SwlPadMenu.CROSS) l.move(b);
+            else if (mode == FITS) equip(asked); else if (mode == MENU) choose(more.current().id); else { LoreBase.SetSelectedTag(more.current().id); said = "Title changed."; mode = 0; }
         }
+        else if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN || b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) step(b);
+        else if (sel == SwlPadGearFigure.TITLE) { if (b == SwlPadMenu.CROSS) titles(); }
+        else if (sel >= PLACES.length) { if (b == SwlPadMenu.CROSS) { leave(sel - PLACES.length); return; } }
+        else if (b == SwlPadMenu.CROSS) choose("fits"); else if (b == SwlPadMenu.SQUARE) offer(); else if (b == SwlPadMenu.TRIANGLE) takeOff();
         redraw();
+    }
+    function titles():Void { var a:Array = SwlPadGearFigure.titles(); var now:Number = SwlPadGearFigure.current(); more.items = []; more.sel = more.top = 0; for (var i:Number = 0; i < a.length; i++) { a[i].mark = a[i].id == now; if (a[i].mark) more.sel = i; } mode = TITLES; more.set(a); }
+    function offer():Void { // the menu of a place
+        var it:Object = worn(sel); var a:Array = []; var n:Number = fitting(); if (n) a.push({id:"fits", name:"Choose from your bag", value:String(n)}); var G:Object = _global.com.GameInterface.GearManager;
+        if (it != undefined) { a.push({id:"off", name:"Take off"}); if (sel != 2) a.push({id:"upgrade", name:"Upgrade"}); if (sel < 2) { if (G != undefined) a.push({id:"look", name:hidden() ? "Show it on your character" : "Hide it on your character"}); a.push({id:"active", name:"Values with this weapon"}); } }
+        if (!a.length) { said = "Empty, and nothing in your bag fits here."; return; } mode = MENU; more.items = []; more.sel = more.top = 0; more.set(a);
+    }
+    function hidden():Boolean { var G:Object = _global.com.GameInterface.GearManager; return sel == 0 ? G.IsPrimaryWeaponHidden() == true : G.IsSecondaryWeaponHidden() == true; }
+    function choose(what:String):Void {
+        mode = 0; if (what == "fits") { list.sel = list.top = 0; list.items = []; mode = FITS; gather(); if (!list.items.length) { mode = 0; said = "Nothing in your bag fits here."; } }
+        else if (what == "off") takeOff(); else if (what == "upgrade") upgrade(slots[sel].pos);
+        else if (what == "look") { var G:Object = _global.com.GameInterface.GearManager; var v:Boolean = !hidden(); if (sel == 0) G.SetPrimaryWeaponHidden(v); else G.SetSecondaryWeaponHidden(v); said = v ? "Hidden on your character." : "Shown on your character."; }
+        else if (what == "active") { var C:Object = Character; C.SetNextWeaponActive(slots[sel].pos); fresh(); said = "The values on the left are now those with this weapon."; } // what the two small buttons above the values of the game's sheet do
+    }
+    function leave(n:Number):Void {
+        if (n == 0) upgrade(); else if (n == 1) window("dressingRoom_window"); else if (n == 4) host.showScreen(8); else { host.screens[22].tab = n == 2 ? SwlPadPets.MOUNTS : SwlPadPets.EMOTES; host.showScreen(22); }
+    }
+    function window(name:String):Void { DistributedValue.SetDValue(name, true); host.showScreen(0); SwlPadCfg.tap("NONE"); }
+    // The only place that knows how upgrading is opened, with or without an item that is worn: our crafting screen, or the game's window if ours is off.
+    function upgrade(pos:Number):Void {
+        if (DistributedValue.GetDValue("Crafting_Allowed", true) == false) { said = "The game does not allow upgrading yet."; redraw(); return; } if (SwlPadCraft.ours()) { if (pos == undefined) SwlPadCraft.start(); else SwlPadCraft.start(host.gadgets, pos); return; } window("ItemUpgradeWindow"); clearInterval(sending); if (pos == undefined) return;
+        var inv:ID32 = host.gadgets.GetInventoryID(); var tries:Number = 0; sending = setInterval(function():Void { // the window needs a moment; then it takes the item as from a right click on the game's sheet
+            var up:Boolean = _global.com.GameInterface.GUIModuleIF.FindModuleIF("ItemUpgradeGUI").IsActive() == true; if (!up && ++tries < 30) return; clearInterval(SwlPadGear.sending); if (up) _global.com.Utils.GlobalSignal.SignalSendItemToUpgrade.Emit(inv, pos); else SwlPadBar.say("gear: the upgrade window did not open");
+        }, 100);
     }
     function begin():Void { acted = host.tick; wait = {pos:slots[sel].pos, was:sig(worn(sel)), end:host.tick + 60}; said = "..."; }
     function equip(asked:String):Void {
@@ -92,50 +122,46 @@ class SwlPadGear {
     // ---- drawing ----
     function redraw():Void {
         if (!open) return; for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == page);
-        var c:Object = Character.GetClientCharacter(); var S:Object = _global.Enums.Stat; var nick:String = c.GetName(); who.text = (nick == undefined ? "" : nick + "     ") + "Level " + num(c.GetStat(S.e_Level, 2)) + "     Item power " + num(c.GetStat(S.e_ZebraFactor, 2));
         if (page == 0) drawWear(); else if (page == 1) stats.redraw(); else sets.redraw();
-        var k:String = page != 0 ? "" : inside ? "b" + list.current().id + sig(host.bag.GetItemAt(list.current().id)) : "w" + sel + sig(worn(sel)); if (k != tipKey) { tipKey = k; hideTip(); still = 0; }
+        var k:String = page != 0 ? "" : mode == FITS ? "b" + list.current().id + sig(host.bag.GetItemAt(list.current().id)) : "w" + sel + sig(worn(sel)); if (k != tipKey) { tipKey = k; hideTip(); still = 0; }
     }
     function drawWear():Void {
         if (wait != undefined) { var now:String = sig(host.gadgets.GetItemAt(wait.pos)); if (now != wait.was) { said = now == "" ? "Taken off." : "Equipped."; wait = undefined; } else if (host.tick > wait.end) { said = "Nothing changed. The game may refuse this, for example in combat."; wait = undefined; } }
-        gather(); var it:Object;
-        for (var r:Number = 0; r < rows.length; r++) {
-            var l:Object = rows[r]; var s:Object = slots[r]; l.mc._visible = s != undefined; if (s == undefined) continue; it = worn(r); l.hot._visible = r == sel; l.pick._visible = r == sel && !inside; var w:Number = it == undefined ? 0 : wear(it);
-            host.setIcon(l, it == undefined ? "" : SwlPadBar.path(it.m_Icon)); l.label.text = s.label + (w == 2 ? " - BROKEN" : w == 1 ? " - nearly broken" : ""); l.label.textColor = w == 2 ? 0xFF7A6B : w == 1 ? 0xFFB347 : 0x8FA3BD;
-            l.name.text = it == undefined ? "Empty" : short(it.m_Name, 204); l.name.textColor = it == undefined ? 0x76839A : colour(it); l.level.text = it.m_Rank > 1 ? "Level " + it.m_Rank : ""; var p:Number = power(false, s.pos, it); l.power.text = p ? String(p) : "";
-            var look:String = it == undefined ? "" : colour(it) + "/" + num(it.m_Pips); if (look != l.look) { l.look = look; l.edge.clear(); l.pips.clear(); if (it != undefined) { SwlPadArt.ring(l.edge, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 5, 2, colour(it), 90); dots(l.pips, num(it.m_Pips)); } }
+        if (mode == FITS) gather(); figure.draw(); list.mc._visible = mode == FITS; more.mc._visible = mode > FITS; var s:Object = slots[sel]; var it:Object = mode == FITS ? host.bag.GetItemAt(list.current().id) : worn(sel); var word:String = "";
+        if (s == undefined) { name.text = sel == SwlPadGearFigure.TITLE ? "Your title" : sel == SwlPadGearFigure.UPGRADE ? "Upgrade" : SwlPadGearFigure.NAMES[sel - SwlPadGearFigure.LINKS]; name.textColor = 0xFFFFFF; worth.text = ""; word = ABOUT[sel - PLACES.length]; }
+        else {
+            var p:Number = power(mode == FITS, mode == FITS ? list.current().id : s.pos, it); name.text = it == undefined ? s.label + ": empty" : short(it.m_Name, 310); name.textColor = it == undefined ? 0xA3A8B0 : colour(it); worth.text = p ? "Item power " + p : "";
+            var a:String = it == undefined ? s.hint : about(it); word = it == undefined ? a : s.label + (a == "" ? "" : "     " + a) + (sel < 2 && mode != FITS && hidden() ? "     Hidden on your character" : "");
         }
-        it = inside ? host.bag.GetItemAt(list.current().id) : worn(sel); var place:Object = slots[sel]; info.text = said != "" ? said : it != undefined ? about(it) : place.hint;
-        info.textColor = said != "" ? 0xFFD98A : 0xB4C2D6;
-        help.text = inside ? "Cross: equip     Square: back to the slots     Circle: close" : (list.items.length ? "Cross: choose from your bag     " : "") + (worn(sel) != undefined ? "Triangle: take off     " : "") + "Circle: close";
+        figure.head.text = mode == TITLES ? "Titles" : s.label + (mode == FITS ? ": " + list.items.length + " in your bag" : ""); info.text = said != "" ? said : word; info.textColor = said != "" ? 0xFFD98A : 0xB4C2D6;
+        help.text = mode ? "Cross: " + (mode == FITS ? "equip" : "choose") + "     Square: back     Circle: close" : s == undefined ? "Cross: " + (sel == SwlPadGearFigure.TITLE ? "change" : "open") + "     Circle: close" : (fitting() ? "Cross: change     " : "") + "Square: menu     " + (it != undefined ? "Triangle: take off     " : "") + "Circle: close";
     }
     static function about(it:Object):String {
         var a:Array = []; if (it.m_Rank > 0) a.push("Level " + it.m_Rank); if (it.m_Pips > 0) a.push(it.m_Pips + (it.m_Pips == 1 ? " pip" : " pips")); if (it.m_GlyphRank > 0) a.push("Glyph level " + it.m_GlyphRank); if (it.m_SignetRank > 0) a.push("Signet level " + it.m_SignetRank);
         var w:Number = wear(it); if (w) a.push((w == 2 ? "Broken" : "Nearly broken") + ": " + it.m_Durability + " / " + it.m_MaxDurability); return a.join("     ");
     }
-    static function dots(m:MovieClip, n:Number):Void { if (n > 5) n = 5; var S:Number = SwlPadBar.SIZE; if (n > 0) SwlPadArt.box(m, S / 2 - n * 4.5 - 2, S - 11, n * 9 + 4, 10, 5, 0x0A0C10, 85); for (var i:Number = 0; i < n; i++) SwlPadArt.box(m, S / 2 - n * 4.5 + i * 9 + 1.5, S - 9, 6, 6, 3, 0xFFFFFF, 95); }
+    function fitting():Number { var c:Number = 0; var n:Number = host.bag.GetMaxItems(); for (var i:Number = 0; i < n; i++) { var it:Object = host.bag.GetItemAt(i); if (it != undefined && fits(it, slots[sel].pos)) c++; } return c; }
     function gather():Void { // best first: rarity, then level, then pips
         var s:Object = slots[sel]; var out:Array = []; var mine:Number = power(false, s.pos, worn(sel)); var n:Number = host.bag.GetMaxItems();
         for (var i:Number = 0; i < n; i++) {
             var it:Object = host.bag.GetItemAt(i); if (it == undefined || !fits(it, s.pos)) continue; var p:Number = power(true, i, it); var d:Number = p - mine;
-            out.push({id:i, name:short(it.m_Name, 150), icon:SwlPadBar.path(it.m_Icon), colour:colour(it), order:num(it.m_Rarity) * 100000 + num(it.m_Rank) * 100 + num(it.m_Pips), value:!p ? "" : p + (mine && d ? (d > 0 ? "  +" : "  ") + d : "")});
+            out.push({id:i, name:it.m_Name, icon:SwlPadBar.path(it.m_Icon), colour:colour(it), order:num(it.m_Rarity) * 100000 + num(it.m_Rank) * 100 + num(it.m_Pips), value:!p ? "" : !mine ? String(p) : (d > 0 ? "+" : "") + d, vcolour:!mine || !d ? 0xFFD98A : d > 0 ? 0x7FE08A : 0xFF8A7A}); // how much item power you win or lose
         }
         out.sort(function(a:Object, b:Object):Number { return a.order != b.order ? b.order - a.order : a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id; });
-        list.set(out); if (!out.length) inside = false; if (!inside) for (var r:Number = 0; r < list.lines.length; r++) list.lines[r].hot._visible = false;
-        room.text = s == undefined ? "" : out.length ? s.label + ": " + out.length + " in your bag" : "Nothing in your bag fits here";
+        list.set(out); if (!out.length) mode = 0;
     }
 
     // The game's own tooltip; for a bag item with the worn one beside it, each showing the differences.
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || slots[sel] == undefined) return;
-        var pos:Number = inside ? list.current().id : slots[sel].pos; var inv:Object = inside ? host.bag : host.gadgets; if (inv.GetItemAt(pos) == undefined) return;
+        var inside:Boolean = mode == FITS; var pos:Number = inside ? list.current().id : slots[sel].pos; var inv:Object = inside ? host.bag : host.gadgets; if (inv.GetItemAt(pos) == undefined) return;
         var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv.GetInventoryID(), pos); if (d == undefined) return; var other:Array = [];
         if (inside && worn(sel) != undefined) { var e:Object = T.TooltipDataProvider.GetInventoryItemTooltipCompareInventoryItem(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0), slots[sel].pos, host.bag.GetInventoryID(), pos); if (e != undefined) { e.m_IsEquipped = true; other.push(e); } }
-        tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d, other);
+        tip = T.TooltipManager.GetInstance().ShowTooltip(edge, T.TooltipInterface.e_OrientationHorizontal, 0, d, other);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void { still++; work(); if (still == 9 && page == 0) showTip(); if (host.tick % 12 == 0) redraw(); }
     function report():Void { // one look at the real values in ClientLog.txt, since the tests only have stand-ins
-        var a:Array = []; for (var i:Number = 0; i < slots.length; i++) { var it:Object = worn(i); a.push(slots[i].pos + (it == undefined ? " empty" : " fits " + it.m_DefaultPosition + " level " + it.m_Rank + " pips " + it.m_Pips + " rarity " + it.m_Rarity + " bound " + it.m_IsBoundToPlayer + " wear " + it.m_Durability + "/" + it.m_MaxDurability)); } SwlPadBar.say("gear: " + a.join("; "));
+        var a:Array = []; for (var i:Number = 0; i < slots.length; i++) { if (slots[i] == undefined) { a.push("missing " + PLACES[i][0]); continue; } var it:Object = worn(i); a.push(slots[i].pos + (it == undefined ? " empty" : " fits " + it.m_DefaultPosition + " level " + it.m_Rank + " pips " + it.m_Pips + " rarity " + it.m_Rarity + " ground " + it.m_ColorLine + " bound " + it.m_IsBoundToPlayer + " wear " + it.m_Durability + "/" + it.m_MaxDurability)); } SwlPadBar.say("gear: " + a.join("; "));
     }
 }

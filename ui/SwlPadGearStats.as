@@ -7,10 +7,10 @@ class SwlPadGearStats {
         ["HealingStats", "Healing stats", ["HealingPower", "HealingRating", "HealingWeaponPower", "HealingCriticalRating", "HealingCriticalChance", "HealingCritPowerRating", "HealingCritPower", "PlayerAegisShieldHeal"]]];
     var mc:MovieClip; var gear:SwlPadGear; var list:SwlPadList; var name:TextField; var value:TextField; var body:TextField;
     function SwlPadGearStats(m:MovieClip, g:SwlPadGear) {
-        mc = m; gear = g; list = new SwlPadList(mc, "all", g.host, 20, 80, 340, 14, 25, 110); var x:Number = 392; var w:Number = SwlPadGear.W - x - 24;
-        name = SwlPadArt.text(mc, "name", x, 80, w, 17, "left", true, 0xFFFFFF); name.multiline = name.wordWrap = true; name._height = 48; value = SwlPadArt.text(mc, "value", x, 128, w, 26, "left", true, 0xFFD98A); body = SwlPadArt.text(mc, "body", x, 172, w, 14, "left", false, 0xD3DCE8); body.multiline = body.wordWrap = true; body._height = 260;
+        mc = m; gear = g; SwlPadGearFigure.frame(mc, 12, 42, 332, 528); SwlPadGearFigure.fade(mc, 352, 48, 210, 24, 0x8A8E96, 62, 0); list = new SwlPadList(mc, "all", g.host, 16, 46, 318, 20, 26, 96, 14); var x:Number = 360; var w:Number = SwlPadGear.W - x - 24;
+        name = SwlPadArt.text(mc, "name", x, 50, w, 17, "left", true, 0xFFFFFF); name.multiline = name.wordWrap = true; name._height = 48; value = SwlPadArt.text(mc, "value", x, 98, w, 26, "left", true, 0xFFD98A); body = SwlPadArt.text(mc, "body", x, 142, w, 14, "left", false, 0xD3DCE8); body.multiline = body.wordWrap = true; body._height = 400;
     }
-    function enter():Void { _global.com.GameInterface.SkillsBase.UpdateAllSkills(); list.sel = 1; list.top = 0; list.items = []; } // the game's sheet asks for fresh values too
+    function enter():Void { SwlPadGear.fresh(); list.sel = 1; list.top = 0; list.items = []; }
     static function skill(key:String, group:String):Object {
         var id:Number = _global.Enums.SkillType["e_Skill_" + key]; if (id == undefined) return undefined; var v:String = SwlPadQuestData.plain(String(_global.com.GameInterface.SkillsBase.GetSkill(id, 0))); var n:String = SwlPadGear.ldb("SkillTypeNames", id, "");
         return n == "" || v == "" || v == "undefined" ? undefined : {id:group + id, name:n, value:v, skill:id, key:key};
@@ -25,7 +25,7 @@ class SwlPadGearStats {
     }
     function press(b:Number):Void { if (!list.items.length) return; list.move(b); if (list.current().head) list.move(b); }
     function redraw():Void {
-        var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; a[i].name = gear.short(a[i].name, 200); } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); name.text = e == undefined ? "" : e.full; value.text = e == undefined ? "" : e.value; var t:String = about(e); if (t != body.text) body.text = t;
+        var a:Array = all(); for (var i:Number = 0; i < a.length; i++) { a[i].full = a[i].name; } list.set(a); if (list.current().head && list.items.length > 1) list.move(SwlPadMenu.DOWN); var e:Object = list.current(); name.text = e == undefined ? "" : e.full; value.text = e == undefined ? "" : e.value; var t:String = about(e); if (t != body.text) body.text = t;
         gear.info.text = ""; gear.help.text = "Up / Down: explain     Circle: close";
     }
     static function about(e:Object):String {

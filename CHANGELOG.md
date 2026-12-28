@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-27, eighteenth round
+
+- New crafting screen: upgrade, fuse, and take glyphs and signets out with the controller, with your bags beside the workbench. Nothing is used up without a second press. Upgrade in the character screen opens it too; "Use our crafting window" turns it off
+- Square in the bags opens a small menu: put on the hotbar, upgrade, move
+- Our windows look like the game's own: black glass, grey tabs, rarity frames, and one golden bar whenever something needs a second press. The measured style is in docs/style.md
+- Menus make the game's own small sounds (Settings > Look > "Sounds in our menus": off, on, or silent while only the selection moves)
+- A second press counts only after about a third of a second, now also when pausing a quest
+
+## 2026-12-27, seventeenth round
+
+- Character screen rebuilt like the game's sheet: talismans and weapons where you wear them, main stats, title and rank at a glance, a menu for each place (upgrade, hide weapon, take off), and shortcuts to dressing room, mounts and pets, emotes and abilities. Bag items show the item power you would win or lose
+- Auction house window for the controller: search with filters, buy, sell with a price set on the D-pad, your own sales, things you bought, and mail. Everything that costs something asks first. R3 shows the game's own window; "Use our auction house window" turns ours off
+- Your health and your target's stand above the hotbar, with shields, effects and their time left; experience is a thin line below it. Each can be switched off, and the game's own display then returns. Cast bars line up with them; bars that stood in their place move above them once
+- The touchpad also stops at the effects: the D-pad steps through them with the game's explanation, Cross twice ends a helpful one of yours
+- Cabal window for the controller: overview, members, ranks, log and friends, in place of the game's cabal and friends windows. Triangle still opens the game's own; "Cabal and friends with the controller" turns ours off
+
 ## 2026-12-27, sixteenth round
 
 - Map window: the left stick walks. The map stays open, see-through, and lets go of the controller. The right stick moves the cursor, L1 + right stick zooms as before. Circle closes the map while you play, too
