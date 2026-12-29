@@ -3,6 +3,7 @@
 ## 2026-12-29, lighter windows
 
 - **Our larger windows are built when you open them for the first time**, no longer all at the start: bags, bank, crafting, auction house and mail, character, abilities, dressing room, inspection, quests, agents, pets, group finder, trading, daily rewards, cabal and friends, achievements and lore. In the test the UI starts with 2,504 elements instead of 15,713. The game goes through every element, also hidden ones, whenever a window starts or stops something that moves, which was a part of the hitches while running
+- **And they are taken away again** once they have been closed for five minutes, or for one minute while more than four of them are there: one at a time, outside a fight and with no window open. Opened again they start afresh, as after loading the UI. The group finder and the lore window stay, because they keep track of things while closed
 
 ## 2026-12-29, the stutter once a second
 

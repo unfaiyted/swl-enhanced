@@ -18,6 +18,7 @@ class Cost {
   static function many(m:MovieClip):Number { var n:Number = 1; for (var k:String in m) { var c:Object = m[k]; if (c._parent != m) continue; if (typeof(c) == "movieclip") n += many(MovieClip(c)); else if (c instanceof TextField) n++; } return n; }
   static function run(what:String):String {
     var a:Array = what.split(":"); var o:Array = []; var B:SwlPadBar = SwlPadBar.inst;
+    if (a[0] == "idle") { SwlPadIdle.STEP = 100; SwlPadIdle.LONG = Number(a[1]); SwlPadIdle.SOON = Number(a[2]); return ""; } // so that a test need not wait minutes
     if (a[0] == "count") { for (var w:String in B.root) if (typeof(B.root[w]) == "movieclip") o.push(w + " " + many(B.root[w])); return o.join(","); } // how many elements every window keeps, shown or not: the client walks over all of them now and then
     if (a[0] == "wrap") { all(a[1].split(",")); return ""; }
     if (a[0] == "start") { n = {}; on1 = true; return ""; }
