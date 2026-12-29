@@ -15,8 +15,9 @@ static follow::Seen see() {
 }
 static DWORD WINAPI run(void*) {
     follow::Watch w; bool on = false; while (WaitForSingleObject(g_quit, 15) == WAIT_TIMEOUT) {
+        if (!on && (!trail::now().going || trail::g_stop)) { g_told = false; continue; } // nearly always: nothing to do
         follow::Seen s = see(); char t[96];
-        if (!on) { if (!s.going || trail::g_stop) { g_told = false; continue; } on = true; w.begin(s, g_minutes); trail::Now n = trail::now(); snprintf(t, sizeof t, "[follow] 1 %u %u", n.who.kind, n.who.number); host->print(host, t); host->log(host, "begins, %.1f m", n.dist); continue; }
+        if (!on) { if (!s.going) continue; on = true; w.begin(s, g_minutes); trail::Now n = trail::now(); snprintf(t, sizeof t, "[follow] 1 %u %u", n.who.kind, n.who.number); host->print(host, t); host->log(host, "begins, %.1f m", n.dist); continue; }
         follow::Why y = g_told ? follow::INPUT : w.look(s); g_told = false; if (y == follow::GOES) continue;
         on = false; trail::end(); snprintf(t, sizeof t, "[follow] 0 %s", follow::WORDS[y]); host->print(host, t); host->log(host, "ends after %u s: %s", (s.now - w.first.now) / 1000, y == follow::INPUT ? "you did something" : y == follow::GAME ? "the game ended it" : follow::WORDS[y]);
     }
@@ -32,7 +33,7 @@ static bool stop() { // first let go of them, while the client still asks us
 static const Addon g_addon = {ADDON_ABI, "Follow", 0, stop};
 SWLPAD_ADDON {
     if (host->abi != ADDON_ABI) return 0; ::host = host; char v[24]; host->setting(host, "Distance", "3", v, sizeof v); trail::g_want = follow::wanted((float)atof(v)); host->setting(host, "Minutes", "5", v, sizeof v); g_minutes = atoi(v);
-    g_quit = CreateEventA(0, TRUE, FALSE, 0); hands(); if (!trail::start()) { host->log(host, "this client is not as expected, nothing changed"); CloseHandle(g_quit); return 0; }
+    g_quit = CreateEventA(0, TRUE, FALSE, 0); if (!trail::start()) { host->log(host, "this client is not as expected, nothing changed"); CloseHandle(g_quit); return 0; }
     g_thread = CreateThread(0, 0, run, 0, 0, 0); if (!g_thread) { bool ok = trail::stop(); CloseHandle(g_quit); if (ok) return 0; }
     host->command(host, "padfollow", "follow your target, a member of your group; stop: end it", typed); host->log(host, "ready"); return &g_addon;
 }
