@@ -93,7 +93,7 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 ### 5. Flash: a point through the inverse of a matrix
 
-0x123F5F0 copies the matrix twice, inverts the copy (0x123DDE0) and puts one point through it, all in x87. It serves the question what is under the mouse (97% from 0x126D971). Finding 3 of [mainthread.md](mainthread.md) avoids whole questions, and is worth more than making each quicker.
+0x123F5F0 copies the matrix twice, inverts the copy (0x123DDE0) and puts one point through it, all in x87. 84% of it is the question what is under the mouse (below 0xB63B20). Finding 3 of [mainthread.md](mainthread.md) avoids whole questions, and is worth more than making each quicker.
 
 - **Same result:** 3,000,000 cases, a third of them small and many without an inverse. That needs the client's steps to be copied exactly: 53 bits in between, 24 bits where it stores. It holds only if the x87 word asks for 53 bits (0x27F, what Windows and Wine give a new thread). A switch has to check that.
 
@@ -117,11 +117,11 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 - **Denormal numbers.** The client's own code sets MXCSR in one place only (0xE4EDD5), where a worker takes over the state of the thread that made it; the other places are in the C library. So nothing was found that switches flush-to-zero on. But on this processor (Zen 5) denormals make additions and multiplications only 1.2 to 1.4 times slower, not a hundred times. Switching it on would change results, also of movement. Older Intel processors pay far more; not measured.
 - **Umbra counts a list to its end, only to ask "16 or more?"** (0x14CCEE8 to 0x14CCEF5, 0.62%). Stopping at 16 looks like a gift, but the question itself keeps the lists from growing much beyond 16. The time is the memory.
-- **The client fetches keys ahead in steps of 128 bytes** (0xCE6A2A), though lines have 64. With 64 it was 0 to 10% faster cold, with no fetching at all between 10% faster and 25% slower: all within the scatter.
+- **The client fetches keys ahead in steps of 128 bytes** (0xCE6A2A), though lines have 64. With 64 it was up to 10% faster cold in most runs, with no fetching at all between 10% faster and a third slower: too close to the scatter for a switch.
 - **Comparing strings byte by byte in Flash** (0x119B4CB, 0.4% main): a third is the first read, the strings are short.
 - **FNV byte by byte** at 0xE31591: about 0.03%.
-- **Sorting, the allocator, conversions to whole numbers:** none in the first 75 functions of either thread; all conversions together 0.13% and 0.07%.
-- **Physics** (own library, main thread 6%): not ours to touch.
+- **Sorting, the allocator:** not noticed among the hottest functions; not searched for further. **Conversions between whole numbers and fractions:** all together 0.13% and 0.07%.
+- **Libraries called from 0x8DF000 to 0x8E1FFF** (6% of the main thread, by all signs the physics): not ours to touch.
 
 ## Repair as a whole, and how to measure
 
