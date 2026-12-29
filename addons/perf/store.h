@@ -10,6 +10,10 @@ static unsigned long long choose(const std::vector<Thing>& t, unsigned now, unsi
     for (size_t i = 0; i < t.size(); i++) { if (t[i].failed || (unsigned long long)t[i].last + t[i].life < now) continue; unsigned b = t[i].bytes < LEAST ? (unsigned)LEAST : t[i].bytes; if (over || sum + b > most || n >= MOST) { over = true; full++; continue; } sum += b; n++; keep[i] = 1; }
     return sum;
 }
+struct Limit { // how many MB may be kept now. Looked at in each round with the largest free piece of addresses: under STOP the limit goes down from what is really held, a quarter each time, so that the client can use that memory again; under NONE nothing is kept; from GO on it grows back in steps to what is wished. In between it stays
+    enum { NONE = 128, STOP = 256, GO = 384, STEP = 32 }; unsigned now = 0;
+    unsigned look(unsigned gap, unsigned held, unsigned most) { if (now > most) now = most; if (gap < NONE) now = 0; else if (gap < STOP) { if (now > held) now = held; now = now * 3 / 4; if (now < STEP) now = 0; } else if (gap >= GO) now = now + STEP < most ? now + STEP : most; return now; }
+};
 struct Room { // may anything be kept? Not while the largest free piece of addresses (MB) is small, and not again before it is clearly larger
     enum { STOP = 256, GO = 384 }; bool low = false; bool look(unsigned mb) { low = mb < (low ? (unsigned)GO : (unsigned)STOP); return !low; }
 };
