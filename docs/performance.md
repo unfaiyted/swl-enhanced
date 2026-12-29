@@ -30,6 +30,7 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | tests only |
 | `store` | the client's own store of unused files works | against stutter, unknown | tests only |
 | `texkeep` | textures stay on the graphics card in case they come back | against stutter: at most 0.36 s in 170 s, and the 22 steps of 7 to 18 ms as far as their textures were seen before | tests only |
+| `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
@@ -189,5 +190,15 @@ What a kept thing still has: a mesh (`RDBMesh_t`) owns its parts with their buff
 - *Addresses:* `tex_mb` from 192 to 448 cost 14 MB of `open_mb` at most. Strong evidence, not proof.
 - *What is spared:* the unpacking on the drawing thread, 361 ms in 170 s. Nearly all of the 22 long steps were single textures that are not in the client's own format, 11 to 15 ms each. The ground uses such: 256 x 256 as PNG. The file is still read, by other threads.
 - *Not known:* how many of the long ones come back. The log of `texkeep` answers that.
+
+**Unpacking on another core: `unpack`.**
+
+- *What takes the time:* of 20,976 textures on the disk 20,869 are in the client's own format and cost next to nothing. The rest are 65 TGA, 36 PNG and 6 DDS; the 38,620 pieces of the ground are all PNG, 256 x 256. Of 22 long steps 19 had a PNG and 3 a TGA, the TGA being the longest. Another 16,292 textures are not on the disk here and were not looked at.
+- *Where in them* (real files, the game's d3dx11, DXVK, at the lowest priority): a piece of the ground 1 to 2 ms to ask what it is, as d3dx11 decodes it for that already, and 2.3 to 3.6 ms to make it, half of that for the smaller sizes. For TGA nearly all goes into the smaller sizes (`D3DX11FilterTexture`): 1.2 ms for 256 x 256, 9 to 10 for 1024 x 512, 18 to 27 for 2048 x 512. Nothing is compressed; copying is small.
+- *What can move:* the client makes its device without `SINGLETHREADED` (0xC73D53), so other threads may make textures. `D3DX11CreateTextureFromMemory` was watched: of the device it only calls `CreateTexture2D`, never the context. Three threads at once made 4,375 textures without a wrong one. `FilterTexture` needs the context, but a DDS in memory loaded by the first function gives the same smaller sizes, bit for bit. `D3DX11CreateThreadPump` was not taken: it wants to be served on the drawing thread, and has no priority or limit.
+- *Where it waits:* in the client's own queue, as with `spread`. The queue is only touched during the client's step, under its locks. A worker has its own copy of the file, so the client may drop the texture at any time.
+- *Attacks on the ground:* effects use the client's own format. The few PNG and TGA that could be part of one (glows, clouds) are left out: only the ground and 50 pictures that were looked at one by one are taken.
+- *Checked* with test/unpack.sh, and once with 50 + 300 real files: all the same to the last pixel. For the drawing thread a piece of the ground went from 1.9 ms to 0.1 (middle; longest 17.4 to 0.6), the 50 others from 15.8 to 0.3 (longest 265 to 4.3).
+- *Not known:* how it does in the game itself, and on Windows with its own Direct3D.
 
 **Meshes: no cache of our own.** `meshes` in `perf.csv` does not count new ones: it goes up each time a model gets one of its meshes (0xD1A606), also one long loaded. That took the main thread 0.2 s in 170 s, and a cache would not spare it. Making the buffers took both threads about 2 ms together, giving them back about 25 ms on the drawing thread; the rest happens on the loaders' threads, which were not sampled. They go when the last model lets go of the file, through the store above, and `store` keeps them with their buffers. What it can spare is loading, so that things appear sooner, not long frames. What the buffers cost in addresses could not be told from `perf.csv`.

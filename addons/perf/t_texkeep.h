@@ -28,6 +28,7 @@ static bool plain(U8* w, LONG users) { // nobody else uses it, and it cannot cha
 }
 static void put(const Key& k, int which, void* p, unsigned bytes) { std::vector<Part> out[2]; { Hold h; g_s.put(k, which, {p, bytes + bytes / 3}, out); g_s.trim((unsigned long long)g_most << 20, out); g_top = std::max<unsigned>((unsigned)g_top, (unsigned)(g_s.bytes >> 20)); } gone(out); } // a third more: the client may leave out the smaller sizes when it counts
 static void* take(const Key& k, int which) { Hold h; return g_s.take(k, which); }
+static bool has(U8* e, int which) { Key k; if (!g_want || g_short || !key(e, k)) return false; Hold h; auto i = g_s.at.find(k); return i != g_s.at.end() && i->second->part[which].p; } // for unpack: then there is nothing to unpack
 static void deleted(U8* e) { // the client is about to delete this one
     U8* t = at<U8*>(e, 0x10); Key k; if (!t || !key(e, k)) return; U8 *s = at<U8*>(t, 0x10), *f = at<U8*>(t, 0x14); if (!s || !plain(s, 1)) { if (s) g_refused = g_refused + 1; return; }
     if (f) { if (!plain(f, 1)) { g_refused = g_refused + 1; return; } at<U8*>(t, 0x14) = 0; put(k, FULL, f, size(f)); } at<U8*>(e, 0x10) = 0; put(k, SMALL, t, size(s));

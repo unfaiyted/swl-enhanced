@@ -91,6 +91,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_spread.h"
 #include "t_store.h"
 #include "t_texkeep.h"
+#include "t_unpack.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -123,6 +124,7 @@ static Tweak g_all[] = {
     {"spread", "Spread", "new textures are taken in over several frames, not all in one", ACTION, spreading::can, spreading::set, 0, spreading::tell},
     {"store", "Store", "the client's store of unused files keeps some, as it was meant to", ACTION, kept::can, kept::set, 0, kept::tell},
     {"texkeep", "TexKeep", "textures the client lets go of stay on the graphics card, in case they come back", ACTION, keeping::can, keeping::set, 0, keeping::tell},
+    {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     // special cases
     {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
