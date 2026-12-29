@@ -67,7 +67,9 @@ E3251A  call D0B540
 
 **Smallest safe repair:** skip the clearing only if the block was built for this very list. Each build takes a running number (0xDC23A0: from 0x270E028 into +0x48 of the inner block, which is `*(part+0x730)+0x10`). Remember 0x270E028 when 0xD9D670 begins. At 0xE324F4, if the block exists and its number is not smaller (compare as a signed difference), leave the byte alone. That is two hooks, and everything after stays as it is.
 
-- **What could go wrong:** a list drawn without being sorted first would compare with the number of an earlier list. 0xC63D1E is the only caller of 0xD9D670, but whether every way into 0xE32480 passes there was not followed to the end. Pictures of materials with moving parts must be compared.
+- **Every way in (looked at since):** 0xE32480 is reached through the table of its class only, from 0xC62D60, and that from 0xC634D0. Three of its four calls (0xC63DB2, 0xC63DEC, 0xC63E07) come right after the sort at 0xC63D1E. The fourth, 0xC632DA, draws the list at 0x27082C8 once more without sorting, so there the client has to build as before. In about 3,000 functions that can be reached from the drawing by direct calls nothing else clears the byte or writes an input of the build; virtual calls were not followed, so parts with an object at +0x330 (called at 0xE324D3) are left out.
+- **The number runs round** after 2^32 builds, which takes hours. "Not smaller" alone would then take a block from long ago for a new one. It has to lie between the number at the start of the sort and the present one.
+- **Built** as the switch `onceonly`; its test has not passed yet ([performance.md](../performance.md)).
 - **Test outside the game:** the stub with made-up blocks: built before the list, after it, no block, the number wrapping round.
 - **In the game:** the client counts all builds at 0x21556DC (raised at 0xD10205, read and cleared once a frame near 0xC9331B). Reading it before it is cleared shows directly how many builds are saved. Then frame time on the same spot, switch on and off.
 
@@ -95,6 +97,8 @@ The same is at 0xCE13BC for parts with bones. The value at +0x7E0 is the height 
 Followed and harmless: 0xD09EE0, which sets the material, does not clear, but both its callers do (0xCDAA10 itself, 0xD20604 through 0xD09E70). Not followed: 0xD01120.
 
 **Before anything is skipped, let it watch:** build as today, compare the block's check value (0xDC3010) with the one before, and count for how many parts it changed although +0x7E0 and all known inputs did not. Only zero, over several zones, a change of the time of day and of the options, makes this finding PROVEN. The danger is a wrong look that stays: old light, old tint, old reflection.
+
+**Built:** only the watching, as the switch `blocks`. The build also reads two numbers of the parent that were missing above: +0x258 in pass 0x29 and the byte at +0x229 in pass 0xF.
 
 **Together with 1:** the guard of finding 1 would build again every block that is older than its list, and with that undo the gain here. If 2 is built, the draw must instead trust whatever the sorting accepted, except for types 0x1A and 0x1B and the parts with bones named above.
 
