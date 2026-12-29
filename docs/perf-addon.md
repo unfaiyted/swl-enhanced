@@ -2,6 +2,32 @@
 
 `addons/perf` measures how the game runs, writes it down, and holds the changes meant to make it faster. Each change is a switch of its own, off until you want it. Switch the addon on under Settings > Addons; its switches appear below it.
 
+## The first evening
+
+What we want to know: does it help, is the picture right, and why does the frame rate fall. About an hour and a half, in three parts that can be on different days.
+
+Before: the frame rate must be free. No limit in the game, the driver or an overlay, and the game in front all the time. Settings > Addons > Perf on, everything below it off, then restart the game.
+
+**1. Does it help? (about 30 minutes)** Stand in a busy place, best Agartha or a town with people, and leave the character and the camera alone. Wait three minutes after you arrive.
+
+| | Type | Takes |
+|---|---|---|
+| a | `/perf ab query` | 5 min 20 s. The control: it changes nothing that matters, so it should say "no clear difference". If it finds something, tell us and trust the rest less |
+| b | `/perf ab all` | 5 min 20 s |
+| c | `/perf ab cores` | 5 min 20 s |
+| d | `/perf ab lean` | 5 min 20 s |
+| e | `/perf ab faster` | 5 min 20 s |
+
+**2. Is the picture right? (10 minutes)** `/perf config load faster`, then walk about, outside and inside, and look for things that flicker, are missing or pop up late. If something is wrong, switch the rows of Perf off one by one in the settings until it is gone. `/perf config load none` takes everything out again.
+
+**3. Why does it fall? (30 to 45 minutes)** Restart the game and leave every switch of Perf off. Go to a place you can find again, stand still for two minutes, type `/perf mark start`. Play as always. When it feels slow, type `/perf mark slow`. At the end go back to the same place, stand still for two minutes, `/perf mark end`, and wait another minute. No comparisons during this part.
+
+**Send back:** from `swlpad/addons/perf` the files `results.txt`, `results.csv`, `perf.csv`, `spikes.csv`, and `swlpad.log` from the game's folder; and in your words what looked wrong. The first four have no names in them; the log is for us only, not for a public place.
+
+**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "After minutes in an area: equal things drawn together" somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
+
+Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try loadwait` just after a start of the game, and `/perf ab long <switch>` (16 minutes) for whatever was close.
+
 ## Commands
 
 | | |
@@ -10,13 +36,16 @@
 | `/perf show` | the same as a small display |
 | `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
-| `/perf ab all` | everything that makes the game faster, together, against nothing |
+| `/perf ab all` | everything that makes the game faster and looks the same, together, against nothing |
 | `/perf ab each` | one after the other. `/perf ab each cores query` only those |
+| `/perf ab long ...` | the same as each of these, three times as long, for small gains |
 | `/perf ab go` | goes on with `each` after a stop, also after a restart |
 | `/perf ab <one> <other>` | two configurations, two switches, or `none` and `now` |
 | `/perf try <switch>` | for switches that help single moments: you do the same thing once in each of twelve short rounds, for example open the map and close it, with the switch off and on in turns. It compares what the long frames of a round cost, in ms |
 | `/perf stop` | ends a comparison; the switches are as before |
 | `/perf config` | what is on, what is saved; `/perf config save <name>`, `/perf config load <name>` |
+
+Three configurations are there from the start: `speed` (all that is faster and looks the same), `lean` (that, and a little less detail far away) and `faster` (clearly less detail, grass, smoke, lamps and mirrors). `none` is everything off. What this client does not allow is left out of them. One you save under the same name goes first. None of them hides people and enemies; `people` is a switch of its own.
 
 Loading a configuration sets the switches in the settings and starts the addon anew.
 
@@ -24,7 +53,7 @@ Loading a configuration sets the switches in the settings and starts the addon a
 
 - `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.
-- `results.txt`: the newest result of everything compared so far, the largest gain first. `results.csv` has all of them.
+- `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
 
 There are no names in them, no chat and nothing of the account; the zone is a number. A mark is what you type.
 
@@ -35,7 +64,7 @@ There are no names in them, no chat and nothing of the account; the zone is a nu
 | `fps` | frames by time | exact |
 | `low1_fps`, `low01_fps` | the mean of the slowest 1% and 0.1% of the frames, as frames per second | exact; in 30 seconds the second one is only one to three frames |
 | `render_ms`, `main_ms` | processor time per frame of the client's render thread, which prepares the drawing, and of its main thread, which has the window, runs Flash and shows the finished frame. 0 for the first: it was not found in this client | Wine counts in steps of 10 ms. Over a whole block or line that is an error below 0.1%; for a single frame it means nothing |
-| `mapped_mb`, `open_mb`, `gap_mb` | addresses in use, still open, largest piece of them. 4096 MB is all a 32-bit program has | good |
+| `mapped_mb`, `open_mb`, `gap_mb` | addresses in use, still open, largest piece of them. 4096 MB is all a 32-bit program has | good. Below about 700 MB open we no longer try out what is free, so as not to be in the client's way; then the last two are carried on from the change of the first |
 | `card_mb` | memory on the graphics card, as DXVK reports it | good to compare with itself |
 | `threads`, `resident_mb` | | good |
 | `handles` | under Wine a lower bound: the number the next one would get | only a steady rise means something |
@@ -70,27 +99,45 @@ How busy the graphics card is and how fast it runs cannot be seen from inside th
 
 ## How it compares
 
-Blocks of 20 seconds with and without, in pairs; the first 2 seconds of each do not count. Every second pair begins with the other one, so that something that only drifts does not look like a gain. A pair is taken again if the zone or the UI changed, another window was in front, or a frame took over a second. Eight pairs take 5 min 20 s. `each` uses 12 seconds and five pairs, two minutes a switch, and so finds only larger differences.
+Blocks of 20 seconds with and without, in pairs; the first 2 seconds of each do not count. Every second pair begins with the other one, and what merely drifts, like a frame rate that falls slowly, is worked out and taken off. A pair is taken again if the zone or the UI changed, another window was in front, or a frame took over a second. The last is counted for each side: if it happens more with the switch, the switch may be the cause. If a switch does not really go on or off, the comparison ends.
 
-The answer is the mean of the pairs and the range that holds the true value in 95 of 100 cases. If zero is within it, the answer is "no clear difference". That does not mean there is none, only that it is smaller than the range. Of 20 switches that do nothing, about one will look clear by chance: repeat what matters. Numbers of `each` do not simply add up; `all` says what they bring together.
+Eight pairs take 5 min 20 s. `each` uses 12 seconds and six pairs, 2 min 24 s a switch.
 
-Stand still, in a place with other people passing by if possible, and leave the camera alone.
+| gains that are mostly found (simulated) | calm place | busy place |
+|---|---|---|
+| `/perf ab` | from 3% | from 8% |
+| `/perf ab each` | from 5% | more than 10% |
+| `/perf ab long`, 16 minutes | from 2% | from 4% |
+
+**Only the frame rate decides.** 1% low, long frames and processor time are written down as information: each of them looks clear by chance now and then. The gain comes with the range that holds the true value in 95 of 100 cases. "No clear difference" does not mean that there is none, only that it is smaller than the range. Of 20 switches that do nothing, about one will look clear: repeat what matters. Numbers of `each` do not simply add up; `all` says what they bring together.
+
+If the rate is the same in every block, something holds it there, a limit or the screen, and `/perf` says so. Our own limit is taken off for a comparison unless you name it.
+
+Stand still and leave the camera alone.
 
 ## The switches
 
 | | | |
 |---|---|---|
 | `cores` | The client holds its main thread on processor 0 if the processor is from AMD; this sets it free. On processors with two kinds of cores the render thread also stays on the fast ones, without the core of processor 0. Fast and slow come from Windows' efficiency class, else from the highest clock, else from a short timing test. If all are alike, only the main thread is changed. | gain |
-| `query` | While the client waits for the graphics card's answers about what is visible, it asks thousands of times with "do not send what is still waiting". This lets the first try send it. | gain |
-| `hash` | For every state of the drawing the client works out a check value, byte by byte, and treats two draws as alike if it is equal. This gives the very same value, three parts at a time. So it does not matter which of the two a stored value came from. | gain, but small: a quarter less time for something that takes 2 to 3% of the drawing thread, so about half a percent (estimate) |
-| `shade` | A lamp with shadows gets a fresh picture in every frame as soon as a person or animal is near it, with all of them drawn into it in up to six directions, also those behind the camera. This leaves out everybody whose shadow of that lamp cannot reach the picture, with 2 m to spare. If nobody is left, the client leaves out the whole picture and takes the one it keeps of what stands still. The log says how many lamps and figures were spared. | gain, where lamps throw shadows: these cost about 6.5% of the drawing thread in the one place that was looked at; how much of it can go is not known, `passes` says it |
+| `query` | While the client waits for the graphics card's answers about what is visible, it asks with "do not send what is still waiting". This takes that flag away. DXVK, which draws the game under Linux, does not look at the flag, so nothing should change: a control for the comparison. Under Windows it might help. | testing, by name only |
+| `hash` | For every state of the drawing the client works out a check value, byte by byte, and treats two draws as alike if it is equal. This gives the very same value, three parts at a time. So it does not matter which of the two a stored value came from. | gain, but small: a quarter less time for something that takes 2 to 3% of the drawing thread, so about half a percent (estimate). `ab` cannot show that little |
+| `texlod` | The client sorts the textures of every object anew all the time. Here what has moved less than half a metre is left alone. | gain |
+| `views` | Before a texture is used the client checks whether it is being drawn into. Here the answers are kept. | gain |
+| `shade` | A lamp with shadows gets a fresh picture in every frame as soon as a person or animal is near it, with all of them drawn into it in up to six directions, also those behind the camera. This leaves out everybody whose shadow of that lamp cannot reach the picture, with 2 m to spare. If nobody is left, the client leaves out the whole picture and takes the one it keeps of what stands still. The log says how many lamps and figures were spared. | by name only, until somebody has looked at the picture. Lamp shadows cost about 6.5% of the drawing thread in the one place that was looked at; how much of it can go is not known, `passes` says it |
 | `loadwait` | Where the main thread waits for a file, it looks every 20 ms (what the UI opens) or 50 ms (the rest, if the loader does not wake it) whether it is there. This makes it 1 and 2 ms. Only for files that have to be read; what is loaded stays. | single moments: `/perf try loadwait` |
 | `scratch` | The client has three working areas of 2 MB for its threads. If all are taken the next thread stands still, sometimes the one that draws. This lends four more. After a comparison the log says how many waits were spared. | single moments, best in a busy place |
 | `smallcache` | Halves the store of files nothing uses at the moment (512 MB). For long sessions in which `open_mb` runs low. What is let go may stay with the client's allocator: only `open_mb` shows whether it helped. | memory, not speed: by name only |
+| `first` | On a computer that does other work as well, Linux sometimes gives the processor of the drawing thread to another program for 3 to 8 ms, and the frame waits. This gives the drawing thread and the main thread a higher priority. Under Linux it needs a system that allows programs that (the usual ones for games do); `/perf` says if not. After a comparison the log says how much of the time both threads stood ready without a processor, with and without. With nothing else running there is nothing to gain. Switched off, the priority is as before; but if a tool like `ananicy` had raised the threads by itself, that comes back only when the game starts again, and the log says so. | by name only |
 | `limit` | At most `LimitFps` frames per second, with a precise wait before a frame is shown. Steadier and cooler, not faster, so it is not part of `all`. | by name only |
-| `lampfar` | The same for people, animals AND ENEMIES more than 30 m from the camera, in the picture or not: they have no shadow of lamps. They themselves are drawn as always, and so is their shadow of the sun. The shadow comes and goes at once, not slowly. | a look, by name only |
-| `passes` | Only for looking: the log says how long each part of a frame takes on the drawing thread by the clock, waiting included. `see+depth` is what is visible, with the depth of the picture and the questions to the graphics card; `collect` and `colour` the picture itself; `lampmaps` and `sunmaps` the kept shadows; `light+figures' lamp shadows` the lighting with what `shade` works on. Then the particle effects: how many there are, how many were not drawn lately, how many of these were worked out all the same, and the models in them. Last the lamps with figures in a frame, and what `shade` would spare or spares. | by name only |
+| `lampfar` | The same for people, animals AND ENEMIES more than 30 m from the camera, in the picture or not: they have no shadow of lamps. They themselves are drawn as always, and so is their shadow of the sun. The shadow comes and goes at once, not slowly. | looks, by name only |
 | `instance` | Equal things next to each other in the client's list are drawn with one call. The client can do that itself but does not. It needs other shaders for it, which its own worker makes one at a time, up to about 2 seconds each; until then a thing is drawn as always. So the gain comes only after some minutes in an area. `/perf` says how many are left, and `/perf ab instance` refuses while there are many. The client keeps them only if it ends as it should. | by name only |
+
+| `far`, `small`, `water`, `lamps`, `detail`, `grass`, `range` | Less detail, from hardly to clearly seen. The game's own options stay as they are, and nothing is ever raised above them. | looks |
+| `latent` | Visibility answers are taken one frame later, so nobody waits for them. What comes into view may be missing for a frame. | looks |
+| `people` | People **and enemies** beyond 100 m are not drawn. | looks, and you see less of what is coming |
+| `calls` | Counts the calls of Direct3D and costs a little. | testing |
+| `passes` | Only for looking: the log says how many milliseconds of a frame each part takes on the drawing thread by the clock, waiting included. `step` the world moves on; `fx` particle effects; `begin`; `water` the mirror in water, for which the scene is drawn again; `see` what is visible, with the depth of the picture and the questions to the graphics card; `collect` and `colour` the picture itself; `lampmaps` and `sunmaps` the kept shadows; `light` the lighting, with the lamp shadows of figures that `shade` works on; `post`, `flash`, `rest`. Then the effects: how many there are, how many were not drawn lately and how many of these were worked out all the same, the models in them and how many of those nobody sees. Last the lamps with figures in a frame and the figures drawn for them, and what part of both `shade` spares or would spare. | testing |
 
 A switch looks for its places in the client by their exact bytes. If they are not as expected, it says so and stays off. Switching off, or stopping the addon, puts everything back.
 

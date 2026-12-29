@@ -3,7 +3,8 @@
 ## 2026-12-28, measuring how the game runs
 
 - **The addon "Perf":** frame rate, 1% low, long frames and the processor time of the two busiest threads, on the screen or with `/perf`. Every 30 seconds it writes a line to a table, also with memory, handles and the length of the game's Flash lists, to find out why the frame rate falls while you play. `/perf ab <switch>` compares with and without a change and says honestly if there is no clear difference ([docs/perf-addon.md](docs/perf-addon.md)).
-- **Its first three switches, all off:** the busiest threads on the fast processor cores, visibility answers sent at once, and a frame limit. Sets of switches can be saved, loaded and compared
+- Comparisons take out what merely drifts, so a real gain is also found while the frame rate falls; only the frame rate decides; they say beforehand how small a gain they can show, and warn when a limit holds the rate. `/perf ab long`, and the ready configurations `speed`, `lean` and `faster`. A plan for a first evening is in [docs/perf-addon.md](docs/perf-addon.md)
+- **Its first three switches, all off:** the busiest threads on the fast processor cores, visibility answers sent at once (a control: under DXVK it should change nothing), and a frame limit. Sets of switches can be saved, loaded and compared
 - **The game's ability bar leaves a timer running after every dodge**, also while it is hidden, and they add up while you play. "End leftover timers" (settings: Dodge, off for now) ends each once you can dodge again
 - `hash`, a switch for quicker check values of render states
 - `shade`, `lampfar` and `passes`, switches of Perf: no lamp shadows of figures that are out of the picture, or far away, and how long each part of a frame takes. Not tried in the game yet

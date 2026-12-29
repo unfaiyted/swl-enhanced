@@ -8,16 +8,17 @@ namespace tweak { namespace shades {
 using patch::U8; enum { UNSEEN = 1, AWAY = 2, LOOK_ON = 4, FACES = 6, FIGURES = 0x110 }; // the last bit: only count, for `passes`
 typedef __attribute__((thiscall)) bool (*Gather)(char* lamp, int without, int only); struct List { char** at; unsigned n, room; void* table; }; // the next list begins with its table
 static_assert(sizeof(List) == 16, "as the client has it"); static Gather g_was; static void** g_slot; static List* g_lists; static const float* g_view; static volatile LONG g_on, g_here; static shade::Far g_far;
-static volatile unsigned g_lamps, g_spared, g_drawn, g_left, g_away, g_odd; // only for the log
+enum { LAMPS, SPARED, DRAWN, LEFT, FAROFF, ODD, SUMS }; static volatile unsigned g_n[SUMS]; struct Sum { unsigned n[SUMS]; }; // only for the log. They only grow, on the drawing thread; everybody who reads them keeps his own last values
+static Sum since(Sum& then) { Sum d; for (int i = 0; i < SUMS; i++) { unsigned v = g_n[i]; d.n[i] = v - then.n[i]; then.n[i] = v; } return d; }
 struct Here { Here() { InterlockedIncrement(&g_here); } ~Here() { InterlockedDecrement(&g_here); } }; static bool left() { Sleep(50); for (int i = 0; i < 200; i++) { if (!g_here) { Sleep(20); return true; } Sleep(5); } return false; } // as in t_texlod.h
 static bool sift(char* lamp, LONG on) { // true: somebody is left
     bool act = on & (UNSEEN | AWAY); if (!act) on |= UNSEEN; // only looking: count what `shade` would do
-    shade::View v = shade::view(g_view); const float* l = (const float*)(lamp + 0x50); shade::V at = {l[0], l[1], l[2]}; float radius = *(float*)(lamp + 0x60); if (!v.ok || !shade::lampIn(v, at, radius)) { g_odd = g_odd + 1; return true; } // the client only asks for lamps that light something in the picture. If this one does not, it is another camera than we think
+    shade::View v = shade::view(g_view); const float* l = (const float*)(lamp + 0x50); shade::V at = {l[0], l[1], l[2]}; float radius = *(float*)(lamp + 0x60); if (!v.ok || !shade::lampIn(v, at, radius)) { g_n[ODD] = g_n[ODD] + 1; return true; } // the client only asks for lamps that light something in the picture. If this one does not, it is another camera than we think
     struct Seen { char* who; bool out; } seen[64]; int known = 0; bool any = false; unsigned out = 0, all = 0, away = 0;
     for (int f = 0; f < FACES; f++) { List& s = g_lists[f]; unsigned keep = 0; if (!s.at) continue; for (unsigned i = 0; i < s.n; i++) { char* o = s.at[i]; if (!o) { s.at[keep++] = o; any = true; continue; } int k = 0; while (k < known && seen[k].who != o) k++; bool gone;
             if (k < known) gone = seen[k].out; else { const float* box = (const float*)(o + 0x70); bool hidden = !shade::reaches(v, box, at, radius), distant = on & (AWAY | LOOK_ON) && g_far.ask(v, box, (uintptr_t)o, 30); gone = (hidden && on & UNSEEN) || (distant && on & AWAY); away += distant && !hidden; if (known < 64) seen[known++] = {o, gone}; }
             all++; out += gone; if (!gone || !act) s.at[keep++] = o; if (!gone) any = true; } s.n = keep; }
-    g_lamps = g_lamps + 1; g_drawn = g_drawn + all; g_left = g_left + out; g_away = g_away + away; if (!any) g_spared = g_spared + 1; return any || !act;
+    g_n[LAMPS] = g_n[LAMPS] + 1; g_n[DRAWN] = g_n[DRAWN] + all; g_n[LEFT] = g_n[LEFT] + out; g_n[FAROFF] = g_n[FAROFF] + away; if (!any) g_n[SPARED] = g_n[SPARED] + 1; return any || !act;
 }
 __attribute__((thiscall, force_align_arg_pointer)) static bool onGather(char* lamp, int without, int only) { Here here; bool some = g_was(lamp, without, only); LONG on = g_on; return some && on && !without && only == FIGURES ? sift(lamp, on) : some; }
 static bool find() {
@@ -30,7 +31,5 @@ static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, ok 
 static bool put(bool on) { DWORD o; if (!VirtualProtect(g_slot, 4, PAGE_READWRITE, &o)) return false; void *a = (void*)onGather, *b = (void*)g_was; bool ok = InterlockedCompareExchangePointer(g_slot, on ? a : b, on ? b : a) == (on ? b : a); VirtualProtect(g_slot, 4, o, &o); return ok; }
 template <int BIT> static bool set(bool on) { // on our own thread, like all of them
     if (on) { if (!g_on && !put(true)) return false; g_on = g_on | BIT; return true; } g_on = g_on & ~BIT; if (g_on) return true; bool ok = put(false); return left() && ok; }
-static void clear() { g_lamps = g_spared = g_drawn = g_left = g_away = g_odd = 0; }
-static int tell(char* o, int size) { // since the last time
-    unsigned n = g_lamps, s = g_spared, d = g_drawn, l = g_left, a = g_away, w = g_odd; clear(); return snprintf(o, size, "lamps with figures %u, without after us %u, figures %u, left out %u, only for being far %u, other camera %u", n, s, d, l, a, w); }
+template <int WHO> static int tell(char* o, int size) { static Sum then; Sum d = since(then); return snprintf(o, size, "lamps with figures %u, without after us %u, figures %u, left out %u, only for being far %u, other camera %u", d.n[LAMPS], d.n[SPARED], d.n[DRAWN], d.n[LEFT], d.n[FAROFF], d.n[ODD]); } // since the last time
 } }

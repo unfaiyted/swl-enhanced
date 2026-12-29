@@ -12,7 +12,7 @@ struct Manager { char* data; int pad; Places places; };                         
 struct List { void* table; int* at; unsigned n; };                                                            // which entries one object has; -1: none
 static volatile LONG g_here;                                                                                 // threads of the client in here right now: a count of our own, so that no other switch can keep this one from ending
 struct Here { Here() { InterlockedIncrement(&g_here); } ~Here() { InterlockedDecrement(&g_here); } };
-static bool left() { Sleep(50); for (int i = 0; i < 200; i++) { if (!g_here) { Sleep(20); return true; } Sleep(5); } return false; } // once the tables are back nobody new comes in, so one moment at zero is enough; the last wait is for the few instructions after the count
+static bool left() { return settled([] { return g_here; }, [](int ms) { Sleep(ms); }); } // once the tables are back
 typedef void(__stdcall *Move)(List*, Manager*, const float* place, float radius);
 static Move g_was; static void** g_slot[8]; static int g_slots; static volatile unsigned g_seen, g_rest;          // the two counters are only for the log; a lost count does not matter
 static bool rest(const List* l, const Manager* m, const float* now, float radius) {
