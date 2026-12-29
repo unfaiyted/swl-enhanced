@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, fifty-second round: nothing missing on the loot list
+
+- Things that never come into a bag are on the list of what you got, too: clothes from a present, which go straight to the wardrobe, and others such as a Lump of Coal. The game's own chat names them ("You received [...]"), so what the bags do not show within a moment is taken from there.
+- What a present adds to your collections is on the list as well, and not only in the chat.
+
 ## 2026-12-28, the stage
 
 - For developers: `tools/stage` and the addon `stage` open our screens in the running game, step through them and take pictures and short clips, with the names of people replaced ([docs/stage.md](docs/stage.md)). Only installed by `./install.sh stage`, and off until switched on. It can choose, buy, send or use nothing, and ends when you touch anything

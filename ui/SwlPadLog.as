@@ -37,7 +37,7 @@ class SwlPadLog {
         var whole:Boolean = last == 0 || h < last || h - last > 30; if (h < last) { lines = []; last = 0; } busy = true; var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild); }; x.load(whole ? "SwlPad/chatall.xml" : "SwlPad/chat.xml");
     }
     function take(r:XMLNode):Void {
-        var some:Boolean = false; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; add(a.w == "" ? "Chat" : a.w, a.c, a.f, a.t, a.h == undefined ? "" : a.h); some = true; }
+        var some:Boolean = false; var news:Boolean = last > 0; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; if (news && bare(a.c) == "lootitems") host.gains.word(a.t, a.w); add(a.w == "" ? "Chat" : a.w, a.c, a.f, a.t, a.h == undefined ? "" : a.h); some = true; }
         if (some) redraw();
     }
     function add(place:String, channel:String, who:String, text:String, clock:String):Void {
