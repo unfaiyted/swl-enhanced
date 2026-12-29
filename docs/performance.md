@@ -102,3 +102,27 @@ From three recordings of the main thread (50, 34 and 44 seconds, one computer) a
 **What one other person costs**, from 174 lines of `perf.csv` (figures count players and characters of the game alike, and a full place has more of everything, so this is an upper estimate, not a measurement): about 0.04 to 0.05 ms of the main thread and 0.05 to 0.1 ms of the drawing thread, and 8 to 9 draws. If 40 of the 80 in Agartha were hidden, that would be 2 to 4 ms of a drawing thread's 11 to 14.
 
 **The client hides other players by itself:** every two seconds it asks for everybody within 80 m, passes over characters of the game and hides players beyond its own distance. `crowd` stands at that question and uses the client's way of hiding, so nothing new is done to a character. `/perf ab crowd` in a busy place gives the true cost: the gain divided by the number hidden, which is in the log.
+
+## Visibility and the lists of things to draw (2026-12-29)
+
+From 44 seconds of samples of the drawing thread (zone 3030, about 137 fps, about 6.8 ms of work in a frame of 7.3 ms) and the client's code. A share of 1% is about 0.07 ms.
+
+| In this order | Address | Share | Kind |
+|---|---|---|---|
+| all groups of things to draw: does one need something? | 0xDA5170 | 15.2% | waits for the memory |
+| particles | 0xC60A30 | 26.3% | computation, and uploads |
+| detail by distance, 5,000 things a frame | 0xD99160 | 4.1% | computation, half of it waiting for the memory |
+| visibility for the main view (Umbra) | 0xDCED40 | 17 to 19% | see below |
+| collecting what is visible | 0xDCF360 | 0.9% | computation |
+| shadows of lamps and sun | 0xD7BF20 | 4.4% | draws |
+| light | 0xDCF520 | 1.6% | draws |
+| colour | 0xC624F0 | 10.0% | draws |
+| Flash | 0x512460 | 8.0% | draws |
+
+The rest is small parts, and about 10% that could not be told apart.
+
+**Visibility cannot go to another core.** All samples with Umbra in them are 20.2%: 7.4% Umbra itself, 4.2% drawing depth that Umbra asks for in the middle of its way through the scene, 3.5% waiting for the graphics card's answers that decide where it goes next, 5.1% other questions back to the client. So it draws, waits and computes in turns, on Direct3D's one immediate context. Each call into Umbra also takes one lock for the whole library (0x1B68178), so two views could not be worked out side by side anyway. And there is nothing to put beside it: after the main view, all other views together (sun, lamps, mirrors) take 0.07%, 5 microseconds a frame.
+
+**What the client can run beside the drawing thread, it does already.** Its settings have `thread.Enable`, `thread.Sunlight` and `thread.WaterQuery` (on), `thread.PostDepth` (off: the collecting, at most 0.06 ms, and it has to be waited for soon after), `thread.SyncRenderables` and `thread.UpdateScene` (off, and nothing asks for them: left over). Jobs go to the job manager through 0x465510 and are waited for with an event each.
+
+**What was found instead:** the first line of the table. The function walks a sorted tree of all groups and waits for the memory at each, 1 ms a frame, for three questions that nearly every group answers with no. More cores would not help with that, asking the memory for many places at once does. The switch `ahead` does so. On made-up trees of 2,000 to 20,000 groups the way through took a quarter to a third of the time (0.4 to 1.0 ms became 0.11 to 0.29 for 5,000 to 10,000), so 0.6 to 0.8 ms a frame are to be expected, 8 to 12% more frames while the drawing thread sets the pace. If one group or more needs something the client goes through itself as well, over warm memory; then it is about 0.3 to 0.6 ms (4 to 9%). How often that is, the samples cannot say: at least in 90 of 6,028 frames, perhaps in most. The log counts it. **Not measured in the game yet.**
