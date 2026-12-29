@@ -61,7 +61,7 @@ P
 }
 stay() { # pointer mode: ours is drawn, the real one blank. With the mouse on another screen the real one is shown there, though the controller goes on
     sed "s/PointerMode=0/PointerMode=1\nShowMouse=$2\nOverlay=0/" test/test.ini > "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; rm -f "$T/swlpad.log"; FAKE_LOOK=1 FAKE_PAD=front FAKE_DO=stay FAKE_MS=6500 ./test/headless.sh > /dev/null & local H=$!; until grep -q "pointer mode: on" "$T/swlpad.log" 2>/dev/null || ! kill -0 $H 2>/dev/null; do sleep .05; done
-    sleep .8; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; until [ $(($(date +%s%N) / 1000000)) -gt $(($(stat -c %Y "$T/swlpad.log") * 1000 + 3500)) ]; do sleep .1; done; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; wait $H
+    sleep .8; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; until [ $(($(date +%s%N) / 1000000)) -gt $(($(date -r "$T/swlpad.log" +%s%N) / 1000000 + 3500)) ]; do sleep .1; done; echo "40 0 0" > "$T/pad.txt"; sleep .1; echo "0 0 0" > "$T/pad.txt"; wait $H
     python3 -I - "$T" $1 <<'P' || bad=1
 import re, sys
 t, n = sys.argv[1:]; o = open(t + '/out.txt').read(); x = [(int(a), int(p)) for a, _, p in (l.split() for l in open(t + '/xcursor.txt') if re.match(r'\d+ \d+x', l))]; m = re.search(r'mark (\d+) away', o)
