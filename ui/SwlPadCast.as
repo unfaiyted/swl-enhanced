@@ -13,7 +13,7 @@ class SwlPadCast {
     }
     function alive():Void { bars[0].id = ""; }
     function stop():Void { SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this); for (var i:Number = 0; i < 2; i++) follow(bars[i], undefined, ""); if (hid) game(SwlPadCfg.num("HUD.CastBars") != 0); }
-    static function game(v:Boolean):Void { var D:Object = SwlPadCfg.lib("DistributedValue", "SetDValue"); D.SetDValue("player_cast_bar", v); D.SetDValue("target_cast_bar", v); }
+    static function game(v:Boolean):Void { SwlPadKept.put("player_cast_bar", v); SwlPadKept.put("target_cast_bar", v); }
     function shows(i:Number):Boolean { return SwlPadCfg.num(PARTS[i] + ".Show") != 0; }
     function apply():Void {
         var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var m:MovieClip = bars[i].mc; var p:String = PARTS[i]; m._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); m._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); m._xscale = m._yscale = SwlPadCfg.size(p); m._visible = shows(i) && (bars[i].busy || trying); }

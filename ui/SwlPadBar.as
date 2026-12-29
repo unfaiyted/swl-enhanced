@@ -21,12 +21,12 @@ class SwlPadBar {
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
-        if (mc == undefined) mc = _root;
+        if (mc == undefined) mc = _root; SwlPadMode.left = false;
         mc.onLoad = function() { SwlPadBar.boot(mc); };
         mc.onUnload = function() { SwlPadBar.inst.stop(); SwlPadBar.inst = undefined; };
         mc.onEnterFrame = function() { if (SwlPadBar.inst == undefined) SwlPadBar.boot(mc); else SwlPadBar.inst.frame(); };
     }
-    static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
+    static function boot(mc:MovieClip):Void { if (inst == undefined && !SwlPadMode.left) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
     function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
@@ -136,6 +136,7 @@ class SwlPadBar {
         x.load("SwlPad/bar.xml");
     }
     function applyConfig():Void {
+        if (SwlPadMode.leaves(this)) return;
         var v:Object = Stage["visibleRect"];
         bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
@@ -143,15 +144,15 @@ class SwlPadBar {
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
             var row:Array = SwlPadCfg.HUD[h]; if (SwlPadCfg.values[row[1]] == undefined) continue;
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
-            for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) DistributedValue.SetDValue(row[4][d], show);
+            for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) SwlPadKept.put(row[4][d], show);
         }
         reticle(SwlPadCfg.num("HUD.Reticle") != 0); follow(); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); dodge.apply(); gains.apply(); map.apply(); party.apply(); frames.apply();
     }
     // The game's own camera: 0 it follows, 1 it also levels itself, 2 neither. The client obeys at once. Looked at again now and then, as the settings of the character come after us and may bring the old value.
-    static function follow():Void { var on_:Boolean = SwlPadCfg.num("Settings.CameraFollow") != 0; var v:Object = DistributedValue.GetDValue("CameraFollow"); if (v == undefined) return; if (!on_ && Number(v) != 2) { DistributedValue.SetDValue("CameraFollow", 2); say("camera: the game does not move it any more, it was " + v); } else if (on_ && Number(v) == 2) DistributedValue.SetDValue("CameraFollow", 0); }
+    static function follow():Void { var on_:Boolean = SwlPadCfg.num("Settings.CameraFollow") != 0; var v:Object = DistributedValue.GetDValue("CameraFollow"); if (v == undefined) return; if (!on_ && Number(v) != 2) { SwlPadKept.put("CameraFollow", 2); say("camera: the game does not move it any more, it was " + v); } else if (on_ && Number(v) == 2) DistributedValue.SetDValue("CameraFollow", Number(SwlPadKept.own("CameraFollow", 0)) == 2 ? 0 : SwlPadKept.own("CameraFollow", 0)); }
     static function reticle(v:Boolean):Void { // the game has a kind of crosshair that draws nothing, though it does not offer it
         var now:Number = Number(DistributedValue.GetDValue("CrosshairType", 0)); var kept:Number = SwlPadCfg.num("HUD.ReticleKind");
-        if (!v && now != 11) { if (now >= 0 && now != kept) SwlPadCfg.change("HUD.ReticleKind", String(now)); DistributedValue.SetDValue("CrosshairType", 11); } else if (v && now == 11) DistributedValue.SetDValue("CrosshairType", kept);
+        if (!v && now != 11) { if (now >= 0 && now != kept) SwlPadCfg.change("HUD.ReticleKind", String(now)); SwlPadKept.put("CrosshairType", 11); } else if (v && now == 11) DistributedValue.SetDValue("CrosshairType", kept);
     }
     // The client shows every clip again once it has loaded, whatever its saved setting says, so hidden ones are kept hidden here.
     function keepHidden():Void {

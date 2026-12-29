@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; mkdir -p "$B"
 exec 9>"build/uitest.lock"; flock -w 1700 9 || { echo "another UI test is still running in this copy"; exit 1; }   # it would overwrite the same files
 export PLACES="${XDG_RUNTIME_DIR:-/tmp}/swlpad-ui-places" SLOTS="${SLOTS:-12}"; mkdir -p "$PLACES" build/uitimes; rm -rf "$B/src"; mkdir -p "$B/src"
-cp ui/SwlPad*.as "$B/src/"; for f in Bar Login; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
+cp ui/SwlPad*.as "$B/src/"; for f in Bar Login Small; do sed 's/static function main(/static function run(/' ui/SwlPad$f.as > "$B/src/SwlPad$f.as"; done
 ui/compile.sh "$M" "$B/t.swf" -cp $M/share/mtasc/std -cp $M/share/mtasc/std8 -cp test/ui/stubs -cp "$B/src" -cp test/ui -version 8 -header 1200:750:30 -main test/ui/Harness.as || exit 1
 F="$HOME/.local/share/Steam/steamapps/common/Secret World Legends/Data/Gui/Default/Flash"; python3 -I ui/addfonts.py "$F/gfxfontlib.swf" "$B/t.swf" || exit 1
 G="$HOME/.local/share/Steam/steamapps/common/Secret World Legends"; python3 -I ui/addmapicons.py "$G/Data/Gui/Default/gfx/WorldmapGUI" "$B/t.swf" && python3 -I ui/addmaps.py "$G" "$B/maps" 3030 1100 || exit 1
