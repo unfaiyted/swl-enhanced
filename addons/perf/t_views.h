@@ -24,11 +24,12 @@ static bool can(char* why, int size) {
         ok = ok && same(f + 0x1DD, "8B 4D FC 03 4D 0C A1 ?? ?? ?? ?? 0B 4D 10 C7 03 00 00 00 00 89 30 89 48 04 83 C0 08 A3 ?? ?? ?? ?? 8B 45 FC 40 83 C3 04") && inside(*(void**)(f + 0x1E4)); if (ok) g_list = *(uintptr_t***)(f + 0x1E4);
         Text t[8]; int n = 0; for (int i = 0, k = ok ? texts(m, t, 8) : 0; i < k; i++) for (U8 *p = t[i].at, *e = p + t[i].len - 5; p < e && (p = (U8*)memchr(p, 0xE8, e - p)); p++) if (p + 5 + *(int*)(p + 1) == f) { if (n < 3) g_call[n] = {p, (void*)onViews, f}; n++; }
         ok = ok && n == 3; for (int i = 0; ok && i < 3; i++) { ok = same(g_call[i].at + 5, "A1 ?? ?? ?? ?? 8B 10 8B 52 ?? 83 C4 0C 8D 4C 24 10 51 57") && inside(*(void**)(g_call[i].at + 6)); if (ok) g_ctx = *(ID3D11DeviceContext***)(g_call[i].at + 6); } found = ok; }
-    if (!found) { snprintf(why, size, "this client is not as expected"); return false; } snprintf(why, size, "the check was found"); return true;
+    if (!found) { snprintf(why, size, NOT_FOUND); return false; } snprintf(why, size, "the check was found"); return true;
 }
-static bool off() { for (auto& c : g_call) patch::undo(c); bool ok = patch::quiet(); if (g_vt) { ok = slot(g_vt + 7, g_make[0], (void*)onMake<0>) && ok; ok = slot(g_vt + 9, g_make[1], (void*)onMake<1>) && ok; g_vt = 0; ok = patch::quiet() && ok; } return ok; } // if somebody else has put himself on top of ours, it must stay: without a cache it does nothing
+static bool g_stuck; // somebody else has put himself on top of ours: we cannot leave, and must not go in a second time, or the two would call each other for ever
+static bool off() { for (auto& c : g_call) patch::undo(c); bool ok = patch::quiet(); if (g_vt) { ok = slot(g_vt + 7, g_make[0], (void*)onMake<0>) && ok; ok = slot(g_vt + 9, g_make[1], (void*)onMake<1>) && ok; g_vt = 0; if (!ok) g_stuck = true; ok = patch::quiet() && ok; } return ok; } // if somebody else has put himself on top of ours, it must stay: without a cache it does nothing
 static bool set(bool on) {
-    if (!on) return off(); if (!*g_ctx) return false; ID3D11Device* d = 0; (*g_ctx)->GetDevice(&d); if (!d) return false; g_vt = *(void***)d; d->Release(); g_make[0] = g_vt[7]; g_make[1] = g_vt[9]; g_map.clear(); g_asked = g_missed = 0;
+    if (!on) return off(); if (g_stuck || !*g_ctx) return false; ID3D11Device* d = 0; (*g_ctx)->GetDevice(&d); if (!d) return false; g_vt = *(void***)d; d->Release(); g_make[0] = g_vt[7]; g_make[1] = g_vt[9]; g_map.clear(); g_asked = g_missed = 0;
     if (!slot(g_vt + 7, (void*)onMake<0>, g_make[0])) { g_vt = 0; return false; } bool ok = slot(g_vt + 9, (void*)onMake<1>, g_make[1]); Sleep(50); g_map.clear(); // nobody is still inside the old way of making one
     for (auto& c : g_call) ok = ok && patch::lead(c); if (!ok) off(); return ok;
 }

@@ -23,13 +23,14 @@ static bool can(char* why, int size) {
     using namespace patch; static bool looked, found; if (!looked) { looked = true; HMODULE m = client(); U8* f = only(m, "55 8B EC 8B 46 0C 8D 48 FF 83 EC 0C 83 F9 07 77 15 FF 24 8D ?? ?? ?? ?? B8 02 00 00 00 EB 0C B8 03 00 00 00 EB 05 B8 01 00 00 00 8B 0D ?? ?? ?? ?? 8B 11 57 8D 7D F4 57 6A 00 50 8B 46 14 6A 00 50 51 8B 4A 38 FF D1 5F 85 C0 78 27 8B 56 10 8B 46 08");
         Text t[8]; for (int i = 0, k = f ? texts(m, t, 8) : 0; i < k; i++) for (U8 *p = t[i].at, *e = p + t[i].len - 5; p < e && (p = (U8*)memchr(p, 0xE8, e - p)); p++) if (p + 5 + *(int*)(p + 1) == f && g_ups < 64) g_up[g_ups++] = {p, (void*)onUpload, f};
         if (f && inside(*(void**)(f + 0x2D))) { g_ctx = *(ID3D11DeviceContext***)(f + 0x2D); swlpad_drawUp = f; found = g_ups > 0 && g_ups < 64 && frame::find(); } }
-    snprintf(why, size, found ? "only to look, costs a little" : "this client is not as expected"); return found;
+    snprintf(why, size, found ? "only to look, costs a little" : NOT_FOUND); return found;
 }
 static void sample() { if (swlpad_drawLook) return; g_rep->start(); g_sample = frame::g_count; swlpad_drawLook = 1; }
 static void tick() { frame::post(0, sample); }
-static bool off() { bool ok = true; if (g_vt) for (auto& s : g_one) ok = slot(g_vt + s.slot, swlpad_drawWas[s.slot], s.to) && ok; g_vt = 0; for (int i = 0; i < g_ups; i++) patch::undo(g_up[i]); frame::done(0, 200); swlpad_drawLook = 0; return patch::quiet() && ok; }
+static bool g_stuck; // see t_views.h
+static bool off() { bool ok = true; if (g_vt) for (auto& s : g_one) ok = slot(g_vt + s.slot, swlpad_drawWas[s.slot], s.to) && ok; g_vt = 0; if (!ok) g_stuck = true; for (int i = 0; i < g_ups; i++) patch::undo(g_up[i]); frame::done(0, 200); swlpad_drawLook = 0; return patch::quiet() && ok; }
 static bool set(bool on) {
-    if (!on) { bool ok = off(); ok = frame::drop() && ok; if (ok) { delete g_rep; g_rep = 0; } return ok; } if (!*g_ctx) return false; if (!g_rep) g_rep = new perf::Repeats; if (!frame::hold()) return false;
+    if (!on) { bool ok = off(); ok = frame::drop() && ok; if (ok) { delete g_rep; g_rep = 0; } return ok; } if (g_stuck || !*g_ctx) return false; if (!g_rep) g_rep = new perf::Repeats; if (!frame::hold()) return false;
     memset(swlpad_drawN, 0, sizeof swlpad_drawN); memset(g_then, 0, sizeof g_then); memset(g_sum, 0, sizeof g_sum); g_frames = frame::g_count; g_vt = *(void***)*g_ctx; for (auto& s : g_one) swlpad_drawWas[s.slot] = g_vt[s.slot];
     bool ok = true; for (auto& s : g_one) ok = slot(g_vt + s.slot, s.to, swlpad_drawWas[s.slot]) && ok; for (int i = 0; i < g_ups; i++) ok = patch::lead(g_up[i]) && ok; if (!ok) { off(); frame::drop(); } return ok;
 }

@@ -1,5 +1,6 @@
 // Work that must be done on the render thread between two frames: the last call the client makes before it shows a frame goes through us, only while somebody needs it.
 #pragma once
+#define NOT_FOUND "this client is not as expected; if it was before, restart the game" // also after a place could not be put back: then it still leads to an older copy of us
 namespace tweak { namespace frame {
 static patch::Call g_call; static int g_users; static volatile LONG g_count; // frames since it was first led here
 enum { JOBS = 4 }; static void (*g_do[JOBS])(); static volatile LONG g_due[JOBS];

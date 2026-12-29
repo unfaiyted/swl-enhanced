@@ -18,11 +18,12 @@ static bool findWater() { // by the name of the setting: name -> what the option
         if (n == 1) { U8* a = (U8*)&hit; char sig[80]; snprintf(sig, sizeof sig, "B8 %02X %02X %02X %02X 8D B4 24 ?? ?? ?? ?? BB ?? ?? ?? ?? E8", a[0], a[1], a[2], a[3]); U8 *p = only(m, sig), *h = p ? *(U8**)(p + 13) : 0;
             if (h && inside(h, 0x60) && same(h, "55 8B EC 51 8B 45 08 56 57 E8") && same(h + 0x54, "56 E8")) { U8* f = target(h + 0x55); if (f && same(f + 0x45, "83 C4 10 8B 0D ?? ?? ?? ?? 8D 55 08 52 E8") && inside(*(void**)(f + 0x4A))) { water::g_o = *(char***)(f + 0x4A); water::g_set = (void (__cdecl*)(int))f; } } } } return water::g_o && frame::find();
 }
-template <int K> static bool can(char* why, int size) { bool ok = K ? findWater() : findLamps(); snprintf(why, size, ok ? "changes how it looks" : "this client is not as expected"); return ok; }
+template <int K> static bool can(char* why, int size) { bool ok = K ? findWater() : findLamps(); snprintf(why, size, ok ? "changes how it looks" : NOT_FOUND); return ok; }
 template <int K> static void tick() { frame::post(1 + K, work<K>); }
 template <int K> static bool set(bool on) {
     if (on) { if (!frame::hold()) return false; g_on[K] = 1; tick<K>(); return true; }
-    g_on[K] = 0; frame::done(1 + K, 300); if (g_h[K].on) { tick<K>(); if (!frame::done(1 + K, 1000)) return false; } // no frame comes: it is put back with the next one, and until then we stay where we are
-    InterlockedExchange(&frame::g_due[1 + K], 0); return frame::drop();
+    g_on[K] = 0; frame::done(1 + K, 300); // one that is under way still has the old wish, and the client's function may take its time: so as often as it needs, until the player's own value is there
+    for (int i = 0; i < 20 && (g_h[K].on || frame::g_due[1 + K]); i++) { tick<K>(); frame::done(1 + K, 250); }
+    if (g_h[K].on) return false; InterlockedExchange(&frame::g_due[1 + K], 0); return frame::drop(); // still not: no frame comes, or it hangs. It is put back with the next one, and until then we stay where we are
 }
 } }

@@ -6,6 +6,7 @@
 namespace perf {
 // ---------- a value of the client that we lower while a switch is on ----------
 // The client may set it anew at any time (the player moves a slider): what is there and not from us is the player's own from then on, and is what comes back in the end.
+// It cannot be told apart if the player moves it to exactly our value: then the old one comes back. The four or five places in the client that set each of them are not worth a hook for that.
 template <class T> struct Held { T user{}, ours{}; bool on = false; };
 template <class T> static inline T follow(Held<T>& h, T now, T target, bool more, bool on) { // target: what we would like. more: a higher value is less work. Returns what should be there. Never more work than the player asked for
     if (!h.on || now != h.ours) h.user = now;
@@ -30,5 +31,21 @@ struct Repeats {
     static uint64_t hash(const void* p, int bytes) { const uint32_t* w = (const uint32_t*)p; uint64_t h = 1469598103934665603ull ^ (unsigned)bytes; for (int i = 0; i < bytes / 4; i++) h = (h ^ w[i]) * 1099511628211ull, h ^= h >> 29; return h ? h : 1; }
     bool find(uint64_t h) { for (unsigned i = (unsigned)h % N, k = 0; k < 64; k++, i = (i + 1) % N) { if (seen[i] == h) return true; if (!seen[i]) { seen[i] = h; return false; } } return false; }
     void add(uintptr_t buffer, const void* p, int bytes) { uint64_t h = hash(p, bytes), own = (h ^ buffer * 0x9E3779B97F4A7C15ull) | 1; uploads++; again += find(h); same += find(own); } // `own`: this buffer had these bytes before, in this frame
+};
+
+// ---------- which shaders of another kind can be used yet ----------
+// One is made at a time, so that the client's own never wait long behind ours. What came back unfinished is not asked for again: that kind of thing is drawn singly for good. Only the render thread is here.
+struct Wanted {
+    enum { N = 4096 }; enum State : char { NONE, WAITS, ASKED, FAILED, READY }; struct { const void* id; State state; } at[N]; int waiting, failed, finished; const void* flight;
+    int slot(const void* id) { unsigned h = (unsigned)((uintptr_t)id >> 3) * 2654435761u >> 20; for (int k = 0; k < N; k++) { int i = (h + k) % N; if (at[i].id == id || !at[i].id) return i; } return -1; }
+    // One the client has no use for yet. queued: its worker still has it on its list or in hand (read before `ready`). may: there is room for one of ours now. true: ask for it
+    bool look(const void* id, bool queued, bool ready, bool may) {
+        int i = slot(id); if (i < 0) return false; auto& e = at[i]; if (!e.id) { if (ready) return false; e.id = id; e.state = WAITS; waiting++; }
+        if (flight == id && (ready || !queued)) flight = 0;
+        if (ready) { if (e.state != READY) { (e.state == FAILED ? failed : waiting)--; finished++; e.state = READY; } return false; }
+        if (e.state == READY) { finished--; waiting++; e.state = WAITS; } // the client has thrown it away
+        if (e.state == FAILED || queued) return false; if (e.state == ASKED) { waiting--; failed++; e.state = FAILED; return false; }
+        if (flight || !may) return false; e.state = ASKED; flight = id; return true;
+    }
 };
 }

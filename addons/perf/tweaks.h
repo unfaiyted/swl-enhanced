@@ -91,14 +91,14 @@ static Tweak g_all[] = {
     {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
-    {"instance", "Instance", "equal things drawn with one call, by the client itself; new shaders the first time", HOLD, instance::can, instance::set, 0, 0}, // by name until somebody has looked at the picture
+    {"instance", "Instance", "equal things drawn with one call, each kind once its shaders are ready", HOLD, instance::can, instance::set, 0, instance::tell}, // by name until somebody has looked at the picture
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
     {"detail", "LookDetail", "simpler models and movements from nearer on", LOOK, looks::can, looks::set<looks::DETAIL>, looks::tick, 0},
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
-    {"people", "LookPeople", "figures only up to 100 m", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
+    {"people", "LookPeople", "people AND ENEMIES beyond 100 m are not drawn", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"lamps", "LookLamps", "half as many lamps with shadows", LOOK, scenes::can<0>, scenes::set<0>, scenes::tick<0>, 0},
     {"water", "LookWater", "simpler mirrors in water", LOOK, scenes::can<1>, scenes::set<1>, scenes::tick<1>, 0},
 };

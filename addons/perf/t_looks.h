@@ -24,7 +24,7 @@ static Value g_v[] = {
     {"F3 0F 10 05 ?? ?? ?? ?? F3 0F 59 C0 F3 0F 11 44 24 28 E8 ?? ?? ?? ?? F3 0F 10 40 08", 4, false, 0, 100, false, PEOPLE},
 };
 static bool find() { static bool looked, found; if (!looked) { looked = found = true; const char* s = 0; U8* p = 0; for (auto& v : g_v) { if (v.sig != s) p = patch::only(client(), s = v.sig); void* a = p ? *(void**)(p + v.at) : 0; if (!a || !patch::inside(a) || (uintptr_t)a & 3) { found = false; break; } if (v.object) v.where = (float**)a; else v.p = (float*)a; } } return found; }
-static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, ok ? "changes how it looks" : "this client is not as expected"); return ok; }
+static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, ok ? "changes how it looks" : NOT_FOUND); return ok; }
 static void tick() { // only ever writes over the value it has just looked at, so what the client sets in the same moment is not lost
     for (auto& v : g_v) { float* p = v.object ? (*v.where ? *v.where + 0x60 / 4 : 0) : v.p; if (!p) continue; bool less = g_on & v.group, on = less || (g_on & LEAN && v.lean > 0);
         for (int i = 0; i < 4; i++) { LONG was = *(volatile LONG*)p, to; float now; memcpy(&now, &was, 4); if (!(now >= 0)) break; auto h = v.h; float f = perf::follow(h, now, less ? v.less : v.lean, v.more, on); memcpy(&to, &f, 4); if (to == was || InterlockedCompareExchange((LONG*)p, to, was) == was) { v.h = h; break; } } }
