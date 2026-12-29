@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, less waiting while both threads meet
+
+- `asked`, a switch of Perf ("To be measured: finished models checked less often"): in every frame the game asks for every model whether all its textures are there, even long after they were. With this a yes holds for up to 8 frames; whatever is not ready yet is asked about in every frame as before, so nothing appears later. Off, not tried in the game yet
+- `copies`, a switch of Perf ("To be measured: the state of moving things fetched in one go"): what the game copies for its drawing thread in every frame is fetched from memory beforehand. The game copies everything itself, so nothing looks different. Off, not tried in the game yet
+- Both save time in the part of a frame in which the main thread and the drawing thread cannot work side by side. What else takes the main thread's time: [docs/client/mainthread.md](docs/client/mainthread.md)
+
 ## 2026-12-29, new scenery in smaller steps
 
 - `spread`, a switch of Perf ("Less stutter: new textures over several frames"): when textures arrive from the disk, the game unpacks all of them within one frame. In a recording of three minutes of running that made 22 steps of 7 to 18 ms, and 12 of the 19 longest frames had one. With this it stops after about 3 ms a frame and goes on in the next. Off, not tried in the game yet
