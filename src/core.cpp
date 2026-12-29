@@ -29,6 +29,7 @@
 #include "fresh.h"
 #include "place.h"
 #include "wells.h"
+#include "sweep.h"
 #include "early.h"
 #include "addons.h"
 
@@ -330,7 +331,7 @@ static DWORD WINAPI padThread(void*) {
             sendState(0, menu); continue; }
         if (front || !inWorld()) g_outAt = tick;
         { const auto& g = s.Gamepad; bool still = abs(g.sThumbLX) < 6000 && abs(g.sThumbLY) < 6000 && abs(g.sThumbRX) < 6000 && abs(g.sThumbRY) < 6000; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight);
-            freshStep(front || !inWorld() ? "not in the world" : menu.open ? "a window of ours" : typing::g_on ? "typing" : g_pressing || g_wantMenu || btn || !still ? "the controller is in use" : g_run.on ? "autorun" : g_cfg.pointer && cursor::shown() ? "a pointer" : !strcmp(fight, "1") ? "a fight" : 0, tick); }
+            const char* busy = front || !inWorld() ? "not in the world" : menu.open ? "a window of ours" : typing::g_on ? "typing" : g_pressing || g_wantMenu || btn || !still ? "the controller is in use" : g_run.on ? "autorun" : g_cfg.pointer && cursor::shown() ? "a pointer" : !strcmp(fight, "1") ? "a fight" : 0; freshStep(busy, tick); sweep::update(g_cfg.sweep != 0, !busy); }
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
             g_pressing = false; const pad::Bind& b = g_press;
             if (b.vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L"", 0, "controller"); else tapKey(VK_RETURN); }
@@ -484,7 +485,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); bool left = patch::quiet();
+    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -495,7 +496,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::g_live = live; addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::g_live = live; addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, the stutter once a second
+
+- **The regular stutter came from our UI, and is meant to be gone.** With it loaded, the game's Flash engine stopped the game for about 60 ms every 0.7 to 1 second to clean up its memory. Found by measuring in the game: 72 long frames in 30 seconds with our UI, none without.
+- Our UI no longer makes the kind of leftovers that only this clean-up can remove, each time it asks for the controller's state
+- **The clean-up waits until you stand still**, outside a fight and with no window open, at most once a minute; only after ten minutes, or with very much to clean up, it no longer waits. Settings > For testing > "Less stutter: clean up while standing still" (`SmoothUI`), on
+
 ## 2026-12-28, measuring how the game runs
 
 - **The addon "Perf":** frame rate, 1% low, long frames and the processor time of the two busiest threads, on the screen or with `/perf`. Every 30 seconds it writes a line to a table, also with memory, handles and the length of the game's Flash lists, to find out why the frame rate falls while you play. `/perf ab <switch>` compares with and without a change and says honestly if there is no clear difference ([docs/perf-addon.md](docs/perf-addon.md)).

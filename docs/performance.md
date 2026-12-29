@@ -60,3 +60,21 @@ The "4 GB patch" (already set), another allocator, timer resolution, thread prio
 ## Not known
 
 How it is in fights and crowded places, what loading a zone costs, which render passes cost most, anything on Windows, and why the frame rate falls over time.
+
+## Measured in the game, 2026-12-29
+
+Agartha, standing still, Ryzen AI 9 HX 370 and RTX 5070 Ti Laptop under Proton, one evening on one computer:
+
+| | without | with | |
+|---|---|---|---|
+| `query` (control) | 74 fps | 74 fps | no clear difference (-2.1 to +2.7%), as it should be |
+| `all` | 76 fps | 90 fps | **+18.4%** (+16.0 to +20.9) |
+| `cores` | 74 fps | 74 fps | no clear difference (-2.7 to +4.9%) |
+
+The graphics card was about 30% busy, so the drawing thread sets the pace.
+
+**The stutter once a second was the Flash engine's garbage collector.** While a story scene had unloaded all windows the long frames stopped; with only our UI unloaded (`/setoption SwlPadBar false`) they went from 72 in 30 seconds to 0, the slowest 1% from 19 to about 60 fps, and the main thread from 5.2 to 2.0 ms a frame. Samples of the main thread (4,000 a second, 25 seconds, 28 long frames of 58 to 71 ms) had 76% of these frames in the collector at 0x11BE7A0, called from 0x1334C30, which decides once a frame. It counts objects that may belong to a ring (`+0xC`), and cleans up above a limit (`+0x3C`, here about 1,550, never below `+0x58`, 1000). That was reached every 0.7 to 1 second; each time it walked through our whole UI and freed 280 to 480 objects.
+
+Two changes: `SwlPadBar.poll` and `SwlPadLogin.poll` made a new `XML` for each question whose `onLoad` held it in turn, a ring each time, and now use one object for all; and `src/sweep.h` lets the collector run only in a quiet moment.
+
+Also seen: the first visit to an area compiles shaders (22 in half a minute, frames of 90 to 130 ms); a change of zone ends with about 2 seconds in which the windows are loaded, ours among them; open addresses fall with new areas (1,177 to about 640 MB in 50 minutes) and then stay about there, also with our UI unloaded.

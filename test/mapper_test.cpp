@@ -7,6 +7,7 @@
 #include "../src/steer.h"
 #include "../src/autorun.h"
 #include "../src/fresh.h"
+#include "../src/sweep.h"
 #include "../src/rumble.h"
 #include "../addons/rumble/feel.h"
 #include "../addons/follow/follow.h"
@@ -254,6 +255,9 @@ int main(int, char** a) {
       again("open bags"); say("screen 5 9"); ok("stage: ends when a shop opens", !g.live && !m.open); again("open bags"); deaf = true; tick(100); ok("stage: ends without a word from the UI", !g.live && !m.open); again("open bags"); tick(3100); ok("stage: ends when nothing is asked of it", !g.live && !m.open);
       tidy = false; ok("stage: clean or not at all", go("start") == -1 && !g.live && strstr(g.said, "clean")); tidy = true; again(0); P("open wardrobe"); g.take(c, t); tick(0); g.step({t, true, true, true, 0}, m); say("stage 4 no 29 off"); ok("stage: the UI refuses a screen", g.step({t, true, true, true, 0}, m) == -1 && !m.open && strstr(g.said, "off"));
       char s1[300], s2[300]; ok("stage: told to the UI, same length", writeState(s1, 300, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, "", 2) == writeState(s2, 300, 0, m, 1) && strstr(s1, " e=\"2\"") && strstr(s2, " e=\"0\"")); }
+    { using namespace sweep; Rule r; uint32_t t = 0xFFFFF000u; auto runs = [&](uint32_t n, bool quiet, int ms) { int k = 0; for (int i = 0; i < ms; i += 10) { t += 10; if (r.may(n, 1000, quiet, t)) { k++; r.done(t); } } return k; };
+      ok("clean-up: never while you play", !runs(5000, false, 500000)); ok("clean-up: but once it has waited very long", runs(5000, false, 200000) == 1); r.done(t); ok("clean-up: not at once when you stop", !runs(5000, true, 59000)); ok("clean-up: then while you stand still, once a minute", runs(5000, true, 100000) == 2);
+      ok("clean-up: not for a few objects", !runs(2500, true, 500000)); r.done(t); ok("clean-up: never below the engine's own number", !runs(1000, true, 2000000)); r.done(t); runs(5000, false, 100000); ok("clean-up: a short stop is not enough", !runs(5000, true, 1400)); ok("clean-up: a longer one is", runs(5000, true, 200) == 1); ok("clean-up: too many cannot wait", r.may(40000, 1000, false, t)); }
     { using namespace fresh; Reload r; uint32_t t = 1000; auto go = [&](bool on, bool quiet, int ms) { int seen = 0; for (int i = 0; i < ms; i += 100) { t += 100; if (int w = r.step(on, quiet, t)) seen = seen * 10 + w; } return seen; };
       r.look(5, t); r.loaded(); ok("new UI: the same one, nothing to do", !go(true, true, 9000)); r.look(6, t); ok("new UI: not before all files are there", !go(true, true, 1500)); ok("new UI: then once", go(true, true, 5000) == PRESS); r.look(6, t); r.loaded(); ok("new UI: and that was it", !go(true, true, 60000));
       r.look(7, t); ok("new UI: waits in a fight, and says so once", go(true, false, 30000) == WAITS); ok("new UI: a short rest is not enough", !go(true, true, 800) && !go(true, false, 300)); ok("new UI: after it, it comes", go(true, true, 3000) == PRESS); ok("new UI: no answer, said once and left alone", go(true, true, 90000) == FAILED);

@@ -25,7 +25,7 @@ struct Config {
     Bind page[3][2][NBTN]; int barPages, dodgeTwice; bool pageKey;   // dodgeTwice: R1's own key needs two taps, so one that was meant for a page never dodges.
    // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Circle, Cross, Square (clockwise) changes the page; pageKey: R1 is a layer for that reason alone
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve, straight; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, autoRun, autoReload, notices, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse; // freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
+    float moveDz, lookDz, lookX, lookY, curve, straight; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, autoRun, autoReload, notices, sweep, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse; // freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -75,7 +75,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->straight = .15f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; c->loginClip = 2; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
-    c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = 1; c->zoomOut = 200;
+    c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
     enum { FRONT = 100, PAGES = 200 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -128,7 +128,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"InvertY")) c->invertY = (int)f; else if (ieq(s,"InvertX")) c->invertX = (int)f;
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f; else if (ieq(s,"LoginClip")) c->loginClip = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
-            else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
+            else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"SmoothUI")) c->sweep = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {

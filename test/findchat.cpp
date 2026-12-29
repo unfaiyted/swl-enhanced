@@ -7,6 +7,7 @@
 #include "../src/keep.h"
 #include "../src/legacy.h"
 #include "../src/early.h"
+#include "../src/sweep.h"
 #include "../addons/follow/site.h"
 #include <stdarg.h>
 #include <xmmintrin.h>
@@ -109,6 +110,13 @@ static int straight(char* b) {
     update(true, 0); while (spend()) {} update(true, 1); mark("/say typed"); ok("a line from the keyboard counts as a press", key(13) && ++k == g_runs); g_setWas = (Set)g_calls[0].was; swlpad_keyWas = g_calls[1].was; g_on = false; update(true, 1); ok("led through", g_on && !patch::target(g_calls[0].at) && !patch::target(g_calls[1].at)); direct::stop(); for (int i = 0; i < 2; i++) ok("put back", !memcmp(was[i], g_calls[i].at, 5)); ok("off", !report());
     if (!bad) printf("ok   lines go straight, each one once (%d)\n", g_runs); return bad;
 }
+static int swept(char* b) { // the client's own step on a collector made up here, marked as busy, so that a clean-up only moves its counters
+    using namespace sweep; g_log = tell; if (!find((HMODULE)b)) { puts("CLEAN-UP NOT FOUND"); return 1; } printf("found: clean-up site %08lx\n", (unsigned long)((char*)g_call.at - b)); int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL clean-up: %s\n", w); } };
+    static unsigned m[4][24]; auto fill = [&](unsigned* c, unsigned n) { memset(c, 0, 96); c[WAITING / 4] = n; c[LIMIT / 4] = 1500; c[LEAST / 4] = 1000; c[0x34 / 4] = 1; }; unsigned a = 0, k = 0, *c = m[0]; auto frames = [&](unsigned* c, int n) { for (int i = 0; i < n; i++) onStep((char*)c, 0, &a, &k); };
+    g_wish = 0; fill(c, 2000); frames(c, 5); ok("switched off it runs as the engine likes", c[TIMES / 4] > 0); g_wish = 1; fill(c, 2000); a = k = 0; frames(c, 500); ok("otherwise it waits", !c[TIMES / 4] && !c[0x38 / 4]); c[WAITING / 4] = 40000; frames(c, 1); if (!c[TIMES / 4]) frames(c, 3); ok("but not with too many", c[TIMES / 4] > 0);
+    for (int i = 0; i < 40; i++) { static unsigned many[40][24]; fill(many[i], 2000); a = k = 0; frames(many[i], 50); ok("each new movie waits as well", !many[i][TIMES / 4]); Sleep(2); }
+    patch::U8 was[5]; memcpy(was, g_call.at, 5); ok("led through", patch::lead(g_call) && memcmp(was, g_call.at, 5)); patch::undo(g_call); ok("put back", !memcmp(was, g_call.at, 5)); return bad;
+}
 int main(int c, char** v) {
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
@@ -122,5 +130,5 @@ int main(int c, char** v) {
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
     bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
-    int bad = !f | straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    int bad = !f | swept(b) | straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }
