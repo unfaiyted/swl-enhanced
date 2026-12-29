@@ -34,7 +34,7 @@ There are no names in them, no chat and nothing of the account; the zone is a nu
 |---|---|---|
 | `fps` | frames by time | exact |
 | `low1_fps`, `low01_fps` | the mean of the slowest 1% and 0.1% of the frames, as frames per second | exact; in 30 seconds the second one is only one to three frames |
-| `render_ms`, `main_ms` | processor time per frame of the thread that draws and of the one with the game's window | Wine counts in steps of 10 ms. Over a whole block or line that is an error below 0.1%; for a single frame it means nothing |
+| `render_ms`, `main_ms` | processor time per frame of the client's render thread, which prepares the drawing, and of its main thread, which has the window, runs Flash and shows the finished frame. 0 for the first: it was not found in this client | Wine counts in steps of 10 ms. Over a whole block or line that is an error below 0.1%; for a single frame it means nothing |
 | `mapped_mb`, `open_mb`, `gap_mb` | addresses in use, still open, largest piece of them. 4096 MB is all a 32-bit program has | good |
 | `card_mb` | memory on the graphics card, as DXVK reports it | good to compare with itself |
 | `threads`, `resident_mb` | | good |
@@ -80,7 +80,7 @@ Stand still, in a place with other people passing by if possible, and leave the 
 
 | | | |
 |---|---|---|
-| `cores` | The client holds its main thread on processor 0 if the processor is from AMD; this sets it free. On processors with two kinds of cores the drawing thread also stays on the fast ones, without the core of processor 0. Fast and slow come from Windows' efficiency class, else from the highest clock, else from a short timing test. If all are alike, only the main thread is changed. | gain |
+| `cores` | The client holds its main thread on processor 0 if the processor is from AMD; this sets it free. On processors with two kinds of cores the render thread also stays on the fast ones, without the core of processor 0. Fast and slow come from Windows' efficiency class, else from the highest clock, else from a short timing test. If all are alike, only the main thread is changed. | gain |
 | `query` | While the client waits for the graphics card's answers about what is visible, it asks thousands of times with "do not send what is still waiting". This lets the first try send it. | gain |
 | `hash` | For every state of the drawing the client works out a check value, byte by byte, and treats two draws as alike if it is equal. This gives the very same value, three parts at a time. So it does not matter which of the two a stored value came from. | gain, but small: a quarter less time for something that takes 2 to 3% of the drawing thread, so about half a percent (estimate) |
 | `loadwait` | Where the main thread waits for a file, it looks every 20 ms (what the UI opens) or 50 ms (the rest, if the loader does not wake it) whether it is there. This makes it 1 and 2 ms. Only for files that have to be read; what is loaded stays. | single moments: `/perf try loadwait` |

@@ -7,8 +7,12 @@
 #pragma clang diagnostic ignored "-Wunused-function" // of patch.h, not everything is needed here
 #include "patch.h"
 namespace tweak {
-static DWORD g_render, g_main; // the threads, found by the first frame
+static DWORD g_render, g_main; // the threads. main: the one with the window, which also shows the finished frames. render: the client's own, 0 if not known
 static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
+static DWORD* renderPlace() { // where the client's render thread notes its id as soon as it runs
+    patch::U8* p = patch::only(client(), "B0 42 8D 7C 24 0C E8 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A3 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 09 6A FF 50"); DWORD* at = p ? *(DWORD**)(p + 18) : 0; return at && patch::inside(at) ? at : 0;
+}
+static DWORD renderThread() { DWORD* at = renderPlace(); DWORD id = at ? *at : 0; HANDLE t = id ? OpenThread(THREAD_QUERY_INFORMATION, FALSE, id) : 0; bool ours = t && GetProcessIdOfThread(t) == GetCurrentProcessId(); if (t) CloseHandle(t); return ours ? id : 0; }
 // One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
 static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
 
@@ -29,7 +33,7 @@ static std::vector<perf::Cpu> look() {
 }
 static DWORD_PTR process() { DWORD_PTR p = 0, s = 0; GetProcessAffinityMask(GetCurrentProcess(), &p, &s); return p; }
 static bool can(char* why, int size) {
-    if (!g_render || !g_main) { snprintf(why, size, "no frame seen yet"); return false; } if (!g_known) { g_plan = perf::plan(look(), process()); g_known = true; }
+    if (!g_render || !g_main) { snprintf(why, size, g_main ? "the render thread was not found" : "no frame seen yet"); return false; } if (!g_known) { g_plan = perf::plan(look(), process()); g_known = true; }
     if (g_plan.two) { snprintf(why, size, "%d fast and %d slow processors, by %s", g_plan.fast, g_plan.slow, g_plan.by); return true; }
     HANDLE t = OpenThread(THREAD_SET_INFORMATION | THREAD_QUERY_INFORMATION, FALSE, g_main); DWORD_PTR all = process(), old = t ? SetThreadAffinityMask(t, all) : 0; if (old) SetThreadAffinityMask(t, old); if (t) CloseHandle(t);
     bool pinned = old && old != all; snprintf(why, size, pinned ? "all processors alike, only the main thread is set free" : "all processors alike and the main thread is free already"); return pinned;
@@ -91,7 +95,7 @@ static Tweak g_all[] = {
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
-static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || (g_render && g_main); } return t.able; }
+static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
 static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }
 static void apply(Mask m) { for (int i = COUNT - 1; i >= 0; i--) if (g_all[i].kind != START && !(m & bit(i))) turn(g_all[i], false); for (int i = 0; i < COUNT; i++) if (g_all[i].kind != START && m & bit(i)) turn(g_all[i], true); } // first off, then on: two may use the same place
 static Mask now() { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].on) m |= bit(i); return m; }
