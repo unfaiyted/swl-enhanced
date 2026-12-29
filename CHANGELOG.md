@@ -6,6 +6,7 @@
 - **Its first three switches, all off:** the busiest threads on the fast processor cores, visibility answers sent at once, and a frame limit. Sets of switches can be saved, loaded and compared
 - **The game's ability bar leaves a timer running after every dodge**, also while it is hidden, and they add up while you play. "End leftover timers" (settings: Dodge, off for now) ends each once you can dodge again
 - `hash`, a switch for quicker check values of render states
+- `shade`, `lampfar` and `passes`, switches of Perf: no lamp shadows of figures that are out of the picture, or far away, and how long each part of a frame takes. Not tried in the game yet
 - Addons: interface 6, with `rest`. DLL addons have to be built again
 
 ## 2026-12-28, fifty-fifth round: updates that load themselves

@@ -75,6 +75,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_calls.h"
 #include "t_looks.h"
 #include "t_scenes.h"
+#include "t_shade.h"
+#include "t_passes.h"
 #include "t_hash.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -105,7 +107,9 @@ static Tweak g_all[] = {
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
+    {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", GAIN, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
+    {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
     {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
     {"detail", "LookDetail", "simpler models and movements from nearer on", LOOK, looks::can, looks::set<looks::DETAIL>, looks::tick, 0},
@@ -114,6 +118,7 @@ static Tweak g_all[] = {
     {"people", "LookPeople", "people AND ENEMIES beyond 100 m are not drawn", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"lamps", "LookLamps", "half as many lamps with shadows", LOOK, scenes::can<0>, scenes::set<0>, scenes::tick<0>, 0},
     {"water", "LookWater", "simpler mirrors in water", LOOK, scenes::can<1>, scenes::set<1>, scenes::tick<1>, 0},
+    {"lampfar", "LookLampFar", "figures more than 30 m away have no shadow of lamps, that of the sun stays", LOOK, shades::can, shades::set<shades::AWAY>, 0, shades::tell},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
