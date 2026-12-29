@@ -7,8 +7,8 @@ class SwlPadTurnIn {
     static function open_():Array { var a:Array = QuestsBase.GetAllRewards(); var o:Array = []; for (var i:Number = 0; i < a.length; i++) { var t:Number = sent["r" + a[i].m_QuestTaskID]; if (t == undefined || getTimer() - t > WAIT) o.push(a[i]); } return o; } // those not on their way already
     static function row():Object { // for the quest list; undefined: nothing to hand in
         if (SwlPadCfg.num("Quests.HandIn") == 0) return undefined; var a:Array = open_(); if (!a.length) return undefined; var r:Object = a[0]; var f:Object = SwlPadQuestData.finished(QuestsBase.GetMainQuestIDByQuestID(r.m_QuestTaskID));
-        var p:Array = []; if (r.m_Xp > 0) p.push(SwlPadQuestData.number(r.m_Xp) + " XP"); if (r.m_Cash > 0) p.push(SwlPadQuestData.number(r.m_Cash) + " Pax"); var n:Number = SwlPadQuestData.items(r.m_Rewards).concat(SwlPadQuestData.items(r.m_OptionalRewards)).length; if (n > 0) p.push(n == 1 ? "1 item" : n + " items");
-        return {id:-1, turn:r.m_QuestTaskID, count:a.length, name:a.length > 1 ? a.length + " mission reports ready" : "Mission report ready", of:f.name == "Mission report" ? "" : f.name, pay:p.join("   "), colour:SwlPadArt.GOLD};
+        var p:Array = []; if (r.m_Xp > 0) p.push(SwlPadQuestData.number(r.m_Xp) + " XP"); if (r.m_Cash > 0) p.push(SwlPadQuestData.number(r.m_Cash) + " Pax"); var n:Number = SwlPadQuestData.items(r.m_Rewards).concat(SwlPadQuestData.items(r.m_OptionalRewards)).length; if (n > 0) p.push(n == 1 ? "1 item" : n + " items"); if (a.length > 1) p.push("+ " + (a.length - 1) + " more");
+        return {id:-1, turn:r.m_QuestTaskID, count:a.length, name:f.name == "Mission report" ? "Mission report ready" : "Hand in: " + f.name, of:f.name == "Mission report" ? "" : f.name, pay:p.join("   "), colour:SwlPadArt.GOLD};
     }
     static function resting():Boolean { return getTimer() - last < REST; }
     static function give(q:Object):Void {

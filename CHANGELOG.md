@@ -2,7 +2,7 @@
 
 ## 2026-12-28, forty-seventh round
 
-- Mission reports are handed in from the quest list itself: select it, Cross, done. The row names the quest and what you get; one press is one report, and the next one follows. Triangle reads it first, in the quest window. Settings, Quest list, "Cross hands in reports" brings the old way back
+- Mission reports are handed in from the quest list itself: select it, Cross, done. The row says "Hand in: ..." with the name of the quest and what you get; one press is one report, and the next one follows. Triangle reads it first, in the quest window. Settings, Quest list, "Cross hands in reports" brings the old way back
 - New: a list of what you just got, for auto loot above all. Name, picture and number of each thing and of money, the newest at the bottom, fading away after 8 seconds. It has a place of its own that can be moved with "Move the HUD" (Loot list), and settings for size, time, number of lines, money and darkness
 - Fixed: the settings and the place of the dodge bar were not kept. The DLL did not know their section and refused them. A test now compares all settings of the UI with what the DLL accepts
 

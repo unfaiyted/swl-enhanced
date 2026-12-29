@@ -76,11 +76,11 @@ class SwlPadTrack {
         for (var o:Number = 0; o < notes.length; o++) { picture(pics, "o" + o, notes[o].pic, y + 1, 19); y = line(words, "o" + o, y, notes[o].text, 14, true, notes[o].colour); pulse(words["o" + o], notes[o].colour, notes[o].until - NOTE); } if (notes.length) y += 8;
         if (open && !rows.length) y = line(words, "head", y, "No active quests", 13, false, SwlPadArt.SOFT);
         var n:Number; for (n = first; n < rows.length; n++) {
-            var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 ? 18 : 0) + (q.of ? 18 : 0) + (q.pay ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
+            var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 && q.turn == undefined ? 18 : 0) + (q.pay ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
             if (n > first && (y + tall > room || n >= most + first)) break; // the first one is always there
             picture(pics, "q" + n, q.pic, y, main ? 24 : 18); y = line(words, "q" + n, y, q.name, main ? 16 : 14, main || q.id < 0, main ? SwlPadArt.TEXT : q.colour);
-            if (q.of) y = line(words, "of" + n, y - 2, q.of, 14, false, SwlPadArt.TEXT); if (q.pay) y = line(words, "pay" + n, y - 2, q.pay, 13, false, SwlPadArt.COIN);
-            if (q.turn != undefined) y = open ? hint("k" + n, y - 2, "Cross: hand it in") : line(words, "k" + n, y - 2, "Select this list to hand it in", 13, false, SwlPadArt.SOFT);
+            if (q.pay) y = line(words, "pay" + n, y - 2, q.pay, 13, false, SwlPadArt.COIN);
+            if (q.turn != undefined) y += 0; // what Cross does stands below the list: this row is on the screen all the time and has to be low
             else if (q.id < 0) y = open ? hint("k" + n, y - 2, q.post || q.lore ? "Cross: read it" : "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, q.post || q.lore ? "Select this list to read it" : "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
             else {
                 if (q.full) { y = line(words, "k" + n, y - 2, facts(q, main), 13, false, q.colour); live.push({t:shades(words, "k" + n), q:q, main:main}); }
@@ -91,7 +91,7 @@ class SwlPadTrack {
         }
         var hit:MovieClip = SwlPadArt.clip(body, "hit"); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.box(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0, 0, 0, 0); if (spans.length) host.mouse.take(hit); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
-        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
+        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Cross: hand it in", "Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
         if (y > 0) SwlPadArt.shade(dark, W - col - broad, 10, broad + col, Math.max(0, y - 20), 34, SwlPadCfg.num("Quests.Back")); // one soft darkness behind all of it, selected or not: no box, and hardly there in dark places
     }
     function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W - col, 13, "right", false, SwlPadArt.SOFT); h.edge = true; h.text = s; broad = Math.max(broad, h.wide()); return y + h.high; }
