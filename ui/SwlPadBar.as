@@ -125,7 +125,7 @@ class SwlPadBar {
         var hit:MovieClip = m.createEmptyMovieClip("hit", 8); SwlPadArt.box(hit, 0, 0, S, S, 6, 0xBFE6FF, 35); SwlPadArt.ring(hit, -1, -1, S + 2, S + 2, 7, 3, 0xFFFFFF, 100); hit._visible = false; // the button was pressed, whatever the game makes of it
         var top:MovieClip = m.createEmptyMovieClip("top", 7);
         return {n:n, mc:m, x:x + (n < 8 ? -HALF : HALF), y:y, icon:icon, art:art, dim:dim, cd:cd, flash:fl, back:back, edge:edge, pick:pick, badge:badge, hit:hit, push:0, left:m._x, top:m._y,
-            name:SwlPadArt.text(top, "name", -4, 12, S + 8, 11, "center", true, 0xDDE6F2), time:new SwlPadEdge(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:new SwlPadEdge(top, "count", 2, -2, 36, 13, "left", true, 0xFFFFFF),
+            name:SwlPadArt.text(top, "name", -4, 12, S + 8, 11, "center", true, 0xF4F7FC), time:new SwlPadEdge(top, "time", -4, 9, S + 8, 16, "center", true, 0xFFFFFF), count:new SwlPadEdge(top, "count", 2, -2, 36, 13, "left", true, 0xFFFFFF),
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
 
@@ -228,7 +228,7 @@ class SwlPadBar {
         if (key == "Z") return {kind:"spell", pos:ultBase};
         if (key == "C") return {kind:"gadget"};
         if (key == "TAB") return {kind:"potion"};
-        if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && Number(key.charAt(6)) >= 1 && Number(key.charAt(6)) <= 3) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
+        if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && "123".indexOf(key.charAt(6)) > -1) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
         if (key.substr(0, 4) == "ITEM") return {kind:"item", id:Number(key.substr(4))};
         if (key.substr(0, 3) == "TAG" && Number(key.substr(3)) > 0) return {kind:"tag", id:Number(key.substr(3))}; // a mount, pet or emote
         if (key == "RECALL") return {kind:"key"}; return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
@@ -286,7 +286,7 @@ class SwlPadBar {
         for (var i:Number = 0; i < 16; i++) {
             if (slots[i].kind == "tag") slots[i].caption = SwlPadPets.caption(slots[i].id); // the names may arrive after the bindings
             var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
-            set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; if (s.isname !== cap) { set_(s, "name", cap); var nk:Number = Math.min(1, 41 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
+            set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; if (s.isname !== cap) { set_(s, "name", cap); wake(); var nk:Number = Math.min(1, 35 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
             var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; awake = true; }
             if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0);
             var full:Boolean = s.path != "" || (cap != "" && s.kind != "pocket"); /* an empty quick item is an empty slot that says what it is */ if (full != s.filled) { s.filled = full; wake(); }
@@ -364,7 +364,7 @@ class SwlPadBar {
         if (style) { var empties:Number = SwlPadCfg.num("Bar.Empty"); for (i = 0; i < 16; i++) {
             s = slots[i]; var held:Boolean = side == (i < 8 ? 1 : 2);
             s.mc._visible = s.filled || editing || empties == 2 || (empties == 1 && held);
-            s.edge._visible = s.filled; s.back._alpha = s.filled ? 100 : 60; s.badge._alpha = s.filled || held ? 100 : 45;
+            s.edge._visible = s.filled; s.back._alpha = s.filled || s.isname != "" ? 100 : 60; /* a word needs a ground it can be read on */ s.badge._alpha = s.filled || held ? 100 : 45;
             s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i && from == SwlPadCfg.page ? 45 : 100;
         } }
         for (i = 0; i < 16; i++) {
