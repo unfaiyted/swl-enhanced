@@ -33,6 +33,8 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `trim` | after a change of zone the client gives back memory it no longer uses | addresses, not speed: `heap_back_mb` in `perf.csv` says how much, see [client/memory.md](client/memory.md) | tests only |
 | `tree` | new things are sorted into the visibility tree without walks that change nothing | against stutter: some 10 ms in single frames of the recording, 0.4% otherwise | tests only |
 | `lumps` | steps of detail change over several frames, only for what is in the picture already | against stutter, unknown: it depends on how many of a lump change and how many appear | tests only |
+| `asked` | "are all textures there?" is asked again only every 8th frame once the answer was yes | 1.2%, both threads stand meanwhile ([client/mainthread.md](client/mainthread.md)) | tests only |
+| `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
