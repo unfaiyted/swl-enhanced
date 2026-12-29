@@ -97,6 +97,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_tree.h"
 #include "t_lumps.h"
 #include "t_once.h"
+#include "t_keepblocks.h"
 #include "t_unpack.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -139,6 +140,7 @@ static Tweak g_all[] = {
     {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", HOLD, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell<0>}, // by name until somebody has looked at the picture
     {"twice", "Twice", "large fixed models go into the depth of the picture once, not twice", HOLD, twice::can, twice::set, 0, twice::tell}, // by name until somebody has looked at the picture
     {"onceonly", "OnceOnly", "the numbers of a thing are put together once for each drawing, not twice", HOLD, once::can, once::set, 0, once::tell}, // by name until somebody has looked at the picture
+    {"keepblocks", "KeepBlocks", "these numbers stay from frame to frame if nothing they are made of has changed.", HOLD, once::can, keep::set, 0, keep::tell}, // by name until blocks has said that it is right
     {"blocks", "Blocks", "only counts: which of these numbers are put together anew though nothing has changed. Costs time", HOLD, once::can, blocks::set, 0, blocks::tell},
     {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, sparks::tick, sparks::tell}, // by name until it is measured in the game
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured

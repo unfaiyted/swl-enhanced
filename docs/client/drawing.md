@@ -99,9 +99,9 @@ Followed and harmless: 0xD09EE0, which sets the material, does not clear, but bo
 
 **Before anything is skipped, let it watch:** build as today, compare the block's check value (0xDC3010) with the one before, and count for how many parts it changed although +0x7E0 and all known inputs did not. Only zero, over several zones, a change of the time of day and of the options, makes this finding PROVEN. The danger is a wrong look that stays: old light, old tint, old reflection.
 
-**Built:** only the watching, as the switch `blocks`. The build also reads two numbers of the parent that were missing above: +0x258 in pass 0x29 and the byte at +0x229 in pass 0xF.
+**Built:** the switch `keepblocks`, another way than above: it leaves the clearing alone and compares everything the build reads. `blocks` watches whether that is right. In the game 97% of the builds brought nothing new, and 351 of 4.3 million came out differently though nobody had cleared, so the smallest repair above would have been wrong. The build also reads two numbers of the parent that were missing above: +0x258 in pass 0x29 and the byte at +0x229 in pass 0xF; and the width and height of the picture drawn into. All in [performance.md](../performance.md), "Blocks built for nothing".
 
-**Together with 1:** the guard of finding 1 would build again every block that is older than its list, and with that undo the gain here. If 2 is built, the draw must instead trust whatever the sorting accepted, except for types 0x1A and 0x1B and the parts with bones named above.
+**Together with 1:** the guard of finding 1 would build again every block that is older than its list, and with that undo the gain here. `keepblocks` therefore gives a kept block a new running number.
 
 ### 3. Fetching ahead over the lists: OPEN
 

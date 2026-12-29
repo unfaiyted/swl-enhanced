@@ -52,7 +52,8 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `box` | the box of a thing on the screen, same result in a ninth of the time | 1.5% | yes |
 | `twice` | large fixed models are drawn into the depth once; the client does it twice in a row | 2 to 3% | yes |
 | `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | below 1.4% in a busy place, 0.3% in a quiet one; part of it is exempt | tests only, see "Blocks built for nothing" |
-| `blocks` | changes nothing, counts how many of the other builds are for nothing | costs time | tests only |
+| `keepblocks` | these blocks stay from frame to frame while nothing they are made of changes | 1.5 to 2.5% in a busy place (estimate), next to nothing in a quiet one | tests only, see "Blocks built for nothing" |
+| `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
@@ -212,29 +213,52 @@ What a kept thing still has: a mesh (`RDBMesh_t`) owns its parts with their buff
 
 ## Blocks built for nothing (2026-12-29)
 
-The study is in [client/drawing.md](client/drawing.md), findings 1 and 2. Finding 1 is the switch `onceonly`. Finding 2 would be worth more (0.41 to 0.45 ms of a busy frame, about 3%): the client declares the block of every ordinary part out of date in every frame, without looking whether anything changed. It is **not repaired**, because the build also reads things whose change nobody announces. A block that is wrongly kept would show old light, an old tint or an old mirror picture until something else changes. `blocks` counts how often that would happen.
+The study is in [client/drawing.md](client/drawing.md), findings 1 and 2. Finding 1 is the switch `onceonly`, finding 2 is `keepblocks`: the client declares the block of every ordinary part out of date in every frame, without looking whether anything changed.
 
-It builds everything as the client does and compares each new block with the one a repair would have kept. The repair it has in mind clears only where the height of the water cut (+0x7E0) changed or somebody else had cleared already. The line says:
+**The first run of `blocks` in the game** (5 minutes, about 42,000 frames: Agartha, a change of zone, one round in zone 3030; whether there was a fight is not known):
 
-- **looked at**: first builds of a quarter of the parts. "Rightly" is what a repair would save, "wrongly" is where it would have shown something old. What is left was announced, and a repair would build it too.
-- **the reason for "wrongly"**, the first of these that fits: `mirror picture` (+0x340, +0x350, written by 0xCD8D30 without a word, or the surroundings), `pass` (0xD, 0xE, 0xF, 0x29, 0x2C are built differently), `parent` (its flags, and its number in pass 0x29), `options`, `the part itself` (a field was written without a word), `nothing we know`. Then the kinds of material, for the last two.
-- **unclear**: a part was listed twice before it was built, so it cannot be said whether the change had been announced.
-- **second builds, not like the first**: the check on `onceonly` in the game itself.
+| | |
+|---|---|
+| second builds unlike the first | 0 of 1,255,408, so `onceonly` passed |
+| first builds looked at (a quarter of the parts) | 4,329,138, about 410 a frame for all parts |
+| came out as before, nothing announced | 4,203,711 (97%) |
+| came out differently, nothing announced | 351, all "the part itself", all kind 2 |
+| unclear | 912,052 |
+| builds a frame | 0, which was a mistake of ours |
 
-A repair would be safe only if all of this holds, on several evenings and over at least: three zones, one of them indoors; water with a mirror picture; a day and a night; a fight with markings on the ground; a crowd; changing clothes; every graphics option changed once; and all four quarters of the parts:
+- **The 351.** A repair that trusts the client's announcements would have shown these wrongly. One cause is certain from the code: the build changes the part itself ("The build changes the part" below), so the build after that comes out differently and nobody has said a word. That it explains all 351 is likely, not shown; the old count did not keep which field it was. `blocks` now names the fields. If it is this one, the line says `+E0`.
+- **Unclear.** The client collects parts once for each list (depth, shadows, mirror, colour), and each time clears the byte without looking. If a part is collected twice before it is built, the second time finds the byte cleared by the first, not by somebody with news. The watcher now compares what the build would read at both times: if it is the same there was nothing to announce. What is left as unclear has really changed in between.
+- **0 builds a frame.** The client's sum at 0x1BBD964 does not grow over the frames as we had assumed. Both switches now follow the counter 0x21556DC itself, before and after each list, and know that it starts again from 0. Builds after the last list of a frame are missed, so the number is a lower bound.
 
-1. `nothing we know` is **0**. Not small: 0. One case means the build reads something that is not on our list, and it has to be found first.
-2. `the part itself` is 0, or every kind of material that shows up there is left out of the repair. Kinds 1A and 1B may show up; they go by the time and stay out anyway.
-3. `mirror picture`, `pass`, `parent` and `options` may be above 0. For each of them the repair needs a check of its own: clear in 0xCD8D30 too, build anew in the five passes, and compare parent, options, render target and surroundings with those of the last build.
-4. `unclear` is below one in a thousand of those looked at; otherwise the count has a hole.
-5. "Rightly" is most of what was looked at. Below about half the gain is not worth the risk.
+**How `keepblocks` decides.** It does not ask whether a change was announced. Before each build it takes a check value of everything the build reads, and the block stays only if that value and the block's running number are those of the last build. So it does not matter who changed what, or whether they said so. What the build reads was found by following every way through 0xD0B540 with all registers:
 
-`not like the first` must always be 0. If it is not, `onceonly` has to stay off until the reason is known.
+| read | handled |
+|---|---|
+| the part: +0x64, +0x70 to +0xBF, +0xD4, +0xE0 to +0xF3, +0x100 to +0x2BF, +0x340, +0x350, +0x408, +0x6A4, +0x7E0 | in the check value |
+| two flags of the parent (0x2000110 at +0x16C), 0x256471A, 0x256471B, 0x1B96AE4, 0x256450D, width and height of the picture drawn into (0x21554E0, 0x25645E0) | in the check value |
+| surroundings for a mirror picture (0x256470C), the time (0x2564514) | such parts are always built |
+| passes 0xD, 0xE, 0xF, 0x29, 0x2C (textures, more of the parent) | always built |
+| kinds 0x1A, 0x1B, 0x16; a mesh of its own choice (+0x330); an impossible number of rows | always built. Effects and markings on the ground are among them |
 
-`stray` counts builds of parts that are not compared. A part says how many rows move its textures (bits 7 to 9 of +0xE8) and has room for four. With more, or with none where one is needed, the client sends what happens to lie on its stack (0xD0FACE, 0xD0FD73), different from build to build, with or without our switches. Whether such parts exist in the game is not known; this number tells.
+The two functions that take the finished block for a draw (0xDC27B0, 0xDD5240) only read it, but for what is worked out from it (0xDC24D0). What they call was not followed to the end; `blocks` watches that, too, as it compares the block as it lies there before the build. A kept block gets a new running number and is left to the last byte as a build leaves it, so that part is worked out again and no pointer to a state of Direct3D from an earlier frame is trusted.
 
-**The build changes the part.** This is what the test of `onceonly` found, and it goes for any repair of finding 2 as well. At 0xD0F48D the build takes bit 7 of the part's +0xE0 and sends it as 0 or 1. Then it sets the bit for good if +0x2B8 is above 0.5 (0xD0F4CA). So the first build after that value has risen sends 0, and every later one 1. The client draws after its second build and sends 1 at once; leaving that build out would show 0 for a frame. `onceonly` therefore builds every part above 0.5 as before. What the value stands for is not known, nor how many parts have it; the more, the smaller the gain. The build's only other lasting change to a part, bit 0 of +0xE4 (0xD0F7F4), comes out the same however often it is done, and the build does not read it. In the passes 0xD, 0xE and 0x2C the build asks for sizes and contents of textures, which another thread may just be loading, so these are built as before, too.
+**What it would gain.** The builds at sorting time are 0.41 to 0.45 ms of a busy frame. With the client's code outside the game the check takes a quarter of the time of a build, all in the cache. In the game both wait for the memory of the part, so the difference is smaller. That leaves about 0.2 to 0.3 ms, **1.5 to 2.5% of a busy frame**, and next to nothing in a quiet one (0.05 ms at most). This comes on top of `onceonly`. Not measured.
+
+**What `blocks` says now.** It builds everything as the client does and asks at each build what `keepblocks` would have done, with the very same code. `keepblocks` keeps nothing while it is on.
+
+- **of N: kept A and B**: of N first builds A would have been left out; and B of the second ones (none if `onceonly` is on).
+- **WRONG**: kept, but the build came out differently. **Must be 0.** One case means the build reads something that is not in the table above. The kind follows at the end.
+- **exempt**: always built. **in vain**: built, though the same came out; something changed that did not matter.
+- **second, unlike**: the check on `onceonly`. Must be 0.
+- **check, build**: what one of each costs in the game. The gain in a frame is about 4 × A × (build - check) - 4 × (N - A) × check, divided by the frames.
+- **untold**: changed without a word, and in which fields of the part most often (`+E0:351`). No danger to `keepblocks`, only the answer to what the 351 were.
+
+**Before `keepblocks` goes on for anybody:** `WRONG` 0 over at least three zones, one of them indoors; water with a mirror picture; day and night; a fight; a crowd; changing clothes; every graphics option changed once; and all four quarters of the parts (each switching on takes the next). Then somebody looks at the picture.
+
+**The build changes the part.** This is what the test of `onceonly` found. At 0xD0F48D the build takes bit 7 of the part's +0xE0 and sends it as 0 or 1. Then it sets the bit for good if +0x2B8 is above 0.5 (0xD0F4CA). So the first build after that value has risen sends 0, and every later one 1. The client draws after its second build and sends 1 at once; leaving that build out would show 0 for a frame. `onceonly` therefore builds every part above 0.5 as before. `keepblocks` needs no such rule: the bit is in its check value, which is taken before the build, so the next build is not left out. What the value stands for is not known, nor how many parts have it; the more, the smaller the gain. The build's only other lasting change to a part, bit 0 of +0xE4 (0xD0F7F4), comes out the same however often it is done, and the build does not read it. In the passes 0xD, 0xE and 0x2C the build asks for sizes and contents of textures, which another thread may just be loading, so these are built as before, too.
 
 **How it is tested** (`test/findonce.h`, alone with `ONLY=onceonly test/wine.sh findchat`): the client's own code sorts, builds, and builds again 120 made-up parts of 30 kinds for 600 frames, three times from the same start: twice as the client is, once with the switch. Each time the free stack and the block's memory are filled with another number first. Where the client alone differs from itself, it sends something it never set: the rows above, and the last 8 of the 48 bytes that 0xD24030 fills. Everything else must be the same with the switch, and is, in all of about 190,000 draws. Without the rule for +0x2B8 the same test fails, always at that one number. Not covered: real parts, textures and bones, what 0xD81BE0 does for things on the ground (exempt), and virtual calls between sorting and drawing.
 
-If the repair is ever built, `onceonly` has to change with it: it asks whether a block is from this very list, and would build every kept block again.
+`keepblocks` runs through the same frames, with `onceonly` and alone: 0 of about 190,000 draws differ each time. Between frames parts change with and without a word, blocks are replaced, options and passes change. A second test asks whether the check value knows everything: for parts of 26 kinds in 10 passes every single word of the part, its parent, the picture drawn into, and the numbers around is changed three times and the block built each time. Of 1.7 million changes 203,536 changed the block, and the check value saw every one. With 16 bytes taken out of the check value on purpose it fails at once and names the two fields.
+
+`onceonly` asks whether a block is from this very list. A kept block gets a new running number, so the two go together.
