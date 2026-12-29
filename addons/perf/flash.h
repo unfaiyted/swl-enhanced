@@ -11,7 +11,7 @@ extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_perfCount(
 }
 __attribute__((naked)) static void onWalk() { __asm__("cmpl $0,_swlpad_perfAsk; je 1f; " PATCH_IN PATCH_SAVE "pushl %ecx; call _swlpad_perfCount; addl $4,%esp; " PATCH_LOAD PATCH_OUT "1: jmp *_swlpad_perfWas"); }
 static bool start() {
-    using namespace patch; U8* p = only(GetModuleHandleA(0), "89 BB 40 31 00 00 8B CB E8 ?? ?? ?? ?? 6A 00 8B 4B 0C 8B 11 8B 42 08 FF D0 8B B3 58 31 00 00 8D BB 54 31 00 00 8D 9B 00 00 00 00 85 FF 74 05 8D 47 F8 EB 02 33 C0 3B F0 74 15 F6 86 98 00 00 00 80 74 07 8B CE E8 ?? ?? ?? ?? 8B 76 0C EB DC");
+    using namespace patch; U8* p = only(tweak::client(), "89 BB 40 31 00 00 8B CB E8 ?? ?? ?? ?? 6A 00 8B 4B 0C 8B 11 8B 42 08 FF D0 8B B3 58 31 00 00 8D BB 54 31 00 00 8D 9B 00 00 00 00 85 FF 74 05 8D 47 F8 EB 02 33 C0 3B F0 74 15 F6 86 98 00 00 00 80 74 07 8B CE E8 ?? ?? ?? ?? 8B 76 0C EB DC");
     U8* f = p ? target(p + 8) : 0; if (!f || !same(f, "53 56 57 8B F9 83 7F 10 00")) return false; g_call = {p + 8, (void*)onWalk, f}; swlpad_perfWas = f; return g_on = lead(g_call);
 }
 struct Seen { int movies = -1, entries = 0, longest = 0; }; // movies -1: not known

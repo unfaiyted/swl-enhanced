@@ -8,6 +8,7 @@
 #include "patch.h"
 namespace tweak {
 static DWORD g_render, g_main; // the threads, found by the first frame
+static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
 // One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
 static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
 
@@ -45,7 +46,7 @@ static bool set(bool on) {
 namespace query {
 static patch::U8* g_at[2];
 static bool can(char* why, int size) {
-    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = GetModuleHandleA(0);
+    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = client();
         if (U8* p = only(m, "8D 4C 24 18 51 19 15 ?? ?? ?? ?? 89 54 24 40 56 BA 01 00 00 00 C7 44 24 14 10 27 00 00 E8 ?? ?? ?? ?? 83 F8 03 75 56")) { U8 *q = p + 0x68, *f = target(p + 29); // the second question, in the loop
             if (f && inside(q, 24) && same(q, "8D 4C 24 18 51 56 BA 01 00 00 00 E8 ?? ?? ?? ?? 83 F8 03") && target(q + 11) == f && same(f, "55 8B EC A1 ?? ?? ?? ?? 8B 08 52 8B 55 0C 6A 08 52 8B 55 08 8B 52 08 52 50 8B 41 74 FF D0 83 F8 01 75 09")) { g_at[0] = p + 17; g_at[1] = q + 7; } } }
     snprintf(why, size, g_at[0] ? "the wait was found" : "this client is not as expected"); return g_at[0] != 0;

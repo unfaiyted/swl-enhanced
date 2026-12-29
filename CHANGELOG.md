@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, measuring how the game runs
+
+- **The addon "Perf":** frame rate, 1% low, long frames and the processor time of the two busiest threads, on the screen or with `/perf`. Every 30 seconds it writes a line to a table, also with memory, handles and the length of the game's Flash lists, to find out why the frame rate falls while you play. `/perf ab <switch>` compares with and without a change and says honestly if there is no clear difference ([docs/perf-addon.md](docs/perf-addon.md)).
+- **Its first three switches, all off:** the busiest threads on the fast processor cores, visibility answers sent at once, and a frame limit. Sets of switches can be saved, loaded and compared
+- Addons: interface 5, with `rest`. DLL addons have to be built again
+
 ## 2026-12-28, fifty-third round: quests that do not interrupt, and a loot list that adds up
 
 - **A quest that hands itself in no longer switches to the mouse pointer** ("HUD mode") while you walk or fight. One of the two calls we had copied from the game's window does nothing but end aiming; it is gone. The same for a report handed in from the quest list.
