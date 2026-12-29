@@ -27,7 +27,7 @@ class SwlPadWardrobe {
     // ---- the game's window ----
     static function there():Boolean { return _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true; }
     function tick():Void {
-        var n:Number = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        var n:Number = getTimer(); if (SwlPadBar.aims()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         if (!there()) { if (seen || n - given > PATIENCE) given = 0; if (seen && open && came) { came = false; leave(); } seen = false; return; } // closed with its key or Esc
         if (!seen) { seen = true; tries = 0; aimed = n - aimAt < 1500; } if (open) { came = true; return; } if (given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == 14 || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
         tries++; askedAt = n; host.request(ME); // again if the DLL missed it

@@ -10,7 +10,7 @@ class SwlPadGroupGame {
     static function report():MovieClip { return _root["scenarioscoreboard"]["m_Window"]["m_Content"]; } // the module is called ScenarioReport, clips go by the name of their file
     static function there(m:MovieClip):Boolean { return m != undefined && m._parent != undefined && m["m_" + (m == setup() ? "Activate" : "Accept") + "Button"] != undefined; }
     function find():Boolean { // is there a window for us?
-        if (CharacterBase.IsInReticuleMode()) aimAt = getTimer(); var c:MovieClip = there(setup()) ? setup() : there(report()) ? report() : undefined; if (c != w) { unmark(); w = c; left = small = false; kind = c == undefined ? "" : c == setup() ? "setup" : "report"; aimed = getTimer() - aimAt < 1500; if (c != undefined) SwlPadBar.say("group: scenario " + kind); } return w != undefined;
+        if (SwlPadBar.aims()) aimAt = getTimer(); var c:MovieClip = there(setup()) ? setup() : there(report()) ? report() : undefined; if (c != w) { unmark(); w = c; left = small = false; kind = c == undefined ? "" : c == setup() ? "setup" : "report"; aimed = getTimer() - aimAt < 1500; if (c != undefined) SwlPadBar.say("group: scenario " + kind); } return w != undefined;
     }
     function wants():Boolean { return !left && !fight(); }
     static function fight():Boolean { return SwlPadGroupData.me().IsInCombat() == true; }
