@@ -59,7 +59,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
-// (include them here)
+#include "t_hash.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -78,6 +78,7 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
+    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
