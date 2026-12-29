@@ -16,6 +16,7 @@ ck "frames, processor time and memory are in it" 'awk -F, "NR == 3 { exit !(\$9 
 ck "zone number, fight and time since the UI started, but no names" 'awk -F, "\$5 == 3030 && \$6 > 0 && \$4 >= 0 { f = 1 } END { exit !f }" "$P/perf.csv" && ! grep -qi kingsmouth "$P"/*.csv "$P"/*.txt'
 ck "the Flash lists are counted: 2 windows, 5 and 2 entries" 'awk -F, "\$30 == 2 && \$31 == 7 && \$32 == 5 { f = 1 } END { exit !f }" "$P/perf.csv"'
 ck "a mark, once and without anything that breaks the table" '[ $(grep -c "here-now" "$P/perf.csv") = 1 ]'
+ck "the render thread is the one that works, not the one that shows" 'awk -F, "\$18 > 1.2 && \$18 < 5 && \$19 < \$18 { f = 1 } END { exit !f }" "$P/perf.csv"'
 ck "the threads are moved" 'grep "^perf main" $O | grep -qv "main 1 show"'
 ck "the flags are changed" 'grep -q "flags 00" $O'
 ck "both come back, and stay back once it is off" '[ "$(grep "^perf main" $O | head -1)" = "$(grep "^perf main" $O | tail -1)" ] && grep "^perf main" $O | tail -1 | grep -q "main 1 show.*flags 11"'
@@ -26,5 +27,5 @@ ck "a configuration is saved and loaded" 'grep -q "configuration both: cores, qu
 ck "the addon is let go" '[ $(grep -c "addon perf: stopped" $L) -ge 3 ] && ! grep -q "still busy" $L'; ck "not slow" '! grep -q "addon perf: slow" $L'
 [ $bad = 0 ] || { grep "perf" $L; grep "^perf" $O; tail -3 "$P/perf.csv"; cat "$T/results.txt"; }
 begin "s/^Query=.*/Query=1/"; FAKE_MS=9000 ./test/headless.sh > /dev/null & H=$!; till "query stays off"; till "." 2 "$P/perf.csv"; wait $H
-ck "another client: the switch refuses, the lists are not counted, the table is written all the same" 'grep -q "query stays off, this client is not as expected" $L && grep -q "Flash lists: not counted" $L && awk -F, "NR == 2 { exit !(\$30 == -1 && \$9 > 30) }" "$P/perf.csv"'
+ck "another client: the switch refuses, the lists are not counted, the table is written all the same" 'grep -q "query stays off, this client is not as expected" $L && grep -q "Flash lists: not counted" $L && grep -q "render thread: not found" $L && awk -F, "NR == 2 { exit !(\$30 == -1 && \$9 > 30) }" "$P/perf.csv"'
 rm -rf "$T/swlpad" "$T/Data" "$T/ClientLog.txt" "$T/Scripts" "$T"/results.*; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS perf" || { tail -40 $L; exit 1; }
