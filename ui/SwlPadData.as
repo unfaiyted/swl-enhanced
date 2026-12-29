@@ -25,7 +25,7 @@ class SwlPadData {
         if (getTimer() - again > 20000) { again = getTimer(); last = {}; } // in case the DLL missed some, as it does while the game is in the background
         var c:Character = Character.GetClientCharacter(); if (c == undefined) return; person("", c); send("combat", c.IsInCombat() ? 1 : 0);
         var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
-        if (began == undefined) began = new Date().getTime(); send("uistart", began); send("zoneid", c.GetPlayfieldID());
+        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } send("uistart", began); send("zoneid", c.GetPlayfieldID());
         send("zone", _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", c.GetPlayfieldID()));
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) send("latency", ms); }
         var q:Object = QuestsBase.GetQuest(SwlPadQuestData.tracked(), false, false); send("quest", q == undefined ? "" : q.m_MissionName);
