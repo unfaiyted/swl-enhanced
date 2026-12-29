@@ -61,7 +61,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
 // (include them here)
 #include "stutter.h"
-#include "t_flashload.h"
+#include "t_loadwait.h"
 #include "t_scratch.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -81,7 +81,7 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
-    {"flashload", "FlashLoad", "UI files wait 1 ms instead of 20", GAIN, flashload::can, flashload::set, 0, 0},
+    {"loadwait", "LoadWait", "goes on at once when a file is there", GAIN, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", GAIN, scratch::can, scratch::set, 0, scratch::tell},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
