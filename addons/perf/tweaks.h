@@ -83,6 +83,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_checks.h"
 #include "t_box.h"
 #include "t_first.h"
+#include "t_walk.h"
+#include "t_crowd.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -108,6 +110,7 @@ static Tweak g_all[] = {
     {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
     {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
+    {"walk", "Walk", "the list of all text fields is fetched from memory in one go", GAIN, walk::can, walk::set, 0, walk::tell},
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
@@ -128,7 +131,8 @@ static Tweak g_all[] = {
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
-    {"people", "LookPeople", "people AND ENEMIES beyond 100 m are not drawn", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
+    {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
+    {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},

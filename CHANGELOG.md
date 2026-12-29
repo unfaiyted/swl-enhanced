@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29, the main thread and crowded places
+
+- `walk`, a switch of Perf: the game looks through the list of all text fields in every frame; this lets the processor fetch them beforehand. Off, not tried in the game yet
+- `crowd`, a switch of Perf: only the 12 nearest other players are shown. Your group, your targets, whoever targets you, characters of the game and enemies always stay, and nobody is hidden where players may fight each other. Off, not tried in the game yet
+- Perf's `people` never did anything, and never touched enemies: its description says so now
+- What the long frames while running are made of, and what one other player may cost: [docs/performance.md](docs/performance.md)
+
 ## 2026-12-29, the stutter once a second
 
 - **The regular stutter came from our UI, and is meant to be gone.** With it loaded, the game's Flash engine stopped the game for about 60 ms every 0.7 to 1 second to clean up its memory. Found by measuring in the game: 72 long frames in 30 seconds with our UI, none without.
