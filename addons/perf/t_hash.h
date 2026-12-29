@@ -29,7 +29,7 @@ static bool can(char* why, int size) {
     snprintf(why, size, found ? "same values, kept for what comes again" : "this client is not as expected"); return found;
 }
 static bool set(bool on) {
-    if (!on) { for (auto& c : g_calls) patch::undo(c); bool ok = patch::quiet(); for (int i = 0; i < 200 && swlpad_hashIn; i++) Sleep(5); return ok && !swlpad_hashIn; }
+    if (!on) { for (auto& c : g_calls) patch::undo(c); bool ok = patch::quiet(); for (int i = 0; i < 200 && swlpad_hashIn; i++) Sleep(5); Sleep(20); /* counted out, it still has a jump of ours to do */ return ok && !swlpad_hashIn; }
     swlpad_hashIn = 0; swlpad_hashOwner = (LONG)tweak::g_render; for (auto& c : g_calls) if (!patch::lead(c)) { for (auto& d : g_calls) patch::undo(d); return false; } return true;
 }
 static int tell(char* o, int size) { int a = g_memory.lists.asked, f = g_memory.lists.found; return snprintf(o, size, "long lists seen again %d%%%s", a ? f * 100 / a : 0, g_memory.lists.rest ? ", resting" : ""); }
