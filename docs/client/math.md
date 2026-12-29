@@ -1,6 +1,6 @@
 # Slow arithmetic in the client
 
-Study of 2026-12-29: 170 seconds of samples of both main threads (310,784 of the drawing thread, 173,952 of the main thread), the client's machine code, and a program that ran the client's own functions against faster ones, for time and for equal results. Nothing is built or tried in the game. Addresses with base 0x400000. PROVEN: read in the code, seen in the samples and measured outside the game; LIKELY: one named doubt is left.
+Study of 2026-12-29: 170 seconds of samples of both main threads (310,784 of the drawing thread, 173,952 of the main thread), the client's machine code, and a program that ran the client's own functions against faster ones, for time and for equal results. Since then the switches `distances` and `math` were built from it, see "What was built"; nothing is tried in the game. Addresses with base 0x400000. PROVEN: read in the code, seen in the samples and measured outside the game; LIKELY: one named doubt is left.
 
 **In short: arithmetic is not what holds the client back, waiting for memory is.** Everything here together is an estimated 2 to 2.8% of the drawing thread, no single part above 0.7%. One part costs two bytes. A comparison in the game cannot show gains of this size one by one (its noise is about 3%), only all together, if at all.
 
@@ -128,6 +128,24 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 One switch, "math", with findings 1, 2, 3, 4 and 6; 7 when the sizes are known. Each replaced function compares itself with the client's in the test, as here. In the game: `/perf ab` in a place with many effects and people. 2% is below what one comparison can show, so several rounds, or samples before and after: the shares of the functions above must fall, which is the clearer proof.
 
 What was run: the client's file mapped with its addresses adjusted, x87 word 0x27F, best of 15 rounds, for cold memory the middle of 9, on a computer in use. Times scatter by up to 1.5 between runs, the ratios much less.
+
+## What was built
+
+Tests only (`test/findmath.h`, `test/finddistances.h`), not measured in the game. "Faster" as the client calls it, with our gate before it, on a computer in use.
+
+| Switch | What | Faster | Same result |
+|---|---|---|---|
+| `distances` | things 64 and their models 32 ahead, asked for at the call at 0xD991E8 | cold 1.7 to 3.7 (about 150 ticks a thing before, as in the game), all in the cache 0.7 to 0.8 | same steps for 1 to 12,000 things, with `lumps` too |
+| `math` 1 | the two calls of the particles go to 0x16B31E4 | 18 | 3,000,000 pairs |
+| `math` 2 | last step of a skeleton | 1.24 to 1.55 | 100,000 skeletons |
+| `math` 3 | turn of a bone, not the place | 1.3 to 1.5 cold, 1.65 warm | 3,000,000 |
+| `math` 4 | rows times rows, 148 of 192 calls | 1.4 to 1.6, not the 3 of the study: there it was called without the gate and in a loop of its own | 3,000,000, also written over one of the two |
+| `math` 6 | turn out of a matrix, the call at 0x8ABD2A | 2.8 | 3,000,000, and every size from .989 to 1.011 |
+
+- **Only the drawing thread.** The main thread moves and aims with bones and turns, so it always gets the client's own. That gives up 1.4 to 1.9% of the main thread, which shows in about 8% of the frames.
+- **Handed to the client's own:** for the remainder everything but plain numbers above zero (so -0 too), results that are no number, bones before their parent, keys 0.2 s or more apart, matrices whose size is not close to 1.
+- **Not built:** 5 decides what the mouse is over and gives no frames; 7 needs the sizes first; the places in 3 were never compared.
+- **Expected:** `distances` 1.5% of the drawing thread; `math` 0.4 + 0.35 + 0.4 + 0.2 + 0.2, so 1 to 1.5%.
 
 ## Not looked at
 

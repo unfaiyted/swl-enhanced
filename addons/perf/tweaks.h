@@ -83,6 +83,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_hash.h"
 #include "t_checks.h"
 #include "t_box.h"
+#include "t_math.h"
 #include "t_first.h"
 #include "t_walk.h"
 #include "t_crowd.h"
@@ -96,6 +97,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_texkeep.h"
 #include "t_tree.h"
 #include "t_lumps.h"
+#include "t_distances.h"
 #include "t_once.h"
 #include "t_keepblocks.h"
 #include "t_unpack.h"
@@ -125,6 +127,8 @@ static Tweak g_all[] = {
     {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
     {"walk", "Walk", "the list of all text fields is fetched from memory in one go", HOLD, walk::can, walk::set, 0, walk::tell},
+    {"distances", "Distances", "what the look at all distances needs is fetched from memory beforehand", GAIN, distances::can, distances::set, 0, 0},
+    {"math", "Math", "a few slow sums replaced by quicker ones, the same to the last bit", GAIN, quick::can, quick::set, 0, quick::tell},
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
