@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28, measuring how the game runs
+
+- **The addon "Perf":** frame rate, 1% low, long frames and the processor time of the two busiest threads, on the screen or with `/perf`. Every 30 seconds it writes a line to a table, also with memory, handles and the length of the game's Flash lists, to find out why the frame rate falls while you play. `/perf ab <switch>` compares with and without a change and says honestly if there is no clear difference ([docs/perf-addon.md](docs/perf-addon.md)).
+- **Its first three switches, all off:** the busiest threads on the fast processor cores, visibility answers sent at once, and a frame limit. Sets of switches can be saved, loaded and compared
+- **The game's ability bar leaves a timer running after every dodge**, also while it is hidden, and they add up while you play. "End leftover timers" (settings: Dodge, off for now) ends each once you can dodge again
+- `hash`, a switch for quicker check values of render states
+- Addons: interface 6, with `rest`. DLL addons have to be built again
+
 ## 2026-12-28, fifty-fifth round: updates that load themselves
 
 - **A new UI loads by itself.** When a new version is installed while the game runs, our UI reloads as soon as you stand still, outside a fight, with no window open. No `/reloadui` any more. Needs the controller to be on.

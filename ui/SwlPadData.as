@@ -1,7 +1,7 @@
 // Tells the DLL about the game while at least one addon is on (the stage and the rumble want none, and names should not be in the log because of it): "data <n> key=value" lines, only for what changed.
 import com.GameInterface.*; import com.GameInterface.Game.Character;
 class SwlPadData {
-    static var last:Object = {}; static var again:Number = 0; static var seq:Number = 0;
+    static var last:Object = {}; static var again:Number = 0; static var seq:Number = 0; static var began:Number;
     static function wanted():Boolean { for (var i:Number = 0; i < SwlPadCfg.ADDONS.length; i++) if (SwlPadCfg.ADDONS[i][1].substr(0, 7) == "Addons." && SwlPadCfg.ADDONS[i][1] != "Addons.stage" && SwlPadCfg.ADDONS[i][1] != "Addons.rumble" && SwlPadCfg.num(SwlPadCfg.ADDONS[i][1]) != 0) return true; return false; }
     static function send(k:String, v:Object):Void {
         var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100);
@@ -25,6 +25,7 @@ class SwlPadData {
         if (getTimer() - again > 20000) { again = getTimer(); last = {}; } // in case the DLL missed some, as it does while the game is in the background
         var c:Character = Character.GetClientCharacter(); if (c == undefined) return; person("", c); send("combat", c.IsInCombat() ? 1 : 0); if (SwlPadFollow.ready()) send("fallen", host.trail.fallen());
         var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
+        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } send("uistart", began); send("zoneid", c.GetPlayfieldID());
         send("zone", _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", c.GetPlayfieldID()));
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) send("latency", ms); }
         var q:Object = QuestsBase.GetQuest(SwlPadQuestData.tracked(), false, false); send("quest", q == undefined ? "" : q.m_MissionName);

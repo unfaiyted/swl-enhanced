@@ -63,6 +63,7 @@ Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every
 - `host->data(host, key, ...)` reads game data; `setting`, `save` and `saved` handle the addon's own values.
 - `host->print` writes a line to the chat window.
 - `host->stage` belongs to our developer's tool for taking pictures ([stage.md](stage.md)) and returns null for every other addon. It came with interface 4.
+- `host->rest(host, time)`, from `frame` only: this frame is shown no sooner than at that `QueryPerformanceCounter` time, at most 100 ms later. The core waits, after all addons have drawn. It came with interface 6.
 - `host->rumble(host, steps, count)` lets the controller rumble, for example `AddonRumble s[] = {{200, 80, 90}, {60, 0, 60}};`: strong motor, light motor, milliseconds. 2 seconds at most; several at once are mixed. It came with interface 6, see [rumble.md](rumble.md).
 - `stop` must end every thread and undo every hook the addon made.
 
@@ -93,7 +94,7 @@ X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, st
 
 ## Game data
 
-`name`, `level`, `health`, `healthmax`, `combat` (0 or 1), `target` + `name` / `level` / `health` / `healthmax` (for example `targethealth`), `zone`, `latency` (ms), `quest` (the tracked one).
+`name`, `level`, `health`, `healthmax`, `combat` (0 or 1), `target` + `name` / `level` / `health` / `healthmax` (for example `targethealth`), `zone`, `zoneid`, `latency` (ms), `quest` (the tracked one), `uistart` (another number after each start of the UI).
 
 `ui/SwlPadData.as` sends these through the game's log while an addon is on, about four times a second and only when they change. They are for display: too slow and too coarse for anything else. Add new ones there.
 
@@ -120,3 +121,7 @@ The server decides damage, cooldowns and loot, so addons change how the game loo
 `addons/watch` writes `watch.log` in its folder (and `watch.old.log` once that is over 3 MB): every 30 seconds the memory and frame rate, and as they happen slow frames, our screens, which of the game's UI windows are loaded and unloaded, and what our UI reports. Chat text and typed words are left out, except a note given to `/watch` itself.
 
 The number to look at is **MB free**. The game is a 32-bit program and can use 4096 MB of addresses, however much memory the computer has. Below 350 MB free, or 64 MB in one piece, it warns in the chat.
+
+## Perf
+
+`addons/perf` measures how the game runs and compares changes to it, see [perf-addon.md](perf-addon.md).

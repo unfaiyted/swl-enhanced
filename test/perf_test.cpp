@@ -1,0 +1,24 @@
+// The arithmetic behind /perf: frame times, with against without, which cores, the frame limit.
+#include "../addons/perf/logic.h"
+#include <stdio.h>
+#include <random>
+static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL perf: %s\n", w); } }
+static bool near(double a, double b, double e = .01) { return fabs(a - b) <= e; }
+using namespace perf;
+int main() {
+    { Stat s = stat({}); ck("no frames", s.n == 0 && s.fps == 0); std::vector<float> v(990, 10); for (int i = 0; i < 9; i++) v.push_back(40); v.push_back(160); s = stat(v); // 9900 + 360 + 160
+        ck("average", near(s.fps, 1000 * 1000 / 10420.)); ck("median", near(s.median, 10)); ck("1% low: the slowest ten", near(s.low1, 1000 / 52.)); ck("0.1% low: the slowest one", near(s.low01, 1000 / 160.)); ck("spikes", s.over33 == 10 && s.over50 == 1 && s.over100 == 1 && s.longest == 160 && near(s.seconds, 10.42)); ck("one frame", near(stat({20}).low1, 50)); }
+    { ck("pairs change their order", !onFirst(0) && onFirst(1) && !onFirst(2)); ck("change in percent", near(change(20, 19), -5) && change(0, 5) == 0);
+        Verdict v = verdict({-4, -5, -6, -5}); ck("a clear gain", v.sign == -1 && near(v.mean, -5) && near(v.high, -5 + 3.182 * .8165 / 2)); v = verdict({-4, 5, -6, 6, -1}); ck("no clear difference", v.sign == 0); v = verdict({-5, -5, -5}); ck("too few pairs say nothing", v.sign == 0); ck("one pair says nothing", verdict({-5}).sign == 0 && verdict({-5}).low < -1e8);
+        std::vector<double> d; for (int p = 0; p < 8; p++) { double t = p * 2, a = 100 + t, b = 100 + t + 1; d.push_back(onFirst(p) ? change(b, a) : change(a, b)); } v = verdict(d); ck("something that only drifts is not a gain", v.sign == 0 && fabs(v.mean) < .1); // each block one percent slower than the one before
+        std::mt19937 r(7); std::normal_distribution<double> z(0, 3); int hits = 0, found = 0; for (int i = 0; i < 4000; i++) { std::vector<double> a, b; for (int p = 0; p < 8; p++) { double e = z(r); a.push_back(e); b.push_back(e - 5); } hits += verdict(a).sign != 0; found += verdict(b).sign == -1; } ck("false alarms about 5 in 100", hits > 120 && hits < 280); ck("5 percent are found in a spread of 3", found > 3700); }
+    { std::vector<Cpu> c(24); for (int i = 0; i < 24; i++) c[i] = {i % 12, 0, i % 12 < 4 ? 5157. : 3289.}; Plan p = plan(c, 0xFFFFFF); ck("fast and slow by clock", p.two && p.fast == 8 && p.slow == 16 && p.main == 0x00F00F && p.render == 0x00E00E);
+        for (auto& x : c) x.speed = 4000 + x.core * 20; p = plan(c, 0xFFFFFF); ck("a few percent do not make two kinds", !p.two && !p.render && p.main == 0xFFFFFF); for (auto& x : c) x.speed = 0; ck("nothing known: alike", !plan(c, 0xFFFFFF).two);
+        c.assign(20, {}); for (int i = 0; i < 20; i++) c[i] = {i < 12 ? i / 2 : i - 6, i < 12 ? 1 : 0, 3500}; p = plan(c, 0xFFFFF); ck("by efficiency class", p.two && p.main == 0xFFF && p.render == 0xFFC); p = plan(c, 0xF000F); ck("only what the process may use", p.main == 0xF && p.render == 0xF && p.fast == 4 && p.slow == 4); // one other core is not enough
+        c.assign(8, {}); for (int i = 0; i < 8; i++) c[i] = {i, 0, i < 4 ? 2000. : 3600.}; p = plan(c, 0xFF); ck("processor 0 a slow one", p.main == 0xF0 && p.render == 0xF0); }
+    { long long t = 0, now = 1000; t = nextShow(t, now, 100); ck("limit: the first at once", t == 1000); t = nextShow(t, 1040, 100); ck("limit: waits", t == 1100); t = nextShow(t, 1350, 100); ck("limit: late starts anew", t == 1350); t = nextShow(t, 1351, 100); ck("limit: nothing is made up for", t == 1450); }
+    { char b[25]; tidy("in the city, \"now\"\n;x", b, sizeof b); ck("marks cannot break the table", !strcmp(b, "in-the-city-now-x")); tidy("...", b, sizeof b); ck("an empty mark", !*b); char s[6]; tidy("abcdefgh", s, sizeof s); ck("a long mark", !strcmp(s, "abcde")); }
+    { Row a; a.when = "2026-12-28 23:59:00"; a.zone = "3030"; a.label = "cores"; a.off = "none"; a.on = "cores"; a.pairs = 5; a.fpsOff = 60; a.fpsOn = 63; a.fps = verdict({5, 5.1, 4.9, 5, 5}); a.low1 = verdict({5}); Row b; ck("a result is read back as written", parse(line(a), &b) && b.label == "cores" && b.pairs == 5 && near(b.fps.mean, 5) && b.fps.sign == 1 && line(a) == line(b)); ck("the first line of the file is no result", !parse(ROW_HEAD, &b)); int commas = 0; for (char c : std::string(ROW_HEAD)) commas += c == ','; ck("as many names as values", commas == 31);
+        Row c = a, d = a; c.label = "query"; c.fps.mean = 9; d.fps.mean = 12; d.when = "later"; auto n = newest({a, c, d}); ck("the newest of each, the best first", n.size() == 2 && n[0].when == "later" && n[1].label == "query"); std::string t = table(n); ck("a table to read", t.find("cores") < t.find("query") && t.find("+12.0 %") != std::string::npos && t.find("too few pairs") != std::string::npos); }
+    printf("perf: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
+}

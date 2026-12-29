@@ -17,6 +17,7 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     bool (*command)(const AddonHost*, const char* name, const char* help, void (*run)(const char* words));
     void (*print)(const AddonHost*, const char* text);                                       // a line in the game's chat window, seen only by the player
     const struct AddonStage* (*stage)(const AddonHost*, int version);                        // for our developer's addon "stage" only, null for all others: docs/stage.md
+    void (*rest)(const AddonHost*, long long until);                                         // from frame() only: this frame is shown no sooner than at this QueryPerformanceCounter time, at most 100 ms later. The core waits, after all addons have drawn
     // Lets the controller rumble: up to 16 steps, 2 seconds at most. Several at once are mixed, the strongest wins. Null and 0 end what this addon has playing. False if no controller can.
     bool (*rumble)(const AddonHost*, const AddonRumble* steps, int count);
 };

@@ -23,10 +23,11 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/follow.sh` | the addon follow over a stand-in for the game's `/follow`: distance, every way it ends, core swap, switching off, and a client that is not as expected is left alone |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
 | `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
+| `test/perf.sh` | the addon `perf`: its table, switches that are turned on, compared and put back, configurations, and another client |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |
-| `test/findchat.sh` | everything `src/` looks for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
+| `test/findchat.sh` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
 The Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.

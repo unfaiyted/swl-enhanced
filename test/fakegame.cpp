@@ -9,6 +9,7 @@ extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 #include "fakeplace.h"
 #include "fakewells.h"
 #include "fakefollow.h"
+#include "fakeperf.h"
 static int spaces, ws, moves; static bool g_aiming; static int g_turn; static POINT g_mid; static bool (*g_onKey)(int);
 // g_aiming: as the client does it, back to the middle after every move
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -66,6 +67,7 @@ int main(int c, char**) {
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
     if (is("FAKE_DO", "wells") || is("FAKE_DO", "nowells")) { g_wells = true; wellsStart(is("FAKE_DO", "nowells")); } if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (is("FAKE_DO", "follow") || is("FAKE_DO", "nofollow")) followStart(is("FAKE_DO", "nofollow")); if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
+    if (is("FAKE_DO", "perf")) perfStart(); else perfOther();
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
     SetForegroundWindow(h); SetFocus(h); SetCursorPos(200, 200);
     int W = 640, H = 360; if (getenv("FAKE_SIZE")) sscanf(getenv("FAKE_SIZE"), "%dx%d", &W, &H);
@@ -139,7 +141,7 @@ int main(int c, char**) {
             else if (n - kt > 45 && keys[ki] & 0x200) { static int held; kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), ++held > 4 ? KEYEVENTF_KEYUP : 0, 0); if (held > 4) { held = 0; ki++; } } // 0x2xx: held, so that it repeats
             else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x400 && !kd) keybd_event(VK_CONTROL, 0, 0, 0); if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (vk & 0x400 && kd) keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
             static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); static int esc; if (GetAsyncKeyState(VK_ESCAPE) & 0x8000 || GetKeyState(VK_ESCAPE) & 0x8000 || kk[VK_ESCAPE] & 0x80) if (!esc++) printf("polled Esc\n"); if (!GetAsyncKeyState(VK_ESCAPE)) esc = 0; }
-        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); sc->Present(1, 0);
+        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); if (g_perf) perfShow(sc); else sc->Present(1, 0);
     }
     { // wipe the block and draw it once more after the last Present
         ID3D11DeviceContext1* x1; x->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&x1); float k[4] = {0, 0, 0, 1}; D3D11_RECT q = {20, 300, 60, 330}; x1->ClearView(v, k, &q, 1); x->Draw(4, 0);

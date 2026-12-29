@@ -1,0 +1,95 @@
+// What /perf can switch: each is off until asked for, does nothing if the client is not as expected, and is put back when it is switched off or the addon stops.
+// Everything here runs on the addon's own thread, except where it says otherwise.
+#pragma once
+#include <windows.h>
+#include <stdio.h>
+#include "logic.h"
+#pragma clang diagnostic ignored "-Wunused-function" // of patch.h, not everything is needed here
+#include "patch.h"
+namespace tweak {
+static DWORD g_render, g_main; // the threads. main: the one with the window, which also shows the finished frames. render: the client's own, 0 if not known
+static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
+static DWORD* renderPlace() { // where the client's render thread notes its id as soon as it runs
+    patch::U8* p = patch::only(client(), "B0 42 8D 7C 24 0C E8 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A3 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 09 6A FF 50"); DWORD* at = p ? *(DWORD**)(p + 18) : 0; return at && patch::inside(at) ? at : 0;
+}
+static DWORD renderThread() { DWORD* at = renderPlace(); DWORD id = at ? *at : 0; HANDLE t = id ? OpenThread(THREAD_QUERY_INFORMATION, FALSE, id) : 0; bool ours = t && GetProcessIdOfThread(t) == GetCurrentProcessId(); if (t) CloseHandle(t); return ours ? id : 0; }
+// One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
+static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
+
+// ---------- cores: the render thread on the fast ones, the main thread off processor 0 ----------
+namespace cores {
+static perf::Plan g_plan; static bool g_known; static DWORD_PTR g_was[2]; static HANDLE g_t[2];
+static double timing(int cpu) { // the least time of a few short runs. Only if Windows tells nothing about the clocks
+    HANDLE me = GetCurrentThread(); DWORD_PTR old = SetThreadAffinityMask(me, (DWORD_PTR)1 << cpu); if (!old) return 0; Sleep(0); double best = 1e30; LARGE_INTEGER a, b; volatile unsigned x = 1;
+    for (int r = 0; r < 6; r++) { QueryPerformanceCounter(&a); for (int i = 0; i < 200000; i++) x = x * 1664525u + 1013904223u; QueryPerformanceCounter(&b); best = std::min(best, (double)(b.QuadPart - a.QuadPart)); } SetThreadAffinityMask(me, old); return best > 0 ? 1e6 / best : 0;
+}
+static std::vector<perf::Cpu> look() {
+    SYSTEM_INFO si; GetSystemInfo(&si); int n = (int)std::min<DWORD>(si.dwNumberOfProcessors, 32); std::vector<perf::Cpu> c(n); for (int i = 0; i < n; i++) c[i].core = i;
+    typedef BOOL (WINAPI *Sets)(void*, ULONG, PULONG, HANDLE, ULONG); if (auto f = (Sets)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetSystemCpuSetInformation")) { static char b[16384]; ULONG l = 0;
+        if (f(b, sizeof b, &l, 0, 0)) for (char* p = b; p + 20 <= b + l && *(DWORD*)p >= 20; p += *(DWORD*)p) if (int i = (BYTE)p[14]; !*(WORD*)(p + 12) && i < n) { c[i].core = (BYTE)p[15]; c[i].eff = (BYTE)p[18]; } }
+    struct Power { ULONG number, max, now, limit, a, b; } p[32] = {}; bool told = false; typedef LONG (WINAPI *Info)(int, void*, ULONG, void*, ULONG); HMODULE m = LoadLibraryA("powrprof.dll");
+    if (auto f = m ? (Info)GetProcAddress(m, "CallNtPowerInformation") : 0; f && f(11, 0, 0, p, sizeof(Power) * n) == 0) { told = true; for (int i = 0; i < n; i++) { c[i].speed = p[i].max; told &= p[i].max > 0; } } if (m) FreeLibrary(m);
+    if (!told) for (int i = 0; i < n; i++) c[i].speed = timing(i); return c;
+}
+static DWORD_PTR process() { DWORD_PTR p = 0, s = 0; GetProcessAffinityMask(GetCurrentProcess(), &p, &s); return p; }
+static bool can(char* why, int size) {
+    if (!g_render || !g_main) { snprintf(why, size, g_main ? "the render thread was not found" : "no frame seen yet"); return false; } if (!g_known) { g_plan = perf::plan(look(), process()); g_known = true; }
+    if (g_plan.two) { snprintf(why, size, "%d fast and %d slow processors, by %s", g_plan.fast, g_plan.slow, g_plan.by); return true; }
+    HANDLE t = OpenThread(THREAD_SET_INFORMATION | THREAD_QUERY_INFORMATION, FALSE, g_main); DWORD_PTR all = process(), old = t ? SetThreadAffinityMask(t, all) : 0; if (old) SetThreadAffinityMask(t, old); if (t) CloseHandle(t);
+    bool pinned = old && old != all; snprintf(why, size, pinned ? "all processors alike, only the main thread is set free" : "all processors alike and the main thread is free already"); return pinned;
+}
+static bool set(bool on) {
+    if (on) { DWORD id[2] = {g_render, g_main}; DWORD_PTR to[2] = {(DWORD_PTR)g_plan.render, (DWORD_PTR)g_plan.main}; bool any = false;
+        for (int i = 0; i < 2; i++) { g_was[i] = 0; if (!to[i] || !(g_t[i] = OpenThread(THREAD_SET_INFORMATION | THREAD_QUERY_INFORMATION, FALSE, id[i]))) continue; g_was[i] = SetThreadAffinityMask(g_t[i], to[i]); any |= g_was[i] != 0; } return any; }
+    for (int i = 1; i >= 0; i--) { if (!g_t[i]) continue; if (g_was[i]) SetThreadAffinityMask(g_t[i], g_was[i]); CloseHandle(g_t[i]); g_t[i] = 0; } return true;
+}
+}
+
+// ---------- query: the wait for what is visible may push the work to the graphics card ----------
+// The client asks 10,000 times and more whether an answer is there, each time with "do not send what is waiting" (1). If the question itself still waits, nobody sends it. With 0 it goes out at the first try.
+namespace query {
+static patch::U8* g_at[2];
+static bool can(char* why, int size) {
+    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = client();
+        if (U8* p = only(m, "8D 4C 24 18 51 19 15 ?? ?? ?? ?? 89 54 24 40 56 BA 01 00 00 00 C7 44 24 14 10 27 00 00 E8 ?? ?? ?? ?? 83 F8 03 75 56")) { U8 *q = p + 0x68, *f = target(p + 29); // the second question, in the loop
+            if (f && inside(q, 24) && same(q, "8D 4C 24 18 51 56 BA 01 00 00 00 E8 ?? ?? ?? ?? 83 F8 03") && target(q + 11) == f && same(f, "55 8B EC A1 ?? ?? ?? ?? 8B 08 52 8B 55 0C 6A 08 52 8B 55 08 8B 52 08 52 50 8B 41 74 FF D0 83 F8 01 75 09")) { g_at[0] = p + 17; g_at[1] = q + 7; } } }
+    snprintf(why, size, g_at[0] ? "the wait was found" : "this client is not as expected"); return g_at[0] != 0;
+}
+static bool set(bool on) { bool ok = byte(g_at[0], on ? 0 : 1); ok = byte(g_at[1], on ? 0 : 1) && ok; if (on && !ok) for (auto p : g_at) byte(p, 1); return ok; }
+}
+
+// ---------- limit: frames per second, kept in frame() ----------
+namespace limit { static volatile LONG g_on; static bool can(char* why, int size) { snprintf(why, size, "ready"); return true; } static bool set(bool on) { g_on = on; return true; } }
+
+}
+// ---------- one file for each further change: t_<name>.h, namespace of its own ----------
+#include "t_hash.h"
+namespace tweak {
+// kind: what a change is allowed to take part in.
+//  GAIN   faster, looks the same: part of "/perf ab all" and "each"
+//  HOLD   does not make it faster (a limit): only by name
+//  LOOK   changes the picture: only by name
+//  START  cannot be switched while the game runs. set(true) comes once, as early as the addon is loaded and before the first frame; never compared live
+enum Kind { GAIN, HOLD, LOOK, START };
+struct Tweak {
+    const char *name, *key, *what; Kind kind;  // name: lower-case letters and digits, for /perf ab <name>. key: in [Settings] of addon.ini and in options.ini
+    bool (*can)(char* why, int size);          // may it be used here? Looks for its places once and changes nothing. why: a few words either way
+    bool (*set)(bool on);                      // on our own thread, never twice the same. true: refused or half done is false, and then everything is as before. false: put everything back; false means client threads may still be in our code, and the addon stays in memory
+    void (*tick)();                            // or null: about four times a second on our thread, while it is on
+    int (*tell)(char* o, int size);            // or null: numbers of its own for the log, "a 1, b 2"
+    bool on, able, tried; char why[96];        // ours
+};
+static Tweak g_all[] = {
+    {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
+    {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
+    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
+    {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
+};
+enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
+static bool g_stuck; // something could not be put back safely: this DLL must stay
+static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
+static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }
+static void apply(Mask m) { for (int i = COUNT - 1; i >= 0; i--) if (g_all[i].kind != START && !(m & bit(i))) turn(g_all[i], false); for (int i = 0; i < COUNT; i++) if (g_all[i].kind != START && m & bit(i)) turn(g_all[i], true); } // first off, then on: two may use the same place
+static Mask now() { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].on) m |= bit(i); return m; }
+static int find(const char* name) { for (int i = 0; i < COUNT; i++) if (!_stricmp(g_all[i].name, name)) return i; return -1; }
+}

@@ -433,9 +433,9 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
     static bool logged;
     if (SUCCEEDED(sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) && SUCCEEDED(sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) {
         dev->GetImmediateContext(&c0); D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d);
-        HRESULT q = c0->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c), v = dev->CreateRenderTargetView(bb, 0, &rtv);
+        HRESULT q = c0->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c), v = S_OK; bool need = !logged || (g_overlay && !hand::g_live) || pointer || hand || addons::g_paints || addons::g_noticed; if (need) v = dev->CreateRenderTargetView(bb, 0, &rtv); // an addon that begins to show something is seen one frame later
         if (!logged) { logged = true; logf_("overlay: %ux%u ctx1=%08lx rtv=%08lx", d.Width, d.Height, q, v); }
-        g_cannotDraw = !c || !rtv; // then the game keeps its own pointer
+        if (need) g_cannotDraw = !c || !rtv; // then the game keeps its own pointer
         if (c && rtv && g_overlay && !hand::g_live) {
             const int X = 24, Y = 24; XINPUT_GAMEPAD p = g_pad;
             auto box = [&](int x, int y, int w, int h, float r, float g, float b) {
@@ -465,7 +465,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
                 box(x + 17 + sx * 17 / 32768, y + 17 - sy * 17 / 32768, 10, 10, 1, d ? .3f : 1, d ? .3f : 1); };
             stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
         }
-        if (c && rtv && (addons::g_active || addons::g_noticed)) addons::draw(g_painter, sc, dev, c, rtv, d);
+        if (c && (rtv || !need) && (addons::g_active || addons::g_noticed)) addons::draw(g_painter, sc, dev, c, rtv, d);
         if (c && rtv && (pointer || hand)) drawPointer(w, dev, c, rtv, d, !pointer); // last, so it is on top
     }
     if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
