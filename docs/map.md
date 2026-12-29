@@ -35,6 +35,14 @@ Not reachable from ActionScript: the markers you set on the game's map by right 
 
 A waypoint does not say which quest it belongs to, see the next part.
 
+**Anima wells** (`SwlPadMapWells`, `src/wells.h`). Read from the installed program file (DX11 client, base 0x400000):
+
+- The client makes a marker of kind 7 for each well in the list of its character (+0x390 to +0x394, 0x28 bytes each: place at +0x10, number at +0x1C, +0x25 for killers of players; loop at 0xEF809E). `WaypointInterface` drops that kind: 0x100C300 looks every kind up in a table (0x100CC2C), and 7 is among those left out. So ActionScript never sees one.
+- The name is text 270 (0x10E) with the well's number.
+- A click on a well in the client's map (0xAD968F) asks for the character's part at +0x448, whether its byte +0x16C allows travelling, and calls 0x9DE2A0 with {7, number}. That shows "ReallyFastTravel" with the price of 0x9FC300 (tweak `FastTravelCost_<place>`), an ordinary question, so `SwlPadTalkAsk` answers it. After "yes" the client looks at money (currency 10, members pay nothing) and combat.
+- The UI writes `wells <n> <place>` when the map opens and every 30 seconds while it is open; the DLL answers in `wells.xml` with the same n. `travel <n> <well>` calls 0x9DE2A0, on the game's own thread, and only for a well in that list.
+- All places are found by their bytes. If one differs, the map has no wells, and `swlpad.log` says so.
+
 **Areas** (`Map.Areas`, `SwlPadMapSigns.area`): `m_Radius` of a waypoint is in metres. The client draws `gfx/WorldmapGUI/quest_region.tga` (FF9292, half see-through) for every marker with a radius above 0, whatever its state (0xADB54E calls 0xAF19C0), with the width 2 * radius * scale (0xAF207B). Ours are drawn, not that picture, with an edge that shows on the painted maps, on a layer of their own below the signs, so they stay when a sign turns into an arrow at the edge. Fainter for the state "inactive".
 
 ## The large map

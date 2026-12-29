@@ -64,6 +64,10 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
+// "wells <n> <place>": the UI wants wells.xml, with that n in it. "travel <n> <well>": the player chose that anima well on our map. See wells.h.
+inline bool parseWell(const char* s, const char* verb, unsigned* n, unsigned* v) {
+    const char* r = uiCommand(s, verb); if (!r || *r < '0' || *r > '9') return false; const char* p = r - 1; while (p > s && p[-1] >= '0' && p[-1] <= '9') p--; char e; int k = sscanf(r, "%10u%c", v, &e); *n = (unsigned)strtoul(p, 0, 10); return *v > 0 && (k == 1 || (k == 2 && e == '\r'));
+}
 // "press <n> <key>": close the menu, then tap that key once (NONE just closes). Only plain keys and Shift, so nothing like Alt+F4; Ctrl+R is the game's "send mission report", Ctrl+Shift+F1 reloads the UI.
 inline bool parsePress(const char* s, Bind* b) {
     char v[24]; if (!(s = uiCommand(s, "press"))) return false;

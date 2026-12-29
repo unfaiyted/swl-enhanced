@@ -7,7 +7,7 @@ class SwlPadMapWin {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var focused:Boolean; var leaving:Boolean; var ready:Boolean; var W:Number; var H:Number; var VW:Number; var VH:Number; var k:Number; var cx:Number; var cz:Number; var px:Number; var pz:Number; var heading:Number; // centre of the view and you, in metres; k: pixels per metre
     var pane:MovieClip; var areas:MovieClip; var view:MovieClip; var mask:MovieClip; var ground:MovieClip; var base:MovieClip; var tiles:MovieClip; var marks:MovieClip; var me:MovieClip; var cross:MovieClip; var ring:MovieClip; var head:MovieClip; var foot:MovieClip; var edge:MovieClip; var cone:MovieClip; var dot:MovieClip; var zone:TextField; var filterName:TextField; var info:TextField; var none:TextField; var hint:SwlPadHint; var keys:Array;
     var maps:Object; var pf:Number; var pic:Object; var floor:Number; var way:Number; var sure:Boolean; var loader:MovieClipLoader; var blocks:Object; var source:Object; var sourceOf:Number; var list:Array; var filter:Number; var sel:Object;
-    var x:Number; var y:Number; var follow:Boolean; var moved:Number; var last:Number; var seenX:Number; var seenZ:Number; var view_:Number; var camera:Object; var checked:Boolean; var drawn:Object; var stirred:Number; var stale:Boolean; var fit:String; var goal:Object; var hand:SwlPadMapMouse;
+    var x:Number; var y:Number; var follow:Boolean; var moved:Number; var last:Number; var seenX:Number; var seenZ:Number; var view_:Number; var camera:Object; var checked:Boolean; var drawn:Object; var stirred:Number; var stale:Boolean; var fit:String; var goal:Object; var hand:SwlPadMapMouse; var wells:SwlPadMapWells;
     var todo:TextField; var big:Boolean; var goals:SwlPadMapGoals; var side:MovieClip; var origin:Number; var kept:Boolean; var smallK:Number; var smallFilter:Number; var want:Number; // large: the quest window it was opened from (its screen, or 0), whether the small map was open before, and what that goes back to; want: the quest to go to first
 
     function SwlPadMapWin(m:MovieClip, b:SwlPadBar) {
@@ -19,7 +19,7 @@ class SwlPadMapWin {
         var shut:MovieClip = SwlPadArt.clip(head, "shut"); SwlPadArt.box(shut, 0, 0, 20, 20, 4, SwlPadArt.KEY, 0); shut.lineStyle(2, SwlPadArt.SOFT, 90); shut.moveTo(6, 6); shut.lineTo(14, 14); shut.moveTo(14, 6); shut.lineTo(6, 14); shut._y = 3;
         foot = SwlPadArt.clip(mc, "foot"); foot._x = EDGE; info = SwlPadArt.text(foot, "info", 8, 4, 200, 14, "left", true, SwlPadArt.TEXT); todo = SwlPadArt.text(foot, "todo", 8, 23, 200, 13, "left", false, SwlPadArt.TEXT); hint = new SwlPadHint(foot, "hint", 8, 24, 200, 13, "left", false, SwlPadArt.SOFT); side = SwlPadArt.clip(mc, "side"); goals = new SwlPadMapGoals(side, this, b); edge = SwlPadArt.clip(mc, "edge"); var grip:MovieClip = SwlPadArt.clip(mc, "grip");
         SwlPadArt.box(grip, -18, -18, 20, 20, 0, 0, 0); grip.lineStyle(1.5, SwlPadArt.SOFT, 80); for (var g:Number = 1; g < 4; g++) { grip.moveTo(-3, -4 * g); grip.lineTo(-4 * g, -3); }
-        var self:SwlPadMapWin = this; hand = new SwlPadMapMouse(this, b);
+        var self:SwlPadMapWin = this; hand = new SwlPadMapMouse(this, b); wells = new SwlPadMapWells(this);
         loader = new MovieClipLoader(); loader.addListener({onLoadInit:function(t) { if (!self.sure) { self.sure = true; SwlPadBar.say("map pictures come from " + SwlPadMapWin.PATHS[self.way]); } }, onLoadError:function(t, e) { self.missing(e); }});
         camera = _global.com.GameInterface.Game.Camera; if (me.attachMovie("map_arrowself", "a", 1) == undefined) { SwlPadBar.say("map: the game's own sign for you is missing"); me.lineStyle(1.5, 0, 80); me.beginFill(0xFF9A1F, 100); me.moveTo(0, -10); me.lineTo(7, 8); me.lineTo(0, 4); me.lineTo(-7, 8); me.lineTo(0, -10); me.endFill(); }
         var index:XML = new XML(); index.ignoreWhite = true; index.onLoad = function(ok:Boolean) { self.maps = {}; if (ok) for (var n:XMLNode = index.firstChild.firstChild; n != null; n = n.nextSibling) { var a:Object = n.attributes; self.maps["m" + a.i] = {i:a.i, w:Number(a.w), h:Number(a.h), v:String(a.v), same:a["as"]}; } else SwlPadBar.say("maps.xml not readable: the map has no pictures"); self.pf = -1; }; index.load("SwlPad/maps/maps.xml");
@@ -40,7 +40,7 @@ class SwlPadMapWin {
         if (v == focused) return; focused = v; if (!v && big) { shrink(); if (!open) { leaving = false; return; } } if (v) { if (!open) appear(); x = VW / 2; y = VH / 2; leaving = false; stale = true; paint(); return; }
         if (!leaving && host.next == 0 && host.sticks.charAt(8) != "2") close(); else { leaving = false; follow = SwlPadCfg.num("Map.Follow") != 0; goal = undefined; remember(); paint(); }
     }
-    function appear(quiet:Boolean):Void { open = true; mc._visible = true; mc._alpha = 0; follow = true; goal = undefined; moved = 0; watchCamera(); place(); where(); cx = px; cz = pz; stale = true; if (!quiet && SwlPadCfg.num("Map.Open") != 1) SwlPadCfg.change("Map.Open", "1"); }
+    function appear(quiet:Boolean):Void { open = true; mc._visible = true; mc._alpha = 0; follow = true; goal = undefined; moved = 0; wells.opened(); watchCamera(); place(); where(); cx = px; cz = pz; stale = true; if (!quiet && SwlPadCfg.num("Map.Open") != 1) SwlPadCfg.change("Map.Open", "1"); }
     function close():Void { if (focused) { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); } open = false; mc._visible = false; hand.drop(false); hand.hush(); remember(); SwlPadCfg.change("Map.Open", "0"); }
     function release():Void { leaving = true; host.showScreen(0); SwlPadCfg.tap("NONE"); }
     // Large, over the whole screen: everything the game knows about your quests here. The player does not walk meanwhile; as soon as he does, it is the small map again.
@@ -80,12 +80,12 @@ class SwlPadMapWin {
         if (big) goals.draw(); var row:Object = big ? goals.current() : undefined;
         var n:Number = floors(); SwlPadArt.short(zone, placeName() + (n > 1 ? "  -  floor " + (floor + 1) : "")); var s:Object = sel; var q:Boolean = s != undefined && s.kind[3] == 1; var h:Object = row == undefined && !big ? goals.about(s) : undefined; info._x = todo._x = h != undefined && foot.signW > 0 ? 16 + foot.signW : 8; info._width = todo._width = VW - 8 - info._x; var away_:Number = Math.round(Math.sqrt((s.x - px) * (s.x - px) + (s.z - pz) * (s.z - pz))); var far:String = "   " + (away_ < s.radius ? "you are in the area" : away_ + " m"); if (s == undefined || row != undefined) info.text = ""; else { SwlPadArt.short(info, h == undefined ? s.name : h.q.name, info._width - (away_ < s.radius ? 150 : 70)); info.text += far; }
         var sign:String = h == undefined || info.text == "" ? "" : h.q.pic; if (foot.sign !== sign) { foot.sign = sign; foot.signW = SwlPadIcon.quest(foot, "pic", sign, "", 8, 4, 34); } // the picture of its kind, its name, and what is to be done
-        var two:Boolean = h != undefined && info.text != ""; todo._visible = two; if (two) SwlPadMapGoals.brief(todo, h, SwlPadQuestData.plain(s.w.m_Label));
-        hint.w = VW - 16; hint.text = !focused || goals.pick.open ? "" : big ? host.help(largeHelp(row, n)) : host.help(["Cross: " + (s.flag ? "clear" : h != undefined && !SwlPadMapGoals.canTrack(h.q) ? "open it" : q ? "track it" : "flag"), "Square: play on", "Triangle: large map", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: back to you", "D-pad: next marker"]); var tall:Number = (two ? 42 : info.text != "" ? 22 : 4) + (hint.text != "" ? hint.high : 4); hint.mc._y = two ? 44 : info.text != "" ? 24 : 5;
+        var two:Boolean = (h != undefined || s.well != undefined) && info.text != ""; todo._visible = two; if (two && h == undefined) SwlPadArt.short(todo, wells.about(s.well), todo._width - 8); else if (two) SwlPadMapGoals.brief(todo, h, SwlPadQuestData.plain(s.w.m_Label));
+        hint.w = VW - 16; hint.text = !focused || goals.pick.open ? "" : big ? host.help(largeHelp(row, n)) : host.help([s.well != undefined ? wells.verb(s.well) : "Cross: " + (s.flag ? "clear" : h != undefined && !SwlPadMapGoals.canTrack(h.q) ? "open it" : q ? "track it" : "flag"), "Square: play on", "Triangle: large map", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: back to you", "D-pad: next marker"]); var tall:Number = (two ? 42 : info.text != "" ? 22 : 4) + (hint.text != "" ? hint.high : 4); hint.mc._y = two ? 44 : info.text != "" ? 24 : 5;
         foot._visible = hint.text != "" || info.text != ""; if (foot.tall != tall || foot.wide != VW) { foot.tall = tall; foot.wide = VW; SwlPadArt.wipe(foot); SwlPadArt.box(foot, 0, 0, VW, tall, 5, SwlPadArt.GROUND, 80); } foot._y = H - EDGE - tall;
     }
     function largeHelp(row:Object, n:Number):Array {
-        var q:Object = row.q; var some:Boolean = goals.rows.length > 0; return [q != undefined ? "Cross: " + (SwlPadMapGoals.canTrack(q) ? "track" : "quest window") : "Cross: " + (sel.flag ? "clear" : "flag"), "Square: more", "Triangle: where you are", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: the game's window", some ? "Up / Down: goal" : "", some ? "Left / Right: one quest" : ""];
+        var q:Object = row.q; var some:Boolean = goals.rows.length > 0; var a:Object = row != undefined ? row.well : sel.well; return [a != undefined ? wells.verb(a) : q != undefined ? "Cross: " + (SwlPadMapGoals.canTrack(q) ? "track" : "quest window") : "Cross: " + (sel.flag ? "clear" : "flag"), "Square: more", "Triangle: where you are", "L1 + right stick zooms", n > 1 ? "L2 / R2: floor" : "", "R3: the game's window", some ? "Up / Down: goal" : "", some ? "Left / Right: one quest" : ""];
     }
     // The mouse, see SwlPadMapMouse
     function spot(ax:Number, ay:Number):Object { return hand.spot(ax, ay); }
@@ -119,8 +119,9 @@ class SwlPadMapWin {
     function flag():Object { var a:Array = SwlPadCfg.str("Map.Flag").split("."); return a.length == 3 && Number(a[0]) == pf ? {x:Number(a[1]), z:Number(a[2])} : undefined; }
     function read():Void { // the markers may come, go and move at any time
         var all:Object = waypoints(); var S:Object = _global.Enums.QuestWaypointState; var was:Object = {}; for (var i:Number = 0; i < list.length; i++) was[list[i].id] = list[i]; var o:Array = []; if (big) goals.begin(); var now:Number = SwlPadQuestData.tracked();
-        for (var n:String in all) { var w:Object = all[n]; var d:Array = SwlPadMapSigns.kindOf(w.m_WaypointType); if (d == undefined || w.m_WorldPosition.x == undefined || (d[3] == 1 && w.m_WaypointState != undefined && w.m_WaypointState == S.e_WPStateHidden) ) continue; var h:Object = undefined; if (big) { if (d[1] == "questlocation") h = goals.add("w" + n, w); if (goals.only && d[3] == 1 && h.q.id != goals.only) continue; } if (filter && filter != d[3]) continue;
+        for (var n:String in all) { var w:Object = all[n]; var d:Array = SwlPadMapSigns.kindOf(w.m_WaypointType); if (d == undefined || (wells.list.length && d[2] == "Anima well") || w.m_WorldPosition.x == undefined || (d[3] == 1 && w.m_WaypointState != undefined && w.m_WaypointState == S.e_WPStateHidden) ) continue; var h:Object = undefined; if (big) { if (d[1] == "questlocation") h = goals.add("w" + n, w); if (goals.only && d[3] == 1 && h.q.id != goals.only) continue; } if (filter && filter != d[3]) continue;
             var m:Object = mark(was, "w" + n, d, w.m_WorldPosition.x, w.m_WorldPosition.z, SwlPadQuestData.plain(w.m_Label), w); SwlPadMapSigns.halo(m, h == undefined ? 0 : h.q != undefined && h.q.id == now ? 2 : 1); o.push(m); }
+        if ((!filter || filter == 2) && !(big && goals.only)) for (var e:Number = 0; e < wells.list.length; e++) { var u:Object = wells.list[e]; var v:Object = mark(was, "a" + u.id, SwlPadMapWells.kind(u), u.x, u.z, u.name, undefined); v.well = u; o.push(v); }
         var f:Object = flag(); if (f != undefined) { o.push(mark(was, "flag", ["", "", "Your flag", 0], f.x, f.z, "Your flag", undefined)); o[o.length - 1].flag = true; }
         for (var r:String in was) if (!was[r].keep) { was[r].mc.removeMovieClip(); was[r].area.removeMovieClip(); } for (var j:Number = 0; j < o.length; j++) o[j].keep = false; list = o; if (sel.mc._x == undefined) sel = undefined; if (big) goals.done();
     }
@@ -140,7 +141,7 @@ class SwlPadMapWin {
         if (best == undefined) return; follow = false; goal = undefined; var nx:Number = sx(best.x); var ny:Number = sy(best.z); var tx:Number = Math.max(40, Math.min(VW - 40, nx)); var ty:Number = Math.max(40, Math.min(VH - 80, ny)); pan(nx - tx, ny - ty); x = sx(best.x); y = sy(best.z); draw(); pick();
     }
     function act():Void { // Cross, or a click
-        if (sel.flag) { SwlPadCfg.change("Map.Flag", "0"); sel = undefined; }
+        if (sel.well != undefined) { wells.go(sel.well); return; } if (sel.flag) { SwlPadCfg.change("Map.Flag", "0"); sel = undefined; }
         else { var q:Object = undefined; if (sel.kind[3] == 1) { goals.stale = true; q = goals.hit(sel.w, sel.kind[1] == "questlocation").q; } if (q != undefined) { if (!SwlPadMapGoals.canTrack(q)) { quests(q.id); return; } SwlPadQuestData.track(q.id); SwlPadSound.play("done"); } else { var gx:Number = sel != undefined ? sel.x : cx + (x - VW / 2) / k; var gz:Number = sel != undefined ? sel.z : cz - (y - VH / 2) / k; SwlPadCfg.change("Map.Flag", pf + "." + Math.max(0, Math.round(gx)) + "." + Math.max(0, Math.round(gz))); } }
         read(); draw(); words();
     }
@@ -148,7 +149,7 @@ class SwlPadMapWin {
     function flagHere():Void { // at the marker or the cursor
         if (sel.flag) { SwlPadCfg.change("Map.Flag", "0"); sel = undefined; } else SwlPadCfg.change("Map.Flag", pf + "." + Math.max(0, Math.round(sel != undefined ? sel.x : cx + (x - VW / 2) / k)) + "." + Math.max(0, Math.round(sel != undefined ? sel.z : cz - (y - VH / 2) / k))); goals.at = ""; read(); draw(); words();
     }
-    function cross_():Void { var q:Object = goals.current().q; if (q == undefined) flagHere(); else if (SwlPadMapGoals.canTrack(q)) { goals.track(q); words(); } else quests(q.id); } // as in the quest list on the screen
+    function cross_():Void { var c:Object = goals.current(); var a:Object = c != undefined ? c.well : sel.well; if (a != undefined) { wells.go(a); return; } var q:Object = c.q; if (q == undefined) flagHere(); else if (SwlPadMapGoals.canTrack(q)) { goals.track(q); words(); } else quests(q.id); } // as in the quest list on the screen
     // ---- moving about ----
     function sx(wx:Number):Number { return VW / 2 + (wx - cx) * k; }
     function sy(wz:Number):Number { return VH / 2 - (wz - cz) * k; }
@@ -205,7 +206,7 @@ class SwlPadMapWin {
     function always():Void { // every frame, with or without the pad
         var now:Number = getTimer(); var dt:Number = Math.min(.1, (now - last) / 1000); last = now; if (!open || maps == undefined) return; var t:Number = host.tick;
         if (pf < 0 || t % 15 == 0) locate();
-        if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } if (t % 12 == 0) read(); // every frame while something moves
+        if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } wells.always(); if (t % 12 == 0) read(); // every frame while something moves
         hand.always(); if (hand.drag == "" && focused) sticks(dt);
         var to:Object = goal != undefined ? goal : follow ? {x:px, z:pz} : undefined; if (to != undefined) { var need:Boolean = stale; var a:Number = cx; var b:Number = cz; cx += (to.x - cx) * .25; cz += (to.z - cz) * .25; keep(); if (goal != undefined && Math.abs(cx - a) + Math.abs(cz - b) < .2) { x = sx(goal.x); y = sy(goal.z); goal = undefined; } else if (Math.abs(cx - a) + Math.abs(cz - b) < .02) stale = need; }
         if (stale) draw(); var hover:Boolean = hand.hover;
