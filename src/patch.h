@@ -36,7 +36,7 @@ static void undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) == c.to) write(c.at
 extern "C" { volatile LONG swlpad_in; } static volatile LONG& g_in = swlpad_in; // game threads inside our code right now. A piece of assembly counts itself with the two below, which change nothing but the flags
 #define PATCH_IN "lock; incl _swlpad_in; "
 #define PATCH_OUT "lock; decl _swlpad_in; "
-static bool quiet() { Sleep(50); for (int i = 0; i < 200 && g_in; i++) Sleep(5); if (g_in) return false; Sleep(20); return !g_in; } // the last wait: a thread that has just been counted out still has a jump of ours to do
+static bool quiet(volatile LONG& n = g_in) { Sleep(50); for (int i = 0; i < 200; i++) { if (!n) { Sleep(20); return true; } Sleep(5); } return false; } // after the calls are put back: nobody new comes in, so one moment without anybody is enough, whatever other hooks do later. The last wait: a thread that has just been counted out still has a jump of ours to do
 struct In { In() { InterlockedIncrement(&g_in); } ~In() { InterlockedDecrement(&g_in); } };
 // What our code must not disturb: the client's compiler keeps values in any register across its own small functions
 #define PATCH_SAVE "pushal; subl $128,%esp; movups %xmm0,(%esp); movups %xmm1,16(%esp); movups %xmm2,32(%esp); movups %xmm3,48(%esp); movups %xmm4,64(%esp); movups %xmm5,80(%esp); movups %xmm6,96(%esp); movups %xmm7,112(%esp);"

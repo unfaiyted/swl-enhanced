@@ -170,7 +170,7 @@ static void wish(bool early) { // the switches as the settings have them
     for (int i = 0; i < tweak::COUNT; i++) { auto& t = tweak::g_all[i]; if (!(g_wish & tweak::bit(i)) || (t.kind == tweak::START) != early) continue; if (tweak::turn(t, true)) g_host->log(g_host, "%s: on, %s", t.name, t.why); else tell("Perf: %s stays off, %s.", t.name, t.why); }
 }
 static DWORD WINAPI run(void*) {
-    while (!g_window) if (WaitForSingleObject(g_end, 50) == WAIT_OBJECT_0) return 0; g_began = born(); bool list = num("Lists", 1, 0, 1) != 0 && flash::start(); g_host->log(g_host, "the client's Flash lists: %s", list ? "counted" : "not counted");
+    while (!g_window) if (WaitForSingleObject(g_end, 50) == WAIT_OBJECT_0) return 0; g_began = born(); DWORD shows = tweak::g_render; tweak::g_render = tweak::renderThread(); if (!tweak::g_render && shows != tweak::g_main) tweak::g_render = shows; g_host->log(g_host, "the client's render thread: %s", tweak::g_render ? "found" : "not found, so its numbers are 0"); bool list = num("Lists", 1, 0, 1) != 0 && flash::start(); g_host->log(g_host, "the client's Flash lists: %s", list ? "counted" : "not counted");
     grow::start(g_end); wish(false); { char b[32]; if (g_host->saved(g_host, "Loaded", "", b, sizeof b) > 0) { g_host->save(g_host, "Loaded", ""); tell("Perf: configuration %s: %s", b, names(tweak::now(), ", ").c_str()); } }
     LONG at = g_head; DWORD shown = 0, looked = 0; g_part.begin();
     while (WaitForSingleObject(g_end, 20) == WAIT_TIMEOUT) {
