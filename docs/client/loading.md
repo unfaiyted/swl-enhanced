@@ -124,5 +124,5 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 - The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.
 - A limit on the jobs of the main thread (0xC6BC79): the list holds other commands too, whose order counts.
-- The pass through all things for their step each frame (0xD99160, 2.3% in 0xD99010 and what it calls): real work and partly waiting for memory, known from performance.md.
+- The pass through all things for their step each frame (0xD99160, 2.3% in 0xD99010 and what it calls): about three quarters of it waiting for memory ([math.md](math.md)); `distances` fetches it beforehand.
 - Tidying of the store (0x94D8B0): not one sample on either of the two threads; what it does wrong is with another review.

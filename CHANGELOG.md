@@ -16,6 +16,11 @@
 - Settings can be changed while an addon is off
 - For authors: `cards.ini` beside `options.ini` holds groups and texts, see [docs/addons.md](docs/addons.md). Addons without it work as before. A default now has one place, the third field in `options.ini`: what `addon.ini` does not name is as it says there
 
+## 2026-12-29, distances and sums
+
+- `distances`, a switch of Perf ("Faster: distances of all things fetched in one go"): in every frame the game looks how far away up to 5,000 things are, and mostly waits for the memory. With this it is fetched beforehand. The game works everything out itself, so nothing looks different. Off, not tried in the game yet
+- `math`, a switch of Perf ("Faster: slow calculations replaced by quicker ones"): five calculations for particles, bones and places, only for drawing, with the same result to the last bit; it checks that itself before it goes on. Off, not tried in the game yet
+
 ## 2026-12-29, less waiting while both threads meet
 
 - `asked`, a switch of Perf ("To be measured: finished models checked less often"): in every frame the game asks for every model whether all its textures are there, even long after they were. With this a yes holds for up to 8 frames; whatever is not ready yet is asked about in every frame as before, so nothing appears later. Off, not tried in the game yet

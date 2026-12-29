@@ -52,6 +52,8 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `hash` | now remembers what comes again, and rests where little does | 2 to 3%, depends on the scene | twice |
 | `checks` | 733 questions "is this the right thread?" are jumped over | 1.9% | yes |
 | `box` | the box of a thing on the screen, same result in a ninth of the time | 1.5% | yes |
+| `distances` | the look at the distance of 5,000 things a frame, fetched from memory beforehand | 1.5% (estimate): with cold memory it took a half to a quarter of the time, in the cache 10 ticks a thing more | tests only |
+| `math` | five slow sums done quicker, on the drawing thread only ([client/math.md](client/math.md)) | 1 to 1.5% (estimate) | tests only |
 | `twice` | large fixed models are drawn into the depth once; the client does it twice in a row | 2 to 3% | yes |
 | `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | below 1.4% in a busy place, 0.3% in a quiet one; part of it is exempt | tests only, see "Blocks built for nothing" |
 | `keepblocks` | these blocks stay from frame to frame while nothing they are made of changes | 1.5 to 2.5% in a busy place (estimate), next to nothing in a quiet one | tests only, see "Blocks built for nothing" |
@@ -125,7 +127,7 @@ From 44 seconds of samples of the drawing thread (zone 3030, about 137 fps, abou
 |---|---|---|---|
 | all groups of things to draw: does one need something? | 0xDA5170 | 15.2% | waits for the memory |
 | particles | 0xC60A30 | 26.3% | computation, and uploads |
-| detail by distance, 5,000 things a frame | 0xD99160 | 4.1% | computation, half of it waiting for the memory |
+| detail by distance, 5,000 things a frame | 0xD99160 | 4.1% | three quarters of it waiting for the memory ([client/math.md](client/math.md)), `distances` |
 | visibility for the main view (Umbra) | 0xDCED40 | 17 to 19% | see below |
 | collecting what is visible | 0xDCF360 | 0.9% | computation |
 | shadows of lamps and sun | 0xD7BF20 | 4.4% | draws |
@@ -168,7 +170,7 @@ The client's job manager (0x466A40: a function and what to give it) is made to s
 
 **If a place is gone all the same** the game goes on: a handler of exceptions (vectored, there only while the switch is on) takes a failed read of our own code on the drawing thread while it is in the hint, and nothing else. The thread goes on where the hint was called, with the registers and the stack of that moment, gives back the locks it has, and there is no hint any more until the switch is set again; the log says so once. The net cannot help if a place was given to something else in the meantime: then the hint reads nonsense, which only ends in wrong hints, as all its lists and loops have limits. The one exception would be the manager of textures, whose lock is written to; it is made once and stays.
 
-**Left over:** the last step of a skeleton (0xD05280, 2.1%) keeps the size of the model in memory at every bone and waits for it each time; the same arithmetic with the size kept in registers would save perhaps 0.03 to 0.06 ms. Too little to be seen in a comparison, so not built.
+**Left over:** the last step of a skeleton (0xD05280, 2.1%) keeps the size of the model in memory at every bone and waits for it each time; the same arithmetic with the size kept in registers would save perhaps 0.03 to 0.06 ms. Too little to be seen in a comparison; now part of `math`.
 
 ## Keeping files outside the game's memory (2026-12-29)
 
