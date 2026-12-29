@@ -28,6 +28,8 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | looks | hidden steps of the game's own detail settings, one switch each | unknown | yes |
 | `loadwait`, `scratch`, `smallcache` | against stutter, not for more frames | | yes |
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | tests only |
+| `store` | the client's own store of unused files works | against stutter, unknown | tests only |
+| `texkeep` | textures stay on the graphics card in case they come back | against stutter: at most 0.36 s in 170 s, and the 22 steps of 7 to 18 ms as far as their textures were seen before | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
@@ -156,3 +158,25 @@ The client's job manager (0x466A40: a function and what to give it) is made to s
 **If a place is gone all the same** the game goes on: a handler of exceptions (vectored, there only while the switch is on) takes a failed read of our own code on the drawing thread while it is in the hint, and nothing else. The thread goes on where the hint was called, with the registers and the stack of that moment, gives back the locks it has, and there is no hint any more until the switch is set again; the log says so once. The net cannot help if a place was given to something else in the meantime: then the hint reads nonsense, which only ends in wrong hints, as all its lists and loops have limits. The one exception would be the manager of textures, whose lock is written to; it is made once and stays.
 
 **Left over:** the last step of a skeleton (0xD05280, 2.1%) keeps the size of the model in memory at every bone and waits for it each time; the same arithmetic with the size kept in registers would save perhaps 0.03 to 0.06 ms. Too little to be seen in a comparison, so not built.
+
+## Keeping what comes back (2026-12-29)
+
+From the client's code, 170 seconds of samples of both threads on a route that loads much, and the lines of `perf.csv`. Nothing here is measured with the switches on yet.
+
+**The client's own store: a bug, repaired by `store`.** On a timer (500, so probably twice a second) the client looks at the next 500 things it has loaded (0x94D8B0) and collects what only the store still uses. After the last it decides; its own log text calls the two ways "released" and "kept".
+
+- It releases a thing if last use (+0x74) + 1000 x time to live (+0x78) is later than now (0x94DBD3). Now is the time in seconds (0x119670E divides by 10,000,000) minus the start of the client, last use is written from the same two (0x94BC38, 0x962F04), and the time to live is 65,535 or, for some, 1,800. So everything is released for the first 20 days. Not only the unit is wrong: also with the right one it would release what is not too old and keep the rest.
+- It sorts by last use, the oldest first (0x94D870), and keeps until the limit is full. So the latest would have gone.
+- The proof is in test/findperf.cpp: the client's own code, run on 280 made-up things without a user, releases 280. With `store` the latest 128 MB stay.
+
+What a kept thing still has: a mesh (`RDBMesh_t`) owns its parts with their buffers on the graphics card and gives them back only when it is deleted, so it comes back finished. A texture keeps only its small version, as the client gives up the full one as soon as nothing shows it (0xD6CCB0). Hence `texkeep`.
+
+**Textures: `texkeep`.**
+
+- *What lets them go:* distance (a thing gets its full texture at a distance that follows from its size on the screen, and loses it 10 m further away), the last user going, and a limit of 512 MB for all. Age plays no part. A larger margin than 10 m would only help with the first.
+- *Which is which:* the number of the file (24 bytes), how it is used, and how many sizes the settings leave out.
+- *Addresses:* `tex_mb` from 192 to 448 cost 14 MB of `open_mb` at most. Strong evidence, not proof.
+- *What is spared:* the unpacking on the drawing thread, 361 ms in 170 s. Nearly all of the 22 long steps were single textures that are not in the client's own format, 11 to 15 ms each. The ground uses such: 256 x 256 as PNG. The file is still read, by other threads.
+- *Not known:* how many of the long ones come back. The log of `texkeep` answers that.
+
+**Meshes: no cache of our own.** `meshes` in `perf.csv` does not count new ones: it goes up each time a model gets one of its meshes (0xD1A606), also one long loaded. That took the main thread 0.2 s in 170 s, and a cache would not spare it. Making the buffers took both threads about 2 ms together, giving them back about 25 ms on the drawing thread; the rest happens on the loaders' threads, which were not sampled. They go when the last model lets go of the file, through the store above, and `store` keeps them with their buffers. What it can spare is loading, so that things appear sooner, not long frames. What the buffers cost in addresses could not be told from `perf.csv`.
