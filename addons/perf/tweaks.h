@@ -94,26 +94,31 @@ struct Tweak {
     bool on, able, tried; char why[96];        // ours
 };
 static Tweak g_all[] = {
+    // faster, looks the same
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
-    {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
-    {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
     {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
+    {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
+    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
+    // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
-    {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
-    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
-    {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
-    {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
+    // special cases
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
-    {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
-    {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
+    {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
+    // it looks different, from hardly to clearly
+    {"far", "LookFar", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
+    {"water", "LookWater", "simpler mirrors in water", LOOK, scenes::can<1>, scenes::set<1>, scenes::tick<1>, 0},
+    {"lamps", "LookLamps", "half as many lamps with shadows", LOOK, scenes::can<0>, scenes::set<0>, scenes::tick<0>, 0},
     {"detail", "LookDetail", "simpler models and movements from nearer on", LOOK, looks::can, looks::set<looks::DETAIL>, looks::tick, 0},
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
+    {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
     {"people", "LookPeople", "people AND ENEMIES beyond 100 m are not drawn", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
-    {"lamps", "LookLamps", "half as many lamps with shadows", LOOK, scenes::can<0>, scenes::set<0>, scenes::tick<0>, 0},
-    {"water", "LookWater", "simpler mirrors in water", LOOK, scenes::can<1>, scenes::set<1>, scenes::tick<1>, 0},
+    // for testing
+    {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
+    {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
+    {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
 static bool g_stuck; // something could not be put back safely: this DLL must stay

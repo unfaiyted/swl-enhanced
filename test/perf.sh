@@ -4,12 +4,12 @@ cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; A="$
 say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$@" >> "$T/ClientLog.txt"; }
 till() { local i=0; until n=$(grep -c -- "$1" "${3:-$L}" 2>/dev/null); [ "${n:-0}" -ge "${2:-1}" ] || [ $i -ge ${4:-100} ]; do sleep .1; i=$((i+1)); done; }
 word() { q=$((q+1)); say "command $q $(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/perf" | tr -d "\r") $1"; }
-begin() { rm -rf "$T/swlpad" "$T/Data" "$T/Scripts"; mkdir -p "$U" "$P"; rm -f "$L" "$O"; cp build/addons/perf/* "$P/"; sed -i "s/^Every=.*/Every=3/; s/^Block=.*/Block=3/; s/^EachBlock=.*/EachBlock=2/; s/^Drop=.*/Drop=1/; s/^Pairs=.*/Pairs=4/; s/^EachPairs=.*/EachPairs=1/; s/^LimitFps=.*/LimitFps=30/; $1" "$P/addon.ini"; cp test/test.ini "$T/swlpad.ini"; printf '\n[Addons]\nperf=1\n' >> "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll "$T/"; q=10; }
+begin() { rm -rf "$T/swlpad" "$T/Data" "$T/Scripts"; mkdir -p "$U" "$P"; rm -f "$L" "$O"; cp build/addons/perf/* "$P/"; sed -i "s/^Every=.*/Every=3/; s/^Block=.*/Block=3/; s/^EachBlock=.*/EachBlock=2/; s/^Drop=.*/Drop=1/; s/^Pairs=.*/Pairs=4/; s/^EachPairs=.*/EachPairs=2/; s/^LimitFps=.*/LimitFps=30/; $1" "$P/addon.ini"; cp test/test.ini "$T/swlpad.ini"; printf '\n[Addons]\nperf=1\n' >> "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll "$T/"; q=10; }
 begin "s/^Cores=.*/Cores=1/; s/^Query=.*/Query=1/"
-FAKE_DO=perf FAKE_MS=58000 FAKE_MAX=80 ./test/headless.sh > /dev/null & H=$!
+FAKE_DO=perf FAKE_MS=66000 FAKE_MAX=90 ./test/headless.sh > /dev/null & H=$!
 till "Present hooked"; till "cores: on"; till "query: on"; till "chat command /perf"; say "data 5 zone=Kingsmouth Town" "data 6 zoneid=3030" "data 7 uistart=1000" "data 8 combat=1"; till ",3030," 1 "$P/perf.csv"
-word "mark here, now"; till "here-now" 1 "$P/perf.csv"; word "config save both"; till "both saved"; word "ab limit"; till "comparing limit"; till "limit, 4 pairs" 1 "$L" 330; cp "$P/results.txt" "$P/results.csv" "$T/"
-word "ab each cores query"; till "comparing cores, query"; till "cores, 1 pairs"; word "stop"; till "stopped before the first pair"; left=$(grep -a "^Left=" "$P/saved.ini" | tr -d '\r'); word "config save both"; sleep .5; sed -i "s/^Query=.*/Query=0/" "$P/addon.ini"; till "addon perf: started" 2; till "query: on" 1; sleep .7; word "config load both"; till "configuration both"
+word "mark here, now"; till "here-now" 1 "$P/perf.csv"; word "config save both"; till "both saved"; word "config"; till "none: all off"; word "ab limit"; till "comparing limit"; till "limit, 4 pairs" 1 "$L" 330; cp "$P/results.txt" "$P/results.csv" "$T/"
+word "ab each cores query"; till "comparing cores, query"; till "cores, 2 pairs"; word "stop"; till "stopped before the first pair"; left=$(grep -a "^Left=" "$P/saved.ini" | tr -d '\r'); word "config save both"; sleep .5; sed -i "s/^Query=.*/Query=0/" "$P/addon.ini"; till "addon perf: started" 2; till "query: on" 1; sleep .7; word "config load both"; till "configuration both"
 say "set 1 Addons.perf=0"; till "addon perf: stopped" 3; wait $H
 ck "a table with a line every few seconds" '[ $(wc -l < "$P/perf.csv") -ge 5 ] && [ $(head -1 "$P/perf.csv" | tr , "\n" | wc -l) = $(tail -1 "$P/perf.csv" | tr , "\n" | wc -l) ]'
 ck "frames, processor time and memory are in it" 'awk -F, "NR == 3 { exit !(\$9 > 50 && \$10 > 20 && \$10 < 400 && \$20 > 20 && \$22 > 100 && \$26 > 3 && \$27 > 10) }" "$P/perf.csv"'
@@ -21,6 +21,7 @@ ck "the threads are moved" 'grep "^perf main" $O | grep -qv "main 1 show"'
 ck "the flags are changed" 'grep -q "flags 00" $O'
 ck "both come back, and stay back once it is off" 'all=$(sed -n "s/^perf begins with show \([0-9a-f]*\).*/\1/p" $O); [ -n "$all" ] && grep "^perf main" $O | tail -1 | grep -q "main 1 show $all flags 11"'
 ck "the limit is kept, and the comparison finds it" 'awk -F, "\$3 == \"limit\" { exit !(\$8 > 28 && \$8 < 31 && \$13 < -30 && \$16 == -1) }" "$T/results.csv" && grep -q "fps: -[0-9.]* % (between.*worse" $L && grep -q "^limit " "$T/results.txt"'
+ck "what a comparison can show is said before" 'grep -q "this shows gains from about 3 % in a calm place, 8 %" $L && grep -q "from about 5 % in a calm place, 10 %" $L'; ck "configurations that are there from the start, without what this client does not allow" 'grep -q "speed: .*(cores" $L && ! grep "  speed: " $L | grep -q "limit\|query"'
 ck "after a comparison the switches are as before" 'grep -A400 "limit, 4 pairs" $L | grep -q "comparing cores, query"'
 ck "stopping early says so, and what is left is remembered" 'grep -q "stopped before the first pair" $L && grep -q "too few to say" $L && [ "$left" = "Left=query" ]'
 ck "a configuration is saved and loaded" 'grep -q "configuration both: cores, query" $L && grep -q "^Query=1" "$P/addon.ini" && grep -q "^Limit=0" "$P/addon.ini"'

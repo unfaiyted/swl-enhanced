@@ -1,4 +1,4 @@
-// What the eight sliders of the game's graphics options hide: some forty values, of which these cost the render thread most. Each switch lowers a few of them, to what the game itself takes at a slider in the middle; "lean" lowers most of them a little.
+// What the eight sliders of the game's graphics options hide: some forty values, of which these cost the render thread most. Each switch lowers a few of them, to what the game itself takes at a slider in the middle; "far" lowers most of them a little.
 // The client reads them anew all the time and works them out from the sliders at every start. It never saves them, and we never touch the sliders: whatever happens here, the saved settings stay as they are.
 // A value is never raised above what the player's sliders ask for, and a slider moved meanwhile counts at once.
 #pragma once

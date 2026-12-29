@@ -24,13 +24,20 @@ static inline Stat stat(std::vector<float> ms) {
 static inline bool onFirst(int pair) { return pair % 2 != 0; }
 struct Verdict { int n = 0; double mean = 0, low = 0, high = 0; int sign = 0; }; // in percent. sign: 0 no clear difference
 static inline double student(int df) { static const double t[] = {0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042}; return df < 1 ? 1e9 : df > 30 ? 1.96 + 2.5 / df : t[df]; }
-static inline double change(double off, double on) { return off > 0 ? (on - off) / off * 100 : 0; }
+// The logarithm of the ratio, times 100. Averages of plain percentages lean to one side: twice as fast is +100, half as fast only -50.
+static inline double change(double off, double on) { return off > 0 && on > 0 ? 100 * log(on / off) : 0; }
+static inline double percent(double l) { return 100 * (exp(l / 100) - 1); }
 enum { LEAST = 4 }; // with fewer pairs we do not say anything
-static inline Verdict verdict(const std::vector<double>& d) { // the differences of the pairs: mean and its 95 % range
-    Verdict v; v.n = (int)d.size(); if (!v.n) return v; for (double x : d) v.mean += x / v.n; double q = 0; for (double x : d) q += (x - v.mean) * (x - v.mean);
-    if (v.n < 2) { v.low = -1e9; v.high = 1e9; return v; } double half = student(v.n - 1) * sqrt(q / (v.n - 1) / v.n); v.low = v.mean - half; v.high = v.mean + half;
-    if (v.n >= LEAST) v.sign = v.low > 0 ? 1 : v.high < 0 ? -1 : 0; return v;
+// The differences of the pairs in their order: mean and its 95 % range. What drifts adds something to the pairs that began without and takes it from those that began with; that part is found and taken out, else it would hide a real gain in the spread.
+static inline Verdict verdict(const std::vector<double>& d) {
+    Verdict v; int n = v.n = (int)d.size(); if (!n) return v; double side = 0, sy = 0, sxy = 0; for (int i = 0; i < n; i++) { double c = onFirst(i) ? -1 : 1; side += c; sy += d[i]; sxy += c * d[i]; }
+    v.mean = sy / n; if (n < 3) { v.low = -1e9; v.high = 1e9; return v; } double D = (double)n * n - side * side, drift = (n * sxy - side * sy) / D, q = 0; v.mean = (sy - drift * side) / n;
+    for (int i = 0; i < n; i++) { double r = d[i] - v.mean - (onFirst(i) ? -drift : drift); q += r * r; } double half = student(n - 2) * sqrt(q / (n - 2) * n / D); v.low = v.mean - half; v.high = v.mean + half;
+    if (n >= LEAST) v.sign = v.low > 0 ? 1 : v.high < 0 ? -1 : 0; return v;
 }
+static inline Verdict percent(Verdict v) { v.mean = percent(v.mean); v.low = percent(v.low); v.high = v.high > 500 ? 1e9 : percent(v.high); return v; }
+// Do all blocks have the same frame rate, with and without? Then something holds it there (a limit, the screen), and no gain could show.
+static inline bool capped(const std::vector<double>& fps) { int n = (int)fps.size(); if (n < 2 * LEAST) return false; double m = 0, q = 0; for (double f : fps) m += f / n; for (double f : fps) q += (f - m) * (f - m); return m > 0 && sqrt(q / (n - 1)) < m * .003; }
 
 // ---------- processor cores ----------
 struct Cpu { int core = 0, eff = 0; double speed = 0; }; // core: processors with the same number share one. eff: Windows' efficiency class, higher is faster. speed: highest clock, or what a timing test found; 0 not known
@@ -55,23 +62,26 @@ static inline long long nextShow(long long last, long long now, long long period
 static inline void tidy(const char* s, char* o, int size) { int n = 0; for (; *s && n < size - 1 && n < 24; s++) { char c = *s; if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-') o[n++] = c; else if (n && o[n - 1] != '-') o[n++] = '-'; } while (n && o[n - 1] == '-') n--; o[n] = 0; }
 
 // ---------- results of comparisons ----------
-struct Row { std::string when, zone, label, off, on; int pairs = 0; double fpsOff = 0, fpsOn = 0, lowOff = 0, lowOn = 0, spikesOff = 0, spikesOn = 0; Verdict fps, low1, spikes, render, main; }; // fps, low1, render, main: change in percent; spikes: frames over 50 ms a minute
+struct Row { std::string when, zone, label, off, on; int pairs = 0; double fpsOff = 0, fpsOn = 0, lowOff = 0, lowOn = 0, spikesOff = 0, spikesOn = 0; Verdict fps, low1, spikes, render, main; int longOff = 0, longOn = 0; }; // long: blocks thrown away for a frame of over a second. fps, low1, render, main: change in percent; spikes: frames over 50 ms a minute
 static inline std::string line(const Row& r) { // for results.csv, one line
     char b[500]; auto v = [](const Verdict& q) { char c[80]; snprintf(c, sizeof c, ",%.2f,%.2f,%.2f,%d", q.mean, std::max(q.low, -999.), std::min(q.high, 999.), q.sign); return std::string(c); };
-    snprintf(b, sizeof b, ",%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f", r.pairs, r.fpsOff, r.fpsOn, r.lowOff, r.lowOn, r.spikesOff, r.spikesOn); return r.when + "," + r.zone + "," + r.label + "," + r.off + "," + r.on + b + v(r.fps) + v(r.low1) + v(r.spikes) + v(r.render) + v(r.main);
+    snprintf(b, sizeof b, ",%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f", r.pairs, r.fpsOff, r.fpsOn, r.lowOff, r.lowOn, r.spikesOff, r.spikesOn); return r.when + "," + r.zone + "," + r.label + "," + r.off + "," + r.on + b + v(r.fps) + v(r.low1) + v(r.spikes) + v(r.render) + v(r.main) + "," + std::to_string(r.longOff) + "," + std::to_string(r.longOn);
 }
-static const char ROW_HEAD[] = "time,zone,compared,without,with,pairs,fps_without,fps_with,low1_without,low1_with,over50_per_min_without,over50_per_min_with,fps_pct,fps_from,fps_to,fps_clear,low1_pct,low1_from,low1_to,low1_clear,over50_diff,over50_from,over50_to,over50_clear,render_pct,render_from,render_to,render_clear,main_pct,main_from,main_to,main_clear";
+static const char ROW_HEAD[] = "time,zone,compared,without,with,pairs,fps_without,fps_with,low1_without,low1_with,over50_per_min_without,over50_per_min_with,fps_pct,fps_from,fps_to,fps_clear,low1_pct,low1_from,low1_to,low1_clear,over50_diff,over50_from,over50_to,over50_clear,render_pct,render_from,render_to,render_clear,main_pct,main_from,main_to,main_clear,thrown_without,thrown_with";
 static inline bool parse(const std::string& s, Row* r) {
-    std::vector<std::string> f; size_t a = 0; for (size_t i = 0; i <= s.size(); i++) if (i == s.size() || s[i] == ',') { f.push_back(s.substr(a, i - a)); a = i + 1; } if (f.size() != 32 || f[0] == "time") return false; auto n = [&](int i) { return atof(f[i].c_str()); };
-    auto v = [&](int i) { Verdict q; q.n = (int)n(5); q.mean = n(i); q.low = n(i + 1); q.high = n(i + 2); q.sign = (int)n(i + 3); return q; }; *r = {f[0], f[1], f[2], f[3], f[4], (int)n(5), n(6), n(7), n(8), n(9), n(10), n(11), v(12), v(16), v(20), v(24), v(28)}; return true;
+    std::vector<std::string> f; size_t a = 0; for (size_t i = 0; i <= s.size(); i++) if (i == s.size() || s[i] == ',') { f.push_back(s.substr(a, i - a)); a = i + 1; } if (f.size() != 34 || f[0] == "time") return false; auto n = [&](int i) { return atof(f[i].c_str()); };
+    auto v = [&](int i) { Verdict q; q.n = (int)n(5); q.mean = n(i); q.low = n(i + 1); q.high = n(i + 2); q.sign = (int)n(i + 3); return q; }; *r = {f[0], f[1], f[2], f[3], f[4], (int)n(5), n(6), n(7), n(8), n(9), n(10), n(11), v(12), v(16), v(20), v(24), v(28), (int)n(32), (int)n(33)}; return true;
 }
-static inline std::vector<Row> newest(const std::vector<Row>& all) { // the last result of everything that was compared, the largest gain first
-    std::vector<Row> o; for (size_t i = all.size(); i--;) { bool have = false; for (auto& q : o) have |= q.label == all[i].label && q.off == all[i].off && q.on == all[i].on; if (!have) o.push_back(all[i]); } std::stable_sort(o.begin(), o.end(), [](const Row& a, const Row& b) { return a.fps.mean > b.fps.mean; }); return o;
+// The last result of everything that was compared, for each zone. One with too few pairs never takes the place of a full one. First what is clear, then the rest, each with the largest gain first.
+static inline std::vector<Row> newest(const std::vector<Row>& all) {
+    std::vector<Row> o; for (int full = 1; full >= 0; full--) for (size_t i = all.size(); i--;) { if ((all[i].pairs >= LEAST) != (full == 1)) continue; bool have = false; for (auto& q : o) have |= q.zone == all[i].zone && q.label == all[i].label && q.off == all[i].off && q.on == all[i].on; if (!have) o.push_back(all[i]); }
+    auto rank = [](const Row& r) { return r.pairs < LEAST ? 2 : r.fps.sign ? 0 : 1; }; std::stable_sort(o.begin(), o.end(), [&](const Row& a, const Row& b) { return rank(a) != rank(b) ? rank(a) < rank(b) : a.fps.mean > b.fps.mean; }); return o;
 }
 static inline std::string table(const std::vector<Row>& rows) { // to be read by people
-    std::string t; char b[300]; snprintf(b, sizeof b, "%-24s %5s %7s %7s  %-24s %-24s %-24s %s\r\n", "compared", "pairs", "fps", "with", "fps", "1% low", "frames > 50 ms a minute", "zone, time"); t += b;
-    auto w = [](const Verdict& v, const char* unit) { char c[80]; if (!v.sign) snprintf(c, sizeof c, v.n < LEAST ? "too few pairs" : "not clear (%+.1f..%+.1f)", v.low, v.high); else snprintf(c, sizeof c, "%+.1f%s (%+.1f..%+.1f)", v.mean, unit, v.low, v.high); return std::string(c); };
-    for (auto& r : rows) { snprintf(b, sizeof b, "%-24.40s %5d %7.1f %7.1f  %-24s %-24s %-24s %s, %s\r\n", r.label.c_str(), r.pairs, r.fpsOff, r.fpsOn, w(r.fps, " %").c_str(), w(r.low1, " %").c_str(), w(r.spikes, "").c_str(), r.zone.c_str(), r.when.c_str()); t += b; }
-    if (rows.size() > 4) t += "In brackets: the range that holds the true value in 95 of 100 cases. So of 20 things that change nothing, about one still looks clear: repeat what matters.\r\n"; return t;
+    std::string t; char b[400]; snprintf(b, sizeof b, "%-20s %5s %7s %7s  %-30s %-15s %-15s %-11s %s\r\n", "compared", "pairs", "fps", "with", "gain", "1% low", "> 50 ms a min", "over 1 s", "zone, time"); t += b;
+    auto two = [](double a, double c) { char s[40]; snprintf(s, sizeof s, "%.0f -> %.0f", a, c); return std::string(s); };
+    for (auto& r : rows) { char g[80]; auto& v = r.fps; if (r.pairs < LEAST) snprintf(g, sizeof g, "too few pairs"); else if (!v.sign) snprintf(g, sizeof g, "not clear (%+.1f to %+.1f %%)", v.low, v.high); else snprintf(g, sizeof g, "%+.1f %% (%+.1f to %+.1f)", v.mean, v.low, v.high);
+        snprintf(b, sizeof b, "%-20.40s %5d %7.1f %7.1f  %-30s %-15s %-15s %-11s %s, %s\r\n", r.label.c_str(), r.pairs, r.fpsOff, r.fpsOn, g, two(r.lowOff, r.lowOn).c_str(), two(r.spikesOff, r.spikesOn).c_str(), two(r.longOff, r.longOn).c_str(), r.zone.c_str(), r.when.c_str()); t += b; }
+    return t + "\r\nOnly the gain decides; the columns behind it are for information. In brackets: the range that holds the true value in 95 of 100 cases. So of 20 things that change nothing, about one still looks clear: repeat what matters.\r\nOver 1 s: blocks that were thrown away because one frame took longer than a second. Many more with a switch than without it speak against the switch.\r\n";
 }
 }
