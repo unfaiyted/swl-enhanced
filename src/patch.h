@@ -2,6 +2,7 @@
 #pragma once
 #include <windows.h>
 #include <string.h>
+#include "quiet.h"
 namespace patch {
 typedef unsigned char U8;
 struct Text { U8* at; size_t len; }; static U8 *g_base, *g_end;
@@ -32,11 +33,12 @@ static bool code(const void* p, size_t n) { Text t[8]; for (int i = 0, k = texts
 struct Call { U8* at; void* to; void* was; }; // `was` is set before the call can reach us
 static bool write(U8* at, LONG rel) { DWORD o; if (!VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &o)) return false; InterlockedExchange((LONG*)(at + 1), rel); VirtualProtect(at, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 5); return true; } // in one go: the game may be running this very line
 static bool lead(Call& c) { return write(c.at, (LONG)((U8*)c.to - c.at - 5)); }
-static void undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) == c.to) write(c.at, (LONG)((U8*)c.was - c.at - 5)); }
+static bool g_led; // a call could not be put back and still leads to us: from then on quiet() never says that we may go
+static bool undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) != c.to || write(c.at, (LONG)((U8*)c.was - c.at - 5))) return true; g_led = true; return false; }
 extern "C" { volatile LONG swlpad_in; } static volatile LONG& g_in = swlpad_in; // game threads inside our code right now. A piece of assembly counts itself with the two below, which change nothing but the flags
 #define PATCH_IN "lock; incl _swlpad_in; "
 #define PATCH_OUT "lock; decl _swlpad_in; "
-static bool quiet(volatile LONG& n = g_in) { Sleep(50); for (int i = 0; i < 200; i++) { if (!n) { Sleep(20); return true; } Sleep(5); } return false; } // after the calls are put back: nobody new comes in, so one moment without anybody is enough, whatever other hooks do later. The last wait: a thread that has just been counted out still has a jump of ours to do
+static bool quiet(volatile LONG& n = g_in) { bool still = settled([&] { return n; }, [](int ms) { Sleep(ms); }); return still && !g_led; } // after the calls are put back. false: our code must stay in memory
 struct In { In() { InterlockedIncrement(&g_in); } ~In() { InterlockedDecrement(&g_in); } };
 // What our code must not disturb: the client's compiler keeps values in any register across its own small functions
 #define PATCH_SAVE "pushal; subl $128,%esp; movups %xmm0,(%esp); movups %xmm1,16(%esp); movups %xmm2,32(%esp); movups %xmm3,48(%esp); movups %xmm4,64(%esp); movups %xmm5,80(%esp); movups %xmm6,96(%esp); movups %xmm7,112(%esp);"

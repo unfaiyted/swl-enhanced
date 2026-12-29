@@ -6,7 +6,7 @@ enum { SETTLE = 1, ROUND = 5, PAIRS = 6 }; // seconds, seconds, and pairs of rou
 static struct State { int at = -1, half = 0, pair = 0, opened = 0; bool on = false, was = false, counting = false; LONGLONG from = 0; std::vector<float> ms; double first = 0; std::vector<double> d, off, with; } g_a; static LONGLONG g_f; static void (*g_tell)(const char*, ...);
 static bool running() { return g_a.at >= 0; }
 static LONGLONG now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
-static void half(bool on) { g_a.on = on; tweak::turn(tweak::g_all[g_a.at], on); g_a.counting = false; g_a.ms.clear(); g_a.from = now(); }
+static void half(bool on) { g_a.on = on; auto& t = tweak::g_all[g_a.at]; if (!tweak::turn(t, on)) { g_tell("Perf: %s did not go %s, so this ends.", t.name, on ? "on" : "off"); bool was = g_a.was; g_a = State(); tweak::turn(t, was); return; } g_a.counting = false; g_a.ms.clear(); g_a.from = now(); }
 static void frame(float ms) { if (g_a.counting) g_a.ms.push_back(ms); }
 static double mean(const std::vector<double>& v) { double s = 0; for (double x : v) s += x / v.size(); return s; }
 static void finish(bool stopped) {
