@@ -18,7 +18,7 @@ class SwlPadBar {
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
+    var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root;
@@ -29,8 +29,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    var paper:XML; var loads:Number; var fresh:Boolean; var goneAt:Number; var goneWas:Boolean; static var aimsAt:Number; static var aimsWas:Boolean;
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = asks = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
     var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void {
@@ -166,11 +165,11 @@ class SwlPadBar {
     function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game
 
     function poll():Void {
-        if (busy > 0) { if (tick - busy < 60) return; if (loads > 1) fresh = true; paper = undefined; } busy = tick;
-        if (paper == undefined || fresh) { paper = new XML(); loads = 0; var self:SwlPadBar = this; paper.onLoad = function(ok:Boolean) { if (this != self.paper) return; self.busy = 0; if (ok) self.onState(this.firstChild.attributes); }; } // an answer that comes after a newer question is out of date, and would repeat presses
-        else while (paper.firstChild != undefined) paper.firstChild.removeNode();
-        loads++; // one object for all questions; should the player not answer one it has been asked before, each gets its own again
-        paper.load("SwlPad/state.xml");
+        if (busy > 0 && tick - busy < 60) return; busy = tick;
+        var x:XML = new XML(); var self:SwlPadBar = this;
+        asks++; var mine:Number = asks; // an answer that comes after a newer question is out of date, and would repeat presses
+        x.onLoad = function(ok:Boolean) { if (mine != self.asks) return; self.busy = 0; if (ok) self.onState(x.firstChild.attributes); };
+        x.load("SwlPad/state.xml");
     }
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
@@ -337,10 +336,7 @@ class SwlPadBar {
 
     // Between two servers (after character creation, a scene, some teleports) the old character is taken away while we are here already, and asking for something in its bags ends the client (see gone.h). A character who is gone has no level.
     var away:Boolean;
-    function gone():Boolean { var n:Number = getTimer(); if (n - goneAt >= 0 && n - goneAt < 4) return goneWas; goneAt = n; return goneWas = lost(); } // a frame asks up to eight times
-    // Whether you aim, for those who only want to know how it was just before a window ended it. Asks the client once in 4 ms; nobody who acts on it may use this.
-    static function aims():Boolean { var n:Number = getTimer(); if (!(n - aimsAt >= 0 && n - aimsAt < 4)) { aimsAt = n; aimsWas = com.GameInterface.Game.CharacterBase.IsInReticuleMode(); } return aimsWas; }
-    function lost():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
+    function gone():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
         if (gone()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; say("a character is here, with bags of its own"); }
         tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();

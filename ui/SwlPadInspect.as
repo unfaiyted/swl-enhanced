@@ -22,7 +22,7 @@ class SwlPadInspect {
         if (mine || !SwlPadTarget.real(id) || SwlPadCfg.num("Settings.OurInspect") == 0) return; var menu:Boolean = host.shown == 17 || SwlPadPerson.menu() != undefined; if (!open) aimed = CharacterBase.IsInReticuleMode() || n - aimAt < 1500 || (menu && SwlPadPerson.game()["m_ReticuleMode"] == true); late = {id:id, name:name}; hide();
     }
     function tick():Void {
-        n = getTimer(); if (SwlPadBar.aims()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (host.shown == 0 && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (host.shown == 0 && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         var s:Object = _global.com.Utils.GlobalSignal.SignalShowInspectWindow; if (s != hears) { hears.Disconnect(onAsk, this); hears = s; s.Connect(onAsk, this); }
         if (late != undefined) { var l:Object = late; late = undefined; take(l.id, l.name); } if (who == undefined) return; hide(); if (open) return;
         if (parked) { if (host.shown != 0) idleAt = n; else if (n - idleAt > 1000) { shut(); drop(); } return; } // a question of the game stands over it; it comes back unless everything was closed
