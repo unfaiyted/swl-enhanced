@@ -54,3 +54,5 @@ The sender is the title of the effect's tooltip. In the HUD layout the frame is 
 
 Told by `LoreBase.SignalTagAdded`, not by the notice. A row in the quest list until the game no longer calls it new (`IsNew`), at most three; achievements have only their notice. `ClientLog.txt` says `found: <tag> of kind <type>` for every tag.
 All notices of `GetEffectsController` are clips named `m_Animation`, and a variable that holds a clip finds it by its name: after a hint for new players is gone, `m_TutorialClip` means whatever notice came next. So a notice is told from a hint by its parts (`m_DismissClip`), never by comparing the two.
+
+**Handing in and aiming.** `QuestsBase.MissionReportWindowOpened()` tells the server nothing. In the DX11 client (base 0x400000) it only raises a signal (0xFF28A0, object at 0x2561500, +0x1EC) whose one listener (0x4A8590) calls the function behind `ExitReticuleMode` (0x4A6D00). So `SwlPadTurnIn` calls `AcceptQuestReward` alone; otherwise the pointer comes up in the middle of the game, as `pointer mode: on` in `swlpad.log` showed at each quest.

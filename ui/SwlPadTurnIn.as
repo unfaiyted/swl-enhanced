@@ -19,7 +19,7 @@ class SwlPadTurnIn {
     static function give(q:Object):Void { if (resting()) return; last = getTimer(); room = -1; send(q.r); }
     static function send(r:Object):Void {
         sent["r" + r.m_QuestTaskID] = getTimer(); busy = true; now = {name:title(r), pay:pays(r), items:things(r)}; SwlPadQuestData.counted = undefined;
-        QuestsBase.MissionReportWindowOpened(); QuestsBase.AcceptQuestReward(r.m_QuestTaskID, undefined); // the game's own window tells the server the same before it accepts. No choice: there is none
+        QuestsBase.AcceptQuestReward(r.m_QuestTaskID, undefined); // no choice: there is none. Never MissionReportWindowOpened() here: all it does is end aiming
     }
     static function tick():Void { // a few times a second. One after the other, and not in the first seconds, when the client is still being told what you have
         if (!itself() || getTimer() - started < 8000 || !(SwlPadQuestData.waiting() > 0)) return; var B:SwlPadBar = SwlPadBar.inst; if (B.shown == 4) return; /* there you are reading them */ if (room >= 0) { if (filled() == room) return; room = -1; tries = {}; }

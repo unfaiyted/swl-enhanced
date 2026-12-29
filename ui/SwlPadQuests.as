@@ -31,7 +31,7 @@ class SwlPadQuests {
     }
     function go(t:Number):Void {
         tab = (t + 4) % 4; list.items = []; list.sel = list.top = 0; shownText = undefined; regions = undefined; region = undefined; leave(); finish();
-        if (tab == REPORTS && QuestsBase.GetAllRewards().length > 0) QuestsBase.MissionReportWindowOpened(); // the game's own window tells the server the same before it accepts
+        if (tab == REPORTS && QuestsBase.GetAllRewards().length > 0) QuestsBase.MissionReportWindowOpened(); // as the game's own window does. It only ends aiming, see docs/world.md
         redraw();
     }
     function leave():Void { asking = false; sure.no(); menu._visible = false; look = -1; said = ""; hideTip(); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, fifty-third round: quests that do not interrupt, and a loot list that adds up
+
+- **A quest that hands itself in no longer switches to the mouse pointer** ("HUD mode") while you walk or fight. One of the two calls we had copied from the game's window does nothing but end aiming; it is gone. The same for a report handed in from the quest list.
+- **The loot list is a running summary:** each thing, each currency and now also experience once, with its sum. It goes on adding up until nothing new has come for 15 seconds (settings: Loot list), then all of it clears together. Experience stands on top, then money, then things; what has no room is counted in one line. All lines are equally wide.
+
 ## 2026-12-28, fifty-second round: nothing missing on the loot list
 
 - Things that never come into a bag are on the list of what you got, too: clothes from a present, which go straight to the wardrobe, and others such as a Lump of Coal. The game's own chat names them ("You received [...]"), so what the bags do not show within a moment is taken from there.
