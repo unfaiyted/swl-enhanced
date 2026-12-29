@@ -23,8 +23,9 @@ class SwlPadGains {
         if (a.length && told++ < 20) SwlPadBar.say("gains: " + a.length + " new in the bags, " + (signs ? signs + " signals" : "found without a signal"));
         if (a.length > 14) { SwlPadBar.say("gains: " + a.length + " at once, the bags were only read anew"); return; } for (var i:Number = 0; i < a.length; i++) add(a[i]);
     }
-    function onCoins(id:Number, now:Number, old:Number):Void { if (!(now > old) || getTimer() < quiet || dealing(host.shown) || SwlPadCfg.num("Loot.Money") == 0) return; var s:String = SwlPadIcon.coinName(id); if (s == "tokens") return; add({key:"c" + id, coin:id, n:now - old, name:s, colour:SwlPadArt.COIN}); }
+    function onCoins(id:Number, now:Number, old:Number):Void { if (!(now > old) || getTimer() < quiet || dealing(host.shown)) return; var s:String = SwlPadIcon.coinName(id); if (s == "tokens") return; if (SwlPadCfg.num("Loot.Money") == 0) { SwlPadOpened.gained({key:"c" + id, n:now - old, name:s}); return; } add({key:"c" + id, coin:id, n:now - old, name:s, colour:SwlPadArt.COIN}); }
     function add(e:Object):Void { // the newest stands lowest; more of the same counts up in its line
+        SwlPadOpened.gained(e);
         for (var i:Number = 0; i < got.length; i++) if (got[i].key == e.key) { e.n += got[i].n; got.splice(i, 1); break; } e.at = getTimer(); got.unshift(e); if (got.length > POOL) got.length = POOL; if (lines++ < 5) SwlPadBar.say("gains: " + (e.it == undefined ? "money" : "an item") + ", " + got.length + " on the list"); draw();
     }
 
@@ -35,19 +36,19 @@ class SwlPadGains {
         if (trying) { a = [{name:"What you get", n:1, colour:SwlPadArt.TEXT}, {name:"stands here", n:5, coin:10, colour:SwlPadArt.COIN}, {name:"for a while", n:1, coin:2, colour:SwlPadArt.COIN}]; SwlPadArt.box(back, 0, -3 * RH, W, 3 * RH, 4, SwlPadArt.GROUND, 30); }
         var n:Number = on_ ? Math.min(most, a.length) : 0; mc._visible = n > 0;
         for (var i:Number = 0; i < Math.max(n, rows.length); i++) {
-            if (i >= n) { rows[i].mc._visible = false; continue; } var o:Object = row(i); var e:Object = a[i]; o.mc._visible = true; o.mc._alpha = 100; var pic:Boolean = e.it != undefined; o.slot.mc._visible = pic; if (pic) { o.slot.item(host, e.it); o.slot.count.text = ""; } money(o.mc, e.coin);
-            SwlPadArt.short(o.t.t, (e.n > 1 ? SwlPadQuestData.number(e.n) + " x " : "") + e.name); var s:String = o.t.t.text; o.t.t.text = ""; o.t.text = s; o.t.textColor = e.colour; SwlPadArt.wipe(o.plate); SwlPadArt.box(o.plate, 0, 0, 46 + o.t.textWidth, RH - 2, 4, SwlPadArt.GROUND, SwlPadCfg.num("Loot.Back"));
+            if (i >= n) { rows[i].mc._visible = false; continue; } var o:Object = row(i); var e:Object = a[i]; o.mc._visible = true; o.mc._alpha = 100; var pic:Boolean = e.it != undefined; o.slot.mc._visible = pic; if (pic) { o.slot.item(host, e.it); o.slot.count.text = ""; } money(o.mc, e.pic != undefined ? e.pic : e.coin == undefined ? undefined : "T" + e.coin);
+            SwlPadArt.short(o.t.t, (e.n > 1 ? SwlPadQuestData.number(e.n) + (e.pic == undefined ? " x " : " ") : "") + e.name); var s:String = o.t.t.text; o.t.t.text = ""; o.t.text = s; o.t.textColor = e.colour; SwlPadArt.wipe(o.plate); SwlPadArt.box(o.plate, 0, 0, 46 + o.t.textWidth, RH - 2, 4, SwlPadArt.GROUND, SwlPadCfg.num("Loot.Back"));
         }
     }
-    static function money(m:MovieClip, id:Number):Void { // the game's own sign of a currency where an item has its picture; a plain coin for one that has none
-        if (id == undefined) { m["coin"].removeMovieClip(); return; } var w:Number = SwlPadIcon.put(m, "coin", "T" + id, 0, 3, 24); if (w > 0) { m["coin"]._x = 1 + (28 - w) / 2; return; }
+    static function money(m:MovieClip, id:String):Void { // the game's own sign of a currency where an item has its picture; a plain coin for one that has none
+        if (id == undefined) { m["coin"].removeMovieClip(); return; } var w:Number = SwlPadIcon.put(m, "coin", id, 0, 3, 24); if (w > 0) { m["coin"]._x = 1 + (28 - w) / 2; return; }
         var c:MovieClip = SwlPadArt.clip(m, "coin"); SwlPadArt.circle(c, 9, SwlPadArt.COIN, 30, 2, 100); c._x = c._y = 15;
     }
     function frame():Void {
-        if (host.bag != undefined && host.bag != bags[0]) { stop(); bags = [host.bag, host.gadgets]; wire(bags[0], true); wire(bags[1], true); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
+        if (host.bag != undefined && host.bag != bags[0]) { stop(); bags = [host.bag, host.gadgets]; wire(bags[0], true); wire(bags[1], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
         if (host.character != undefined && who != host.character) { if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = host.character; who.SignalTokenAmountChanged.Connect(onCoins, this); }
         if (host.tick % 30 == 11) { var here:Number = Character.GetClientCharacter().GetPlayfieldID(); if (here != pf) { pf = here; quiet = getTimer() + LOAD; } }
-        if (due > 0 ? getTimer() > due : getTimer() - looked > EVERY) look(); if (trying || !got.length) return;
+        SwlPadOpened.tick(); if (due > 0 ? getTimer() > due : getTimer() - looked > EVERY) look(); if (trying || !got.length) return;
         var life:Number = SwlPadCfg.num("Loot.Time") * 1000; var gone:Boolean = false; for (var i:Number = got.length - 1; i >= 0; i--) { var left:Number = got[i].at + life - getTimer(); if (left <= 0) { got.splice(i, 1); gone = true; } } if (gone) draw();
         for (var j:Number = 0; j < got.length && j < rows.length; j++) { var l:Number = got[j].at + life - getTimer(); rows[j].mc._alpha = l < FADE ? 100 * l / FADE : 100; }
     }

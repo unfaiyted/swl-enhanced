@@ -44,6 +44,9 @@ class SwlPadLog {
         var i:Number; for (i = 0; i < HELLO.length; i++) if (text.indexOf(HELLO[i]) >= 0) told = i; var at:Number = -1; for (i = 0; i < tabs.length; i++) if (tabs[i] == place) at = i; if (at < 0) { at = tabs.length; tabs.push(place); }
         var l:Object = sort(channel, who, text); l.w = place; l.at = clock; compose(l); lines.push(l); if (lines.length > KEEP) lines.shift(); if (at == tab) { fresh = getTimer(); if (off > 0) { off += measure(l); unread++; } }
     }
+    function note(s:String):Void { // a line of our own, on the page that is being looked at
+        if (!wanted()) return; var d:Date = new Date(); var h:Number = d.getHours(); var m:Number = d.getMinutes(); add(tabs.length ? tabs[tab] : "Chat", "loot", "", s, (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m); redraw();
+    }
     static function bare(c:String):String { c = c.toLowerCase(); if (c.substr(0, 9) == "chatgroup") c = c.substr(9); return c.charAt(0) == "_" ? c.substr(1) : c; } // the game calls every channel "ChatGroup..."
     static function kind(c:String):Array { c = bare(c); for (var i:Number = 0; i < KINDS.length; i++) if (c.indexOf(KINDS[i][0]) >= 0) return KINDS[i]; return ["", "", c == "" ? QUIET : 0xFFD98A, 1]; }
     static function sort(channel:String, who:String, text:String):Object { // who speaks, and where: the name and the words apart, whichever way the game wrote them

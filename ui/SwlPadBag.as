@@ -51,7 +51,7 @@ class SwlPadBag {
         if (b == SwlPadMenu.TRIANGLE) carry(pos); else if (b == SwlPadMenu.CROSS) use(it, pos);
     }
     function use(it:Object, pos:Number):Void {
-        if (kind(it) != 2 || it.m_IsBoundToPlayer) { host.bag.UseItem(pos); return; } var self:SwlPadBag = this; var B:Object = host.bag; ask.ask("Cross again: equip this, which may bind it to you", function():String { return SwlPadCells.sig(B.GetItemAt(pos)); }, function():Void { B.UseItem(pos); });
+        if (kind(it) != 2) SwlPadOpened.begin(it, false); if (kind(it) != 2 || it.m_IsBoundToPlayer) { host.bag.UseItem(pos); return; } var self:SwlPadBag = this; var B:Object = host.bag; ask.ask("Cross again: equip this, which may bind it to you", function():String { return SwlPadCells.sig(B.GetItemAt(pos)); }, function():Void { B.UseItem(pos); });
     }
     function carry(pos:Number):Void { if (tab != 0 || order() != 0) { say(tab != 0 ? "Moving works on the page All." : "Moving works in the bag's own order. R2 changes the order.", true); return; } moving = {pos:pos, kind:SwlPadCells.kind(host.bag.GetItemAt(pos))}; }
     function menu(it:Object, pos:Number):Void { // what else can be done with it, beside its cell

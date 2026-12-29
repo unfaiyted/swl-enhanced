@@ -2,6 +2,7 @@
 
 ## 2026-12-29, forty-ninth round
 
+- Opening something from your bags (a present, a cache) says what came of it: a line in the chat window, in the bag window and on the loot list, with items, money, experience, wardrobe pieces and collections. If nothing did, it says so
 - Mail, messages, items to claim and the queue signs can be selected with the touchpad, right after the quest list, and opened with Cross. The stop is only there while one of them is
 
 ## 2026-12-29, forty-eighth round
