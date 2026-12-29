@@ -83,6 +83,7 @@ struct Tweak {
     bool (*set)(bool on);                      // on our own thread, never twice the same. true: refused or half done is false, and then everything is as before. false: put everything back; false means client threads may still be in our code, and the addon stays in memory
     void (*tick)();                            // or null: about four times a second on our thread, while it is on
     int (*tell)(char* o, int size);            // or null: numbers of its own for the log, "a 1, b 2"
+    bool (*soon)(char* o, int size);           // or null: too soon to compare? Then why, and what to do
     bool on, able, tried; char why[96];        // ours
 };
 static Tweak g_all[] = {
@@ -91,7 +92,7 @@ static Tweak g_all[] = {
     {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
-    {"instance", "Instance", "equal things drawn with one call, each kind once its shaders are ready", HOLD, instance::can, instance::set, 0, instance::tell}, // by name until somebody has looked at the picture
+    {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},

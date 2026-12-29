@@ -120,7 +120,7 @@ static bool set(const std::string& w, tweak::Mask* m, bool* one) { // none, now,
     char b[1000]; if (g_host->saved(g_host, ("Config." + w).c_str(), "", b, sizeof b) <= 0) return false; *m = 0; for (char* p = strtok(b, "+"); p; p = strtok(0, "+")) if (int i = tweak::find(p); i >= 0) *m |= tweak::bit(i); return true;
 }
 static bool usable(tweak::Mask m, const char* label) { // everything in it can be switched right now
-    for (int i = 0; i < tweak::COUNT; i++) if (m & tweak::bit(i)) { auto& t = tweak::g_all[i]; if (t.kind == tweak::START && !t.on) { tell("Perf: %s is left out: %s takes effect only when the game starts.", label, t.name); return false; } if (t.kind != tweak::START && !tweak::able(t)) { tell("Perf: %s is left out: %s, %s.", label, t.name, t.why); return false; } } return true;
+    for (int i = 0; i < tweak::COUNT; i++) if (m & tweak::bit(i)) { auto& t = tweak::g_all[i]; if (t.kind == tweak::START && !t.on) { tell("Perf: %s is left out: %s takes effect only when the game starts.", label, t.name); return false; } if (t.kind != tweak::START && !tweak::able(t)) { tell("Perf: %s is left out: %s, %s.", label, t.name, t.why); return false; } char b[200]; if (t.soon && t.soon(b, sizeof b)) { tell("Perf: %s is left out, too soon for %s: %s.", label, t.name, b); return false; } } return true;
 }
 static void compare(std::vector<std::string> w) {
     using namespace tweak; if (g_run.on) { tell("Perf: a comparison is running already. /perf stop ends it."); return; } Run r; r.before = now(); r.block = Block; r.pairs = Pairs; Mask held = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].kind == START && g_all[i].on) held |= bit(i); // those cannot be taken out, so they are in both

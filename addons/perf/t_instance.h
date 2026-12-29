@@ -12,16 +12,22 @@ using patch::U8; static volatile LONG *g_mode, *g_level; enum { KINDS = 3, SITES
 struct Kind { const char *cls, *name; int word; unsigned bit, own0; int ownWord; unsigned own; int least; }; static const Kind g_kind[KINDS] = {{".?AVModelColorPassShader_c@@", "models", 2, 1u << 10, 0x201, 4, 0x0B000000, 2}, {".?AVModelDepthPassShader_c@Graphics_n@@", "depth and shadows", 0, 1u << 19, 0x4001, 2, 0xE, 2}, {".?AVDepthPrepassShader_c@@", "first pass", 0, 1u << 19, 0x4001, 2, 0xE, 6}};
 static void** g_slot[KINDS]; static Draw g_draw[KINDS]; static patch::Call g_site[SITES]; static int g_sites; static U8 *g_compile, *g_room; static void *g_lock, *g_real; // where the client compiles, and what is there
 static int *g_used, *g_calls, *g_prefix; static const char *g_first, *g_shaders; static volatile char* g_force; static char**** g_objects; // constants in use, calls so far, the bytes in front of every key and how many, what looks after the shaders, "simple ones only", all shader objects
-static perf::Wanted g_want; static int g_now; static bool g_joined; static unsigned g_checked; struct Sum { unsigned things, joined, saved, single; }; static Sum g_sum[KINDS], g_then[KINDS]; static LONG g_frames;
+static perf::Wanted g_want; static int g_now; static bool g_joined; static unsigned g_checked; struct Sum { unsigned things, joined, saved, single; }; static Sum g_sum[KINDS], g_then[KINDS]; static LONG g_frames, g_since; enum { LATELY = 300 }; // since: the frame it was first on
 extern "C" { void *swlpad_instSp, *swlpad_instSet, *swlpad_instFind, *swlpad_instAsk; }
 struct Ask { const char* id; unsigned short layout; char create, pad; int rank; }; static void ask(Ask* a) { __asm__ volatile("call *_swlpad_instAsk" : "+D"(a) : : "eax", "ecx", "edx", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "memory", "cc"); }
 static bool room() { return *(void* const volatile*)(g_shaders + 0x60) == *(void* const volatile*)(g_shaders + 0x64) && *(const volatile int*)(g_shaders + 0x1C) < MOST; } // nothing of the client's own waits, and there are not too many new ones
+static struct { unsigned object, key[8]; int stage; LONG frame; } g_flight; // what the one being made is for
+static void settle() { // once a frame. The client may have thrown its entry away with all others, so we do not touch it but let the client look it up again
+    LONG f = frame::g_count; g_want.now = f; if (g_flight.frame == f) return; g_flight.frame = f; if (!g_want.flight) return; const char* v = 0; bool queued = false, done = false;
+    if (g_flight.object < *(const unsigned*)(g_objects + 1)) if (char* s = (*g_objects)[g_flight.object][g_flight.stage]) { v = ((const char*(__attribute__((stdcall))*)(char*, const unsigned*))swlpad_instFind)(s, g_flight.key); queued = *(volatile const char*)(v + 0x58) != 0; done = *(void* const volatile*)(v + 0x24) != 0; }
+    g_want.settle(v, queued, done); if (!g_want.flight) *(const void* volatile*)(g_room + 0x80) = 0;
+}
 static bool ready(unsigned object, const void* key, int bytes, const Kind& k, unsigned short layout, int flags) { // the same parts of the key for the same stages as the client takes
-    unsigned full[8] = {}; int n = *g_prefix; if (*g_force || n < 0 || n % 4 || bytes < 0 || n + bytes > 32) return false; memcpy(full, g_first, n); memcpy((char*)full + n, key, bytes); char** stage = (*g_objects)[object]; bool all = true;
+    settle(); unsigned full[8] = {}; int n = *g_prefix; if (*g_force || n < 0 || n % 4 || bytes < 0 || n + bytes > 32) return false; memcpy(full, g_first, n); memcpy((char*)full + n, key, bytes); char** stage = (*g_objects)[object]; bool all = true;
     if (!stage[0] || !(((unsigned*)(stage[0] + 0x38))[n / 4 + k.word] & k.bit)) return false; // these know nothing of many at once
     for (int i = 0; i < 6; i++) { char* s = stage[i]; if (!s || (i == 3 && flags & 1) || (i == 4 && flags & 2)) continue; unsigned part[8]; for (int j = 0; j < 8; j++) part[j] = full[j] & ((unsigned*)(s + 0x38))[j];
         auto v = ((const char*(__attribute__((stdcall))*)(char*, const unsigned*))swlpad_instFind)(s, part); bool queued = *(volatile const char*)(v + 0x58) != 0, done = *(void* const volatile*)(v + 0x24) != 0; all &= done; // the client's entry for it, made if there is none
-        if (g_want.look(v, queued, done, room())) { *(const void* volatile*)(g_room + 0x80) = v; Ask a = {v, layout, 1, 0, 1}; ask(&a); } } // rank 1: the client's own have 2 and go first
+        if (g_want.look(v, queued, done, room())) { g_flight.object = object; g_flight.stage = i; memcpy(g_flight.key, part, sizeof part); *(const void* volatile*)(g_room + 0x80) = v; Ask a = {v, layout, 1, 0, 1}; ask(&a); } } // rank 1: the client's own have 2 and go first
     return all;
 }
 // At every place where one of the three chooses its shaders. at: what is on the stack: back, key, bytes, layout, 0, 1, flags. 0: leave, nothing is drawn yet
@@ -34,6 +40,7 @@ __attribute__((naked)) static int attempt(Draw, void*, char**, int) { __asm__("p
 __attribute__((naked)) static void onSet() { __asm__(PATCH_IN "cmpl $0,_swlpad_instSp; je 1f; " PATCH_SAVE "movl %esp,%ecx; pushl 156(%ecx); addl $160,%ecx; pushl %ecx; call _swlpad_instReady; addl $8,%esp; testl %eax,%eax; " PATCH_LOAD "je 2f; 1: " PATCH_OUT "jmp *_swlpad_instSet; 2: " PATCH_OUT "movl _swlpad_instSp,%esp; xorl %eax,%eax; jmp _swlpad_instOut"); }
 template <int K> __attribute__((thiscall, force_align_arg_pointer)) static void onDraw(void* self, char** a, int n) {
     patch::In in; Draw d = g_draw[K]; auto& s = g_sum[K]; s.things += n; if (n < g_kind[K].least) return d(self, a, n);
+    if (K == 0 && *(unsigned*)(a[0] + 4) & 1u << 14) { s.single += n; return d(self, a, n); } // fading and seen from both sides: the client chooses twice for these, and the second one is never for many. So nothing is made for the first
     int used = *g_used; unsigned calls = *g_calls; g_now = K; g_joined = false; g_checked = 0; *g_mode = 1; int ok = attempt(d, self, a, n); *g_mode = 0;
     if (!ok) { *g_used = used; s.single += n; return d(self, a, n); } if (g_joined) { s.joined += n; s.saved += n - (*g_calls - calls); }
 }
@@ -70,12 +77,16 @@ static bool off() { // first nobody begins a batch of ours any more, then the pl
 }
 static bool set(bool on) {
     if (!on) { bool ok = off(); return frame::drop() && ok; }
-    if (*g_mode || (*g_level && *g_level < 2)) return false; if (!makeRoom() || !frame::hold()) return false; memset(g_sum, 0, sizeof g_sum); memset(g_then, 0, sizeof g_then); g_frames = frame::g_count; // below that level the graphics card cannot; the client's own way refuses, too
+    if (*g_mode || (*g_level && *g_level < 2)) return false; if (!makeRoom() || !frame::hold()) return false; memset(g_sum, 0, sizeof g_sum); memset(g_then, 0, sizeof g_then); g_frames = frame::g_count; if (!g_since) g_since = g_frames ? g_frames : 1; // below that level the graphics card cannot; the client's own way refuses, too
     bool ok = put(g_compile, g_room + 0xA0, g_real); for (int i = 0; i < g_sites; i++) ok = ok && patch::lead(g_site[i]); for (int k = 0; k < KINDS; k++) ok = ok && put(g_slot[k], g_on[k], (void*)g_draw[k]); if (!ok) { off(); frame::drop(); } return ok;
+}
+static bool soon(char* o, int size) { // too soon to compare?
+    if (!g_since) { snprintf(o, size, "its shaders are made only while it is on. Switch it on, play some minutes in this area, then compare"); return true; } int n = g_want.here(LATELY); LONG f = frame::g_count - g_since;
+    if (f < LATELY) { snprintf(o, size, "it has only just been switched on. Play some minutes in this area, then compare"); return true; } if (n <= 20 || *(const volatile int*)(g_shaders + 0x1C) >= MOST) return false; snprintf(o, size, "%d shaders for this area are still to be made, one at a time. Stay some minutes, /perf shows how many are left", n); return true;
 }
 static int tell(char* o, int size) { // since the last time, a frame. The render thread counts on while we read
     LONG f = frame::g_count; int n = f - g_frames; if (n < 1) return snprintf(o, size, "no frame yet"); g_frames = f; int at = 0; unsigned saved = 0;
     for (int k = 0; k < KINDS; k++) { Sum s = g_sum[k], &t = g_then[k]; saved += s.saved - t.saved; at += snprintf(o + at, size - at, "%s %u, joined %u, could but stay single %u; ", g_kind[k].name, (s.things - t.things) / n, (s.joined - t.joined) / n, (s.single - t.single) / n); t = s; if (at >= size) return size - 1; }
-    return at + snprintf(o + at, size - at, "calls saved %u a frame; shaders ready %d, waiting %d, failed %d%s", saved / n, g_want.finished, g_want.waiting, g_want.failed, *(const volatile int*)(g_shaders + 0x1C) >= MOST ? ", no more before a restart" : "");
+    return at + snprintf(o + at, size - at, "calls saved %u a frame; shaders ready %d, waiting %d (%d of them here), failed %d%s", saved / n, g_want.finished, g_want.waiting, g_want.here(LATELY), g_want.failed, *(const volatile int*)(g_shaders + 0x1C) >= MOST ? ", no more before a restart" : "");
 }
 } }

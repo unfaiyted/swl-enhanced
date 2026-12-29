@@ -36,16 +36,21 @@ struct Repeats {
 // ---------- which shaders of another kind can be used yet ----------
 // One is made at a time, so that the client's own never wait long behind ours. What came back unfinished is not asked for again: that kind of thing is drawn singly for good. Only the render thread is here.
 struct Wanted {
-    enum { N = 4096 }; enum State : char { NONE, WAITS, ASKED, FAILED, READY }; struct { const void* id; State state; } at[N]; int waiting, failed, finished; const void* flight;
+    enum { N = 4096 }; enum State : char { NONE, WAITS, ASKED, FAILED, READY }; struct { const void* id; State state; unsigned seen; } at[N]; int waiting, failed, finished; const void* flight; unsigned now; // flight: the one being made. now: the frame, set by whoever asks
     int slot(const void* id) { unsigned h = (unsigned)((uintptr_t)id >> 3) * 2654435761u >> 20; for (int k = 0; k < N; k++) { int i = (h + k) % N; if (at[i].id == id || !at[i].id) return i; } return -1; }
     // One the client has no use for yet. queued: its worker still has it on its list or in hand (read before `ready`). may: there is room for one of ours now. true: ask for it
     bool look(const void* id, bool queued, bool ready, bool may) {
-        int i = slot(id); if (i < 0) return false; auto& e = at[i]; if (!e.id) { if (ready) return false; e.id = id; e.state = WAITS; waiting++; }
+        int i = slot(id); if (i < 0) return false; auto& e = at[i]; if (!e.id) { if (ready) return false; e.id = id; e.state = WAITS; waiting++; } e.seen = now;
         if (flight == id && (ready || !queued)) flight = 0;
         if (ready) { if (e.state != READY) { (e.state == FAILED ? failed : waiting)--; finished++; e.state = READY; } return false; }
         if (e.state == READY) { finished--; waiting++; e.state = WAITS; } // the client has thrown it away
         if (e.state == FAILED || queued) return false; if (e.state == ASKED) { waiting--; failed++; e.state = FAILED; return false; }
         if (flight || !may) return false; e.state = ASKED; flight = id; return true;
     }
+    // How is the one being made? To be asked every frame, as nobody may ever draw it again: without this the next one would wait for that for ever. is: what the client has for it now, another one or 0 if it has thrown ours away
+    void settle(const void* is, bool queued, bool ready) {
+        if (!flight) return; if (is != flight) { auto& e = at[slot(flight)]; if (e.state == ASKED) e.state = WAITS; flight = 0; } else if (ready || !queued) { unsigned& s = at[slot(flight)].seen; unsigned was = s; look(flight, queued, ready, false); s = was; }
+    }
+    int here(unsigned frames) const { int n = 0; for (auto& e : at) n += (e.state == WAITS || e.state == ASKED) && now - e.seen < frames; return n; } // still to be made, of what was to be drawn lately
 };
 }
