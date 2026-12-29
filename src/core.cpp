@@ -25,6 +25,7 @@
 #include "keep.h"
 #include "gone.h"
 #include "legacy.h"
+#include "autorun.h"
 #include "place.h"
 #include "wells.h"
 #include "early.h"
@@ -93,7 +94,10 @@ static int freeShift() { // the client tries every other key that is down togeth
     int last = 0; for (int i = 8; i < 256; i++) if (g_held[i] && i != 'W' && i != 'A' && i != 'S' && i != 'D' && !(i >= VK_SHIFT && i <= VK_MENU) && !(i >= VK_LSHIFT && i <= VK_RMENU)) { g_held[i] = 0; sendKey(i, false); last = i; } return last;
 }
 static int g_freed;
+static autorun::Run g_run;
+static void ran(int what, const char* why) { static int lines; if (what && lines++ < 100) logf_("autorun: %s, %s", what == autorun::Run::STARTED ? "on" : "off", why); }
 static void mapped(int vk, bool down) { // Mapper output
+    if (vk == VK_MBUTTON && g_cfg.autoRun && !typing::g_pointer) { if (down) ran(g_run.toggle(), "its button"); return; } // the game's key for it, which nobody can look at
     if (vk == VK_LSHIFT && down) g_freed = freeShift();
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
@@ -231,7 +235,7 @@ static DWORD WINAPI padThread(void*) {
     int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     uint32_t lastBtn = 0;
-    auto reset = [&] { mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
+    auto reset = [&] { ran(g_run.stop(), "all is let go"); mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
     for (; !g_quit; Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -335,6 +339,9 @@ static DWORD WINAPI padThread(void*) {
         if (g_wantMenu) { if (!(g_wantMenu & pad::LIGHT)) reset(); menu.show(btn, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s)", menu.open, menu.light ? ", beside the game" : ""); sendState(0, menu); continue; }
         { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(pressed & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = pressed; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
+        { // autorun stands in for the left stick
+            bool may = !pointer && !front && mapper.canRun(g_cfg, btn, tick), rested = g_run.rested; if (pointer || front || !g_cfg.autoRun) ran(g_run.stop(), front ? "before the world" : pointer ? "a pointer is up" : "switched off");
+            else { int what = g_run.step(may, lx, ly, g_cfg.moveDz); if (may && rested && !g_run.rested) mapper.zoomed(); ran(what, "the stick"); } }
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
         bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};
         legacy::walk(lx, ly, on, want); for (int vk : {1, 2, 0x51, 0x45, 0x31, 0x32, 0x5A, 0x43}) if (g_held[vk] && !pointer) legacy::g_attackAt = tick;

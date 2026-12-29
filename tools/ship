@@ -1,0 +1,11 @@
+#!/bin/bash
+# Builds and tests what is committed, installs it, and sends main to GitHub. Nothing is installed unless every test passed, and nothing is sent that looks personal. For the main checkout; output: $1 or build/ship.txt
+cd "$(dirname "$0")/.." || exit 1; . ./where.sh; OUT="${1:-build/ship.txt}"; mkdir -p build; exec > "$OUT" 2>&1
+[ "$(git branch --show-current)" = main ] || { echo "NOT INSTALLED: this is not main"; exit 1; }
+echo "shipping $(git log --oneline -1)"; { ./build.sh && ./build.sh test && ui/build.sh; } || { echo "NOT INSTALLED: does not build"; exit 1; }
+test/all.sh || { echo "NOT INSTALLED"; exit 1; }
+{ ./build.sh && ui/build.sh; } > /dev/null || { echo "NOT INSTALLED: does not build"; exit 1; } # the tests build into the same place
+cp "$G/swlpad.ini" build/ini.before; ./install.sh || exit 1; cmp -s "$G/swlpad.ini" build/ini.before && echo "ini unchanged" || echo "INI CHANGED"
+cmp -s build/swlpad_core.dll "$G/swlpad_core.dll" || echo "DIFFERENT core"; for f in build/ui/SwlPad/*; do [ ! -f "$f" ] || cmp -s "$f" "$G/Data/Gui/Custom/Flash/SwlPad/$(basename "$f")" || echo "DIFFERENT $f"; done; echo "compared installed with built"
+git fetch -q origin; bad=$(git log -p origin/main..main | grep -aE '^\+' | grep -v 'grep -ciE' | grep -ciE '/home/[a-z]+/|@gmail|BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|co-authored-by: *claude'); big=$(git diff --numstat origin/main main | grep -c '^-	-') # pictures are looked at by eye and sent by hand
+if [ "$bad" = 0 ] && [ "$big" = 0 ]; then git push -q origin main; git fetch -q; [ "$(git rev-parse main)" = "$(git rev-parse origin/main)" ] && echo "pushed $(git rev-parse --short main)" || echo "NOT PUSHED: remote differs"; else echo "NOT PUSHED: $bad lines and $big binary files to look at"; fi

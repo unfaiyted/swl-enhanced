@@ -17,7 +17,7 @@ class SwlPadBar {
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var dodge:SwlPadDodge; var gains:SwlPadGains; var mouse:SwlPadMouse; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
-    var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var character:Character; var me:ID32;
+    var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
     var cds:Object; var items:Object; var potionIcon:ID32; var busy:Number; var asks:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; var bagNews:Boolean; var signals:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
@@ -70,14 +70,14 @@ class SwlPadBar {
     }
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
         var q:Number; if (!v) {
-            gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this);
+            gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this); quest.SignalItemCooldown.Disconnect(onQuestCd, this);
             for (q = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this); signals = []; return;
         }
         character = Character.GetClientCharacter(); me = Character.GetClientCharID();
         gadgets = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, me.GetInstance()));
-        bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance()));
-        gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this);
-        potions(true); var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (q = 0; q < news.length; q++) { var sig:Object = bag["SignalItem" + news[q]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
+        bag = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_BackpackContainer, me.GetInstance())); quest = new Inventory(new ID32(_global.Enums.InvType.e_Type_GC_QuestContainer, me.GetInstance())); // mission items have a bag of their own
+        gadgets.SignalItemCooldown.Connect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Connect(onGadgetCdEnd, this); bag.SignalItemCooldown.Connect(onBagCd, this); quest.SignalItemCooldown.Connect(onQuestCd, this);
+        potions(true); var news:Array = ["Added", "Removed", "Moved", "Changed", "Loaded", "StatChanged"]; for (q = 0; q < 2 * news.length; q++) { var sig:Object = (q < news.length ? bag : quest)["SignalItem" + news[q % news.length]]; if (sig != undefined) { signals.push(sig); sig.Connect(onBag, this); } }
     }
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
@@ -266,27 +266,30 @@ class SwlPadBar {
         if (d.kind == "spell" || d.kind == "pocket") Shortcut.RefreshShortcuts(s.pos, 1); // have the game announce cooldown and range again
     }
     function scanBag():Void { // stacks of the same item count together
-        bagNews = false; items = {}; var most:Number = bag.GetMaxItems(); for (var i:Number = 0; i < most; i++) {
-            var it:InventoryItem = bag.GetItemAt(i); if (it == undefined || !bag["CanAddItemToShortcuts"](i)) continue;
+        bagNews = false; items = {}; scan(bag); scan(quest);
+    }
+    function scan(v:Inventory):Void {
+        var most:Number = v.GetMaxItems(); for (var i:Number = 0; i < most; i++) {
+            var it:InventoryItem = v.GetItemAt(i); if (it == undefined || !v["CanAddItemToShortcuts"](i)) continue;
             var id:Number = it.m_ACGItem.m_TemplateID0; if (!(id > 0) || id >= 1073741824) continue;
-            var e:Object = items["i" + id]; if (e == undefined) items["i" + id] = {id:id, item:it, pos:i, count:it.m_StackSize > 0 ? it.m_StackSize : 1}; else e.count += it.m_StackSize > 0 ? it.m_StackSize : 1;
+            var e:Object = items["i" + id]; if (e == undefined) items["i" + id] = {id:id, item:it, inv:v, pos:i, count:it.m_StackSize > 0 ? it.m_StackSize : 1}; else e.count += it.m_StackSize > 0 ? it.m_StackSize : 1;
         }
     }
     function useItem(id:Number):Void {
         if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
         if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id <= 8) { target.use(id); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
-        SwlPadOpened.begin(e.item, true); bag.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
+        SwlPadOpened.begin(e.item, true); e.inv.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }
     function refresh():Void {
-        var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need && (bagNews || tick % 240 == 0)) scanBag(); // the slow look is for whatever the game does not announce
+        var need:Boolean = false; for (var j:Number = 0; j < 16; j++) if (slots[j].kind == "item") need = true; if (need && (bagNews || tick % 240 == 0)) scanBag(); if (tick % 60 == 0) SwlPadQuick.watch(); // the slow look is for whatever the game does not announce
         for (var i:Number = 0; i < 16; i++) {
             if (slots[i].kind == "tag") slots[i].caption = SwlPadPets.caption(slots[i].id); // the names may arrive after the bindings
             var s:Object = slots[i]; var l:Object = look(s); setIcon(s, path(l.icon));
             set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; if (s.isname !== cap) { set_(s, "name", cap); var nk:Number = Math.min(1, 41 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
             var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; awake = true; }
             if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0);
-            var full:Boolean = s.path != "" || cap != ""; if (full != s.filled) { s.filled = full; wake(); }
+            var full:Boolean = s.path != "" || (cap != "" && s.kind != "pocket"); /* an empty quick item is an empty slot that says what it is */ if (full != s.filled) { s.filled = full; wake(); }
         }
         for (var h:Number = 0; h < 2; h++) {
             var e:Object = energy[h]; var it:InventoryItem = gadgets.GetItemAt(h ? _global.Enums.ItemEquipLocation.e_Wear_Second_WeaponSlot : _global.Enums.ItemEquipLocation.e_Wear_First_WeaponSlot);
@@ -312,6 +315,7 @@ class SwlPadBar {
     function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; awake = true; }
     function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
     function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
+    function onQuestCd(inv:ID32, pos:Number, sec:Number):Void { var id:Number = quest.GetItemAt(pos).m_ACGItem.m_TemplateID0; if (id > 0) cool("i" + id, sec); }
     function onBagCd(inv:ID32, pos:Number, sec:Number):Void { var id:Number = bag.GetItemAt(pos).m_ACGItem.m_TemplateID0; if (id > 0) cool("i" + id, sec); }
     function onPotionCd(sec:Number):Void { if (sec > 0) cool("potion", sec); }
     function onPotionCdEnd():Void { cool("potion", 0); }

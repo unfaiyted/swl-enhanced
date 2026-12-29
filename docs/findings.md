@@ -96,3 +96,7 @@ On the way to another server (after character creation, a scene, some teleports)
 
 ## Things kept elsewhere: ask when they are there
 An `Inventory` made before the client has that container (bank, cabal bank, sales, purchases, buyback, workbench) reports 0 places and stays empty, even after the contents have arrived. The bags and what is worn exist from the start. The game's windows make theirs while they open. So do ours: `SwlPadCells.store()`, again until `GetMaxItems()` is more than 0. The stand-ins for tests behave the same (`Inventory.epoch`). Seen on 2026-12-28: our bank said "0 of 0 used" next to the game's 23 of 24.
+
+## Quick items
+
+The three places (`PlayerStartSlotPocket` + 0 to 2 in `Shortcut.m_ShortcutList`, keys Shift + 1 to 3) hold nothing themselves: each points at a place in a bag (`m_InventoryId`, `m_InventoryPos`). That is either the backpack or `e_Type_GC_QuestContainer`, the small bag for mission items. The game's bag window shows that one as a box of its own. `Shortcut.AddItem(place, inventory, position)`, `RemoveFromShortcutBar` and `MoveShortcut` change them, as dragging onto the game's bar does; the game lets one thing have one place only. No Flash code puts mission items there by itself, so the client or the server does; which place it takes when all three are used is not known.

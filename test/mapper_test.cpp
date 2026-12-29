@@ -5,6 +5,7 @@
 #include "../src/dualsense.h"
 #include "../src/stage.h"
 #include "../src/steer.h"
+#include "../src/autorun.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -47,9 +48,15 @@ int main(int, char** a) {
     at(B("DpadLeft"),4); at(0,4); eq("d-pad without tab targeting", "+108 "); C.tabTarget = 1; at(B("DpadLeft"),4); at(0,4); at(B("DpadUp"),4); at(0,4); at(B("Y"),4); at(0,4); eq("tab targeting, others as before", "+10D +111 +20 -20 ");
     at(B("L3"),4); at(0,4); at(0,70); at(B("L3"),4); at(B("L3"),310); at(0,4); eq("tab targeting: tap and hold", "+58 -58 +4 -4 "); at(B("LT")|B("DpadDown"),4); at(0,4); eq("hotbar comes first", "+9 -9 "); m.cursor = true; at(B("X"),4); at(0,4); at(B("DpadRight"),4); at(0,4); eq("pointer comes first", "+2 -2 +10E "); m.cursor = false; C.tabTarget = 0; m.reset(); ev.clear();
     C.dodgeTwice = 0; at(B("RT"),4); eq("R2 alone does nothing", ""); at(B("RT")|B("X"),9); eq("R2+Square", "+1 "); at(B("RT")|B("X")|B("RB"),9); eq("dodge while R2 held", "+A0 "); m.reset(); ev.clear();
-    { at(B("LB"),4); eq("L1 waits", ""); ok("may zoom", m.canZoom(C, B("LB"), t)); at(0,80); eq("a tap is its key", "+A2 "); at(0,70); eq("", "-A2 ");
+    { autorun::Run a; float x, y; typedef autorun::Run R; auto go = [&](bool l1, float sx, float sy) { x = sx; y = sy; return a.step(l1, x, y, .2f); };
+      go(0, 0, .9f); ok("run: walking alone starts nothing", !a.on); go(1, 0, .9f); ok("run: nor L1 while walking", !a.on); go(1, 0, 0); ok("run: L1 + push", go(1, 0, .9f) == R::STARTED && a.on);
+      go(1, 0, .9f); go(0, 0, .9f); go(0, 0, 0); ok("run: goes on when let go", a.on && y == 1 && x == 0); go(0, .8f, .1f); ok("run: the stick steers", a.on && x == .8f); go(0, 0, 0); ok("run: and on it goes", y == 1);
+      ok("run: a small pull does not end it", go(0, 0, -.3f) == R::NOTHING && a.on); ok("run: pulling back does", go(0, 0, -.9f) == R::STOPPED && !a.on && y == -.9f); go(0, 0, 0); ok("run: then it stands", x == 0 && y == 0);
+      go(1, 0, 0); go(1, -.7f, .7f); go(0, 0, 0); ok("run: any direction", a.on && x < -.7f && y > .7f); go(1, 0, 0); go(1, 0, .9f); go(1, 0, 0); ok("run: a new one", a.on && y == 1); go(1, 0, -.9f); ok("run: L1 and the other way ends it", !a.on);
+      ok("run: its button", a.toggle() == R::STARTED && (go(0, 0, 0), y == 1) && a.toggle() == R::STOPPED && a.stop() == R::NOTHING); }
+    { at(B("LB"),4); eq("L1 waits", ""); ok("may run", m.canRun(C, B("LB"), t)); ok("may zoom", m.canZoom(C, B("LB"), t)); at(0,80); eq("a tap is its key", "+A2 "); at(0,70); eq("", "-A2 ");
       at(B("LB"),4); m.zoomed(); at(B("LB"),400); at(0,50); eq("zoomed: no key", ""); at(B("LB"),4); at(B("LB"),600); at(0,4); at(0,70); eq("held without zooming: no key", "");
-      at(B("RB"),4); eq("R1 waits, it may be a page", ""); at(0,40); eq("then it dodges", "+A0 "); at(0,70); eq("", "-A0 "); C.pageKey = false; ok("not with a trigger", !m.canZoom(C, B("LB") | B("RT"), t)); C.zoomStick = 0; at(B("LB"),4); eq("switched off: at once", "+A2 "); ok("no zoom", !m.canZoom(C, B("LB"), t + 900)); C.zoomStick = 1; m.reset(); ev.clear(); }
+      at(B("RB"),4); eq("R1 waits, it may be a page", ""); at(0,40); eq("then it dodges", "+A0 "); at(0,70); eq("", "-A0 "); C.pageKey = false; ok("not with a trigger", !m.canZoom(C, B("LB") | B("RT"), t)); C.zoomStick = 0; C.autoRun = 0; at(B("LB"),4); eq("switched off: at once", "+A2 "); ok("no zoom", !m.canZoom(C, B("LB"), t + 900)); C.zoomStick = 1; m.reset(); ev.clear(); }
     { cfg("[Settings]\nDodgeTwice=0\n[Buttons]\nRB=SHIFT\nA=F\nY=SPACE\nL3=X\n[HoldBack]\nRB=B\n[HoldLT]\nA=Z\nY=2\nL3=V\n[HoldRT]\nA=Q\n[HoldLT2]\nA=ITEM77\n[HoldRT4]\nDpadUp=TAG9\nX=X\n[HoldLT3]\nL3=Q\n[HoldLT5]\nA=Q\n"); ok("pages: only two bad lines", logs == 2 && C.pageKey); Mapper p(sink); ev.clear();
       auto go = [&](uint32_t d, int adv) { t += adv; p.update(C, d, t); }; auto turn = [&](const char* b) { go(B("RB"),9); go(B("RB")|B(b),50); go(0,50); go(0,70); };
       go(B("LT"),9); go(B("LT")|B("A"),9); go(0,9); eq("page 1", "+5A -5A "); turn("B"); ok("page 2, Circle", p.page == 1); eq("and nothing pressed, no dodge", "");

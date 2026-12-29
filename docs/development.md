@@ -4,6 +4,8 @@
 
 Needs a game restart: changes to `loader.cpp` / `host.h`, and to `Modules.xml` / `CharPrefs.xml`.
 
+Installing after a change: `tools/ship` in the main checkout builds, runs all tests, installs and pushes; its words are in `build/ship.txt`.
+
 ## Tests
 
 All are invisible and never touch the desktop's focus or pointer.

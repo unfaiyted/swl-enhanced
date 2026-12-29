@@ -14,7 +14,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | Cross | interact | Circle | cancel (Esc) |
 | Triangle | jump | Square | sprint |
 | L1 | tap: auto-aim; held with the right stick up / down: zoom | R1 | two taps: dodge; held with a shape: page of the hotbar |
-| L3 | autorun | R3 | reticle / cursor |
+| L3 | autorun, on and off | R3 | reticle / cursor |
 | D-pad up / down | zoom | D-pad left | select the quest list |
 | D-pad right | bags | Options | main menu |
 | Touchpad click | map | | |
@@ -102,10 +102,12 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 
 ## Screens
 
+**Autorun:** hold L1 and push the left stick: you keep running that way after letting go of both. The camera steers, the left stick too for as long as it is pushed. It ends when you pull the stick the other way, press L3, or a menu or a pointer comes up. Walking already and then pressing L1 starts nothing; L3 does. It can be switched off in Settings (Sticks and buttons).
+
 **Long texts:** the right stick scrolls them up and down in every window of ours that has one (lore, quests and reports, mail, cabal, abilities, challenges, group finder, chat history). A push is one line, further is faster.
 
 - **Main menu (Options):** D-pad choose, Cross open, Square map, Triangle last used again, L1 / R1 tabs, Circle close. Opens our screens, or the game's windows through their hotkeys. "Mail" on the Activities tab is the mail page of the auction house. "Character select" and "Exit game" on the System tab ask first (Cross again); then the game counts down 15 seconds: Cross leaves at once, Circle stays.
-- **Bags (D-pad right):** Cross use or equip, Square put on the hotbar, Triangle move (All page, own order), L2 buys more slots (asks first, with the price), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
+- **Bags (D-pad right):** Cross use or equip, Square puts it on the hotbar or makes it a quick item, the page Mission shows mission items, Triangle move (All page, own order), L2 buys more slots (asks first, with the price), R2 sorts by kind, rarity or name, L1 / R1 pages, Circle close. The game's own tooltip appears when the selection rests. There is no delete, on purpose.
 - **Messages from your faction handler:** at the top of the quest list, Cross reads them. With tab targeting the touchpad opens one while its notice is there.
 - **Quest list (D-pad left):** the list on the right edge of the screen, with distance, timers, goal progress and news. Up / down selects, Cross opens the quest or hands in a mission report (with `Quests.HandIn=1`; normally finished quests are handed in by themselves), Square tracks, Triangle shows the map.
 - **Quests (Create + Square, or the main menu):** L1 / R1: Active, Paused, Completed, Reports. Cross tracks, opens a region, or hands in a report; Square: more (map, reward items, attached media, share, pause, sort), or looks at a report's items; R3 on Reports is the game's own window; Left / Right scrolls the text.

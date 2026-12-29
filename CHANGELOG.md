@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28, fifty-fourth round: quick items, mission items and autorun
+
+- **An empty quick item says which one it is:** QUICK 1, 2 or 3 on its hotbar slot.
+- **Bags: a page "Mission"** with the mission items, which the game keeps in a bag of their own and which were nowhere to be seen. Cross uses one, Square puts it on the hotbar.
+- **Bags: Square > "Quick item..."** makes any usable thing, mission items too, quick item 1, 2 or 3, shows what is there now, and takes it off again.
+- **Autorun with L1 + the left stick**, as in Final Fantasy XIV: you keep running that way until you pull back. L3 starts and stops the same autorun instead of the game's hidden switch.
+- The client log says when the game fills a quick item by itself (`quick items: ...`).
+- Your health bar no longer shines through a window that lies over it, such as the character sheet.
+
 ## 2026-12-28, fifty-third round: quests that do not interrupt, and a loot list that adds up
 
 - **A quest that hands itself in no longer switches to the mouse pointer** ("HUD mode") while you walk or fight. One of the two calls we had copied from the game's window does nothing but end aiming; it is gone. The same for a report handed in from the quest list.

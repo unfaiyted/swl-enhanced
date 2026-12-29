@@ -137,7 +137,10 @@ class SwlPadFrames {
         game(false); if (looking || host.tick % 6 == 1) whom(); if (host.tick % RESCAN == 4) { me.fresh = foe.fresh = true; xp(); } if (host.tick % 60 == 9) me.turned = foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
         if (host.tick % 6 == 3) { if (me.mc._visible) times(me); if (foe.mc._visible) times(foe); }
     }
+    function under(f:Object):Boolean { // one of our windows lies over it: it would shine through
+        if (trying || open || !SwlPadTrack.covered(host.shown)) return false; var w:Object = host.screens[host.shown].mc.getBounds(_root); var x:Number = f.mc._x; var y:Number = f.mc._y; var h:Number = W / 2 * f.mc._xscale / 100; return x - h < w.xMax && x + h > w.xMin && y < w.yMax && y + H * f.mc._yscale / 100 > w.yMin;
+    }
     function frame_():Void {
-        for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; if (!used[i]) { if (f.mc._visible) f.mc._visible = false; f.shown = false; continue; } if (f.fresh) read(f); if (f.turned) gather(f); if (f.mc._visible != f.shown) f.mc._visible = f.shown; if (f.ghost > f.part) { f.ghost = Math.max(f.part, f.ghost - Math.max(.004, (f.ghost - f.part) * .1)); f.trail._xscale = 100 * f.ghost; } } // what was just lost fades away
+        for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; if (!used[i]) { if (f.mc._visible) f.mc._visible = false; f.shown = false; continue; } if (f.fresh) read(f); if (f.turned) gather(f); var see:Boolean = f.shown && !under(f); if (f.mc._visible != see) f.mc._visible = see; if (f.ghost > f.part) { f.ghost = Math.max(f.part, f.ghost - Math.max(.004, (f.ghost - f.part) * .1)); f.trail._xscale = 100 * f.ghost; } } // what was just lost fades away
     }
 }
