@@ -1,0 +1,6 @@
+#!/bin/sh
+# What do the game's two main threads wait in when both stand still for more than 40 ms? Reads from outside (Linux only), changes nothing, ends by itself. usage: tools/waits [seconds, at most 300]
+# Output also in build/waits.txt: times, the kind of waiting, and return addresses inside the client. Nothing else of the game is read or kept.
+cd "$(dirname "$0")/.." || exit 1; mkdir -p build; rm -f build/waits.txt; [ build/waits -nt tools/waits.c ] || cc -O2 -o build/waits tools/waits.c || exit 1
+for p in $(pgrep -f SecretWorldLegendsDX11.exe); do grep -qsx "Cheetah - Rende" /proc/"$p"/task/*/comm && exec build/waits "$p" "${1:-300}" "$(readlink "/proc/$p/cwd")" > build/waits.txt & done
+wait; [ -s build/waits.txt ] && cat build/waits.txt || echo "the game is not running, or no character is in the world yet"

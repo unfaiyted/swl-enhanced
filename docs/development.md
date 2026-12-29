@@ -6,6 +6,8 @@ Needs a game restart: changes to `loader.cpp` / `host.h`, and to `Modules.xml` /
 
 Installing after a change: `tools/ship` in the main checkout builds, runs all tests, installs and pushes; its words are in `build/ship.txt`.
 
+What do the main thread and the drawing thread wait in when both stand still? `tools/waits [seconds]` (Linux, at most 300) looks at the running game from outside: every 10 ms at the working time of the two, and only when both did next to nothing for 40 ms, at the kind of waiting and the return addresses inside the client, also of other threads. It changes nothing, ends by itself, and writes `build/waits.txt`. Of the game's memory it keeps only those addresses. The first addresses count most; later ones can be left from earlier calls.
+
 ## Tests
 
 All are invisible and never touch the desktop's focus or pointer.
