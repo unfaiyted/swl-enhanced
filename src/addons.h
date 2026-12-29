@@ -22,7 +22,9 @@ static void setData(const char* k, const char* v) {
     AcquireSRWLockExclusive(&g_dataLock); int i = 0; while (i < g_count && strcmp(g_data[i].key, k)) i++;
     if (i < 64) { if (i == g_count) { g_count++; lstrcpynA(g_data[i].key, k, 24); } lstrcpynA(g_data[i].val, v, 128); } ReleaseSRWLockExclusive(&g_dataLock);
 }
+static int (*g_live)(const char* key); // what the core itself knows at this moment: "input", "screen", "pointer", "world"; -1 for any other key
 static int hData(const AddonHost*, const char* k, char* o, int n) {
+    if (int v = g_live ? g_live(k) : -1; v >= 0) { char b[16]; int l = snprintf(b, sizeof b, "%d", v); if (n > 0) lstrcpynA(o, b, n); return l; }
     int r = -1; if (n > 0) *o = 0; AcquireSRWLockShared(&g_dataLock);
     for (int i = 0; i < g_count; i++) if (!strcmp(g_data[i].key, k)) { r = (int)strlen(g_data[i].val); if (n > 0) lstrcpynA(o, g_data[i].val, n); }
     ReleaseSRWLockShared(&g_dataLock); return r;
@@ -35,7 +37,9 @@ static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX
 
 // ---------- lines for the chat window: say.xml, printed by the UI when the number in state.xml goes up ----------
 struct Line { unsigned n; std::string text; }; static std::vector<Line> g_lines; static SRWLOCK g_lineLock = SRWLOCK_INIT; static volatile unsigned g_line;
-static void hPrint(const AddonHost*, const char* t) { AcquireSRWLockExclusive(&g_lineLock); if (!g_line) g_line = GetTickCount() / 1000; g_lines.push_back({++g_line, t ? t : ""}); if (g_lines.size() > 20) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lineLock); }
+static volatile LONG g_following; static volatile DWORD g_followEnd; // the addon "follow" walks after somebody: it says so in lines for our UI, "[follow] 1 ..." and "[follow] 0 ..."
+static void following(bool v) { if (!v && g_following) g_followEnd = GetTickCount(); g_following = v; }
+static void hPrint(const AddonHost* h, const char* t) { if (t && !strcmp(h->name, "follow") && !strncmp(t, "[follow] ", 9) && (t[9] == '0' || t[9] == '1')) following(t[9] == '1'); AcquireSRWLockExclusive(&g_lineLock); if (!g_line) g_line = GetTickCount() / 1000; g_lines.push_back({++g_line, t ? t : ""}); if (g_lines.size() > 20) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lineLock); }
 
 // ---------- panels: painted on the CPU, and only when something in them changed ----------
 struct Cmd { bool text; int align; float x, y, w, h, r; unsigned col; std::wstring s; bool operator==(const Cmd& o) const { return text == o.text && align == o.align && x == o.x && y == o.y && w == o.w && h == o.h && r == o.r && col == o.col && s == o.s; } };
@@ -110,7 +114,7 @@ static void unload(Slot& s) {
     if (s.lua) { auto l = s.lua; AcquireSRWLockExclusive(&g_lock); s.lua = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active); luaaddon::close(l); say("addon %s: stopped", s.name); }
     if (!s.a) return; if (!strcmp(s.name, "stage")) hand::g_drop = 1; const Addon* a = s.a; AcquireSRWLockExclusive(&g_lock); s.a = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active);
     if (!a->stop || a->stop()) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name);
-    s.mod = 0; if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
+    s.mod = 0; if (!strcmp(s.name, "follow")) following(false); if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
 }
 static void load(Slot& s) {
     s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);

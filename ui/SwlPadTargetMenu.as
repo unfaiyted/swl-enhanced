@@ -22,7 +22,7 @@ class SwlPadTargetMenu {
         if (mine) { add("bags", "Bags", true); add("gear", "Character and gear", true); add("leave", "Leave the group", T.IsInTeam(id) && T.CanLeaveTeam()); }
         else if (!id.IsPlayer()) add("use", "Talk or interact", !c.IsEnemy());
         else {
-            add("tell", "Whisper", true); add("inspect", "Inspect", true); add("trade", "Trade", true); add("meet", "Meet up", true); add("invite", "Invite to your group", F.CanInviteToGroup(id)); add("lead", "Make group leader", T.IsInClientTeam(id) && T.IsClientTeamLeader());
+            add("tell", "Whisper", true); add("inspect", "Inspect", true); add("trade", "Trade", true); add("meet", "Meet up", true); add("follow", "Follow", SwlPadFollow.may(id)); add("invite", "Invite to your group", F.CanInviteToGroup(id)); add("lead", "Make group leader", T.IsInClientTeam(id) && T.IsClientTeamLeader());
             add("kick", "Remove from the group", F.CanKickFromGroup(id)); add("friend", "Add as a friend", F.CanAddFriend(id)); add("unfriend", "Remove from your friends", F.CanRemoveFriend(id)); add("ignore", "Ignore", F.CanIgnore(who));
         }
         add("map", "Open the map", true); add("clear", "Let go of this target", !other); return a;
@@ -36,7 +36,7 @@ class SwlPadTargetMenu {
     function act(k:String):Void {
         if (k == "map") { SwlPadMapWin.start(); return; } if (k == "bags" || k == "gear") { host.showScreen(k == "bags" ? 2 : 7); return; }
         var T:Object = TeamInterface; var F:Object = Friends; var G:Object = _global.com.GameInterface; host.showScreen(0);
-        if (k == "leave") T.LeaveTeam(); else if (k == "inspect") _global.com.Utils.GlobalSignal.SignalShowInspectWindow.Emit(id, who); else if (k == "trade") G.Utils.StartTrade(id); else if (k == "meet") F.MeetUp(id);
+        if (k == "leave") T.LeaveTeam(); else if (k == "inspect") _global.com.Utils.GlobalSignal.SignalShowInspectWindow.Emit(id, who); else if (k == "trade") G.Utils.StartTrade(id); else if (k == "meet") F.MeetUp(id); else if (k == "follow") host.trail.start(id);
         else if (k == "tell" && host.log.hidden) { SwlPadCfg.whisper(who); return; } else if (k == "tell") G.Chat.SetChatInput("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " ");
         else if (k == "invite") F.InviteToGroup(id); else if (k == "lead") T.PromoteToLeader(id); else if (k == "kick") F.KickFromGroup(id); else if (k == "friend") F.AddFriend(who); else if (k == "unfriend") F.RemoveFriend(who); else if (k == "ignore") F.Ignore(who);
         else if (k == "clear") host.target.back();

@@ -43,6 +43,7 @@ Taken in the running game. The character's name is replaced.
 **Built and tested outside the game, not yet confirmed in it**
 
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
+- Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 
@@ -133,6 +134,7 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 - [docs/development.md](docs/development.md): building, testing, adding things
 - [docs/findings.md](docs/findings.md): what we learned about the game, including the traps
 - [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/trade.md](docs/trade.md), [docs/cabal.md](docs/cabal.md), [docs/hud.md](docs/hud.md), [docs/style.md](docs/style.md), [docs/crafting.md](docs/crafting.md), [docs/lore.md](docs/lore.md), [docs/agents.md](docs/agents.md), [docs/world.md](docs/world.md), [docs/group.md](docs/group.md), [docs/teleport.md](docs/teleport.md), [docs/menus.md](docs/menus.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/loot.md](docs/loot.md), [docs/map.md](docs/map.md), [docs/daily.md](docs/daily.md): how single parts work
+- [docs/follow.md](docs/follow.md): following a member of your group
 - [docs/release.md](docs/release.md): how a release is made and what is in it
 - [docs/roadmap.md](docs/roadmap.md): what is unconfirmed and what comes next
 

@@ -5,6 +5,7 @@
 #include "../src/dualsense.h"
 #include "../src/stage.h"
 #include "../src/steer.h"
+#include "../addons/follow/follow.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -243,5 +244,18 @@ int main(int, char** a) {
       again("open bags"); say("screen 5 9"); ok("stage: ends when a shop opens", !g.live && !m.open); again("open bags"); deaf = true; tick(100); ok("stage: ends without a word from the UI", !g.live && !m.open); again("open bags"); tick(3100); ok("stage: ends when nothing is asked of it", !g.live && !m.open);
       tidy = false; ok("stage: clean or not at all", go("start") == -1 && !g.live && strstr(g.said, "clean")); tidy = true; again(0); P("open wardrobe"); g.take(c, t); tick(0); g.step({t, true, true, true, 0}, m); say("stage 4 no 29 off"); ok("stage: the UI refuses a screen", g.step({t, true, true, true, 0}, m) == -1 && !m.open && strstr(g.said, "off"));
       char s1[300], s2[300]; ok("stage: told to the UI, same length", writeState(s1, 300, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, "", 2) == writeState(s2, 300, 0, m, 1) && strstr(s1, " e=\"2\"") && strstr(s2, " e=\"0\"")); }
+    { // following: every way it ends, and what does not end it
+        using namespace follow; Watch w; Seen s; unsigned t0 = 5000; auto begin = [&](int min = 5) { s = {t0, 1, 7, true, true, true, false, false, 0, 0, 0, 0, 0, 4}; w.begin(s, min); }; float walk = 0;
+        auto go = [&](int ms) { Why y = GOES; for (; ms > 0 && y == GOES; ms -= 20) { s.now += 20; s.steps++; s.x += walk; y = w.look(s); } return y; };
+        begin(); ok("follow: standing near them goes on", go(20000) == GOES); s.input++; ok("follow: any press", w.look(s) == INPUT); begin(); s.input--; ok("follow: a counter that starts over is a press too", w.look(s) == INPUT);
+        begin(); s.going = false; ok("follow: ended by the game", w.look(s) == GAME); begin(); s.dist = 24.8f; go(20); s.going = false; ok("follow: ended by the game, too far", w.look(s) == AWAY);
+        begin(); s.front = false; ok("follow: not in front", w.look(s) == FRONT); begin(); s.world = false; ok("follow: leaving the world", w.look(s) == ZONE); begin(); s.fallen = 1; ok("follow: you died", w.look(s) == DEAD); begin(); s.fallen = 2; ok("follow: they died", w.look(s) == THEIRS); begin(); s.combat = 1; ok("follow: a fight", w.look(s) == FIGHT); begin(); s.combat = -1; ok("follow: not without knowing about fights", w.look(s) == BLIND);
+        begin(); s.screen = true; ok("follow: a window while it begins", go(780) == GOES); s.screen = false; ok("follow: that closed again", go(2000) == GOES); s.screen = true; ok("follow: a window", go(20) == WINDOW); begin(); s.screen = true; ok("follow: a window that stays from the beginning", go(2000) == WINDOW);
+        s = {t0, 1, 7, true, true, true, false, true, 0, 0, 0, 0, 0, 4}; w.begin(s, 5); ok("follow: played with a pointer all the time", go(3000) == GOES); s.screen = true; ok("follow: there a window of ours counts", go(20) == WINDOW); s.screen = false; s.pointer = false; go(20); s.pointer = true; ok("follow: and a pointer that comes back", go(20) == WINDOW);
+        begin(); s.dist = 9; walk = .1f; ok("follow: on the way", go(10000) == GOES); walk = 0; ok("follow: held up for a moment", go(2900) == GOES); ok("follow: something in the way", go(300) == STUCK); begin(); s.dist = -1; ok("follow: nor without a distance", go(3200) == STUCK);
+        begin(); s.now += 20; s.steps++; s.x = 9; ok("follow: moved by no legs", w.look(s) == ZONE); begin(); s.now += 400; s.steps++; s.x = 7; ok("follow: a picture that took long", w.look(s) == GOES); begin(); s.now += 1400; ok("follow: the client waits", w.look(s) == GOES); s.now += 200; ok("follow: the client asks no more", w.look(s) == ZONE);
+        begin(1); ok("follow: up to the time set", go(59980) == GOES && go(20) == LONG); begin(500); ok("follow: ten minutes at most, whatever is set", go(599980) == GOES && go(20) == LONG); ok("follow: limits", limit(0) == 60000 && limit(-3) == 60000 && wanted(0) == 3 && wanted(NAN) == 3 && wanted(4) == 4 && wanted(50) == 4.5f);
+        Rest r; ok("follow: stops near them, goes on a little later", !r.stands(3.01f, 3) && r.stands(3, 3) && r.stands(3.3f, 3) && !r.stands(3.5f, 3) && !r.stands(3.3f, 3) && !r.stands(-1, 3)); ok("follow: words", sizeof WORDS / sizeof *WORDS == BLIND + 1 && vkFromName("FOLLOW") == FOLLOW);
+    }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

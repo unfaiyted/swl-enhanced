@@ -7,6 +7,7 @@
 #include "../src/keep.h"
 #include "../src/legacy.h"
 #include "../src/early.h"
+#include "../addons/follow/site.h"
 #include <stdarg.h>
 #include <xmmintrin.h>
 static void tell(const char* f, ...) { va_list a; va_start(a, f); vprintf(f, a); va_end(a); puts(""); }
@@ -120,5 +121,6 @@ int main(int c, char** v) {
     loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
-    int bad = straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
+    int bad = !f | straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }

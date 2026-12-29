@@ -8,6 +8,7 @@
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 #include "fakeplace.h"
 #include "fakewells.h"
+#include "fakefollow.h"
 static int spaces, ws, moves; static bool g_aiming; static int g_turn; static POINT g_mid; static bool (*g_onKey)(int);
 // g_aiming: as the client does it, back to the middle after every move
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -63,7 +64,7 @@ int main(int c, char**) {
         BYTE* b = (BYTE*)GetModuleHandleA(0); auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + ((IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.DataDirectory[1].VirtualAddress);
         for (; d->Name; d++) for (auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk); n->u1.AddressOfData; n++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal)) if (char* s = (char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name; !strcmp(s, "ShowCursor")) { DWORD o; VirtualProtect(s, 1, PAGE_READWRITE, &o); *s = '-'; } }
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
-    if (is("FAKE_DO", "wells") || is("FAKE_DO", "nowells")) { g_wells = true; wellsStart(is("FAKE_DO", "nowells")); } if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (c > 5) ReportFault(0, 0);
+    if (is("FAKE_DO", "wells") || is("FAKE_DO", "nowells")) { g_wells = true; wellsStart(is("FAKE_DO", "nowells")); } if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (is("FAKE_DO", "follow") || is("FAKE_DO", "nofollow")) followStart(is("FAKE_DO", "nofollow")); if (c > 5) ReportFault(0, 0);
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
     SetForegroundWindow(h); SetFocus(h); SetCursorPos(200, 200);
@@ -99,6 +100,7 @@ int main(int c, char**) {
     auto rawPos = (BOOL (WINAPI*)(int, int))GetProcAddress(GetModuleHandleA("user32.dll"), "SetCursorPos"); // not through the import, so the loader does not see it
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (g_hid) {} else if (!once || !frames) SetCursor(arrow);
+        if (g_follows) followFrame(h, n);
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
