@@ -5,6 +5,9 @@
 - `spread`, a switch of Perf ("Less stutter: new textures over several frames"): when textures arrive from the disk, the game unpacks all of them within one frame. In a recording of three minutes of running that made 22 steps of 7 to 18 ms, and 12 of the 19 longest frames had one. With this it stops after about 3 ms a frame and goes on in the next. Off, not tried in the game yet
 - `store`, a switch of Perf ("Less stutter: unused files stay in memory a while"): the game has a store for files it may need again, but through a mistake in it everything is thrown away at once. This repairs it, with a limit of 128 MB. Off, not tried in the game yet
 - `texkeep`, a switch of Perf ("Less stutter: textures stay on the graphics card"): textures the game lets go of stay on the card, up to 512 MB, so that coming back to a place does not unpack them again. Off, not tried in the game yet
+- `trim`, a switch of Perf ("Long sessions: give back unused memory at a zone change"): the client keeps memory it has freed for itself and almost never returns it. This calls its own clean-up after each change of zone. In the test it returned anything from nothing to 88% of what was free. Off, not tried in the game yet
+- `perf.csv` has five new columns at the end: what the client's own allocator holds, how much of it is in use, and how much a clean-up would return
+- The small display of Perf says how many players are nearby and how many are hidden, while `crowd` is on
 - Measured in the game: `latent` +3.5% (1.7 to 5.3), `sparks` +2.3% (0.6 to 4.0, its own times explain only a part), `ahead` and `crowd` no clear difference where they were tried
 - Tests: after a change only those run again that depend on the changed files, two instead of 112 for a switch of Perf; and a quick run for small changes. See [docs/development.md](docs/development.md)
 - A chat command of an addon now also gets the word `none`: `/perf config load none` and `/perf ab none now` did not work

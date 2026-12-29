@@ -67,7 +67,22 @@ After a free the client asks whether something can be returned in one place only
 
 **Test outside the game:** the same version of the allocator built for Windows, filled and emptied at random as here, trim called in between, contents and lists checked under Wine. **In the game:** `areas` and `mapped_mb` before and after a change of zone; `/perf ab` cannot show it.
 
-**Another small change worth counting:** the limit for a block of its own, 4 bytes at 0x2154B24, from 256 to 64 KB. The client looks into its holes first (0x8B6DCA is the last resort), so it only concerns blocks for which the heap would grow, and these would be given back when freed. Price: up to 64 KB of rounding each, and a VirtualAlloc and VirtualFree. How many blocks of 64 to 256 KB there are is not known.
+**Built since:** the switch `trim` of Perf and the columns `heap_mb` to `pools_mb` (addons/perf/t_trim.h). Tried on made-up blocks with the client's own code (test/findtrim.h): 200 MB are loaded and most of it is freed, in any order.
+
+| what stays | areas in a row, joined into one entry | areas apart, with other programs' memory between them |
+|---|---|---|
+| 0.1% of the blocks, mixed | nothing | 80% of what is free comes back |
+| 1%, mixed | nothing | 39% |
+| 5%, mixed | nothing | 10% |
+| 20%, mixed | nothing | 1% |
+| 1 to 20%, 300 loaded one after another stay together | nothing | 80 to 86% |
+
+- So it is all or nothing, by how the areas lie in the game, and that cannot be known from here. `heap_back_mb` is worked out as the client does it, and was right to the byte in all 16 cases.
+- It took 1 to 10 ms for 15 to 146 MB, all under the lock. A thread that wants memory then waits that long.
+- What would work even with joined entries is the splitting: at 5% mixed, about 65% of what is free lies in empty areas of 64 KB. Risk: we would have to change the allocator's lists ourselves, and a mistake there shows up much later as a crash somewhere else. Worth it only if `heap_mb` stays far above `heap_used_mb` while `heap_back_mb` is small.
+- A risk of any trim: if the client somewhere still reads a block it has freed, it reads old data today and would crash once the area is gone. Its own rare trim has the same effect.
+
+**Another small change worth counting:** the limit for a block of its own, 4 bytes at 0x2154B24, from 256 to 64 KB. The client looks into its holes first (0x8B6DCA is the last resort), so it only concerns blocks for which the heap would grow, and these would be given back when freed. Price: up to 64 KB of rounding each, and a VirtualAlloc and VirtualFree. How many blocks of 64 to 256 KB there are is not known. **Not built:** each block knows itself how it was made, so the change would be safe, but such a block costs three times as much (130 KB: 25 instead of 8 microseconds with filling it), and that while playing. In the test the heap held 125 to 145 instead of 200 to 220 MB afterwards, but the share of such blocks was made up.
 
 **Count first.** All can be read without a call, every 30 seconds, as new columns of `perf.csv`. `heap = [[0x2154AD0] + 0x10]`:
 
@@ -118,7 +133,7 @@ cab5fb  push eax
 cab5fc  call VirtualFree        refused, the old buffer stays
 ```
 
-The result is not looked at. The same mistake stands at 0x17742C9, when the game ends. But the buffer begins with 8 MB (0x174C8F0), enough for 2048 x 2048 heights of 2 bytes, and only a larger mask would make it grow. None is known. **Repair:** two bytes, 0xCAB5F6 from 00 to 80 and 0xCAB5F7 from 01 to 00. Harmless, and probably without effect.
+The result is not looked at. The same mistake stands at 0x17742C9, when the game ends. But the buffer begins with 8 MB (0x174C8F0), enough for 2048 x 2048 heights of 2 bytes, and only a larger mask would make it grow. None is known. **Repair:** two bytes, 0xCAB5F6 from 00 to 80 and 0xCAB5F7 from 01 to 00. Probably without effect, and not proven harmless: each mask keeps the address of the buffer (object + 0x98, 0xCAB6F1). Today an older mask still finds its old buffer because the release fails. With the repair it would read memory that is gone, unless no older mask is alive then, which was not shown. **Not built.**
 
 ## Looked at and dropped
 

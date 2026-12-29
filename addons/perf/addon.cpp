@@ -22,7 +22,7 @@ static LONGLONG ticks() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t
 
 // ---------- the drawing thread ----------
 struct Frame { LONGLONG at; float ms; }; enum { RING = 1 << 14 }; static Frame g_ring[RING]; static volatile LONG g_head; static volatile LONG g_window; static IDXGIAdapter3* volatile g_card; // head: frames written so far. 16384 of them are 27 s at 600 a second, and they are fetched every 20 ms
-static struct { char line[3][96]; int n; } g_text[2]; static volatile LONG g_side; // the display: written on the other side, then turned
+static struct { char line[4][96]; int n; } g_text[2]; static volatile LONG g_side; // the display: written on the other side, then turned
 static void first(const AddonCanvas* c) {
     auto sc = (IDXGISwapChain*)c->swapChain; DXGI_SWAP_CHAIN_DESC d; IDXGIDevice* dev = 0; IDXGIAdapter* a = 0; if (!sc || FAILED(sc->GetDesc(&d))) return;
     if (SUCCEEDED(sc->GetDevice(__uuidof(IDXGIDevice), (void**)&dev))) { if (SUCCEEDED(dev->GetAdapter(&a))) { IDXGIAdapter3* q = 0; a->QueryInterface(__uuidof(IDXGIAdapter3), (void**)&q); g_card = q; a->Release(); } dev->Release(); }
@@ -63,7 +63,7 @@ static Size measure() { static unsigned hadOpen = 4096, hadGap = 4096, hadMapped
 // ---------- where we are ----------
 static char g_zone[16], g_ui[24]; static DWORD g_began, g_zoneAt, g_uiAt; static bool g_fight; static unsigned g_moves; // moves: goes up when the zone or our UI changes
 static void where() { // the number of the zone, never its name
-    char b[24]; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { lstrcpynA(g_zone, b, sizeof g_zone); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
+    char b[24]; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); lstrcpynA(g_zone, b, sizeof g_zone); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
     if (g_host->data(g_host, "uistart", b, sizeof b) > 0 && strcmp(b, g_ui)) { strcpy(g_ui, b); g_uiAt = GetTickCount(); g_moves++; } g_fight = g_host->data(g_host, "combat", b, sizeof b) > 0 && *b == '1';
 }
 static DWORD born() { FILETIME a, b, c, d, n; GetSystemTimeAsFileTime(&n); if (!GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d)) return GetTickCount(); return GetTickCount() - (DWORD)(((((ULONGLONG)n.dwHighDateTime << 32) | n.dwLowDateTime) - (((ULONGLONG)a.dwHighDateTime << 32) | a.dwLowDateTime)) / 10000); } // when the game was started, not this addon
@@ -80,10 +80,10 @@ static void clock(char* o, int size) { SYSTEMTIME t; GetLocalTime(&t); snprintf(
 static bool g_mixed; // the switches changed during this stretch: a comparison runs
 static void line() {
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
-    g_flash = flash::count(g_end); Size z = measure(); tweak::room(z.gap); char b[600], t[32], more[700]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more);
+    g_flash = flash::count(g_end); Size z = measure(); tweak::room(z.gap); char b[600], t[32], more[700], held[100]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held);
     snprintf(b, sizeof b, "%s,%d,%d,%d,%s,%d,%.200s,%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights, sw.c_str(), g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
-    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + "\r\n").c_str(), (std::string(b) + more + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
+    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + "\r\n").c_str(), (std::string(b) + more + held + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
 }
 // A frame over 50 ms: did the two threads work, or did they wait (for the disk, the graphics card, each other)? Read from their processor time, so nobody has to be stopped for it.
 static void spikes() {
@@ -182,7 +182,7 @@ static void report() {
 }
 static void display() {
     auto& t = g_text[!g_side]; perf::Stat s = perf::stat(g_part.ms); Result r = end(g_part); std::string sw = names(tweak::now(), ", "); snprintf(t.line[0], 96, "%.0f fps, 1%% low %.0f, longest %.0f ms", s.fps, s.low1, s.longest); snprintf(t.line[1], 96, "render %.1f ms, main %.1f ms a frame", r.render, r.main);
-    if (g_run.on) { snprintf(t.line[2], 96, "%.40s: %s, pair %d of %d", g_run.todo[g_run.step].label.c_str(), g_run.with ? "with" : "without", g_run.pair + 1, g_run.pairs); } else snprintf(t.line[2], 96, "on: %.80s", sw.c_str()); t.n = 3; InterlockedExchange(&g_side, !g_side);
+    if (g_run.on) { snprintf(t.line[2], 96, "%.40s: %s, pair %d of %d", g_run.todo[g_run.step].label.c_str(), g_run.with ? "with" : "without", g_run.pair + 1, g_run.pairs); } else snprintf(t.line[2], 96, "on: %.80s", sw.c_str()); t.n = 3; if (tweak::crowded::nearby(t.line[3], 96)) t.n = 4; InterlockedExchange(&g_side, !g_side);
 }
 static void wish(bool early) { // the switches as the settings have them
     for (int i = 0; i < tweak::COUNT; i++) { auto& t = tweak::g_all[i]; if (!(g_wish & tweak::bit(i)) || (t.kind == tweak::START) != early) continue; if (tweak::turn(t, true)) g_host->log(g_host, "%s: on, %s", t.name, t.why); else tell("Perf: %s stays off, %s.", t.name, t.why); }

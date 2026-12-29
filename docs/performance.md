@@ -30,6 +30,7 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | tests only |
 | `store` | the client's own store of unused files works | against stutter, unknown | tests only |
 | `texkeep` | textures stay on the graphics card in case they come back | against stutter: at most 0.36 s in 170 s, and the 22 steps of 7 to 18 ms as far as their textures were seen before | tests only |
+| `trim` | after a change of zone the client gives back memory it no longer uses | addresses, not speed: `heap_back_mb` in `perf.csv` says how much, see [client/memory.md](client/memory.md) | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).

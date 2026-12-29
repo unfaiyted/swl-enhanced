@@ -15,15 +15,16 @@ static bool aims(const char* who, const char* at) { // has he him as one of his 
     auto h = *(char* const*)(who + 0x2B0); if (!h || *(void* const*)h != g_holder) return false; for (int i : {0x1C, 0x34}) { auto t = *(const DWORD* const*)(h + i); if (t && t[0] == *(const DWORD*)(at + 4) && t[1] == *(const DWORD*)(at + 8)) return true; } return false; }
 static bool together(const char* a, const char* b) { auto x = *(char* const*)(a + 0x2DC), y = *(char* const*)(b + 0x2DC); return x && y && (twin(x, y, 0x3C) || twin(x, y, 0x34)); } // group, raid
 static void hide(char* c) { c[0x3C9] = 0; if (c[0x3CC]) { c[0x3CC] = 0; g_signal(c + 0x3C4, 0); } } // word for word what the client does
+static volatile LONG g_near = -1; static volatile DWORD g_when; static void now(int n, int out) { g_near = n < 0 ? -1 : n << 16 | out; g_when = GetTickCount(); } // for the display: the last answer, both numbers in one
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_crowdSift() {
-    List& l = *swlpad_crowdList; char *field = swlpad_crowdField, *me = swlpad_crowdMe; if (!l.at || !l.n || !me || !*(char**)(me + 0x20)) return;
-    if (*(void**)(field + 0x16C) || *(void**)(field + 0x11C)) return; // here players may fight each other
+    List& l = *swlpad_crowdList; char *field = swlpad_crowdField, *me = swlpad_crowdMe; if (!me || !*(char**)(me + 0x20)) return now(-1, 0); if (!l.at || !l.n) return now(0, 0);
+    if (*(void**)(field + 0x16C) || *(void**)(field + 0x11C)) return now(-1, 0); // here players may fight each other
     static crowd::Who w[ROOM]; const float* p = (const float*)(*(char**)(me + 0x20) + 0x38); int n = 0, kept = 0;
     for (unsigned i = 0; i < l.n && n < ROOM; i++) { char* c = l.at[i]; if (!c || c == me || c[0x24] || c[0x32B] || *(DWORD*)(c + 4) != 0xC350 || !*(char**)(c + 0x20)) continue; if (!c[0x3C8] || !c[0x3CA] || !c[0x3CB] || !c[0x1AD] || *(DWORD*)(c + 0x180) & 0x100) continue; // not to be seen for a reason of the client's
         const float* q = (const float*)(*(char**)(c + 0x20) + 0x38); float x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2]; bool keep = together(c, me) || aims(me, c) || aims(c, me); kept += keep; w[n++] = {x * x + y * y + z * z, keep, !c[0x3C9], (int)i}; }
     int out = crowd::choose(w, n, MOST, CLOSE); for (int i = 0; i < n; i++) if (w[i].hidden) { hide(l.at[w[i].id]); l.at[w[i].id] = 0; }
     if (out) { unsigned k = 0; for (unsigned i = 0; i < l.n; i++) if (l.at[i]) l.at[k++] = l.at[i]; l.n = k; *(float*)(field + 0x1B0) = 1.75f; } // plain pointers. The clock of the question: two seconds are up in a quarter of one
-    g_asked = g_asked + 1; g_players = g_players + n; g_hid = g_hid + out; g_kept = g_kept + kept;
+    g_asked = g_asked + 1; g_players = g_players + n; g_hid = g_hid + out; g_kept = g_kept + kept; now(n, out);
 }
 // The question gets its list in ecx, on the stack where we are and who we are, and takes five numbers off the stack itself
 __attribute__((naked)) static void onAsk() { __asm__(PATCH_IN "movl %ecx,_swlpad_crowdList; pushl %eax; movl 8(%esp),%eax; movl %eax,_swlpad_crowdField; movl 12(%esp),%eax; movl %eax,_swlpad_crowdMe; popl %eax; popl _swlpad_crowdBack; call *_swlpad_crowdWas; pushl _swlpad_crowdBack; " PATCH_SAVE "cld; call _swlpad_crowdSift; " PATCH_LOAD PATCH_OUT "ret"); }
@@ -40,6 +41,7 @@ static bool find() {
     swlpad_crowdWas = f; g_signal = (Signal)g; g_holder = t; g_call = {ask, (void*)onAsk, f}; return found = true;
 }
 static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, ok ? "changes how it looks" : NOT_FOUND); return ok; }
-static bool set(bool on) { if (on) return patch::lead(g_call); patch::undo(g_call); return patch::quiet(); } // the client shows them again at its next question, a quarter of a second later
+static bool set(bool on) { if (on) return patch::lead(g_call); patch::undo(g_call); bool ok = patch::quiet(); g_near = -1; return ok; } // the client shows them again at its next question, a quarter of a second later
+static bool nearby(char* o, int size) { LONG v = g_near; if (v < 0 || GetTickCount() - g_when > 5000) return false; snprintf(o, size, "players nearby: %ld, hidden: %ld", v >> 16, v & 0xFFFF); return true; } // only while this is on: nobody else counts them
 static int tell(char* o, int size) { static unsigned then[4]; unsigned v[4] = {g_asked, g_players, g_hid, g_kept}, d[4]; for (int i = 0; i < 4; i++) { d[i] = v[i] - then[i]; then[i] = v[i]; } float n = d[0] ? d[0] : 1; return snprintf(o, size, "other players within 80 m %.1f, hidden %.1f, always seen for group or target %.1f; asked %u times", d[1] / n, d[2] / n, d[3] / n, d[0]); } // since the last time
 } }
