@@ -77,6 +77,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_looks.h"
 #include "t_scenes.h"
 #include "t_hash.h"
+#include "t_checks.h"
+#include "t_box.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -102,7 +104,9 @@ static Tweak g_all[] = {
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
-    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
+    {"hash", "Hash", "check values of render states kept for what comes again", GAIN, hash::can, hash::set, 0, hash::tell},
+    {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
+    {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture

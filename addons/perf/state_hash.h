@@ -21,4 +21,29 @@ static __attribute__((noinline STATE_PLAIN)) U value(const unsigned char* s) {
     three(a, b, e, s, 0x5C, 0xB0, 0x174, 0x28); three(a, b, c, s, 0x84, 0xD8, 0x104, 0x2C); three(c, d, f, s, 0x130, 0x13C, 0x19C, 0xC); { U x = d, y = f; for (int i = 0; i < 0x1C; i++) { x = x * TIMES ^ s[0x148 + i]; y = y * TIMES ^ s[0x1A8 + i]; } d = x; f = y; } d = run(d, s + 0x164, s + 0x174);
     U h = word(word(START, first), run(START, p, p + (last - first) * 16)); h = word(h, a); h = word(h, b); h = word(h, c); h = word(h, d); h = word(h, e); h = word(h, f); if (s[0x1C7]) { U v; memcpy(&v, s + 0x58, 4); h = word(h, v); } return h;
 }
+// ---------- the same bytes as a moment ago? ----------
+// Most draws share most of their state with others. What was worked out for the same bytes is kept, and every byte is compared before it is used. One thread only.
+static inline __attribute__((always_inline STATE_PLAIN)) bool alike(const U* a, const U* b, int words) { for (int i = 0; i < words; i++) if (a[i] != b[i]) return false; return true; }
+static inline __attribute__((always_inline STATE_PLAIN)) U mix(const U* w, int words) { U x = 0, k = 0x9E3779B1; for (int i = 0; i < words; i++, k += 0x3C6EF372) x += (w[i] ^ w[i] >> 15) * k; return x ^ x >> 15; }
+template <int WORDS, int N> struct Kept { // blocks of one size
+    U key[N][WORDS], val[N]; bool has[N]; U last;
+    __attribute__((noinline STATE_PLAIN)) U ask(const unsigned char* p) { const U* w = (const U*)p; U i = last; if (has[i] && alike(key[i], w, WORDS)) return val[i]; i = mix(w, WORDS) % N; last = i; if (has[i] && alike(key[i], w, WORDS)) return val[i]; for (int k = 0; k < WORDS; k++) key[i][k] = w[k]; has[i] = true; return val[i] = run(START, p, p + WORDS * 4); }
+};
+struct Lists { // of any length up to 1024 bytes. If hardly any comes back it is not worth looking: then it rests for a while
+    enum { N = 128, WORDS = 256 }; struct { U words, val, w[WORDS]; } at[N]; int asked, found, rest;
+    __attribute__((noinline STATE_PLAIN)) U ask(const unsigned char* p, U bytes) {
+        U words = bytes / 4; if (!words || words > WORDS || rest) { if (rest) rest--; return run(START, p, p + bytes); } if (++asked == 4096) { if (found < 1024) rest = 65536; asked = found = 0; }
+        const U* w = (const U*)p; auto& e = at[mix(w, words) % N]; if (e.words == words && alike(e.w, w, words)) { found++; return e.val; } e.words = words; for (U k = 0; k < words; k++) e.w[k] = w[k]; return e.val = run(START, p, p + bytes); }
+};
+struct Plain { const int bytes; __attribute__((always_inline STATE_PLAIN)) inline U ask(const unsigned char* p) { return run(START, p, p + bytes); } };
+struct Memory { Kept<21, 64> large[3]; Kept<14, 64> middle[3]; Kept<10, 64> small[3]; Lists lists; }; // the blocks of a state, and what the tables below are asked for
+static __attribute__((noinline STATE_PLAIN)) U value(const unsigned char* s, Memory& m) { // as value() above
+    U first, last, at, other; memcpy(&at, s + 0x1F0, 4); memcpy(&other, s + 0x1F4, 4); memcpy(&first, s + 0x1F8, 4); memcpy(&last, s + 0x1FC, 4); const unsigned char* p = (const unsigned char*)(size_t)(other ? other : at + first * 16);
+    U h = word(word(START, first), m.lists.ask(p, (last - first) * 16)); h = word(h, m.large[0].ask(s + 0x5C)); h = word(h, m.large[1].ask(s + 0xB0)); h = word(h, m.middle[0].ask(s + 0x104)); h = word(h, m.middle[1].ask(s + 0x13C)); h = word(h, m.small[0].ask(s + 0x174)); h = word(h, m.small[1].ask(s + 0x19C)); if (s[0x1C7]) { U v; memcpy(&v, s + 0x58, 4); h = word(h, v); } return h;
+}
+// The client's tables of finished states: a list in order, cut into pieces by the same check value of the wanted bytes. Gives the entry with these bytes, or the end of the list.
+struct Node { Node *next, *prev; U key[1]; }; struct Table { char a[4]; Node* end; char b[8]; Node* (*piece)[2]; char c[12]; U mask, most; };
+template <class K> static inline __attribute__((always_inline STATE_PLAIN)) Node* entry(const Table* t, const U* key, int words, K& kept) {
+    U i = kept.ask((const unsigned char*)key) & t->mask; if (t->most <= i) i += ~0u - (t->mask >> 1); Node **b = t->piece[i], *n = b[0]; if (n == t->end) return t->end; for (Node* stop = b[1]->next; n != stop; n = n->next) if (alike(n->key, key, words)) return n; return t->end;
+}
 }
