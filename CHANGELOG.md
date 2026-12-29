@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, forty-eighth round
+
+- A finished quest is handed in by itself, wherever you are, without selecting or opening anything. The quest list then says what you got: experience, money and every item by name. With full bags it waits and tries again once there is room. Settings, Quest list, "Hand in finished quests" has the two older ways: with Cross in the list, or in the quest window
+
 ## 2026-12-28, forty-seventh round
 
 - Mission reports are handed in from the quest list itself: select it, Cross, done. The row says "Hand in: ..." with the name of the quest and what you get; one press is one report, and the next one follows. Triangle reads it first, in the quest window. Settings, Quest list, "Cross hands in reports" brings the old way back
