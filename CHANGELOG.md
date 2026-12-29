@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29, particle effects
+
+- `sparks`, a switch of Perf: what particle effects need is fetched from memory beforehand, for several effects at once. The game does all its work itself, so nothing looks different. Off, not tried in the game yet
+- Why particle effects cannot be spread over several cores: [docs/performance.md](docs/performance.md)
+
 ## 2026-12-29, lighter windows
 
 - **Our larger windows are built when you open them for the first time**, no longer all at the start: bags, bank, crafting, auction house and mail, character, abilities, dressing room, inspection, quests, agents, pets, group finder, trading, daily rewards, cabal and friends, achievements and lore. In the test the UI starts with 2,504 elements instead of 15,713. The game goes through every element, also hidden ones, whenever a window starts or stops something that moves, which was a part of the hitches while running

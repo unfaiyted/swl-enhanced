@@ -8,6 +8,7 @@
 #include "patch.h"
 namespace tweak {
 static DWORD g_render, g_main; // the threads. main: the one with the window, which also shows the finished frames. render: the client's own, 0 if not known
+static void (*g_say)(const char*); // a line for the log, from our own thread. Null in the tests
 static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
 static DWORD* renderPlace() { // where the client's render thread notes its id as soon as it runs
     patch::U8* p = patch::only(client(), "B0 42 8D 7C 24 0C E8 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A3 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 09 6A FF 50"); DWORD* at = p ? *(DWORD**)(p + 18) : 0; return at && patch::inside(at) ? at : 0;
@@ -121,7 +122,7 @@ static Tweak g_all[] = {
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
     {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", HOLD, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell<0>}, // by name until somebody has looked at the picture
     {"twice", "Twice", "large fixed models go into the depth of the picture once, not twice", HOLD, twice::can, twice::set, 0, twice::tell}, // by name until somebody has looked at the picture
-    {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, 0, sparks::tell}, // by name until it is measured in the game
+    {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, sparks::tick, sparks::tell}, // by name until it is measured in the game
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
