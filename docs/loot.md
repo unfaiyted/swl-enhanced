@@ -20,6 +20,6 @@ MTASC compiles `a >= b` as "not less than", so it is true for NaN: a loop down f
 
 ## The list of what you got (`ui/SwlPadGains.as`, `[Loot]`)
 
-- It does not listen to the loot window, which auto loot may never open, but compares what you have (bags and worn, by name and rarity) before and after a change. The comparison waits 300 ms after the last signal, so moving, sorting, putting on and taking off are no gain.
+- It does not listen to the loot window, which auto loot may never open, but compares what you have (bags and worn, by name and rarity) before and after a change. The comparison waits 300 ms after the last signal, but never longer than 0.9 s, and is also made every 1.5 s without any signal: in the real game something looted was once missed, and the log could not say whether no signal came or too many. A smaller number counts only after 2.5 s, as a thing being moved is in neither place for a moment. So moving, sorting, putting on and taking off are no gain. `ClientLog.txt` says `gains: 1 new in the bags, 3 signals` or `found without a signal`.
 - Not counted: 8 seconds after the UI starts or you enter another place, when the client announces everything anew; more than 14 kinds at once; anything while shop, bank, auction house or crafting are open. Money comes from `SignalTokenAmountChanged`.
 - Only a live game can show whether 8 seconds are enough after a long loading screen, and whether auto loot sends the same signals. `ClientLog.txt` has the first five as `gains: an item, 1 on the list`.

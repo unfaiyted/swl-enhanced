@@ -341,7 +341,7 @@ class SwlPadBar {
         tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) screens[22].always();
-        target.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { gains.frame(); party.frame(); frames.always(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.redraw(); }
+        target.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 3 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.redraw(); }
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
         if (awake || editing) hotbar(); SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside(); if (tick % 60 == 30) follow();
     }

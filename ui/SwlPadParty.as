@@ -10,7 +10,7 @@ class SwlPadParty {
         roles = [undefined, tweak("Tank"), tweak("Healer"), tweak("DamageDealer")]; var T:Object = TeamInterface; signals = [T.SignalClientJoinedTeam, T.SignalClientLeftTeam, T.SignalClientJoinedRaid, T.SignalClientLeftRaid]; for (var i:Number = 0; i < signals.length; i++) signals[i].Connect(changed, this); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
     }
     static function tweak(n:String):Number { return ProjectUtils.GetUint32TweakValue("GroupFinder_" + n + "_Buff"); }
-    function stop():Void { for (var i:Number = 0; i < signals.length; i++) signals[i].Disconnect(changed, this); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this); game(true); }
+    function stop():Void { for (var i:Number = 0; i < signals.length; i++) signals[i].Disconnect(changed, this); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this); game(true); if (_root["teamgui"] != undefined) _root["teamgui"]._alpha = 100; }
     function changed():Void { due = counted = 0; }
     function alive():Void { for (var i:Number = 0; i < rows.length; i++) rows[i].who = undefined; changed(); } // the game makes new characters after a zone change or a death
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
@@ -106,6 +106,12 @@ class SwlPadParty {
     function game(v:Boolean):Void {
         var g:MovieClip = _root["teamgui"]; if (g == undefined || (v && !hid)) return; hid = !v; var a:Array = [g["m_CurrentTeam"], g["m_CurrentRaid"], g["m_DefensiveTargetClip"]];
         for (var i:Number = 0; i < 3; i++) { var c:MovieClip = a[i]; if (c == undefined) continue; var on_:Boolean = v || (i == 2 && !has(c["GetID"]())); if (c._visible != on_) c._visible = on_; } // a friend outside the group keeps the game's window
+    }
+    // The game makes a new window for every friend you choose, and a new list for every change of the group, each visible until our next frame. So the layer they are made in is transparent whenever nothing in it is wanted.
+    // Not _visible: that one belongs to the client, which hides the layer for scenes. The question why somebody should leave the group is in there, too.
+    function veil():Void {
+        var g:MovieClip = _root["teamgui"]; if (g == undefined) return; var d:MovieClip = g["m_DefensiveTargetClip"]; var need:Boolean = SwlPadPrompt.up(g["m_VoteKickPrompt"]) || (!hid && (g["m_CurrentTeam"] != undefined || g["m_CurrentRaid"] != undefined)) || (d != undefined && !host.frames.used[1] && !(hid && has(d["GetID"]())));
+        var a:Number = need ? 100 : 0; if (Math.round(g._alpha) != a) g._alpha = a;
     }
     function covered():Boolean { // one of our large windows lies over it. On a wide screen there is room for both
         var big:Boolean = false; for (var i:Number = 0; i < BIG.length; i++) if (BIG[i] == host.shown) big = true; if (!big || trying) return false; var w:Object = host.screens[host.shown].mc.getBounds(_root); var p:Object = place(); return p.xMin < w.xMax && p.xMax > w.xMin && p.yMin < w.yMax && p.yMax > w.yMin;

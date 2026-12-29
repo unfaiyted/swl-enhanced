@@ -1,5 +1,5 @@
 // The main menu and the settings. t: see drive.mjs
-export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menus, entry, setting, big }) => {
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menus, entry, setting, big }) => { conf.set('Quests.HandIn', '2'); st.c++; /* as it comes */
   const hint = async () => { await fire('hint', 60); return logs.filter(l => l.startsWith('HINT ')).pop().slice(5); }; const YES = v => new RegExp('^Cross: ' + v + ' +Square: no +Circle: back$');
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', close = async () => { st.m = 0; await run(250); }, main = async () => { await close(); st.m = 3; await run(350); }; let h, s;
   await fire('daily:some'); await run(1600); await main(); await run(1500); await shot('300-hub'); h = await menus('tell');

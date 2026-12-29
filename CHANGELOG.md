@@ -2,6 +2,9 @@
 
 ## 2026-12-29, forty-eighth round
 
+- The loot list also finds things for which the game sends no usable signal, as with a looted bag that was missed
+- The loot list shows the game's own picture for shards, SP and other currencies, not only for items
+- The game's own party list and its small window for a friend no longer flash up when you change your target: the layer they are made in stays transparent while ours are shown
 - A finished quest is handed in by itself, wherever you are, without selecting or opening anything. The quest list then says what you got: experience, money and every item by name. With full bags it waits and tries again once there is room. Settings, Quest list, "Hand in finished quests" has the two older ways: with Cross in the list, or in the quest window
 
 ## 2026-12-28, forty-seventh round
