@@ -35,6 +35,8 @@ Not reachable from ActionScript: the markers you set on the game's map by right 
 
 A waypoint does not say which quest it belongs to, see the next part.
 
+**Areas** (`Map.Areas`, `SwlPadMapSigns.area`): `m_Radius` of a waypoint is in metres. The client draws `gfx/WorldmapGUI/quest_region.tga` (FF9292, half see-through) for every marker with a radius above 0, whatever its state (0xADB54E calls 0xAF19C0), with the width 2 * radius * scale (0xAF207B). Ours are drawn, not that picture, with an edge that shows on the painted maps, on a layer of their own below the signs, so they stay when a sign turns into an arrow at the edge. Fainter for the state "inactive".
+
 ## The large map
 
 Triangle on the small map, or "Show on the map" in the quest window (`SwlPadMapWin.quest`). It is the same window and the same screen 18, over most of the screen, with `ui/SwlPadMapGoals.as` at its right side. The game's own full map cannot be used for this: the client draws it, ActionScript can only open it, for a quest too (`ShowQuestOnMap`), and nothing can be put on it, moved or chosen with the controller. R3 opens it.

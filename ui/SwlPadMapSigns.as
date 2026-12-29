@@ -10,6 +10,9 @@ class SwlPadMapSigns {
     static function kindOf(type:Number):Array { if (kinds == undefined) { var T:Object = _global.Enums.WaypointType; kinds = {}; for (var i:Number = 0; i < KINDS.length; i++) if (T["e_RMWP" + KINDS[i][0]] != undefined) kinds["t" + T["e_RMWP" + KINDS[i][0]]] = KINDS[i]; } return kinds["t" + type]; }
     static function name(d:Array, label:String):String { return label == undefined || label == "" ? d[2] : label == d[2] ? label : label + " (" + d[2] + ")"; }
     static function tint(w:Object):Number { return w.m_Color > 0 && w.m_Color < 0xFFFFFF ? w.m_Color : 0xFFB347; }
+    static function area(c:MovieClip, r:Number, strong:Boolean):Void { // where to look, as wide as the game says. Its red (gfx/WorldmapGUI/quest_region.tga is FF9292, half to be seen through), with an edge that shows on the painted maps too
+        c.clear(); if (r <= 0) return; SwlPadArt.circle(c, r, 0x101010, 0, 4, strong ? 45 : 25); SwlPadArt.circle(c, r, 0xFF5252, strong ? 34 : 18, 2, strong ? 100 : 65);
+    }
     static function pennant(c:MovieClip):Void { for (var o:Number = 0; o < 2; o++) { c.lineStyle(o ? 2 : 5, o ? SwlPadArt.TEXT : SwlPadArt.GROUND, o ? 100 : 70); c.moveTo(0, 0); c.lineTo(0, -20); if (o) c.lineStyle(); c.beginFill(0xE5383B, 100); c.moveTo(1, -20); c.lineTo(13, -15); c.lineTo(1, -10); c.lineTo(1, -20); c.endFill(); } c.lineStyle(); }
     static function halo(m:Object, v:Number):Void { // a goal on the large map: 1 stands on a dark disc, so that it shows on any ground; 2 is of the tracked quest and has a ring
         if (m.halo == v || (m.halo == undefined && v == 0)) return; m.halo = v; if (m.disc == undefined) { m.disc = m.mc.createEmptyMovieClip("disc", 0); SwlPadArt.box(m.disc, -14, -14, 28, 28, 14, SwlPadArt.GROUND, 65); m.ring = m.mc.createEmptyMovieClip("halo", 4); SwlPadArt.ring(m.ring, -15, -15, 30, 30, 15, 2.5, SwlPadArt.TEXT, 100); } m.disc._visible = v > 0; m.ring._visible = v > 1;

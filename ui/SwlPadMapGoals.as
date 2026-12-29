@@ -41,14 +41,14 @@ class SwlPadMapGoals {
 
     // ---- the rows ----
     function begin():Void { found = []; }
-    function add(id:String, w:Object):Object { var h:Object = hit(w, true); h.id = id; h.x = w.m_WorldPosition.x; h.z = w.m_WorldPosition.z; h.label = SwlPadQuestData.plain(w.m_Label); found.push(h); return h; }
+    function add(id:String, w:Object):Object { var h:Object = hit(w, true); h.id = id; h.x = w.m_WorldPosition.x; h.z = w.m_WorldPosition.z; h.wide = w.m_Radius > 0 ? w.m_Radius : 0; h.label = SwlPadQuestData.plain(w.m_Label); found.push(h); return h; }
     function done():Void { // all markers are in. First the tracked quest, then as in the quest window, the nearest goal of each first; last what has no marker here
         learn(); var now:Number = SwlPadQuestData.tracked(); var o:Array = []; var has:Object = {}; var i:Number; var how:Array = [0, 0, 0, 0, 0]; var r:Object; var q:Object;
         for (i = 0; i < found.length; i++) { r = found[i]; q = r.q; how[r.how]++; if (q != undefined) has["q" + q.id] = has["q" + q.id] > 0 ? has["q" + q.id] + 1 : 1; }
         if (only && !(has["q" + only] > 0)) { only = 0; map.stale = true; }
         for (i = 0; i < found.length; i++) { r = found[i]; q = r.q; r.far = Math.round(Math.sqrt((r.x - map.px) * (r.x - map.px) + (r.z - map.pz) * (r.z - map.pz))); r.order = (q == undefined ? 900 : q.id == now ? 0 : q.place + 1) * 1e5 + Math.min(99999, r.far); if (!only || q.id == only) o.push(r); }
         if (!only) for (i = 0; i < quests.length; i++) { q = quests[i]; if (!(has["q" + q.id] > 0)) o.push({id:"q" + q.id, q:q, none:true, order:1e9 + (q.id == now ? 0 : i + 1)}); } o.sortOn("order", Array.NUMERIC); rows = o; if (at != "" && row(at) == undefined) at = "";
-        var s:String = now + "/" + only; var a:Array = []; for (i = 0; i < o.length; i++) { r = o[i]; q = r.q; s += "|" + r.id + r.far + q.name; a.push({id:r.id, name:q == undefined ? r.label == "" ? "A quest goal" : r.label : q.name, pic:q.pic, colour:q.colour, mark:q != undefined && q.id == now, dim:r.none, value:r.none ? "not here" : r.far + " m"}); }
+        var s:String = now + "/" + only; var a:Array = []; for (i = 0; i < o.length; i++) { r = o[i]; q = r.q; s += "|" + r.id + r.far + q.name; a.push({id:r.id, name:q == undefined ? r.label == "" ? "A quest goal" : r.label : q.name, pic:q.pic, colour:q.colour, mark:q != undefined && q.id == now, dim:r.none, value:r.none ? "not here" : r.far < r.wide ? "inside" : r.far + " m"}); }
         if (s != was) { was = s; list.set(a); drawn = ""; draw(); } if (!told && found.length) { told = true; SwlPadBar.say("map: " + found.length + " quest goals, known by number " + how[0] + ", by name " + how[1] + ", by kind " + how[4] + ", as the tracked one " + how[2] + ", not known " + how[3]); }
     }
     function row(id:String):Object { for (var i:Number = 0; i < rows.length; i++) if (rows[i].id == id) return rows[i]; return undefined; }

@@ -31,7 +31,7 @@ class SwlPadArt {
         m = sheet(m, a); m.lineStyle(); m.beginFill(tone(col), a); path(m, x, y, w, h, r); m.endFill();
     }
     static function ring(m:MovieClip, x:Number, y:Number, w:Number, h:Number, r:Number, t:Number, col:Number, a:Number):Void { if (m.over_) m = m["ink"]; m.lineStyle(t, tone(col), a); path(m, x, y, w, h, r); m.lineStyle(); }
-    static function circle(m:MovieClip, r:Number, col:Number):Void { m.lineStyle(1.5, col, 70); m.beginFill(col, 18); m.moveTo(r, 0); for (var i:Number = 1; i <= 16; i++) { var a:Number = i * Math.PI / 8; var c:Number = r / Math.cos(Math.PI / 16); m.curveTo(c * Math.cos(a - Math.PI / 16), c * Math.sin(a - Math.PI / 16), r * Math.cos(a), r * Math.sin(a)); } m.endFill(); m.lineStyle(); } // an area on the map
+    static function circle(m:MovieClip, r:Number, col:Number, fill:Number, t:Number, a_:Number):Void { m.lineStyle(t, col, a_); if (fill) m.beginFill(col, fill); m.moveTo(r, 0); for (var i:Number = 1; i <= 16; i++) { var a:Number = i * Math.PI / 8; var c:Number = r / Math.cos(Math.PI / 16); m.curveTo(c * Math.cos(a - Math.PI / 16), c * Math.sin(a - Math.PI / 16), r * Math.cos(a), r * Math.sin(a)); } if (fill) m.endFill(); m.lineStyle(); } // an area on the map; box() is not round enough for one
     static function clip(p:MovieClip, n:String):MovieClip { return p.createEmptyMovieClip(n, p.getNextHighestDepth()); }
     // [name, embedFonts, bold]. SAFE is confirmed to draw in the real client; _Headline with embedFonts and no bold is confirmed to draw boxes.
     static var SAFE:Array = ["_StandardFont", true, false]; static var REGULAR:Array = [SAFE, ["_StandardFont", false, false]];

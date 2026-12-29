@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, forty-sixth round
+
+- Our map shows the red circles in which a quest wants you to look, as the game's minimap does, small and large, for all quests: those you are not tracking are fainter. Until now they were left out for the others, went away as soon as their middle was out of sight, and were hard to see on the painted maps
+- With the cursor on such a goal the map says "you are in the area" once you are, and the list on the large map says "inside". Settings, Map window, "Areas of quests"
+
 ## 2026-12-28, forty-fifth round
 
 - Every window of ours can be used with the real mouse as well, beside the controller. A click chooses, a click on what is chosen is Cross, the right button brings up what can be done with it; tabs, sliders and every button drawn in a help line can be clicked, the wheel scrolls lists and texts, parts of the HUD are pulled into place. A light frame shows what a click would reach
