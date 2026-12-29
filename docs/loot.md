@@ -17,3 +17,9 @@ What the game's files say; whatever only the live game can show is marked.
 `screen <n> 21+` (`SwlPadCfg.askLight`) opens a screen that takes only the D-pad, Cross, Circle and Triangle, and only while no trigger, L1, Create, Options or touchpad is held (`Menu.share` in `settings.h`). Sticks, dodge, sprint and the hotbar stay with the game. `test/light.sh` checks it with the real DLL.
 
 MTASC compiles `a >= b` as "not less than", so it is true for NaN: a loop down from `list.length - 1` never ends when the list is missing.
+
+## The list of what you got (`ui/SwlPadGains.as`, `[Loot]`)
+
+- It does not listen to the loot window, which auto loot may never open, but compares what you have (bags and worn, by name and rarity) before and after a change. The comparison waits 300 ms after the last signal, so moving, sorting, putting on and taking off are no gain.
+- Not counted: 8 seconds after the UI starts or you enter another place, when the client announces everything anew; more than 14 kinds at once; anything while shop, bank, auction house or crafting are open. Money comes from `SignalTokenAmountChanged`.
+- Only a live game can show whether 8 seconds are enough after a long loading screen, and whether auto loot sends the same signals. `ClientLog.txt` has the first five as `gains: an item, 1 on the list`.

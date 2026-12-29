@@ -1,7 +1,7 @@
 // Moving and resizing the HUD with the d-pad: our own parts through swlpad.ini, the game's through the settings its own edit mode uses.
 import com.GameInterface.DistributedValue;
 class SwlPadLayout {
-    static var PARTS:Array = [["Cross hotbar", "", "Bar"], ["Quest list", "", "Quests"], ["Chat", "", "Chat"], ["Map window", "", "Map"], ["Your casts", "", "Cast"], ["Your target's casts", "", "CastTarget"], ["Party list", "", "Party"], ["Your health", "", "Health"], ["Your target", "", "Target"], ["Your dodge", "", "Dodge"], // name, the game's module, prefix of its settings
+    static var PARTS:Array = [["Cross hotbar", "", "Bar"], ["Quest list", "", "Quests"], ["Chat", "", "Chat"], ["Map window", "", "Map"], ["Your casts", "", "Cast"], ["Your target's casts", "", "CastTarget"], ["Party list", "", "Party"], ["Your health", "", "Health"], ["Your target", "", "Target"], ["Your dodge", "", "Dodge"], ["Loot list", "", "Loot"], // name, the game's module, prefix of its settings
         ["The game's health display", "PlayerInfo", "PlayerInfo"], ["The game's target display", "TargetInfo", "TargetInfo"], ["The game's cast bar", "PlayerCastBar", "PlayerCastbar"], ["The game's cast bar, target", "TargetCastBar", "TargetCastbar"], ["Compass", "Compass", "Compass"], ["Left weapon gauge", "LeftWeaponStatus", "LeftWeaponStatus"], ["Right weapon gauge", "RightWeaponStatus", "RightWeaponStatus"],
         ["Left weapon energy", "LeftEnergy", "LeftEnergy"], ["Right weapon energy", "RightEnergy", "RightEnergy"], ["The game's ability bar", "AbilityBar", "AbilityBar"], ["Ultimate ability", "UltimateAbility", "UltimateAbility"], ["The game's mission tracker", "MissionTracker", "MissionTracker"], ["Notifications", "SignUpNotifications", "SignupNotifications"], ["Minimap", "", "Minimap"], ["PvP score", "PvPMiniScoreView", "PvPMiniScoreboard"], ["Envelope and other notices", "AnimaWheelLink", "AnimaWheelLink"]];
     static var GROUPS:Array = ["Displays", "Messages"]; // the second: what the game shows now and then, see SwlPadMoved. All of it is always listed, with an example in its place
@@ -14,7 +14,7 @@ class SwlPadLayout {
     static function module(n:String):MovieClip { return n == "" ? undefined : _global.com.Utils.HUDController.GetModule(n); }
     static function mode(v:Boolean):Void { _global.com.Utils.GlobalSignal.SignalSetGUIEditMode.Emit(v); } // empty displays show a placeholder then
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; mode(v); host.cast.preview(v); host.dodge.preview(v); host.party.preview(v); host.frames.preview(v); if (!v) { SwlPadCfg.flush(); return; }
+        if (v == open) return; open = v; mc._visible = v; mode(v); host.cast.preview(v); host.dodge.preview(v); host.gains.preview(v); host.party.preview(v); host.frames.preview(v); if (!v) { SwlPadCfg.flush(); return; }
         list();
         if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(470, 116); box._xscale = box._yscale = k * 100; box._x = s.x + (s.width - 470 * k) / 2; box._y = s.y + s.height * .4; redraw();
     }
@@ -23,7 +23,7 @@ class SwlPadLayout {
         for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var m:MovieClip = module(p[1]); if (p[1] == "" ? p[2] == "Minimap" || (p[2] == "Map" ? host.map.open : SwlPadCfg.num(p[2] + ".Show") != 0) : m != undefined && m._visible) parts.push(p); }
     }
     function note(p:Array):Boolean { return p[2].length == 1; }
-    function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Dodge" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
+    function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Dodge" || p[2] == "Loot" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
     static function limit(key:String, v:Number):Number { var P:Array = SwlPadCfg.LOOK.concat(SwlPadCfg.QUESTS, SwlPadCfg.CHAT, SwlPadCfg.CAST, SwlPadCfg.MAP, SwlPadCfg.PARTY); for (var i:Number = 0; i < P.length; i++) if (P[i][1] == key) return Math.max(P[i][4], Math.min(P[i][5], v)); return v; }
     function move(p:Array, dx:Number, dy:Number):Void {
         if (note(p)) { var c:Object = host.moved.area(p); var e:Object = Stage["visibleRect"]; if ((dx < 0 && c.xMin + dx < e.x - 40) || (dx > 0 && c.xMax + dx > e.x + e.width + 40)) dx = 0; if ((dy < 0 && c.yMin + dy < e.y) || (dy > 0 && c.yMax + dy > e.y + e.height)) dy = 0; if (dx) shift(p, "X", SwlPadMoved.get(p[0], "X") + dx); if (dy) shift(p, "Y", SwlPadMoved.get(p[0], "Y") + dy); return; }
@@ -59,7 +59,7 @@ class SwlPadLayout {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
         if (p[2] == "Bar") { var z:Number = host.bar._xscale / 100; return {xMin:host.bar._x - SwlPadBar.WIDE / 2 * z, xMax:host.bar._x + SwlPadBar.WIDE / 2 * z, yMin:host.bar._y - SwlPadBar.TALL / 2 * z, yMax:host.bar._y + SwlPadBar.TALL / 2 * z}; } // without its soft shadow
         if (p[1] == "AnimaWheelLink") { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too
-        if (p[2] == "Quests") return host.tracker.area(); return (p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.pane : p[2] == "Party" ? host.party.mc : p[2] == "Dodge" ? host.dodge.back : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
+        if (p[2] == "Quests") return host.tracker.area(); return (p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.pane : p[2] == "Party" ? host.party.mc : p[2] == "Dodge" ? host.dodge.back : p[2] == "Loot" ? host.gains.back : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : module(p[1])).getBounds(_root);
     }
     function show_(p:Array, a:Object):Void { // an example, unless the real thing is there
         var say:String = note(p) && host.moved.live(p) == undefined ? p[3] : ""; example._visible = say != ""; if (say == "") return; var w:Number = a.xMax - a.xMin; var h:Number = a.yMax - a.yMin; example._x = a.xMin; example._y = a.yMin; var key:String = say + Math.round(w) + " " + Math.round(h); if (example.key == key) return; example.key = key;

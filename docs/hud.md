@@ -48,3 +48,5 @@ The client says nothing about the dodge itself. After one it keeps a hidden effe
 What stands around the bar are settings in `[Dodge]`: `Button`, `Name`, `Time` (0 nothing, 1 seconds, 2 also "Ready"), `Back`, `Flash`. Only `Flash` is on by itself.
 
 How the key works (0x436390, read from the program, not seen running): when Shift goes down, the client goes through all keys that are down already and tries each together with Shift. Only if none of these is a hotkey does Shift alone count, which is the dodge. Shift+W, A, S and D mean nothing, so walking does not matter; Shift+1, 2 and 3 are the pocket items, Shift+R changes weapons, Shift+F, C, V, P and others open windows. `freeShift` in `core.cpp` lets go of such keys first, and `Mapper` presses Shift for 60 ms only, or shorter if another button comes. `test/dodge.sh` checks both.
+
+A display with settings of its own needs its section in `uiSection` (`src/settings.h`) and in the list of `src/mapper.h`, or the DLL refuses to write them. The unit test compares them with `SwlPadCfg.as`.

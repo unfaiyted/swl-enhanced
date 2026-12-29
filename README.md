@@ -17,6 +17,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 - Moving, looking, zoom, tap and hold, extra layers on Create, Options and the touchpad; inverted look per axis
 - Cross hotbar: 16 slots on L2 / R2, four pages on R1 + a shape, for abilities, items, mounts, pets and emotes
+- A list of what you just looted, movable, fading away
 - Bags, main menu, quest list and quest window, teleport, map, friends, daily rewards
 - The game's loot window with the controller, without stopping your character; optionally takes everything when opened
 - Conversations and questions in the game's own windows, with the choice marked

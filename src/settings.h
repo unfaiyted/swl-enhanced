@@ -9,7 +9,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Moved", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Dodge", "Loot", "Moved", "Settings", "Addons", "Addon"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget", "HoldLT2", "HoldRT2", "HoldLT3", "HoldRT3", "HoldLT4", "HoldRT4"}) if (ieq(s, n)) return 2;
     return 0;
 }

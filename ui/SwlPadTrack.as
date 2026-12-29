@@ -7,16 +7,17 @@ class SwlPadTrack {
     function SwlPadTrack(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; sel = 0; first = 0; rows = []; was = ""; known = {}; born = getTimer(); notes = []; news = {}; names = {}; pulses = []; live = []; dirty = false; learn();
         var Q:Object = QuestsBase; signals = [[Q.SignalTaskAdded, onTask], [Q.SignalGoalProgress, onGoal], [Q.SignalGoalFinished, onGoalDone], [Q.SignalMissionCompleted, onDone], [Q.SignalMissionFailed, onFailed], [Q.SignalMissionRemoved, onRemoved], [Q.SignalQuestRewardMakeChoice, onReward]];
-        for (var i:Number = 0; i < signals.length; i++) signals[i][0].Connect(signals[i][1], this);
+        for (var i:Number = 0; i < signals.length; i++) signals[i][0].Connect(signals[i][1], this); SwlPadTurnIn.start(this, true);
     }
-    function stop():Void { delete mc.onEnterFrame; for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
+    function stop():Void { SwlPadTurnIn.start(this, false); delete mc.onEnterFrame; for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; }
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 
     // ---- news ----
     function learn():Void { var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) known["q" + a[i].id] = {tier:a[i].tier, name:a[i].name, area:a[i].area, pic:a[i].pic}; }
     function wake():Void { was = ""; if (dirty) return; dirty = true; var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; }
-    function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") == 0) return; notes.push({text:s, colour:colour, pic:pic, until:getTimer() + NOTE}); if (notes.length > 3) notes.shift(); wake(); }
+    function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") != 0) note(s, colour, pic); }
+    function note(s:String, colour:Number, pic:String):Void { notes.push({text:s, colour:colour, pic:pic, until:getTimer() + NOTE}); if (notes.length > 3) notes.shift(); wake(); }
     function onTask(id:Number):Void { // also sent for quests you already had, for instance after entering the world
         var old:Object = known["q" + id]; learn(); var q:Object = known["q" + id]; if (q == undefined || getTimer() - born < 10000) return;
         if (old == undefined) { if (!(q.tier > 1)) tell((q.area ? "In this area: " : "New quest: ") + q.name, SwlPadArt.TEXT, q.pic); } else if (q.tier > old.tier) tell(q.name + ": tier " + q.tier, SwlPadArt.TEXT, q.pic); wake();
@@ -26,6 +27,8 @@ class SwlPadTrack {
     function onDone(id:Number):Void { var q:Object = known["q" + id]; if (q != undefined) tell("Completed: " + q.name, SwlPadArt.GOOD, q.pic); forget(id); SwlPadQuestData.counted = undefined; } // challenges are not in known
     function onFailed(id:Number):Void { var q:Object = known["q" + id]; if (q != undefined) tell("Failed: " + q.name, SwlPadArt.BAD, q.pic); forget(id); }
     function onRemoved(id:Number):Void { forget(id); wake(); }
+    function handed():Void { SwlPadTurnIn.done(); }
+    function noRoom():Void { SwlPadTurnIn.full(); }
     function onReward():Void { SwlPadQuestData.counted = undefined; wake(); }
     function forget(id:Number):Void { delete known["q" + id]; for (var k:String in names) if (names[k].quest == id) delete names[k]; } // its news stay until they have been seen
     function remember():Void { // which quest a goal belongs to, and its name once it is gone from the quest
@@ -36,7 +39,7 @@ class SwlPadTrack {
     function gather():Array { // the tracked quest first, then quests with news, then the rest
         var all:Array = SwlPadQuestData.list(false, SwlPadCfg.num("Quests.Sort")); var t:Number = SwlPadQuestData.tracked(); var out:Array = []; var others:Boolean = open || SwlPadCfg.num("Quests.Others") != 0; var n:Number = SwlPadQuestData.waiting(); var i:Number; var hot:Object = {}; out = SwlPadPost.rows().concat(SwlPadFound.rows());
         for (var k:String in news) { if (getTimer() - news[k].at > FRESH) delete news[k]; else hot["q" + news[k].quest] = true; }
-        if (n > 0) out.push({id:-1, name:n > 1 ? n + " mission reports ready" : "Mission report ready", colour:SwlPadArt.GOLD});
+        var turn:Object = n > 0 ? SwlPadTurnIn.row() : undefined; if (turn != undefined) out.push(turn); else if (n > 0 && !SwlPadTurnIn.busy) out.push({id:-1, name:n > 1 ? n + " mission reports ready" : "Mission report ready", colour:SwlPadArt.GOLD});
         for (i = 0; i < all.length; i++) if (all[i].id == t) out.push(all[i]); for (i = 0; i < all.length; i++) if (all[i].id != t && (all[i].area || hot["q" + all[i].id])) out.push(all[i]);
         if (others) for (i = 0; i < all.length; i++) if (all[i].id != t && !all[i].area && !hot["q" + all[i].id]) out.push(all[i]);
         return out;
@@ -61,7 +64,7 @@ class SwlPadTrack {
         var keep:Number = rows[sel].id; var next:Array = gather(); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }
         var all:Boolean = SwlPadCfg.num("Quests.Steps") != 0; rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
-        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
+        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name + r.turn; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
         sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
         for (i = 0; i < live.length; i++) { var f:String = facts(live[i].q = newer(live[i].q), live[i].main); if (f != live[i].was) { live[i].was = f; var L:Array = live[i].t; for (var j:Number = 0; j < L.length; j++) L[j].text = f; } }
     }
@@ -73,10 +76,12 @@ class SwlPadTrack {
         for (var o:Number = 0; o < notes.length; o++) { picture(pics, "o" + o, notes[o].pic, y + 1, 19); y = line(words, "o" + o, y, notes[o].text, 14, true, notes[o].colour); pulse(words["o" + o], notes[o].colour, notes[o].until - NOTE); } if (notes.length) y += 8;
         if (open && !rows.length) y = line(words, "head", y, "No active quests", 13, false, SwlPadArt.SOFT);
         var n:Number; for (n = first; n < rows.length; n++) {
-            var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
+            var q:Object = rows[n]; var main:Boolean = q.id == t; var from:Number = y; var tall:Number = 21 + (q.full ? 20 : 0) + (q.id < 0 ? 18 : 0) + (q.of ? 18 : 0) + (q.pay ? 18 : 0); for (var h:Number = 0; h < q.goals.length; h++) tall += q.goals[h].text.length > 38 ? 39 : 21;
             if (n > first && (y + tall > room || n >= most + first)) break; // the first one is always there
             picture(pics, "q" + n, q.pic, y, main ? 24 : 18); y = line(words, "q" + n, y, q.name, main ? 16 : 14, main || q.id < 0, main ? SwlPadArt.TEXT : q.colour);
-            if (q.id < 0) y = open ? hint("k" + n, y - 2, q.post || q.lore ? "Cross: read it" : "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, q.post || q.lore ? "Select this list to read it" : "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
+            if (q.of) y = line(words, "of" + n, y - 2, q.of, 14, false, SwlPadArt.TEXT); if (q.pay) y = line(words, "pay" + n, y - 2, q.pay, 13, false, SwlPadArt.COIN);
+            if (q.turn != undefined) y = open ? hint("k" + n, y - 2, "Cross: hand it in") : line(words, "k" + n, y - 2, "Select this list to hand it in", 13, false, SwlPadArt.SOFT);
+            else if (q.id < 0) y = open ? hint("k" + n, y - 2, q.post || q.lore ? "Cross: read it" : "Cross: see and collect the rewards") : line(words, "k" + n, y - 2, q.post || q.lore ? "Select this list to read it" : "Select this list to collect the rewards", 13, false, SwlPadArt.SOFT);
             else {
                 if (q.full) { y = line(words, "k" + n, y - 2, facts(q, main), 13, false, q.colour); live.push({t:shades(words, "k" + n), q:q, main:main}); }
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g].hint != undefined ? words["g" + n + "_" + g].hint : words["g" + n + "_" + g], e.colour, e.fresh); }
@@ -86,7 +91,7 @@ class SwlPadTrack {
         }
         var hit:MovieClip = SwlPadArt.clip(body, "hit"); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.box(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0, 0, 0, 0); if (spans.length) host.mouse.take(hit); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
-        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
+        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
         if (y > 0) SwlPadArt.shade(dark, W - col - broad, 10, broad + col, Math.max(0, y - 20), 34, SwlPadCfg.num("Quests.Back")); // one soft darkness behind all of it, selected or not: no box, and hardly there in dark places
     }
     function hint(n:String, y:Number, s:String):Number { var h:SwlPadHint = new SwlPadHint(body, n, 0, y, W - col, 13, "right", false, SwlPadArt.SOFT); h.edge = true; h.text = s; broad = Math.max(broad, h.wide()); return y + h.high; }
@@ -117,12 +122,13 @@ class SwlPadTrack {
 
     var spans:Array; // where each quest stands, for the mouse
     function click(n:Number):Void { // the mouse: like Cross. A quest that is tracked already opens
-        var q:Object = rows[n]; if (q == undefined) return; if (q.post) { SwlPadPost.read(q.post); return; } if (q.lore) { SwlPadFound.take(q.lore); if (open) host.showScreen(20); else host.request(20); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
+        var q:Object = rows[n]; if (q == undefined) return; if (q.turn != undefined) { SwlPadTurnIn.give(q); redraw(); return; } if (SwlPadTurnIn.resting()) return; if (q.post) { SwlPadPost.read(q.post); return; } if (q.lore) { SwlPadFound.take(q.lore); if (open) host.showScreen(20); else host.request(20); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
     }
     static function canTrack(q:Object):Boolean { return q.id > 0 && !q.area && q.id != SwlPadQuestData.tracked(); }
     function press(b:Number):Void {
         var n:Number = rows.length; var q:Object = rows[sel]; if (!n) return;
         if (b == SwlPadMenu.UP) sel = (sel + n - 1) % n; else if (b == SwlPadMenu.DOWN) sel = (sel + 1) % n;
+        else if (b == SwlPadMenu.CROSS && q.turn != undefined) SwlPadTurnIn.give(q); else if (b == SwlPadMenu.CROSS && SwlPadTurnIn.resting()) return;
         else if (b == SwlPadMenu.CROSS && canTrack(q)) SwlPadQuestData.track(q.id); // the same buttons as in the quest window
         else if (q.post && (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE)) { SwlPadPost.read(q.post); return; }
         else if (q.lore && (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE)) { SwlPadFound.take(q.lore); host.showScreen(20); return; }
