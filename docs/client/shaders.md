@@ -1,0 +1,170 @@
+# The client's shaders, and what the graphics card could take over
+
+Study of 2026-12-29, by reading the DX11 client, the shader sources and the two cache files it ships and writes, and from one recording of the drawing thread. Nothing here is built, and nothing was tried in the game. Addresses with base 0x400000. PROVEN means read in the machine code and checked against files or samples; LIKELY means one named doubt is left; OPEN means not settled. Gains are always estimates.
+
+"Shader" here means one finished variant: a source file with one set of its options.
+
+## Findings
+
+| | what | where | state | cost | gain |
+|---|---|---|---|---|---|
+| 1 | the vertex shaders for models that ship with the game are thrown away at the start, because one source file was changed after they were made; the client then makes the same ones again while you play | 0xDC0CFF, 0xDC0EAE | PROVEN | 994 of the 1,559 shaders made on this computer. 11 to 142 ms each, half of them under 19 | up to 64% of the shader hitches in places and with things not seen before; none where all are made already |
+| 2 | every shipped shader is copied to the client's heap at the start and stays there | 0xDC0EC2, 0xE203B0 | PROVEN in code and file, not seen in the running client | 36,603 shaders, 216 MB of the 4 GB; a player uses one or two thousand | about 200 MB of heap to use again |
+| 3 | a missing shader is made at once, on the drawing thread | 0xDC17E8, 0xDBE376 | PROVEN | one long frame each time | see "What does not help" |
+| 4 | the lookup for each batch goes through a hash table when the last answer does not fit | 0xE1EED0, 0xE1F820 | cost PROVEN, gain LIKELY | all of the lookup 0.34 ms of a busy frame, the table about 0.10 | 0.05 to 0.08 ms, under 1% |
+| 5 | the save of new shaders holds the lock that making one needs | 0xDC07B0, every 6 minutes | lock PROVEN, effect OPEN | not known | not known |
+
+How much shaders matter: in the two `perf.csv` files of the day 126 of about 15,000 long frames were put down to a shader, 1%. They come together, though, on the first visit to a zone: 10 to 28 shaders in 30 seconds, the worst frames 70 to 350 ms.
+
+## Where shaders come from
+
+- The game ships its complete sources (`Data/prog/*.psh`, `.vsh` and others) and `shader.cache.dx11` (638 MB, about 100,000 finished ones, half of them for anti-aliasing with 2 or 4 samples). What is missing is compiled on the player's computer with Microsoft's d3dcompiler_43 and written to `shader.cache.dx11.local3`.
+- They are compiled with the highest optimisation (0xDBDCB0 always sets level 3). There is no debug flag and no "skip optimisation".
+- For each batch 0xDBF2F0 builds a key of 32 bytes, masks it for each of up to six stages, and asks for each stage's shader (0xDC1770). About 80 places call it.
+- Most of what is drawn uses few sources: `colp_model` (colour of models), `smgen` (their depth and shadows), then `particle`, `dpp_light` (lamps), `lpp_sunlight`.
+
+## 1. Shipped shaders are refused: PROVEN
+
+Each stage in the cache file carries a hash of its source text, with everything it includes. While loading, the client works out the hash of the source it has now:
+
+```
+dc0cff  cmp [ebp-8],esi        hash in the file, hash of the source now
+dc0d02  je  dc0d08
+dc0d04  mov byte [ebp+13h],1   too old
+dc0eaa  cmp byte [ebp+13h],0
+dc0eae  jne dc0ee0             too old: the code is not taken
+dc0ec2  call e203b0            otherwise: copy it
+```
+
+Of 166 stages four do not fit. All four differ by the same XOR, 0x0C85EA0E, so exactly one included file was changed after the cache was made (probably `colp_model_vs.inc`; not checked).
+
+| stage | in the shipped file | source now | shaders in the file |
+|---|---|---|---|
+| ModelColorPass, vertex | FD8FD00B | F10A3A05 | 11,053 |
+| ModelColorPass, hull | 6322399E | 6FA7D390 | 789 |
+| ModelColorPass, domain | 91F9160E | 9D7CFC00 | 2,521 |
+| ReflectiveSurface, vertex | 2BE9D959 | 276C3357 | none |
+
+The hash function was written anew from 0xE1E8A0. Over the shipped sources it gives the values of the third column.
+
+**The refused ones are right.** The local file holds 1,025 vertex shaders for ModelColorPass. 994 of them are also in the shipped file under the same key, and all 994 are the same byte for byte. The change of the source did not change them.
+
+**What one costs.** 80 of the locally made ones were compiled again with the game's own compiler outside the game, on a busy computer at the lowest priority, so the times are rather too long. All 80 came out equal to the client's.
+
+| | mean | half are under | from | to |
+|---|---|---|---|---|
+| ModelColorPass, vertex (40) | 38 ms | 19 ms | 11 | 142 |
+| ModelColorPass, pixel (40) | 32 ms | 31 ms | 17 | 52 |
+
+**Tried to refute.** Already in `.local3`, so made only once? Yes: whoever has been everywhere gains nothing, and the file for this computer already holds 1,559. New zones, clothes and creatures still bring new ones, as does a new installation. Does another cache catch it? Before compiling the client looks for the same preprocessed text (0xE1F580), but that table only knows shaders made since the start. Is all of the shipped file refused? No: for no other stage is a locally made shader also in the shipped file.
+
+**Smallest repair.** Go before 0xDC19A0, which makes a shader that is missing. If the entry has neither code (+0x28) nor a Direct3D object (+0x24) and belongs to one of the three stages that have shaders in the file, look its key up in the shipped file. If it is there, hand the code to 0xE203B0 under the entry's own lock (+0x30) and go on. The client then finds the code and only creates the object: no compiling, no global lock 0x27090DC. Needed: a list of key and place in the file, 12,683 entries without anti-aliasing or about 0.5 MB, made once on a thread of ours.
+- Not at the call of the compiler at 0xDC19F8: behind it (0xDC1A19) the client files the result under the hash of the preprocessed text, which only the compiler step sets.
+- Changing the comparison at 0xDC0D02 would be two bytes, but must happen before the client loads its cache. Our core starts on a thread of its own, so that is a race. It would also load another 76 MB, see finding 2.
+
+**What could go wrong.** A game update that really changes these sources: then the old code would be wrong. So only when all four pairs of hashes above are exactly these, otherwise do nothing. Reading a few KB from the file happens on the drawing thread; from a slow disk that can take some ms, less than compiling.
+
+**Test outside the game.** The search and the comparison of the 994 with the real files; the client's 0xDC19A0 on a made-up entry, with and without the switch.
+
+**Measuring.** Not with `/perf ab`. The column `shaders` counts what was compiled, `by_shader` the long frames. Best is a zone never visited, or the same route twice with `.local3` put aside by the user for the test.
+
+**Gain.** Strong and weak card alike, as it is work of the processor. Of what was compiled here so far, 994 of 1,559. No higher frame rate, only fewer long frames.
+
+## 2. 216 MB of shaders nobody asked for: PROVEN in code and file
+
+At the start 0xDC0F70 goes through the whole file, and for each shader that fits the present options 0xDC0EC2 calls 0xE203B0, which takes memory from the client's heap and copies the code. It is given back only when the whole cache is dropped (0xE20460). Without anti-aliasing:
+
+| | shaders | MB | different ones | MB of these |
+|---|---|---|---|---|
+| ModelColorPass, pixel | 18,753 | 131.6 | 10,705 | 76.5 |
+| ModelDepthPass, vertex | 6,245 | 33.2 | 597 | 3.4 |
+| ColorControl, pixel | 2,560 | 25.6 | 2,304 | 23.2 |
+| ModelDepthPass, pixel | 5,021 | 11.1 | 1,701 | 5.1 |
+| WaterPlane, pixel | 2,560 | 8.3 | 128 | 0.9 |
+| all | 36,603 | 216.4 | 15,944 | 111.1 |
+
+`heap_mb` in `perf.csv` was 751 to 1,040, so this would be a fifth to over a quarter of the heap. The least free address space seen that day was 424 MB.
+
+**Tried to refute.** Pages never touched cost no RAM? These are copied, so touched; and addresses are what is short. Needed again later? The code is read when the Direct3D object is made, and by the saving of new shaders, which are another set. Whether something else reads +0x28 (the input layouts probably do, for vertex shaders in use) has to be checked before building. Not seen in the running client: a count of the entries and their +0x2C would settle it, reads only.
+
+**Smallest repair.** Afterwards, not at the start: when loading is done, go through the entries that have code but no Direct3D object, note where the code is in the file, and give the memory back with the client's own free (0x8ADB50), a few hundred at a time under the lock 0x27090DC. The place before 0xDC19A0 from finding 1 brings it back when it is asked for. So 1 and 2 are one switch in two steps.
+
+**What could go wrong.** A shader that cannot be read back is compiled by the client as if it had never been there, so nothing would be missing. The client asks the entry for its code without a lock (0xDC17FF, 0xDC19D6), so freeing must hold the entry's lock as well and leave out queued ones (+0x58). More first uses read from the disk.
+
+**Gain.** About 200 MB inside the heap. The heap mostly does not return it to Windows ([memory.md](memory.md), finding 1), but it grows later by as much, which leaves the addresses to `store` and to long sessions. No frames by itself.
+
+**Measuring.** `heap_mb` and `open_mb` at the same place after the same time, with and without; the used part of the heap falls at once.
+
+## 3. Who compiles, and when: PROVEN
+
+`[0x2708F9D]` says "always at once". The object's constructor sets it: `dbe376 mov word [esi+3Ch],100h`. 0xDC17E8 reads it and goes straight to 0xDC19A0. The client's worker for shaders (0xDBE730) is therefore idle, apart from what `instance` gives it.
+
+Only `ReloadCache` (0xDC16E0) clears it, through 0xDC1E15. It is called by a command and after 0xC74759 has asked for it, on some change of the graphics options that was not traced. From then until the end of the game the client works the other way: a missing shader goes to the worker, and a simpler one is drawn meanwhile.
+
+The local file agrees: none of the 1,521 shaders for ModelColorPass in it is such a simpler one.
+
+**What DXVK does.** In the Proton versions installed here it is 3.2.1 (one older: 2.5.1). It translates a shader when the client creates it and builds its part of the pipeline with the driver on threads of its own; newer versions have no state cache any more because of that. This is from general knowledge of DXVK, not measured here. The compiling by d3dcompiler_43 comes before all that and DXVK cannot take it over. A long frame such as the one at 15:31:11 (one shader, 99 ms, the drawing thread 99% busy) is within the measured range of compiling alone.
+
+**Making them beforehand.** Finding 1 does it for 64% without making anything. For the rest, mostly 496 pixel shaders for ModelColorPass:
+- 68 of the 496 have code that is already in the shipped file under another key. To know that, one has to do the preprocessing (1 to 2 ms) and keep a table of text hashes, which the shipped file does not have. Not worth it.
+- A list made by players who have been everywhere would work for all: the finished code of `.local3`, by key. It holds nothing personal, but it is compiled code from the game's sources, so whether it may be passed on is a question for the user.
+- To work out the key when a model is loaded and not when it is drawn: the key also depends on light, weather and fading of the moment. Not studied.
+
+## 4. The lookup for each batch: LIKELY, small
+
+One entry per stage is kept already: 0xE1EED0 first compares with the last answer (+0x78). If that does not fit, 0xE1F820 hashes the 32 bytes and searches. Of 310,784 samples of the drawing thread:
+
+| | samples | |
+|---|---|---|
+| 0xDBF2F0 with everything in it | 7,600 | 2.45% |
+| of it: its own code, building and masking keys | 1,937 | 0.62% |
+| the table (0xE1F820, 0xE1FBD0) | 2,241 | 0.72% |
+| setting the shaders (0xDBDF10) | 1,565 | 0.50% |
+
+Five instructions carry 3,369 of the samples, each the first read of something: the entry (0xDC17AB, 922), the list (0xE1F84B, 0xE1F86C, 0xE1F883, 1,985) and the last answer (0xE1EEF3, 462). It waits for memory, it does not compute.
+
+**Smallest repair:** a table of ours before 0xE1EED0, say 1,024 places with key, stage and entry side by side, thrown away when the cache is dropped (0xDC1B50). It saves most of the table's 0.10 ms, not the read of the entry. How often the last answer fits was not counted; it should be before anything is built. Gain with a strong card at most 0.08 ms of a 12.5 ms frame, with a weak one nothing. Sorting would not add much: lists are sorted already ([drawing.md](drawing.md)).
+
+## 5. The save every six minutes: OPEN
+
+0xDBF13E asks for 0xDC0C90 every 360,000 ms. If something was compiled since the last time, 0xDC07B0 writes all new ones to `.local3`, holding 0x27090DC. If the drawing thread needs a new shader just then it waits for the disk. The file was written at 16:03:16 on that day, and frames of 124, 91 and 169 ms fall into 16:03:16 and :17, but the zone changed in the same seconds, so this shows nothing. Finding 1 makes both the saves and the need for the lock rarer.
+
+So new shaders are also kept if the client crashes later. The notes in `t_instance.h` and [perf-addon.md](../perf-addon.md), that they are kept only when it ends as it should, are too pessimistic.
+
+## What the pixels cost
+
+On this computer nothing: the wait for the card is 0.02 to 0.3 ms a frame. All below is for weaker cards, read from the sources and not measured. Which part of a frame shadows, lamps, water and effects take on the card cannot be told from the sources; it needs timers on the card (`passes` times the processor only).
+
+| what | in | verdict |
+|---|---|---|
+| shadow of the sun: up to 4 times 9 samples, again as many where two shadow maps blend | `lpp_sunlight`, `PCF.inc` | the most expensive one read. Already skipped by branches where a surface faces away or nothing is near. Fewer samples would change the edges of shadows |
+| lamps with shadows: 8 or 9 samples for each pixel of each lamp | `dpp_light` | the shadow is looked up without a branch, also where the lamp hardly shines. `clip` before it stops pixels without light, how early depends on the driver. A branch keeps the picture; gain not known |
+| a read of a 1x1 texture for 3D Vision, and a branch, in every pixel | `colp_model`, `lpp_sunlight`, `dpp_light` | useless without 3D glasses. Taking it out keeps the picture; gain surely small |
+| detail texture: to gamma and back, two `pow` on three colours | `colp_model`, option DETAILMAP | needed, as the detail is added in gamma |
+| rain: two noise samples, two `pow` | `colp_model`, option RAIN_SHADING | worked out also when the amount is 0, but only 53 of 1,025 vertex shaders used here have the option |
+| hidden surfaces | `colp_model` | tested by depth before the shader runs, except where parts are cut out by a texture. Good |
+| ambient shadow: 9 reads of depth | `ssao` | modest |
+
+`half` in the sources means nothing to this compiler on DX11, all is worked out in full precision. Changing that needs another compiler and new shaders for everything.
+
+To change a shader means handing the client other code for each of its thousands of variants. For a gain that nobody here can measure, none is proposed.
+
+## What the graphics card could take over
+
+| work | from a DLL? | why |
+|---|---|---|
+| bending figures (skinning) | done already | the vertex shader has the bones (option SKIN). What is left on the processor is moving the skeletons |
+| particles | no | most of the time goes into particles that are models, which are objects of the world ([performance.md](../performance.md)) |
+| visibility | no | Umbra draws, waits for the answer and decides the next step from it, on one thread |
+| drawing equal things together | yes, exists | `instance`. The client ships the shader sources for it, but not one ready made: of all shaders in the shipped file none has the option |
+
+## What does not help
+
+- **Clearing `[0x2708F9D]`, so the client compiles in the background.** One byte, and it looks like the answer to finding 3. But the simpler shader drawn meanwhile is missing as well for 440 of the 496 pixel shaders and 787 of the 1,025 vertex shaders, and is made at once on the drawing thread. So most long frames stay and the work doubles. Repairing finding 1 does not change these numbers. The worker also holds 0x27090DC while it compiles, and the drawing thread needs that lock for the simpler one. And the picture changes: no gloss, wrong brightness for a moment.
+- **Leaving a thing out until its shader is ready.** Its depth is drawn already, so there would be a dark hole; and it could be something that warns of an attack.
+- **Debug or unoptimised shaders:** there are none.
+- **One copy for equal shaders in memory:** saves 105 of the 216 MB, finding 2 saves nearly all.
+
+## Not reached
+
+Which source file was changed. Which options cause `ReloadCache`. Whether the shaders for `instance` are the ones that take about a second (three of `smgen`'s vertex shaders took 813 to 1,259 ms). The sources of water, particles, depth of field, light shafts and colours were only skimmed. Changes of states and constants per frame, beyond what [drawing.md](drawing.md) has.
