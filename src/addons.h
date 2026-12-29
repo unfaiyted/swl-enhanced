@@ -83,6 +83,7 @@ static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const 
 struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; double slow = 0; };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
+static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
 struct Known { char name[25], title[48]; }; static std::vector<Known> g_known; static SRWLOCK g_knownLock = SRWLOCK_INIT;
 // ---------- chat commands: /name runs the file Scripts\\name, which sets a variable our UI watches; the UI logs its number ----------
 struct Command { int id; Slot* slot; char name[21], help[80]; void (*run)(const char*); };
@@ -117,7 +118,7 @@ static void load(Slot& s) {
     FILETIME m; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { say("addon %s: the game did not survive its last start, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
     if (FILE* f = fopen(mark, "wb")) { fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
-    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer}; s.frames = 0; s.slow = 0;
+    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
     if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
@@ -137,8 +138,8 @@ static void command(int id, const char* words) { // the UI saw a command of an a
 // ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step ----------
 struct Option { char key[25], title[64], def[16]; bool number; double min, max, step; };
 static std::vector<Option> options(const char* addon) {
-    std::vector<Option> o; char f[MAX_PATH + 80], b[4096]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
-    for (char* l = b; *l && o.size() < 24; l += strlen(l) + 1) {
+    std::vector<Option> o; char f[MAX_PATH + 80], b[8192]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
+    for (char* l = b; *l && o.size() < 60; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
         int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n';
         if (good && ((t == 'b' && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
@@ -199,6 +200,13 @@ static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on bu
     AcquireSRWLockShared(&g_cmdLock); for (auto& c : g_cmds) { snprintf(l, sizeof l, "<C n=\"%s\" h=\"%s\"/>\n", c.name, escaped(c.help).c_str()); all += l; } ReleaseSRWLockShared(&g_cmdLock);
     if ((int)all.size() >= cap) { *o = 0; return 0; } strcpy(o, all.c_str()); return (int)all.size();
 }
+// The wait an addon has asked for: a precise timer for most of it, the last bit by looking at the clock.
+static void rest() {
+    LONGLONG t = g_until; g_until = 0; if (!t) return; LARGE_INTEGER f, n; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&n); if (t - n.QuadPart > f.QuadPart / 10) t = n.QuadPart + f.QuadPart / 10;
+    typedef HANDLE (WINAPI *Make)(void*, LPCWSTR, DWORD, DWORD); static struct Timer { HANDLE h; Timer() { auto m = (Make)GetProcAddress(GetModuleHandleA("kernel32.dll"), "CreateWaitableTimerExW"); h = m ? m(0, 0, 2, TIMER_ALL_ACCESS) : 0; if (!h) h = CreateWaitableTimerA(0, FALSE, 0); } ~Timer() { if (h) CloseHandle(h); } } w; // 2: high resolution
+    LONGLONG d = (t - n.QuadPart) * 10000000 / f.QuadPart - 5000; if (d > 0 && w.h) { LARGE_INTEGER due; due.QuadPart = -d; if (SetWaitableTimer(w.h, &due, 0, 0, 0, FALSE)) WaitForSingleObject(w.h, 100); }
+    do { YieldProcessor(); QueryPerformanceCounter(&n); } while (n.QuadPart < t);
+}
 static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
     static LARGE_INTEGER f; if (!f.QuadPart) QueryPerformanceFrequency(&f); float k = ptr::unit(d.Height); bool lin = ptr::isLinear(d.Format); if (!paintr.ready(dev)) return;
     AcquireSRWLockExclusive(&g_lock); if (g_dev != dev) { g_dev = dev; for (auto s : g_slots) s->canvas.drop(); }
@@ -208,6 +216,6 @@ static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID
             if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }
             if (p.tex) paintr.quad(c, rtv, p.tex, (float)(int)(p.x * k + .5f), (float)(int)(p.y * k + .5f), (float)w, (float)h); }
         QueryPerformanceCounter(&t1); if (s->slow >= 0) { s->slow = s->slow * .98 + (t1.QuadPart - t0.QuadPart) * 1000. / f.QuadPart * .02; if (s->frames > 300 && s->slow > 3) { say("addon %s: slow, %.1f ms a frame", s->name, s->slow); s->slow = -1; } } }
-    ReleaseSRWLockExclusive(&g_lock);
+    ReleaseSRWLockExclusive(&g_lock); rest();
 }
 }

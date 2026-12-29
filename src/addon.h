@@ -1,7 +1,7 @@
 // Everything an addon needs: include this one file. See docs/addons.md.
 // Plain C layout, so any compiler that can make a 32-bit Windows DLL will do.
 #pragma once
-enum { ADDON_ABI = 4 };
+enum { ADDON_ABI = 5 };
 
 struct AddonHost { // what we offer; pass the pointer itself as first argument. Any thread may call these
     int abi; const char* name; const char* dir;                                              // dir: the addon's own folder, ends in a backslash
@@ -15,6 +15,7 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     bool (*command)(const AddonHost*, const char* name, const char* help, void (*run)(const char* words));
     void (*print)(const AddonHost*, const char* text);                                       // a line in the game's chat window, seen only by the player
     const struct AddonStage* (*stage)(const AddonHost*, int version);                        // for our developer's addon "stage" only, null for all others: docs/stage.md
+    void (*rest)(const AddonHost*, long long until);                                         // from frame() only: this frame is shown no sooner than at this QueryPerformanceCounter time, at most 100 ms later. The core waits, after all addons have drawn
 };
 // Drawing. Units: the screen is 900 high or more, whatever its resolution. Colours are 0xAARRGGBB. Text is UTF-8.
 struct AddonCanvas {
