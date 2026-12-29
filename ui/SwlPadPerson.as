@@ -1,7 +1,7 @@
 // The game's own menu for a player (interact, or Square on a target), used with the controller: the choice is marked in it, and choosing does what a click would.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPerson {
-    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var sureFrom:Number; var shownAt:Number; var was:Number;
+    var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var sureFrom:Number; var shownAt:Number; var was:Number; var more:SwlPadHint; // more: what the game's menu has not
     static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat", "InviteToGuild", "Summon", "CreateRaid", "MoveSelfToTeam"]; // the game does not ask before these
     function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; tag = new SwlPadSure(m, "tag", 0, 0, 380); clock.onEnterFrame = function() { self.tick(); }; }
     static function game():MovieClip { return _root["friendlymenu"]; }
@@ -14,8 +14,13 @@ class SwlPadPerson {
 
     function tick():Void {
         n = getTimer(); var m:MovieClip = ready() ? menu() : undefined; if (m != now) { now = m; tries = 0; mark = undefined; if (open && m != undefined) begin(); }
-        if (now == undefined) { tag.no(); if (open) leave(); return; } if (open) { redraw(); return; }
+        if (now == undefined || !open) extra(false); if (now == undefined) { tag.no(); if (open) leave(); return; } if (open) { redraw(); return; }
         if (tries < 3 && (tries == 0 || n - at >= 3000)) { tries++; at = n; host.request(17); } // again if the DLL missed it
+    }
+    function other():Boolean { return SwlPadFollow.may(game()["m_CharID"]); }
+    function extra(v:Boolean):Void { // "Square: follow", below the menu or above it
+        if (!v) { if (more != undefined) clock.extra._visible = false; return; } var e:MovieClip = clock.extra; if (more == undefined) { e = SwlPadArt.clip(clock, "extra"); SwlPadArt.box(e, 0, 0, 110, 28, 5, 0x101318, 92); more = SwlPadHint.line(e, "words", 10, 3, 200, 14, "left", false, SwlPadArt.TEXT, "Square: follow"); }
+        var b:Object = now.getBounds(clock._parent); var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(); e._visible = true; e._xscale = e._yscale = 100 * k; e._x = Math.max(s.x + 6, Math.min(s.x + s.width - 110 * k - 6, b.xMin)); e._y = b.yMax + 6 + 28 * k > s.y + s.height ? b.yMin - 28 * k - 6 : b.yMax + 6;
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function begin():Void { sure = -1; tag.no(); shownAt = n; sel = -1; step(1); }
@@ -26,7 +31,7 @@ class SwlPadPerson {
     function step(d:Number):Void { var most:Number = now["m_DataProvider"].length; for (var i:Number = 0; i < most; i++) { sel = (sel + d + most) % most; if (usable(sel)) return; } }
     function press(b:Number):Void {
         if (now == undefined || n - shownAt < 300) return; // not the press that opened it
-        if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { ask(-1); step(b == SwlPadMenu.UP ? -1 : 1); redraw(); return; } if (b != SwlPadMenu.CROSS || !usable(sel)) return;
+        if (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) { ask(-1); step(b == SwlPadMenu.UP ? -1 : 1); redraw(); return; } if (b == SwlPadMenu.SQUARE && sure < 0 && other()) { var who = game()["m_CharID"]; close(); leave(); host.trail.start(who); return; } if (b != SwlPadMenu.CROSS || !usable(sel)) return;
         var e:Object = item(sel); var s:String = e.m_Label; for (var i:Number = 0; i < SERIOUS.length; i++) if (s == word(SERIOUS[i]) && sure != sel) { ask(sel); return; }
         if (sure == sel && (n - sureAt < 500 || host.tick - sureFrom < SwlPadSure.FRAMES)) return; // a double press is no answer
         if (s == _global.com.Utils.LDBFormat.LDBGetText("FriendsGUI", "sendAMessageMenuItem") && host.log.hidden) { var who:String = game()["m_Name"]; close(); host.showScreen(0); SwlPadCfg.whisper(who); return; } // the game would write it into its own window, which is hidden
@@ -40,6 +45,7 @@ class SwlPadPerson {
     function deep():Boolean { return sure >= 0; }
     function back():Void { ask(-1); }
     function redraw():Void { // the highlight is the game's own, as under the mouse
+        extra(!(sure >= 0) && other());
         var most:Number = now["m_DataProvider"].length; for (var i:Number = 0; i < most; i++) row(i)["m_Background"]._visible = i == sel;
         var r:MovieClip = row(sel); if (r == undefined || (mark._parent == r)) return; mark.removeMovieClip(); mark = r.createEmptyMovieClip("swlpadmark", r.getNextHighestDepth()); mark._x = r["m_Background"]._x + r["m_Background"]._width - 12; mark._y = r["m_Background"]._y + r["m_Background"]._height / 2; SwlPadArt.glyph(mark, true, 2, sure == sel ? 1.4 : 1.1);
     }

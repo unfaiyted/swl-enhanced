@@ -8,7 +8,7 @@ class SwlPadChat {
     static function print(s:String):Void { _global.com.GameInterface.UtilsBase.PrintChatText(s); }
     function news(n:Number):Void { // the DLL has lines of addons for the chat window
         if (isNaN(n) || n == last) return; var from:Number = last; last = n; if (from == undefined || n < from) return; // the first sight sets the start only
-        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); if (i > from && i <= n) SwlPadChat.print(c.attributes.t); } }; x.load("SwlPad/say.xml");
+        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); if (i > from && i <= n && !SwlPadFollow.heard(c.attributes.t)) SwlPadChat.print(c.attributes.t); } }; x.load("SwlPad/say.xml");
     }
     static function words():String { // places nobody filled stay as %2 and so on
         var a:Array = String(DistributedValue.GetDValue("SwlPadArgs", "")).split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined" && a[i] != "none") o.push(a[i]); return o.join(" ");

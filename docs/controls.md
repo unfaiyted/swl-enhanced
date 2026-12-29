@@ -164,6 +164,10 @@ Opens with the game's bank window. Left / Right goes across the middle.
 - **L1 / R1** changes between your bank and the cabal's. If you may not take things out of it again, a second press is needed
 - **R3** gives you the game's own window, **Circle** closes the bank
 
+## Following
+
+Switch on the addon "Follow" first. Put "Follow somebody of your group" on the hotbar, or press Square in the menu for a player, or type `/padfollow`: you walk after that member of your group, and a sign above the hotbar says so. Circle ends it, as does walking or any other button; a fight, a window, a loading screen and a time limit end it too. Details: [follow.md](follow.md).
+
 ## The menu for a player
 
 The game's own menu, from interacting with a player or Square on one you have targeted. Up / Down chooses, Cross does it, Circle closes. Leaving, kicking, ignoring and the like need a second press.

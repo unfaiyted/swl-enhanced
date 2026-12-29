@@ -112,6 +112,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::MAPWINDOW) g_wantMenu = pad::Menu::MAP; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L"", 0, "controller"); else tapKey(VK_RETURN); }
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk == pad::PETS) g_wantMenu = 22;
+    else if (vk == pad::FOLLOW) { if (!addons::g_following && GetTickCount() - addons::g_followEnd > 700) { g_useId = 9; g_uses++; } } // SwlPadFollow.start. While it goes on, any press ends it, so this one must not begin it anew
     else if (vk >= pad::TAG && vk < pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::TAG) + 0x40000000u; } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
@@ -141,9 +142,15 @@ static void watchPointer(uint32_t tick) { // character creation: what happens to
     logf_("creation: pointer at %ld,%ld of %ldx%ld, moved %d (our stick %d), put somewhere by the client %d times, mouse button %d%s, shown %d, confined to %ldx%ld at %ld,%ld, front %d %s", p.x - o.x, p.y - o.y, c.right, c.bottom, moved, g_stick, puts, down, ours ? " (ours)" : "", (int)cursor::shown(), k.right - k.left, k.bottom - k.top, k.left - o.x, k.top - o.y, g_front.told, g_link == 2 ? "marks" : "pointer");
     moved = puts = down = ours = g_stick = 0;
 }
+static volatile LONG g_touches, g_screen; // for addons: buttons pressed and the left stick used, so far; the screen of ours that has the buttons
+static int live(const char* k) { return !strcmp(k, "input") ? (int)(g_touches & 0x7FFFFFFF) : !strcmp(k, "screen") ? (int)g_screen : !strcmp(k, "pointer") ? (int)cursor::shown() : !strcmp(k, "world") ? (int)inWorld() : -1; }
+static void touches(uint32_t btn, bool stick) { // without L1, L2, R2 and the right stick: by themselves they choose a side of the hotbar or turn the camera
+    static uint32_t was; static bool out; btn &= ~(1u << pad::LB | 1u << pad::LT | 1u << pad::RT); if ((btn & ~was) || (stick && !out)) InterlockedIncrement(&g_touches); was = btn; out = stick;
+}
 static int g_page; // of the hotbar
 static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
+    g_screen = menu.light ? 0 : menu.open;
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
@@ -303,6 +310,8 @@ static DWORD WINAPI padThread(void*) {
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
         if (btn || abs(s.Gamepad.sThumbLX) > 8000 || abs(s.Gamepad.sThumbLY) > 8000 || abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) typing::g_hand = false;
+        { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; touches(btn, x * x + y * y > g_cfg.moveDz * g_cfg.moveDz); }
+        { static bool ends; bool b = btn >> 13 & 1; if (!b) ends = false; else if (addons::g_following && !menu.open) ends = true; if (ends) btn &= ~(1u << 13); } // Circle ends following (the addon has just counted it), and does nothing else
         { static bool shut; bool b = btn >> 13 & 1; if (b && typing::g_on && !shut) { typing::close(false); shut = true; } else if (!b) shut = false; if (shut) btn &= ~(1u << 13); } // Circle leaves the typing bar, and does nothing else
         bool was = menu.open != 0; static bool front;
         tailOpen(); // always: the UI may ask for a screen at any time
@@ -360,6 +369,7 @@ static DWORD WINAPI padThread(void*) {
         { uint32_t mask = g_cfg.layer[g_layer].mask; int side = front ? 0 : mask >> pad::LT & 1 ? 1 : mask >> pad::RT & 1 ? 2 : 0; static uint32_t before; if (int at = pad::barSlot(pressed & ~before, side); at >= 0) g_hit = (g_hit / 16 + 1) * 16 + at; before = pressed; if (g_page != mapper.page) { g_page = mapper.page; static int lines; if (lines++ < 40) logf_("bar: page %d", g_page + 1); } sendState(side, menu); }
         float lx = s.Gamepad.sThumbLX / 32767.f, ly = s.Gamepad.sThumbLY / 32767.f;
         { // autorun stands in for the left stick
+            if (addons::g_following) ran(g_run.stop(), "following somebody");
             bool may = !pointer && !front && mapper.canRun(g_cfg, btn, tick), rested = g_run.rested; if (pointer || front || !g_cfg.autoRun) ran(g_run.stop(), front ? "before the world" : pointer ? "a pointer is up" : "switched off");
             else { int what = g_run.step(may, lx, ly, g_cfg.moveDz); if (may && rested && !g_run.rested) mapper.zoomed(); ran(what, "the stick"); } }
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
@@ -485,7 +495,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::g_live = live; addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

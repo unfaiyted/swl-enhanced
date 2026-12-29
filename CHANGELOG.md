@@ -6,6 +6,10 @@
 - **A line at the top of the screen** says when the UI, the controller core or an addon was updated or reloaded, when a new UI is waiting for a quiet moment, and when an addon's new version does not start.
 - Both can be switched off: Settings > For testing ("Reload this UI by itself after an update", "Say when something was updated").
 
+## Following (addon, not yet tried in the game)
+
+- **Follow a member of your group** (addon, off at first, not yet confirmed in the game): the game has a hidden `/follow` of its own. It can now be started from the hotbar, with Square in the player menu, from the target menu or with `/padfollow`. A sign shows whom you follow; any press, a fight, a window, a loading screen or the time limit ends it.
+
 ## Rumble (addon, not yet tried in the game)
 
 - **Rumble**, off by default: the controller is felt when you are hit (by how much), low on health in a fight, die, dodge, can dodge again, or find something rare. DualSense by cable and Bluetooth, and Xbox-style pads. `/rumble test` plays every pattern and says which one. Ideas and plan: [docs/rumble.md](docs/rumble.md)

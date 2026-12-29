@@ -7,6 +7,7 @@
 #include "../src/keep.h"
 #include "../src/legacy.h"
 #include "../src/early.h"
+#include "../addons/follow/site.h"
 #include <stdarg.h>
 #include <xmmintrin.h>
 static void tell(const char* f, ...) { va_list a; va_start(a, f); vprintf(f, a); va_end(a); puts(""); }
@@ -66,9 +67,9 @@ static int lootAim() {
 // The check of added clips: only our login clip gets the other answer, and no register is touched that the client still needs
 static int g_real; extern "C" { __attribute__((used)) void swlpad_realMode() { g_real++; } } __attribute__((naked)) static void realMode() { __asm__("pushl %ecx; call _swlpad_realMode; popl %ecx; movl $4,%eax; xorl %edx,%edx; ret"); }
 static int guarded() {
-    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL login clip: %s\n", w); } }; void* was = early::swlpad_guardWas; early::swlpad_guardWas = (void*)realMode; static char m[0x130];
+    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL login clip: %s\n", w); } }; void* was = early::swlpad_guardWas; early::swlpad_guardWas = (void*)realMode; early::swlpad_clip = 1; static char m[0x130];
     auto ask = [&](const char* name) { memset(m, 0, sizeof m); strcpy(m + 0x24, name); *(int*)(m + 0x34) = (int)strlen(name); int a, d, b = 77, s = (int)m, D = 88; __asm__ volatile("call *%%eax" : "=a"(a), "=d"(d), "+b"(b), "+S"(s), "+D"(D) : "0"((void*)early::onGuard) : "ecx", "memory", "cc"); ok("registers", b == 77 && s == (int)m && D == 88 && !d); return a; };
-    ok("let in", ask("SwlPadLogin") == 0 && !g_real); ok("others refused", ask("SwlPadLogix") == 4 && ask("SwlPadLog") == 4 && ask("SwlPadLoginX") == 4 && ask("Other") == 4 && ask("") == 4 && g_real == 5); early::swlpad_guardWas = was; if (!bad) puts("ok   only our login clip is let in"); return bad;
+    ok("let in", ask("SwlPadLogin") == 0 && !g_real); ok("others refused", ask("SwlPadLogix") == 4 && ask("SwlPadLog") == 4 && ask("SwlPadLoginX") == 4 && ask("Other") == 4 && ask("") == 4 && g_real == 5); early::swlpad_clip = 0; ok("refused while switched off", ask("SwlPadLogin") == 4); early::swlpad_guardWas = was; if (!bad) puts("ok   only our login clip is let in"); return bad;
 }
 // The game's chat window goes undrawn, with the client's own functions behind the places: they are called for something of another class, which is hidden the client's way, and for the chat window, which is not.
 static float drawn(void* fn, void* view, float depth) { float o; int c = (int)view, a, d; int di; __asm__ volatile("movl %%esp,%%esi; pushl $0; pushl $0; pushl %[z]; call *%[f]; subl %%esp,%%esi" : "=t"(o), "+c"(c), "=a"(a), "=d"(d), "=S"(di) : [z] "D"(*(int*)&depth), [f] "b"(fn) : "memory", "cc"); return di ? -1 : o; }
@@ -120,5 +121,6 @@ int main(int c, char** v) {
     loot::g_log = tell; bool l = loot::find((HMODULE)b); if (l) printf("found: loot site %08lx\n", (unsigned long)((char*)loot::g_call.at - b)); else puts("LOOT NOT FOUND");
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
-    int bad = straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
+    int bad = !f | straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }

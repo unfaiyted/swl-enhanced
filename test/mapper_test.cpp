@@ -9,6 +9,7 @@
 #include "../src/fresh.h"
 #include "../src/rumble.h"
 #include "../addons/rumble/feel.h"
+#include "../addons/follow/follow.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -281,5 +282,18 @@ int main(int, char** a) {
         s.life = 30; int beats = 0; for (int i = 0; i < 4000; i++) for (int n = go(10); n--;) beats += p[n].pattern == HEART; ok("feel: the heart, but not for ever", beats > 14 && beats < 20); s.life = 60; go(10); s.life = 10; ok("feel: again after recovering", go(10) == 1 && go(700) == 0 && go(170) == 1); s.fight = 0; ok("feel: only in a fight", go(2000) == 0); s.fight = 1; s.life = 0; s.alive = 0; ok("feel: death, once, and no heart", go(10) == 1 && p[0].pattern == DEAD && go(10) == 0 && hit(500) == 0); s.alive = 1; s.life = 50; ok("feel: coming back is silent", go(10) == 0);
         o.hits = o.dodge = o.loot = o.low = o.menu = false; s.nDodge++; s.nLoot++; s.nMenu++; s.life = 5; ok("feel: all switched off", hit(900) == 0);
         AddonRumble r[6]; ok("feel: strength", scale(TABLE[HEAVY], 200, r) == 3 && r[0].low == 255 && r[2].high == 80 && scale(TABLE[feel::LIGHT], 10, r) == 2 && r[0].low == 7 && r[1].low == 3 && scale(TABLE[HEART], 50, r) == 3 && r[0].high == 0 && r[1].low == 0); }
+    { // following: every way it ends, and what does not end it
+        using namespace follow; Watch w; Seen s; unsigned t0 = 5000; auto begin = [&](int min = 5) { s = {t0, 1, 7, true, true, true, false, false, 0, 0, 0, 0, 0, 4}; w.begin(s, min); }; float walk = 0;
+        auto go = [&](int ms) { Why y = GOES; for (; ms > 0 && y == GOES; ms -= 20) { s.now += 20; s.steps++; s.x += walk; y = w.look(s); } return y; };
+        begin(); ok("follow: standing near them goes on", go(20000) == GOES); s.input++; ok("follow: any press", w.look(s) == INPUT); begin(); s.input--; ok("follow: a counter that starts over is a press too", w.look(s) == INPUT);
+        begin(); s.going = false; ok("follow: ended by the game", w.look(s) == GAME); begin(); s.dist = 24.8f; go(20); s.going = false; ok("follow: ended by the game, too far", w.look(s) == AWAY);
+        begin(); s.front = false; ok("follow: not in front", w.look(s) == FRONT); begin(); s.world = false; ok("follow: leaving the world", w.look(s) == ZONE); begin(); s.fallen = 1; ok("follow: you died", w.look(s) == DEAD); begin(); s.fallen = 2; ok("follow: they died", w.look(s) == THEIRS); begin(); s.combat = 1; ok("follow: a fight", w.look(s) == FIGHT); begin(); s.combat = -1; ok("follow: not without knowing about fights", w.look(s) == BLIND);
+        begin(); s.screen = true; ok("follow: a window while it begins", go(780) == GOES); s.screen = false; ok("follow: that closed again", go(2000) == GOES); s.screen = true; ok("follow: a window", go(20) == WINDOW); begin(); s.screen = true; ok("follow: a window that stays from the beginning", go(2000) == WINDOW);
+        s = {t0, 1, 7, true, true, true, false, true, 0, 0, 0, 0, 0, 4}; w.begin(s, 5); ok("follow: played with a pointer all the time", go(3000) == GOES); s.screen = true; ok("follow: there a window of ours counts", go(20) == WINDOW); s.screen = false; s.pointer = false; go(20); s.pointer = true; ok("follow: and a pointer that comes back", go(20) == WINDOW);
+        begin(); s.dist = 9; walk = .1f; ok("follow: on the way", go(10000) == GOES); walk = 0; ok("follow: held up for a moment", go(2900) == GOES); ok("follow: something in the way", go(300) == STUCK); begin(); s.dist = -1; ok("follow: nor without a distance", go(3200) == STUCK);
+        begin(); s.now += 20; s.steps++; s.x = 9; ok("follow: moved by no legs", w.look(s) == ZONE); begin(); s.now += 400; s.steps++; s.x = 7; ok("follow: a picture that took long", w.look(s) == GOES); begin(); s.now += 1400; ok("follow: the client waits", w.look(s) == GOES); s.now += 200; ok("follow: the client asks no more", w.look(s) == ZONE);
+        begin(1); ok("follow: up to the time set", go(59980) == GOES && go(20) == LONG); begin(500); ok("follow: ten minutes at most, whatever is set", go(599980) == GOES && go(20) == LONG); ok("follow: limits", limit(0) == 60000 && limit(-3) == 60000 && wanted(0) == 3 && wanted(NAN) == 3 && wanted(4) == 4 && wanted(50) == 4.5f);
+        Rest r; ok("follow: stops near them, goes on a little later", !r.stands(3.01f, 3) && r.stands(3, 3) && r.stands(3.3f, 3) && !r.stands(3.5f, 3) && !r.stands(3.3f, 3) && !r.stands(-1, 3)); ok("follow: words", sizeof WORDS / sizeof *WORDS == BLIND + 1 && vkFromName("FOLLOW") == FOLLOW);
+    }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

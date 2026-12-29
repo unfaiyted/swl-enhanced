@@ -20,6 +20,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
 | `test/place.sh` | an ability placed on the ground: its own button or Cross sets it down once, Circle gives it up, and a client that is not as expected is left alone |
+| `test/follow.sh` | the addon follow over a stand-in for the game's `/follow`: distance, every way it ends, core swap, switching off, and a client that is not as expected is left alone |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
 | `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |

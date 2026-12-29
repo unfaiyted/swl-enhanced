@@ -39,7 +39,7 @@ class SwlPadMenuRows {
     // What our swlpad.ini comes with where SwlPadCfg notes how the game itself is without it.
     static var DEFAULTS:Array = [["HUD.AbilityBar", "0"], ["HUD.WeaponEnergy", "0"], ["HUD.Backdrop", "0"], ["HUD.Missions", "0"]];
     static var ACTIONS:Array = [ // the long list of what a button can do, in groups; what is in none of them comes last
-        ["Fighting", ["MOUSE1", "MOUSE2", "Q", "1", "2", "E", "Z", "C", "TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3", "SHIFT+R", "CTRL", "SHIFT"]], ["Moving and looking", ["F", "SPACE", "X", "MOUSE3", "ESC", "ALT", "WHEELUP", "WHEELDOWN", "V"]], ["Hotbar pages", ["PAGE1", "PAGE2", "PAGE3", "PAGE4"]], ["Targets", ["TARGETPREV", "TARGETNEXT", "PARTYPREV", "PARTYNEXT", "TARGETMENU", "TARGETBACK"]],
+        ["Fighting", ["MOUSE1", "MOUSE2", "Q", "1", "2", "E", "Z", "C", "TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3", "SHIFT+R", "CTRL", "SHIFT"]], ["Moving and looking", ["F", "SPACE", "X", "MOUSE3", "ESC", "ALT", "WHEELUP", "WHEELDOWN", "V"]], ["Hotbar pages", ["PAGE1", "PAGE2", "PAGE3", "PAGE4"]], ["Targets", ["TARGETPREV", "TARGETNEXT", "PARTYPREV", "PARTYNEXT", "TARGETMENU", "TARGETBACK", "FOLLOW"]],
         ["Our screens", ["MAINMENU", "BAGS", "GEAR", "SKILLS", "QUESTS", "TRACKER", "MAPWINDOW", "TELEPORT", "RECALL", "PETS", "CHAT", "WRITE", "FOCUS"]], ["The game's windows", ["I", "N", "J", "M", "L", "Y", "H", "P", "O", "B", "SHIFT+P", "SHIFT+T", "SHIFT+V", "SHIFT+J", "SHIFT+I", "SHIFT+F", "SHIFT+G"]]];
 
     static function isRow(r:Array):Boolean { var k:String = r[2]; return typeof(r[1]) == "string" && r[0] != "" && r[1].indexOf(".") > 0 && (k == "n" || k == "b" || k == "h" || k == "e" || k == "k"); }

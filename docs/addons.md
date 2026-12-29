@@ -97,6 +97,8 @@ X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, st
 
 `ui/SwlPadData.as` sends these through the game's log while an addon is on, about four times a second and only when they change. They are for display: too slow and too coarse for anything else. Add new ones there.
 
+The core answers four more by itself, at the moment you ask: `input`, a number that goes up with every button of the controller and every use of the left stick (not L1, L2, R2 or the right stick); `screen`, the number of our screen that has the buttons, or 0; `pointer`, 1 while the game shows its mouse pointer; `world`, 0 before the world and while a zone loads. And while the addon `follow` is on there is `fallen`: 1 you are dead, 2 the one you follow is.
+
 ## If an addon crashes
 
 A crash takes the game with it. If it happens within the first 120 frames, the addon stays off at the next start, until you switch it off and on or replace it. After that point, switch it off by hand: set it to 0 under `[Addons]` in `swlpad.ini`.
@@ -108,6 +110,10 @@ A crash takes the game with it. If it happens within the first 120 frames, the a
 ## Limits
 
 The server decides damage, cooldowns and loot, so addons change how the game looks and feels, not its rules. This project does not include automated play: one press, one action.
+
+## Follow
+
+`addons/follow` watches over the game's own `/follow`: see [follow.md](follow.md). The core knows it by its name: while it says `[follow] 1`, Circle only ends it.
 
 ## Watch, the debug log
 
