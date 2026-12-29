@@ -63,6 +63,9 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
+// (include them here)
+#include "t_latent.h"
+#include "t_texlod.h"
 #include "t_hash.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -82,6 +85,8 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
+    {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
+    {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
     {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
