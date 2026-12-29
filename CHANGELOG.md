@@ -2,8 +2,8 @@
 
 ## 2026-12-29, shaders the game has already
 
-- `shipped`, a switch of Perf ("Less stutter: ready-made shaders used instead of made again"): the game comes with ready-made shaders, but refuses those for the shapes of nearly all models because of a check value that is out of date, and makes the same ones again while you play. This takes them from the game's own file. In the test 0.03 ms instead of 11 to 142. It helps where you have not been before. Off, not tried in the game yet
-- `shaderroom`, a switch of Perf ("Long sessions: forget shaders that are not in use"): the game keeps about 36,600 shaders in its memory, 216 MB, and uses one or two thousand. This gives the others back; one that is wanted later comes from the file. Off, not tried in the game yet
+- `shipped`, a switch of Perf ("Ready-made shaders used, not made again"): the game comes with ready-made shaders, but refuses those for the shapes of nearly all models because of a check value that is out of date, and makes the same ones again while you play. This takes them from the game's own file. In the test 0.03 ms instead of 11 to 142. It helps where you have not been before. Off, not tried in the game yet
+- `shaderroom`, a switch of Perf ("Shaders not in use are forgotten"): the game keeps about 36,600 shaders in its memory, 216 MB, and uses one or two thousand. This gives the others back; one that is wanted later comes from the file. Off, not tried in the game yet
 - `perf.csv` has three new columns at the end: how many shaders the game holds, how much memory they take, and how many were used
 - New shaders are saved every six minutes, not only when the game ends as it should, as we had written
 
