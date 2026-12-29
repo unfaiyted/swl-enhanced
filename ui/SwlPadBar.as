@@ -13,7 +13,7 @@ import com.Utils.ID32;
 
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 72; static var HALF:Number = 146; static var WIDE:Number = 568; static var TALL:Number = 88; /* the whole hotbar */ static var POTION:Number = 9269472;
-    static var inst:SwlPadBar; static var RING:Array = [5, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
+    static var inst:SwlPadBar; static var RING:Array = [5, 76, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
     var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var dodge:SwlPadDodge; var gains:SwlPadGains; var mouse:SwlPadMouse; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var placing:SwlPadPlace; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
@@ -64,7 +64,7 @@ class SwlPadBar {
         screens[26] = new SwlPadCraft(root.createEmptyMovieClip("craft", 40), this);
         screens[30] = new SwlPadInspect(root.createEmptyMovieClip("inspect", 68), this);
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
-        target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); root.placing.steady = true; readConfig();
+        target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 13), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); root.placing.steady = true; readConfig();
         var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
     }
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
@@ -191,7 +191,7 @@ class SwlPadBar {
     function press(b:Number):Void {
         presses_++; tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
         if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
-        for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { if (RING[i + 1] == SwlPadFrames.SCREEN && !frames.has()) i++; if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
+        for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { while (i + 1 < RING.length && RING[i + 1] > 70 && !screens[RING[i + 1]].has()) i++; /* effects and signs only while there are some */ if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
 
     // ---- Escape on the keyboard ----

@@ -55,7 +55,7 @@ class SwlPadTrack {
         if (main && SwlPadCfg.num("Quests.Distance") != 0) { var d:String = SwlPadQuestData.distanceText(); if (d != "") a.push(d); } return a.join("   ");
     }
 
-    static function covered(s:Number):Boolean { return !(!s || s == 5 || (s >= 10 && s <= 13) || s == 15 || s == 17 || s == 18 || s == 21 || s == SwlPadFrames.SCREEN); } // by any window of ours but this list and the ones at the edges or in the game's own windows
+    static function covered(s:Number):Boolean { return !(!s || s == 5 || (s >= 10 && s <= 13) || s == 15 || s == 17 || s == 18 || s == 21 || s == SwlPadFrames.SCREEN || s == SwlPadNotes.SCREEN); } // by any window of ours but this list and the ones at the edges or in the game's own windows
 
     // ---- drawing ----
     function redraw():Void {

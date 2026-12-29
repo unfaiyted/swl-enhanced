@@ -39,6 +39,8 @@ Second group of the HUD layout. The game has no settings for these, so they are 
 
 The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`).
 
+`SwlPadNotes` (screen 76, known only to the UI) goes through the game's small signs: visible icons of `AnimaWheelLink` and `SignUpNotifications`, and `Tradepost.HasUnreadMail()`. Cross calls the icon's own `onPress`, the same function a click runs; messages are read one by one as in the quest list, queues open our group finder, mail our mail page. Most icons in `AnimaWheelLink` (lore, achievements, pets) are commented out in this version of the game, so in practice it is messages, claims, PvP rewards and support answers.
+
 For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
 
 ## Your dodge

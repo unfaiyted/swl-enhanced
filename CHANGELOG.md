@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, forty-ninth round
+
+- Mail, messages, items to claim and the queue signs can be selected with the touchpad, right after the quest list, and opened with Cross. The stop is only there while one of them is
+
 ## 2026-12-29, forty-eighth round
 
 - The loot list also finds things for which the game sends no usable signal, as with a looted bag that was missed

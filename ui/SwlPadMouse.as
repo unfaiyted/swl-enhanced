@@ -6,7 +6,7 @@ class SwlPadMouse {
     function take(m:MovieClip):Void { var self:SwlPadMouse = this; m.useHandCursor = false; m.onPress = function() { if (SwlPadLog.pointer()) self.press(_root._xmouse, _root._ymouse, false); }; m.onRelease = m.onReleaseOutside = function() { if (!self.live) self.let(); }; m["onMousePress"] = function(b) { if (b == 2 && SwlPadLog.pointer()) self.press(_root._xmouse, _root._ymouse, true); }; } // handlers also make the client send clicks here instead of into the world
     function at(m:MovieClip):Object { if (!live) return {x:m._xmouse, y:m._ymouse}; var p:Object = {x:x, y:y}; m.globalToLocal(p); return p; }
     function window():Void { // another one is open: its clicks, and no mark that belonged to the last
-        shown = host.shown; hold = undefined; if (over.substr(0, 4) == "spot") { over = "-"; hover(); } if (shown == 0 || shown == 15 || shown == 18 || shown == SwlPadFrames.SCREEN || taken[shown]) return; taken[shown] = true; take(host.screens[shown].mc);
+        shown = host.shown; hold = undefined; if (over.substr(0, 4) == "spot") { over = "-"; hover(); } if (shown == 0 || shown == 15 || shown == 18 || shown == SwlPadFrames.SCREEN || shown == SwlPadNotes.SCREEN || taken[shown]) return; taken[shown] = true; take(host.screens[shown].mc);
     }
     function mine():Boolean { return !live && host.shown > 0 && host.shown != 18 && SwlPadLog.pointer() && under(_root._xmouse, _root._ymouse).kind == "spot"; } // the pointer of the game stands on something in a window of ours
     function pointer():Void { // the same marks and pulling with the pointer of the game

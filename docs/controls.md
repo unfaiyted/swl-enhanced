@@ -30,7 +30,7 @@ Settings > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]
 | Square | target menu; without a target, the map |
 | Circle | let go of the target |
 | L3 | sprint, held: autorun |
-| Touchpad click | quest list, then chat, then minimap, then out again |
+| Touchpad click | quest list, then the signs for mail, messages and queues if there are any, your effects, chat, minimap, then out again |
 | Touchpad click while a notice says "to view" | what you just found: lore, achievement, pet, mount, emote or the teleport list; up to three seconds after it too |
 | Touchpad + D-pad up / down | zoom |
 
@@ -191,6 +191,10 @@ The free camera is off until switched on, keeping the chosen enemy is on. With t
 ## Cabal and friends
 
 L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online, Cross opens the menu for a person, Square on the overview opens a small menu with "Leave this cabal", which asks first, R3 the game's window, Circle closes.
+
+## Mail, messages and other signs
+
+The touchpad stops at them right after the quest list, only while there is one: the envelope for messages, what stands above it (items to claim, rewards from PvP, an answer from customer support), the signs for being in a queue, and unread mail. The D-pad goes from one to the next, Cross opens the marked one, Circle goes back.
 
 ## Effects
 
