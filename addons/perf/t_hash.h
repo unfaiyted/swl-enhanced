@@ -11,7 +11,7 @@ extern "C" { void* swlpad_hashOrder; volatile LONG swlpad_hashOwner, swlpad_hash
 PLAIN_CODE unsigned swlpad_hashValue(unsigned char* s, int own) { return own ? state::value(s, g_memory) : state::value(s); }
 PLAIN_CODE void swlpad_hashFind(const state::Table* t, state::Node** out, const unsigned* key, int own, int kind) {
     state::Plain p{kind == 0 ? 84 : kind == 1 ? 56 : 40}; auto& m = g_memory;
-    *out = !own ? state::entry(t, key, p.bytes / 4, p) : kind == 0 ? state::entry(t, key, 21, m.large[2]) : kind == 1 ? state::entry(t, key, 14, m.middle[2]) : state::entry(t, key, 10, m.small[2]); } }
+    *out = !own ? state::entry(t, key, p.bytes / 4, p) : kind == 0 ? state::entry(t, key, 21, m.blend) : kind == 1 ? state::entry(t, key, 14, m.depth) : state::entry(t, key, 10, m.raster); } }
 #define OWN_OR(work) "movl %fs:0x24,%ecx; cmpl _swlpad_hashOwner,%ecx; jne 2f; incl _swlpad_hashIn; movl $1,%ecx; " work "decl _swlpad_hashIn; jmp 1f; 2: " PATCH_IN "xorl %ecx,%ecx; " work PATCH_OUT "1: "
 #define VALUE "pushl %edi; pushl %ecx; pushl $12; movl %esi,%edi; call *_swlpad_hashOrder; pushl %esi; call _swlpad_hashValue; addl $8,%esp; movl %eax,0x34(%esi); movl $12,0x30(%esi); popl %edi; " // the first call takes its number off the stack
 __attribute__((naked)) static void ours() { __asm__(OWN_OR(VALUE) "leal 0x34(%esi),%eax; ret"); } // state in esi, answer in eax: where the value is
@@ -34,5 +34,5 @@ static bool set(bool on) {
     if (!on) { for (auto& c : g_calls) patch::undo(c); bool ok = patch::quiet(); for (int i = 0; i < 200 && swlpad_hashIn; i++) Sleep(5); Sleep(20); /* counted out, it still has a jump of ours to do */ return ok && !swlpad_hashIn; }
     swlpad_hashIn = 0; swlpad_hashOwner = (LONG)tweak::g_render; for (auto& c : g_calls) if (!patch::lead(c)) { for (auto& d : g_calls) patch::undo(d); return false; } return true;
 }
-static int tell(char* o, int size) { int a = g_memory.lists.asked, f = g_memory.lists.found; return snprintf(o, size, "long lists seen again %d%%%s", a ? f * 100 / a : 0, g_memory.lists.rest ? ", resting" : ""); }
+static int tell(char* o, int size) { auto& m = g_memory; const char* r = " (resting)"; return snprintf(o, size, "seen again: blocks %d%%%s, slots %d%%%s, tables %d%%%s %d%%%s %d%%%s", m.blocks.share, m.blocks.rest ? r : "", m.lists.j.share, m.lists.j.rest ? r : "", m.blend.j.share, m.blend.j.rest ? r : "", m.depth.j.share, m.depth.j.rest ? r : "", m.raster.j.share, m.raster.j.rest ? r : ""); }
 }
