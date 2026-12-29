@@ -96,7 +96,7 @@ From three recordings of the main thread (50, 34 and 44 seconds, one computer) a
 
 ## Particle effects on several cores? (2026-12-29)
 
-From today's samples of both threads (zone 3030, 134 fps) and the client's code; addresses with base 0x400000. **Answer: no, but most of what threads would have won can be had without them.** The switch is `ahead`; it is not measured in the game yet.
+From today's samples of both threads (zone 3030, 134 fps) and the client's code; addresses with base 0x400000. **Answer: no, but most of what threads would have won can be had without them.** The switch is `sparks`; it is not measured in the game yet.
 
 **What it costs.** All effects together 26% of the drawing thread, 1.7 ms a frame; the client's own clock says the same (`c_particles_ms`). It is one pass, 0xDAA040: first the models that moved since the last frame (0xDA9E20, 1.5%), then each effect in view (0xDA9C00 calls 0xCC29B0, 24%). In an effect: flat particles (0xD21DA0) 2.8%; models as particles (0xCC3120, one 0xDEE070 for each) 17.9%, of which moving their skeletons (0xD04CB0) 6.1%, placing them in the world (0xD4EA00) 4.6% and colours 2.7%. The corners of flat particles are not made here but when drawing, and nothing of this pass is sorted or drawn.
 
@@ -112,6 +112,6 @@ Only the movement of the skeletons is pure arithmetic for one model: it reads fi
 
 The client's job manager (0x466A40: a function and what to give it) is made to start something and forget it: one queue with a lock for all, and no way to wait for a single job was found.
 
-**What it really waits for** is the memory: about 0.6 ms of the pass is spent at the first look at one more small object, some 35 places in the code, each 3 to 60 microseconds a frame. `ahead` asks for them early, for several effects at once. Our own `texlod` is among them: the look at textures at rest is 2.8% of the drawing thread, almost only waiting. In a made-up world of 200 particles the hint took away about two thirds of the waiting, its own time included; what it does in the game has to be measured.
+**What it really waits for** is the memory: about 0.6 ms of the pass is spent at the first look at one more small object, some 35 places in the code, each 3 to 60 microseconds a frame. `sparks` asks for them early, for several effects at once. Our own `texlod` is among them: the look at textures at rest is 2.8% of the drawing thread, almost only waiting. In a made-up world of 200 particles the hint took away about two thirds of the waiting, its own time included; what it does in the game has to be measured.
 
 **Left over:** the last step of a skeleton (0xD05280, 2.1%) keeps the size of the model in memory at every bone and waits for it each time; the same arithmetic with the size kept in registers would save perhaps 0.03 to 0.06 ms. Too little to be seen in a comparison, so not built.

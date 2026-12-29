@@ -1,9 +1,9 @@
-// What t_ahead.h tells the processor beforehand about particle effects. No Windows and nothing of the client, so test/ahead_test.cpp can check it: every place we read must be one the client itself reads next, and must have been asked for one step earlier.
+// What t_sparks.h tells the processor beforehand about particle effects. No Windows and nothing of the client, so test/sparks_test.cpp can check it: every place we read must be one the client itself reads next, and must have been asked for one step earlier.
 // An effect is a tree of small things all over the memory: effect > emitter > its list of particles > particle > model > parts of the model > textures. The client goes through it one after the other and waits for the memory at nearly each step.
 // Here many branches are followed at once, a step at a time: first ask for the place of every one, then read them, which gives the places of the next step. Nothing is written but our own lists, and asking cannot fail. A list that is full only means that the rest is not asked for.
 // M: how to read a pointer, a byte or half a word, how to ask for a place, and the locks. Addresses are numbers of 32 bits, as in the client.
 #pragma once
-namespace ahead {
+namespace sparks {
 typedef unsigned A; enum { EFFECTS = 16, MODELS = 32, MOST = 128, MOVED = 1024, ROWS = 1024, PARTS = 8, TEXTURES = 16, LONG_LIST = 512 };
 template <int N> struct List { A at[N]; int n = 0; void add(A a) { if (a && n < N) at[n++] = a; } A* begin() { return at; } A* end() { return at + n; } };
 struct Places { A rows, end, moved, movedCount, manager; }; // where the client keeps: the first row of its list of effects and the end of it, the list of moved models and how many, the manager of textures

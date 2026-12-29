@@ -13,7 +13,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/stutter_test test/stutter_test.cpp && build/stutter_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/draw_test test/draw_test.cpp && build/draw_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shade_test test/shade_test.cpp && build/shade_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/ahead_test test/ahead_test.cpp && build/ahead_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/sparks_test test/sparks_test.cpp && build/sparks_test
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def

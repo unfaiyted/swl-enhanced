@@ -85,7 +85,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_first.h"
 #include "t_walk.h"
 #include "t_crowd.h"
-#include "t_ahead.h"
+#include "t_sparks.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -120,7 +120,7 @@ static Tweak g_all[] = {
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
     {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", HOLD, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell<0>}, // by name until somebody has looked at the picture
     {"twice", "Twice", "large fixed models go into the depth of the picture once, not twice", HOLD, twice::can, twice::set, 0, twice::tell}, // by name until somebody has looked at the picture
-    {"ahead", "Ahead", "what particle effects need is fetched from memory beforehand", HOLD, ahead::can, ahead::set, 0, ahead::tell}, // by name until it is measured in the game
+    {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, 0, sparks::tell}, // by name until it is measured in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly

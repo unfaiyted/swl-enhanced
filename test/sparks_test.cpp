@@ -1,6 +1,6 @@
-// The hint for particle effects (addons/perf/ahead.h) on a made-up world: does it read only what is there, does it ask for a place before it reads it, and has the client's own way through the effects then hardly a place left that was not asked for?
+// The hint for particle effects (addons/perf/sparks.h) on a made-up world: does it read only what is there, does it ask for a place before it reads it, and has the client's own way through the effects then hardly a place left that was not asked for?
 // With "bench" (and without the checks of the compiler): how long that way takes with and without the hint, the things scattered over 256 MB and the caches emptied before.
-#include "../addons/perf/ahead.h"
+#include "../addons/perf/sparks.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <xmmintrin.h>
-using namespace ahead; static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL ahead: %s\n", w); } }
+using namespace sparks; static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL sparks: %s\n", w); } }
 static unsigned char* g_mem; static unsigned g_size, g_top; static std::vector<unsigned char> g_there, g_asked; static int g_wild, g_cold, g_reads, g_held, g_order; static bool g_strict; static std::mt19937 g_r(5);
 static int in(int a, int b) { return std::uniform_int_distribution<int>(a, b)(g_r); }
 static std::vector<unsigned> g_free; // places of 4 KB, in any order
@@ -43,12 +43,12 @@ template <class M> static unsigned client(int hint, Count& c) { // the client's 
 static void room(unsigned size, bool strict) { g_size = size; g_strict = strict; g_mem = (unsigned char*)aligned_alloc(4096, size); memset(g_mem, 0, size); g_free.clear(); for (unsigned a = 4096; a < size - 0x40000; a += 4096) g_free.push_back(a); std::shuffle(g_free.begin(), g_free.end(), g_r); if (strict) { g_there.assign(size, 0); g_asked.assign(size / 64 + 1, 0); } }
 int main(int argc, char** argv) {
     if (argc > 1 && !strcmp(argv[1], "bench")) { room(256u << 20, false); world(120, 3); std::vector<char> big(64 << 20); unsigned sum = 0; Count c = {}; std::vector<double> t[4]; for (int r = 0; r < 120; r++) for (int way = 0; way < 4; way++) { if (way < 3) for (size_t i = 0; i < big.size(); i += 64) big[i]++; auto a = std::chrono::steady_clock::now(); if (way == 2) { Count d = {}; moved<Fast>(g_w); for (int i = 0; i < g_effects;) i = effects<Fast>(g_w, i, d); } else sum += client<Fast>(way == 1, c); t[way].push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - a).count()); } // way 2: the hint alone, 3: when everything is in the cache already
-        for (auto& v : t) std::sort(v.begin(), v.end()); printf("ahead: %u effects, %u particles, %u models, %u parts a pass; waiting for the memory %.0f us without the hint, %.0f us with it, the hint alone %.0f, all there already %.0f (%u)\n", c.effects / 120, c.particles / 120, c.models / 120, c.parts / 120, t[0][60], t[1][60], t[2][60], t[3][60], sum & 1); return 0; }
+        for (auto& v : t) std::sort(v.begin(), v.end()); printf("sparks: %u effects, %u particles, %u models, %u parts a pass; waiting for the memory %.0f us without the hint, %.0f us with it, the hint alone %.0f, all there already %.0f (%u)\n", c.effects / 120, c.particles / 120, c.models / 120, c.parts / 120, t[0][60], t[1][60], t[2][60], t[3][60], sum & 1); return 0; }
     room(64u << 20, true); int wild = 0, cold = 0, reads = 0, missed = 0, all = 0, plain = 0; bool held = false;
     for (int r = 0; r < 60; r++) { g_there.assign(g_size, 0); memset(g_mem, 0, g_size); g_free.clear(); for (unsigned a = 4096; a < g_size - 0x40000; a += 4096) g_free.push_back(a); std::shuffle(g_free.begin(), g_free.end(), g_r); std::fill(g_asked.begin(), g_asked.end(), 0); r % 10 == 9 ? world(3, 200) : world(in(1, 60), in(1, 6)); std::vector<unsigned char> was(g_mem, g_mem + g_size); auto fresh = [&] { g_wild = g_cold = g_reads = 0; };
         std::vector<unsigned char> asked = g_asked; Count c = {}; fresh(); moved<Strict>(g_w); for (int i = 0; i < g_effects;) { int n = effects<Strict>(g_w, i, c); if (n <= i) { ck("it goes on", false); break; } i = n; } wild += g_wild; cold += g_cold; reads += g_reads; held |= g_held != 0; ck("nothing is written", !memcmp(was.data(), g_mem, g_size));
         g_asked = asked; fresh(); client<Strict>(0, c); ck("the world is in order", !g_wild); if (r % 10 != 9) plain += g_cold; g_asked = asked; fresh(); client<Strict>(1, c); if (r % 10 != 9) { missed += g_cold; all += g_reads; } }
-    printf("ahead: %d reads of the hint, %d not asked for before; on the client's way %d of %d reads would wait, without the hint %d\n", reads, cold, missed, all, plain); ck("it reads only what is there", !wild); ck("it asks before it reads", cold < reads / 50); ck("it asks for nearly all the client needs", missed < plain / 10); ck("locks are given back and in order", !held && !g_order);
+    printf("sparks: %d reads of the hint, %d not asked for before; on the client's way %d of %d reads would wait, without the hint %d\n", reads, cold, missed, all, plain); ck("it reads only what is there", !wild); ck("it asks before it reads", cold < reads / 50); ck("it asks for nearly all the client needs", missed < plain / 10); ck("locks are given back and in order", !held && !g_order);
     Count c = {}; W(g_w.end) = W(g_w.rows); g_wild = 0; moved<Strict>(g_w); ck("no effects", effects<Strict>(g_w, 0, c) == 1 && !g_wild); W(g_w.rows) = W(g_w.end) = W(g_w.moved) = W(g_w.movedCount) = 0; moved<Strict>(g_w); ck("nothing at all", effects<Strict>(g_w, 0, c) == 1 && !g_wild && !g_held);
-    printf("ahead: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
+    printf("sparks: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
 }
