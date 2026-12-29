@@ -24,6 +24,8 @@ Before: the frame rate must be free. No limit in the game, the driver or an over
 
 **Send back:** from `swlpad/addons/perf` the files `results.txt`, `results.csv`, `perf.csv`, `spikes.csv`, and `swlpad.log` from the game's folder; and in your words what looked wrong. The first four have no names in them; the log is for us only, not for a public place.
 
+**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "After minutes in an area: equal things drawn together" somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
+
 Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try loadwait` just after a start of the game, and `/perf ab long <switch>` (16 minutes) for whatever was close.
 
 ## Commands

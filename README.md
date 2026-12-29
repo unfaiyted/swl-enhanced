@@ -44,6 +44,8 @@ Taken in the running game. The character's name is replaced.
 
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
+- Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
+- Measuring how the game runs, and switches that may make it quicker, all off at first and not yet measured in the game (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 
