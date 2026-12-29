@@ -72,6 +72,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_frame.h"
 #include "t_instance.h"
 #include "t_views.h"
+#include "t_consts.h"
 #include "t_calls.h"
 #include "t_looks.h"
 #include "t_scenes.h"
@@ -105,6 +106,7 @@ static Tweak g_all[] = {
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
+    {"consts", "Consts", "the numbers for each draw go into one large buffer", GAIN, consts::can, consts::set, 0, consts::tell},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
