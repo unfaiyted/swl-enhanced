@@ -26,3 +26,7 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
     if (n >= 28 && n < 33 && !GetEnvironmentVariableA("FAKE_DO", 0, 0)) { s->Gamepad.wButtons = XINPUT_GAMEPAD_LEFT_SHOULDER; if (n > 28) { s->Gamepad.sThumbRX = 0; s->Gamepad.sThumbRY = -32767; } } // L1, then the right stick down: zoom out
     return 0;
 }
+// rumble.sh: what the motors were told, and when
+extern "C" DWORD WINAPI XInputSetState(DWORD i, XINPUT_VIBRATION* v) {
+    if (i) return ERROR_DEVICE_NOT_CONNECTED; if (FILE* f = fopen("rumble.txt", "ab")) { fprintf(f, "%lu %d %d\n", GetTickCount(), v->wLeftMotorSpeed / 257, v->wRightMotorSpeed / 257); fclose(f); } return 0;
+}

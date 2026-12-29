@@ -6,6 +6,8 @@
 #include "../src/stage.h"
 #include "../src/steer.h"
 #include "../src/autorun.h"
+#include "../src/rumble.h"
+#include "../addons/rumble/feel.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -250,5 +252,29 @@ int main(int, char** a) {
       again("open bags"); say("screen 5 9"); ok("stage: ends when a shop opens", !g.live && !m.open); again("open bags"); deaf = true; tick(100); ok("stage: ends without a word from the UI", !g.live && !m.open); again("open bags"); tick(3100); ok("stage: ends when nothing is asked of it", !g.live && !m.open);
       tidy = false; ok("stage: clean or not at all", go("start") == -1 && !g.live && strstr(g.said, "clean")); tidy = true; again(0); P("open wardrobe"); g.take(c, t); tick(0); g.step({t, true, true, true, 0}, m); say("stage 4 no 29 off"); ok("stage: the UI refuses a screen", g.step({t, true, true, true, 0}, m) == -1 && !m.open && strstr(g.said, "off"));
       char s1[300], s2[300]; ok("stage: told to the UI, same length", writeState(s1, 300, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, "", 2) == writeState(s2, 300, 0, m, 1) && strstr(s1, " e=\"2\"") && strstr(s2, " e=\"0\"")); }
+    { // the report that plays the motors: published layout, checksums from another program (zlib)
+        uint8_t r[ds::BT_OUT]; auto zero = [&](int from, int to) { for (int i = from; i < to; i++) if (r[i]) return false; return true; }; auto sum = [&] { return r[74] | r[75] << 8 | r[76] << 16 | (uint32_t)r[77] << 24; };
+        ok("rumble: usb, only the motors", ds::rumble(r, false, 3, 255, 128) == 48 && r[0] == 2 && r[1] == 3 && r[2] == 0 && r[3] == 64 && r[4] == 128 && zero(5, 78));
+        ok("rumble: usb, stop", ds::rumble(r, false, 4, 0, 0) == 48 && r[0] == 2 && r[1] == 3 && zero(2, 78)); ok("rumble: the weakest is not lost", ds::rumble(r, false, 0, 1, 1) == 48 && r[3] == 1 && r[4] == 1);
+        ok("rumble: bluetooth", ds::rumble(r, true, 3, 255, 128) == 78 && r[0] == 0x31 && r[1] == 0x30 && r[2] == 0x10 && r[3] == 3 && r[4] == 0 && r[5] == 64 && r[6] == 128 && zero(7, 74) && sum() == 0xa03c6e33);
+        ok("rumble: bluetooth, stop, the number wraps", ds::rumble(r, true, 31, 0, 0) == 78 && r[1] == 0xf0 && zero(4, 74) && sum() == 0x6eec0418); ok("rumble: checksum", (uint32_t)~ds::crc(0xffffffffu, (const uint8_t*)"123456789", 9) == 0xCBF43926); }
+    { using namespace rumble; Mixer x; uint8_t l, h; int me = 0, you = 0; uint32_t t0 = 0xffffff00u; auto is = [&](uint32_t t, int a, int b) { x.at(t0 + t, &l, &h); return l == a && h == b; }; // the clock wraps on the way
+        const Step a[] = {{100, 10, 50}, {0, 0, 50}, {60, 0, 200}}, b[] = {{40, 200, 120}};
+        ok("mix: silent at first", is(0, 0, 0)); x.play(&me, a, 3, t0); ok("mix: steps", is(0, 100, 10) && is(49, 100, 10) && is(50, 0, 0) && is(100, 60, 0) && is(299, 60, 0) && is(300, 0, 0) && !x.any());
+        x.play(&me, a, 3, t0 + 400); x.play(&you, b, 1, t0 + 400); ok("mix: the strongest wins, per motor", is(400, 100, 200) && is(460, 40, 200) && is(510, 60, 200) && is(521, 60, 0)); x.drop(&me); ok("mix: an owner takes only its own", is(530, 0, 0));
+        x.play(&me, a, 3, t0 + 600); x.play(&you, b, 1, t0 + 600); x.drop(&me); ok("mix: the other goes on", is(600, 40, 200)); x.clear(); ok("mix: all off", is(601, 0, 0));
+        const Step forever[] = {{255, 255, 60000}}; x.play(&me, forever, 1, t0 + 1000); ok("mix: two seconds at most", is(2999, 255, 255) && is(3000, 0, 0)); const Step none[] = {{1, 1, 0}}; ok("mix: nothing odd", !x.play(&me, 0, 3, 0) && !x.play(&me, a, 0, 0) && !x.play(&me, a, 17, 0) && !x.play(&me, none, 1, 0));
+        uint32_t t = 10000; int until = 0; for (; t < 16000; t += 100) { x.play(&me, b, 1, t0 + t); x.at(t0 + t, &l, &h); if (!l && !h) { until = t; break; } } ok("mix: not without a pause for ever", until == 13000 && !x.play(&me, b, 1, t0 + t + 100) && x.play(&me, b, 1, t0 + t + 500));
+        x.clear(); for (int i = 0; i < 20; i++) x.play(&me, i == 19 ? forever : b, 1, t0 + 20000 + i); ok("mix: twenty at once, the newest is heard", is(20020, 255, 255)); }
+    { using namespace rumble; Output o; ok("out: nothing is written before the first rumble", o.idle() && !o.due(0, 0, 5) && !o.due(0, 0, 500000)); ok("out: at once", o.due(9, 0, 1000)); o.done(9, 0, 1000, 0); ok("out: busy, again", o.due(9, 0, 1004)); o.done(9, 0, 1004, 1);
+        ok("out: not all the time", !o.due(9, 0, 1300) && o.due(9, 0, 1404) && !o.due(8, 0, 1008) && o.due(8, 0, 1012)); ok("out: a stop does not wait", o.due(0, 0, 1005)); o.done(0, 0, 1005, 1); ok("out: a second stop", !o.idle() && !o.due(0, 0, 1100) && o.due(0, 0, 1125)); o.done(0, 0, 1125, 1); ok("out: then silence", o.idle() && !o.due(0, 0, 9000));
+        uint32_t t = 10000; int tries = 0; for (; t < 20000; t += 4) if (o.due(5, 5, t)) { tries++; o.done(5, 5, t, -1); } ok("out: gives up on a pad that refuses", tries == 5 && o.broken() && o.idle()); o.forget(); ok("out: another pad, another try", o.due(5, 5, t)); o.done(5, 5, t, 1); o.done(0, 0, t + 8, -1); ok("out: a refused stop is tried again", !o.due(0, 0, t + 50) && o.due(0, 0, t + 110)); }
+    { using namespace feel; Feel f; Options o; Play p[Feel::MOST]; Seen s; uint32_t t = 5000; auto go = [&](int adv) { t += adv; return f.step(s, o, t, p); }; for (auto& q : TABLE) ok(q.name, steps(q) > 0 && length(q) <= 1000 && (q.step[0].low || q.step[0].high));
+        s.nHit = 7; s.share = 500; s.life = 100; s.fight = 1; s.alive = 1; s.nDodge = 3; ok("feel: what is known at the start is old", go(0) == 0 && go(10) == 0); auto hit = [&](int share) { s.nHit++; s.share = share; return go(10); };
+        ok("feel: hits by their size", hit(30) == 1 && p[0].pattern == feel::LIGHT && p[0].percent == 75 && hit(100) == 1 && p[0].pattern == MEDIUM && hit(250) == 1 && p[0].pattern == HEAVY && p[0].percent == 85 && hit(900) == 1 && p[0].percent == 100 && go(10) == 0); ok("feel: too small to feel", hit(19) == 0);
+        s.nDodge++; s.dodge = 1; ok("feel: dodge", go(5) == 1 && p[0].pattern == DODGED); s.nDodge++; s.dodge = 2; ok("feel: ready", go(5) == 1 && p[0].pattern == READY); s.nLoot = 1; ok("feel: a find", go(5) == 1 && p[0].pattern == LOOT); s.nMenu = 1; ok("feel: menus only if wanted", go(5) == 0); o.menu = true; s.nMenu = 2; s.menu = 2; ok("feel: refused", go(5) == 1 && p[0].pattern == REFUSED);
+        s.life = 30; int beats = 0; for (int i = 0; i < 4000; i++) for (int n = go(10); n--;) beats += p[n].pattern == HEART; ok("feel: the heart, but not for ever", beats > 14 && beats < 20); s.life = 60; go(10); s.life = 10; ok("feel: again after recovering", go(10) == 1 && go(700) == 0 && go(170) == 1); s.fight = 0; ok("feel: only in a fight", go(2000) == 0); s.fight = 1; s.life = 0; s.alive = 0; ok("feel: death, once, and no heart", go(10) == 1 && p[0].pattern == DEAD && go(10) == 0 && hit(500) == 0); s.alive = 1; s.life = 50; ok("feel: coming back is silent", go(10) == 0);
+        o.hits = o.dodge = o.loot = o.low = o.menu = false; s.nDodge++; s.nLoot++; s.nMenu++; s.life = 5; ok("feel: all switched off", hit(900) == 0);
+        AddonRumble r[6]; ok("feel: strength", scale(TABLE[HEAVY], 200, r) == 3 && r[0].low == 255 && r[2].high == 80 && scale(TABLE[feel::LIGHT], 10, r) == 2 && r[0].low == 7 && r[1].low == 3 && scale(TABLE[HEART], 50, r) == 3 && r[0].high == 0 && r[1].low == 0); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

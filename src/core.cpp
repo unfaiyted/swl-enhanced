@@ -223,16 +223,17 @@ static void** importSlot(const char* name) { // where the client keeps the addre
 }
 
 // ---------- controller thread ----------
-typedef DWORD (WINAPI *XGetState)(DWORD, XINPUT_STATE*);
+typedef DWORD (WINAPI *XGetState)(DWORD, XINPUT_STATE*); typedef DWORD (WINAPI *XSetState)(DWORD, XINPUT_VIBRATION*);
 static DWORD WINAPI padThread(void*) {
-    XGetState get = 0; const char* names[] = {"xinput1_4.dll","xinput1_3.dll","xinput9_1_0.dll"};
-    for (auto n : names) if (HMODULE m = LoadLibraryA(n)) if ((get = (XGetState)GetProcAddress(m, "XInputGetState"))) { logf_("using %s", n); break; }
+    XGetState get = 0; XSetState set = 0; const char* names[] = {"xinput1_4.dll","xinput1_3.dll","xinput9_1_0.dll"};
+    for (auto n : names) if (HMODULE m = LoadLibraryA(n)) if ((get = (XGetState)GetProcAddress(m, "XInputGetState"))) { set = (XSetState)GetProcAddress(m, "XInputSetState"); logf_("using %s", n); break; }
     if (!get) logf_("no XInput available");
     static HidPad hid;
     timeBeginPeriod(1);
     static pad::Mapper mapper(mapped); bool move[4] = {};
     static pad::Menu menu; DWORD nextTail = 0;
-    int slot = -1; DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
+    int slot = -1; auto motor = [&](BYTE low, BYTE high) { if (hid.isOpen()) return hid.rumble(low, high); XINPUT_VIBRATION v = {(WORD)(low * 257), (WORD)(high * 257)}; return set && slot >= 0 && set(slot, &v) == ERROR_SUCCESS ? 1 : -1; };
+    DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     uint32_t lastBtn = 0;
     auto reset = [&] { ran(g_run.stop(), "all is let go"); mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
@@ -263,6 +264,7 @@ static DWORD WINAPI padThread(void*) {
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
             else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
+        motors::step(hid.isOpen() ? hid.canRumble() : slot >= 0 && set, tick, logf_, motor);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.live; // the developer's stage, docs/stage.md
             if (had) { if (typing::g_on) st.end("the player is writing", menu, tick); tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             bool on = hand::step(menu, s.Gamepad, tick, p == GetCurrentProcessId(), inWorld(), !typing::g_on && !g_pressing && !g_wantMenu, typing::g_hand, logf_); static bool hands;
@@ -371,7 +373,7 @@ static DWORD WINAPI padThread(void*) {
             if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else ax = ay = 0;
     }
-    hand::g_gone = 1; reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
+    hand::g_gone = 1; motors::quit(motor); hid.finish(100); reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
 }
 
 // ---------- overlay (ClearView fills, which touch no pipeline state; the pointer swaps in a state of its own) ----------
@@ -443,6 +445,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
 
 // ---------- loader interface ----------
 static void corePresent(IDXGISwapChain* sc) {
+    motors::g_drawn = GetTickCount();
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
     g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; cursor::sync(sd.OutputWindow); g_wnd = cursor::g_wnd;
     bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = g_cfg.showMouse && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
