@@ -45,8 +45,8 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `checks` | 733 questions "is this the right thread?" are jumped over | 1.9% | yes |
 | `box` | the box of a thing on the screen, same result in a ninth of the time | 1.5% | yes |
 | `twice` | large fixed models are drawn into the depth once; the client does it twice in a row | 2 to 3% | yes |
-| `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | 1.4% in a busy place, 0.3% in a quiet one | no; its test has not passed yet, see "Blocks built for nothing" |
-| `blocks` | changes nothing, counts how many of the other builds are for nothing | costs time | no; its test has not passed yet |
+| `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | below 1.4% in a busy place, 0.3% in a quiet one; part of it is exempt | tests only, see "Blocks built for nothing" |
+| `blocks` | changes nothing, counts how many of the other builds are for nothing | costs time | tests only |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
@@ -213,8 +213,12 @@ A repair would be safe only if all of this holds, on several evenings and over a
 4. `unclear` is below one in a thousand of those looked at; otherwise the count has a hole.
 5. "Rightly" is most of what was looked at. Below about half the gain is not worth the risk.
 
-`not like the first` must always be 0. If it is not, `onceonly` has to stay off until the reason is known. One reason is known that is not its fault: a part says how many rows move its textures (bits 7 to 9 of +0xE8) and has room for four. With 0 or more than 4 the client sends what happens to lie on its stack, and that differs from build to build. Whether such parts exist in the game is not known.
+`not like the first` must always be 0. If it is not, `onceonly` has to stay off until the reason is known.
 
-**State of the test (`test/findonce.h`, part of `test/findchat.sh`): run once, not passed.** It lets the client's own code sort, build and build again 120 made-up parts for 600 frames. 17,791 of 188,340 draws got something else with `onceonly`. The made-up parts had any number of those rows, also impossible ones. Working out from the test's random numbers which draws that must concern gives 18,121, with the same number of draws in all, so it very probably explains them, but that is not a proof. The test now makes only parts with one to four rows. **It has to be run again and pass before either switch is tried in the game.**
+`stray` counts builds of parts that are not compared. A part says how many rows move its textures (bits 7 to 9 of +0xE8) and has room for four. With more, or with none where one is needed, the client sends what happens to lie on its stack (0xD0FACE, 0xD0FD73), different from build to build, with or without our switches. Whether such parts exist in the game is not known; this number tells.
+
+**The build changes the part.** This is what the test of `onceonly` found, and it goes for any repair of finding 2 as well. At 0xD0F48D the build takes bit 7 of the part's +0xE0 and sends it as 0 or 1. Then it sets the bit for good if +0x2B8 is above 0.5 (0xD0F4CA). So the first build after that value has risen sends 0, and every later one 1. The client draws after its second build and sends 1 at once; leaving that build out would show 0 for a frame. `onceonly` therefore builds every part above 0.5 as before. What the value stands for is not known, nor how many parts have it; the more, the smaller the gain. The build's only other lasting change to a part, bit 0 of +0xE4 (0xD0F7F4), comes out the same however often it is done, and the build does not read it. In the passes 0xD, 0xE and 0x2C the build asks for sizes and contents of textures, which another thread may just be loading, so these are built as before, too.
+
+**How it is tested** (`test/findonce.h`, alone with `ONLY=onceonly test/wine.sh findchat`): the client's own code sorts, builds, and builds again 120 made-up parts of 30 kinds for 600 frames, three times from the same start: twice as the client is, once with the switch. Each time the free stack and the block's memory are filled with another number first. Where the client alone differs from itself, it sends something it never set: the rows above, and the last 8 of the 48 bytes that 0xD24030 fills. Everything else must be the same with the switch, and is, in all of about 190,000 draws. Without the rule for +0x2B8 the same test fails, always at that one number. Not covered: real parts, textures and bones, what 0xD81BE0 does for things on the ground (exempt), and virtual calls between sorting and drawing.
 
 If the repair is ever built, `onceonly` has to change with it: it asks whether a block is from this very list, and would build every kept block again.

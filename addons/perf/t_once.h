@@ -1,7 +1,9 @@
 // onceonly: every part of a model has a block with its numbers and textures. When a list of things to draw is put in order the client builds the block of each, and when it then draws them in colour it throws each away and builds it again from the same (0xE324F4, because of its option MaterialTints).
 // Ours stands at that second build. It is left out only if the block was built for this very list: every build takes a running number, and we remember where that stood when the client began to put the list in order. In everything else the client builds as before:
 //  - lists that are drawn without having been put in order just before, or after another list came in between, or with another number of the pass;
-//  - materials of kind 1A and 1B (what moves by itself or lies on the ground) and 16, and parts whose mesh is chosen by an object of their own.
+//  - materials of kind 1A and 1B (what moves by itself or lies on the ground) and 16, and parts whose mesh is chosen by an object of their own;
+//  - parts with more than 0.5 at +2B8: the build itself sets a bit of theirs then (+E0, bit 7, at 0xD0F4CA) after using the old one, so the second build can come out differently from the first;
+//  - the passes D, E and 2C: there the build asks for sizes and contents of textures, which another thread may just be loading.
 // blocks: changes nothing in the picture and costs time. The client also builds every block anew for every list, though most have not changed. This compares each new block with the one a repair would have kept, and counts how often that would have been wrong.
 // Its other half counts for onceonly: is the second block really like the first?
 #pragma once
@@ -14,19 +16,19 @@ struct Globals { const unsigned *tint, *bright, *far_, *target, *soft; const U8*
 template <class T> static T& at(const void* p, int off) { return *(T*)((U8*)p + off); }
 // The list is put in order, then drawn. Only the client's drawing thread does either
 __attribute__((naked)) static void onSort() { __asm__(PATCH_IN "pushl %eax; movl $0,_swlpad_onceIn; movl _swlpad_onceNumber,%eax; movl (%eax),%eax; movl %eax,_swlpad_onceFrom; movl _swlpad_oncePass,%eax; movl (%eax),%eax; movl %eax,_swlpad_onceWas; movl 8(%esp),%eax; movl %eax,_swlpad_onceList; popl %eax; pushl 4(%esp); call *_swlpad_onceSort; " PATCH_OUT "ret $4"); }
-__attribute__((naked)) static void onList() { __asm__(PATCH_IN "pushl %eax; movl $0,_swlpad_onceIn; movl 8(%esp),%eax; cmpl _swlpad_onceList,%eax; jne 1f; movl _swlpad_oncePass,%eax; movl (%eax),%eax; cmpl _swlpad_onceWas,%eax; je 2f; testl %eax,%eax; jne 1f; cmpl $0x10,_swlpad_onceWas; jne 1f; 2: movl $1,_swlpad_onceIn; 1: popl %eax; " // the client draws a list of pass 10 twice, first as pass 0
+__attribute__((naked)) static void onList() { __asm__(PATCH_IN "pushl %eax; movl $0,_swlpad_onceIn; movl 8(%esp),%eax; cmpl _swlpad_onceList,%eax; jne 1f; movl _swlpad_oncePass,%eax; movl (%eax),%eax; cmpl _swlpad_onceWas,%eax; je 2f; testl %eax,%eax; jne 1f; cmpl $0x10,_swlpad_onceWas; jne 1f; 2: movl _swlpad_onceWas,%eax; cmpl $0xD,%eax; je 1f; cmpl $0xE,%eax; je 1f; cmpl $0x2C,%eax; je 1f; movl $1,_swlpad_onceIn; 1: popl %eax; " // the client draws a list of pass 10 twice, first as pass 0
     "pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); call *_swlpad_onceDraw; addl $16,%esp; movl $0,_swlpad_onceIn; " PATCH_OUT "ret"); }
 // The second build, with the part in ecx. The byte says that the block is up to date; the client has just cleared it. The number must lie between where it stood at the start and now: it runs round after some hours, and a block from long ago must not pass for a new one
-__attribute__((naked)) static void onDraw() { __asm__(PATCH_IN "cmpl $0,_swlpad_onceIn; je 1f; movl 0xC8(%ecx),%eax; cmpl $0x1A,%eax; je 1f; cmpl $0x1B,%eax; je 1f; cmpl $0x16,%eax; je 1f; cmpl $0,0x330(%ecx); jne 1f; movl 0x730(%ecx),%eax; testl %eax,%eax; je 1f; movl 0x58(%eax),%eax; subl _swlpad_onceFrom,%eax; movl _swlpad_onceNumber,%edx; movl (%edx),%edx; subl _swlpad_onceFrom,%edx; cmpl %edx,%eax; jae 1f; movb $1,0x734(%ecx); incl _swlpad_onceSpared; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_onceBuild"); }
-static bool allowed(const U8* p) { int k = at<int>(p, 0xC8); const U8* b = at<const U8*>(p, 0x730); return swlpad_onceIn && k != 0x1A && k != 0x1B && k != 0x16 && !at<void*>(p, 0x330) && b && at<unsigned>(b, 0x58) - (unsigned)swlpad_onceFrom < (unsigned)*swlpad_onceNumber - (unsigned)swlpad_onceFrom; } // the same in words
+__attribute__((naked)) static void onDraw() { __asm__(PATCH_IN "cmpl $0,_swlpad_onceIn; je 1f; movl 0xC8(%ecx),%eax; cmpl $0x1A,%eax; je 1f; cmpl $0x1B,%eax; je 1f; cmpl $0x16,%eax; je 1f; cmpl $0,0x330(%ecx); jne 1f; cmpl $0x3F000000,0x2B8(%ecx); jg 1f; movl 0x730(%ecx),%eax; testl %eax,%eax; je 1f; movl 0x58(%eax),%eax; subl _swlpad_onceFrom,%eax; movl _swlpad_onceNumber,%edx; movl (%edx),%edx; subl _swlpad_onceFrom,%edx; cmpl %edx,%eax; jae 1f; movb $1,0x734(%ecx); incl _swlpad_onceSpared; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_onceBuild"); }
+static bool allowed(const U8* p) { int k = at<int>(p, 0xC8); const U8* b = at<const U8*>(p, 0x730); return swlpad_onceIn && k != 0x1A && k != 0x1B && k != 0x16 && !at<void*>(p, 0x330) && at<int>(p, 0x2B8) <= 0x3F000000 && b && at<unsigned>(b, 0x58) - (unsigned)swlpad_onceFrom < (unsigned)*swlpad_onceNumber - (unsigned)swlpad_onceFrom; } // the same in words
 
 // ---------- blocks: the watcher ----------
 enum Why { SURROUNDINGS, PASS, PARENT, GLOBALS, PART, UNKNOWN, WHYS }; static const char* const g_why[WHYS] = {"mirror picture", "pass", "parent", "options", "the part itself", "nothing we know"};
 struct Print { unsigned long long numbers, slots, states; bool operator==(const Print& o) const { return numbers == o.numbers && slots == o.slots && states == o.states; } };
 struct Inputs { unsigned long long around, globals, part; unsigned pass, parent; };
 struct Entry { LONG number; float height; bool valid, noted; Print kept, last; Inputs in; }; // valid: a repair would still trust the block `kept`
-static std::unordered_map<const U8*, Entry> g_parts; static unsigned g_quarter; static bool g_inside; static Entry* g_now; static bool g_wasThere; static int g_second;
-struct Counts { volatile LONG builds, looked, same, differ[WHYS], had, unclear, again, wrong, kinds[256]; volatile unsigned long long clocks; }; static Counts g_n;
+static std::unordered_map<const U8*, Entry> g_parts; static unsigned g_quarter; static bool g_inside; static Entry* g_now; static Inputs g_in; static bool g_wasThere; static int g_second;
+struct Counts { volatile LONG builds, looked, same, differ[WHYS], had, unclear, stray, again, wrong, kinds[256]; volatile unsigned long long clocks; }; static Counts g_n;
 static unsigned long long mix(unsigned long long h, const void* p, int bytes) { auto w = (const unsigned*)p; for (int i = 0; i + 4 <= bytes; i += 4) h = (h ^ w[i / 4]) * 1099511628211ull, h ^= h >> 32; return h; }
 static Print print(const U8* part) { // everything the build puts into a block. Left out: its running number, and what is worked out from the rest later on
     Print r = {}; const U8* b = at<const U8*>(part, 0x730); if (!b) return r; b += 0x10; unsigned long long h = 14695981039346656037ull;
@@ -39,19 +41,20 @@ static Inputs inputs(const U8* p) {
     unsigned pass = *swlpad_oncePass; r.pass = (pass >= 0xD && pass <= 0xF) || pass == 0x29 || pass == 0x2C ? pass : 0; const U8* o = at<const U8*>(p, 0x10); r.parent = o ? (at<unsigned>(o, 0x16C) & 0x2000110) ^ (pass == 0x29 ? at<unsigned>(o, 0x258) * 2654435761u : pass == 0xF ? o[0x229] * 2654435761u : 0) : 0;
     r.part = mix(mix(h, p + 0x14, 0x730 - 0x14), p + 0x738, 0x7E0 - 0x738); return r;
 }
+static bool stray(const U8* p) { unsigned f = at<unsigned>(p, 0xE8), rows = f >> 7 & 7; return (f & 0x2000 && rows > 4) || ((f & 0x1800) == 0x1800 && !rows); } // a part has room for four rows that move its textures. With others the client sends what happens to lie on its stack, different each time (0xD0FACE, 0xD0FD73)
 static bool mine(const U8* p) { return ((unsigned)(size_t)p >> 4) * 2654435761u >> 30 == g_quarter; } // a quarter of all parts at a time: all of them would cost more than the client's own work on them
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_onceNote(const U8* p) { // the client is about to clear the byte without looking
     if (!g_watch || !p || !mine(p)) return; unsigned long long t = __rdtsc(); auto i = g_parts.find(p); if (i != g_parts.end()) { auto& e = i->second; bool up = p[0x734] != 0;
         if (!up && !e.noted) e.valid = false; else if (!up) g_n.unclear = g_n.unclear + 1; e.noted = true; } g_n.clocks = g_n.clocks + (__rdtsc() - t); // cleared by somebody else since the last build: a change that was told, and a repair would heed it
 }
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_onceBefore(const U8* p, const U8* back) {
-    g_n.builds = g_n.builds + 1; if (g_inside || !mine(p)) return; g_inside = true; unsigned long long t = __rdtsc(); g_second = 0; for (int i : g_draw) if (g_site[i].at + 5 == back) g_second = allowed(p) ? 2 : 1;
-    const U8* b = at<const U8*>(p, 0x730); if (g_parts.size() > 60000) g_parts.clear(); auto& e = g_parts[p]; g_now = &e; g_wasThere = b && e.number == at<LONG>(b, 0x58) && e.number; if (!g_wasThere) { e = {}; if (b && g_second == 2) e.last = print(p); } g_n.clocks = g_n.clocks + (__rdtsc() - t);
+    g_n.builds = g_n.builds + 1; if (g_inside || !mine(p)) return; if (stray(p)) { g_n.stray = g_n.stray + 1; return; } g_inside = true; unsigned long long t = __rdtsc(); g_second = 0; for (int i : g_draw) if (g_site[i].at + 5 == back) g_second = allowed(p) ? 2 : 1;
+    const U8* b = at<const U8*>(p, 0x730); if (g_parts.size() > 60000) g_parts.clear(); auto& e = g_parts[p]; g_now = &e; g_wasThere = b && e.number == at<LONG>(b, 0x58) && e.number; if (!g_wasThere) { e = {}; if (b && g_second == 2) e.last = print(p); } if (!g_second) g_in = inputs(p); /* now, as the build changes the part, too */ g_n.clocks = g_n.clocks + (__rdtsc() - t);
 }
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_onceAfter(const U8* p) {
     if (!g_now || !mine(p)) return; auto it = g_parts.find(p); if (it == g_parts.end() || &it->second != g_now) return; unsigned long long t = __rdtsc(); Entry& e = *g_now; g_now = 0; Print n = print(p); float height = at<float>(p, 0x7E0);
     const U8* b = at<const U8*>(p, 0x730); if (g_second == 2) { g_n.again = g_n.again + 1; if (!(n == e.last)) g_n.wrong = g_n.wrong + 1; }
-    if (!g_second && b) { Inputs in = inputs(p); g_n.looked = g_n.looked + 1; if (g_wasThere && e.valid && !memcmp(&height, &e.height, 4)) {
+    if (!g_second && b) { Inputs in = g_in; g_n.looked = g_n.looked + 1; if (g_wasThere && e.valid && !memcmp(&height, &e.height, 4)) {
             if (n == e.kept) g_n.same = g_n.same + 1; else { int w = in.around != e.in.around ? SURROUNDINGS : in.pass != e.in.pass ? PASS : in.parent != e.in.parent ? PARENT : in.globals != e.in.globals ? GLOBALS : in.part != e.in.part ? PART : UNKNOWN; g_n.differ[w] = g_n.differ[w] + 1; if (w >= PART) { auto& k = g_n.kinds[at<unsigned>(p, 0xC8) & 255]; k = k + 1; } } }
         else g_n.had = g_n.had + 1; e.kept = n; e.in = in; e.height = height; e.valid = true; } // had: the repair would have built it, too
     e.last = n; e.number = b ? at<LONG>(b, 0x58) : 0; e.noted = false; g_inside = false; g_n.clocks = g_n.clocks + (__rdtsc() - t);
@@ -97,7 +100,7 @@ static bool set(bool on) {
 static double perMs() { static LARGE_INTEGER f, a; static unsigned long long t; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a); t = __rdtsc(); Sleep(20); } LARGE_INTEGER b; QueryPerformanceCounter(&b); return (double)(__rdtsc() - t) / ((b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart); }
 static int tell(char* o, int size) { // since the last time
     static Counts then; Counts n; memcpy((void*)&n, (const void*)&g_n, sizeof n); if (n.builds < then.builds) memset((void*)&then, 0, sizeof then); LONG made; int f = g_since[1].step(&made); if (f < 1) return snprintf(o, size, "no frame yet"); auto d = [&](volatile LONG Counts::*m) { return n.*m - then.*m; }; LONG differ = 0; for (int i = 0; i < WHYS; i++) differ += n.differ[i] - then.differ[i];
-    int at = snprintf(o, size, "built %.0f a frame, costs %.2f ms; second builds %ld, not like the first %ld; of %ld first ones (a quarter of the parts) a repair would keep %ld rightly, %ld wrongly", (double)made / f, (n.clocks - then.clocks) / perMs() / f, d(&Counts::again), d(&Counts::wrong), d(&Counts::looked), d(&Counts::same), differ); if (LONG k = d(&Counts::unclear); k && at < size) at += snprintf(o + at, size - at, ", unclear %ld", k);
+    int at = snprintf(o, size, "built %.0f a frame, costs %.2f ms; second builds %ld, not like the first %ld; of %ld first ones (a quarter of the parts) a repair would keep %ld rightly, %ld wrongly", (double)made / f, (n.clocks - then.clocks) / perMs() / f, d(&Counts::again), d(&Counts::wrong), d(&Counts::looked), d(&Counts::same), differ); if (LONG k = d(&Counts::unclear); k && at < size) at += snprintf(o + at, size - at, ", unclear %ld", k); if (LONG k = d(&Counts::stray); k && at < size) at += snprintf(o + at, size - at, ", stray %ld", k);
     for (int i = 0; i < WHYS && at < size; i++) if (LONG k = n.differ[i] - then.differ[i]) at += snprintf(o + at, size - at, ", %s %ld", g_why[i], k); for (int i = 0; i < 256 && at < size; i++) if (LONG k = n.kinds[i] - then.kinds[i]) at += snprintf(o + at, size - at, ", kind %X %ld", i, k);
     memcpy((void*)&then, (const void*)&n, sizeof n); return at < size ? at : size - 1;
 }

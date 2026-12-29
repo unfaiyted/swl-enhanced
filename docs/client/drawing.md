@@ -69,7 +69,8 @@ E3251A  call D0B540
 
 - **Every way in (looked at since):** 0xE32480 is reached through the table of its class only, from 0xC62D60, and that from 0xC634D0. Three of its four calls (0xC63DB2, 0xC63DEC, 0xC63E07) come right after the sort at 0xC63D1E. The fourth, 0xC632DA, draws the list at 0x27082C8 once more without sorting, so there the client has to build as before. In about 3,000 functions that can be reached from the drawing by direct calls nothing else clears the byte or writes an input of the build; virtual calls were not followed, so parts with an object at +0x330 (called at 0xE324D3) are left out.
 - **The number runs round** after 2^32 builds, which takes hours. "Not smaller" alone would then take a block from long ago for a new one. It has to lie between the number at the start of the sort and the present one.
-- **Built** as the switch `onceonly`; its test has not passed yet ([performance.md](../performance.md)).
+- **"Same inputs" is not quite true:** the build changes the part. It sets bit 7 of +0xE0 when +0x2B8 is above 0.5 (0xD0F4CA), after having used the old one, so the second build can differ from the first. The passes 0xD, 0xE and 0x2C also ask for textures that may be loading. Both have to be built as before.
+- **Built** as the switch `onceonly`, with these exceptions ([performance.md](../performance.md)).
 - **Test outside the game:** the stub with made-up blocks: built before the list, after it, no block, the number wrapping round.
 - **In the game:** the client counts all builds at 0x21556DC (raised at 0xD10205, read and cleared once a frame near 0xC9331B). Reading it before it is cleared shows directly how many builds are saved. Then frame time on the same spot, switch on and off.
 
