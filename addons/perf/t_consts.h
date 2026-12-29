@@ -19,7 +19,8 @@ static One g_one[MOST]; static int g_ones, g_open; static struct { Buf* key; One
 static Buf* g_ring; static unsigned g_pos, g_gen; static Ctx* g_c; static Ctx1* g_c1; static Ctx** g_ctx; static void** g_vt; static ID3DDeviceContextState* g_home; static bool g_away; // away: somebody has put a whole state of his own in for a moment
 static volatile unsigned g_writes, g_same, g_wraps; static volatile LONG g_plain, g_owner;
 // the client's threads in here. The owner of the context counts without a lock, as nobody else writes that number
-struct Here { bool mine; Here() { LONG t = (LONG)__readfsdword(0x24), o = g_owner; if (!o) o = InterlockedCompareExchange(&g_owner, t, 0), o = o ? o : t; mine = t == o; if (mine) g_plain = g_plain + 1; else InterlockedIncrement(&patch::g_in); } ~Here() { if (mine) g_plain = g_plain - 1; else InterlockedDecrement(&patch::g_in); } };
+struct Here { bool mine; // mine: only its owner may make a buffer one of ours
+    Here() { LONG t = (LONG)__readfsdword(0x24), o = g_owner; if (!o) o = InterlockedCompareExchange(&g_owner, t, 0), o = o ? o : t; mine = t == o; if (mine) g_plain = g_plain + 1; else InterlockedIncrement(&patch::g_in); } ~Here() { if (mine) g_plain = g_plain - 1; else InterlockedDecrement(&patch::g_in); } };
 
 // ---------- the calls as they were ----------
 enum { MAP = 14, UNMAP = 15, COPYPART = 46, COPY = 47, UPDATE = 48, RUNLIST = 58, CLEAR = 110, COPYPART1 = 115, UPDATE1 = 116, DISCARD = 117, SWAP = 131 };
@@ -67,7 +68,7 @@ static void apart(ID3D11Resource* r) { if (One* o = look(r)) real(*o); }
 // ---------- what the client calls ----------
 #define HOOK_ATTR __attribute__((force_align_arg_pointer))
 HOOK_ATTR static HRESULT WINAPI onMap(Ctx* c, ID3D11Resource* r, UINT sub, D3D11_MAP how, UINT flags, D3D11_MAPPED_SUBRESOURCE* m) {
-    Here here; if (ours(c) && r && m) { One* o = look(r); if (!o && how == D3D11_MAP_WRITE_DISCARD && g_state == ON) o = add(r); if (o && !o->real) { if (how == D3D11_MAP_WRITE_DISCARD && !sub && !o->open) { o->open = true; g_open++; *m = {o->next, o->size, o->size}; return S_OK; } if (!o->open) real(*o); } }
+    Here here; if (ours(c) && r && m) { One* o = look(r); if (!o && how == D3D11_MAP_WRITE_DISCARD && g_state == ON && here.mine) o = add(r); if (o && !o->real) { if (how == D3D11_MAP_WRITE_DISCARD && !sub && !o->open) { o->open = true; g_open++; *m = {o->next, o->size, o->size}; return S_OK; } if (!o->open) real(*o); } }
     return ((MapF)g_was[MAP])(c, r, sub, how, flags, m);
 }
 HOOK_ATTR static void WINAPI onUnmap(Ctx* c, ID3D11Resource* r, UINT sub) {
