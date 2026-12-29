@@ -81,6 +81,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
+| `SwlPadClaim.as` | delivered items and rewards from PvP ([hud.md](hud.md)) |
 | `SwlPadInspect.as`, `SwlPadInspectView.as` | what another player wears: when it comes and what is asked of the client, and the drawing ([inspect.md](inspect.md)) |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
 | `SwlPadSkills.as`, `SwlPadSkillsView.as` | abilities window: rules and buttons, and the window around the trees ([abilities.md](abilities.md)) |

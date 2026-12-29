@@ -1,12 +1,18 @@
 # Changelog
 
+## 2026-12-28, fifty-first round: delivered items
 
-## Fiftieth round: anima wells, and a mission that pauses another
+- **"Delivered items" and the rewards from PvP have a window of ours**, for what the sign with the claims opens: a list with pictures, where each thing comes from and how long it stays. Cross takes one, Triangle takes all, Circle closes, R3 brings the game's window.
+- It asks before it takes, wherever the game's window asks. If the game does not give something, it says so.
+- The vanity items of the old game and items from Steam are rows of their own when there are any. Deleting stays in the game's window. `Settings.OurClaims=0` leaves everything to the game's.
+
+## 2026-12-28, fiftieth round: anima wells, and a mission that pauses another
 
 - **Anima wells are on both maps**, with their names. Cross on one travels there: the game asks first, with its price, as on its own map. The price also stands on the map. Only wells you have found, in the place you are in.
 - On the large map the wells come after your quests in the list; with "Services" (R1 twice) they stand alone, the nearest first.
 - **"Accepting this mission will pause ..." can be answered with the controller:** Cross accepts, Circle cancels. If you have to choose which mission is paused, the D-pad goes through them.
 - The game never tells its Flash side about anima wells, which is why the map had none. The DLL now reads them (`src/wells.h`).
+
 ## 2026-12-29, forty-ninth round
 
 - Opening something from your bags (a present, a cache) says what came of it: a line in the chat window, in the bag window and on the loot list, with items, money, experience, wardrobe pieces and collections. If nothing did, it says so

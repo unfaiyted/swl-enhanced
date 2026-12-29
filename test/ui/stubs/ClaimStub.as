@@ -1,0 +1,19 @@
+// The game's windows for delivered items and for PvP rewards, with their lists, and a server that may refuse.
+import com.GameInterface.*; import com.Utils.*;
+class ClaimStub {
+  static var deny:Boolean = false; static var old:Boolean = false; static var steam:Boolean = false; static var names:Array = ["claimwindow", "pvpspoils"]; static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
+  static function api(k:Number):Object { return k ? _global.com.GameInterface.PendingReward : com.GameInterface.Claim; }
+  static function one(id:Number, n:String, icon:Number, rare:Number, count:Number, days:Number, from:String, most:Number, left:Number):Object { return {m_ID:id, m_InventoryItem:BankStub.thing(n, icon, count, 100, true, rare), m_ExpireDate:days * 86400, m_OriginDescription:from, m_MaxClaims:most, m_NumClaimsLeft:left}; }
+  static function drop(k:Number, id:Number, all:Boolean):Void { if (deny) return; setTimeout(function() { var A:Object = ClaimStub.api(k); var a:Array = A.m_Claims; var o:Array = []; for (var i:Number = 0; i < a.length; i++) { if (a[i].m_NumClaimsLeft > 1 && (all || a[i].m_ID == id)) { a[i].m_NumClaimsLeft--; o.push(a[i]); } else if (!all && a[i].m_ID != id) o.push(a[i]); } A.m_Claims = o; }, 300); }
+  static function fill(k:Number):Void {
+    if (k && _global.com.GameInterface.PendingReward == undefined) _global.com.GameInterface.PendingReward = {}; var A:Object = api(k); A.ClaimItem = function(id) { ClaimStub.log("TAKES " + k + " one " + id); ClaimStub.drop(k, id, false); return true; }; A.ClaimAllItems = function() { ClaimStub.log("TAKES " + k + " all"); ClaimStub.drop(k, 0, true); return true; }; A.DeleteClaimItem = function() { ClaimStub.log("DELETED"); };
+    if (k) { A.m_Claims = [one(71, "Cache of the Fallen", 5, 3, 1, 3, undefined, undefined, 1), one(72, "Black Marks", 6, 2, 25, 0, undefined, undefined, 1)]; return; }
+    A.LinkedItemsAvailable = function() { return ClaimStub.old; }; A.SteamItemsAvailable = function() { return ClaimStub.steam; }; A.ClaimLinkedItems = function() { ClaimStub.log("TAKES 0 old"); return true; }; A.ClaimSteamItems = function() { ClaimStub.log("TAKES 0 steam"); setTimeout(function() { ClaimStub.steam = false; }, 300); return true; };
+    A.m_Claims = [one(11, "Paper Glider of the Third Attempt", 1, 5, 1, 0, "", 1, 1), one(12, "Raincoat, yellow - Outfit", 2, 5, 1, 12, "The winter market", 1, 1), one(13, "Anima Shard", 3, 1, 40, .4, "A letter from somebody whose name is far too long to be written on a single line of any window", -1, 3), one(14, "Small lamp", 4, 3, 1, 1, "", 1, 1)];
+  }
+  static function start(a:Array):Void { var k:Number = Number(a[1]); if (!(k > 0)) k = 0;
+    if (a[0] == "open") { fill(k); deny = false; var w:MovieClip = _root.createEmptyMovieClip(names[k], 5040 + k); w.m_Window = GameWindows.box(w, "win", 300, 0x5A2020); w.m_Window.m_Content = {m_ClaimAllButton:{}, m_ClaimList:{}}; if (!k) w.m_Window.m_Content.m_ClaimLinkButton = {}; DistributedValue.SetDValue(SwlPadClaim.VARS[k], true); w.onEnterFrame = function() { if (DistributedValue.GetDValue(SwlPadClaim.VARS[k]) != true) { ClaimStub.log("CLAIMWINDOW gone " + k); w.removeMovieClip(); } }; }
+    else if (a[0] == "many") { var A:Object = api(0); for (var i:Number = 0; i < 20; i++) A.m_Claims.push(one(100 + i, "Parcel number " + i, i % 10, i % 5, 1, 0, "", 1, 1)); } else if (a[0] == "none") api(k).m_Claims = []; else if (a[0] == "deny") deny = true; else if (a[0] == "old") old = steam = true; else if (a[0] == "cannot") SwlPadBar.inst.character["CanReceiveItems"] = function() { return a[1] != "1"; };
+    else if (a[0] == "first") api(0).m_Claims.shift();
+    log("CLAIMS " + (_root[names[k]] == undefined ? "none" : _root[names[k]].m_Window._visible ? "seen" : "hidden") + " " + api(k).m_Claims.length + " open=" + DistributedValue.GetDValue(SwlPadClaim.VARS[k])); }
+}

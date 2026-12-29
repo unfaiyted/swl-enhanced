@@ -197,6 +197,8 @@ L1 / R1 page, D-pad up / down chooses, left / right sorts, L2 only those online,
 
 The touchpad stops at them right after the quest list, only while there is one: the envelope for messages, what stands above it (items to claim, rewards from PvP, an answer from customer support), the signs for being in a queue, and unread mail. The D-pad goes from one to the next, Cross opens the marked one, Circle goes back.
 
+The window for delivered items: D-pad chooses, Cross takes one, Triangle takes all, both ask first; R3 the game's window, Circle closes.
+
 ## Effects
 
 Touchpad until the effects are marked. Left / right choose, up / down switch between you and your target, Cross twice ends a helpful effect of yours, Circle goes back.

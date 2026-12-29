@@ -79,7 +79,7 @@ inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s
 enum { LIGHT = 0x100 };
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= 30 ? n + light : 0;
+    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= 31 ? n + light : 0;
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
@@ -146,7 +146,7 @@ struct Menu {
     void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
     // "now <n> <opening> <screen>": the UI went to another screen by itself, from the menu to one of its windows or because the game asked something. LIGHT is added for one beside the game.
     void moved(unsigned which, unsigned v) {
-        int to = v & 0xFF; if (!which || which != opening() || v >= 2 * LIGHT || to < 1 || to > 30) return; if (to == MAP) { if (open != MAP) takeMap(); return; }
+        int to = v & 0xFF; if (!which || which != opening() || v >= 2 * LIGHT || to < 1 || to > 31) return; if (to == MAP) { if (open != MAP) takeMap(); return; }
         open = to; rep = 0; still = true; newsAt = seen; if (v & LIGHT) { forget(); light = true; owned = prev; }
     }
     bool still = false; uint32_t newsAt = 0; // still: the left stick was held when the screen came and chooses nothing until it is let go. newsAt: the last press that may have opened a step

@@ -17,7 +17,8 @@ class SwlPadTip {
             [20, SwlPadLore.W, SwlPadLore.H, ["Right: unfold", "Left: fold up, or go to the heading above"]],
             [24, SwlPadTrade.W, SwlPadTrade.H, ["Left / Right held: a price runs faster", "Options: close at once"]],
             [26, SwlPadCraftView.W, SwlPadCraftView.H, ["Left / Right: between the workbench and your bags", "Square: put in one or ten, take everything out"]],
-            [30, SwlPadInspectView.W, SwlPadInspectView.H, ["Left / Right: from the clothes to the talismans"]]];
+            [30, SwlPadInspectView.W, SwlPadInspectView.H, ["Left / Right: from the clothes to the talismans"]],
+            [31, SwlPadClaim.W, SwlPadClaim.H, ["Triangle: take everything"]]];
     }
     var mc:MovieClip; var ground:MovieClip; var hint:SwlPadHint; var host:SwlPadBar; var now:Number; var since:Number; var waits:Boolean; var on_:Boolean; var seen:String; // now: the screen we are at; waits: it may still get its strip; seen: "s4.4.18.", one number for each time
     function SwlPadTip(m:MovieClip, b:SwlPadBar) { mc = m; host = b; now = since = 0; waits = on_ = mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); hint = new SwlPadHint(mc, "hint", 10, 3, 1100, 13, "left", false, SwlPadArt.TEXT); seen = String(DistributedValue.GetDValue(KEPT, "")); if (seen.charAt(0) != "s") seen = "s"; }

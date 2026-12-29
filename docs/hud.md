@@ -41,6 +41,8 @@ The name of a game module in `_root` is that of its .swf file in small letters, 
 
 `SwlPadNotes` (screen 76, known only to the UI) goes through the game's small signs: visible icons of `AnimaWheelLink` and `SignUpNotifications`, and `Tradepost.HasUnreadMail()`. Cross calls the icon's own `onPress`, the same function a click runs; messages are read one by one as in the quest list, queues open our group finder, mail our mail page. Most icons in `AnimaWheelLink` (lore, achievements, pets) are commented out in this version of the game, so in practice it is messages, claims, PvP rewards and support answers.
 
+The claims and the PvP rewards open `SwlPadClaim` (screen 31) in place of the game's windows (`claim_window`, `pvp_spoils_window`; both are known by their parts under `_root.<any>.m_Window.m_Content`). The game's window stays open, unseen, and is closed with ours. Lists: `Claim.m_Claims` and `PendingReward.m_Claims`, entries with `m_ID`, `m_InventoryItem`, `m_ExpireDate` (seconds left, as the game's window reads it), `m_OriginDescription`, `m_MaxClaims`, `m_NumClaimsLeft`. `ClaimItem(id)`, `ClaimAllItems()`, `ClaimLinkedItems()`, `ClaimSteamItems()`; whether it worked is only seen in the list. We never call `DeleteClaimItem`.
+
 For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
 
 ## Your dodge
