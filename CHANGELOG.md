@@ -6,6 +6,11 @@
 - **A line at the top of the screen** says when the UI, the controller core or an addon was updated or reloaded, when a new UI is waiting for a quiet moment, and when an addon's new version does not start.
 - Both can be switched off: Settings > For testing ("Reload this UI by itself after an update", "Say when something was updated").
 
+## Rumble (addon, not yet tried in the game)
+
+- **Rumble**, off by default: the controller is felt when you are hit (by how much), low on health in a fight, die, dodge, can dodge again, or find something rare. DualSense by cable and Bluetooth, and Xbox-style pads. `/rumble test` plays every pattern and says which one. Ideas and plan: [docs/rumble.md](docs/rumble.md)
+- For addons: `host->rumble`, with interface 6. Addons of your own must be built again
+
 ## 2026-12-28, fifty-fourth round: quick items, mission items and autorun
 
 - **An empty quick item says which one it is:** QUICK 1, 2 or 3 on its hotbar slot.

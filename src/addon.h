@@ -1,7 +1,9 @@
 // Everything an addon needs: include this one file. See docs/addons.md.
 // Plain C layout, so any compiler that can make a 32-bit Windows DLL will do.
 #pragma once
-enum { ADDON_ABI = 4 };
+enum { ADDON_ABI = 6 };
+
+struct AddonRumble { unsigned char low, high; unsigned short ms; }; // one step: low is the strong, slow motor on the left, high the light, quick one on the right, 0 to 255
 
 struct AddonHost { // what we offer; pass the pointer itself as first argument. Any thread may call these
     int abi; const char* name; const char* dir;                                              // dir: the addon's own folder, ends in a backslash
@@ -15,6 +17,8 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     bool (*command)(const AddonHost*, const char* name, const char* help, void (*run)(const char* words));
     void (*print)(const AddonHost*, const char* text);                                       // a line in the game's chat window, seen only by the player
     const struct AddonStage* (*stage)(const AddonHost*, int version);                        // for our developer's addon "stage" only, null for all others: docs/stage.md
+    // Lets the controller rumble: up to 16 steps, 2 seconds at most. Several at once are mixed, the strongest wins. Null and 0 end what this addon has playing. False if no controller can.
+    bool (*rumble)(const AddonHost*, const AddonRumble* steps, int count);
 };
 // Drawing. Units: the screen is 900 high or more, whatever its resolution. Colours are 0xAARRGGBB. Text is UTF-8.
 struct AddonCanvas {

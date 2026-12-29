@@ -13,6 +13,7 @@
 #include "pointer.h"
 #include "luaaddon.h"
 #include "stagehand.h"
+#include "motors.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -117,10 +118,10 @@ static void ownCommands() { // numbers below 100 are carried out by the UI, see 
 static bool stamp(const char* f, FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; *t = {}; if (!GetFileAttributesExA(f, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }
 static void unload(Slot& s) {
     if (s.marked) { char m[MAX_PATH + 80]; snprintf(m, sizeof m, "%sstarting", s.dir); DeleteFileA(m); s.marked = false; }
-    dropCommands(&s);
+    dropCommands(&s); motors::drop(&s.host);
     if (s.lua) { auto l = s.lua; AcquireSRWLockExclusive(&g_lock); s.lua = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active); luaaddon::close(l); say("addon %s: stopped", s.name); }
     if (!s.a) return; if (!strcmp(s.name, "stage")) hand::g_drop = 1; const Addon* a = s.a; AcquireSRWLockExclusive(&g_lock); s.a = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active);
-    if (!a->stop || a->stop()) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name);
+    bool gone = !a->stop || a->stop(); motors::drop(&s.host); if (gone) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name);
     s.mod = 0; if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
 }
 static void load(Slot& s) {
@@ -128,7 +129,7 @@ static void load(Slot& s) {
     FILETIME m; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { say("addon %s: the game did not survive its last start, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
     if (FILE* f = fopen(mark, "wb")) { fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
-    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer}; s.frames = 0; s.slow = 0;
+    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, motors::offer}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
     if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();

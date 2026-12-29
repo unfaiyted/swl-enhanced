@@ -25,6 +25,7 @@ class SwlPadGains {
     }
     function onCoins(id:Number, now:Number, old:Number):Void { if (!(now > old) || getTimer() < quiet || dealing(host.shown)) return; var s:String = SwlPadIcon.coinName(id); if (s == "tokens") return; if (SwlPadCfg.num("Loot.Money") == 0) { SwlPadOpened.gained({key:"c" + id, n:now - old, name:s}); return; } add({key:"c" + id, coin:id, n:now - old, name:s, colour:SwlPadArt.COIN}); }
     function add(e:Object):Void { // more of the same counts up in its line, which stays where it is
+        SwlPadFeel.gained(e);
         var twice:Boolean = false; if (e.it != undefined && !e.chat) { came.push({name:same(e.name), n:e.n, at:getTimer()}); for (var j:Number = 0; j < got.length; j++) if (got[j].key == "n" + same(e.name) && getTimer() - got[j].at < 10000) { got[j].n -= e.n; if (!(got[j].n > 0)) got.splice(j, 1); twice = true; break; } } if (!twice && e.key != "xp") SwlPadOpened.gained(e); // the chat was quicker: the line with the real thing takes its place
         lastAt = e.at = getTimer(); var old:Boolean = false; for (var i:Number = 0; i < got.length; i++) if (got[i].key == e.key) { got[i].n += e.n; got[i].at = e.at; if (e.it != undefined) got[i].it = e.it; old = true; } if (!old) { got.unshift(e); if (got.length > POOL) got.length = POOL; } if (e.it == undefined && !e.chat ? lines++ < 5 : things++ < 20) SwlPadBar.say("gains: " + (e.chat ? "an item, from the chat" : e.it == undefined ? "money" : "an item") + ", " + got.length + " on the list"); draw();
     }

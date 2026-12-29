@@ -24,6 +24,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `pointer.h` | reads and resizes the game's cursor, draws it |
 | `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
+| `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends; its Windows side ([stage.md](stage.md)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
@@ -102,7 +103,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadMapMouse.as`, `SwlPadMiniMouse.as`, `SwlPadMouseTag.as` | the mouse on our map and on the game's minimap, and the name beside it, see [map.md](map.md) |
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
-| `SwlPadData.as` | live game data for addons |
+| `SwlPadData.as`, `SwlPadFeel.as` | live game data for addons; hits and other events for the rumble addon |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `bare.sh` | compiles the UI with nothing of the game in it, as a release has it |
 | `addgame.sh` | then adds fonts, icons, map signs and maps from the local install (`addfonts.py`, `addicons.py`, `addmapicons.py`, `addmaps.py`); `addgame.cs` is the same for Windows |
