@@ -21,7 +21,7 @@ over "the first part runs to its end"; on
 ends "a fight" "a fight began" say "data 2 combat=1"; do_ start; till '[ $(n ends) -gt $((E+1)) ]'; ck "and does not begin in one" '[ $(n ends) -gt $((E+1)) ]'; say "data 3 combat=0"; sleep .3
 ends "you died" "you died" say "data 4 fallen=1"; say "data 5 fallen=0"; sleep .3; ends "they died" "they died" say "data 6 fallen=2"; say "data 7 fallen=0"; sleep .3
 E=$(n ends); go; sleep .8; say "screen 8 4"; ended "a window of ours" "a window opened"; say "press 9 NONE"; sleep .4
-ends "they are too far away" "too far away" do_ them 100; ends "nobody there any more" "the game ended it" do_ alone; ends "put somewhere else" "another place" do_ jump -12
+far() { do_ them 24.7; sleep .3; do_ them 100; }; ends "they are too far away" "too far away" far; ends "nobody there any more" "the game ended it" do_ alone; ends "put somewhere else" "another place" do_ jump -12
 E=$(n ends); go; do_ load 1; till "[ \$(n ends) -gt $E ]"; ck "ends: the client loads" 'grep "\[follow\] ends" $L | tail -1 | grep -q "another place"'; do_ load 0; till '[ "$(out | grep "^follows\|^nobody" | tail -1)" = nobody ]'; ck "and is let go of as soon as it asks again" '[ "$(out | grep "^follows\|^nobody" | tail -1)" = nobody ]'; sleep .2
 over "the second part runs to its end"; on
 E=$(n ends); do_ wall 1; go; ended "something in the way" "in the way"; do_ wall 0
