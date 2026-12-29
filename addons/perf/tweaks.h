@@ -86,6 +86,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_walk.h"
 #include "t_crowd.h"
 #include "t_sparks.h"
+#include "t_ahead.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -111,7 +112,7 @@ static Tweak g_all[] = {
     {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
     {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
-    {"walk", "Walk", "the list of all text fields is fetched from memory in one go", GAIN, walk::can, walk::set, 0, walk::tell},
+    {"walk", "Walk", "the list of all text fields is fetched from memory in one go", HOLD, walk::can, walk::set, 0, walk::tell},
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
@@ -121,6 +122,7 @@ static Tweak g_all[] = {
     {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", HOLD, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell<0>}, // by name until somebody has looked at the picture
     {"twice", "Twice", "large fixed models go into the depth of the picture once, not twice", HOLD, twice::can, twice::set, 0, twice::tell}, // by name until somebody has looked at the picture
     {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, 0, sparks::tell}, // by name until it is measured in the game
+    {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly

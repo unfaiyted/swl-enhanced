@@ -1,10 +1,10 @@
 // Windows of the game that open by themselves, used with the controller: the game's own window stays, the choice is marked in it, and a line below names the buttons.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPopup {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var waiting:Object; var toldAt:Number; var later:Boolean; var going:Boolean;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var again:SwlPadAgain; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var light:Boolean; var back:Number; var waiting:Object; var toldAt:Number; var later:Boolean; var going:Boolean;
     var small:MovieClip; var keys:SwlPadHint; var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; static var W:Number = 420;
     function SwlPadPopup(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; aimAt = -9999; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
+        mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; aimAt = -9999; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); again = new SwlPadAgain(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
         name = SwlPadArt.text(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 29, W - 20, 14, "center", false, SwlPadArt.SOFT);
         small = SwlPadArt.clip(mc, "small"); small._visible = false; SwlPadArt.glass(small, 0, 0, 92, 72, 6, SwlPadArt.CLEAR); keys = new SwlPadHint(small, "keys", 9, 5, 80, 14, "left", false, SwlPadArt.TEXT);
         var self:SwlPadPopup = this; waiting = {box:function(where) { return self.host.screens[10].ask.now.d.m_Window.getBounds(where); }, title:function() { return "This question waits for you"; }, colour:function() { return SwlPadArt.TEXT; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; clock = b.root.createEmptyMovieClip("popupclock", 47); clock.onEnterFrame = function() { self.tick(); };
@@ -20,7 +20,8 @@ class SwlPadPopup {
     function tick():Void {
         n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
-        if (now == undefined) { if (prompt.find()) now = prompt; else if (loot.find()) now = loot; if (now != undefined) start(); }
+        if (now == undefined) { if (prompt.find()) now = prompt; else if (loot.find()) now = loot; else if (again.find()) now = again; if (now != undefined) start(); }
+        else if (now == again && (prompt.find() || loot.find())) { if (open) leave(); now.end(false); now = prompt.find() ? prompt : loot; start(); } // the game comes first, ours asks again afterwards
         else if (now == prompt && !open && (later || !now.ready()) && loot.find()) { now.end(false); now = loot; start(); } // loot does not wait for a window that is waiting itself
         if (now == undefined) { if (was == undefined) remind(); else { plate._visible = small._visible = false; if (open) leave(); else if (was.ours()) aim(); } return; }
         if (now.held && aimed) steer(); now.tick(open); if (now == undefined) return;
@@ -39,7 +40,7 @@ class SwlPadPopup {
     function leave():Void { going = true; host.showScreen(0); going = false; SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; open = v; if (v) { if (now == undefined) { open = false; leave(); return; } now.shown(); draw(); return; }
-        plate._visible = small._visible = false; if (now == prompt && !going && host.next == 0) prompt.stay(); if (now != undefined) { now.end(host.next != 10); later = true; mine = false; now.w.swlpadlater = true; } if (host.next == 0) aim(); // Circle; a question of the game may also come up over it
+        plate._visible = small._visible = false; if (now.stay != undefined && !going && host.next == 0) now.stay(); if (now != undefined) { now.end(host.next != 10); later = true; mine = false; now.w.swlpadlater = true; } if (host.next == 0) aim(); // Circle; a question of the game may also come up over it
     }
     // The button for the quest list goes to a window of the game that still waits for an answer first. Returns the screen to show instead.
     static function key():String { return SwlPadCfg.num("Settings.TabTarget") != 0 ? "Touchpad" : "D-pad left"; }

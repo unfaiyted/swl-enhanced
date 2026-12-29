@@ -18,7 +18,9 @@ inline void straighten(float& x, float& y, float share) {
     float a = x < 0 ? -x : x, b = y < 0 ? -y : y; if (share <= 0 || a == b) return; float& small = a < b ? x : y; float most = a < b ? b : a, least = a < b ? a : b;
     float rest = (least - share * most) / (1 - share); small = rest <= 0 ? 0 : small < 0 ? -rest : rest;
 }
+enum { CONTROLLER = 0, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. 1 is kept free for our windows without a controller
 struct Config {
+    int mode;
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     Layer front; int frontEnd, loginClip;                        // [FrontEnd], the only one in use before the world, see front.h. loginClip: see early.h
@@ -68,6 +70,10 @@ inline bool parseBind(const char* in, Bind* out) {
 inline char* trim(char* s) {
     while (*s == ' ' || *s == '\t') s++;
     char* e = s + strlen(s); while (e > s && strchr(" \t\r\n", e[-1])) *--e = 0; return s;
+}
+// Mode=2: whatever of ours changes the game's controls is off, whatever else the file says. Notices, the clean-up of the UI's memory (sweep) and the addons stay.
+inline void onlyNative(Config* c) {
+    c->frontEnd = c->loginClip = c->pointer = c->freeCam = c->keepTarget = c->tabTarget = c->ourLoot = c->directChat = c->freeMouse = c->ignoreMouse = c->showMouse = c->overlay = c->zoomStick = c->autoRun = c->autoReload = 0; c->zoomOut = 100;
 }
 // Parses ini text (modified in place). Bad lines are logged and skipped, never fatal.
 inline void parseConfig(char* text, Config* c, LogFn log) {
@@ -130,7 +136,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"SmoothUI")) c->sweep = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f;
-            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else log("config: unknown setting '%s'", s);
+            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) c->mode = f == NATIVE ? NATIVE : CONTROLLER; else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
@@ -146,6 +152,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         if (!l && c->layers < MAXLAYER) { c->pageKey = !(c->layerKeys >> RB & 1); l = c->layers++; c->layer[l].mask = 1u << RB; c->layerKeys |= 1u << RB; snprintf(c->layer[l].name, sizeof c->layer[l].name, "HoldRB"); }
         static const int at[4] = {15, 13, 12, 14}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
     }
+    if (c->mode == NATIVE) onlyNative(c);
 }
 
 // Turns button state into key events. sink(vk, down); wheel/overlay pseudo keys only get down events.

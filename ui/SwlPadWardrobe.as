@@ -14,13 +14,15 @@ class SwlPadWardrobe {
     var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = every = whole = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; aimAt = -9999; said = ""; mc._visible = false; var i:Number;
-        SwlPadArt.panel(mc, W, H, "Dressing room"); count = SwlPadArt.text(mc, "count", W - 224, 14, 200, 13, "right", false, SwlPadArt.FAINT); title = SwlPadArt.text(mc, "title", 22, 80, W - 44, 16, "left", true, SwlPadArt.TEXT); sides = SwlPadArt.clip(mc, "sides"); SwlPadArt.key(sides, "k", 22, 81, "Left / Right");
+        mc = m; host = b; open = every = whole = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; aimAt = -9999; said = ""; mc._visible = false;
+        var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; var i:Number; SwlPadArt.panel(mc, W, H, "Dressing room"); count = SwlPadArt.text(mc, "count", W - 224, 14, 200, 13, "right", false, SwlPadArt.FAINT); title = SwlPadArt.text(mc, "title", 22, 80, W - 44, 16, "left", true, SwlPadArt.TEXT); sides = SwlPadArt.clip(mc, "sides"); SwlPadArt.key(sides, "k", 22, 81, "Left / Right");
         list = new SwlPadList(mc, "list", b, 20, TOP, W - 46, ROWS, RH, 110, 14); none = SwlPadArt.text(mc, "none", 30, TOP + 8, W - 64, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120; SwlPadArt.group(SwlPadArt.clip(mc, "pane"), 12, LOW - 8, W - 24, 156);
         name = SwlPadArt.text(mc, "name", 20, LOW - 2, W - 40, 17, "left", true, SwlPadArt.TEXT); tone = SwlPadArt.text(mc, "tone", 20, LOW + 21, W - 40, 14, "left", false, SwlPadArt.SOFT); state = new SwlPadHint(mc, "state", 22, LOW + 40, W - 44, 14, "left", false, SwlPadArt.COIN);
         dots = []; for (i = 0; i < DOTS; i++) { var d:MovieClip = SwlPadArt.clip(mc, "dot" + i); d._x = 24 + (i % LINE) * STEP; d._y = LOW + 82 + Math.floor(i / LINE) * STEP; var pick:MovieClip = SwlPadArt.clip(d, "pick"); SwlPadArt.ring(pick, -3, -3, DOT + 6, DOT + 6, 6, 3, SwlPadArt.GOLD, 100); dots.push({mc:d, paint:SwlPadArt.clip(d, "paint"), on_:SwlPadDaily.tick_(d, "tick", DOT / 2, DOT / 2, 1.2), pick:pick, was:""}); }
         help = new SwlPadHint(mc, "help", 10, H - 46, W - 20, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, LOW + 152, W - 44, 13, "left", false, SwlPadArt.GOOD);
-        var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     function stop():Void { clock.removeMovieClip(); if (open) undress(); }
 
@@ -35,7 +37,7 @@ class SwlPadWardrobe {
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function original():Void { given = getTimer(); if (there()) _root[CLIP]._visible = true; else DistributedValue.SetDValue(VAR, true); leave(); }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } open = v; mc._visible = v; if (!v) { undress(); return; }
+        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } if (v && !made) make(); open = v; mc._visible = v; if (!v) { undress(); return; }
         given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; came = there(); if (!came) DistributedValue.SetDValue(VAR, true); var s:Object = Stage["visibleRect"]; SwlPadArt.place(mc, W, H); var k:Number = mc._yscale / 100; mc._x = Math.min(mc._x, s.x + s.width * .05); mc._y = s.y + (s.height - H * k) / 2; strips(); turn(slot);
     }
     function undress():Void { // back to what you wear, and to the game

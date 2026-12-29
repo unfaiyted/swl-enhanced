@@ -15,7 +15,9 @@ class SwlPadGear {
 
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; sel = 3; mode = 0; tabs = []; slots = []; pow = {}; todo = []; said = ""; still = 0; acted = -1000; told = bad = false; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Character");
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Character");
         edge = SwlPadArt.clip(mc, "edge"); SwlPadArt.box(edge, 0, 0, W, H, 0, 0, 0); // the game puts its tooltips beside this, so it must be exactly the window
         tabs = SwlPadArt.strip(mc, "tab", 200, 10, W - 214, 5, TABS);
         body = SwlPadArt.clip(mc, "wear"); figure = new SwlPadGearFigure(body, this); var x:Number = SwlPadGearFigure.LEFT; var w:Number = SwlPadGearFigure.LW;
@@ -25,7 +27,7 @@ class SwlPadGear {
         info = new SwlPadHint(mc, "info", 22, 604, W - 44, 14, "left", false, SwlPadArt.SOFT); ask = new SwlPadAsk(mc, "ask", 14, 604, W - 28); help = new SwlPadHint(mc, "help", 10, H - 25, W - 20, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
         SwlPadArt.place(mc, W, H); mc._x = Math.min(mc._x, Stage["visibleRect"].x + 24); // on the left, so the game's two tooltips fit beside it
         slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); turn(0); if (!told) { told = true; report(); }
     }

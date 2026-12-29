@@ -1,0 +1,87 @@
+// What is left of our UI while somebody plays with the game's own controls (Mode=2, docs/native.md): chat commands, the lines of addons, what addons want to know, and one page of settings for the mouse.
+// A clip of its own (SwlPadSmall.swf). It is loaded instead of SwlPadBar, changes nothing of the game, and hides nothing.
+import com.GameInterface.DistributedValue;
+import com.GameInterface.QuestsBase;
+import com.GameInterface.Game.Character;
+class SwlPadSmall {
+    static var inst:SwlPadSmall; static var left:Boolean; static var seq:Number = 0;
+    static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"these settings", padmode:"play with the controller", padhelp:"this list", padhud:"", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
+    var root:MovieClip; var page:SwlPadSmallPage; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
+    var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs}]; [{name, help}]
+
+    static function main(mc:MovieClip):Void {
+        if (mc == undefined) mc = _root; left = false; // the class may be the one of an earlier time: the game keeps them
+        mc.onLoad = function() { SwlPadSmall.boot(mc); };
+        mc.onUnload = function() { SwlPadSmall.inst.stop(); SwlPadSmall.inst = undefined; };
+        mc.onEnterFrame = function() { if (SwlPadSmall.inst == undefined) SwlPadSmall.boot(mc); else SwlPadSmall.inst.frame(); };
+    }
+    static function boot(mc:MovieClip):Void { if (inst == undefined && !left) { inst = new SwlPadSmall(mc); inst.start(); } }
+    static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
+    static function send(what:String, s:String):Void { seq++; say(what + " " + seq + " " + s); } // the number makes every line a new one
+    static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h
+    static function print(s:String):Void { _global.com.GameInterface.UtilsBase.PrintChatText(s); }
+
+    function SwlPadSmall(mc:MovieClip) { root = mc; tick = busy = waits = again = 0; cfg = ""; values = {}; addons = []; list = []; last = {}; }
+    function start():Void {
+        front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this);
+        number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
+    }
+    function stop():Void { front(3); number.SignalChanged.Disconnect(typed, this); page.show(false); }
+
+    // ---- settings ----
+    function read():Void {
+        var x:XML = new XML(); x.ignoreWhite = true; var self:SwlPadSmall = this; x.onLoad = function(ok:Boolean) { if (SwlPadSmall.inst == self && ok) self.load(x); }; x.load("SwlPad/bar.xml");
+    }
+    function load(x:XML):Void {
+        var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; addons = []; list = []; last = {};
+        for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var t:Object = c.attributes;
+            if (t.k != undefined) { v[t.k] = String(t.v); if (t.t != undefined) addons.push({key:t.k, title:t.t, main:t.y == undefined, kind:t.y == undefined ? "b" : t.y, def:t.y == undefined ? 0 : Number(t.d), low:Number(t.a), high:Number(t.b), step:Number(t.s), runs:Number(t.r)}); } else if (t.n != undefined) list.push({name:t.n, help:t.h}); }
+        values = v; if (num("Settings.Mode", 0) != 2) { leave(); return; } page.redraw();
+        var o:Array = []; for (var i:Number = 0; i < addons.length; i++) if (addons[i].runs == 3 && num(addons[i].key, 0) != 0) o.push(addons[i].title); if (o.length && !warned) { warned = true; print("The game ended early twice in a row, so these addons stay off: " + o.join(", ") + ". /pad turns them on again."); }
+    }
+    function turnOn(key:String):Void { for (var i:Number = 0; i < addons.length; i++) if (addons[i].key == key) addons[i].runs = 1; change(key, "1"); } // kept off by the DLL, and wanted all the same
+    function num(key:String, def:Number):Number { var n:Number = Number(values[key]); return values[key] == undefined || isNaN(n) ? def : n; }
+    function change(key:String, v:String):Void { values[key] = v; waits = getTimer() + 1500; send("set", key + "=" + v); page.redraw(); }
+
+    // ---- the other UI ----
+    function controller():Void { print("With the controller again. /padmode goes back to the game's own controls."); change("Settings.Mode", "0"); leave(); }
+    function leave():Void { // see SwlPadMode. The last line may be the last thing this clip does
+        say("small: the large UI takes over"); left = true; stop(); inst = undefined; DistributedValue.SetDValue("SwlPadBar", true); DistributedValue.SetDValue("SwlPadSmall", false);
+    }
+
+    // ---- chat commands, as in SwlPadChat ----
+    static function words():String {
+        var a:Array = String(DistributedValue.GetDValue("SwlPadArgs", "")).split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined" && a[i] != "none") o.push(a[i]); return o.join(" ");
+    }
+    function typed():Void {
+        var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); say("small: command " + n);
+        if (n >= 100) { send("command", n + " " + w); return; } if (n == 8) return; if (n == 1 && w != "") { var a:Object = {settings:2, addons:4, help:6, mode:9}; n = a[w.toLowerCase()]; if (n == undefined) n = 3; else w = ""; }
+        if (n == 1 || n == 2 || n == 4) page.show(!page.open); else if (n == 9) { w = w.toLowerCase(); if (w == "game" || w == "native") print("These are the game's own controls."); else controller(); }
+        else if (n == 6) { for (var i:Number = 0; i < list.length; i++) { var h:String = HELP[list[i].name] != undefined ? HELP[list[i].name] : list[i].help; if (h != "" && h != undefined) print("/" + list[i].name + "  " + h); } }
+        else print("That is only there with the controller. /padmode switches to it.");
+    }
+
+    // ---- lines of the DLL ----
+    function poll():Void { // one object for all questions, see SwlPadBar.poll
+        if (busy > 0 && tick - busy < 90) return; if (line == undefined || busy > 0) { var x:XML = new XML(); var self:SwlPadSmall = this; line = x; x.onLoad = function(ok:Boolean) { if (x != self.line || SwlPadSmall.inst != self) return; self.busy = 0; if (ok) self.heard(x.firstChild.attributes); }; }
+        busy = tick; line.load("SwlPad/state.xml");
+    }
+    function heard(a:Object):Void {
+        if (a.k == undefined || a.k.length != 16) return; if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
+        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (i > from && i <= n && s.substr(0, 9) != "[follow] ") SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
+    }
+
+    // ---- what addons want to know, as in SwlPadData ----
+    function wanted():Boolean { for (var i:Number = 0; i < addons.length; i++) { var k:String = addons[i].key; if (addons[i].main && k != "Addons.stage" && k != "Addons.rumble" && num(k, 0) != 0) return true; } return false; }
+    function data(k:String, v:Object):Void { var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100); if (last[k] === s) return; last[k] = s; send("data", k + "=" + s); }
+    function person(p:String, c:Character):Void { var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; data(p + "name", any ? c.GetName() : ""); data(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); data(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); data(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : ""); }
+    function tell():Void {
+        if (!wanted()) { last = {}; return; } var n:Number = getTimer(); if (n - again > 20000) { again = n; last = {}; }
+        var c:Character = Character.GetClientCharacter(); var lv:Number = _global.Enums.Stat.e_Level; if (c == undefined || (lv != undefined && !(c.GetStat(lv, 2) > 0))) return; // between two servers it is gone, see SwlPadBar.gone
+        person("", c); data("combat", c.IsInCombat() ? 1 : 0); var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
+        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } data("uistart", began); data("zoneid", c.GetPlayfieldID()); data("zone", _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", c.GetPlayfieldID()));
+        var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) data("latency", ms); }
+        var q:Object = QuestsBase.GetQuest(Number(DistributedValue.GetDValue("ActiveQuestID", 0)), false, false); data("quest", q == undefined ? "" : q.m_MissionName);
+    }
+    function frame():Void { tick++; if (tick % 12 == 1) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame(); }
+}

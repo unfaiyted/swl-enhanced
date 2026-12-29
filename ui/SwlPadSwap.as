@@ -8,7 +8,9 @@ class SwlPadSwap {
 
     function SwlPadSwap(p:MovieClip, b:SwlPadBar) {
         host = b; mc = SwlPadArt.clip(p, "swap"); left = linked = heard = bad = false; side = 1; since = movedAt = askedAt = goneAt = cash = still = 0; was = asked = agreed = said = drawn = ""; put = {}; ticks = []; lists = []; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Your bags"); head = mc["head"]; room = SwlPadArt.text(mc, "room", 140, 15, W - 164, 13, "right", false, SwlPadArt.FAINT); grid = new SwlPadCells(mc, "grid", b, 22, 50, 6, 8, this);
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Your bags"); head = mc["head"]; room = SwlPadArt.text(mc, "room", 140, 15, W - 164, 13, "right", false, SwlPadArt.FAINT); grid = new SwlPadCells(mc, "grid", b, 22, 50, 6, 8, this);
         for (var c:Number = 0; c < 48; c++) { var t:MovieClip = SwlPadArt.clip(grid.mc, "tick" + c); t._x = (c % 6) * SwlPadCells.STEP; t._y = Math.floor(c / 6) * SwlPadCells.STEP; SwlPadArt.box(t, 1, 1, 17, 17, 8, SwlPadArt.GROUND, 90); SwlPadDaily.tick_(t, "t", 10, 10, .9); ticks.push(t); } // for what is on the table
         sum = SwlPadArt.clip(mc, "sum"); SwlPadArt.heading(sum, "h0", 14, 48, W - 28, "You give"); under = SwlPadArt.clip(sum, "under"); SwlPadArt.heading(under, "h1", 14, 48, W - 28, "You receive"); for (var i:Number = 0; i < 2; i++) lists.push(new SwlPadList(sum, "l" + i, b, 14, 74, W - 36, 9, 20, 50, 13));
         detail = new SwlPadDetail(mc, "detail", b, 14, 430, W - 28); view = detail.ask; sure = new SwlPadSure(mc, "sure", 14, 508, W - 28); help = new SwlPadHint(mc, "help", 14, 540, W - 28, 13, "center", false, SwlPadArt.SOFT);
@@ -24,7 +26,7 @@ class SwlPadSwap {
     function stop():Void { if (linked) U().SignalPartnerCashUpdated.Disconnect(onCash, this); hideTip(); unmark(); }
     function wants():Boolean { return !left && !SwlPadGroupGame.fight(); }
     function waits():Boolean { return w != undefined; }
-    function begin():Void { since = getTimer(); still = 0; side = 1; asked = said = ""; at = undefined; left = false; mc._visible = true; place(); draw(); }
+    function begin():Void { if (!made) make(); since = getTimer(); still = 0; side = 1; asked = said = ""; at = undefined; left = false; mc._visible = true; place(); draw(); }
     function end(shut:Boolean):Void { unmark(); hideTip(); mc._visible = false; asked = ""; if (shut && w != undefined) { left = true; SwlPadBar.say("group: trade cancelled here"); U().AbortTrade(); } }
 
     // ---- what is on the table ----

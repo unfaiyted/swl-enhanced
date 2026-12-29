@@ -53,6 +53,14 @@ Closed in this round: another allocator (0.2% of the render thread), locks (no c
 
 A warning before the 32-bit address space runs out would not make it faster, but might save a crash: 3.7 of 4 GB were used at the highest.
 
+## More processor cores (2026-12-29)
+
+In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thread 47%, the client's job workers about 3% each.
+
+**Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
+
+**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which no switch covers. All of these are estimates from samples.
+
 ## Would not help
 
 The "4 GB patch" (already set), another allocator, timer resolution, thread priorities, less logging, filtering repeated render states (the client does), async shader patches (the pipeline library does it), moving drawing to other threads (the client forbids it all over).
@@ -79,6 +87,7 @@ Two changes: `SwlPadBar.poll` and `SwlPadLogin.poll` made a new `XML` for each q
 
 Also seen: the first visit to an area compiles shaders (22 in half a minute, frames of 90 to 130 ms); a change of zone ends with about 2 seconds in which the windows are loaded, ours among them; open addresses fall with new areas (1,177 to about 640 MB in 50 minutes) and then stay about there, also with our UI unloaded.
 
+**Every element of a window costs time, also while the window is closed.** The Flash engine keeps a short list of what moves; each time a script anywhere sets or deletes an `onEnterFrame`, it goes through all elements (0x123E5A0) to make that list anew: 4 to 5 ms with our UI, up to 13, and 1 ms without it, 85 times in 50 seconds of running. It also walks a list in every frame that had about 4,700 entries with our UI and 40 without, most likely the text fields. Standing in the hub the main thread needed 6.6 ms a frame with our UI and 4.1 without. So a window has a constructor for what must be there from the start (state, signals, its clock) and `make()` for its parts, called by the first `show(true)`. New windows are to do the same; the scene `elements` counts and has a limit. `ui/SwlPadIdle.as` takes away what has been closed for five minutes (one minute while more than four are built) and puts a new, empty window in its place, so what a window has to remember for longer belongs in the settings or a static; its `stop()` must leave nothing behind. A new window goes into its list, unless it keeps track of something while it is closed.
 ## Third look: running, Flash, crowds (2026-12-29)
 
 From three recordings of the main thread (50, 34 and 44 seconds, one computer) and the client's code. **The two new switches are not measured in the game yet.**
@@ -93,6 +102,30 @@ From three recordings of the main thread (50, 34 and 44 seconds, one computer) a
 **What one other person costs**, from 174 lines of `perf.csv` (figures count players and characters of the game alike, and a full place has more of everything, so this is an upper estimate, not a measurement): about 0.04 to 0.05 ms of the main thread and 0.05 to 0.1 ms of the drawing thread, and 8 to 9 draws. If 40 of the 80 in Agartha were hidden, that would be 2 to 4 ms of a drawing thread's 11 to 14.
 
 **The client hides other players by itself:** every two seconds it asks for everybody within 80 m, passes over characters of the game and hides players beyond its own distance. `crowd` stands at that question and uses the client's way of hiding, so nothing new is done to a character. `/perf ab crowd` in a busy place gives the true cost: the gain divided by the number hidden, which is in the log.
+
+## Visibility and the lists of things to draw (2026-12-29)
+
+From 44 seconds of samples of the drawing thread (zone 3030, about 137 fps, about 6.8 ms of work in a frame of 7.3 ms) and the client's code. A share of 1% is about 0.07 ms.
+
+| In this order | Address | Share | Kind |
+|---|---|---|---|
+| all groups of things to draw: does one need something? | 0xDA5170 | 15.2% | waits for the memory |
+| particles | 0xC60A30 | 26.3% | computation, and uploads |
+| detail by distance, 5,000 things a frame | 0xD99160 | 4.1% | computation, half of it waiting for the memory |
+| visibility for the main view (Umbra) | 0xDCED40 | 17 to 19% | see below |
+| collecting what is visible | 0xDCF360 | 0.9% | computation |
+| shadows of lamps and sun | 0xD7BF20 | 4.4% | draws |
+| light | 0xDCF520 | 1.6% | draws |
+| colour | 0xC624F0 | 10.0% | draws |
+| Flash | 0x512460 | 8.0% | draws |
+
+The rest is small parts, and about 10% that could not be told apart.
+
+**Visibility cannot go to another core.** All samples with Umbra in them are 20.2%: 7.4% Umbra itself, 4.2% drawing depth that Umbra asks for in the middle of its way through the scene, 3.5% waiting for the graphics card's answers that decide where it goes next, 5.1% other questions back to the client. So it draws, waits and computes in turns, on Direct3D's one immediate context. Each call into Umbra also takes one lock for the whole library (0x1B68178), so two views could not be worked out side by side anyway. And there is nothing to put beside it: after the main view, all other views together (sun, lamps, mirrors) take 0.07%, 5 microseconds a frame.
+
+**What the client can run beside the drawing thread, it does already.** Its settings have `thread.Enable`, `thread.Sunlight` and `thread.WaterQuery` (on), `thread.PostDepth` (off: the collecting, at most 0.06 ms, and it has to be waited for soon after), `thread.SyncRenderables` and `thread.UpdateScene` (off, and nothing asks for them: left over). Jobs go to the job manager through 0x465510 and are waited for with an event each.
+
+**What was found instead:** the first line of the table. The function walks a sorted tree of all groups and waits for the memory at each, 1 ms a frame, for three questions that nearly every group answers with no. More cores would not help with that, asking the memory for many places at once does. The switch `ahead` does so. On made-up trees of 2,000 to 20,000 groups the way through took a quarter to a third of the time (0.4 to 1.0 ms became 0.11 to 0.29 for 5,000 to 10,000), so 0.6 to 0.8 ms a frame are to be expected, 8 to 12% more frames while the drawing thread sets the pace. If one group or more needs something the client goes through itself as well, over warm memory; then it is about 0.3 to 0.6 ms (4 to 9%). How often that is, the samples cannot say: at least in 90 of 6,028 frames, perhaps in most. The log counts it. **Not measured in the game yet.**
 
 ## Particle effects on several cores? (2026-12-29)
 

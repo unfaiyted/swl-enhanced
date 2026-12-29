@@ -87,16 +87,16 @@ struct Canvas : AddonCanvas { // the pointer an addon gets is one of these
 struct Notice { std::string text; DWORD at; }; static std::vector<Notice> g_notices; static SRWLOCK g_noticeLock = SRWLOCK_INIT; static volatile LONG g_noticed; static volatile bool g_mayNotice = true; static Canvas g_board; enum { SHOWN = 6000 };
 static void notice(const char* f, ...) { // any thread
     char b[200]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); say("notice: %s", b); if (!g_mayNotice) return;
-    AcquireSRWLockExclusive(&g_noticeLock); g_notices.push_back({b, GetTickCount()}); if (g_notices.size() > 4) g_notices.erase(g_notices.begin()); g_noticed = 1; ReleaseSRWLockExclusive(&g_noticeLock);
+    AcquireSRWLockExclusive(&g_noticeLock); g_notices.push_back({b, 0}); if (g_notices.size() > 4) g_notices.erase(g_notices.begin()); g_noticed = 1; ReleaseSRWLockExclusive(&g_noticeLock);
 }
 static void board(Canvas& v) { // drawing thread
-    AcquireSRWLockExclusive(&g_noticeLock); DWORD now = GetTickCount(); while (!g_notices.empty() && now - g_notices[0].at > SHOWN) g_notices.erase(g_notices.begin()); auto l = g_notices; g_noticed = !l.empty(); ReleaseSRWLockExclusive(&g_noticeLock);
+    AcquireSRWLockExclusive(&g_noticeLock); DWORD now = GetTickCount() | 1; for (auto& n : g_notices) if (!n.at) n.at = now; /* its time runs from the first picture it is in */ while (!g_notices.empty() && now - g_notices[0].at > SHOWN) g_notices.erase(g_notices.begin()); auto l = g_notices; g_noticed = !l.empty(); ReleaseSRWLockExclusive(&g_noticeLock);
     float y = v.height * .11f; for (auto& n : l) { float w = Canvas::cWidth(&v, 16, n.text.c_str()) + 40; Canvas::cPanel(&v, (v.width - w) / 2, y, w, 34); Canvas::cBox(&v, 0, 0, w, 34, 5, 0xe0101318); Canvas::cBox(&v, 0, 0, 4, 34, 2, 0xffd9b45a); Canvas::cText(&v, w / 2, 8, 16, 0xffe6edf7, n.text.c_str(), 1); y += 40; }
 }
 
 // ---------- the addons ----------
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
-struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; double slow = 0; };
+struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false; /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
@@ -117,11 +117,12 @@ static void dropCommands(Slot* s) { // null: all of them
 static void ownCommands() { // numbers below 100 are carried out by the UI, see SwlPadChat.as
     CreateDirectoryA(g_scripts, 0); char p[MAX_PATH + 300]; snprintf(p, sizeof p, "%s*", g_scripts); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); // left over from a crash
     if (h != INVALID_HANDLE_VALUE) { do { snprintf(p, sizeof p, "%s%s", g_scripts, d.cFileName); if (!(d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ours(p)) DeleteFileA(p); } while (FindNextFileA(h, &d)); FindClose(h); }
-    static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "controller settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}};
+    static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "controller settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}, {"padmode", "the controller, or the game's own controls"}};
     int i = 0; for (auto& c : own) if (!addCommand(0, ++i, c[0], c[1], 0)) say("chat command /%s is not available", c[0]);
 }
 static bool stamp(const char* f, FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; *t = {}; if (!GetFileAttributesExA(f, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }
 static void unload(Slot& s) {
+    s.kept = s.again = false;
     if (s.marked) { char m[MAX_PATH + 80]; snprintf(m, sizeof m, "%sstarting", s.dir); DeleteFileA(m); s.marked = false; }
     dropCommands(&s); motors::drop(&s.host);
     if (s.lua) { auto l = s.lua; AcquireSRWLockExclusive(&g_lock); s.lua = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active); luaaddon::close(l); say("addon %s: stopped", s.name); }
@@ -131,8 +132,11 @@ static void unload(Slot& s) {
 }
 static void load(Slot& s) {
     s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
-    FILETIME m; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { say("addon %s: the game did not survive its last start, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
-    if (FILE* f = fopen(mark, "wb")) { fclose(f); s.marked = true; }
+    // The marker holds how many starts in a row did not get as far as 120 frames. One may be a game that was closed at once, so only the second keeps the addon off.
+    FILETIME m; int unfinished = 0; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { if (FILE* f = fopen(mark, "rb")) { if (fscanf(f, "%d", &unfinished) != 1 || unfinished < 1) unfinished = 1; fclose(f); } else unfinished = 1; }
+    if (unfinished > 1) { say("addon %s: the game did not survive its last two starts, so it stays off. Switch it off and on, or replace it, to try again", s.name); s.kept = true; return; }
+    if (unfinished) say("addon %s: its last start was cut short, trying once more", s.name);
+    if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
     s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
@@ -167,6 +171,7 @@ static void setOption(const char* what, const char* val) { // "addon.Key"; only 
     for (auto& o : options(name)) if (!strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
         char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); WritePrivateProfileStringA("Settings", k, val, f); say("addon %s: %s=%s", name, k, val); return; } // the change restarts the addon
 }
+static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
     char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s*.lua", dir); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); if (h == INVALID_HANDLE_VALUE) return; do if (CompareFileTime(&d.ftLastWriteTime, t) > 0) *t = d.ftLastWriteTime; while (FindNextFileA(h, &d)); FindClose(h);
 }
@@ -179,18 +184,20 @@ static void scan() {
     bool same = k.size() == g_known.size(); for (size_t i = 0; same && i < k.size(); i++) same = !memcmp(&k[i], &g_known[i], sizeof(Known));
     if (!same) { AcquireSRWLockExclusive(&g_knownLock); g_known = k; ReleaseSRWLockExclusive(&g_knownLock); g_changed = 1; say("addons: %d found", (int)k.size()); }
     for (auto& n : k) { bool have = false; for (auto s : g_slots) have |= !strcmp(s->name, n.name); if (have) continue; auto s = new Slot; strcpy(s->name, n.name); snprintf(s->dir, sizeof s->dir, "%s%s\\", g_root, n.name); AcquireSRWLockExclusive(&g_lock); g_slots.push_back(s); ReleaseSRWLockExclusive(&g_lock); }
-    for (auto s : g_slots) {
+    std::string off; for (auto s : g_slots) {
         bool here = false; for (auto& n : k) here |= !strcmp(s->name, n.name); bool on = here && GetPrivateProfileIntA("Addons", s->name, 0, g_ini) != 0;
         char f[MAX_PATH + 80]; FILETIME a, b; snprintf(f, sizeof f, "%saddon.dll", s->dir); s->script = !stamp(f, &a); if (s->script) newest(s->dir, &a); snprintf(f, sizeof f, "%saddon.ini", s->dir); stamp(f, &b);
         bool code = s->tried && s->on && on && CompareFileTime(&a, &s->dll); // a new version of a running one
         bool fresh = CompareFileTime(&a, &s->dll) || CompareFileTime(&b, &s->conf); s->dll = a; s->conf = b;
-        bool news = fresh || on != s->on;
+        bool news = fresh || on != s->on, was = s->kept; if (s->again) { snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); say("addon %s: turned on again by the player", s->name); fresh = news = true; }
         if (s->on && !on) { unload(*s); snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); } // switching it off forgives a crash
         else if (on && (!s->tried || !s->on || fresh)) { unload(*s); load(*s); if (code) { char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
         if (s->lua && s->lua->dead && !s->told) news = s->told = true;
+        if (s->kept && !was) { snprintf(f, sizeof f, "%saddon.ini", s->dir); char t[48]; GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); off += (off.empty() ? "" : ", ") + std::string(t); }
         s->on = on; if (news) g_changed = 1; // only now is its state known
         if (s->marked && s->frames > 120) { snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); s->marked = false; }
     }
+    if (!off.empty()) notice("The game ended early twice, so these addons stay off: %s", off.c_str()); // seen at the login already. In the world our UI asks, see SwlPadAgain
 }
 static DWORD WINAPI run(void*) { ownCommands(); do scan(); while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
 static void start(const char* dir, const char* iniFile, void (*log)(const char*, ...)) {
@@ -206,11 +213,11 @@ static int lines(char* o, int cap) { // say.xml
     std::string t = "<Say>\n"; char l[64]; AcquireSRWLockShared(&g_lineLock); for (auto& x : g_lines) { snprintf(l, sizeof l, "<L n=\"%010u\" t=\"", x.n); t += l + escaped(x.text.c_str()) + "\"/>\n"; } ReleaseSRWLockShared(&g_lineLock); t += "</Say>\n";
     if ((int)t.size() >= cap) { *o = 0; return 0; } strcpy(o, t.c_str()); return (int)t.size();
 }
-static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on but not running
+static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on but not running, 3 kept off after two starts that ended early
     std::string all; char l[640]; AcquireSRWLockShared(&g_knownLock); auto known = g_known; ReleaseSRWLockShared(&g_knownLock);
     for (auto& k : known) {
-        bool on = GetPrivateProfileIntA("Addons", k.name, 0, g_ini) != 0, runs = false, tried = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, k.name)) runs = s->a || (s->lua && !s->lua->dead), tried = s->tried; ReleaseSRWLockShared(&g_lock);
-        snprintf(l, sizeof l, "<V k=\"Addons.%s\" v=\"%d\" t=\"%s\" r=\"%d\"/>\n", k.name, on, escaped(k.title).c_str(), !on ? 0 : runs || !tried ? 1 : 2); all += l; if (!on) continue;
+        bool on = GetPrivateProfileIntA("Addons", k.name, 0, g_ini) != 0, runs = false, tried = false, kept = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, k.name)) runs = s->a || (s->lua && !s->lua->dead), tried = s->tried, kept = s->kept; ReleaseSRWLockShared(&g_lock);
+        snprintf(l, sizeof l, "<V k=\"Addons.%s\" v=\"%d\" t=\"%s\" r=\"%d\"/>\n", k.name, on, escaped(k.title).c_str(), !on ? 0 : kept ? 3 : runs || !tried ? 1 : 2); all += l; if (!on) continue;
         char f[MAX_PATH + 80], v[24]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, k.name);
         for (auto& q : options(k.name)) { GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); snprintf(l, sizeof l, "<V k=\"Addon.%s.%s\" v=\"%s\" t=\"%s\" y=\"%c\" d=\"%s\" a=\"%g\" b=\"%g\" s=\"%g\"/>\n", k.name, q.key, escaped(v).c_str(), escaped(q.title).c_str(), q.number ? 'n' : 'b', escaped(q.def).c_str(), q.min, q.max, q.step); all += l; }
     }

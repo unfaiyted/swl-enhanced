@@ -26,6 +26,7 @@
 ## Next
 - **Performance**: analysed, first a measuring addon, then one thing at a time ([performance.md](performance.md))
 - **Pictures and clips for the README**: planned scene by scene, with a card in the game that says what to do and commands to record ([showcase.md](showcase.md)); when there is an evening for it
+- **AP and SP in the experience line** (wanted): all three grow from the same experience, and the game's own bar shows how far the next ability point and the next skill point are. Our line under the hotbar shows only the level. Marks or thin lines of their own, in the colours the game uses for AP and SP
 - **Player icon on our map** (reported): the same as on the game's minimap; ours looks bad and confuses. Then a cone that shows where the camera looks
 - **The D-pad before login**: built, waits for a try in the game (docs/login.md)
 - **Camera and movement as in FFXIV's legacy mode** (wanted, next after the eighth round is tried out): the camera turns freely around the character; the character turns and walks where the stick points, so pulling back turns around and walks towards the screen instead of stepping backwards. As an option, with settings. To find out first: whether the client can move and look separately with aiming off (`Movement_TurnLeft` / `Right`, `ReticuleModeEnabled`, `CurrentMovementMode`), and what abilities then hit. `CameraFollow` = 2 (never) and `camera_mode` are the first things to try
@@ -50,17 +51,14 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
    - whether virus scanners complain about a DLL that installs hooks
    - writing into the game's folder if it lies under `Program Files`
 
-## Without a controller (wanted)
+## Without a controller
 
-For somebody who plays with mouse and keyboard and only wants the rest: performance and other addons, the game otherwise as it always was. It is also the way to try the installer as another person would, on a real Windows, with a build from GitHub Actions.
+Built, not yet tried in the game: [native.md](native.md).
 
-- **One switch, "Controller mode"**, for the settings and `swlpad.ini`, and a question in both installers: everything, or without the controller parts. Changing it back and forth in the game must work
-- **Off means:** no controller is read and no key pressed; mouse, camera, target and movement as the game has them; none of our windows, hotbar, chat or quest list; everything of the game that we hide is shown again, above all ability bar, chat, reticle and camera setting. The player's own settings of the game come back, not just its defaults, so what we change has to be noted before we change it
-- **Still there:** the core, the addons (Perf first of all), notices, updates
-- **What needs work:** chat commands such as `/perf`, and the settings, run through our large UI today. So a second, tiny UI is needed with only the commands and a small settings page for the mouse. Not loading the large one also spares its work for the main thread
+- **To confirm in the game:** that the two UIs load and unload by their variables while you play; the pointer and Escape on the small page; that ability bar, chat, reticle, camera, cast bars and team window come back; a relog, another character and a zone change in both modes; `/perf` without the large UI
+- **Then:** a fresh install without a controller, on a real Windows with a build from GitHub Actions; removing; a comparison with the game without any of our files. The steps under "Windows" above come after it
 - **Performance presets for other computers:** what was measured counts for one laptop under Linux. The switches must be measured on the other computer, too; `cores`, `first` and `query` depend on the system most
-- **To test:** a fresh install, switching off and on, removing; that nothing of ours is left on the screen; and a comparison with the game without any of our files
-- Then the steps under "Windows" above, with a hand-started build first, a release after it
+- **Our windows with mouse and keyboard:** what is missing, and in which order, is at the end of native.md
 
 ## Performance, next
 

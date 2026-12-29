@@ -64,6 +64,8 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
+// With the game's own controls only these lines count: settings, chat commands, what addons want to know, and where the game is. All others press keys, move the mouse or open screens of ours.
+inline bool nativeLine(const char* s) { for (auto v : {"set", "command", "data", "front"}) if (uiCommand(s, v)) return true; return false; }
 // "wells <n> <place>": the UI wants wells.xml, with that n in it. "travel <n> <well>": the player chose that anima well on our map. See wells.h.
 inline bool parseWell(const char* s, const char* verb, unsigned* n, unsigned* v) {
     const char* r = uiCommand(s, verb); if (!r || *r < '0' || *r > '9') return false; const char* p = r - 1; while (p > s && p[-1] >= '0' && p[-1] <= '9') p--; char e; int k = sscanf(r, "%10u%c", v, &e); *n = (unsigned)strtoul(p, 0, 10); return *v > 0 && (k == 1 || (k == 2 && e == '\r'));

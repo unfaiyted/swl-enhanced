@@ -11,12 +11,14 @@ class SwlPadLore {
     var seen:Boolean; var given:Number; var tries:Number; var at:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var called:Boolean; var used:Number; var lost:Boolean;
 
     function SwlPadLore(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = seen = aimed = called = lost = false; page = SwlPadLoreData.LORE; opened = {}; kept = []; given = tries = at = shownAt = backAt = used = saidAt = stamp = restAt = voiceAt = 0; aimAt = -9999; said = voice = shownTabs = ""; mc._visible = false; var i:Number; SwlPadParty.BIG.push(ME);
-        SwlPadArt.panel(mc, W, H, "Achievements and lore"); count = SwlPadArt.text(mc, "count", W - 324, 12, 300, 14, "right", false, SwlPadArt.SOFT); whole = SwlPadLoreMarks.meter(mc, "whole", 275, 18, 400, 8);
+        mc = m; host = b; open = seen = aimed = called = lost = false; page = SwlPadLoreData.LORE; opened = {}; kept = []; given = tries = at = shownAt = backAt = used = saidAt = stamp = restAt = voiceAt = 0; aimAt = -9999; said = voice = shownTabs = ""; mc._visible = false; SwlPadParty.BIG.push(ME);
+        var self:SwlPadLore = this; SwlPadLoreData.start(); SwlPadFound.start(); clock = b.root.createEmptyMovieClip("loreclock", 73); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; var i:Number; SwlPadArt.panel(mc, W, H, "Achievements and lore"); count = SwlPadArt.text(mc, "count", W - 324, 12, 300, 14, "right", false, SwlPadArt.SOFT); whole = SwlPadLoreMarks.meter(mc, "whole", 275, 18, 400, 8);
         list = new SwlPadList(mc, "list", b, 20, TOP, LW, ROWS, RH, VW, 14); icons = new SwlPadLoreIcons(list.mc, "icons", RH - 4, ROWS + 8); signs = []; for (i = 0; i < ROWS; i++) { var g:MovieClip = SwlPadArt.clip(list.mc, "signs" + i); g._y = i * RH; var a:MovieClip = SwlPadArt.clip(g, "arrow"); a._y = RH / 2 - 1; a.beginFill(SwlPadArt.TEXT, 80); a.moveTo(-3, -5); a.lineTo(4, 0); a.lineTo(-3, 5); a.lineTo(-3, -5); a.endFill(); signs.push({mc:g, arrow:a, state:SwlPadArt.clip(g, "state"), fresh:SwlPadArt.clip(g, "fresh"), gift:SwlPadArt.clip(g, "gift"), bar:SwlPadLoreMarks.meter(g, "bar", LW - 96, RH - 6, 88, 4)}); }
         none = SwlPadArt.text(mc, "none", 30, TOP + 8, LW - 20, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120;
         page_ = new SwlPadLoreView(mc, b, list); body = page_.body; help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, TOP + ROWS * RH, LW, 13, "left", false, SwlPadArt.TEXT);
-        var self:SwlPadLore = this; SwlPadLoreData.start(); SwlPadFound.start(); clock = b.root.createEmptyMovieClip("loreclock", 73); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
     function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); clock.removeMovieClip(); }
 
@@ -32,7 +34,7 @@ class SwlPadLore {
     function original():Void { if (node != undefined) DistributedValue.SetDValue(FOCUS, node.id); given = getTimer(); host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
 
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurLore") == 0) { original(); return; } open = v; mc._visible = v; if (!v) { settle(); hush(); called = false; return; }
+        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurLore") == 0) { original(); return; } if (v && !made) make(); open = v; mc._visible = v; if (!v) { settle(); hush(); called = false; return; }
         shownAt = getTimer(); said = ""; SwlPadArt.place(mc, W, H); page_.measure();
         if (!SwlPadLoreData.kids(SwlPadLoreData.root(page)).length) SwlPadLoreData.reset(); /* asked before the game knew them */ var to:Number = SwlPadLoreData.latest; SwlPadLoreData.latest = undefined; var f:Number = Number(DistributedValue.GetDValue(FOCUS, 0)); if (to == undefined && called && f != used && f > 0) to = f; if (f > 0) used = f; called = false; // what the notice on the screen is about, or what a click in the game asked for
         node = undefined; var n:Object = to == undefined ? undefined : SwlPadLoreData.find(to); if (n != undefined && n.up != undefined) go(n, to); else turn(page);

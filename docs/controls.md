@@ -151,7 +151,7 @@ Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / 
 
 ## Chat commands
 
-`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included.
+`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included. `/padmode` switches to the game's own controls and back, see [native.md](native.md).
 
 ## Bank
 

@@ -4,11 +4,12 @@ SWL Controller for Windows: installs or updates the mod, or takes it out again.
   Right-click this file > "Run with PowerShell", or in a PowerShell window:
     .\install.ps1                          installs or updates; your settings (swlpad.ini) are kept
     .\install.ps1 -Game "D:\Games\Secret World Legends"
+    .\install.ps1 -Native                  the first time: only the addons, for mouse and keyboard. In the game /padmode switches
     .\install.ps1 -Remove                  takes everything out again, your settings too (or run remove.ps1)
 
 Needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else: no settings of Windows, no download.
 #>
-param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Quiet)
+param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Quiet)
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -122,11 +123,24 @@ function Install-Mod {
                 if ($f.Name -ne 'addon.ini' -or -not (Test-Path -LiteralPath $to)) { $todo += , @($f.FullName, $to) }
             }
         }
-        if (-not (Test-Path -LiteralPath (Join-Path $Game 'swlpad.ini'))) { $todo += , @((Join-Path $mod 'swlpad.ini'), (Join-Path $Game 'swlpad.ini')) }
+        $own = Join-Path $Game 'swlpad.ini'
+        if (-not (Test-Path -LiteralPath $own)) {
+            $text = [IO.File]::ReadAllText((Join-Path $mod 'swlpad.ini'))
+            if (-not $Native -and -not $Quiet -and -not [Console]::IsInputRedirected) {
+                $Native = (Read-Host 'Do you play with a controller? With n you get only the addons, and the game keeps its own controls. [Y/n]') -match '^\s*n'
+            }
+            if ($Native) { $text = $text -replace '(?m)^Mode=0', 'Mode=2' }
+            $first = Join-Path $work 'swlpad.ini'
+            [IO.File]::WriteAllText($first, $text, (New-Object System.Text.UTF8Encoding $false))
+            $todo += , @($first, $own)
+        } else {
+            if ($Native) { Write-Host "your settings are kept: type /padmode in the game's chat to switch" }
+            $Native = [IO.File]::ReadAllText($own) -match '(?m)^Mode=2'
+        }
         foreach ($f in @('swlpad_core.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
-        $text = Get-Keys $keys
+        $text = if ($Native) { $null } else { Get-Keys $keys } # with the game's own controls its keys stay as they are, too
         $check = @($todo | ForEach-Object { $_[1] })
         if ($text) { $check += $keys }
         Assert-Free $check
@@ -169,7 +183,7 @@ function Install-Mod {
 function Remove-Mod {
     $files = @('swlpad_core.dll', 'swlpad.ini', 'swlpad.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
-    foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml') { $files += Join-Path $Game "$ui/$f" }
+    foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml') { $files += Join-Path $Game "$ui/$f" }
     $addons = @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { Join-Path $Game "swlpad/addons/$($_.Name)" })
     foreach ($a in $addons) { foreach ($f in 'addon.dll', 'main.lua', 'addon.ini', 'options.ini', 'saved.ini', 'starting', 'watch.log', 'watch.old.log') { $files += Join-Path $a $f } }
     $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
