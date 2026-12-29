@@ -63,7 +63,7 @@ class SwlPadCfg {
     static var BUILTIN:Array = [ // on the Addons page too, below the real ones
         ["Built in: tab targeting", "Settings.TabTarget", "b", 0], ["      People too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Built in: cross hotbar", "Bar.Show", "b", 1], ["Built in: quest list", "Quests.Show", "b", 1], ["Built in: shop window", "Settings.OurShop", "b", 1], ["Built in: bank window", "Settings.OurBank", "b", 1], ["Built in: conversations", "Settings.OurTalk", "b", 1], ["Built in: chat window", "Chat.Show", "b", 1], ["Built in: party list", "Party.Show", "b", 1], ["Built in: your health", "Health.Show", "b", 1], ["Built in: your target", "Target.Show", "b", 1], ["Built in: experience line", "Xp.Show", "b", 1], ["Built in: cast bars, yours", "Cast.Show", "b", 1], ["Built in: cast bars, your target's", "CastTarget.Show", "b", 1], ["Built in: reticle in the middle", "HUD.Reticle", "b", 1], ["Built in: the game's questions and player menu", "Settings.OurPrompts", "b", 1]];
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
-    static var values:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
+    static var values:Object = {}; static var nums:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
 
     static var page:Number = 0; // the page of the hotbar that is shown, 0 to 3
     static function slotKey(i:Number, p:Number):String { if (p == undefined) p = page; return (i < 8 ? "HoldLT" : "HoldRT") + (p > 0 ? String(p + 1) : "") + "." + SLOTS[i % 8]; }
@@ -79,13 +79,15 @@ class SwlPadCfg {
     static function str(key:String):String { return values[key] == undefined ? def(key) : values[key]; }
     // The client keeps many functions in a class ...Base (UtilsBase, SpellBase). The compiler finds them there when a class is named with its type; looked up by name at run time they are undefined on the class without "Base", and a call does nothing at all, silently.
     static function lib(c:String, f:String):Object { var G:Object = _global.com.GameInterface; if (c == "Character") G = G.Game; return G[c][f] == undefined && G[c + "Base"][f] != undefined ? G[c + "Base"] : G[c]; }
-    static function num(key:String):Number { var n:Number = Number(str(key)); return !isNaN(n) ? n : isNaN(Number(def(key))) ? 0 : Number(def(key)); }
+    static function num(key:String):Number { // asked for a dozen times a frame, so what was found is kept until a setting changes
+        var n:Number = nums[key]; if (n != undefined) return n; n = Number(str(key)); if (isNaN(n)) { n = Number(def(key)); if (isNaN(n)) n = 0; } nums[key] = n; return n;
+    }
     // "Size of everything on the screen": one factor on top of the sizes of the single parts. The parts around the hotbar move out from the middle of the lower edge by as much, so they stand to each other as before.
     static function whole():Number { return Math.max(.7, Math.min(Math.max(1, Stage["visibleRect"].width / 1200), Math.min(1.5, num("HUD.Size") / 100))); } // on a narrow screen only as far as hotbar, health, chat and quest list fit beside each other
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
     static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
     static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
-    static function change(key:String, v:String):Void { values[key] = v; queue[key] = v; dirty = true; age = 0; }
+    static function change(key:String, v:String):Void { values[key] = v; nums = {}; queue[key] = v; dirty = true; age = 0; }
     static function flush():Void {
         if (!dirty) return; dirty = false;
         for (var k:String in queue) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "set " + seq + " " + k + "=" + queue[k]); }
@@ -104,7 +106,7 @@ class SwlPadCfg {
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r)] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h});
         for (var u:Number = 0; u < BUILTIN.length; u++) ADDONS.push(BUILTIN[u]);
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
-        values = v; return true;
+        values = v; nums = {}; return true;
     }
     static function action(key:String):Array { for (var i:Number = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] == key) return ACTIONS[i]; return undefined; }
 }
