@@ -33,8 +33,8 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `trim` | after a change of zone the client gives back memory it no longer uses | addresses, not speed: `heap_back_mb` in `perf.csv` says how much, see [client/memory.md](client/memory.md) | tests only |
 | `tree` | new things are sorted into the visibility tree without walks that change nothing | against stutter: some 10 ms in single frames of the recording, 0.4% otherwise | game: 99.6% of the walks left out; longest frame 42 and 36 ms. Small, could be chance (2026-12-29, zone 3030) |
 | `lumps` | steps of detail change over several frames, only for what is in the picture already | against stutter, unknown: it depends on how many of a lump change and how many appear | tests only |
-| `asked` | "are all textures there?" is asked again only every 8th frame once the answer was yes | 1.2%, both threads stand meanwhile ([client/mainthread.md](client/mainthread.md)) | tests only |
-| `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | tests only |
+| `asked` | "are all textures there?" is asked again only every 8th frame once the answer was yes | 1.2%, both threads stand meanwhile ([client/mainthread.md](client/mainthread.md)) | game, zone 5060: +3.0% (0.5 to 5.5), the hand-over 0.54 to 0.28 ms (2026-12-29) |
+| `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | game, zone 5060: no clear difference, 0.483 to 0.437 ms of its part. Off (2026-12-29) |
 | `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
@@ -212,6 +212,8 @@ What a kept thing still has: a mesh (`RDBMesh_t`) owns its parts with their buff
 **Meshes: no cache of our own.** `meshes` in `perf.csv` does not count new ones: it goes up each time a model gets one of its meshes (0xD1A606), also one long loaded. That took the main thread 0.2 s in 170 s, and a cache would not spare it. Making the buffers took both threads about 2 ms together, giving them back about 25 ms on the drawing thread; the rest happens on the loaders' threads, which were not sampled. They go when the last model lets go of the file, through the store above, and `store` keeps them with their buffers. What it can spare is loading, so that things appear sooner, not long frames. What the buffers cost in addresses could not be told from `perf.csv`.
 
 ## Blocks built for nothing (2026-12-29)
+
+**Measured in the game the same day: not worth it.** `blocks` found no wrong picture in about 9 million cases over two and a bit quarters of the parts, and `untold` named only +0xE0 and +0x6A4, which the check covers. But `/perf ab` in zone 5060 shows no difference for `onceonly` (-3.7 to +2.0%, 244 builds a frame left out) nor for `keepblocks` (-2.8 to +2.2%, 661 kept and 693 built): a build takes only 0.15 to 0.23 microseconds, and a check 0.05 to 0.08. Both stay off.
 
 The study is in [client/drawing.md](client/drawing.md), findings 1 and 2. Finding 1 is the switch `onceonly`, finding 2 is `keepblocks`: the client declares the block of every ordinary part out of date in every frame, without looking whether anything changed.
 

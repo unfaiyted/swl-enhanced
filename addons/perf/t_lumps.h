@@ -23,7 +23,7 @@ static void onAll() {
 static bool can(char* why, int size) {
     using namespace patch; static bool looked, ok; if (!looked) { looked = true; HMODULE m = client();
         U8* one = only(m, "F3 0F 59 D2 F3 0F 11 54 24 04 8B C6 F3 0F 11 04 24 E8 ?? ?? ?? ?? 5F 8B E5 5D 8B E3 5B C2 04 00"); // the look at one thing, at the end of the way to it from the camera
-        U8* all = only(m, "0F 82 ?? ?? ?? ?? E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 3B 83 78 74 01 74 35"); U8 *f = one ? target(one + 17) : 0, *g = all ? target(all + 6) : 0; // the look at all
+        U8* all = only(m, "0F 82 ?? ?? ?? ?? E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 ?? 3B 83 78 74 01 74 35"); U8 *f = one ? target(one + 17) : 0, *g = all ? target(all + 6) : 0; // the look at all. The ?? is the byte "checks" changes
         ok = f && g && inside(f, 0x170) && same(f, "55 8B EC 51 53 56 8B F0 A1") && same(f + 0x138, "3A 5E 2A 74 21 8B 4E 2C 88 5E 2A 85 C9 75 0D E8 ?? ?? ?? ?? 5F 5E 5B 59 5D C2 08 00 8B 11 8B 12 0F BE C3 50 FF D2 5F 5E 5B 59 5D C2 08 00") // another step than before? Note it, and tell the one who orders, or else change at once
             && inside(g, 16) && same(g, "55 8B EC 83 EC 14 53 8B 1D")
             && only(m, "80 BE 29 02 00 00 FF 75 63 A1") && only(m, "83 BE 2C 02 00 00 00 8A 86 2A 02 00 00 88 86 29 02 00 00 74 0C"); // when meshes have come: was nothing in the picture, then show it; and now the step asked for last is the one in the picture. That is what SHOWN means to us
