@@ -100,7 +100,7 @@ int main(int c, char**) {
     auto rawPos = (BOOL (WINAPI*)(int, int))GetProcAddress(GetModuleHandleA("user32.dll"), "SetCursorPos"); // not through the import, so the loader does not see it
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (g_hid) {} else if (!once || !frames) SetCursor(arrow);
-        if (g_follows) followFrame(h, n);
+        if (g_follows) { followFrame(h, n); if (fkf_done) break; }
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game

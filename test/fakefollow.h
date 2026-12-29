@@ -1,7 +1,7 @@
 // What addons/follow/site.h looks for, with the client's bytes: what /follow writes, the question "do you follow somebody?" once a frame, the walking, and the list of everybody known. The walking here goes along one line, 6 m a second.
-// follow.txt drives it: start, alone (nobody to find), them <x>, wall 0|1, load 0|1 (the client asks no more), jump <x>, back.
+// follow.txt drives it: start, alone (nobody to find), them <x>, wall 0|1, load 0|1 (the client asks no more), jump <x>, away and back (the front), end.
 extern "C" { char fkf_me[0x200] __attribute__((aligned(16))), fkf_you[0x200] __attribute__((aligned(16))), fkf_node[0x20], fkf_who[0x30], *fkf_end = fkf_node + 0x1C; int fkf_flag, fkf_a, fkf_b, fkf_one = 1; float fkf_out __attribute__((used)) = 625, fkf_near __attribute__((used)) = 6.25f; void fkf_frame(char*); extern unsigned char fkf_step[] __asm__("_fkf_step"), fkf_cmd[] __asm__("_fkf_cmd");
-    static bool fkf_wall, fkf_alone; static int fkf_asked;
+    static bool fkf_wall, fkf_alone, fkf_done; static int fkf_asked;
     __attribute__((used)) void __cdecl fkf_find(int* id, char** out) { fkf_asked++; *out = id[0] == 0xC350 && id[1] == 42 && !fkf_alone ? fkf_node : fkf_end; }
     __attribute__((used)) void __cdecl fkf_walk(char* v) { float &x = *(float*)(v + 0x38), d = *(float*)(fkf_you + 0x38) - x; static DWORD was; DWORD n = GetTickCount(); float s = (n - was) * .006f; was = n; if (s > .3f) s = .1f; if (d * d > 625) *(int*)(v + 0x1F0) = *(int*)(v + 0x1F4) = 0; else if (d * d >= 6.25f && !fkf_wall) x += d > 0 ? s : -s; } }
 __asm__(".text\n.balign 16\n_fkf_look: movl 4(%esp),%ecx; pushl %ecx; pushl %eax; call _fkf_find; addl $8,%esp; movl $7,%ecx; movl $7,%edx; ret $4\n.skip 16,0xCC\n"
@@ -17,7 +17,7 @@ static bool g_follows; static void followStart(bool moved) {
 static void followFrame(HWND h, DWORD n) {
     float &x = *(float*)(fkf_me + 0x38), &y = *(float*)(fkf_you + 0x38); int* id = (int*)(fkf_me + 0x1F0); static bool load, was, told; static float old; static DWORD at;
     if (FILE* q = fopen("follow.txt", "rb")) { char w[16] = ""; float v = 0; int k = fscanf(q, "%15s %f", w, &v); fclose(q); if (k > 0) { remove("follow.txt"); fkf_alone = false;
-        if (!strcmp(w, "start")) { id[0] = 0xC350; id[1] = 42; } else if (!strcmp(w, "alone")) fkf_alone = true; else if (!strcmp(w, "them")) y = v; else if (!strcmp(w, "wall")) fkf_wall = v; else if (!strcmp(w, "load")) load = v; else if (!strcmp(w, "jump")) x = v; else if (!strcmp(w, "away")) SetForegroundWindow(GetDesktopWindow()); else if (!strcmp(w, "back")) SetForegroundWindow(h); } }
+        if (!strcmp(w, "start")) { id[0] = 0xC350; id[1] = 42; } else if (!strcmp(w, "alone")) fkf_alone = true; else if (!strcmp(w, "them")) y = v; else if (!strcmp(w, "wall")) fkf_wall = v; else if (!strcmp(w, "load")) load = v; else if (!strcmp(w, "jump")) x = v; else if (!strcmp(w, "away")) SetForegroundWindow(GetDesktopWindow()); else if (!strcmp(w, "end")) fkf_done = true; else if (!strcmp(w, "back")) SetForegroundWindow(h); } }
     if (GetAsyncKeyState('W') & 0x8000) id[0] = id[1] = 0; // a key to walk
     if (!load) { fkf_frame(fkf_me); fkf_frame(fkf_you); } bool on = id[0]; if (on != was) { was = on; told = false; at = n; printf(on ? "follows\n" : "nobody\n"); }
     if (fabsf(x - old) > .001f) { old = x; at = n; told = false; } else if (on && !told && n - at > 400) { told = true; printf("stands %.1f from them\n", y - x); }
