@@ -31,7 +31,25 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
 
-So far this does not add up to 30%, unless `instance` turns out to help a lot.
+### Second round
+
+Where the time of the render thread goes, from one recorded scene (inclusive, the parts overlap): particles 19.6%, visibility 13.5% (with its queries and depth passes about 22%), colour pass about 23%, depth 8.9%, lamp shadows 6.5%, sun shadows 3.3%, Flash 4%. No single function takes more than 3.6%.
+
+| Switch | What | At most | Reviewed |
+|---|---|---|---|
+| `consts` | numbers for drawing go into one large buffer instead of new memory for each draw | 2 to 4% (estimate) | twice |
+| `hash` | now remembers what comes again, and rests where little does | 2 to 3%, depends on the scene | twice |
+| `checks` | 733 questions "is this the right thread?" are jumped over | 1.9% | yes |
+| `box` | the box of a thing on the screen, same result in a ninth of the time | 1.5% | yes |
+| `twice` | large fixed models are drawn into the depth once; the client does it twice in a row | 2 to 3% | yes |
+| `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
+| `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
+| `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
+| `passes` | changes nothing, times the parts of a frame | | twice |
+
+Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
+
+**Is 30% possible?** Not known until it is measured. The gains overlap and must not be added up: `instance` removes draws that `consts` and `hash` make cheaper. Without `instance` it is unlikely. What to build next should follow from measurements (`passes`), as the obvious places are used up.
 
 A warning before the 32-bit address space runs out would not make it faster, but might save a crash: 3.7 of 4 GB were used at the highest.
 
