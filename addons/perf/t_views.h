@@ -1,4 +1,4 @@
-// Before every draw the client makes sure that no texture is read that is being drawn into. For that it asks Direct3D which resource belongs to each texture view and to up to eight targets, with three calls each, a few hundred thousand times a second.
+// Before every draw the client makes sure that no texture is read that is being drawn into. For that it asks Direct3D which resource belongs to each texture view and to up to eight targets, with three calls each.
 // The answer never changes while a view lives. Here the same check is made with the answers kept. An address can come back as another view only through its creation, and there it is forgotten.
 #pragma once
 #include <d3d11.h>
