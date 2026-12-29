@@ -40,7 +40,7 @@ test/release/linux.sh build/release/swl-controller-0.1.0-test  # installs into a
 | `install.sh`, `install.ps1`, `remove.ps1`, `README.txt` | for the player |
 | `mod/` | our DLLs, the default `swlpad.ini`, the addons, and the UI as `ui/bare.sh` compiles it |
 | `tools/` | the steps the installers use. `addgame.sh` with the four `.py` files, and `addgame.cs`, which does the same on Windows |
-| `licences/` | Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
+| `licences/` | our own (MIT), Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
 
 `release/check.py` looks through it each time and refuses anything that is not on its list. A `.swf` may only hold code, and only classes named `SwlPad...`: no fonts, pictures, shapes or sounds. The declarations of the game's API (`ui/api`) are only read by the compiler and leave nothing in the result. Microsoft's DLLs are not in the package either; on Linux `./install.sh directx` fetches them from Microsoft, on Windows the game brings its own installer for them.
 

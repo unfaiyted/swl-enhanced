@@ -126,3 +126,7 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 ## Not in this repository
 
 The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/ui` either. The zip that `release/package.sh` makes is free of all that: its installer adds the game's parts on the player's computer.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). It covers this repository's own code. Lua in `third_party/lua` has its own MIT licence, and the game with everything in it belongs to Funcom; this is a fan project and not connected with them.

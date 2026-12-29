@@ -1,7 +1,7 @@
 # Refuses a package with anything in it that does not belong there, above all files of the game or of Microsoft. usage: check.py <unpacked package>
 # The rule is a list of what may be there, not of what may not: a new kind of file has to be added here on purpose.
 import sys, os, re, zlib, struct
-MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|licences/(lua|mingw-w64-runtime)\.txt
+MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|licences/(swlpad|lua|mingw-w64-runtime)\.txt
 tools/(install|keys|where|addgame|directx)\.sh|tools/(addfonts|addicons|addmapicons|addmaps)\.py|tools/addgame\.cs
 mod/(faultrep|swlpad_core)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|\w+\.lua|(addon|options)\.ini)'''.replace('\n', '|')
 KINDS = {0: 'end', 1: 'frame', 9: 'background colour', 12: 'code', 39: 'empty clip that carries a class', 56: 'name of a class', 59: 'code of a class'}
@@ -32,6 +32,6 @@ for at, _, files in os.walk(root):
         if n.endswith('.swf'): swf(n, d)
         if n.endswith('.dll'): dll(n, d)
         for h in {m for m in re.findall(rb'(?:/home/|/Users/|C:\\Users\\)[\w.-]+', d) if m != b'/home/runner'}: bad.append('%s: the folder of a person (%s)' % (n, h.decode()))
-for n in ('install.sh', 'install.ps1', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'licences/lua.txt'):
+for n in ('install.sh', 'install.ps1', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'licences/lua.txt', 'licences/swlpad.txt'):
     if n not in names: bad.append(n + ' is missing')
 print('  %d files' % len(names)); print('\n'.join('BAD ' + b for b in bad)); sys.exit(bool(bad))

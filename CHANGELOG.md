@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28, licence
+
+- The project is under the MIT licence now. The release zip carries it, too.
+
 ## 2026-12-28, fifty-first round: delivered items
 
 - **"Delivered items" and the rewards from PvP have a window of ours**, for what the sign with the claims opens: a list with pictures, where each thing comes from and how long it stays. Cross takes one, Triangle takes all, Circle closes, R3 brings the game's window.

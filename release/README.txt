@@ -47,4 +47,5 @@ SETTINGS, HELP AND SOURCE
   Create + Options opens the settings in the game. If something is wrong, look into swlpad.log in the game's folder.
   Everything else is in the project's README: the page this zip was downloaded from.
 
+  This mod is free software under the MIT licence.
   Inside are Lua 5.4 and parts of the MinGW-w64 runtime; their licences are in the folder "licences".
