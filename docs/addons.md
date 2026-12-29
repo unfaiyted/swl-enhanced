@@ -63,6 +63,7 @@ Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every
 - `host->data(host, key, ...)` reads game data; `setting`, `save` and `saved` handle the addon's own values.
 - `host->print` writes a line to the chat window.
 - `host->stage` belongs to our developer's tool for taking pictures ([stage.md](stage.md)) and returns null for every other addon. It came with interface 4.
+- `host->rumble(host, steps, count)` lets the controller rumble, for example `AddonRumble s[] = {{200, 80, 90}, {60, 0, 60}};`: strong motor, light motor, milliseconds. 2 seconds at most; several at once are mixed. It came with interface 6, see [rumble.md](rumble.md).
 - `stop` must end every thread and undo every hook the addon made.
 
 Positions are in units of a screen at least 900 high, so they fit every resolution.
@@ -99,6 +100,10 @@ X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, st
 ## If an addon crashes
 
 A crash takes the game with it. If it happens within the first 120 frames, the addon stays off at the next start, until you switch it off and on or replace it. After that point, switch it off by hand: set it to 0 under `[Addons]` in `swlpad.ini`.
+
+## Rumble
+
+`addons/rumble` lets the controller rumble when you are hit, low on health, dodge or find something rare. `/rumble test` plays all patterns. Everything about it: [rumble.md](rumble.md).
 
 ## Limits
 

@@ -21,6 +21,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
 | `test/place.sh` | an ability placed on the ground: its own button or Cross sets it down once, Circle gives it up, and a client that is not as expected is left alone |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
+| `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |

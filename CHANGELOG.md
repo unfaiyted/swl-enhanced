@@ -1,5 +1,10 @@
 # Changelog
 
+## Rumble (addon, not yet tried in the game)
+
+- **Rumble**, off by default: the controller is felt when you are hit (by how much), low on health in a fight, die, dodge, can dodge again, or find something rare. DualSense by cable and Bluetooth, and Xbox-style pads. `/rumble test` plays every pattern and says which one. Ideas and plan: [docs/rumble.md](docs/rumble.md)
+- For addons: `host->rumble`, with interface 6. Addons of your own must be built again
+
 ## 2026-12-28, fifty-fourth round: quick items, mission items and autorun
 
 - **An empty quick item says which one it is:** QUICK 1, 2 or 3 on its hotbar slot.
