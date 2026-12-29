@@ -53,6 +53,14 @@ Closed in this round: another allocator (0.2% of the render thread), locks (no c
 
 A warning before the 32-bit address space runs out would not make it faster, but might save a crash: 3.7 of 4 GB were used at the highest.
 
+## More processor cores (2026-12-29)
+
+In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thread 47%, the client's job workers about 3% each.
+
+**Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
+
+**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which no switch covers. All of these are estimates from samples.
+
 ## Would not help
 
 The "4 GB patch" (already set), another allocator, timer resolution, thread priorities, less logging, filtering repeated render states (the client does), async shader patches (the pipeline library does it), moving drawing to other threads (the client forbids it all over).
