@@ -18,7 +18,7 @@ class SwlPadPopup {
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
 
     function tick():Void {
-        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; // the window itself ends aiming, so remember how it was just before
+        n = getTimer(); if (SwlPadBar.aims()) aimAt = n; // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
         if (now == undefined) { if (prompt.find()) now = prompt; else if (loot.find()) now = loot; if (now != undefined) start(); }
         else if (now == prompt && !open && (later || !now.ready()) && loot.find()) { now.end(false); now = loot; start(); } // loot does not wait for a window that is waiting itself

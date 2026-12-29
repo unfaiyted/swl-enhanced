@@ -46,7 +46,7 @@ static bool set(bool on) {
 namespace query {
 static patch::U8* g_at[2];
 static bool can(char* why, int size) {
-    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = GetModuleHandleA(0);
+    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = client();
         if (U8* p = only(m, "8D 4C 24 18 51 19 15 ?? ?? ?? ?? 89 54 24 40 56 BA 01 00 00 00 C7 44 24 14 10 27 00 00 E8 ?? ?? ?? ?? 83 F8 03 75 56")) { U8 *q = p + 0x68, *f = target(p + 29); // the second question, in the loop
             if (f && inside(q, 24) && same(q, "8D 4C 24 18 51 56 BA 01 00 00 00 E8 ?? ?? ?? ?? 83 F8 03") && target(q + 11) == f && same(f, "55 8B EC A1 ?? ?? ?? ?? 8B 08 52 8B 55 0C 6A 08 52 8B 55 08 8B 52 08 52 50 8B 41 74 FF D0 83 F8 01 75 09")) { g_at[0] = p + 17; g_at[1] = q + 7; } } }
     snprintf(why, size, g_at[0] ? "the wait was found" : "this client is not as expected"); return g_at[0] != 0;
@@ -59,13 +59,13 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
-// (include them here)
 #include "t_frame.h"
 #include "t_instance.h"
 #include "t_views.h"
 #include "t_calls.h"
 #include "t_looks.h"
 #include "t_scenes.h"
+#include "t_hash.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -84,6 +84,7 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
+    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"instance", "Instance", "equal things drawn with one call, by the client itself; new shaders the first time", HOLD, instance::can, instance::set, 0, 0}, // by name until somebody has looked at the picture

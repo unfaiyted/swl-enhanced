@@ -27,7 +27,7 @@ class SwlPadCabal {
 
     // ---- the game's two windows ----
     function tick():Void {
-        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; for (var i:Number = 0; i < theirs.length; i++) follow(theirs[i]);
+        n = getTimer(); if (SwlPadBar.aims()) aimAt = n; for (var i:Number = 0; i < theirs.length; i++) follow(theirs[i]);
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
     }
     function follow(s:Object):Void {
