@@ -14,6 +14,7 @@
 #include "luaaddon.h"
 #include "stagehand.h"
 #include "motors.h"
+#include "cards.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -32,7 +33,10 @@ static int hData(const AddonHost*, const char* k, char* o, int n) {
 }
 static void hLog(const AddonHost* h, const char* f, ...) { char b[512]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); say("[%s] %s", h->name, b); }
 static int ini(const AddonHost* h, const char* file, const char* sec, const char* k, const char* d, char* o, int n) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s%s", h->dir, file); return (int)GetPrivateProfileStringA(sec, k, d, o, n, p); }
-static int hSetting(const AddonHost* h, const char* k, const char* d, char* o, int n) { return ini(h, "addon.ini", "Settings", k, d, o, n); }
+static int hSetting(const AddonHost* h, const char* k, const char* d, char* o, int n) { // what addon.ini does not name is as options.ini has it, so that a default has one place
+    int l = ini(h, "addon.ini", "Settings", k, "\x01", o, n); if (l != 1 || *o != 1) return l;
+    char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; lstrcpynA(o, d, n); return (int)strlen(o);
+}
 static int hSaved(const AddonHost* h, const char* k, const char* d, char* o, int n) { return ini(h, "saved.ini", "Saved", k, d, o, n); }
 static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%ssaved.ini", h->dir); WritePrivateProfileStringA("Saved", k, v, p); }
 
@@ -100,7 +104,7 @@ struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", 
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
-struct Known { char name[25], title[48]; }; static std::vector<Known> g_known; static SRWLOCK g_knownLock = SRWLOCK_INIT;
+struct Known { char name[25], title[51], about[204]; FILETIME says[2]; }; /* title from addon.ini, about from cards.ini; says: when cards.ini and options.ini were written */ static std::vector<Known> g_known; static SRWLOCK g_knownLock = SRWLOCK_INIT;
 // ---------- chat commands: /name runs the file Scripts\\name, which sets a variable our UI watches; the UI logs its number ----------
 struct Command { int id; Slot* slot; char name[21], help[80]; void (*run)(const char*); };
 static std::vector<Command> g_cmds; static SRWLOCK g_cmdLock = SRWLOCK_INIT; static int g_nextCmd; static char g_scripts[MAX_PATH + 16]; static const char MARK[] = "/setoption SwlPadArgs ";
@@ -158,8 +162,8 @@ static void command(int id, const char* words) { // the UI saw a command of an a
 // ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step ----------
 struct Option { char key[25], title[64], def[16]; bool number; double min, max, step; };
 static std::vector<Option> options(const char* addon) {
-    std::vector<Option> o; char f[MAX_PATH + 80], b[8192]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
-    for (char* l = b; *l && o.size() < 60; l += strlen(l) + 1) {
+    std::vector<Option> o; char f[MAX_PATH + 80]; static thread_local char b[16384]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
+    for (char* l = b; *l && o.size() < 100; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
         int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n';
         if (good && ((t == 'b' && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
@@ -175,14 +179,19 @@ static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
     char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s*.lua", dir); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); if (h == INVALID_HANDLE_VALUE) return; do if (CompareFileTime(&d.ftLastWriteTime, t) > 0) *t = d.ftLastWriteTime; while (FindNextFileA(h, &d)); FindClose(h);
 }
+static cards::Cards cardsOf(const char* addon) {
+    char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\cards.ini", g_root, addon); FILE* h = fopen(f, "rb"); if (!h) return cards::Cards(); std::string t; char b[4096]; size_t n; while (t.size() < 131072 && (n = fread(b, 1, sizeof b, h)) > 0) t.append(b, n); fclose(h); return cards::parse(t.c_str());
+}
 static void scan() {
     char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s*", g_root); WIN32_FIND_DATAA d; std::vector<Known> k;
     HANDLE h = FindFirstFileA(p, &d); if (h != INVALID_HANDLE_VALUE) { do if ((d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && goodName(d.cFileName) && k.size() < 32) {
         char f[MAX_PATH + 80]; FILETIME t; snprintf(f, sizeof f, "%s%s\\addon.dll", g_root, d.cFileName); if (!stamp(f, &t)) { snprintf(f, sizeof f, "%s%s\\main.lua", g_root, d.cFileName); if (!stamp(f, &t)) continue; }
-        Known n = {}; lstrcpynA(n.name, d.cFileName, 25); snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, d.cFileName); GetPrivateProfileStringA("Addon", "Title", n.name, n.title, sizeof n.title, f); k.push_back(n);
+        Known n = {}; lstrcpynA(n.name, d.cFileName, 25); snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, d.cFileName); GetPrivateProfileStringA("Addon", "Title", n.name, n.title, sizeof n.title, f); for (int i = 0; i < 2; i++) { snprintf(f, sizeof f, "%s%s\\%s", g_root, d.cFileName, i ? "options.ini" : "cards.ini"); stamp(f, &n.says[i]); }
+        if (n.says[0].dwHighDateTime) { bool had = false; for (auto& q : g_known) if (!strcmp(q.name, n.name) && !CompareFileTime(&q.says[0], &n.says[0])) { memcpy(n.about, q.about, sizeof n.about); had = true; } if (!had) lstrcpynA(n.about, cardsOf(n.name).about.c_str(), sizeof n.about); } // read once, not at every look
+        k.push_back(n);
     } while (FindNextFileA(h, &d)); FindClose(h); }
     bool same = k.size() == g_known.size(); for (size_t i = 0; same && i < k.size(); i++) same = !memcmp(&k[i], &g_known[i], sizeof(Known));
-    if (!same) { AcquireSRWLockExclusive(&g_knownLock); g_known = k; ReleaseSRWLockExclusive(&g_knownLock); g_changed = 1; say("addons: %d found", (int)k.size()); }
+    if (!same) { AcquireSRWLockExclusive(&g_knownLock); g_known = k; ReleaseSRWLockExclusive(&g_knownLock); g_changed = 1; static int told = -1; if (told != (int)k.size()) say("addons: %d found", told = (int)k.size()); }
     for (auto& n : k) { bool have = false; for (auto s : g_slots) have |= !strcmp(s->name, n.name); if (have) continue; auto s = new Slot; strcpy(s->name, n.name); snprintf(s->dir, sizeof s->dir, "%s%s\\", g_root, n.name); AcquireSRWLockExclusive(&g_lock); g_slots.push_back(s); ReleaseSRWLockExclusive(&g_lock); }
     std::string off; for (auto s : g_slots) {
         bool here = false; for (auto& n : k) here |= !strcmp(s->name, n.name); bool on = here && GetPrivateProfileIntA("Addons", s->name, 0, g_ini) != 0;
@@ -213,16 +222,32 @@ static int lines(char* o, int cap) { // say.xml
     std::string t = "<Say>\n"; char l[64]; AcquireSRWLockShared(&g_lineLock); for (auto& x : g_lines) { snprintf(l, sizeof l, "<L n=\"%010u\" t=\"", x.n); t += l + escaped(x.text.c_str()) + "\"/>\n"; } ReleaseSRWLockShared(&g_lineLock); t += "</Say>\n";
     if ((int)t.size() >= cap) { *o = 0; return 0; } strcpy(o, t.c_str()); return (int)t.size();
 }
-static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on but not running, 3 kept off after two starts that ended early
-    std::string all; char l[640]; AcquireSRWLockShared(&g_knownLock); auto known = g_known; ReleaseSRWLockShared(&g_knownLock);
+static int state(const char* name) { // 1 running, 0 off, 2 switched on but not running, 3 kept off after two starts that ended early
+    if (!GetPrivateProfileIntA("Addons", name, 0, g_ini)) return 0; bool runs = false, tried = false, kept = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, name)) runs = s->a || (s->lua && !s->lua->dead), tried = s->tried, kept = s->kept; ReleaseSRWLockShared(&g_lock); return kept ? 3 : runs || !tried ? 1 : 2;
+}
+static int describe(char* o, int cap) { // r: see state()
+    std::string all; char l[1000]; AcquireSRWLockShared(&g_knownLock); auto known = g_known; ReleaseSRWLockShared(&g_knownLock);
     for (auto& k : known) {
-        bool on = GetPrivateProfileIntA("Addons", k.name, 0, g_ini) != 0, runs = false, tried = false, kept = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, k.name)) runs = s->a || (s->lua && !s->lua->dead), tried = s->tried, kept = s->kept; ReleaseSRWLockShared(&g_lock);
-        snprintf(l, sizeof l, "<V k=\"Addons.%s\" v=\"%d\" t=\"%s\" r=\"%d\"/>\n", k.name, on, escaped(k.title).c_str(), !on ? 0 : kept ? 3 : runs || !tried ? 1 : 2); all += l; if (!on) continue;
+        int r = state(k.name); bool on = r > 0;
+        snprintf(l, sizeof l, "<V k=\"Addons.%s\" v=\"%d\" t=\"%s\" r=\"%d\"%s%s%s/>\n", k.name, on, escaped(k.title).c_str(), r, *k.about ? " i=\"" : "", escaped(k.about).c_str(), *k.about ? "\"" : ""); all += l; if (!on) continue;
         char f[MAX_PATH + 80], v[24]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, k.name);
         for (auto& q : options(k.name)) { GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); snprintf(l, sizeof l, "<V k=\"Addon.%s.%s\" v=\"%s\" t=\"%s\" y=\"%c\" d=\"%s\" a=\"%g\" b=\"%g\" s=\"%g\"/>\n", k.name, q.key, escaped(v).c_str(), escaped(q.title).c_str(), q.number ? 'n' : 'b', escaped(q.def).c_str(), q.min, q.max, q.step); all += l; }
     }
     AcquireSRWLockShared(&g_cmdLock); for (auto& c : g_cmds) { snprintf(l, sizeof l, "<C n=\"%s\" h=\"%s\"/>\n", c.name, escaped(c.help).c_str()); all += l; } ReleaseSRWLockShared(&g_cmdLock);
     if ((int)all.size() >= cap) { *o = 0; return 0; } strcpy(o, all.c_str()); return (int)all.size();
+}
+// One addon with all it says about itself, for its page in our window: addon.xml, written when the UI asks with "addon <n> <name>". These texts are long, so they are not in bar.xml, which is read at every change of a setting.
+static std::string page(const char* name, unsigned n) {
+    Known k = {}; AcquireSRWLockShared(&g_knownLock); for (auto& q : g_known) if (!strcmp(q.name, name)) k = q; ReleaseSRWLockShared(&g_knownLock); if (!*k.name) return "";
+    using cards::xml; auto c = cardsOf(name); std::string o, groups; char f[MAX_PATH + 80], v[24], l[200]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); for (auto& g : c.groups) groups += (groups.empty() ? "" : "|") + xml(g);
+    snprintf(l, sizeof l, "<Addon n=\"%u\" k=\"%s\" r=\"%d\" t=\"", n, name, state(name)); o = l + xml(k.title) + "\" i=\"" + xml(c.about) + "\" g=\"" + groups + "\">\n";
+    for (auto& q : options(name)) {
+        GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); const char* t = q.title; while (*t == ' ') t++;
+        snprintf(l, sizeof l, "<O k=\"%s\" y=\"%c\" a=\"%g\" b=\"%g\" s=\"%g\" v=\"", q.key, q.number ? 'n' : 'b', q.min, q.max, q.step); o += l + xml(v) + "\" d=\"" + xml(q.def) + "\" t=\"" + xml(t) + "\"";
+        if (const cards::Card* w = c.find(q.key)) { auto put = [&](const char* as, const std::string& s) { if (!s.empty()) o += std::string(" ") + as + "=\"" + xml(s) + "\""; }; put("g", w->group); put("n", w->name); put("i", w->about); put("c", w->notice); put("m", w->measured); put("z", w->state); put("e", w->wanted); }
+        o += "/>\n";
+    }
+    AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && !strcmp(q.slot->name, name)) o += std::string("<C n=\"") + q.name + "\" h=\"" + xml(q.help) + "\"/>\n"; ReleaseSRWLockShared(&g_cmdLock); return o + "</Addon>\n";
 }
 // The wait an addon has asked for: a precise timer for most of it, the last bit by looking at the clock.
 static void rest() {

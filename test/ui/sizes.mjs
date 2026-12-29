@@ -2,7 +2,7 @@
 // Four scenes, so that they run side by side: sizes1 to sizes3 take one screen each, sizes the settings.
 export default screens => async ({ st, conf, press, run, shot, check, fire, size, setting, faults, logs }) => {
   const open = async m => { for (const w of ['trade', 'bank']) if (m !== MENUS[w]) await fire(w === 'bank' ? 'bankstate:close' : 'trade:close', 60); st.m = 0; await run(200); if (m === MENUS.trade || m === MENUS.bank) { await fire(m === MENUS.trade ? 'trade' : 'bank', 900); return; } st.m = m; await run(m === 6 || m === 26 ? 900 : 450); }, set = async (menu, text, all = 100) => { st.m = 0; await run(150); conf.set('HUD.MenuSize', String(menu)); conf.set('HUD.TextSize', String(text)); conf.set('HUD.Size', String(all)); st.c++; await run(700); };
-  const MENUS = { settings: 1, bags: 2, menu: 3, quests: 4, travel: 6, character: 7, abilities: 8, minimap: 11, write: 14, bank: 16, agents: 19, lore: 20, pets: 22, daily: 23, trade: 24, cabal: 25, craft: 26, groups: 27, wardrobe: 29 };
+  const MENUS = { settings: 1, bags: 2, menu: 3, quests: 4, travel: 6, character: 7, abilities: 8, minimap: 11, write: 14, bank: 16, agents: 19, lore: 20, pets: 22, daily: 23, trade: 24, cabal: 25, craft: 26, groups: 27, wardrobe: 29, addons: 32 };
   const seen = new Set(), bad = async (name, w, h, how) => { const r = await faults(); r.windows.forEach(x => seen.add(name)); if (r.faults.length) console.log(`     ${name} at ${w} x ${h}, ${how}:\n       ` + r.faults.slice(0, 8).join('\n       ')); return r; };
   const boxes = async () => { await fire('boxes:', 200); return logs.filter(l => l.startsWith('BOXES ')).pop().slice(6).split(' ').map(x => { const [n, r] = x.split(':'); return [n, ...r.split(',').map(Number)]; }); };
   for (const [w, h] of screens) {

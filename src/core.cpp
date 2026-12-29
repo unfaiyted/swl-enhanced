@@ -46,12 +46,16 @@ static void loadConfig(bool all = true) { // all = false: only tell the UI again
     static char text[32768]; size_t n = 0;
     if (FILE* f = fopen(g_ini, "rb")) { n = fread(text, 1, sizeof text - 1, f); fclose(f); }
     text[n] = 0;
-    static char xml[49152], more[24576]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
+    static char xml[65536], more[40960]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "bar.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
     if (FILE* f = fopen(tmp, "wb")) { fwrite(xml, 1, len, f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("bar.xml not written (%lu)", GetLastError()); }
     unsigned id = GetTickCount(); g_cfgId = id == g_cfgId ? id + 1 : id; if (!all) return;
     pad::parseConfig(text, &g_cfg, logf_); g_overlay = g_cfg.overlay;
     logf_("config loaded: %d layers", g_cfg.layers - 1);
+}
+static void addonPage(unsigned n, const char* name) { // the UI asks for what an addon says about its settings
+    std::string t = addons::page(name, n); if (t.empty()) return; char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "addon.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
+    if (FILE* f = fopen(tmp, "wb")) { fwrite(t.data(), 1, t.size(), f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("addon.xml not written (%lu)", GetLastError()); }
 }
 
 // ---------- shared state for the overlay ----------
@@ -212,6 +216,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
         if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::tell(n, (int)v, typing::errand, g_wnd); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v, typing::errand, g_wnd); }
+        if (unsigned n; !skip && pad::parseAddon(line, &n, dk, sizeof dk)) addonPage(n, dk);
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
         if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);

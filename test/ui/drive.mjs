@@ -1,5 +1,5 @@
 // Renders the real UI in an invisible browser and plays the DLL's part. usage: node drive.mjs <work dir> <ruffle dir> <bar.xml> <scene>
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { png, contrast, need } from './light.mjs';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { png, contrast, need } from './light.mjs'; import * as addon from './addonfile.mjs';
 const [dir, ruffle, barFile, scene] = process.argv.slice(2); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const titles = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="[^"]*" t="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const conf = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="([^"]*)"/g)].map(m => [m[1], m[2]]));
@@ -20,10 +20,11 @@ const srv = http.createServer((q, r) => {
   if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
   else if (u.endsWith('state.xml')) body = `<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" l="${st.l || 0}" j="${st.j || 0}" a="${st.a || 0}" f="${st.f || ''}"${st.e == null ? '' : ` e="${st.e}"`}${st.q == null ? '' : ` q="${String(st.q).padStart(6, '0')}"`}${st.old ? '' : ` g="${String(opening()).padStart(5, '0')}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`;
   else if (u.endsWith('wells.xml')) body = st.wells ? st.wells() : '<wells/>';
+  else if (u.endsWith('addon.xml')) body = st.page || '<Addon/>';
   else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}" o="${st.ty.o || '-'}" r="${st.ty.r || 0}"/>\n`;
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t]) => `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t, h = '21:07']) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}" h="${h}"/>`).join('\n') + '\n</Chat>\n';
-  else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
+  else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].filter(([k]) => !st.addons || !k.startsWith('Addon.') || conf.get('Addons.' + k.split('.')[1]) === '1').map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n</Config>\n';
   else if (u === '/') { type = 'text/html'; body = `<body style="margin:0;background:${home}"><script>${clock}window.L=[];window.swllog=s=>{L.push(s)};window.RufflePlayer={config:{allowScriptAccess:true,wmode:'transparent',autoplay:'on',unmuteOverlay:'hidden',splashScreen:false,preferredRenderer:'webgl',logLevel:'warn'}}</script><script src="/r/ruffle.js"></script><script>const p=RufflePlayer.newest().createPlayer();p.style.cssText='width:1200px;height:750px;display:block';document.body.append(p);p.load({url:'t.swf',parameters:'modules=${scene === 'native' ? 1 : 0}',allowScriptAccess:true,wmode:'transparent',base:'/'});</script>`; }
   else { const f = u.startsWith('/r/') ? path.join(ruffle, path.basename(u)) : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } body = fs.readFileSync(f); type = types[path.extname(f)] || 'application/octet-stream'; }
   r.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); r.end(body);
@@ -35,7 +36,7 @@ const list = await (await fetch(ws1.replace(/^ws/, 'http').replace(/\/devtools.*
 let id = 0; const wait = new Map(); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.consoleAPICalled' && /error/.test(d.params.type)) console.log('console:', d.params.args.map(a => a.value).join(' ').slice(0, 300)); wait.get(d.id)?.(d.result); };
 const cdp = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const js = async e => (await cdp('Runtime.evaluate', { expression: e, returnByValue: true })).result.value;
-const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
+const pump = async () => { for (const l of await js('L.splice(0)') || []) { logs.push(l); const pg = l.match(/^addon (\d+) ([a-z0-9]+)$/); if (pg && !st.mute) st.page = addon.page(pg[1], pg[2], conf, st.commands?.[pg[2]]); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
@@ -75,6 +76,10 @@ const entry = async (name, go = true, tab) => { let h; for (let i = 0; i < 12; i
   console.log('     no such entry in the main menu: ' + name); fails++; return false; };
 const setting = async key => { let s; for (let i = 0; i < 24; i++) { s = await menus('settings'); const t = s.pages.findIndex(p => p.rows.some(r => r.key === key)); if (t < 0) break; if (t !== s.page) { await press('r1'); continue; } if (s.slots) { await press('down'); continue; } const L = s.pages[t].rows, to = L.findIndex(r => r.key === key); if (to === s.row) return true; const n = L.slice(Math.min(to, s.row), Math.max(to, s.row)).filter(r => r.key).length; await press(...Array(Math.max(1, n)).fill(to > s.row ? 'down' : 'up')); }
   console.log('     no such setting in the menu: ' + key); fails++; return false; };
+// All addons of the repository, off, with their real files; and in the addons window: open the page of one, go to a setting on it.
+const addons = async () => { st.addons = true; for (const n of addon.names) { conf.set('Addons.' + n, '0'); titles.set('Addons.' + n, addon.main(n)); for (const o of addon.options(n)) { conf.set(`Addon.${n}.${o.k}`, o.d); titles.set(`Addon.${n}.${o.k}`, addon.row(o)); } } st.c++; await run(900); };
+const inside = async (name, key) => { let a = await menus('addons'); if (a.inside && a.id !== name) { st.k = [...st.k.slice(1), B.circle]; st.n++; await run(200); a = await menus('addons'); } if (!a.inside) { const to = a.list.indexOf(name); if (to < 0) { console.log('     no such addon: ' + name); fails++; return false; } await press(...Array(Math.abs(to - a.sel)).fill(to > a.sel ? 'down' : 'up'), 'cross'); await run(400); } if (!key) return true;
+  for (let i = 0; i < 12; i++) { a = await menus('addons'); const to = a.rows.indexOf(key); if (to >= 0) { await press(...Array(Math.abs(to - a.row)).fill(to > a.row ? 'down' : 'up')); return true; } await press('r1'); } console.log('     no such setting on the page: ' + key); fails++; return false; };
 const choose = async start => { for (let i = 0; i < 6; i++) { const s = await menus('settings'), to = s.choices.findIndex(c => c.startsWith(start)); if (to < 0) break; if (to === s.row) { await press('cross'); return true; } const n = s.choices.slice(Math.min(to, s.row), Math.max(to, s.row)).filter(Boolean).length; await press(...Array(Math.max(1, n)).fill(to > s.row ? 'down' : 'up')); } // in the list of actions
   console.log('     no such action: ' + start); fails++; return false; };
 const big = async (n, w = 1920, h = 1080) => { // a picture of the open menu on a larger screen
@@ -93,7 +98,7 @@ try {
   { const hid = () => { const v = logs.filter(l => l.startsWith('stockbar')).slice(-2); return v.length === 2 && v.every(l => l.endsWith('false')); }; // on a busy machine a sample can fall before our next frame
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   if (SIZES?.[3]) await size(SIZES[3], SIZES[4]);
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, choose, big, size, js, faults, light, escape, titles });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, addons, inside, choose, big, size, js, faults, light, escape, titles });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, scene === 'cost' || (!!l && !/ SwlPad/.test(l))); } // (the cost scene wraps our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
   { const l = logs.filter(x => x.startsWith('FILLS ')); check('nothing see-through is drawn over something else in the same clip' + l.map(x => '\n     ' + x.slice(6)).join(''), !l.length); }
