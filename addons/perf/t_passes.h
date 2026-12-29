@@ -24,9 +24,9 @@ static void* const g_to[SITES] = {SWLPAD_PASS(X)};
 static void* g_via; static void** g_import; // the lock: what its call reads now, and what it read before
 static bool lock(bool on) { void *a = &g_via, *b = g_import, **at = (void**)(g_call[LOCK].at + 2); DWORD o; if (!VirtualProtect(at, 4, PAGE_EXECUTE_READWRITE, &o)) return false; bool ok = InterlockedCompareExchangePointer(at, on ? a : b, on ? b : a) == (on ? b : a); VirtualProtect(at, 4, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 4); return ok; }
 struct Row { char* effect; float waited; }; static Row *volatile *g_rows, *volatile *g_end; static const volatile unsigned* g_frame;
-static volatile unsigned g_looks, g_all, g_unseen, g_worked, g_meshes, g_unseenMeshes; // effects: there, not drawn lately, of these worked out all the same; and the models in them
+static volatile unsigned g_looks, g_all, g_unseen, g_worked, g_meshes, g_unseenMeshes; // effects: there, not drawn lately, of these worked out all the same; and the models in them, as the client counted them when it last worked the effect out
 static void count() { // on the drawing thread, between two frames
-    Row *a = *g_rows, *e = *g_end; unsigned now = *g_frame, all = 0, unseen = 0, worked = 0, meshes = 0, lost = 0; if (a && e > a && e - a < 100000) for (; a < e; a++) { if (!a->effect) continue; unsigned m = *(unsigned*)(a->effect + 0x290); if (m > 10000) m = 0; all++; bool idle = a->waited > 0, seen = now - *(unsigned*)(a->effect + 0x134) <= 2; if (!idle) meshes += m; if (!seen) { unseen++; if (!idle) { worked++; lost += m; } } } // waited: 0 if it was its turn in this frame
+    Row *a = *g_rows, *e = *g_end; unsigned now = *g_frame, all = 0, unseen = 0, worked = 0, meshes = 0, lost = 0; if (a && e > a && e - a < 100000) for (; a < e; a++) { if (!a->effect) continue; unsigned m = *(unsigned*)(a->effect + 0x238); if (m > 10000) m = 0; all++; bool idle = a->waited > 0, seen = now - *(unsigned*)(a->effect + 0x134) <= 2; if (!idle) meshes += m; if (!seen) { unseen++; if (!idle) { worked++; lost += m; } } } // waited: 0 if it was its turn in this frame
     g_all = g_all + all; g_unseen = g_unseen + unseen; g_worked = g_worked + worked; g_meshes = g_meshes + meshes; g_unseenMeshes = g_unseenMeshes + lost; g_looks = g_looks + 1;
 }
 static bool find() {
