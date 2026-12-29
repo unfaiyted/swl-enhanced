@@ -2,6 +2,7 @@
 #include "../addons/perf/logic.h"
 #include "../src/quiet.h"
 #include "../addons/perf/crowd.h"
+#include "../addons/perf/lumps.h"
 #include <stdio.h>
 #include <random>
 static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL perf: %s\n", w); } }
@@ -30,5 +31,9 @@ int main() {
     { using crowd::Who; Who w[60]; auto at = [&](int id) -> Who& { for (auto& x : w) if (x.id == id) return x; return w[0]; }; for (int i = 0; i < 60; i++) w[i] = {(float)((i + 1) * (i + 1)), i == 50, false, i}; ck("crowd: how many are left out", crowd::choose(w, 60, 12, 5) == 48 && !at(50).hidden && !at(10).hidden && at(11).hidden);
         std::swap(at(10).away, at(11).away); ck("crowd: hardly nearer, no change", crowd::choose(w, 60, 12, 5) == 48 && !at(10).hidden && at(11).hidden); at(11).away = 49; crowd::choose(w, 60, 12, 5); ck("crowd: clearly nearer", !at(11).hidden && at(10).hidden);
         for (int i = 0; i < 60; i++) w[i] = {(float)i, false, false, i}; ck("crowd: everybody close by is seen", crowd::choose(w, 60, 12, 6) == 23); for (auto& x : w) x.keep = true, x.away = 9999; ck("crowd: and everybody who must be", crowd::choose(w, 60, 12, 6) == 0); ck("crowd: nobody there", crowd::choose(w, 0, 12, 6) == 0); }
+    { using lumps::Share; Share s; auto frame = [&](int near, int far, int fresh, int gone) { int done[4] = {}; for (int i = 0; i < gone; i++) done[3] += s.take(-1, 1, 1); for (int i = 0; i < far; i++) done[1] += s.take(1, 2, 2); for (int i = 0; i < near; i++) done[0] += s.take(0, 1, 1); for (int i = 0; i < fresh; i++) done[2] += s.take(1, -1, -1); s.end(); return std::vector<int>{done[0], done[1], done[2], done[3]}; };
+        ck("lumps: a usual frame", frame(3, 4, 0, 5) == std::vector<int>({3, 4, 0, 5})); ck("lumps: too many: the last quarter for what is near", frame(50, 500, 0, 0) == std::vector<int>({25, 75, 0, 0})); ck("lumps: then more", frame(0, 500, 0, 0)[1] == 113); s = {};
+        ck("lumps: what appears and what goes is never held up", frame(0, 0, 5000, 5000) == std::vector<int>({0, 0, 5000, 5000})); ck("lumps: what was asked back, or is not there yet, neither", Share::free(1, -1, 2) && Share::free(1, 2, -1) && Share::free(-1, 2, 2) && !Share::free(0, 1, 1)); ck("lumps: what appears uses up the share", (s.take(2, -1, -1), s.took = 100, !s.take(0, 1, 1))); s = {};
+        int wait = 20000, frames = 0; while (wait > 0 && frames < 1000) { wait -= frame(0, wait, 0, 0)[1]; frames++; } ck("lumps: 20,000 at once are done in 13 frames", frames <= 13); for (int i = 0; i < Share::REST; i++) frame(0, 0, 0, 0); ck("lumps: after a rest it begins anew", s.share == Share::LEAST); for (int i = 0; i < 200; i++) frame(0, 1 << 22, 0, 0); ck("lumps: no overflow", s.share > 0 && s.share < 1 << 21); }
     printf("perf: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
 }
