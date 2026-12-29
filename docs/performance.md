@@ -27,15 +27,15 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `consts` | the numbers of each draw in one large buffer | 2 to 4%, estimated for roughly 3,500 writes a frame | yes, repaired since |
 | looks | hidden steps of the game's own detail settings, one switch each | unknown | yes |
 | `loadwait`, `scratch`, `smallcache` | against stutter, not for more frames | | yes |
-| `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | tests only |
+| `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `store` | the client's own store of unused files works | against stutter, unknown | tests only |
-| `texkeep` | textures stay on the graphics card in case they come back | against stutter: at most 0.36 s in 170 s, and the 22 steps of 7 to 18 ms as far as their textures were seen before | tests only |
+| `texkeep` | textures stay on the graphics card in case they come back | against stutter: at most 0.36 s in 170 s, and the 22 steps of 7 to 18 ms as far as their textures were seen before | game: 2,448 textures came back and spared 632 ms in 3 rounds, but the long frames were no fewer. Off (2026-12-29, zone 3030) |
 | `trim` | after a change of zone the client gives back memory it no longer uses | addresses, not speed: `heap_back_mb` in `perf.csv` says how much, see [client/memory.md](client/memory.md) | tests only |
-| `tree` | new things are sorted into the visibility tree without walks that change nothing | against stutter: some 10 ms in single frames of the recording, 0.4% otherwise | tests only |
+| `tree` | new things are sorted into the visibility tree without walks that change nothing | against stutter: some 10 ms in single frames of the recording, 0.4% otherwise | game: 99.6% of the walks left out; longest frame 42 and 36 ms. Small, could be chance (2026-12-29, zone 3030) |
 | `lumps` | steps of detail change over several frames, only for what is in the picture already | against stutter, unknown: it depends on how many of a lump change and how many appear | tests only |
 | `asked` | "are all textures there?" is asked again only every 8th frame once the answer was yes | 1.2%, both threads stand meanwhile ([client/mainthread.md](client/mainthread.md)) | tests only |
 | `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | tests only |
-| `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | tests only |
+| `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
