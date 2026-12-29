@@ -30,7 +30,7 @@ static void tick() { frame::post(0, sample); }
 static bool g_stuck; // see t_views.h
 static bool off() { bool ok = true; if (g_vt) for (auto& s : g_one) ok = slot(g_vt + s.slot, swlpad_drawWas[s.slot], s.to) && ok; g_vt = 0; if (!ok) g_stuck = true; for (int i = 0; i < g_ups; i++) patch::undo(g_up[i]); frame::done(0, 200); swlpad_drawLook = 0; return patch::quiet() && ok; }
 static bool set(bool on) {
-    if (!on) { bool ok = off(); ok = frame::drop() && ok; if (ok) { delete g_rep; g_rep = 0; } return ok; } if (g_stuck || !*g_ctx) return false; if (!g_rep) g_rep = new perf::Repeats; if (!frame::hold()) return false;
+    if (!on) { bool ok = off(); ok = frame::drop() && ok; if (ok) { delete g_rep; g_rep = 0; } return ok; } if (g_stuck || !*g_ctx || !consts::tidy()) return false; /* it stands in the same places */ if (!g_rep) g_rep = new perf::Repeats; if (!frame::hold()) return false;
     memset(swlpad_drawN, 0, sizeof swlpad_drawN); memset(g_then, 0, sizeof g_then); memset(g_sum, 0, sizeof g_sum); g_frames = frame::g_count; g_vt = *(void***)*g_ctx; for (auto& s : g_one) swlpad_drawWas[s.slot] = g_vt[s.slot];
     bool ok = true; for (auto& s : g_one) ok = slot(g_vt + s.slot, s.to, swlpad_drawWas[s.slot]) && ok; for (int i = 0; i < g_ups; i++) ok = patch::lead(g_up[i]) && ok; if (!ok) { off(); frame::drop(); } return ok;
 }
@@ -40,3 +40,4 @@ static int tell(char* o, int size) { // since the last time, a frame
         d[12] + d[13], d[20] + d[21], d[14], d[7] + d[16], d[8] + d[25], d[10] + d[26], d[9] + d[11], d[18], d[19], d[17] + d[24], d[35] + d[36] + d[43] + d[44] + d[45], d[33], d[50] + d[53], d[46] + d[47] + d[48], d[57], d[27] + d[28], d[29], g_sum[1] * 100 / s0, g_sum[2] * 100 / s0);
 }
 } }
+namespace tweak { static bool consts::other() { return calls::g_vt != 0; } }

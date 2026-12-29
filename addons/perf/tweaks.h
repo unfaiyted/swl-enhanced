@@ -72,6 +72,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_frame.h"
 #include "t_instance.h"
 #include "t_views.h"
+#include "t_consts.h"
 #include "t_calls.h"
 #include "t_looks.h"
 #include "t_scenes.h"
@@ -79,6 +80,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_passes.h"
 #include "t_twice.h"
 #include "t_hash.h"
+#include "t_checks.h"
+#include "t_box.h"
 #include "t_first.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -102,11 +105,14 @@ static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
-    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
+    {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
+    {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
+    {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
     // special cases
+    {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
     {"shade", "Shade", "lamps throw no shadows of figures if these are not in the picture", HOLD, shades::can, shades::set<shades::UNSEEN>, 0, shades::tell<0>}, // by name until somebody has looked at the picture
     {"twice", "Twice", "large fixed models go into the depth of the picture once, not twice", HOLD, twice::can, twice::set, 0, twice::tell}, // by name until somebody has looked at the picture

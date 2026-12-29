@@ -9,6 +9,7 @@
 - `hash`, a switch for quicker check values of render states
 - `shade`, `lampfar` and `passes`, switches of Perf: no lamp shadows of figures that are out of the picture, or far away, and how long each part of a frame takes. Not tried in the game yet
 - `twice`, a switch of Perf: large fixed models go into the depth of the picture once instead of twice. Not tried in the game yet
+- `checks`, `box` and `consts`, three more switches for the drawing thread
 - Addons: interface 6, with `rest`. DLL addons have to be built again
 
 ## 2026-12-28, fifty-fifth round: updates that load themselves

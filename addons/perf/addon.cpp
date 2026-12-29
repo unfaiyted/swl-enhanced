@@ -122,6 +122,7 @@ static void judge(bool stopped) { // one comparison is over: say it, keep it, an
 static void left(size_t from) { std::string s; for (size_t i = from; i < g_run.todo.size(); i++) s += (s.empty() ? "" : " ") + g_run.todo[i].label; g_host->save(g_host, "Left", g_run.each ? s.c_str() : ""); } // for /perf ab go, also after a restart of the game
 struct Ready { const char *name, *what, *switches; }; static const Ready g_ready[] = { // configurations that are there from the start; one saved under the same name goes first
     {"speed", "all that makes it faster and looks the same", ""},
+    {"new", "speed, and what should look the same but nobody has looked at yet", "shade+twice+consts"},
     {"lean", "speed, and a little less detail far away", "far"},
     {"faster", "speed, and clearly less detail, grass, smoke, lamps and mirrors", "small+detail+grass+range+lamps+water"},
 };

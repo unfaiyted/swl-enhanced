@@ -63,7 +63,7 @@ int main(int c, char** v) {
     for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) VirtualProtect(b + s[i].VirtualAddress, s[i].Misc.VirtualSize, PAGE_EXECUTE_READWRITE, &o);
     if (by && (DWORD)nt->OptionalHeader.ImageBase != (DWORD)b) {} for (char *p = b + d.VirtualAddress, *e = p + d.Size; p < e;) { auto r = (IMAGE_BASE_RELOCATION*)p; if (!r->SizeOfBlock) break; WORD* w = (WORD*)(r + 1); for (DWORD i = 0; i < (r->SizeOfBlock - 8) / 2; i++) if (w[i] >> 12 == IMAGE_REL_BASED_HIGHLOW) *(DWORD*)(b + r->VirtualAddress + (w[i] & 0xFFF)) += by; p += r->SizeOfBlock; }
     using namespace tweak; g_client = (HMODULE)b; char* text = b + s[0].VirtualAddress; std::string was(text, s[0].Misc.VirtualSize); auto same = [&] { return !memcmp(was.data(), text, was.size()); };
-    static const char* mine[] = {"views", "instance", "calls", "far", "small", "detail", "grass", "range", "people", "lamps", "water"}; bool all = true;
+    static const char* mine[] = {"views", "consts", "instance", "calls", "far", "small", "detail", "grass", "range", "people", "lamps", "water"}; bool all = true;
     for (auto n : mine) { int i = find(n); if (i < 0) { ck(n, false); return 1; } auto& t = g_all[i]; bool f = t.can(t.why, sizeof t.why); all &= f; printf("%s %s: %s\n", f ? "ok  " : "FAIL", n, t.why); } if (!all || !same()) { puts("FAIL finddraw"); return 1; }
     if (!instanceTest(same)) g_bad = 1;
     // looks
