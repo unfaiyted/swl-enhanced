@@ -1,7 +1,8 @@
 #!/bin/bash
 # Pointer mode in the real DLL: the game's pointer is blanked and its picture is blended exactly where the game thinks the mouse is.
 # ./test/pointer.sh [name...]   runs all cases, or only the named ones; frames stay in build/test/frame-<name>.png if ImageMagick is there
-cd "$(dirname "$0")/.."; T=build/test; sed "s/PointerMode=0/PointerMode=1\nOverlay=0/" test/test.ini > "$T/swlpad.ini"; bad=0; only=" $* "
+# Without the line that says a core was updated: every changed pixel counts here, and test/fresh.sh looks at that line
+cd "$(dirname "$0")/.."; T=build/test; sed "s/PointerMode=0/PointerMode=1\nOverlay=0\nNotices=0/" test/test.ini > "$T/swlpad.ini"; bad=0; only=" $* "
 go() { # name, then settings for the stand-in game
     local n=$1; shift; [ "$only" = "  " ] || [[ $only == *" $n "* ]] || return 0
     if [ $n = reload ]; then rm -f "$T/swlpad.log"; ( until grep -q "pointer: the" "$T/swlpad.log" 2>/dev/null; do sleep .1; done; sleep .5; cp build/swlpad_core.dll "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll" ) & fi
