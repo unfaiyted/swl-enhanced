@@ -5,6 +5,12 @@
 - **Our larger windows are built when you open them for the first time**, no longer all at the start: bags, bank, crafting, auction house and mail, character, abilities, dressing room, inspection, quests, agents, pets, group finder, trading, daily rewards, cabal and friends, achievements and lore. In the test the UI starts with 2,504 elements instead of 15,713. The game goes through every element, also hidden ones, whenever a window starts or stops something that moves, which was a part of the hitches while running
 - **And they are taken away again** once they have been closed for five minutes, or for one minute while more than four of them are there: one at a time, outside a fight and with no window open. Opened again they start afresh, as after loading the UI. The group finder and the lore window stay, because they keep track of things while closed
 - **Addons no longer switch themselves off after a game that was closed early.** Closing the game before an addon had run for 120 frames looked like a crash, and the addon stayed off until it was switched off and on. Now it gets a second try; only two starts in a row that end early keep it off
+## 2026-12-29, the main thread and crowded places
+
+- `walk`, a switch of Perf: the game looks through the list of all text fields in every frame; this lets the processor fetch them beforehand. Off, not tried in the game yet
+- `crowd`, a switch of Perf: only the 12 nearest other players are shown. Your group, your targets, whoever targets you, characters of the game and enemies always stay, and nobody is hidden where players may fight each other. Off, not tried in the game yet
+- Perf's `people` never did anything, and never touched enemies: its description says so now
+- What the long frames while running are made of, and what one other player may cost: [docs/performance.md](docs/performance.md)
 
 ## 2026-12-29, the stutter once a second
 

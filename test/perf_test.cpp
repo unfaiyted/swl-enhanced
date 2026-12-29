@@ -1,6 +1,7 @@
 // The arithmetic behind /perf: frame times, with against without, which cores, the frame limit.
 #include "../addons/perf/logic.h"
 #include "../src/quiet.h"
+#include "../addons/perf/crowd.h"
 #include <stdio.h>
 #include <random>
 static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL perf: %s\n", w); } }
@@ -26,5 +27,8 @@ int main() {
     { Row a; a.when = "2026-12-28 23:59:00"; a.zone = "3030"; a.label = "cores"; a.off = "none"; a.on = "cores"; a.pairs = 6; a.longOn = 2; a.fpsOff = 60; a.fpsOn = 63; a.fps = verdict({5, 5.1, 4.9, 5, 5, 5.1}); a.low1 = verdict({5}); Row b; ck("a result is read back as written", parse(line(a), &b) && b.label == "cores" && b.pairs == 6 && b.longOn == 2 && near(b.fps.mean, 5, .1) && b.fps.sign == 1 && line(a) == line(b)); ck("the first line of the file is no result", !parse(ROW_HEAD, &b)); int commas = 0; for (char c : std::string(ROW_HEAD)) commas += c == ','; ck("as many names as values", commas == 33);
         Row c = a, d = a; c.label = "query"; c.fps.mean = 9; d.fps.mean = 12; d.when = "later"; auto n = newest({a, c, d}); ck("the newest of each, the best first", n.size() == 2 && n[0].when == "later" && n[1].label == "query"); std::string t = table(n); ck("a table to read", t.find("cores") < t.find("query") && t.find("+12.0 %") != std::string::npos && t.find("0 -> 2") != std::string::npos); }
     { Row a; a.label = a.on = "cores"; a.zone = "1"; a.pairs = 8; a.fps = verdict({3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3}); Row b = a; b.pairs = 1; b.fps = verdict({-4}); Row c = a; c.label = c.on = "query"; c.pairs = 6; c.fps = verdict({20, -9, 14, -2, 7, 9}); Row o = a; o.zone = "2"; auto n = newest({a, c, o, b}); ck("a stopped comparison never replaces a full one, zones apart, what is clear first", n.size() == 3 && n[0].pairs == 8 && n[1].pairs == 8 && n[0].zone != n[1].zone && n[2].label == "query"); n = newest({b}); ck("a stopped one alone is told", n.size() == 1 && table(n).find("too few pairs") != std::string::npos); }
+    { using crowd::Who; Who w[60]; auto at = [&](int id) -> Who& { for (auto& x : w) if (x.id == id) return x; return w[0]; }; for (int i = 0; i < 60; i++) w[i] = {(float)((i + 1) * (i + 1)), i == 50, false, i}; ck("crowd: how many are left out", crowd::choose(w, 60, 12, 5) == 48 && !at(50).hidden && !at(10).hidden && at(11).hidden);
+        std::swap(at(10).away, at(11).away); ck("crowd: hardly nearer, no change", crowd::choose(w, 60, 12, 5) == 48 && !at(10).hidden && at(11).hidden); at(11).away = 49; crowd::choose(w, 60, 12, 5); ck("crowd: clearly nearer", !at(11).hidden && at(10).hidden);
+        for (int i = 0; i < 60; i++) w[i] = {(float)i, false, false, i}; ck("crowd: everybody close by is seen", crowd::choose(w, 60, 12, 6) == 23); for (auto& x : w) x.keep = true, x.away = 9999; ck("crowd: and everybody who must be", crowd::choose(w, 60, 12, 6) == 0); ck("crowd: nobody there", crowd::choose(w, 0, 12, 6) == 0); }
     printf("perf: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
 }
