@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29, the list of everything that can be drawn
+
+- `ahead`, a switch of Perf: in every frame the game goes through all groups of things it can draw and waits for the memory at each, about 1 ms; this fetches them in one go. Off, not tried in the game yet
+- Why visibility cannot be spread over several cores, and what a frame of the drawing thread is made of: [docs/performance.md](docs/performance.md)
+
 ## 2026-12-29, the main thread and crowded places
 
 - `walk`, a switch of Perf: the game looks through the list of all text fields in every frame; this lets the processor fetch them beforehand. Off, not tried in the game yet
