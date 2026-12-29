@@ -131,8 +131,11 @@ static void unload(Slot& s) {
 }
 static void load(Slot& s) {
     s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
-    FILETIME m; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { say("addon %s: the game did not survive its last start, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
-    if (FILE* f = fopen(mark, "wb")) { fclose(f); s.marked = true; }
+    // The marker holds how many starts in a row did not get as far as 120 frames. One may be a game that was closed at once, so only the second keeps the addon off.
+    FILETIME m; int unfinished = 0; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { if (FILE* f = fopen(mark, "rb")) { if (fscanf(f, "%d", &unfinished) != 1 || unfinished < 1) unfinished = 1; fclose(f); } else unfinished = 1; }
+    if (unfinished > 1) { say("addon %s: the game did not survive its last two starts, so it stays off. Switch it off and on, or replace it, to try again", s.name); return; }
+    if (unfinished) say("addon %s: its last start was cut short, trying once more", s.name);
+    if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
     s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
