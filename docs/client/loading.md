@@ -70,7 +70,7 @@ The walk at 0x14C8B14 still finds the thing that is about to leave. It cannot se
 
 **The way.** Each frame 0xD99160 goes through all things and 0xD98E40 finds the step for each. If it is another than before (+0x2A), 0xD19880 asks for the meshes of the step. When all of them are there, 0xD1A680 puts a job into the list for the main thread, which does all jobs in the list at its next turn (0xC6BC79 below 0xC602B2). At that time the drawing thread stands still.
 
-**Costs.** Around 35,000 changes in the recording (from `perf.csv`, which covers slightly other seconds): 115 ms of the drawing thread for asking, about 3 µs each, and 554 ms of the main thread for taking in, about 16 µs each: 12 for putting the meshes in, under 3 for removing the old. On average 0.4% of a core, nothing to gain. What hurts is the lump: of 1,003 passes six were over 3 ms, with 42 ms together, five of them in the two events above. Freeing the meshes themselves was not seen on either thread; the making of their buffers on the graphics card was not followed up.
+**Costs.** Around 35,000 changes in the recording (from `perf.csv`, which covers slightly other seconds): 115 ms of the drawing thread for asking, about 3 µs each, and 554 ms of the main thread for taking in, about 16 µs each: 12 for putting the meshes in, under 3 for removing the old. On average 0.4% of a core, nothing to gain. What hurts is the lump: of 1,003 passes seven took 3 ms or more, 42 ms together, five of them in the two events above. Freeing the meshes themselves was not seen on either thread; the making of their buffers on the graphics card was not followed up.
 
 **Repair.** A limit where it is asked for, not where it is taken in (there the order of the jobs counts): in 0xD98E40 at 0xD98F78, `cmp bl,[esi+2Ah]`, act as if the step were the same once a frame has had its share, say 100. As +0x2A then stays, the thing asks again in the next frame by itself; nothing has to be remembered. Usual are 7 a frame, so the limit would be met only in lumps. 600 would take six more frames, about 60 ms, in which they keep their old step or are not there yet. For a change of zone the limit has to grow while it is reached in each frame, as in `spread`.
 **What could go wrong.** Things appear up to a few frames later; letting go should be free of the limit, as it gives memory back. Not a gain if a lump comes from the disk at once and not from the asking; at 45 and 48 s it was the asking. Finding 1 and part of the textures get smaller with it, as less arrives in one frame.
@@ -97,7 +97,7 @@ The 12 frames of the drawing thread alone come 1 to 8 seconds after the change. 
 
 ## Looked at and dropped
 
-- The lists at 0x14C8310 (goes through all nodes only to fetch memory): not seen in the samples.
+- The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.
 - A limit on the jobs of the main thread (0xC6BC79): the list holds other commands too, whose order counts.
-- The pass through all things for their step each frame (0xD99160, 1.8% in 0xD99010 alone): real work and mostly waiting for memory, known from performance.md.
+- The pass through all things for their step each frame (0xD99160, 2.3% in 0xD99010 and what it calls): real work and partly waiting for memory, known from performance.md.
 - Tidying of the store (0x94D8B0): not one sample on either of the two threads; what it does wrong is with another review.
