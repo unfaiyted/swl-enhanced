@@ -38,6 +38,7 @@
 
 ## Flash and mtasc
 - Numbers with leading zeros are read as octal: always `parseInt(x, 10)`.
+- mtasc reads `typeof(v) == "x" ? a : b` as the type of all that. Use an `if`.
 - `on` is a reserved word, and `new X(..).method()` does not parse.
 - Game classes are shared through `_global`; other modules are `_root[<lowercase swf name>]`, such as `abilitybar`.
 - The client sets every module visible after loading, whatever its saved setting. `keepHidden()` hides them again.

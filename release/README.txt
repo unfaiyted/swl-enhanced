@@ -18,6 +18,7 @@ WINDOWS 10 AND 11
   In a PowerShell window instead:
       .\install.ps1
       .\install.ps1 -Game "D:\Games\Secret World Legends"      if it does not find the game
+      .\install.ps1 -Native                                    without the controller parts, see below
   It needs no other program and no administrator rights, unless Windows does not let you write in the game's folder. It then says so.
   Windows is new and little tested. Some virus scanners may complain, because the DLL listens in on the game's keyboard handling.
 
@@ -25,8 +26,15 @@ WINDOWS 10 AND 11
 LINUX (Steam with Proton)
       ./install.sh
       SWL_DIR="/path/to/Secret World Legends" ./install.sh      if it does not find the game
+      ./install.sh native                                       without the controller parts, see below
       ./install.sh directx                                      if the game stutters badly: fetches Microsoft's shader compiler
   It needs python3.
+
+
+WITHOUT A CONTROLLER
+  The first time, the installer asks whether you play with a controller. If you say no, the game keeps its own screen, keys and mouse,
+  and you only get the addons, such as "Perf". In the game, /pad opens their settings, and /padmode switches to the controller and back.
+  If you switch to the controller later, run the installer once more: it then adds the keys / (chat) and F6 / F7 (enemies).
 
 
 THEN
@@ -40,7 +48,8 @@ UPDATING
 
 REMOVING
   Windows: right-click remove.ps1 > "Run with PowerShell".      Linux: ./install.sh remove
-  This deletes your settings too. Copy swlpad.ini first if you want to keep them.
+  Before that, type /padmode game in the chat, if you played with the controller: that puts back what the mod changed in the game's own settings.
+  Removing deletes your settings too. Copy swlpad.ini first if you want to keep them.
 
 
 SETTINGS, HELP AND SOURCE

@@ -42,6 +42,7 @@ Taken in the running game. The character's name is replaced.
 
 **Built and tested outside the game, not yet confirmed in it**
 
+- Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons ([docs/native.md](docs/native.md))
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
@@ -72,6 +73,8 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
    - **Windows 10 and 11:** right-click `install.ps1` > "Run with PowerShell". Nothing else is needed.
    - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`
 
+   The first time it asks whether you play with a controller. Without one you get only the addons, and the game keeps its own controls.
+
    It takes the fonts, icons and maps from your own game, which is why the download has none.
 4. In Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.
 
@@ -98,7 +101,7 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
 
 **Update:** `git pull`, then `./start.sh` again. A running game takes it over by itself: the DLL within a second, the UI as soon as you stand still outside a fight (or type `/reloadui`). When a restart is needed, the script says so.
 
-**Remove:** `./install.sh remove` and `./install-directx.sh remove`. This deletes your settings (`swlpad.ini` in the game's folder) too, so copy that file first if you want to keep them.
+**Remove:** type `/padmode game` in the game's chat first; that puts back what the mod changed in the game's own settings. Then `./install.sh remove` and `./install-directx.sh remove`. This deletes your settings (`swlpad.ini` in the game's folder) too, so copy that file first if you want to keep them.
 
 ### If something is wrong
 
@@ -136,6 +139,7 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 - [docs/development.md](docs/development.md): building, testing, adding things
 - [docs/findings.md](docs/findings.md): what we learned about the game, including the traps
 - [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/trade.md](docs/trade.md), [docs/cabal.md](docs/cabal.md), [docs/hud.md](docs/hud.md), [docs/style.md](docs/style.md), [docs/crafting.md](docs/crafting.md), [docs/lore.md](docs/lore.md), [docs/agents.md](docs/agents.md), [docs/world.md](docs/world.md), [docs/group.md](docs/group.md), [docs/teleport.md](docs/teleport.md), [docs/menus.md](docs/menus.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/loot.md](docs/loot.md), [docs/map.md](docs/map.md), [docs/daily.md](docs/daily.md): how single parts work
+- [docs/native.md](docs/native.md): playing without a controller
 - [docs/follow.md](docs/follow.md): following a member of your group
 - [docs/release.md](docs/release.md): how a release is made and what is in it
 - [docs/roadmap.md](docs/roadmap.md): what is unconfirmed and what comes next

@@ -275,6 +275,6 @@ public static class SwlPadGame {
     public static void AddAll(string game, string ui, string mark) {
         Said.Clear(); string flash = Path.Combine(game, "Data", "Gui") + Path.DirectorySeparatorChar + Path.Combine("Default", "Flash"), bar = Path.Combine(ui, "SwlPadBar.swf"), fonts = Path.Combine(flash, "gfxfontlib.swf");
         try { Icons(flash, bar); } catch (Exception e) { Said.Add("without the game's icons, the UI writes words instead: " + e.Message); }
-        Fonts(fonts, bar); MapSigns(Path.Combine(Path.Combine(game, "Data", "Gui"), "Default", "gfx", "WorldmapGUI"), bar); Maps(game, Path.Combine(ui, "maps"), mark); Fonts(fonts, Path.Combine(ui, "SwlPadLogin.swf"));
+        Fonts(fonts, bar); MapSigns(Path.Combine(Path.Combine(game, "Data", "Gui"), "Default", "gfx", "WorldmapGUI"), bar); Maps(game, Path.Combine(ui, "maps"), mark); Fonts(fonts, Path.Combine(ui, "SwlPadLogin.swf")); Fonts(fonts, Path.Combine(ui, "SwlPadSmall.swf"));
     }
 }

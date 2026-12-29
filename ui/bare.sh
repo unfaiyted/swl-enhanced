@@ -6,4 +6,8 @@ make . SwlPadBar
 # The login screens' own clip. All clips share one space for class names, so its copies of our drawing classes get names of their own: it must never replace those of the world's UI.
 S=../build/ui-login; rm -rf $S; mkdir -p $S; for f in Login Create Art Hint Icon Edge; do sed 's/SwlPadCfg\.num("[A-Za-z.]*")/100/g; s/SwlPadArt/SwlPadLoginArt/g; s/SwlPadHint/SwlPadLoginHint/g; s/SwlPadIcon/SwlPadLoginIcon/g; s/SwlPadEdge/SwlPadLoginEdge/g; s/SwlPadCreate/SwlPadLoginCreate/g' SwlPad$f.as > $S/SwlPadLogin${f#Login}.as; done
 if grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Login(Create|Art|Hint|Icon|Edge)?|Bar)?$'; then echo "the login clip may only use its own classes"; exit 1; fi
-make $S SwlPadLogin; cp SwlPad/*.xml "$O/"
+make $S SwlPadLogin
+# The small UI for playing without a controller (docs/native.md), in the same way.
+S=../build/ui-small; rm -rf $S; mkdir -p $S; for f in Small SmallPage Art Hint Icon Edge; do sed 's/SwlPadCfg\.num("[A-Za-z.]*")/100/g; s/SwlPadArt/SwlPadSmallArt/g; s/SwlPadHint/SwlPadSmallHint/g; s/SwlPadIcon/SwlPadSmallIcon/g; s/SwlPadEdge/SwlPadSmallEdge/g' SwlPad$f.as > $S/SwlPadSmall${f#Small}.as; done
+if grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Small(Page|Art|Hint|Icon|Edge)?|Bar|Mode|Chat|Data|Command|Args)?$'; then echo "the small UI may only use its own classes"; exit 1; fi
+make $S SwlPadSmall; cp SwlPad/*.xml "$O/"
