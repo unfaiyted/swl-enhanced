@@ -1,0 +1,12 @@
+#!/bin/bash
+# What each test depends on, as a key: "ui <scene> <key>" or "wine <test> <key>", a line each. The key changes when a committed file the test uses changes, and only then. Texts (.md) never count.
+# When in doubt a file belongs to all tests of its kind. usage: test/deps.sh   (from anywhere; everything must be committed)
+cd "$(dirname "$0")/.." || exit 1; F=$(git ls-files -s | grep -v '\.md$'); key() { sort -u | sha1sum | cut -c1-16; }; of() { grep -E "	($1)" <<< "$F"; }
+# a scene: the whole UI, the harness, and where the settings come from; of the scenes itself and those it takes something from
+U=$(of 'ui/|test/ui\.sh$|src/(mapper|settings)\.h$|src/swlpad\.ini$'; of 'test/ui/' | grep -v '	test/ui/scenes/')
+for f in test/ui/scenes/*.mjs; do n=$(basename "$f" .mjs); more=$(grep -oE "from '\./[a-z0-9]+\.mjs'" "$f" | sed "s/.*\///; s/'//" | paste -sd'|'); echo "ui $n $({ echo "$U"; of "test/ui/scenes/($n\.mjs${more:+|$more})\$"; } | key)"; done
+# a test of the DLL: all sources, the stand-in game with all its parts, how it is built and started; of the addons and scripts those it names
+W=$(of 'src/|third_party/|build\.sh$|where\.sh$|test/(headless|wine)\.sh$|test/addon/'; of 'test/[^/]*$' | grep -vE '\.sh$|_test\.cpp$|	test/find')
+for t in headless menu steps light front login loginstd reload chat direct place wells follow addons perf stage pointer mouse dodge autorun fresh escape rumble native launcher findchat; do
+  names=$(grep -oE 'addons/[a-z]+|[a-z]+\.(sh|cpp)' "test/$t.sh" | sort -u); a=$(grep '^addons/' <<< "$names" | sed 's/$/\//' | paste -sd'|'); s=$(grep -v '^addons/' <<< "$names" | sed 's/^/test\//; s/\./\\./; s/$/$/' | paste -sd'|')
+  [ $t != findchat ] || a='addons/|test/find'; echo "wine $t $({ echo "$W"; of "test/$t\.sh\$${a:+|$a}${s:+|$s}"; } | key)"; done

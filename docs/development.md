@@ -62,4 +62,15 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 
 ### Everything, before an install
 
-`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed` for that state of the files, so a stopped run goes on where it was, and a change of texts only runs nothing again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. The last line names what needed the second try; look into a name that keeps coming back.
+`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed/known` together with the state of the files that test depends on (`test/deps.sh` says which), so a stopped run goes on where it was, and after a change only what it can have touched runs again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. The end names what needed the second try; look into a name that keeps coming back.
+
+| Changed | Runs again |
+|---|---|
+| texts | nothing |
+| an addon | the tests that use it; for `perf`: `perf` and `findchat` |
+| one scene or one test | that one |
+| the DLL (`src/`), the stand-in game | all tests of the DLL |
+| the UI | all scenes |
+| the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | everything |
+
+`test/all.sh --quick quests bank` runs only those and five that touch everything, to try a small change of the UI in the game sooner; `QUICK="quests bank" tools/ship` installs after that. It says how many tests are still owed. The next full run makes up for them, and before a release there has to be one.

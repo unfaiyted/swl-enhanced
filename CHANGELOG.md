@@ -4,6 +4,7 @@
 
 - `spread`, a switch of Perf ("Less stutter: new textures over several frames"): when textures arrive from the disk, the game unpacks all of them within one frame. In a recording of three minutes of running that made 22 steps of 7 to 18 ms, and 12 of the 19 longest frames had one. With this it stops after about 3 ms a frame and goes on in the next. Off, not tried in the game yet
 - Measured in the game: `latent` +3.5% (1.7 to 5.3), `sparks` +2.3% (0.6 to 4.0, its own times explain only a part), `ahead` and `crowd` no clear difference where they were tried
+- Tests: after a change only those run again that depend on the changed files, two instead of 112 for a switch of Perf; and a quick run for small changes. See [docs/development.md](docs/development.md)
 - A chat command of an addon now also gets the word `none`: `/perf config load none` and `/perf ab none now` did not work
 
 ## 2026-12-29, particle effects
