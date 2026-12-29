@@ -8,6 +8,7 @@
 #include "patch.h"
 namespace tweak {
 static DWORD g_render, g_main; // the threads, found by the first frame
+static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
 // One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
 static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
 
@@ -59,6 +60,9 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
 // (include them here)
+#include "stutter.h"
+#include "t_flashload.h"
+#include "t_scratch.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -77,6 +81,8 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
+    {"flashload", "FlashLoad", "UI files wait 1 ms instead of 20", GAIN, flashload::can, flashload::set, 0, 0},
+    {"scratch", "Scratch", "no waiting for working memory", GAIN, scratch::can, scratch::set, 0, scratch::tell},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
