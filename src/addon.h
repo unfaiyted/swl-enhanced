@@ -1,7 +1,7 @@
 // Everything an addon needs: include this one file. See docs/addons.md.
 // Plain C layout, so any compiler that can make a 32-bit Windows DLL will do.
 #pragma once
-enum { ADDON_ABI = 3 };
+enum { ADDON_ABI = 4 };
 
 struct AddonHost { // what we offer; pass the pointer itself as first argument. Any thread may call these
     int abi; const char* name; const char* dir;                                              // dir: the addon's own folder, ends in a backslash
@@ -14,6 +14,7 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     // False if the name is taken. Ends with the addon.
     bool (*command)(const AddonHost*, const char* name, const char* help, void (*run)(const char* words));
     void (*print)(const AddonHost*, const char* text);                                       // a line in the game's chat window, seen only by the player
+    const struct AddonStage* (*stage)(const AddonHost*, int version);                        // for our developer's addon "stage" only, null for all others: docs/stage.md
 };
 // Drawing. Units: the screen is 900 high or more, whatever its resolution. Colours are 0xAARRGGBB. Text is UTF-8.
 struct AddonCanvas {
@@ -28,6 +29,13 @@ struct Addon {
     int abi; const char* title;
     void (*frame)(const AddonCanvas*); // every frame, on the game's drawing thread: be quick. May be null
     bool (*stop)();                    // undo everything, end your threads; false = not safe to unload. May be null
+};
+// Opens our own screens and moves the marks in them, for pictures. The core decides what is allowed (src/stage.h) and stops by itself when the player touches anything.
+struct AddonStageState { int size; int live, screen, ready, front, held; char name[16], why[64]; }; // live: 1 on, 2 on and clean. screen, name: what is open, 0 nothing. ready: a picture may be taken. why: what ended it
+struct AddonStage {
+    int version;
+    bool (*run)(const AddonHost*, const char* words, char* answer, int size); // one command, from a thread of yours: waits until it is done. False: the answer says why not
+    void (*state)(const AddonHost*, AddonStageState*);                        // any thread; set size first
 };
 // The one export, called on a thread of ours. Return null to refuse.
 #define SWLPAD_ADDON extern "C" __declspec(dllexport) const Addon* swlpad_addon(const AddonHost* host)

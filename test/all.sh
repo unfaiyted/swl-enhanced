@@ -4,7 +4,7 @@
 # Failing twice is a failure. The end names what needed the second try; a name that keeps turning up there is a bug to look for. usage: test/all.sh [--fresh]
 cd "$(dirname "$0")/.." || exit 1; [ -z "$(git status --porcelain)" ] || { echo "commit first: results are kept by what is in it"; exit 1; }
 P=build/passed/$(git ls-files -s | grep -v '\.md$' | sha1sum | cut -c1-16); mkdir -p build/passed build/all; [ "$1" != --fresh ] || rm -f "$P"; touch "$P"
-ALL=$( (for f in test/ui/scenes/*.mjs; do echo "ui $(basename "$f" .mjs)"; done; for t in headless menu steps light front login loginstd reload chat direct place wells addons pointer mouse dodge escape; do echo "wine $t"; done) )
+ALL=$( (for f in test/ui/scenes/*.mjs; do echo "ui $(basename "$f" .mjs)"; done; for t in headless menu steps light front login loginstd reload chat direct place wells addons stage pointer mouse dodge escape; do echo "wine $t"; done) )
 left() { grep -vxFf "$P" <<< "$ALL" | sed -n "s/^$1 //p"; }   # an empty file of passed ones leaves all
 ui() { [ $# = 0 ] && return; JOBS=${JOBS:-12} test/ui.sh "$@" 2>&1 | tee build/all/ui.txt | sed -un 's/^\([a-z0-9]*\): UI PASS.*/ui \1/p' >> "$P"; }
 wine() { for t in "$@"; do test/wine.sh "$t" > "build/all/wine-$t.txt" 2>&1 && echo "wine $t" >> "$P"; done; }

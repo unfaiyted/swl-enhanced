@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28, the stage
+
+- For developers: `tools/stage` and the addon `stage` open our screens in the running game, step through them and take pictures and short clips, with the names of people replaced ([docs/stage.md](docs/stage.md)). Only installed by `./install.sh stage`, and off until switched on. It can choose, buy, send or use nothing, and ends when you touch anything
+- Addons: interface 4. DLL addons have to be built again
+
 ## 2026-12-28, licence
 
 - The project is under the MIT licence now. The release zip carries it, too.

@@ -24,6 +24,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `pointer.h` | reads and resizes the game's cursor, draws it |
 | `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
+| `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends; its Windows side ([stage.md](stage.md)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 | `circle.h`, `place.h` | abilities placed on the ground: which button does what (testable), and the client's side of it |
@@ -34,7 +35,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 30, inspecting a player, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 31, delivered items, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 8 are actions such as targeting), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `e` 1 while the developer's stage is on and 2 if it also hides names ([stage.md](stage.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -49,6 +50,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`; the right stick is in `z` for every full window, where `SwlPadScroll` passes it on to the screen's `roll(lines)`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
 - `now <n> <opening> <screen>` says that the UI went to another of its screens by itself; 256 is added for one beside the game. Chat, map and screens beside the game are handled differently in the DLL, so it must know. It answers by changing `m`, which `SwlPadBar.onState` recognises as an echo. If the DLL closes a screen within 0.6 s of the game opening another one over it, the UI asks for the new one again
 - `beside <n> 0|1` says whether our map window is open beside the game, so that Escape has something to close
+- `stage <n> <screen> <deep> <names hidden> <last press> <let through>` tells the stage how things are, twice a second and on every change; `stage <n> no <screen> <why>` refuses a screen, `stage <n> stop <why>` ends it. Sent only while it is on
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report) and Ctrl+Shift+F1 (reload the UI).
