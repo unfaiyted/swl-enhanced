@@ -78,3 +78,18 @@ The graphics card was about 30% busy, so the drawing thread sets the pace.
 Two changes: `SwlPadBar.poll` and `SwlPadLogin.poll` made a new `XML` for each question whose `onLoad` held it in turn, a ring each time, and now use one object for all; and `src/sweep.h` lets the collector run only in a quiet moment.
 
 Also seen: the first visit to an area compiles shaders (22 in half a minute, frames of 90 to 130 ms); a change of zone ends with about 2 seconds in which the windows are loaded, ours among them; open addresses fall with new areas (1,177 to about 640 MB in 50 minutes) and then stay about there, also with our UI unloaded.
+
+## Third look: running, Flash, crowds (2026-12-29)
+
+From three recordings of the main thread (50, 34 and 44 seconds, one computer) and the client's code. **The two new switches are not measured in the game yet.**
+
+**Read recordings by real frames.** A stretch in which the main thread is busy without a pause can be several frames, so the "15 to 28 ms" of the earlier list were often two to four frames added up. Told apart by the steps of the client's own frame loop, 50 seconds of running (100 fps) had six frames above 28 ms, and in five of them the main thread worked only 5 to 7 ms: it waited for the drawing thread. Hitches while running have to be looked for there next.
+
+- **The unknown load while running** is the player's own character: moving it with collision against the world, and a second time as the server is thought to see it, to decide when to send the position. It rose once, for 0.2 seconds, by 3 to 4 ms a frame, probably while pushing along something complicated. It decides where the player stands and what is sent. Not to be touched.
+- **The heaviest single frames of the main thread** are messages of the server, mostly characters that come into view: 6 to 25 ms, 13 times in 50 seconds. The client has a limit of its own for that loop, one second. A lower one would spread them, but would also hold back later messages, perhaps the warning of an attack. Not built.
+- **The full pass of the Flash engine** (after each time some clip gets or loses `onEnterFrame`): 4 to 5 ms, up to 13, two to seven times a second. A frame with one is 1.6 to 2.4 ms longer. It also cleans up elements the short pass never visits, and text fields join by the focus without telling anybody, so a cheaper replacement cannot be shown to do the same. What helps is on our side: fewer elements, and clips that keep their `onEnterFrame` and return at once instead of setting and deleting it.
+- **The list of text fields** costs 8 to 12% of the main thread, nearly all in one instruction that waits for the memory: about 0.6 ms in every frame for 4,700 fields. The table of Perf also has moments with only 2 to 40 fields, so nearly all of them are probably ours. `walk` makes the waiting shorter; windows that are built when first opened take away the reason.
+
+**What one other person costs**, from 174 lines of `perf.csv` (figures count players and characters of the game alike, and a full place has more of everything, so this is an upper estimate, not a measurement): about 0.04 to 0.05 ms of the main thread and 0.05 to 0.1 ms of the drawing thread, and 8 to 9 draws. If 40 of the 80 in Agartha were hidden, that would be 2 to 4 ms of a drawing thread's 11 to 14.
+
+**The client hides other players by itself:** every two seconds it asks for everybody within 80 m, passes over characters of the game and hides players beyond its own distance. `crowd` stands at that question and uses the client's way of hiding, so nothing new is done to a character. `/perf ab crowd` in a busy place gives the true cost: the gain divided by the number hidden, which is in the log.

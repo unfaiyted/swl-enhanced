@@ -64,7 +64,8 @@ For somebody who plays with mouse and keyboard and only wants the rest: performa
 
 ## Performance, next
 
-- **Crowded places:** first measure what other players cost in a frame. If it is much, a switch, off by default: players outside your group are hidden or drawn simpler beyond a distance or beyond the nearest 10 to 30. Never enemies, characters of the game, your group, your target or whoever targets you, and nobody in PvP
+- **Crowded places:** the switch `crowd` of Perf shows only the 12 nearest other players. To be measured and looked at in a busy place; then a number of one's own, and whether hiding at once looks too hard
+- **Hitches while running:** they come from the drawing thread, so record that one while running
 - **The 2 seconds at the end of each loading screen**, in which the windows are loaded: how much of it is ours
 - **Memory over a long evening:** open addresses fell by 660 MB in 90 minutes with many changes of zone, quickly at first, then slowly, also in places visited before. What it is, whose it is, and whether `smallcache` helps
 - The first visit to an area: shaders made while you play
