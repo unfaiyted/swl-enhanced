@@ -26,6 +26,7 @@
 #include "gone.h"
 #include "legacy.h"
 #include "autorun.h"
+#include "fresh.h"
 #include "place.h"
 #include "wells.h"
 #include "early.h"
@@ -158,6 +159,19 @@ static void findFront() { // where the game is, from what this session's log say
     static char buf[16384], line[256]; int n = 0; DWORD got; while (ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; continue; } line[n] = 0; n = 0; g_front.line(pad::parseFront(line)); }
 }
+// ---------- a new UI was installed ----------
+static fresh::Reload g_fresh; static DWORD g_outAt; // when the client was last not in the world
+static uint64_t uiStamp() { char p[MAX_PATH + 64]; uiFile(p, "SwlPadBar.swf"); WIN32_FILE_ATTRIBUTE_DATA a; return GetFileAttributesExA(p, GetFileExInfoStandard, &a) ? (uint64_t)a.ftLastWriteTime.dwHighDateTime << 32 | a.ftLastWriteTime.dwLowDateTime : 0; }
+static void remember() { char b[24]; snprintf(b, sizeof b, "%llx", (unsigned long long)g_fresh.running); SetEnvironmentVariableA("SWLPAD_UI", b); }
+static void freshStart() { char b[24]; addons::g_mayNotice = GetPrivateProfileIntA("Settings", "Notices", 1, g_ini) != 0; g_fresh.look(uiStamp(), GetTickCount()); if (GetEnvironmentVariableA("SWLPAD_UI", b, sizeof b)) { g_fresh.running = strtoull(b, 0, 16); addons::notice("Controller core updated"); } else { g_fresh.loaded(); remember(); } }
+static void uiStarted() { // the UI has said so in the log
+    static bool before; g_fresh.look(uiStamp(), GetTickCount()); bool asked = g_fresh.waiting, news = g_fresh.news(); g_fresh.loaded(); remember(); if (asked || news || (before && GetTickCount() - g_outAt > 8000)) addons::notice(news ? "Controller UI updated and reloaded" : "Controller UI reloaded"); before = true;
+}
+static void freshStep(const char* busy, DWORD tick) { // busy: why not now, 0 if nothing speaks against it
+    static DWORD next; if ((LONG)(tick - next) >= 0) { next = tick + 500; g_fresh.look(uiStamp(), tick); } static const char* told; if (!g_fresh.news()) told = 0; else if (busy && busy != told) { static int lines; if (lines++ < 60) logf_("new UI: not now, %s", busy); told = busy; }
+    addons::g_mayNotice = g_cfg.notices != 0; int w = g_fresh.step(g_cfg.autoReload != 0, !busy, tick); if (w == fresh::WAITS) addons::notice("New controller UI: it loads as soon as you stand still"); else if (w == fresh::FAILED) addons::notice("The controller UI did not reload. Type /reloadui");
+    else if (w == fresh::PRESS) { logf_("new UI: reloading"); g_press = {}; g_press.vk = VK_F1; g_press.ctrl = g_press.shift = true; g_pressing = true; }
+}
 static void tailOpen() {
     static DWORD next; static bool told; DWORD now = GetTickCount();
     if (g_tail != INVALID_HANDLE_VALUE) { // the client may start the file over
@@ -181,6 +195,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
         if (!skip && (!menu.open || menu.light) && front && !(g_cfg.frontEnd && g_front.on()) && pad::parseAct(line, &b)) { g_act = b; g_actAt = GetTickCount(); }
+        if (!skip && strstr(line, "SwlPad - started, potion icon")) uiStarted();
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int v = skip ? -1 : pad::parseBeside(line); v >= 0) menu.beside = v;
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
@@ -302,6 +317,9 @@ static DWORD WINAPI padThread(void*) {
             if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; static POINT q; static DWORD at; static int steps, dist; POINT p; GetCursorPos(&p); int by = abs(p.x - q.x) + abs(p.y - q.y); q = p;
             if (tick - at > 200 || btn || tick - *g_host->lastRecentre <= 400) steps = dist = 0; if (by) { at = tick; steps++; dist += by; } if (steps >= 4 && dist > 12 && g_ptr == PTR_NONE) g_ptr = PTR_GAME;
             sendState(0, menu); continue; }
+        if (front || !inWorld()) g_outAt = tick;
+        { const auto& g = s.Gamepad; bool still = abs(g.sThumbLX) < 6000 && abs(g.sThumbLY) < 6000 && abs(g.sThumbRX) < 6000 && abs(g.sThumbRY) < 6000; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight);
+            freshStep(front || !inWorld() ? "not in the world" : menu.open ? "a window of ours" : typing::g_on ? "typing" : g_pressing || g_wantMenu || btn || !still ? "the controller is in use" : g_run.on ? "autorun" : g_cfg.pointer && cursor::shown() ? "a pointer" : !strcmp(fight, "1") ? "a fight" : 0, tick); }
         if (g_pressing) { // the UI asked for a game window: one tap of its hotkey, now that the menu is out of the way
             g_pressing = false; const pad::Bind& b = g_press;
             if (b.vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L"", 0, "controller"); else tapKey(VK_RETURN); }
@@ -435,7 +453,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
                 box(x + 17 + sx * 17 / 32768, y + 17 - sy * 17 / 32768, 10, 10, 1, d ? .3f : 1, d ? .3f : 1); };
             stick(78, 74, p.sThumbLX, p.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB); stick(138, 74, p.sThumbRX, p.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB);
         }
-        if (c && rtv && addons::g_active) addons::draw(g_painter, sc, dev, c, rtv, d);
+        if (c && rtv && (addons::g_active || addons::g_noticed)) addons::draw(g_painter, sc, dev, c, rtv, d);
         if (c && rtv && (pointer || hand)) drawPointer(w, dev, c, rtv, d, !pointer); // last, so it is on top
     }
     if (rtv) rtv->Release(); if (c) c->Release(); if (c0) c0->Release(); if (dev) dev->Release(); if (bb) bb->Release();
@@ -445,7 +463,7 @@ static void drawOverlay(IDXGISwapChain* sc, HWND w, bool pointer, bool hand) {
 static void corePresent(IDXGISwapChain* sc) {
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
     g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; cursor::sync(sd.OutputWindow); g_wnd = cursor::g_wnd;
-    bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = g_cfg.showMouse && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
+    bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = g_cfg.showMouse && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active || addons::g_noticed) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -464,7 +482,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::start(h->dir, g_ini, logf_); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

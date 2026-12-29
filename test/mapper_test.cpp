@@ -6,6 +6,7 @@
 #include "../src/stage.h"
 #include "../src/steer.h"
 #include "../src/autorun.h"
+#include "../src/fresh.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -250,5 +251,9 @@ int main(int, char** a) {
       again("open bags"); say("screen 5 9"); ok("stage: ends when a shop opens", !g.live && !m.open); again("open bags"); deaf = true; tick(100); ok("stage: ends without a word from the UI", !g.live && !m.open); again("open bags"); tick(3100); ok("stage: ends when nothing is asked of it", !g.live && !m.open);
       tidy = false; ok("stage: clean or not at all", go("start") == -1 && !g.live && strstr(g.said, "clean")); tidy = true; again(0); P("open wardrobe"); g.take(c, t); tick(0); g.step({t, true, true, true, 0}, m); say("stage 4 no 29 off"); ok("stage: the UI refuses a screen", g.step({t, true, true, true, 0}, m) == -1 && !m.open && strstr(g.said, "off"));
       char s1[300], s2[300]; ok("stage: told to the UI, same length", writeState(s1, 300, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, "", 2) == writeState(s2, 300, 0, m, 1) && strstr(s1, " e=\"2\"") && strstr(s2, " e=\"0\"")); }
+    { using namespace fresh; Reload r; uint32_t t = 1000; auto go = [&](bool on, bool quiet, int ms) { int seen = 0; for (int i = 0; i < ms; i += 100) { t += 100; if (int w = r.step(on, quiet, t)) seen = seen * 10 + w; } return seen; };
+      r.look(5, t); r.loaded(); ok("new UI: the same one, nothing to do", !go(true, true, 9000)); r.look(6, t); ok("new UI: not before all files are there", !go(true, true, 1500)); ok("new UI: then once", go(true, true, 5000) == PRESS); r.look(6, t); r.loaded(); ok("new UI: and that was it", !go(true, true, 60000));
+      r.look(7, t); ok("new UI: waits in a fight, and says so once", go(true, false, 30000) == WAITS); ok("new UI: a short rest is not enough", !go(true, true, 800) && !go(true, false, 300)); ok("new UI: after it, it comes", go(true, true, 3000) == PRESS); ok("new UI: no answer, said once and left alone", go(true, true, 90000) == FAILED);
+      r.look(8, t); ok("new UI: switched off", !go(false, true, 30000)); r.look(9, t); go(true, true, 1500); r.look(10, t); ok("new UI: a second file while waiting starts the wait again", !go(true, true, 1900) && go(true, true, 2000) == PRESS); Reload n; ok("new UI: no file, nothing", (n.look(0, 1), n.loaded(), !n.step(true, true, 99999))); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

@@ -78,6 +78,17 @@ struct Canvas : AddonCanvas { // the pointer an addon gets is one of these
     void drop() { for (auto& p : panels) { ptr::drop(p.tex); p.was.clear(); } }
 };
 
+// ---------- notices: a line at the top of the screen for a few seconds. The core draws them, as the UI may be the thing that is just reloading ----------
+struct Notice { std::string text; DWORD at; }; static std::vector<Notice> g_notices; static SRWLOCK g_noticeLock = SRWLOCK_INIT; static volatile LONG g_noticed; static volatile bool g_mayNotice = true; static Canvas g_board; enum { SHOWN = 6000 };
+static void notice(const char* f, ...) { // any thread
+    char b[200]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); say("notice: %s", b); if (!g_mayNotice) return;
+    AcquireSRWLockExclusive(&g_noticeLock); g_notices.push_back({b, GetTickCount()}); if (g_notices.size() > 4) g_notices.erase(g_notices.begin()); g_noticed = 1; ReleaseSRWLockExclusive(&g_noticeLock);
+}
+static void board(Canvas& v) { // drawing thread
+    AcquireSRWLockExclusive(&g_noticeLock); DWORD now = GetTickCount(); while (!g_notices.empty() && now - g_notices[0].at > SHOWN) g_notices.erase(g_notices.begin()); auto l = g_notices; g_noticed = !l.empty(); ReleaseSRWLockExclusive(&g_noticeLock);
+    float y = v.height * .11f; for (auto& n : l) { float w = Canvas::cWidth(&v, 16, n.text.c_str()) + 40; Canvas::cPanel(&v, (v.width - w) / 2, y, w, 34); Canvas::cBox(&v, 0, 0, w, 34, 5, 0xe0101318); Canvas::cBox(&v, 0, 0, 4, 34, 2, 0xffd9b45a); Canvas::cText(&v, w / 2, 8, 16, 0xffe6edf7, n.text.c_str(), 1); y += 40; }
+}
+
 // ---------- the addons ----------
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
 struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; double slow = 0; };
@@ -165,10 +176,11 @@ static void scan() {
     for (auto s : g_slots) {
         bool here = false; for (auto& n : k) here |= !strcmp(s->name, n.name); bool on = here && GetPrivateProfileIntA("Addons", s->name, 0, g_ini) != 0;
         char f[MAX_PATH + 80]; FILETIME a, b; snprintf(f, sizeof f, "%saddon.dll", s->dir); s->script = !stamp(f, &a); if (s->script) newest(s->dir, &a); snprintf(f, sizeof f, "%saddon.ini", s->dir); stamp(f, &b);
+        bool code = s->tried && s->on && on && CompareFileTime(&a, &s->dll); // a new version of a running one
         bool fresh = CompareFileTime(&a, &s->dll) || CompareFileTime(&b, &s->conf); s->dll = a; s->conf = b;
         bool news = fresh || on != s->on;
         if (s->on && !on) { unload(*s); snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); } // switching it off forgives a crash
-        else if (on && (!s->tried || !s->on || fresh)) { unload(*s); load(*s); }
+        else if (on && (!s->tried || !s->on || fresh)) { unload(*s); load(*s); if (code) { char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
         if (s->lua && s->lua->dead && !s->told) news = s->told = true;
         s->on = on; if (news) g_changed = 1; // only now is its state known
         if (s->marked && s->frames > 120) { snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); s->marked = false; }
@@ -180,7 +192,7 @@ static void start(const char* dir, const char* iniFile, void (*log)(const char*,
 }
 static bool stop() { // the loader has already stopped calling draw()
     SetEvent(g_stopping); if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    for (auto s : g_slots) { unload(*s); delete s; } g_slots.clear(); dropCommands(0); CloseHandle(g_thread); CloseHandle(g_stopping); return true;
+    for (auto s : g_slots) { unload(*s); delete s; } g_slots.clear(); g_board.drop(); dropCommands(0); CloseHandle(g_thread); CloseHandle(g_stopping); return true;
 }
 // The rows of the settings page, for bar.xml: values from swlpad.ini, titles from each addon.ini.
 static std::string escaped(const char* s) { std::string t; for (; *s && t.size() < 280; s++) { if (*s == '&') t += "&amp;"; else if (*s == '<') t += "&lt;"; else if (*s == '"') t += "&quot;"; else if ((BYTE)*s >= 32) t += *s; } return t; }
@@ -201,13 +213,15 @@ static int describe(char* o, int cap) { // r: 1 running, 0 off, 2 switched on bu
 }
 static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID3D11DeviceContext1* c, ID3D11RenderTargetView* rtv, const D3D11_TEXTURE2D_DESC& d) {
     static LARGE_INTEGER f; if (!f.QuadPart) QueryPerformanceFrequency(&f); float k = ptr::unit(d.Height); bool lin = ptr::isLinear(d.Format); if (!paintr.ready(dev)) return;
-    AcquireSRWLockExclusive(&g_lock); if (g_dev != dev) { g_dev = dev; for (auto s : g_slots) s->canvas.drop(); }
+    AcquireSRWLockExclusive(&g_lock); if (g_dev != dev) { g_dev = dev; for (auto s : g_slots) s->canvas.drop(); g_board.drop(); }
+    auto put = [&](Canvas& v) { for (int i = 0; i < v.used && i < 8; i++) { Panel& p = v.panels[i]; int w = (int)ceilf(p.w * k), h = (int)ceilf(p.h * k); if (w < 1 || h < 1 || w > 2048 || h > 2048) continue;
+            if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }
+            if (p.tex) paintr.quad(c, rtv, p.tex, (float)(int)(p.x * k + .5f), (float)(int)(p.y * k + .5f), (float)w, (float)h); } };
     for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; if (hand::g_live && strcmp(s->name, "stage")) continue; /* not in the pictures */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
         Canvas& v = s->canvas; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.swapChain = sc; v.used = 0; LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0); if (s->lua) luaaddon::frame(s->lua, &v); else s->a->frame(&v); v.frame++;
-        for (int i = 0; i < v.used && i < 8; i++) { Panel& p = v.panels[i]; int w = (int)ceilf(p.w * k), h = (int)ceilf(p.h * k); if (w < 1 || h < 1 || w > 2048 || h > 2048) continue;
-            if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }
-            if (p.tex) paintr.quad(c, rtv, p.tex, (float)(int)(p.x * k + .5f), (float)(int)(p.y * k + .5f), (float)w, (float)h); }
+        put(v);
         QueryPerformanceCounter(&t1); if (s->slow >= 0) { s->slow = s->slow * .98 + (t1.QuadPart - t0.QuadPart) * 1000. / f.QuadPart * .02; if (s->frames > 300 && s->slow > 3) { say("addon %s: slow, %.1f ms a frame", s->name, s->slow); s->slow = -1; } } }
+    if (g_noticed && !hand::g_live) { Canvas& v = g_board; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.used = 0; board(v); put(v); }
     ReleaseSRWLockExclusive(&g_lock);
 }
 }

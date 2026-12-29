@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28, fifty-fifth round: updates that load themselves
+
+- **A new UI loads by itself.** When a new version is installed while the game runs, our UI reloads as soon as you stand still, outside a fight, with no window open. No `/reloadui` any more. Needs the controller to be on.
+- **A line at the top of the screen** says when the UI, the controller core or an addon was updated or reloaded, when a new UI is waiting for a quiet moment, and when an addon's new version does not start.
+- Both can be switched off: Settings > For testing ("Reload this UI by itself after an update", "Say when something was updated").
+
 ## 2026-12-28, fifty-fourth round: quick items, mission items and autorun
 
 - **An empty quick item says which one it is:** QUICK 1, 2 or 3 on its hotbar slot.

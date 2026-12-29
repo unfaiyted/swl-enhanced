@@ -93,7 +93,7 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
 
 **Check that it works:** in the world the cross hotbar is at the bottom, and **Options** opens the main menu.
 
-**Update:** `git pull`, then `./start.sh` again. Type `/reloadui` in the game's chat to load a new UI; the DLL is replaced within a second by itself. When a restart is needed, the script says so.
+**Update:** `git pull`, then `./start.sh` again. A running game takes it over by itself: the DLL within a second, the UI as soon as you stand still outside a fight (or type `/reloadui`). When a restart is needed, the script says so.
 
 **Remove:** `./install.sh remove` and `./install-directx.sh remove`. This deletes your settings (`swlpad.ini` in the game's folder) too, so copy that file first if you want to keep them.
 

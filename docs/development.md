@@ -1,6 +1,6 @@
 # Development
 
-`./setup.sh` once, then `./dev.sh`: it builds, runs the logic tests and pushes the result into the running game. Reload the UI with Ctrl+Shift+F1. Look at `swlpad.log` in the game folder (`core: RELOADED`) and at `SwlPad` lines in `ClientLog.txt`.
+`./setup.sh` once, then `./dev.sh`: it builds, runs the logic tests and pushes the result into the running game. The UI reloads itself at the next quiet moment (`AutoReload`, `src/fresh.h`), or with Ctrl+Shift+F1. Look at `swlpad.log` in the game folder (`core: RELOADED`) and at `SwlPad` lines in `ClientLog.txt`.
 
 Needs a game restart: changes to `loader.cpp` / `host.h`, and to `Modules.xml` / `CharPrefs.xml`.
 
