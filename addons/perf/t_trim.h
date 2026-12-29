@@ -47,6 +47,7 @@ static bool pools(U* all, U* used) { // small blocks. Their number only grows, b
     Pool** t = *g_pools; for (U i = 0, n = t ? *g_poolCount : 0; i < n; i++) { *all += t[i]->places * (t[i]->size + 12); *used += (t[i]->places - t[i]->free) * t[i]->size; } LeaveCriticalSection(l); return true; // 12: what each place costs besides
 }
 static bool given(U* b) { void* f = *g_hook; U* k = *g_kinds; if (f == g_down) { *b = *(volatile U*)g_bytes; return true; } if (f != g_sorted || !k) return false; *b = 0; for (int i = 0; i < 128; i++) *b += ((volatile U*)k)[i]; return true; } // what the client has handed out, pools included. Else somebody else counts
+static int spare() { U8* h = heap(); U all, used, b; if (!h || !given(&b) || !pools(&all, &used)) return -1; return std::max(0, (int)(at<volatile U>(h, 0x1AC) - (b - used))) >> 20; } // MB free inside the allocator, -1: not known. For store
 static const char HEAD[] = ",heap_mb,heap_used_mb,heap_areas,heap_back_mb,pools_mb";
 static void line(char* o, int size) { // the end of a line of perf.csv
     U8* h = heap(); U all, used; if (!h || !pools(&all, &used)) { snprintf(o, size, ",,,,,"); return; } char n[16] = ""; U b; if (given(&b)) snprintf(n, sizeof n, "%d", std::max(0, (int)(b - used)) >> 20);

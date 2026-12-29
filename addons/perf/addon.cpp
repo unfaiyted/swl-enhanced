@@ -63,7 +63,7 @@ static Size measure() { static unsigned hadOpen = 4096, hadGap = 4096, hadMapped
 // ---------- where we are ----------
 static char g_zone[16], g_ui[24]; static DWORD g_began, g_zoneAt, g_uiAt; static bool g_fight; static unsigned g_moves; // moves: goes up when the zone or our UI changes
 static void where() { // the number of the zone, never its name
-    char b[24]; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); lstrcpynA(g_zone, b, sizeof g_zone); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
+    char b[24]; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); tweak::kept::zone(); lstrcpynA(g_zone, b, sizeof g_zone); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
     if (g_host->data(g_host, "uistart", b, sizeof b) > 0 && strcmp(b, g_ui)) { strcpy(g_ui, b); g_uiAt = GetTickCount(); g_moves++; } g_fight = g_host->data(g_host, "combat", b, sizeof b) > 0 && *b == '1';
 }
 static DWORD born() { FILETIME a, b, c, d, n; GetSystemTimeAsFileTime(&n); if (!GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d)) return GetTickCount(); return GetTickCount() - (DWORD)(((((ULONGLONG)n.dwHighDateTime << 32) | n.dwLowDateTime) - (((ULONGLONG)a.dwHighDateTime << 32) | a.dwLowDateTime)) / 10000); } // when the game was started, not this addon
