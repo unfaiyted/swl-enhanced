@@ -8,6 +8,7 @@
 #include "patch.h"
 namespace tweak {
 static DWORD g_render, g_main; // the threads, found by the first frame
+static HMODULE g_client; static HMODULE client() { return g_client ? g_client : GetModuleHandleA(0); } // the program to look in; test/findperf.cpp gives the client's file instead
 // One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
 static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
 
@@ -59,6 +60,12 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
 // (include them here)
+#include "t_frame.h"
+#include "t_instance.h"
+#include "t_views.h"
+#include "t_calls.h"
+#include "t_looks.h"
+#include "t_scenes.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -78,6 +85,17 @@ static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
+    {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
+    {"instance", "Instance", "equal things drawn with one call, by the client itself; new shaders the first time", HOLD, instance::can, instance::set, 0, 0}, // by name until somebody has looked at the picture
+    {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
+    {"lean", "LookLean", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
+    {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
+    {"detail", "LookDetail", "simpler models and movements from nearer on", LOOK, looks::can, looks::set<looks::DETAIL>, looks::tick, 0},
+    {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
+    {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
+    {"people", "LookPeople", "figures only up to 100 m", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
+    {"lamps", "LookLamps", "half as many lamps with shadows", LOOK, scenes::can<0>, scenes::set<0>, scenes::tick<0>, 0},
+    {"water", "LookWater", "simpler mirrors in water", LOOK, scenes::can<1>, scenes::set<1>, scenes::tick<1>, 0},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
