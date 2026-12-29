@@ -26,6 +26,7 @@
 ## Next
 - **Performance**: analysed, first a measuring addon, then one thing at a time ([performance.md](performance.md))
 - **Pictures and clips for the README**: planned scene by scene, with a card in the game that says what to do and commands to record ([showcase.md](showcase.md)); when there is an evening for it
+- **AP and SP in the experience line** (wanted): all three grow from the same experience, and the game's own bar shows how far the next ability point and the next skill point are. Our line under the hotbar shows only the level. Marks or thin lines of their own, in the colours the game uses for AP and SP
 - **Player icon on our map** (reported): the same as on the game's minimap; ours looks bad and confuses. Then a cone that shows where the camera looks
 - **The D-pad before login**: built, waits for a try in the game (docs/login.md)
 - **Camera and movement as in FFXIV's legacy mode** (wanted, next after the eighth round is tried out): the camera turns freely around the character; the character turns and walks where the stick points, so pulling back turns around and walks towards the screen instead of stepping backwards. As an option, with settings. To find out first: whether the client can move and look separately with aiming off (`Movement_TurnLeft` / `Right`, `ReticuleModeEnabled`, `CurrentMovementMode`), and what abilities then hit. `CameraFollow` = 2 (never) and `camera_mode` are the first things to try

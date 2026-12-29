@@ -9,14 +9,14 @@ FAKE_MS=20000 ./test/headless.sh > /dev/null & H=$!
 till "Present hooked"; till "game focus: 1"; for i in {1..40}; do grep -q Addons.test "$U/bar.xml" 2>/dev/null && break; sleep .1; done; sleep .5; early=$(grep -c "\[test\]" "$T/swlpad.log"); cp "$U/bar.xml" "$T/bar.first"
 say "set 45 Addons.watch=1"; say "set 1 Addons.test=1" "set 2 Addons.crashy=1" "set 3 Addons.broken=1" "set 4 Addons.plain=1" "set 41 Addons.lua=1" "set 44 Addons.notes=1" "set 42 Addons.loop=1" "set 43 Addons.late=1" "data 5 zone=Kingsmouth Town"; till "zone is" 2; till "cannot load"; till "did not survive"
 id=$(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/tester" | tr -d "\r"); cp "$T/Scripts/tester" "$T/script.seen"; ls "$T/Scripts" > "$T/scripts.on"; say "watch: loaded bank, 3 in all" "chat: private words" "command 20 $id do it now" "command 21 9999 no"; till "typed <do it now>"; for i in {1..40}; do [ -e "$T/Scripts/luacmd" ] && break; sleep .1; done; say "command 22 $(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/luacmd" | tr -d "\r") one two"; till "cmd <one two>"; say "command 23 $(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/note" | tr -d "\r") buy potions"; till "on purpose"; for i in {1..30}; do grep -q "said" "$U/say.xml" 2>/dev/null && break; sleep .1; done; cp "$U/say.xml" "$T/say.seen"; for i in {1..30}; do grep -q "Addons.late.*r=\"2\"" "$U/bar.xml" && break; sleep .1; done; for i in {1..40}; do grep -q "Addons.broken.*r=\"2\"" "$U/bar.xml" && break; sleep .1; done; cp "$U/bar.xml" "$T/bar.on"
-echo 'return {word = "new"}' > "$A/lua/part.lua"; say "set 6 Addons.plain=0" "set 46 Addons.once=1"; till "\[once\] hello"; till "lua hello new"; till "\[plain\] goodbye"; [ -e "$A/test/starting" ] && young=1; cp "$T/testaddon.dll" "$A/test/addon.new"; mv "$A/test/addon.new" "$A/test/addon.dll"; till "\[test\] hello" 2
+echo 'return {word = "new"}' > "$A/lua/part.lua"; say "set 6 Addons.plain=0" "set 46 Addons.once=1"; till "\[once\] hello"; say "set 47 Addons.crashy=1"; till "\[crashy\] hello"; till "lua hello new"; till "\[plain\] goodbye"; [ -e "$A/test/starting" ] && young=1; cp "$T/testaddon.dll" "$A/test/addon.new"; mv "$A/test/addon.new" "$A/test/addon.dll"; till "\[test\] hello" 2
 cp build/swlpad_core.dll "$T/c.new"; mv "$T/c.new" "$T/swlpad_core.dll"; till "\[test\] hello" 3; till "game focus: 1" 2; sleep .6; say "set 7 Addon.test.Word=11" "set 8 Addon.test.Other=1" "set 9 Addon.test.Word=7"; till "\[test\] hello 7"; ls "$T/Scripts" > "$T/scripts.late"
 wait $H; bad=0; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }; L="$T/swlpad.log"
 ck "found, but off until switched on" '[ "$early" = 0 ] && grep -q "addons: 10 found" $L'
 ck "listed with a title" 'grep -q "k=\"Addons.test\" v=\"0\" t=\"Test &amp; more\"" $T/bar.first && ! grep -q "Bad" $T/bar.first && grep -q "Addons.test\" v=\"1\"" $U/bar.xml'
 ck "reads its settings and saves" 'grep -q "\[test\] hello moin" $L && grep -q "Runs=yes" $A/test/saved.ini'
 ck "told about the game" 'grep -q "\[test\] zone is Kingsmouth Town" $L'
-ck "chat command: only free and proper names" 'grep -q "\[test\] commands 10000" $L && [ "$(cat $T/Scripts/mine)" = "/say hello" ]'
+ck "chat command: only free and proper names" 'grep -q "\] commands 10000" $L && [ "$(cat $T/Scripts/mine)" = "/say hello" ]'
 ck "chat command: script written, stale one gone" 'grep -q "^/setoption SwlPadArgs \"%1 %2 %3 %4 %5 %6 %7 %8 %9\"" $T/script.seen && grep -qx pad $T/scripts.on && ! grep -qx stale $T/scripts.on && grep -q "<C n=\"tester\" h=\"a test\"/>" $T/bar.on'
 ck "chat command: reaches the addon with its words" '[ $(grep -c "typed <do it now>" $L) = 1 ]'
 ck "options: listed, broken line reported" 'grep -q "k=\"Addon.test.Word\" v=\"moin\" t=\"A word\" y=\"n\" d=\"5\" a=\"0\" b=\"10\" s=\"1\"" $T/bar.on && grep -q "cannot read Bad" $L'
@@ -25,7 +25,8 @@ ck "state is shown" 'grep -q "Addons.test\" v=\"1\".*r=\"1\"" $T/bar.on && grep 
 ck "switched off" 'grep -q "addon plain: stopped" $L && ! grep -A99 "addon plain: stopped" $L | grep -q "\[plain\]"'
 ck "reloaded with its file, and with the core" '[ $(grep -c "\[test\] hello moin" $L) = 3 ]'
 ck "a broken file is refused" 'grep -q "addon broken: cannot load" $L'
-ck "stays off after a crash at start" 'grep -q "addon crashy: the game did not survive" $L && ! grep -q "\[crashy\]" $L'
+ck "stays off after a crash at start" 'grep -q "addon crashy: the game did not survive" $L && ! sed "/addon crashy: turned on again/,\$d" $L | grep -q "\[crashy\]"'
+ck "and the player is told, and can turn it on again" 'grep -q "notice: The game ended early twice, so these addons stay off: crashy" $L && grep -q "Addons.crashy\" v=\"1\".*r=\"3\"" $T/bar.on && grep -q "\[crashy\] hello" $L'
 ck "one start that was cut short is tried again" 'grep -q "addon once: its last start was cut short" $L && grep -q "\[once\] hello" $L && [ ! -e $A/once/starting ]'
 ck "a good start is not taken for a crash" '[ ! -e $A/test/starting ]'
 ck "Lua: settings, saving, other files" 'grep -q "\[lua\] lua hello part 5 false 0" $L'

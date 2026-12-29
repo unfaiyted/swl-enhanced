@@ -110,7 +110,7 @@ static Tweak g_all[] = {
     {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
     {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
-    {"walk", "Walk", "the list of all text fields is fetched from memory in one go", GAIN, walk::can, walk::set, 0, walk::tell},
+    {"walk", "Walk", "the list of all text fields is fetched from memory in one go", HOLD, walk::can, walk::set, 0, walk::tell},
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},

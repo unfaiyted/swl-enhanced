@@ -16,7 +16,7 @@ class SwlPadSpots2 {
         if (z == undefined && v.lasts._visible) z = many("l", v.last, 0, 99, -1, x, y, function(i:Number) { to(SwlPadLoreNear.last(v.node.page)[i]); }); if (z == undefined) return SwlPadSpots.text(s, s.body, x, y, undefined); z.left = z.pick; z.pick = undefined; z.wheel = function(d:Number) { s.roll(d > 0 ? -2 : 2); }; return z;
     }
     static function s21(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // questions of the game and what lies in a bag, on the game's own windows
-        var o:Object = s.now; if (o == undefined || !o.alive()) return undefined; var i:Number; if (o instanceof SwlPadPrompt) { var C:Array = SwlPadPrompt.choices(o.kind, o.w); for (i = 0; i < C.length; i++) if (SwlPadSpot.hit(C[i].b, x, y) && SwlPadSpot.seen(C[i].b)) return one(s, o, i, C[i].b); return undefined; }
+        var o:Object = s.now; if (o == undefined || !o.alive()) return undefined; var i:Number; if (o instanceof SwlPadPrompt) { var C:Array = SwlPadPrompt.choices(o.kind, o.w); for (i = 0; i < C.length; i++) if (SwlPadSpot.hit(C[i].b, x, y) && SwlPadSpot.seen(C[i].b)) return one(s, o, i, C[i].b); return undefined; } if (o instanceof SwlPadAgain) return undefined; // its line of buttons is enough
         for (i = 0; i < o.w.m_ItemSlots.length; i++) { var m:MovieClip = o.w.m_LootBagMC["slot_" + i]; if (o.item(i) != undefined && SwlPadSpot.hit(m, x, y)) return one(s, o, i, m); } return undefined;
     }
     static function one(s:Object, o:Object, i:Number, m:MovieClip):Object { return {key:"o" + i, box:m, chosen:o.sel == i, pick:function() { o.note = ""; if (o.hideTip != undefined) o.hideTip(); o.sel = i; o.look(); s.draw(); }}; }

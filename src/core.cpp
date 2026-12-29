@@ -215,7 +215,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
         if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);
-        if (!skip && nc < MOST && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else nc++; } n = 0; skip = false;
+        if (!skip && nc < MOST && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else { if (pad::ieq(c[nc].sec, "Addons") && atoi(c[nc].val)) addons::again(c[nc].key); nc++; } } n = 0; skip = false;
     }
     if (!nc) return false;
     static char text[32768]; size_t len = 0; FILE* f = fopen(g_ini, "rb"); if (!f) return false;

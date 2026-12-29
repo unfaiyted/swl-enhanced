@@ -23,6 +23,9 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
   { const p = await place(5, 200); await mouse(p[0], p[1], 'wheel', 400); await run(300); await shot('988-scrolled'); } conf.set('Addons.perf', '0'); conf.set('Addons.rumble', '0'); st.c++; await run(2000);
   await fire('mode:page', 60); { const [px, py, k] = last('PAGE ').slice(5).split(' ').map(Number); await mouse(px + 550 * k, py + 20 * k, 'click'); } await run(300); await fire('mode:page', 60); check('native: closed again', last('PAGE ').endsWith('shut'));
 
+  // an addon the DLL keeps off
+  titles.set('Addons.watch', 'Addon watch" r="3'); conf.set('Addons.watch', '1'); st.c++; await run(1200); check('native: says which addons are kept off, once', count('CHAT The game ended early twice') === 1 && /Addon watch/.test(last('CHAT The game ended'))); titles.set('Addons.watch', 'Addon watch'); conf.set('Addons.watch', '0'); st.c++; await run(1200);
+
   // back, and again, with values of the player's own
   await fire('mode:set:CameraFollow:1', 60); await fire('mode:set:mission_tracker_visibility:false', 60); await fire('mode:set:CrosshairType:3', 60); await command(9); await run(1200); s = await left(); check('native: back to the controller', has(s, 'swlpadbar', 'ability_bar_visibility=false', 'CameraFollow=2', 'CameraFollow:n1:n2') && !s.includes('swlpadsmall') && conf.get('Settings.Mode') === '0');
   st.m = 2; await run(600); await shot('985-back'); st.m = 0; await run(300); conf.set('HUD.Reticle', '0'); st.c++; await run(2400); s = await left(); check('native: the reticle is noted, too', has(s, 'CrosshairType=11', 'CrosshairType:n3:n11'));
