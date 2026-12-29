@@ -12,9 +12,10 @@ class SwlPadInspect {
     var want:Boolean; var parked:Boolean; var tries:Number; var askedAt:Number; var idleAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var said:String; var bad:Boolean;
 
     function SwlPadInspect(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = mine = moved = gone_ = left = some = want = parked = aimed = bad = false; n = getTimer(); tries = askedAt = idleAt = backAt = farAt = since = madeAt = still = 0; aimAt = -9999; sel = 3; said = ""; places = []; items = []; facts = {}; mc._visible = false; view = new SwlPadInspectView(mc, this);
+        mc = m; host = b; open = mine = moved = gone_ = left = some = want = parked = aimed = bad = false; n = getTimer(); tries = askedAt = idleAt = backAt = farAt = since = madeAt = still = 0; aimAt = -9999; sel = 3; said = ""; places = []; items = []; facts = {}; mc._visible = false;
         var self:SwlPadInspect = this; clock = b.root.createEmptyMovieClip("inspectclock", 70); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
+    var made:Boolean; // the parts of the window come when it is opened for the first time: the client goes through all there are, also hidden ones
     function stop():Void { clock.removeMovieClip(); hears.Disconnect(onAsk, this); hears = undefined; if (who != undefined) { shut(); drop(); } }
 
     // ---- when it comes ----
@@ -48,7 +49,7 @@ class SwlPadInspect {
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && who == undefined) { leave(); return; } open = v; mc._visible = v; if (v) { parked = false; tries = 0; still = 0; view.drawn = ""; SwlPadArt.place(mc, SwlPadInspectView.W, SwlPadInspectView.H); gather(); redraw(); return; }
+        if (v == open) return; if (v && who == undefined) { leave(); return; } if (v && !made) { made = true; view = new SwlPadInspectView(mc, this); } open = v; mc._visible = v; if (v) { parked = false; tries = 0; still = 0; view.drawn = ""; SwlPadArt.place(mc, SwlPadInspectView.W, SwlPadInspectView.H); gather(); redraw(); return; }
         if (who == undefined) return; if (host.next == 10) { parked = true; idleAt = n; return; } shut(); drop(); if (aimed && host.next == 0) backAt = getTimer() + 250;
     }
 

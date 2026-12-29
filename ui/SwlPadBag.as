@@ -7,11 +7,13 @@ class SwlPadBag {
 
     function SwlPadBag(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = placing = bad = false; tab = 0; said = ""; still = 0; mc._visible = false;
-        SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", 80, 15, 160, 13, "left", false, SwlPadArt.FAINT); money = new SwlPadHint(mc, "money", W - 282, 14, 258, 13, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, TABS);
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Bags"); room = SwlPadArt.text(mc, "room", 80, 15, 160, 13, "left", false, SwlPadArt.FAINT); money = new SwlPadHint(mc, "money", W - 282, 14, 258, 13, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, TABS);
         grid = new SwlPadCells(mc, "grid", b, 27, 82, 10, 6, this); detail = new SwlPadDetail(mc, "detail", b, 14, 371, W - 28); ask = detail.ask; more = new SwlPadMore(b, ask); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; settle(); say(""); hideTip(); split.drop(); if (v) { SwlPadArt.place(mc, W, H); still = 0; ask.touch(); redraw(); }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; settle(); say(""); hideTip(); split.drop(); if (v) { SwlPadArt.place(mc, W, H); still = 0; ask.touch(); redraw(); }
     }
     function bag():com.GameInterface.Inventory { // mission items have a bag of their own
         return tab == MISSION ? host.quest : host.bag;

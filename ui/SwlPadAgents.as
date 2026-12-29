@@ -8,13 +8,16 @@ class SwlPadAgents {
     var work:Object; var fresh:Object; var fit:Object; var crew:Object; var target:Object; var who:Number; var asked:Object; var said:String; var saidAt:Number; var bad:Boolean; var past:Object; var sort:Number; var dirty:Boolean; var tip:Object; var still:Number; var sure:SwlPadSure; var read:Number;
 
     function SwlPadAgents(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; tab = WORK; mode = ""; star = 1; asked = {}; said = ""; saidAt = still = sort = read = 0; dirty = true; mc._visible = false; work = view(CARDS); fresh = view(CARDS); fit = view(ROWS); crew = view(ROWS); var i:Number; var V:Object = SwlPadAgentsView;
+        mc = m; host = b; open = false; tab = WORK; mode = ""; star = 1; asked = {}; said = ""; saidAt = still = sort = read = 0; dirty = true; mc._visible = false; work = view(CARDS); fresh = view(CARDS); fit = view(ROWS); crew = view(ROWS); listen(true);
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; var i:Number;
         SwlPadArt.panel(mc, W, H, "Agents"); purse = new SwlPadHint(mc, "purse", 330, 14, W - 354, 14, "right", false, SwlPadArt.TEXT); tabs = SwlPadArt.strip(mc, "tab", 22, 44, W - 44, 5, TABS); for (i = 0; i < 3; i++) SwlPadHub.badge(tabs[i], 240, 5);
         pane = SwlPadArt.clip(mc, "pane"); SwlPadArt.group(pane, 22 + LW + 16, TOP - 2, W - LW - 60, 412);
         line = new SwlPadHint(mc, "line", 26, TOP + 4, LW - 8, 14, "left", false, SwlPadArt.SOFT); stars = SwlPadArt.clip(mc, "stars"); chips = SwlPadArt.strip(stars, "s", 22, TOP, LW, 4, ["1", "2", "3", "4", "5", "Special"], "D-pad left", "D-pad right"); for (i = 0; i < 5; i++) { var g:MovieClip = SwlPadArt.clip(chips[i], "star"); SwlPadPets.star(g, 48, 13, 6); chips[i].t._x = -8; }
         cards = []; rows = []; card = new SwlPadAgentsView(mc, b, 22 + LW + 27, TOP + 7, W - LW - 82); for (i = 0; i < CARDS; i++) cards.push(card.mission(mc, "card" + i, 22, TOP + i * 75, LW)); for (i = 0; i < ROWS; i++) rows.push(card.agent(mc, "row" + i, 22, UNDER + i * 46.5, LW));
         list = new SwlPadList(mc, "list", b, 22, UNDER, LW, 10, 36, 190, 14); thumb = SwlPadArt.scroller(mc, "thumb", 22 + LW + 5, TOP, 100);
-        info = new SwlPadHint(mc, "info", 24, H - 57, W - 48, 14, "center", false, SwlPadArt.COIN); sure = new SwlPadSure(mc, "ask", 22, H - 61, W - 44); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); listen(true);
+        info = new SwlPadHint(mc, "info", 24, H - 57, W - 48, 14, "center", false, SwlPadArt.COIN); sure = new SwlPadSure(mc, "ask", 22, H - 61, W - 44); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     function listen(v:Boolean):Void { var s:Array = [AgentSystem.SignalActiveMissionsUpdated, AgentSystem.SignalMissionCompleted, AgentSystem.SignalAvailableMissionsUpdated, AgentSystem.SignalAgentStatusUpdated, AgentSystem.SignalPassiveChanged]; for (var i:Number = 0; i < s.length; i++) if (v) s[i].Connect(news, this); else s[i].Disconnect(news, this); }
     function stop():Void { hideTip(); listen(false); }
@@ -28,7 +31,7 @@ class SwlPadAgents {
 
     // ---- coming and going ----
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurAgents") == 0) { host.showScreen(0); SwlPadCfg.tap("P"); return; } open = v; mc._visible = v; hideTip(); asked = {}; said = ""; sure.no(); past = undefined; if (!v) return;
+        if (v == open) return; if (v && SwlPadCfg.num("Settings.OurAgents") == 0) { host.showScreen(0); SwlPadCfg.tap("P"); return; } if (v && !made) make(); open = v; mc._visible = v; hideTip(); asked = {}; said = ""; sure.no(); past = undefined; if (!v) return;
         if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); redraw();
     }
     function original():Void { host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }

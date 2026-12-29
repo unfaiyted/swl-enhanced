@@ -16,9 +16,13 @@ class SwlPadSkills {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var view:SwlPadSkillsView; var anima:SwlPadAnima; var index:Object; var page:Number; var weapon:Number; var spots:Object; var late:Number; var seen:String; // spots: where the cursor was, by page and weapon; late: how often the list was read again
     var placing:Boolean; var slot:Number; var asking:Object; var wait:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; // calm: a remark, neither done nor refused
 
-    function SwlPadSkills(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = false; page = 0; placing = calm = false; slot = late = 0; said = seen = ""; still = 0; spots = {}; index = {}; mc._visible = false; view = new SwlPadSkillsView(m, this); anima = new SwlPadAnima(view.anima, this); }
+    function SwlPadSkills(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = false; page = 0; placing = calm = false; slot = late = 0; said = seen = ""; still = 0; spots = {}; index = {}; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; view = new SwlPadSkillsView(mc, this); anima = new SwlPadAnima(view.anima, this);
+    }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; hideTip(); placing = false; forget(); wait = undefined; said = ""; if (!v) { if (page == 2) anima.show(false); return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); placing = false; forget(); wait = undefined; said = ""; if (!v) { if (page == 2) anima.show(false); return; }
         SwlPadArt.place(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); still = late = 0; readList();
         if (weapon == undefined) { weapon = 0; for (var i:Number = WEAPONS.length - 1; i >= 0; i--) if (worn(i) == 1) weapon = i; } // start at the main weapon
         if (page == 2) anima.show(true); turn(0, 0);

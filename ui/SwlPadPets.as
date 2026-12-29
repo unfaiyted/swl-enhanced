@@ -13,7 +13,10 @@ class SwlPadPets {
     var name:TextField; var info:TextField; var text:TextField; var count:TextField; var help:SwlPadHint; var placing:Boolean; var said:String; var bad:Boolean; var stale:Boolean; var last:Number; var wait:Object;
 
     function SwlPadPets(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; var S:Number = SwlPadBar.SIZE; var i:Number;
+        mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; LoreBase.SignalTagAdded.Connect(onTag, this);
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var S:Number = SwlPadBar.SIZE;
         SwlPadArt.panel(mc, W, H, "Mounts, pets and emotes"); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, ["Mounts", "Pets", "Emotes"]);
         for (var c:Number = 0; c < COLS * ROWS; c++) {
             var s:SwlPadSlot = new SwlPadSlot(mc, "c" + c, 27 + (c % COLS) * CELL, 82 + Math.floor(c / COLS) * CELL, 100); var fav:MovieClip = SwlPadArt.clip(s.mc, "fav"); star(fav, S - 9, 9, 7); cells.push({mc:s.mc, slot:s, fav:fav});
@@ -24,7 +27,6 @@ class SwlPadPets {
         var pic:SwlPadSlot = new SwlPadSlot(mc, "big", 27, 332, 130, true); big = {mc:pic.mc, slot:pic, dice:SwlPadArt.clip(pic.mc, "dice")}; die(big.dice, S / 2, 24);
         name = SwlPadArt.text(mc, "name", 94, 324, 400, 17, "left", true, SwlPadArt.TEXT); info = SwlPadArt.text(mc, "info", 94, 348, 400, 13, "left", false, SwlPadArt.FAINT); text = SwlPadArt.text(mc, "text", 94, 367, 400, 14, "left", false, SwlPadArt.SOFT); text.multiline = text.wordWrap = true; text._height = 60;
         help = new SwlPadHint(mc, "help", 14, H - 54, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        LoreBase.SignalTagAdded.Connect(onTag, this);
     }
     function stop():Void { LoreBase.SignalTagAdded.Disconnect(onTag, this); }
     function onTag():Void { stale = true; }
@@ -96,7 +98,7 @@ class SwlPadPets {
 
     // ---- the window ----
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; placing = bad = false; said = ""; host.edit(false); if (!v) return;
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; placing = bad = false; said = ""; host.edit(false); if (!v) return;
         for (var t:Number = PETS; t <= EMOTES; t++) { var w:String = t == EMOTES ? "emotes_window" : "petInventory_window"; if (DistributedValue.GetDValue(w, false) == true) DistributedValue.SetDValue(w, false); } // it would write its own idea of the favourites over ours when it closes
         SwlPadArt.place(mc, W, H); turn(tab); if (aim > 0) { for (var i:Number = 0; i < list.length; i++) if (list[i].id == aim) sels[tab] = i; aim = undefined; redraw(); }
     }

@@ -9,7 +9,11 @@ class SwlPadQuests {
     var look:Number; var still:Number; var tip:Object; // walking along the reward items; -1 when not
     var regions:Array; var region:String; var held:String; var sent:Object; var handed:Boolean; var stale:Boolean;
     function SwlPadQuests(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; tab = 0; tabs = []; cells = []; prizes = []; look = -1; still = 0; asking = false; sent = {}; handed = false; stale = false; said = ""; bad = false; mc._visible = false; SwlPadArt.panel(mc, W, H, "Quests");
+        mc = m; host = b; open = false; tab = 0; tabs = []; cells = []; prizes = []; look = -1; still = 0; asking = false; sent = {}; handed = false; stale = false; said = ""; bad = false; mc._visible = false;
+        QuestsBase.SignalQuestRewardInventorySpace.Connect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Connect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Connect"](onChange, this);
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Quests");
         tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, TABS); count = SwlPadArt.text(mc, "count", W - 424, 14, 400, 13, "right", false, SwlPadArt.FAINT);
         list = new SwlPadList(mc, "list", b, 20, 84, LW, ROWS, 28, 58, 14);
         pic = SwlPadArt.clip(mc, "pic"); pic._x = X; pic._y = 85; tier = SwlPadArt.clip(mc, "tier"); SwlPadArt.group(mc, X - 14, 78, TW + 24, H - 122); SwlPadArt.wash(mc, X, 150, TW, 1, 55, 0);
@@ -18,7 +22,6 @@ class SwlPadQuests {
         pay = new SwlPadHint(mc, "pay", X, 446, TW, 14, "left", false, SwlPadArt.COIN); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 13, "left", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, 507, LW + 20, 13, "left", false, SwlPadArt.GOOD);
         for (var c:Number = 0; c < SLOTS; c++) cells.push(new SwlPadSlot(mc, "cell" + c, X + 2 + c * CELL, 470, 76));
         menu = SwlPadArt.clip(mc, "menu"); menu.modal = true; menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); title = SwlPadArt.text(menu, "title", 16, 8, 408, 14, "left", true, SwlPadArt.TEXT); acts = new SwlPadList(menu, "acts", b, 14, 36, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menuHelp = new SwlPadHint(menu, "help", 16, 0, 408, 13, "left", false, SwlPadArt.SOFT); menu._visible = false;
-        QuestsBase.SignalQuestRewardInventorySpace.Connect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Connect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Connect"](onChange, this);
     }
     function stop():Void { hideTip(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Disconnect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Disconnect"](onChange, this); }
     function onNoRoom():Void { tell("No room for the reward. Make space in your bags.", true); sent = {}; stale = true; SwlPadSound.play("refuse"); }
@@ -26,7 +29,7 @@ class SwlPadQuests {
     function onChange():Void { stale = true; } // redrawn on the next frame, however many of these arrive at once
     function focus(id):Void { want = id; } // a quest, or "reports"
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; leave(); if (!v) { finish(); regions = undefined; return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; leave(); if (!v) { finish(); regions = undefined; return; }
         SwlPadArt.place(mc, W, H); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
     }
     function go(t:Number):Void {

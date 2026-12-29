@@ -9,15 +9,17 @@ class SwlPadDaily {
 
     function SwlPadDaily(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; ours = true; tab = CHALLENGES; asked = {}; said = ""; saidAt = day = cal = still = 0; got = []; follow = true; mc._visible = false; body = SwlPadArt.clip(mc, "body"); game = new SwlPadDailyGame(mc, b);
-        SwlPadArt.panel(body, W, H, "Daily rewards"); head = SwlPadArt.text(body, "count", 130, 14, W - 152, 13, "right", false, SwlPadArt.SOFT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
+        QuestsBase.SignalQuestRewardInventorySpace.Connect(onFull, this); Claim.SignalRewardsUpdated.Connect(onNew, this); Claim.SignalRewardClaimed.Connect(onNew, this);
+        var self:SwlPadDaily = this; clock = b.root.createEmptyMovieClip("dailyclock", 48); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Daily rewards"); head = SwlPadArt.text(body, "count", 130, 14, W - 152, 13, "right", false, SwlPadArt.SOFT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
         list = new SwlPadList(body, "list", b, 22, 78, W - 48, 7, 34, 290); for (var r:Number = 0; r < list.lines.length; r++) dress(list.lines[r]);
         sub = new SwlPadHint(body, "sub", 24, 76, W - 48, 14, "left", false, SwlPadArt.SOFT); grid = SwlPadArt.clip(body, "grid"); grid._x = 24; grid._y = 100; cells = []; for (var c:Number = 0; c < CELLS; c++) cells.push(cell(c));
         var line:MovieClip = SwlPadArt.clip(body, "line"); SwlPadArt.box(line, 24, 324, W - 48, 1, 0, SwlPadArt.LINE, 25);
         name = SwlPadArt.text(body, "name", 22, 326, W - 44, 17, "left", true, SwlPadArt.TEXT); info = new SwlPadHint(body, "info", 24, 350, W - 48, 14, "left", false, SwlPadArt.SOFT); info.room = 24; about = SwlPadArt.text(body, "about", 22, 367, W - 44, 13, "left", false, SwlPadArt.FAINT); about.multiline = about.wordWrap = true; about._height = 43;
         gifts = []; for (var g:Number = 0; g < 3; g++) { var s:Object = slot(body, "gift" + g, 24 + g * 184, 411, 32); s.name = SwlPadArt.text(s.mc, "n", 37, 6, 142, 13, "left", false, SwlPadArt.TEXT); gifts.push(s); }
         help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        QuestsBase.SignalQuestRewardInventorySpace.Connect(onFull, this); Claim.SignalRewardsUpdated.Connect(onNew, this); Claim.SignalRewardClaimed.Connect(onNew, this);
-        var self:SwlPadDaily = this; clock = b.root.createEmptyMovieClip("dailyclock", 48); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
     }
     function stop():Void { hideTip(); game.unmark(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onFull, this); Claim.SignalRewardsUpdated.Disconnect(onNew, this); Claim.SignalRewardClaimed.Disconnect(onNew, this); clock.removeMovieClip(); }
     function onNew():Void { SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; }
@@ -44,7 +46,7 @@ class SwlPadDaily {
     function side():Void { hideTip(); ours = game.now == undefined; body._visible = ours; game.show(!ours); if (ours) { SwlPadArt.place(body, W, H); still = 0; redraw(); } } // ours, or the marks in the game's window
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; asked = {}; said = ""; if (!v) { hideTip(); game.show(false); if (!ours && host.next != 10) game.close(); return; } // 10: a question from the game, after which we are back
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; asked = {}; said = ""; if (!v) { hideTip(); game.show(false); if (!ours && host.next != 10) game.close(); return; } // 10: a question from the game, after which we are back
         SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; var r:Object = SwlPadDailyData.ready(); if (r.challenges > 0) tab = CHALLENGES; else if (r.login > 0) tab = LOGIN; list.items = []; list.sel = list.top = 0; cal = 0; var t:Array = SwlPadDailyData.tracks(); while (cal < t.length - 1 && !t[cal].ready) cal++; if (!t[cal].ready) cal = 0; follow = true; side();
     }
     function original():Void { host.showScreen(0); DistributedValue.SetDValue(tab == LOGIN ? SwlPadDailyGame.VAR : "challengeJournal_window", true); SwlPadCfg.tap("NONE"); } // the game's own window

@@ -16,14 +16,16 @@ class SwlPadTrade {
     function SwlPadTrade(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = parked = given = seen = inList = out = bad = false; fresh = true; n = at = getTimer(); tries = tab = still = run = 0; actedAt = searchedAt = touched = heldAt = -99999; held = -1; said = verb = ""; all = []; ids = []; gone = {}; last = {}; types = []; kinds = []; mc._visible = false;
         f = {type:0, kind:0, rare:0, words:"", exact:false, usable:false, stack:0, order:0};
-        SwlPadArt.panel(mc, W, H, "Auction house"); money = new SwlPadHint(mc, "money", W - 324, 13, 300, 14, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, 570, 5, TABS); note = SwlPadArt.text(mc, "note", 600, 48, W - 624, 13, "right", false, SwlPadArt.FAINT);
+        stores();
+        var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Connect(onResults, this); T.SignalNewMail.Connect(onMail, this); T.SignalMailUpdated.Connect(onMail, this); T.SignalMailDeleted.Connect(onMailGone, this);
+        var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Auction house"); money = new SwlPadHint(mc, "money", W - 324, 13, 300, 14, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, 570, 5, TABS); note = SwlPadArt.text(mc, "note", 600, 48, W - 624, 13, "right", false, SwlPadArt.FAINT);
         pages = []; for (var p:Number = 0; p < 4; p++) pages.push(SwlPadArt.clip(mc, "page" + p));
         filters = new SwlPadList(pages[0], "filters", b, 22, 80, 268, LABELS.length, 30, 140, 14); count = SwlPadArt.text(pages[0], "count", 310, 80, 426, 13, "left", false, SwlPadArt.FAINT); found = new SwlPadList(pages[0], "found", b, 304, 102, 430, PAGE, 30, 130, 14);
         buildSell(pages[1]); list = new SwlPadList(pages[2], "list", b, 22, 80, W - 48, 9, 30, 210, 14); buildMail(pages[3]);
         detail = new SwlPadDetail(mc, "detail", b, 14, 372, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        stores();
-        var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Connect(onResults, this); T.SignalNewMail.Connect(onMail, this); T.SignalMailUpdated.Connect(onMail, this); T.SignalMailDeleted.Connect(onMailGone, this);
-        var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
     function stores():Void { var I:Object = _global.Enums.InvType; storesAt = getTimer(); sales = SwlPadCells.store(sales, I.e_Type_GC_TradepostContainer, host.me); bought = SwlPadCells.store(bought, I.e_Type_GC_TradepostPurchaseContainer, host.me); }
     function buildSell(p:MovieClip):Void {
@@ -49,7 +51,7 @@ class SwlPadTrade {
         if (tries < 3 && (tries == 0 || n - at > 2999)) { tries++; at = n; host.request(ME); } // again if the DLL missed it
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
         if (v) {
             if (fresh) { fresh = false; if (entry > -1) { tab = entry; list.items = []; list.sel = list.top = 0; } form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
             sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, lighter windows
+
+- **Our larger windows are built when you open them for the first time**, no longer all at the start: bags, bank, crafting, auction house and mail, character, abilities, dressing room, inspection, quests, agents, pets, group finder, trading, daily rewards, cabal and friends, achievements and lore. In the test the UI starts with 2,504 elements instead of 15,713. The game goes through every element, also hidden ones, whenever a window starts or stops something that moves, which was a part of the hitches while running
+
 ## 2026-12-29, the stutter once a second
 
 - **The regular stutter came from our UI, and is meant to be gone.** With it loaded, the game's Flash engine stopped the game for about 60 ms every 0.7 to 1 second to clean up its memory. Found by measuring in the game: 72 long frames in 30 seconds with our UI, none without.

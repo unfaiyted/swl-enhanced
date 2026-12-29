@@ -13,9 +13,10 @@ class SwlPadCraft {
 
     function SwlPadCraft(m:MovieClip, b:SwlPadBar) {
         inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = news = "";
-        table(); view = new SwlPadCraftView(m, this);
+        table();
         var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
     }
+    var made:Boolean; // the parts of the window come when it is opened for the first time: the client goes through all there are, also hidden ones
     // From other screens: opens crafting with this item on the bench. inventory: host.bag, or host.gadgets for what is worn. Without arguments it only opens.
     static function start(inventory:Object, slot:Number):Void {
         var me:SwlPadCraft = inst; if (me == undefined) return; me.want = undefined; var it:Object = undefined; if (slot > -1) { it = inventory.GetItemAt(slot); if (it != undefined) me.want = {worn:inventory.GetInventoryID().GetType() == _global.Enums.InvType.e_Type_GC_WeaponContainer, pos:slot, id:it.m_ACGItem.m_TemplateID0, at:getTimer()}; }
@@ -62,7 +63,7 @@ class SwlPadCraft {
         if (c.m_CurrentResult == undefined) return; res = {item:c.m_CurrentResult, cost:c.m_CurrentCost, valid:c.m_ValidFeedback, bonus:c.m_BonusFeedback, fusion:c.m_FusionFeedback, glyph:c.m_GlyphRecoveryCost, signet:c.m_SignetRecoveryCost, states:[]}; fresh = true;
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; ask = done = undefined; said = news = ""; view.hideTip(); view.pick.hide(); view.buy.hide();
+        if (v == open) return; if (v && !made) { made = true; view = new SwlPadCraftView(mc, this); } open = v; mc._visible = v; ask = done = undefined; said = news = ""; view.hideTip(); view.pick.hide(); view.buy.hide();
         if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = false; side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } view.settle(); SwlPadArt.appear(mc); view.redraw(); return; }
         homes = []; if (given) return; if (win() == undefined || !wanted()) { opening = 0; want = undefined; DistributedValue.SetDValue(VAR, false); return; } if (host.next == 10) { parked = true; return; } want = undefined; emptying = true; emptyAt = n; failed = {};
     }

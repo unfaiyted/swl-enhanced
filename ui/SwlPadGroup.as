@@ -9,7 +9,10 @@ class SwlPadGroup {
 
     function SwlPadGroup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = foot = own = false; tab = 0; part = [0, 0, 0, 0, 0]; parts = []; boxes = []; opts = []; chosen = {}; mine = [false, false, false]; opt = GO; said = ""; at = 0; mc._visible = false; body = SwlPadArt.clip(mc, "body"); SwlPadParty.BIG.push(27); // our party list makes room for it
-        SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
+        var self:SwlPadGroup = this; quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); clock = b.root.createEmptyMovieClip("groupclock", 60); clock.onEnterFrame = function() { SwlPadGroupData.link(); self.look(); };
+    }
+    var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
         for (var t:Number = 0; t < ICONS.length; t++) if (SwlPadIcon.put(tabs[t], "pic", "Icon_Mission_" + ICONS[t], 5, 2, 21) > 0) { var l:TextField = tabs[t].t; l._width -= 30; l._x = 26; }
         finder = SwlPadArt.clip(body, "finder"); SwlPadArt.group(finder, 384, 98, PW + 20, 280); kinds = SwlPadArt.clip(finder, "kinds"); SwlPadArt.key(kinds, "k", 24, 77, "Left / Right"); kind = new SwlPadHint(finder, "kind", 52, 78, 330, 14, "left", true, SwlPadArt.TEXT); keys = new SwlPadHint(finder, "keys", 394, 78, PW, 14, "right", false, SwlPadArt.SOFT);
         list = new SwlPadList(finder, "list", b, 44, 104, 322, ROWS, RH, 112, 14); for (var r:Number = 0; r < ROWS; r++) boxes.push(box(finder, "box" + r, 24, 104 + r * RH + 5));
@@ -18,7 +21,6 @@ class SwlPadGroup {
         name = SwlPadArt.text(finder, "name", 392, 208, PW + 4, 16, "left", true, SwlPadArt.TEXT); stop_ = para("stop", SwlPadArt.BAD); about = para("about", SwlPadArt.SOFT); var line:MovieClip = SwlPadArt.clip(finder, "line"); SwlPadArt.rule(line, 24, 383, W - 48, 1, 55);
         var x:Number = 24; var L:Array = SwlPadGroupData.ROLE_NAMES.concat(["Own group only", ""]); var S:Array = [92, 92, 92, 142, 142]; for (var o:Number = 0; o < 5; o++) { opts.push(option(o, x, S[o], L[o])); x += S[o] + 8; }
         told = new SwlPadHint(body, "told", 24, 426, W - 48, 14, "center", false, SwlPadArt.SOFT); ask_ = new SwlPadSure(body, "ask", 24, 423, W - 48); help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
-        quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); clock = b.root.createEmptyMovieClip("groupclock", 60); clock.onEnterFrame = function() { SwlPadGroupData.link(); self.look(); };
     }
     function stop():Void { clock.removeMovieClip(); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
     static function ours():Boolean { return SwlPadCfg.num("Settings.OurGroups") != 0; }
@@ -37,7 +39,7 @@ class SwlPadGroup {
 
     // ---- opening ----
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; said = SwlPadGroupData.note; SwlPadGroupData.note = ""; ask_.no(); foot = false; opt = GO;
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; said = SwlPadGroupData.note; SwlPadGroupData.note = ""; ask_.no(); foot = false; opt = GO;
         if (!v) { if (now != undefined) { now.end(!quiet && host.next == 0); now = undefined; } quiet = false; return; } tries = 0;
         if (!ours()) { host.showScreen(0); SwlPadCfg.tap("SHIFT+V"); return; }
         mc._x = mc._y = 0; mc._xscale = mc._yscale = 100; body._visible = false; if (swap.waits()) { take(swap); return; } if (scene.waits()) { take(scene); return; } body._visible = true;
