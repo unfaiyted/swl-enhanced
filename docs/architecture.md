@@ -10,6 +10,7 @@ swlpad_core.dll   core: pad -> keys and mouse, pointer mode, settings. Hot-swapp
 state.xml, bar.xml   |  numbered lines in ClientLog.txt
         v  |
 SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
+SwlPadSmall.swf   instead of it when you play without a controller, see native.md
 ```
 
 ## Loader and core (`src/`)

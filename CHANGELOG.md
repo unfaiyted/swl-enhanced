@@ -1,5 +1,13 @@
 # Changelog
 
+## Without a controller (not yet tried in the game)
+
+- **The game's own controls:** Settings > Controls > "Play with the game's own controls", or `/padmode`, turns everything for the controller off and gives you the game as it is without us. The core, the addons and their commands, and the lines about updates stay. `/padmode` brings the controller back. It works while you play, both ways. Needs one restart of the game after this update. See [docs/native.md](docs/native.md)
+- What the mod changes in the game's own settings is noted first, for each character, and your own values come back when you switch
+- A small second UI with a page of settings for the mouse (`/pad`): updates, less stutter, addons with their options
+- The installers ask at the first installation whether you play with a controller. `./install.sh native` or `.\install.ps1 -Native` answers it
+- `Mode` in `swlpad.ini`: 0 the controller, as before; 2 the game's own controls
+
 ## 2026-12-29, the stutter once a second
 
 - **The regular stutter came from our UI, and is meant to be gone.** With it loaded, the game's Flash engine stopped the game for about 60 ms every 0.7 to 1 second to clean up its memory. Found by measuring in the game: 72 long frames in 30 seconds with our UI, none without.
