@@ -9,7 +9,20 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
-<!-- pictures: docs/pictures, taken in the game with the stage addon -->
+## Pictures
+
+Taken in the running game. The character's name is replaced.
+
+![The bags, with the cross hotbar below](docs/pictures/bags.webp)
+
+| | |
+|:---:|:---:|
+| ![Character sheet](docs/pictures/character.webp)<br>Character sheet | ![Abilities](docs/pictures/abilities.webp)<br>Abilities |
+| ![Main menu](docs/pictures/menu.webp)<br>Main menu | ![Small map while playing](docs/pictures/map.webp)<br>Map while you play |
+
+| | |
+|:---:|:---:|
+| ![Moving through the main menu](docs/pictures/menu-clip.webp)<br>Moving through the menu | ![Markers and filters on the map](docs/pictures/map-clip.webp)<br>Markers and filters on the map |
 
 ## Features
 
@@ -17,7 +30,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 - Moving, looking, zoom, tap and hold, extra layers on Create, Options and the touchpad; inverted look per axis
 - Cross hotbar: 16 slots on L2 / R2, four pages on R1 + a shape, for abilities, items, mounts, pets and emotes
-- A list of what you just looted, movable, fading away
+- A list that adds up what you just got: things, money and experience; movable, clears by itself
 - Bags, main menu, quest list and quest window, teleport, map, friends, daily rewards
 - The game's loot window with the controller, without stopping your character; optionally takes everything when opened
 - Conversations and questions in the game's own windows, with the choice marked
