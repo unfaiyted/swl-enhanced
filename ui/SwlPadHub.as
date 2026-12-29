@@ -5,7 +5,7 @@ import com.GameInterface.FeatInterface;
 class SwlPadHub {
     static var COLS:Number = 4; static var ROWS:Number = 3; static var W:Number = 640; static var H:Number = 404; static var TW:Number = 144; static var TH:Number = 76; static var GAP:Number = 8; static var TOP:Number = 82;
     static var PAGES:Array = ["Main", "Activities", "System", "The game's own"];
-    // One row per entry: label, kind, value. Kinds: s = our screen, k = hotkey, v = window variable, q = page of the quest window, w = the map, e = page of the mounts window, a = the addons in the settings, r = back to Agartha, c = crafting.
+    // One row per entry: label, kind, value. Kinds: s = our screen, k = hotkey, v = window variable, q = page of the quest window, w = the map, e = page of the mounts window, r = back to Agartha, c = crafting.
     // A fourth column may set something on our screen before it opens: ["Friends", "s", 25, {start:1}]. Picture and sentence are in ABOUT, by label.
     // The auction house and the mail share a window: there it is the tab.
     static var ITEMS:Array = [
@@ -34,7 +34,7 @@ class SwlPadHub {
             ["Emotes", "e", 2]
         ], [
             ["Controller settings", "s", 1],
-            ["Addons", "a", 0],
+            ["Addons", "s", 32],
             ["Move the HUD", "s", 13],
             ["Game menu", "k", "ESC"],
             ["Character select", "x", 1],
@@ -58,7 +58,7 @@ class SwlPadHub {
         ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look.", "Settings.OurWardrobe"], ["Chat", "chat", "Read back in the chat and write to others."],
         ["Group finder", "group", "Find people for dungeons, raids and scenarios.", "Settings.OurGroups"], ["Agents", "agent", "Send your agents on missions and collect what they bring.", "Settings.OurAgents"], ["Auction house", "scales", "Buy and sell with other players.", "Settings.OurTrade"], ["Mail", "mail", "Read your letters and take what is in them.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
         ["Achievements and lore", "book", "What you have achieved, and the lore you have found.", "Settings.OurLore"], ["Friends", "friends", "Who is online, and the people you ignore.", "Settings.OurCabal"], ["Cabal", "shield", "Your cabal, its members and its ranks.", "Settings.OurCabal"], ["Emotes", "smile", "Gestures and dances for your character."],
-        ["Controller settings", "pad", "Hotbar, buttons, what is on the screen, windows and sticks."], ["Addons", "addons", "Switch extra parts of this UI on and off."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's own menu with its options, for the pointer."], ["Character select", "friends", "Logs this character out and goes back to the list of your characters."], ["Exit game", "door", "Logs out and closes the game."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."],
+        ["Controller settings", "pad", "Hotbar, buttons, what is on the screen, windows and sticks."], ["Addons", "addons", "Extra parts, each with its settings and what they do."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's own menu with its options, for the pointer."], ["Character select", "friends", "Logs this character out and goes back to the list of your characters."], ["Exit game", "door", "Logs out and closes the game."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."],
         ["Character sheet", "character", "Everything about your character in one window."], ["Ability window", "abilities", "Needed for learning a new weapon."], ["Bag window", "bags", "All your bags, side by side."], ["Journal", "quests", "The quest journal."], ["Teleport window", "teleport", "The list of places to travel to."], ["Full map", "map", "The map over the whole screen."], ["Mounts and pets window", "paw", "Mounts and pets, with previews."], ["Emotes window", "smile", "The list of emotes."], ["Challenges", "target", "Challenges of the day and the week."], ["Login rewards", "gift", "The calendar of login rewards."]];
     static var told:Object = {}; static var points:Array = [0, 0]; static var most:Array = [0, 0]; // what other screens said with tell(); ability and passive points that can be spent, counted when the menu opens; how many the game lets you keep, 0: not known
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var top:Number; var kept:Array; var tiles:Array; var tabs:Array; var says:SwlPadHint; var sure:SwlPadSure; var help:SwlPadHint; var bar:MovieClip; var last:Array; var counted:Boolean; var tries:Number;
@@ -136,7 +136,6 @@ class SwlPadHub {
         }
         if (e[1] != "r" && e[2] != "CTRL+SHIFT+F1") last = e; // these two are not places to go back to
         if (e[1] == "s") { for (var k:String in e[3]) host.screens[e[2]][k] = e[3][k]; host.showScreen(e[2]); return; }
-        if (e[1] == "a") { host.menu.page = host.menu.pages.length - 1; host.showScreen(1); return; }
         if (e[1] == "q") { host.quests.focus(e[2]); host.showScreen(4); return; }
         if (e[1] == "c") { SwlPadCraft.start(); return; }
         if (e[1] == "w") { SwlPadMapWin.start(); return; }

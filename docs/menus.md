@@ -13,6 +13,7 @@
 
 - `SwlPadCfg` still says what a setting is: name in `swlpad.ini`, kind, default, limits. `SwlPadMenuRows.PAGES` only says where it is shown, under which label and with which sentence.
 - A setting that `PAGES` does not mention appears on a tab "More", which exists only then. The scene `hub` fails if one cannot be reached or is there twice.
+- Addons are not here but in a window of their own (`ui/SwlPadAddons.as`, screen 32), which the main menu opens. All its texts and groups come from the files of the addon, see [addons.md](addons.md); a new addon or setting needs no change of the UI.
 - Left / right and up / down positions (`X`, `Y`) of parts that `SwlPadLayout` moves are left out on purpose.
 - `DEFAULTS` holds the values of `swlpad.ini` where `SwlPadCfg` notes how the game is without the file. The scene checks that a fresh file shows no changed value.
 - `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log, `"@-2"` lets the button tips start again.

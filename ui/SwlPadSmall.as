@@ -7,7 +7,7 @@ class SwlPadSmall {
     static var inst:SwlPadSmall; static var left:Boolean; static var seq:Number = 0;
     static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"these settings", padmode:"play with the controller", padhelp:"this list", padhud:"", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
     var root:MovieClip; var page:SwlPadSmallPage; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
-    var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs}]; [{name, help}]
+    var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs, about}]; [{name, help}]
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root; left = false; // the class may be the one of an earlier time: the game keeps them
@@ -35,7 +35,7 @@ class SwlPadSmall {
     function load(x:XML):Void {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; addons = []; list = []; last = {};
         for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var t:Object = c.attributes;
-            if (t.k != undefined) { v[t.k] = String(t.v); if (t.t != undefined) addons.push({key:t.k, title:t.t, main:t.y == undefined, kind:t.y == undefined ? "b" : t.y, def:t.y == undefined ? 0 : Number(t.d), low:Number(t.a), high:Number(t.b), step:Number(t.s), runs:Number(t.r)}); } else if (t.n != undefined) list.push({name:t.n, help:t.h}); }
+            if (t.k != undefined) { v[t.k] = String(t.v); if (t.t != undefined) addons.push({key:t.k, title:t.t, main:t.y == undefined, kind:t.y == undefined ? "b" : t.y, def:t.y == undefined ? 0 : Number(t.d), low:Number(t.a), high:Number(t.b), step:Number(t.s), runs:Number(t.r), about:t.i}); } else if (t.n != undefined) list.push({name:t.n, help:t.h}); }
         values = v; if (num("Settings.Mode", 0) != 2) { leave(); return; } page.redraw();
         var o:Array = []; for (var i:Number = 0; i < addons.length; i++) if (addons[i].runs == 3 && num(addons[i].key, 0) != 0) o.push(addons[i].title); if (o.length && !warned) { warned = true; print("The game ended early twice in a row, so these addons stay off: " + o.join(", ") + ". /pad turns them on again."); }
     }

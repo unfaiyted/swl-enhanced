@@ -4,7 +4,7 @@ A tool for developers, not for playing. The addon `stage` opens our own screens 
 
 ```
 ./install.sh stage        once; later installs keep it up to date
-                          then in the game: Settings > Addons > Stage
+                          then in the game: Main menu > Addons > Stage
 tools/stage open bags     begins by itself, clean
 tools/stage press right 3
 tools/stage shot bags     build/showcase/bags.png

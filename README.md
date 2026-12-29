@@ -38,7 +38,7 @@ Taken in the running game. The character's name is replaced.
 - Party list, targets on the D-pad (`/padtarget`; still being improved)
 - The controller on the login screens and the character list
 - Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
-- Addons in Lua or as DLLs, which reload while the game runs ([docs/addons.md](docs/addons.md))
+- Addons in Lua or as DLLs, which reload while the game runs, with a window of their own that explains every setting ([docs/addons.md](docs/addons.md))
 
 **Built and tested outside the game, not yet confirmed in it**
 
@@ -46,7 +46,7 @@ Taken in the running game. The character's name is replaced.
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
-- Measuring how the game runs, and switches that may make it quicker, all off at first and not yet measured in the game (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
+- Measuring how the game runs, and switches that make it quicker, all off at first, measured on one computer so far (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 

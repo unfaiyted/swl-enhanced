@@ -1,12 +1,12 @@
 # Perf: measure, switch, compare
 
-`addons/perf` measures how the game runs, writes it down, and holds the changes meant to make it faster. Each change is a switch of its own, off until you want it. Switch the addon on under Settings > Addons; its switches appear below it.
+`addons/perf` measures how the game runs, writes it down, and holds the changes meant to make it faster. Each change is a switch of its own, off until you want it. Switch the addon on in the main menu under Addons and open its page. The switches are there by groups, each with its short name (`cores`, `texkeep`), which is the one used below and in the commands, and a card that says what it does and what was measured. "Use the recommended settings" at the top sets everything found worth it.
 
 ## The first evening
 
 What we want to know: does it help, is the picture right, and why does the frame rate fall. About an hour and a half, in three parts that can be on different days.
 
-Before: the frame rate must be free. No limit in the game, the driver or an overlay, and the game in front all the time. Settings > Addons > Perf on, everything below it off, then restart the game.
+Before: the frame rate must be free. No limit in the game, the driver or an overlay, and the game in front all the time. Main menu > Addons > Perf on, all its switches off, then restart the game.
 
 **1. Does it help? (about 30 minutes)** Stand in a busy place, best Agartha or a town with people, and leave the character and the camera alone. Wait three minutes after you arrive.
 
@@ -18,15 +18,15 @@ Before: the frame rate must be free. No limit in the game, the driver or an over
 | d | `/perf ab lean` | 5 min 20 s |
 | e | `/perf ab faster` | 5 min 20 s |
 
-**2. Is the picture right? (10 minutes)** `/perf config load faster`, then walk about, outside and inside, and look for things that flicker, are missing or pop up late. If something is wrong, switch the rows of Perf off one by one in the settings until it is gone. `/perf config load none` takes everything out again.
+**2. Is the picture right? (10 minutes)** `/perf config load faster`, then walk about, outside and inside, and look for things that flicker, are missing or pop up late. If something is wrong, switch the rows on the page of Perf off one by one until it is gone. `/perf config load none` takes everything out again.
 
-**2b. The new ones.** `/perf config load new`, then ten minutes of walking about: lamps with people behind you, figures half behind walls, water, the windows of the game, and one change of zone. Look for flicker, missing shadows, wrong places or colours. If all is well, stand still and type `/perf ab new`, 5 min 20 s. After it, one minute with "Testing: time the parts of a frame" switched on tells us where to go on.
+**2b. The new ones.** `/perf config load new`, then ten minutes of walking about: lamps with people behind you, figures half behind walls, water, the windows of the game, and one change of zone. Look for flicker, missing shadows, wrong places or colours. If all is well, stand still and type `/perf ab new`, 5 min 20 s. After it, one minute with "Time the parts of a frame" (`passes`) switched on tells us where to go on.
 
 **3. Why does it fall? (30 to 45 minutes)** Restart the game and leave every switch of Perf off. Go to a place you can find again, stand still for two minutes, type `/perf mark start`. Play as always. When it feels slow, type `/perf mark slow`. At the end go back to the same place, stand still for two minutes, `/perf mark end`, and wait another minute. No comparisons during this part.
 
 **Send back:** from `swlpad/addons/perf` the files `results.txt`, `results.csv`, `perf.csv`, `spikes.csv`, and `swlpad.log` from the game's folder; and in your words what looked wrong. The first four have no names in them; the log is for us only, not for a public place.
 
-**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "After minutes in an area: equal things drawn together" somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
+**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "Equal things drawn together" (`instance`) somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
 
 Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try loadwait` just after a start of the game, and `/perf ab long <switch>` (16 minutes) for whatever was close.
 
@@ -173,6 +173,8 @@ A switch looks for its places in the client by their exact bytes. If they are no
 
 ## Another switch
 
-A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, one in `addon.ini`, and a row above. `test/wine.sh findchat` then checks by itself that it finds its places in the installed client and puts every byte back.
+A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, a part in `cards.ini`, and a row above. `test/wine.sh findchat` then checks by itself that it finds its places in the installed client and puts every byte back.
+
+What is recommended stands in `cards.ini` (`State` and `Recommended`), what is on for somebody new in the third field of `options.ini`. `addon.ini` does not list the switches, so nobody's own choice is overwritten. After a measurement, change the card too: only what [performance.md](performance.md) says, with the place and the date. `./build.sh test` checks that every switch has a card and the right short name.
 
 `ACTION`, `HOLD` and `LOOK` are never part of `all` and `each` unless named; `START` takes effect at the next start of the game and cannot be compared live.

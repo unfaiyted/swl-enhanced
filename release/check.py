@@ -3,7 +3,7 @@
 import sys, os, re, zlib, struct
 MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|licences/(swlpad|lua|mingw-w64-runtime)\.txt
 tools/(install|keys|where|addgame|directx)\.sh|tools/(addfonts|addicons|addmapicons|addmaps)\.py|tools/addgame\.cs
-mod/(faultrep|swlpad_core)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|\w+\.lua|(addon|options)\.ini)'''.replace('\n', '|')
+mod/(faultrep|swlpad_core)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|\w+\.lua|(addon|options|cards)\.ini)'''.replace('\n', '|')
 KINDS = {0: 'end', 1: 'frame', 9: 'background colour', 12: 'code', 39: 'empty clip that carries a class', 56: 'name of a class', 59: 'code of a class'}
 bad = []
 def swf(name, d):

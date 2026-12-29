@@ -1,0 +1,11 @@
+// The DLL's side of the addons window, from the real files in addons/: addon.xml as page() in src/addons.h writes it, and the rows of bar.xml. test/addons.sh checks the DLL's own.
+import fs from 'node:fs';
+const read = f => { try { return fs.readFileSync(new URL('../../addons/' + f, import.meta.url), 'utf8').split(/\r?\n/).filter(l => l && !/^[;#]/.test(l)); } catch { return []; } }, xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+export const options = name => read(name + '/options.ini').map(l => l.match(/^(\w+)=\s*([^|]*)\|([bn])\|([^|]*)(?:\|([^|]*)\|([^|]*)\|(.*))?$/)).filter(Boolean).map(([, k, t, y, d, a = 0, b = 0, s = 0]) => ({ k, t, y, d, a, b, s }));
+export const cards = name => { const o = { groups: [], of: {} }; let at; for (const l of read(name + '/cards.ini')) { const h = l.match(/^\[(.*)\]$/); if (h) { at = h[1] === 'Addon' ? o : o.of[h[1]] = {}; continue; } const i = l.indexOf('='); at[l.slice(0, i)] = l.slice(i + 1).trim(); } o.groups = (o.Groups || '').split(',').map(s => s.trim()).filter(Boolean); return o; };
+export const title = name => (read(name + '/addon.ini').find(l => l.startsWith('Title=')) || 'Title=' + name).slice(6);
+export const names = fs.readdirSync(new URL('../../addons/', import.meta.url)).sort();
+export const main = name => `${xml(title(name))}" r="${'1'}" i="${xml(cards(name).About || '')}`; // behind t=" in bar.xml
+export const row = o => `${xml(o.t)}" y="${o.y}" d="${o.d}" a="${o.a}" b="${o.b}" s="${o.s}`;
+export const page = (n, name, conf, commands = []) => { const c = cards(name), IN = { g: 'Group', n: 'Name', i: 'About', c: 'Notice', m: 'Measured', z: 'State', e: 'Recommended' };
+  return `<Addon n="${n}" k="${name}" r="${conf.get('Addons.' + name)}" t="${xml(title(name))}" i="${xml(c.About || '')}" g="${c.groups.map(xml).join('|')}">\n` + options(name).map(o => `<O k="${o.k}" y="${o.y}" a="${o.a}" b="${o.b}" s="${o.s}" v="${conf.get(`Addon.${name}.${o.k}`) ?? o.d}" d="${o.d}" t="${xml(o.t)}"` + Object.entries(IN).map(([a, k]) => c.of[o.k]?.[k] ? ` ${a}="${xml(c.of[o.k][k])}"` : '').join('') + '/>').join('\n') + commands.map(([a, h]) => `<C n="${a}" h="${xml(h)}"/>`).join('') + '</Addon>'; };

@@ -1,5 +1,5 @@
 // "Addons were switched off": asked once you are in the world, when the DLL keeps addons off because the game ended early twice in a row (src/addons.h, r="3" in bar.xml). A question like those of SwlPadPrompt, but in a box of ours.
-// Cross turns them on again, Triangle goes to the page with the addons, Circle switches them off, so the question does not come back.
+// Cross turns them on again, Triangle goes to the window with the addons, Circle switches them off, so the question does not come back.
 import com.GameInterface.Game.Character;
 class SwlPadAgain {
     static var W:Number = 440; static var H:Number = 116; var pop:SwlPadPopup; var held:Boolean; var easy:Boolean; var w:MovieClip; var body:TextField; var since:Number; var shownAt:Number;
@@ -21,7 +21,7 @@ class SwlPadAgain {
     function over():Boolean { return false; }
     function shown():Void { shownAt = pop.n; place(); }
     function end(shut:Boolean):Void { w._visible = false; }
-    function stay():Void { answer("0"); SwlPadPopup.message("They stay off. Settings > Addons switches them on"); } // Circle
+    function stay():Void { answer("0"); SwlPadPopup.message("They stay off. Main menu > Addons switches them on"); } // Circle
     function place():Void {
         var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(W); w._xscale = w._yscale = k * 100; w._x = v.x + (v.width - W * k) / 2; w._y = v.y + v.height * .24; w._visible = true;
     }
@@ -34,6 +34,6 @@ class SwlPadAgain {
     function press(b:Number):Void {
         if (pop.n - shownAt < 400) return; // meant for the game
         if (b == SwlPadMenu.CROSS) { answer("1"); SwlPadSound.play("done"); SwlPadPopup.message("Addons are being turned on"); }
-        else if (b == SwlPadMenu.TRIANGLE) { var m:SwlPadMenu = pop.host.menu; m.page = m.pages.length - 1; m.row = m.top = 0; pop.host.request(1); }
+        else if (b == SwlPadMenu.TRIANGLE) pop.host.request(SwlPadAddons.ME);
     }
 }
