@@ -80,7 +80,8 @@ static void clock(char* o, int size) { SYSTEMTIME t; GetLocalTime(&t); snprintf(
 static bool g_mixed; // the switches changed during this stretch: a comparison runs
 static void line() {
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
-    g_flash = flash::count(g_end); Size z = measure(); tweak::room(z.gap); char b[600], t[32], more[700], held[100]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held);
+    g_flash = flash::count(g_end); Size z = measure(); tweak::room(std::min(z.gap, z.open > 100 ? z.open - 100 : 0)); // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
+    char b[600], t[32], more[700], held[100]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held);
     snprintf(b, sizeof b, "%s,%d,%d,%d,%s,%d,%.200s,%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights, sw.c_str(), g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
     put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + "\r\n").c_str(), (std::string(b) + more + held + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();

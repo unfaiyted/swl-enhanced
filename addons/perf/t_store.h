@@ -11,7 +11,7 @@
 #include "store.h"
 extern "C" { void *swlpad_storeSort; }
 namespace tweak {
-static ::store::Room g_room; static volatile bool g_short; static void room(unsigned mb) { g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For texkeep; store looks for itself
+static ::store::Room g_room; static volatile bool g_short; static volatile unsigned g_gap = 4096; static void room(unsigned mb) { g_gap = mb; g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep. Only the addon can count them: Wine calls open addresses above 2 GB reserved, so VirtualQuery alone finds nearly nothing there. Every 30 s is enough, the most ever lost in that time was 89 MB
 namespace kept {
 typedef patch::U8 U8; struct Pair { U8* thing; unsigned last; }; struct Known { unsigned bytes, type; };
 static patch::Call g_call; static U8 *g_times, *g_jump; static volatile bool g_on; static int g_most = 128; // MB, from the settings
@@ -20,13 +20,9 @@ static unsigned g_things, g_back, g_full, g_old, g_rounds; static unsigned long 
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return at<Size>(at<void*>(t, 0), 0x40)(t); } // as the client counts it
 enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
-static unsigned largest() { // the largest free piece of addresses, MB, asked in each round, as the addon counts only every 30 s. While the piece from last time is large enough that is a single question
-    static char* last; MEMORY_BASIC_INFORMATION i; if (last && VirtualQuery(last, &i, sizeof i) && i.State == MEM_FREE && i.RegionSize >> 20 >= ::store::Limit::GO) return (unsigned)(i.RegionSize >> 20);
-    SIZE_T most = 0; for (char* p = 0; VirtualQuery(p, &i, sizeof i); ) { if (i.State == MEM_FREE && i.RegionSize > most) { most = i.RegionSize; last = (char*)i.BaseAddress; } char* n = (char*)i.BaseAddress + i.RegionSize; if (n <= p) break; p = n; } return (unsigned)(most >> 20);
-}
-static unsigned (*g_gap)() = largest; static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static void zone() { g_moved = true; } // the addon saw another zone
+static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static void zone() { g_moved = true; } // the addon saw another zone
 static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest limit since the last time it was told
-static unsigned limit() { unsigned gap = g_gap(), held = (unsigned)(g_bytes >> 20); if (g_moved) { g_moved = false; g_limit.moved(gap, held); } return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
+static unsigned limit() { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); if (g_moved) { g_moved = false; g_limit.moved(gap, held); } return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
     std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; FILETIME f; GetSystemTimeAsFileTime(&f); unsigned now = (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull) - at<unsigned>(m, 0x90), full = 0;
