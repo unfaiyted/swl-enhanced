@@ -19,13 +19,16 @@ ck "a mark, once and without anything that breaks the table" '[ $(grep -c "here-
 ck "the render thread is the one that works, not the one that shows" 'awk -F, "\$18 > 1.2 && \$18 < 5 && \$19 < \$18 { f = 1 } END { exit !f }" "$P/perf.csv"'
 ck "the threads are moved" 'grep "^perf main" $O | grep -qv "main 1 show"'
 ck "the flags are changed" 'grep -q "flags 00" $O'
-ck "both come back, and stay back once it is off" '[ "$(grep "^perf main" $O | head -1)" = "$(grep "^perf main" $O | tail -1)" ] && grep "^perf main" $O | tail -1 | grep -q "main 1 show.*flags 11"'
+ck "both come back, and stay back once it is off" 'all=$(sed -n "s/^perf begins with show \([0-9a-f]*\).*/\1/p" $O); [ -n "$all" ] && grep "^perf main" $O | tail -1 | grep -q "main 1 show $all flags 11"'
 ck "the limit is kept, and the comparison finds it" 'awk -F, "\$3 == \"limit\" { exit !(\$8 > 28 && \$8 < 31 && \$13 < -30 && \$16 == -1) }" "$T/results.csv" && grep -q "fps: -[0-9.]* % (between.*worse" $L && grep -q "^limit " "$T/results.txt"'
 ck "after a comparison the switches are as before" 'grep -A400 "limit, 4 pairs" $L | grep -q "comparing cores, query"'
 ck "stopping early says so, and what is left is remembered" 'grep -q "stopped before the first pair" $L && grep -q "too few to say" $L && [ "$left" = "Left=query" ]'
 ck "a configuration is saved and loaded" 'grep -q "configuration both: cores, query" $L && grep -q "^Query=1" "$P/addon.ini" && grep -q "^Limit=0" "$P/addon.ini"'
 ck "the addon is let go" '[ $(grep -c "addon perf: stopped" $L) -ge 3 ] && ! grep -q "still busy" $L'; ck "not slow" '! grep -q "addon perf: slow" $L'
 [ $bad = 0 ] || { grep "perf" $L; grep "^perf" $O; tail -3 "$P/perf.csv"; cat "$T/results.txt"; }
+begin "s/^LookLamps=.*/LookLamps=1/"; FAKE_DO=perf FAKE_MS=14000 ./test/headless.sh > /dev/null & H=$!; till "lamps: on"; sleep 2; say "set 1 Addons.perf=0"; till "addon perf: stopped"; sleep 1; say "set 2 Addons.perf=1"; till "lamps: on" 2; sleep 1; wait $H
+ck "a switch about drawing: on, back when the addon goes, on again" '[ "$(grep -o "lamps [0-9]*" $O | uniq | tr -d "\r" | head -4 | paste -sd,)" = "lamps 10,lamps 5,lamps 10,lamps 5" ] && ! grep -q "still busy" $L'
+[ $bad = 0 ] || { grep "perf" $L; grep "^perf" $O; }
 begin "s/^Query=.*/Query=1/"; echo "time,other" > "$P/perf.csv"; echo "old line" >> "$P/perf.csv"; FAKE_MS=14000 ./test/headless.sh > /dev/null & H=$!; till "query stays off"; till "." 2 "$P/perf.csv"; till "chat command /perf"; word "try limit"; till "now (2 of 12)" 1 "$L" 120; word "stop"; wait $H
 ck "a table with other columns is put aside" 'grep -q "old line" "$P/perf.old.csv" && ! grep -q "old line" "$P/perf.csv" && [ $(head -1 "$P/perf.csv" | tr , "\n" | wc -l) = $(tail -1 "$P/perf.csv" | tr , "\n" | wc -l) ]'
 ck "a try: rounds, and a word when it is stopped" 'grep -q "now (1 of 12)" $L && grep -q "now (2 of 12)" $L && grep -q "limit: only 0 pairs, too few to say" $L'

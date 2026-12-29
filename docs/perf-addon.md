@@ -87,6 +87,7 @@ Stand still, in a place with other people passing by if possible, and leave the 
 | `scratch` | The client has three working areas of 2 MB for its threads. If all are taken the next thread stands still, sometimes the one that draws. This lends four more. After a comparison the log says how many waits were spared. | single moments, best in a busy place |
 | `smallcache` | Halves the store of files nothing uses at the moment (512 MB). For long sessions in which `open_mb` runs low. What is let go may stay with the client's allocator: only `open_mb` shows whether it helped. | memory, not speed: by name only |
 | `limit` | At most `LimitFps` frames per second, with a precise wait before a frame is shown. Steadier and cooler, not faster, so it is not part of `all`. | by name only |
+| `instance` | Equal things next to each other in the client's list are drawn with one call. The client can do that itself but does not. It needs other shaders for it, which its own worker makes one at a time, up to about 2 seconds each; until then a thing is drawn as always. So the gain comes only after some minutes in an area. `/perf` says how many are left, and `/perf ab instance` refuses while there are many. The client keeps them only if it ends as it should. | by name only |
 
 A switch looks for its places in the client by their exact bytes. If they are not as expected, it says so and stays off. Switching off, or stopping the addon, puts everything back.
 
