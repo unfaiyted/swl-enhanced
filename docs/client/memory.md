@@ -135,6 +135,58 @@ cab5fc  call VirtualFree        refused, the old buffer stays
 
 The result is not looked at. The same mistake stands at 0x17742C9, when the game ends. But the buffer begins with 8 MB (0x174C8F0), enough for 2048 x 2048 heights of 2 bytes, and only a larger mask would make it grow. None is known. **Repair:** two bytes, 0xCAB5F6 from 00 to 80 and 0xCAB5F7 from 01 to 00. Probably without effect, and not proven harmless: each mask keeps the address of the buffer (object + 0x98, 0xCAB6F1). Today an older mask still finds its old buffer because the release fails. With the repair it would read memory that is gone, unless no older mask is alive then, which was not shown. **Not built.**
 
+## 6. What fills the addresses, with `store` on (2026-12-29, evening)
+
+From 261 lines of `perf.csv` with the heap columns, 666 older ones, and the sizes of the areas of the running game (`/proc/<pid>/smaps`, half an hour after its start). PROVEN means counted there.
+
+| part | after the start | after 30 min with `store` 256 | |
+|---|---|---|---|
+| the client's heap | 752 MB | 1,039 | 255 of it is the store. Without it: 850 to 874 in two hours |
+| pools for small blocks | 241 | 256 | up to 299 in two hours. Much more than finding 3 assumed; how much of it is in use is not counted yet |
+| everything else that is committed | 932 | 1,061 | 1,019 to 1,131 in the two hours before |
+| ... of that the memory of DXVK and the driver from Linux's malloc | | 67 | 68 pieces, full |
+| ... libraries and device memory of the graphics driver | | about 356 mapped | partly not in `mapped_mb` |
+| stacks of 91 threads of Windows' kind, up to three each | | 267 reserved, 8 used | not in `mapped_mb`, but taken addresses |
+
+- **`open_mb` falls while a zone loads, not by time.** The largest losses in one line of 30 s: 89, 85, 67 and 57 MB, all within five minutes after a change of zone. Standing still costs nothing: 14:18 to 14:34 and 17:07 to 17:17 not one MB.
+- **Two hours without `store`:** `open_mb` 962 to 669. Heap +24, pools +52, everything else +112; the other 105 are pieces that became too small to count.
+- **Why `gap_mb` stood still, and why that is over.** Everything the client asks for goes to the lowest free place, so below 2 GB; only the driver and the client's blocks of 256 KB and more come from the top. The large gap is the 640 MB from 2 GB upwards. Below 2 GB 114 MB are left, 63 in the largest piece. When they are used up, each further MB comes out of the gap.
+- **What the stacks cost:** wine gives each thread at least 1 MB, whatever the program asks for (from memory of its source, not looked up here), and a second one for its own side. 23 workers of the client's job system (Intel's TBB, one less than processors) take about 4 MB each, 92 together. Eleven would save about 48, seven 64. The number is taken once from [0x2560B10] (0x4667AF), which is filled by 0xE4E090 if it is 0. OPEN: whether the addon is there before that, and what fewer workers cost in speed.
+
+### Letting the store go at a change of zone
+
+Made-up things on the client's own allocator: 16 changes between four zones, 2,600 things each, of which up to 45% may come back.
+
+| | heap at most | trim returns, on average | came back |
+|---|---|---|---|
+| no store | 255 MB | 4 | none |
+| 256 MB, oldest first (as it is) | 508 | 1 | 12,844 |
+| 256 MB, all let go at a change | 310 | 9 | 10,015 |
+| 256 MB, down to 64 at a change | 375 | 7 | 9,769 |
+| 512 MB, oldest first | 774 | 0.4 | 15,042 |
+| 512 MB, down to 128 at a change | 443 | 5 | 9,717 |
+
+- It does not bring addresses back. It keeps the heap from growing, as the new zone moves into the room of the old one. The oldest going first does not do that: the store stays full and the new zone comes on top.
+- It costs a quarter of what comes back, all of it when returning to a zone. So not always, only when addresses get short.
+- Shrinking a full store by 128 MB returned 1 MB to the system, by the other 128 another 10.
+
+### The store outside the 4 GB
+
+**The files are there already.** The client opens them without any special flag (`/proc/<pid>/fdinfo`: neither O_DIRECT nor O_SYNC), and Linux keeps them: 2,320 MB of the 35 GB that evening, by `cachestat` and `fincore`, and the game had 1.3 GB read from the disk while it was handed more than ten times that (all its reads together, not only files). The 11 to 13 MB of the earlier study were not found again; why it saw so little is not known. The computer was short of memory by then (11 GB swapped out, 1.2 GB of these pages dropped).
+
+What `store` saves is therefore mostly not reading but making the thing anew, and a finished thing is full of addresses and Direct3D objects: it cannot live outside, neither in another process nor on the graphics card. A raw copy outside would only repeat what Linux does.
+
+### Shrinking when addresses are short
+
+The rule in `store.h` (`Limit`): a quarter less each round under 256 MB, nothing under 128, 32 MB more each round from 384 on.
+
+- **The thresholds are right.** The largest loss in 30 s was 89 MB, so 256 leaves about three such steps and 128 one. No single request near that size was seen: areas of the heap have 1 to 2 MB on average, pools up to 10.6, the driver's pieces 16.
+- **The gap is the wrong thing to wait for.** What is let go goes to the client's heap, not to the system. The gap stays where it is, so the rule goes on down to nothing within a few rounds although the first step was enough, and 384 is never reached again: the store is off for the rest of the session.
+- **Better:** take one step down, then the next only if the gap has fallen by another 16 MB since, or is under 128. What the step frees inside is used up first by the client. With `heap_mb` minus `heap_used_mb` this can be asked directly: no step while more than 96 MB are free inside (one zone's worst 30 s), and growing again while more than 192 are, because then the store fills holes and takes no addresses. Growing by the gap alone stays as it is, from 384.
+- **Sum or largest piece:** from now on the same thing, as the gap is nearly all that is left (640 of 736 to 754). The sum should not decide by itself: 100 MB of it are scraps.
+- **No trim after a step:** 1 of 128 MB came back in the test, 3 to 13 in the game.
+- **A larger limit:** 255 MB of store made the heap 287 larger. So 384 leaves a gap of about 550 now and 400 after two more hours; 512 about 400 now and near the threshold after two hours; 768 would reach it while filling. Estimates.
+
 ## Looked at and dropped
 
 - **Handles.** The column climbs to 3,675, but it shows the lowest free number and falls back to about 590 again and again, also after 100 minutes. No leak.
