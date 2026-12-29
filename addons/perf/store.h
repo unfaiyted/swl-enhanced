@@ -13,13 +13,13 @@ static unsigned long long choose(const std::vector<Thing>& t, unsigned now, unsi
 struct Limit { // how many MB may be kept now. Looked at in each round, with the largest free piece of addresses and what the client's allocator has free inside (-1: not known), both in MB
     // What the store lets go of returns to that allocator and not to Windows, so the free piece does not grow from it: the client uses it again instead of taking more. So under STOP one step down, by a quarter of what is really held, and the next only when the piece has shrunk by LOST again.
     // No step while much is free inside, as the client then takes nothing new. Back up in steps with a large free piece, or while plenty is free inside. Under NONE nothing is kept.
-    enum { NONE = 128, STOP = 256, GO = 384, STEP = 32, LOST = 16, SOME = 96, PLENTY = 192, REST = 4 }; unsigned now = 0, at = 0, rest = 0; // at: the free piece at the last step down. rest: rounds without growing
+    enum { NONE = 128, STOP = 256, GO = 384, STEP = 32, LOST = 16, SOME = 96, PLENTY = 192, REST = 4, ZONE = 704 }; unsigned now = 0, at = 0, rest = 0; // at: the free piece at the last step down. rest: rounds without growing
     unsigned look(unsigned gap, int inside, unsigned held, unsigned most) {
         if (now > most) now = most; if (gap >= GO) at = 0; if (gap < NONE) { now = 0; at = gap; return 0; }
         if (gap < STOP && inside <= SOME && (!at || gap + LOST <= at)) { if (now > held) now = held; now = now * 3 / 4; if (now < STEP) now = 0; at = gap; return now; }
         if (rest) rest--; else if (gap >= GO || inside > PLENTY) now = now + STEP < most ? now + STEP : most; return now;
     }
-    void moved(unsigned gap, unsigned held) { if (gap >= GO) return; if (now > held) now = held; now /= 4; rest = REST; } // another zone: most of the old one is not needed there. Its room is for the new one, before the client takes more. Only when addresses are not plenty, as it costs about a quarter of what comes back
+    void moved(unsigned gap, int inside, unsigned held) { if (gap + (inside > 0 ? inside : 0) >= ZONE) return; if (now > held) now = held; now /= 4; rest = REST; } // another zone: most of the old one is not needed there. Its room is for the new one, before the client takes more. A first visit took 420 MB within 30 s in the game (2026-12-29), so it is done while there is not room for that and STOP. It costs about a quarter of what comes back
 };
 struct Room { // may anything be kept? Not while the largest free piece of addresses (MB) is small, and not again before it is clearly larger
     enum { STOP = 256, GO = 384 }; bool low = false; bool look(unsigned mb) { low = mb < (low ? (unsigned)GO : (unsigned)STOP); return !low; }

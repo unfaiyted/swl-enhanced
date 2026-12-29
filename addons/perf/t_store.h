@@ -11,7 +11,7 @@
 #include "store.h"
 extern "C" { void *swlpad_storeSort; }
 namespace tweak {
-static ::store::Room g_room; static volatile bool g_short; static volatile unsigned g_gap = 4096; static void room(unsigned mb) { g_gap = mb; g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep. Only the addon can count them: Wine calls open addresses above 2 GB reserved, so VirtualQuery alone finds nearly nothing there. Every 30 s is enough, the most ever lost in that time was 89 MB
+static ::store::Room g_room; static volatile bool g_short; static volatile unsigned g_gap = 4096; static void room(unsigned mb) { g_gap = mb; g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep. Only the addon can count them: Wine calls open addresses above 2 GB reserved, so VirtualQuery alone finds nearly nothing there. Every 30 s is enough while playing (89 MB at most in that time), but not at a change of zone (420), so then store makes room beforehand
 namespace kept {
 typedef patch::U8 U8; struct Pair { U8* thing; unsigned last; }; struct Known { unsigned bytes, type; };
 static patch::Call g_call; static U8 *g_times, *g_jump; static volatile bool g_on; static int g_most = 128; // MB, from the settings
@@ -22,7 +22,7 @@ static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return
 enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
 static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static void zone() { g_moved = true; } // the addon saw another zone
 static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest limit since the last time it was told
-static unsigned limit() { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); if (g_moved) { g_moved = false; g_limit.moved(gap, held); } return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
+static unsigned limit() { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); if (g_moved) { g_moved = false; g_limit.moved(gap, g_inside(), held); } return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
     std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; FILETIME f; GetSystemTimeAsFileTime(&f); unsigned now = (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull) - at<unsigned>(m, 0x90), full = 0;
