@@ -63,6 +63,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "stutter.h"
 #include "t_loadwait.h"
 #include "t_scratch.h"
+#include "t_smallcache.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -83,6 +84,7 @@ static Tweak g_all[] = {
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
     {"loadwait", "LoadWait", "goes on at once when a file is there", GAIN, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", GAIN, scratch::can, scratch::set, 0, scratch::tell},
+    {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }

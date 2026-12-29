@@ -3,8 +3,8 @@
 #pragma once
 #include "stutter.h"
 namespace grow {
-static const char HEAD[] = ",draws,states,tris,objects,figures,dynels,meshes,shaders,tex_mb,buffers_mb,targets,c_main_ms,c_render_ms,c_sync_ms,c_jobs_ms,c_flash_ms,c_step_ms,c_particles_ms,c_load_ms,long,long_lost_ms,by_load,by_main,by_render,by_flash,by_jobs,by_shader,by_wait,worst_ms,worst_by,worst_main,worst_render,worst_load,others_cores,calc_us";
-// meshes, shaders, c_load_ms and everything after "long" but the last two: sums since the last line. The others are means of a frame. others_cores: how many processors the rest of the computer keeps busy. calc_us: time for always the same small calculation
+static const char HEAD[] = ",draws,states,tris,objects,figures,dynels,meshes,shaders,tex_mb,buffers_mb,targets,c_main_ms,c_render_ms,c_sync_ms,c_jobs_ms,c_flash_ms,c_step_ms,c_particles_ms,c_load_ms,long,long_lost_ms,by_load,by_main,by_render,by_flash,by_jobs,by_shader,by_wait,worst_ms,worst_by,worst_main,worst_render,worst_load,others_cores,calc_us,store_mb";
+// meshes, shaders, c_load_ms and everything after "long" but the last three: sums since the last line. The others are means of a frame. others_cores: how many processors the rest of the computer keeps busy. calc_us: time for always the same small calculation. store_mb: files the client keeps though nothing uses them
 enum { SIZE = 300, COLUMNS = 19 };
 struct Column { const char* name; bool real, sum; float by; }; // real: from the table of times. by: turns it into our unit
 static const Column COLS[COLUMNS] = {{"DrawCalls", true, false, 1}, {"State Changes", true, false, 1}, {"Triangles per Frame", true, false, 1}, {"World Render Objects", false, false, 1}, {"Characters", false, false, 1}, {"SimpleDynels", false, false, 1}, {"Streamed Meshes", false, true, 1}, {"Shader Compilations", false, true, 1}, {"Used Texture Size", false, false, 1 / 1024.f},
@@ -38,7 +38,7 @@ static int line(char* o, int size) {
     Sum s; if (g_ready) { EnterCriticalSection(&g_lock); s = g_sum; g_sum = Sum(); LeaveCriticalSection(&g_lock); } int n = 0; auto add = [&](const char* f, auto v) { if (n < size) n += snprintf(o + n, size - n, f, v); };
     for (int c = 0; c < COLUMNS; c++) if (!g_cols[c] || !s.n) add("%s", ","); else { double v = s.col[c] * COLS[c].by / (COLS[c].sum ? 1 : s.n); add(v < 100 && COLS[c].real ? ",%.2f" : ",%.0f", v); }
     if (!s.n) add("%s", ",,,,,,,,,,,,,,"); else { add(",%d", s.late); add(",%.0f", s.lost); for (int v : s.by) add(",%d", v); if (s.late) { add(",%.0f", s.worst.total); add(",%s", stutter::NAMES[stutter::cause(s.worst)]); add(",%.0f", s.worst.main); add(",%.0f", s.worst.render); add(",%.0f", s.worst.load); } else add("%s", ",0,,0,0,0"); }
-    add(",%.1f", others()); add(",%.0f", calc()); if (n >= size) *o = 0; return *o ? n : 0;
+    add(",%.1f", others()); add(",%.0f", calc()); add(",%d", tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
 }
 static bool stop() { if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return true; }
 }
