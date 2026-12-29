@@ -107,6 +107,19 @@ There is no recording of one, only the tables. **What they say:** it is the main
 
 The 12 frames of the drawing thread alone come 1 to 8 seconds after the change. The taking in of textures and finding 1 are both candidates, as all things of the area go into the tree at that time; the model says 29 ms for 2,000 at once. OPEN. A recording of the drawing thread over a change would settle both.
 
+## The freeze after a jump pad in Agartha
+
+Not solved: the code gives candidates, no proof. Recorded on one day in zone 5060: 14 frames of 0.39 to 0.78 s (and one of 2.6 s) in which both threads did next to nothing. The lengths vary, so it is no fixed time. The log, which covers the three of the afternoon, shows no change of the client's state then, so neither the picture for a teleport (`0xAC71E0`) nor the change of zone (`0x51EAE0`) takes part.
+
+One blocked thread is enough: the main thread waits for the drawing thread at `0xC5FB92` and `0xC600D3`, the drawing thread for the main thread at `0xC6086E`, all without a limit. What can block one of them:
+
+1. `0x94AF80`, a file wanted at once (97 callers, among them figures, effects and the camera): the main thread waits in rounds of 50 ms at `0x94B3F6` until a loader is done. If the file is not in `RDB`, `0x968FF0` takes it from the file server first (`0x96930D`), which takes as long as the network does. The client did add files during play: `RDB/le.idx` and the newest `.rdbdata` were written 12 times in bursts within two and a half minutes in Agartha. That one of the freezes fell together with such a write is not shown.
+2. The lock of the local files (`+0x30` of `LocalRDBSource_c`). `0x96DA90` holds it alone while it writes a downloaded file and its place in the index; every lookup (`0x96E550`, `0x969830`) needs it, also those of the main thread. If the disk makes that write wait, everybody waits. `0x96B7E0` writes the whole index of 60 MB under the same lock, but from its conditions at most once a minute; that it ran during play was not seen.
+3. `0xCCCD00`, the ground: `Sleep(50)` until nothing of it is outstanding. In a frame it is reached through `0xC5FEE0` only if the ground is marked for rebuilding (`+0x606`, set in `0xCCBB80`), and through `0xC60162` only when the client changes how drawing commands are handed over (`+0x74` and `+0x78` of the command buffer differ). A jump alone gives no reason for either.
+4. `0xBC2280` (a Flash file, `Sleep(20)`), `0xD11080` (working memory for ground, water and shadows), and waits inside the graphics driver.
+
+`tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
+
 ## Looked at and dropped
 
 - The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.
