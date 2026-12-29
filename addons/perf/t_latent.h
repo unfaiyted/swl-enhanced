@@ -1,6 +1,7 @@
 // latent: what a wall hides is asked in one frame and answered in the next, so the drawing thread does not stand and wait for the graphics card.
 // The client has this mode itself and switches it on when it finds more than one graphics card. It is one bit of a word it reads anew for every frame; nothing of its code changes and no other thread is involved.
-// At the end of a frame the client works off everything that is open in either mode, so the bit may change between any two frames.
+// Questions still open at the end of a pass are carried into the next one, and the client works off that same list in either mode, so the bit may change between any two frames.
+// Something that has just come into view is drawn once its answer is there: a frame late in a fast turn, and after a cut of the camera things may be missing for a frame.
 #pragma once
 namespace tweak { namespace latent {
 enum { BIT = 0x400 }; static volatile LONG* g_word; static bool g_was;

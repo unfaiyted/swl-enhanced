@@ -23,7 +23,7 @@ class SwlPadWorld {
         var o:Object = odd[c._name]; if (o == undefined) odd[c._name] = {since:n, told:false}; else if (!o.told && n - o.since > 1500) { o.told = true; SwlPadBar.say("world: the game's window (" + kind + ") is not as expected, leaving it alone"); }
     }
     function run():Void {
-        tick++; n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
+        tick++; n = getTimer(); if (SwlPadBar.aims()) aimAt = n; var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
         if (now != undefined && (!on1 || !now.alive())) { var gone:Boolean = !now.alive(); drop(); if (open) leave(); if (gone && aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false; return; }
         if (!on1) return; if (now == undefined) { if (tick % 8 != 0) return; var f:Object = find(); if (f == undefined) return; now = f.kind; now.begin(f.c); aimed = n - aimAt < 1500; tries = 0; at = 0; SwlPadBar.say("world: " + now.kind + " window, " + (aimed ? "aiming before" : "pointer before")); }
         now.tick(open); if (now == undefined) return; if (open) { draw(); return; } plate._visible = false;

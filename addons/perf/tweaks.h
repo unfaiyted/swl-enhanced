@@ -46,7 +46,7 @@ static bool set(bool on) {
 namespace query {
 static patch::U8* g_at[2];
 static bool can(char* why, int size) {
-    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = GetModuleHandleA(0);
+    using namespace patch; static bool looked; if (!looked) { looked = true; HMODULE m = client();
         if (U8* p = only(m, "8D 4C 24 18 51 19 15 ?? ?? ?? ?? 89 54 24 40 56 BA 01 00 00 00 C7 44 24 14 10 27 00 00 E8 ?? ?? ?? ?? 83 F8 03 75 56")) { U8 *q = p + 0x68, *f = target(p + 29); // the second question, in the loop
             if (f && inside(q, 24) && same(q, "8D 4C 24 18 51 56 BA 01 00 00 00 E8 ?? ?? ?? ?? 83 F8 03") && target(q + 11) == f && same(f, "55 8B EC A1 ?? ?? ?? ?? 8B 08 52 8B 55 0C 6A 08 52 8B 55 08 8B 52 08 52 50 8B 41 74 FF D0 83 F8 01 75 09")) { g_at[0] = p + 17; g_at[1] = q + 7; } } }
     snprintf(why, size, g_at[0] ? "the wait was found" : "this client is not as expected"); return g_at[0] != 0;
@@ -62,7 +62,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 // (include them here)
 #include "t_latent.h"
 #include "t_texlod.h"
-#include "t_partrate.h"
+#include "t_hash.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -81,9 +81,9 @@ struct Tweak {
 static Tweak g_all[] = {
     {"cores", "Cores", "render thread on fast cores, main thread off processor 0", GAIN, cores::can, cores::set, 0, 0},
     {"query", "Query", "visibility answers sent at once", GAIN, query::can, query::set, 0, 0},
-    {"latent", "Latent", "visibility answers one frame later, no waiting for them", LOOK, latent::can, latent::set, 0, 0},
+    {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
     {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
-    {"partrate", "PartRate", "far particle effects move in every second or third frame", LOOK, partrate::can, partrate::set, 0, partrate::tell},
+    {"hash", "Hash", "check values of render states worked out faster", GAIN, hash::can, hash::set, 0, 0},
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }

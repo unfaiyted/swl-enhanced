@@ -22,7 +22,7 @@ class SwlPadLore {
 
     // ---- the game's window ----
     function tick():Void {
-        var n:Number = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
+        var n:Number = getTimer(); if (SwlPadBar.aims()) aimAt = n; var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         if (!there) { if (seen || n - given > PATIENCE) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) leave(); return; } // its key again while ours is up means close
