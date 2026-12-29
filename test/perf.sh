@@ -26,6 +26,8 @@ ck "stopping early says so, and what is left is remembered" 'grep -q "stopped be
 ck "a configuration is saved and loaded" 'grep -q "configuration both: cores, query" $L && grep -q "^Query=1" "$P/addon.ini" && grep -q "^Limit=0" "$P/addon.ini"'
 ck "the addon is let go" '[ $(grep -c "addon perf: stopped" $L) -ge 3 ] && ! grep -q "still busy" $L'; ck "not slow" '! grep -q "addon perf: slow" $L'
 [ $bad = 0 ] || { grep "perf" $L; grep "^perf" $O; tail -3 "$P/perf.csv"; cat "$T/results.txt"; }
-begin "s/^Query=.*/Query=1/"; FAKE_MS=9000 ./test/headless.sh > /dev/null & H=$!; till "query stays off"; till "." 2 "$P/perf.csv"; wait $H
+begin "s/^Query=.*/Query=1/"; echo "time,other" > "$P/perf.csv"; echo "old line" >> "$P/perf.csv"; FAKE_MS=14000 ./test/headless.sh > /dev/null & H=$!; till "query stays off"; till "." 2 "$P/perf.csv"; till "chat command /perf"; word "try limit"; till "now (2 of 12)" 1 "$L" 120; word "stop"; wait $H
+ck "a table with other columns is put aside" 'grep -q "old line" "$P/perf.old.csv" && ! grep -q "old line" "$P/perf.csv" && [ $(head -1 "$P/perf.csv" | tr , "\n" | wc -l) = $(tail -1 "$P/perf.csv" | tr , "\n" | wc -l) ]'
+ck "a try: rounds, and a word when it is stopped" 'grep -q "now (1 of 12)" $L && grep -q "now (2 of 12)" $L && grep -q "limit: only 0 pairs, too few to say" $L'
 ck "another client: the switch refuses, the lists are not counted, the table is written all the same" 'grep -q "query stays off, this client is not as expected" $L && grep -q "Flash lists: not counted" $L && grep -q "render thread: not found" $L && awk -F, "NR == 2 { exit !(\$30 == -1 && \$9 > 30) }" "$P/perf.csv"'
 rm -rf "$T/swlpad" "$T/Data" "$T/ClientLog.txt" "$T/Scripts" "$T"/results.*; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS perf" || { tail -40 $L; exit 1; }

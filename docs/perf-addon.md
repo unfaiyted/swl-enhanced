@@ -14,6 +14,7 @@
 | `/perf ab each` | one after the other. `/perf ab each cores query` only those |
 | `/perf ab go` | goes on with `each` after a stop, also after a restart |
 | `/perf ab <one> <other>` | two configurations, two switches, or `none` and `now` |
+| `/perf try <switch>` | for switches that help single moments: you do the same thing once in each of twelve short rounds, for example open the map and close it, with the switch off and on in turns. It compares what the long frames of a round cost, in ms |
 | `/perf stop` | ends a comparison; the switches are as before |
 | `/perf config` | what is on, what is saved; `/perf config save <name>`, `/perf config load <name>` |
 
@@ -21,7 +22,7 @@ Loading a configuration sets the switches in the settings and starts the addon a
 
 ## Files, in `swlpad/addons/perf`
 
-- `perf.csv`: one line every 30 seconds, see below. At 4 MB it becomes `perf.old.csv`.
+- `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.
 - `results.txt`: the newest result of everything compared so far, the largest gain first. `results.csv` has all of them.
 
@@ -43,6 +44,28 @@ There are no names in them, no chat and nothing of the account; the zone is a nu
 | `render_busy_pct`, `main_busy_pct` in `spikes.csv` | how much of a long frame each thread really worked. Low for both: waiting, for the disk, the graphics card or the driver | rough, in steps of 10 ms: only high or low |
 | `switches` | what was on, `ab` while a comparison ran | leave `ab` lines out when you look for a trend |
 
+The client keeps statistics of every frame itself, for a display nobody sees. We read those (a few bytes every 10 ms, and nothing if they are not found: then the columns are empty):
+
+| | |
+|---|---|
+| `draws`, `states`, `tris`, `particles` | drawn in a frame |
+| `objects`, `figures`, `dynels` | how many the world holds. Together with `flash_entries` and the row above: if one of them climbs while you stand in one place, work piles up |
+| `meshes`, `shaders` | loaded and compiled since the last line |
+| `tex_mb`, `buffers_mb`, `targets` | on the graphics card |
+| `c_main_ms`, `c_render_ms` | how long the two threads were at work in a frame by the clock, not by processor time as `main_ms` and `render_ms` |
+| `c_gpuwait_ms`, `gpuwait_pct` | the part of `c_render_ms` in which the render thread asked the graphics card for what is visible until it had an answer; how many frames in 100 did so for 1 ms or more. It asks without a pause, so processor time cannot show it |
+| `c_rest_ms` | what is left of a frame beside the longer of the two threads: mostly showing it. A full queue of the graphics card, a frame limit or the screen's rhythm end up here. The client itself never asks to wait for the screen |
+| `c_sync_ms`, `c_jobs_ms`, `c_flash_ms`, `c_step_ms`, `c_particles_ms` | copying between the threads, waiting for helpers, drawing the UI, moving the world on, particles |
+| `c_load_ms`, `ui_loads`, `ui_load_ms` | since the last line: the main thread waiting for files; how many files the UI waited for and how long |
+| `long`, `long_lost_ms`, `by_...` | frames of 33 ms or more that also took twice as long as usual, what they cost, and why: a file, the graphics card, the main or the render thread, the UI being drawn, helpers, a shader, or waiting |
+| `worst_...` | the longest of them |
+| `focus_pct` | how much of the time the game was in front. Leave lines below 100 out |
+| `others_cores`, `wineserver_cores` | processors kept busy by all other programs, and by Wine's own server for the game |
+| `calc_us`, `calc_cpu` | the time a small calculation, always the same, takes on a processor the render thread may use, and which one it was. If it rises, the processor got slower |
+| `store_mb` | files the client keeps though nothing uses them |
+
+How busy the graphics card is and how fast it runs cannot be seen from inside the game here. `c_gpuwait_ms` and `c_rest_ms` say whether it holds things up.
+
 `since_start_s` counts from the start of the game, `since_ui_s` from the last reload of our UI.
 
 ## How it compares
@@ -60,6 +83,9 @@ Stand still, in a place with other people passing by if possible, and leave the 
 | `cores` | The client holds its main thread on processor 0 if the processor is from AMD; this sets it free. On processors with two kinds of cores the render thread also stays on the fast ones, without the core of processor 0. Fast and slow come from Windows' efficiency class, else from the highest clock, else from a short timing test. If all are alike, only the main thread is changed. | gain |
 | `query` | While the client waits for the graphics card's answers about what is visible, it asks thousands of times with "do not send what is still waiting". This lets the first try send it. | gain |
 | `hash` | For every state of the drawing the client works out a check value, byte by byte, and treats two draws as alike if it is equal. This gives the very same value, three parts at a time. So it does not matter which of the two a stored value came from. | gain, but small: a quarter less time for something that takes 2 to 3% of the drawing thread, so about half a percent (estimate) |
+| `loadwait` | Where the main thread waits for a file, it looks every 20 ms (what the UI opens) or 50 ms (the rest, if the loader does not wake it) whether it is there. This makes it 1 and 2 ms. Only for files that have to be read; what is loaded stays. | single moments: `/perf try loadwait` |
+| `scratch` | The client has three working areas of 2 MB for its threads. If all are taken the next thread stands still, sometimes the one that draws. This lends four more. After a comparison the log says how many waits were spared. | single moments, best in a busy place |
+| `smallcache` | Halves the store of files nothing uses at the moment (512 MB). For long sessions in which `open_mb` runs low. What is let go may stay with the client's allocator: only `open_mb` shows whether it helped. | memory, not speed: by name only |
 | `limit` | At most `LimitFps` frames per second, with a precise wait before a frame is shown. Steadier and cooler, not faster, so it is not part of `all`. | by name only |
 
 A switch looks for its places in the client by their exact bytes. If they are not as expected, it says so and stays off. Switching off, or stopping the addon, puts everything back.
@@ -68,4 +94,4 @@ A switch looks for its places in the client by their exact bytes. If they are no
 
 A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, one in `addon.ini`, and a row above. `test/wine.sh findchat` then checks by itself that it finds its places in the installed client and puts every byte back.
 
-`HOLD` and `LOOK` are never part of `all` and `each` unless named; `START` takes effect at the next start of the game and cannot be compared live.
+`ACTION`, `HOLD` and `LOOK` are never part of `all` and `each` unless named; `START` takes effect at the next start of the game and cannot be compared live.
