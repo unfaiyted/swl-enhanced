@@ -88,6 +88,12 @@ try {
     Remove-Item -LiteralPath (Join-Path $game 'swlpad') -Recurse
     Ok 'nothing else is left' (Get-State $game) $before
 
+    Ok 'installs for the game''s own controls' (Run 'install.ps1' ($at + '-Native')) 0
+    Ok 'as the file says' ([bool]((Read-Text 'swlpad.ini') -match '(?m)^Mode=2')) $true
+    Ok 'the keys stay as they are' (Test-Path -LiteralPath $keys) $false
+    Ok 'removes that' (Run 'remove.ps1' $at) 0
+    Ok 'nothing of it is left' (Get-State $game) $before
+
     [IO.File]::WriteAllText($keys, '<Root/>')
     $with = Get-State $game
     Ok 'installs beside a Hotkeys.xml of somebody else' (Run 'install.ps1' $at) 0

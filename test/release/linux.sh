@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.." || exit 1; P=$(cd "$1" && pwd) || exit 1; T=$PWD/buil
 python3 -I test/release/invent.py "$T/game" || exit 1
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1"; diff <(echo "$2") <(echo "$3") | head -5; bad=1; fi; }
 state() { (cd "$1" && find . -type d | LC_ALL=C sort && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum); }
-run() { SWL_DIR="$G" "$P/install.sh" "$@" > "$T/out.txt" 2>&1; echo $?; }
+run() { SWL_DIR="$G" "$P/install.sh" "$@" > "$T/out.txt" 2>&1 < /dev/null; echo $?; }
 G="$T/Secret World [Legends] ü"; cp -r "$T/game" "$G"; before=$(state "$G"); U="$G/Data/Gui/Custom/Flash/SwlPad"
 
 ok "installs" "$(run)" 0; ok "the core is there" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""; ok "the keys are there" "$(grep -c 'SLASH\|F6\|F7\|made by' "$G/Data/Gui/Custom/Hotkeys.xml")" 4
@@ -14,6 +14,9 @@ cp -r "$U" "$T/ui"; cp "$G/Data/Gui/Custom/Hotkeys.xml" "$T/"
 echo "; mine" >> "$G/swlpad.ini"; echo "; mine" >> "$G/swlpad/addons/status/addon.ini"; echo old > "$G/swlpad_core.dll"; mkdir "$G/swlpad/addons/mine"; echo x > "$G/swlpad/addons/mine/main.lua"
 ok "updates" "$(run)" 0; ok "settings are kept" "$(tail -qn1 "$G/swlpad.ini" "$G/swlpad/addons/status/addon.ini" | sort -u)" "; mine"; ok "the core is new again" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""
 ok "removes" "$(run remove)" 0; ok "an addon of the player stays" "$(cat "$G/swlpad/addons/mine/main.lua")" x; rm -r "$G/swlpad"; ok "nothing else is left" "$(state "$G")" "$before"
+
+ok "installs for the game's own controls" "$(run native)" 0; ok "as the file says" "$(grep -c '^Mode=2' "$G/swlpad.ini")" 1; ok "the keys stay as they are" "$(ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" ""; ok "updates that" "$(run; grep -c '^Mode=2' "$G/swlpad.ini"; ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" "0
+1"; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
 
 echo "<Root/>" > "$G/Data/Gui/Custom/Hotkeys.xml"; with=$(state "$G"); ok "installs beside a Hotkeys.xml of somebody else" "$(run)" 0; ok "removes" "$(run remove)" 0; ok "which is untouched" "$(state "$G")" "$with"
 echo "another mod" > "$G/faultrep.dll"; with=$(state "$G"); ok "refuses with a loader of somebody else" "$(run)" 1; ok "and changes nothing" "$(state "$G")" "$with"; ok "removing leaves it" "$(run remove; state "$G")" "0
