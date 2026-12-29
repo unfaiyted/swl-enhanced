@@ -93,3 +93,25 @@ From three recordings of the main thread (50, 34 and 44 seconds, one computer) a
 **What one other person costs**, from 174 lines of `perf.csv` (figures count players and characters of the game alike, and a full place has more of everything, so this is an upper estimate, not a measurement): about 0.04 to 0.05 ms of the main thread and 0.05 to 0.1 ms of the drawing thread, and 8 to 9 draws. If 40 of the 80 in Agartha were hidden, that would be 2 to 4 ms of a drawing thread's 11 to 14.
 
 **The client hides other players by itself:** every two seconds it asks for everybody within 80 m, passes over characters of the game and hides players beyond its own distance. `crowd` stands at that question and uses the client's way of hiding, so nothing new is done to a character. `/perf ab crowd` in a busy place gives the true cost: the gain divided by the number hidden, which is in the log.
+
+## Particle effects on several cores? (2026-12-29)
+
+From today's samples of both threads (zone 3030, 134 fps) and the client's code; addresses with base 0x400000. **Answer: no, but most of what threads would have won can be had without them.** The switch is `ahead`; it is not measured in the game yet.
+
+**What it costs.** All effects together 26% of the drawing thread, 1.7 ms a frame; the client's own clock says the same (`c_particles_ms`). It is one pass, 0xDAA040: first the models that moved since the last frame (0xDA9E20, 1.5%), then each effect in view (0xDA9C00 calls 0xCC29B0, 24%). In an effect: flat particles (0xD21DA0) 2.8%; models as particles (0xCC3120, one 0xDEE070 for each) 17.9%, of which moving their skeletons (0xD04CB0) 6.1%, placing them in the world (0xD4EA00) 4.6% and colours 2.7%. The corners of flat particles are not made here but when drawing, and nothing of this pass is sorted or drawn.
+
+**Why no threads.** Each particle with a model is an object of the world, and working it out changes things that belong to all:
+
+- a list of the models that moved (0x1BDF9A4) that grows without any lock (0xDA4130)
+- the visibility engine's own state, when a model is placed (0xDA3710)
+- one lock for the parts of all models (0x26C2408), taken for colours, transparency and place, so several threads would mostly wait for each other
+- two random numbers without a lock (0x1BD8C8C, 0x1BD9380), used for each new particle, and new and deleted objects
+- the client asks at each of these steps whether it is the right thread
+
+Only the movement of the skeletons is pure arithmetic for one model: it reads files that do not change and writes to its own model. But the next step needs its result at once (the size of the model, for its place), so it can only go to another thread if its time and weights are worked out beforehand and all particles are put off to the end of the pass. That leaves about 0.42 ms a frame to share, perhaps 0.2 to 0.3 ms to win, for a second copy of the client's rules, and a slow core could hold up the frame. Not built.
+
+The client's job manager (0x466A40: a function and what to give it) is made to start something and forget it: one queue with a lock for all, and no way to wait for a single job was found.
+
+**What it really waits for** is the memory: about 0.6 ms of the pass is spent at the first look at one more small object, some 35 places in the code, each 3 to 60 microseconds a frame. `ahead` asks for them early, for several effects at once. Our own `texlod` is among them: the look at textures at rest is 2.8% of the drawing thread, almost only waiting. In a made-up world of 200 particles the hint took away about two thirds of the waiting, its own time included; what it does in the game has to be measured.
+
+**Left over:** the last step of a skeleton (0xD05280, 2.1%) keeps the size of the model in memory at every bone and waits for it each time; the same arithmetic with the size kept in registers would save perhaps 0.03 to 0.06 ms. Too little to be seen in a comparison, so not built.
