@@ -97,6 +97,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_tree.h"
 #include "t_lumps.h"
 #include "t_once.h"
+#include "t_unpack.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -131,6 +132,7 @@ static Tweak g_all[] = {
     {"texkeep", "TexKeep", "textures the client lets go of stay on the graphics card, in case they come back", ACTION, keeping::can, keeping::set, 0, keeping::tell},
     {"tree", "Tree", "what can be seen is sorted into its tree without walks that change nothing", ACTION, tree::can, tree::set, 0, tree::tell},
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
+    {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     // special cases
     {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
