@@ -76,6 +76,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_looks.h"
 #include "t_scenes.h"
 #include "t_hash.h"
+#include "t_first.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -105,6 +106,7 @@ static Tweak g_all[] = {
     // special cases
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
+    {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly
     {"far", "LookFar", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
     {"small", "LookSmall", "tiny things disappear sooner", LOOK, looks::can, looks::set<looks::SMALL>, looks::tick, 0},
