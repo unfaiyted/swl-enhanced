@@ -4,7 +4,7 @@ The game can do this itself, it just does not say so anywhere: the chat command 
 
 ## Using it
 
-Switch on "Follow" under Settings > Addons. Then, with a member of your group or raid near you:
+Switch on "Follow" in the main menu under Addons. Then, with a member of your group or raid near you:
 
 - **on the hotbar:** choose the action "Follow somebody of your group" (Targets) for a slot. It follows the friend you have targeted
 - **in the game's menu for a player:** Square. With `OurPrompts=0`: "Follow" in our target menu

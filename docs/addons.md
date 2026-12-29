@@ -6,13 +6,20 @@ An addon is a folder with a Lua script or a DLL. It can draw on the screen, read
 <game>/swlpad/addons/<name>/main.lua     <name>: lower-case letters and digits only
                             addon.dll    instead of main.lua, for what Lua cannot do
                             addon.ini    [Addon] Title=..., and the addon's own [Settings]
-                            options.ini  what the settings menu offers (optional)
+                            options.ini  the settings the menu offers (optional)
+                            cards.ini    what the menu says about them (optional)
                             saved.ini    written by the addon
 ```
 
-New addons are off. Switch them on under Settings > Addons, or in `swlpad.ini` under `[Addons]`. Saving a `.lua` file or `addon.ini`, or replacing `addon.dll`, restarts the addon within a second. Messages go to `swlpad.log`.
+New addons are off. Switch them on in the main menu under Addons, or in `swlpad.ini` under `[Addons]`. Saving a `.lua` file or `addon.ini`, or replacing `addon.dll`, restarts the addon within a second. Messages go to `swlpad.log`.
 
-The Addons page also lists the built-in features (tab targeting, hotbar, quest list and so on). Those are part of the UI, not files.
+## The window
+
+Main menu > Addons, or `/padaddons`. The list shows every addon with a line about it and its state: on, off, "Stopped" after an error, "Kept off" after two starts that ended early. Left and right switch one off or on, Cross opens its page.
+
+A page has the addon's settings by groups, with L1 and R1 between them, and beside them a card about the chosen one: what it does, what you may notice, what was measured, whether it is recommended, its default. The right stick scrolls a long card. Settings can be changed while the addon is off too. A dot marks what differs from the default; Triangle puts one setting back, and pressed again, after a question, the whole group.
+
+"Use the recommended settings" is there if the addon recommends any. It says how many settings it would change and asks first; Square takes it back while the page is open. Nothing else changes settings of yours, an update neither.
 
 Which kind? **Start with Lua.** It needs no compiler, and a mistake stops the script instead of the game. A DLL is for hooks, calls into the game or Windows, and heavy drawing. **A DLL can do anything the game can, so only install ones you trust.**
 
@@ -82,7 +89,7 @@ Under the hood the core writes a chat script to `<game>/Scripts/<name>`, which s
 
 ## Settings in the menu
 
-List them in `options.ini`, and they appear under the addon while it is on:
+List them in `options.ini`, and they appear on the addon's page:
 
 ```ini
 [Options]
@@ -90,7 +97,40 @@ Clock=Clock|b|1                     ; on / off: title, b, default
 X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, step
 ```
 
-(Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. An addon that is on but could not start says so in the menu.
+(Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
+
+## What the menu says about them
+
+`cards.ini` beside it holds the texts, in UTF-8. All of it is optional, unknown lines are passed over, and an addon without the file works as before: one page without tabs, with titles and defaults.
+
+```ini
+[Addon]
+About=A small display with the clock and the zone.
+Groups=What it shows, Place
+
+[Clock]
+Group=What it shows
+Name=clock
+About=Shows the time of your computer.
+Notice=Nothing else changes.
+Measured=Not tested.
+State=recommended
+Recommended=1
+```
+
+| Line | |
+|---|---|
+| `[Addon]` `About` | one line for the list, up to 200 bytes |
+| `Groups` | the tabs in their order, up to 8, with commas between them. A setting without a group, or with one that is not named here, goes to the last tab |
+| `[X]` | the setting `X` of `options.ini`. Their order on a tab is that of `options.ini` |
+| `Name` | a short name, shown in the row and on the card, if people call it by one |
+| `About`, `Notice`, `Measured` | what it does; what you may notice or lose; what was found, with the place and the date. One line each, up to 900 bytes |
+| `State` | `recommended`, `nogain`, `untested` or `testing` (only for measuring) |
+| `Recommended` | the value "Use the recommended settings" gives it. Without this line it is left as it is: right for matters of taste |
+
+Write for people who do not know the game's insides, and say where and how often something was measured.
+
+The core reads the file when the page of the addon opens and sends that page alone, as `addon.xml`; nothing of it is read or kept while you play, except the line for the list.
 
 ## Game data
 

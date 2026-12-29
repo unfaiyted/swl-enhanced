@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29, a window for the addons
+
+- **Addons have a window of their own**: main menu > Addons, or `/padaddons`. It lists them with a line about each and whether it is on, off, stopped or kept off; Cross opens the page of one. The tab in the settings is gone
+- **Every setting of every addon has a card**: what it does, what you may notice, what was measured and where, whether it is recommended, and its default
+- The settings of an addon can be in groups. Those of Perf are: Recommended, Against stutter, More frames, Long sessions, Other looks, No gain found, Measuring. Each row shows the short name (`texkeep`, `keepblocks`, `lumps`) that the commands and these notes use, and the titles are new
+- **"Use the recommended settings"** on the page of Perf switches on what was found worth it and off what was not, or is not tested yet. It asks first, can be undone while the page is open, and leaves matters of taste alone. All switches are still off for somebody new
+- Settings can be changed while an addon is off
+- For authors: `cards.ini` beside `options.ini` holds groups and texts, see [docs/addons.md](docs/addons.md). Addons without it work as before. A default now has one place, the third field in `options.ini`: what `addon.ini` does not name is as it says there
+
 ## 2026-12-29, less waiting while both threads meet
 
 - `asked`, a switch of Perf ("To be measured: finished models checked less often"): in every frame the game asks for every model whether all its textures are there, even long after they were. With this a yes holds for up to 8 frames; whatever is not ready yet is asked about in every frame as before, so nothing appears later. Off, not tried in the game yet

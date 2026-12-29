@@ -25,6 +25,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `pointer.h` | reads and resizes the game's cursor, draws it |
 | `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
+| `cards.h` | reads what an addon says about its settings (`cards.ini`) |
 | `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends; its Windows side ([stage.md](stage.md)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
@@ -37,13 +38,14 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 31, delivered items, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 9 are actions such as targeting and following), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `e` 1 while the developer's stage is on and 2 if it also hides names ([stage.md](stage.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 32, the addons, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 9 are actions such as targeting and following), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `e` 1 while the developer's stage is on and 2 if it also hides names ([stage.md](stage.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
 - `set <n> Section.Key=Value` saves a setting
 - `screen <n> <number>` asks for the pad because the game opened something we have a screen for
 - `data <n> key=text` tells addons about the game
+- `addon <n> <name>` asks for the page of an addon; the DLL writes it to `addon.xml` with the same number `n`: settings, groups and texts
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
 - `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
@@ -97,6 +99,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
+| `SwlPadAddons.as`, `SwlPadAddonData.as` | the window of the addons: list, page and card; and the page as the DLL sends it, or from `bar.xml` if it does not answer |
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |

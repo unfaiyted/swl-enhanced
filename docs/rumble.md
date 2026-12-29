@@ -113,7 +113,7 @@ That anything is felt at all; how strong; the delay; Bluetooth; the DualSense Ed
 By cable, the controller in your hands, in a safe place.
 
 1. Install this branch's build as usual, then restart the game or let the core reload.
-2. Settings > Addons > **Rumble: feel hits, low health and finds**: on. Look at the light bar and the player lamps: they must not change, now or later.
+2. Main menu > Addons > **Rumble**: on. Look at the light bar and the player lamps: they must not change, now or later.
 3. Type `/rumble test`. The chat names each of the ten patterns a second before it plays. Note which are too weak, too strong or feel wrong. `/rumble test heavy` plays one again.
 4. Type `/rumble test dead` and press Alt+Tab at once: it must stop. Then again, and switch the addon off while it plays.
 5. Fight something easy: do hits feel in time? Dodge: a tick when it happens, a softer one when it is ready again. Move the sticks and press buttons during all this: nothing may stick or get lost.
