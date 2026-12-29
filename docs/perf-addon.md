@@ -94,7 +94,7 @@ The client keeps statistics of every frame itself, for a display nobody sees. We
 | `others_cores`, `wineserver_cores` | processors kept busy by all other programs, and by Wine's own server for the game |
 | `calc_us`, `calc_cpu` | the time a small calculation, always the same, takes on a processor the render thread may use, and which one it was. If it rises, the processor got slower |
 | `store_mb` | files the client keeps though nothing uses them: 0 unless `store` is on |
-| `heap_mb`, `heap_used_mb` | the client's own allocator: what it has from Windows, and what of that is in use. The difference is taken addresses that only the client itself can use again. The second is worked out from the client's own count, which is made without a lock: a few MB off at most, and it leaves out about 24 bytes for each block. Empty if something else has taken over the counting |
+| `heap_mb`, `heap_used_mb` | the client's own allocator: what it has from Windows, and what of that is in use. The difference is taken addresses that only the client itself can use again. The second is worked out from the client's own count, which is made without a lock: a few MB off at most, and it leaves out about 24 bytes for each block. Empty if something the addon does not know has taken over the counting |
 | `heap_areas`, `heap_back_mb` | in how many areas it holds this, and how much its own clean-up would return at this moment: what `trim` can win. We go through the list of areas once for each line, under the client's lock, as the client itself does whenever it needs a new area. In the test at most 0.04 ms for 400 areas; the numbers before need no lock and cost nothing |
 | `pools_mb` | the client's pools for blocks up to 256 bytes, which come on top of `heap_mb` |
 

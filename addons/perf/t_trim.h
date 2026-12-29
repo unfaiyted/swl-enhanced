@@ -12,7 +12,7 @@ namespace tweak { namespace trimming {
 using patch::U8; typedef unsigned U;
 struct Pool { void* a[2]; U free, size, places; };
 struct Area { U8* at; U size; Area* next; U flags; }; // 1: from Windows, 8: not ours to return
-static U8 **g_heap, *g_free, *g_down; static U *g_bytes, *g_step; static void** g_hook; static Pool*** g_pools; static U* g_poolCount; static CRITICAL_SECTION** g_poolLock;
+static U8 **g_heap, *g_free, *g_down, *g_sorted; static U *g_bytes, *g_step, **g_kinds; static void** g_hook; static Pool*** g_pools; static U* g_poolCount; static CRITICAL_SECTION** g_poolLock;
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static bool find() {
     using namespace patch; HMODULE m = client();
@@ -25,9 +25,10 @@ static bool find() {
     if (!trim || !code(trim, 0xE8) || !same(trim, "55 8B EC 51 53 8B 5D 08 56 8B 73 18 33 D2 89 55 FC 85 F6 0F 84 C2 00 00 00 8B 43 0C 83 C1 28 3B C1 0F 86 9D 00 00 00 2B C1 8B 0D ?? ?? ?? ?? 8D 44 08 FF F7 F1 57 8D 78 FF 0F AF F9 8D 83 BC 01 00 00") || !same(trim + 0x61, "8B 46 0C A8 08 75 5B A8 01 74 57 8B 4E 04 3B CF 72 50 8B 16") || !same(trim + 0x95, "2B CF 03 CA 8B C7 E8") || !same(trim + 0xC4, "53 E8 ?? ?? ?? ?? 8B 55 FC 83 C4 04 03 D0 75 07 C7 43 1C FF FF FF FF 33 C0 85 D2 5E 0F 95 C0 5B 8B E5 5D C3")) return false;
     U8 *empty = target(trim + 0xC5), *back = target(trim + 0x9B); if (!empty || !back || !same(empty, "55 8B EC 83 EC 18 8B 45 08 8B 88 C4 01 00 00 05 BC 01 00 00") || !same(empty + 0x47, "A8 01 0F 84 17 02 00 00 A8 08 0F 85 0F 02 00 00")) return false;
     if (!same(empty + 0x57, "8B C2 83 E0 07 74 05 F7 D8 83 E0 07 8D 34 10 8B 46 04 8B D8 83 E3 FC A8 02 0F 85 F0 01 00 00 8D 54 17 D8 8D 04 33 3B C2 0F 82") || !same(back, "55 8B EC 83 EC 1C 53 56 57 8B F8 8B F1 85 FF 74 46")) return false; // when an area is empty; how it goes back
+    g_sorted = only(m, "55 8B EC 56 8B 75 08 32 D2 33 C0 EB 03 8D 49 00 8A 0C 30 84 C9 74 08 40 8A D1 83 F8 08 7C F1 8B 4D 0C 0F B6 C2 8B 15 ?? ?? ?? ?? 03 C0 03 C0 F7 D9 03 D0 F0 0F C1 0A"); if (!g_sorted) return false; g_kinds = at<U**>(g_sorted, 0x27); // the same by kind of block, 128 of them: the client puts this in the place of the simple count at its start
     U8* pool = only(m, "56 FF 15 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? A1 ?? ?? ?? ?? 3B C8 0F 85 0D 01 00 00 6A 00 8D 0C 85 00 40 00 00 6A 08 51"); U8* own = pool ? target(pool - 0xF) : 0; if (!own || !same(pool + 0x3E, "8B 0D") || !same(own + 0x3A, "A1 ?? ?? ?? ?? C3")) return false; // small blocks have pools beside the allocator
     g_heap = at<U8**>(give, 0x57); g_hook = at<void**>(give, 0x51); g_bytes = at<U*>(down, 14); g_down = down; g_free = meth; g_step = at<U*>(trim, 0x2B); g_poolCount = at<U*>(pool, 9); g_pools = at<Pool***>(pool, 0x40); g_poolLock = at<CRITICAL_SECTION**>(own, 0x3B);
-    for (void* p : {(void*)g_heap, (void*)g_hook, (void*)g_bytes, (void*)g_step, (void*)g_poolCount, (void*)g_pools, (void*)g_poolLock}) if (!inside(p)) return false; swlpad_trimCall = trim; return true;
+    for (void* p : {(void*)g_heap, (void*)g_hook, (void*)g_bytes, (void*)g_step, (void*)g_kinds, (void*)g_poolCount, (void*)g_pools, (void*)g_poolLock}) if (!inside(p)) return false; swlpad_trimCall = trim; return true;
 }
 static bool found() { static bool looked, ok; if (!looked) { looked = true; ok = find(); } return ok; }
 static U8* heap() { // null until the client has made it
@@ -45,9 +46,10 @@ static bool pools(U* all, U* used) { // small blocks. Their number only grows, b
     CRITICAL_SECTION* l = *g_poolLock; *all = *used = 0; if (!l) return true; for (int i = 0; !TryEnterCriticalSection(l); i++) { if (i > 1000) return false; Sleep(0); }
     Pool** t = *g_pools; for (U i = 0, n = t ? *g_poolCount : 0; i < n; i++) { *all += t[i]->places * (t[i]->size + 12); *used += (t[i]->places - t[i]->free) * t[i]->size; } LeaveCriticalSection(l); return true; // 12: what each place costs besides
 }
+static bool given(U* b) { void* f = *g_hook; U* k = *g_kinds; if (f == g_down) { *b = *(volatile U*)g_bytes; return true; } if (f != g_sorted || !k) return false; *b = 0; for (int i = 0; i < 128; i++) *b += ((volatile U*)k)[i]; return true; } // what the client has handed out, pools included. Else somebody else counts
 static const char HEAD[] = ",heap_mb,heap_used_mb,heap_areas,heap_back_mb,pools_mb";
 static void line(char* o, int size) { // the end of a line of perf.csv
-    U8* h = heap(); U all, used; if (!h || !pools(&all, &used)) { snprintf(o, size, ",,,,,"); return; } char n[16] = ""; if (*g_hook == g_down) snprintf(n, sizeof n, "%d", std::max(0, (int)(*(volatile U*)g_bytes - used)) >> 20); // else somebody else counts
+    U8* h = heap(); U all, used; if (!h || !pools(&all, &used)) { snprintf(o, size, ",,,,,"); return; } char n[16] = ""; U b; if (given(&b)) snprintf(n, sizeof n, "%d", std::max(0, (int)(b - used)) >> 20);
     U holds = at<volatile U>(h, 0x1AC); if (!lock(h)) { snprintf(o, size, ",%u,%s,,,%u", holds >> 20, n, all >> 20); return; } Look l = look(h); unlock(h); snprintf(o, size, ",%u,%s,%u,%u,%u", holds >> 20, n, l.areas, l.back >> 20, all >> 20);
 }
 // ---------- the switch ----------
