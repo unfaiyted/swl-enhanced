@@ -1,5 +1,7 @@
 #!/bin/sh
-# Runs tests of the real DLL one after another, waiting for its turn if another copy of the repository is testing. usage: test/wine.sh [test ...]
-cd "$(dirname "$0")/.." || exit 1; exec 8>"/tmp/swlpad-wine-$(id -u).lock"; flock -w 1700 8 || { echo "another test is still running"; exit 1; }
+# Runs tests of the real DLL one after another. usage: test/wine.sh [test ...]
+cd "$(dirname "$0")/.." || exit 1; mkdir -p build; exec 7>build/wine.lock; flock -w 1700 7 || { echo "another test is still running in this copy"; exit 1; } # it would write the same files
+# All copies together: three at once, as some of these tests measure real time.
+i=0; while :; do for n in 1 2 3; do exec 8>"/tmp/swlpad-wine-$(id -u)-$n.lock"; flock -n 8 && break 2; done; i=$((i+1)); [ $i -lt 6800 ] || { echo "other tests are still running"; exit 1; }; sleep .25; done
 [ $# -gt 0 ] || set -- headless menu steps light front login loginstd reload chat direct place wells addons stage pointer mouse dodge autorun fresh escape
-bad=0; for t in "$@"; do "test/$t.sh" > "build/$t.out" 2>&1 8>&-; r=$?; grep -hE "FAIL|PASS" "build/$t.out"; { [ $r = 0 ] && grep -q "^PASS" "build/$t.out" && ! grep -q "^FAIL" "build/$t.out"; } || { echo "$t: FAILED, see build/$t.out"; bad=1; }; done; exit $bad
+bad=0; for t in "$@"; do "test/$t.sh" > "build/$t.out" 2>&1 7>&- 8>&-; r=$?; grep -hE "FAIL|PASS" "build/$t.out"; { [ $r = 0 ] && grep -q "^PASS" "build/$t.out" && ! grep -q "^FAIL" "build/$t.out"; } || { echo "$t: FAILED, see build/$t.out"; bad=1; }; done; exit $bad
