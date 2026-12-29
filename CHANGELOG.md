@@ -4,7 +4,7 @@
 
 - **Addons have a window of their own**: main menu > Addons, or `/padaddons`. It lists them with a line about each and whether it is on, off, stopped or kept off; Cross opens the page of one. The tab in the settings is gone
 - **Every setting of every addon has a card**: what it does, what you may notice, what was measured and where, whether it is recommended, and its default
-- The settings of an addon can be in groups. Those of Perf are: Recommended, Against stutter, More frames, Long sessions, Other looks, No gain found, Measuring. Each row shows the short name (`texkeep`, `keepblocks`, `lumps`) that the commands and these notes use, and the titles are new
+- The settings of an addon can be in groups. Those of Perf are: Recommended, Against stutter, More frames, Other looks, No gain found, Measuring. Each row shows the short name (`texkeep`, `keepblocks`, `lumps`) that the commands and these notes use, and the titles are new
 - **"Use the recommended settings"** on the page of Perf switches on what was found worth it and off what was not, or is not tested yet. It asks first, can be undone while the page is open, and leaves matters of taste alone. All switches are still off for somebody new
 - Settings can be changed while an addon is off
 - For authors: `cards.ini` beside `options.ini` holds groups and texts, see [docs/addons.md](docs/addons.md). Addons without it work as before. A default now has one place, the third field in `options.ini`: what `addon.ini` does not name is as it says there
@@ -24,6 +24,7 @@
 - `perf.csv` has five new columns at the end: what the client's own allocator holds, how much of it is in use, and how much a clean-up would return
 - The small display of Perf says how many players are nearby and how many are hidden, while `crowd` is on
 - `tree`, a switch of Perf ("Less stutter: new scenery sorted in without needless steps"): when much comes into view at once, the game goes through the same long lists again and again without finding anything new. This leaves those rounds out; the result is the same to the bit. In the test 2,000 new things take 0.6 ms instead of 12. Off, not tried in the game yet
+- `store` may now keep up to 768 MB (`StoreMb`, still 128 unless you change it). When addresses get short it makes itself smaller step by step, and grows again when there is room, instead of stopping altogether; it looks in every round, not every 30 seconds
 - `lumps` did not start while `checks` was on, which it nearly always is. A new test now turns all switches of Perf on at the same time, in both orders
 - `lumps`, a switch of Perf ("Less stutter: scenery changes its detail over several frames"): what is in the picture already changes to more or less detail about 100 things a frame, not all at once. Nothing appears later than without it. Off, not tried in the game yet
 - `onceonly`, a switch of Perf ("To be looked at: colours of a thing worked out once, not twice"): the game puts the numbers and textures of each part of a model together when it sorts what it will draw, and once more when it draws it. This leaves out the second time where it is certain to be the same; whatever moves by itself, lies on the ground or could change in between is always done as before. Less than 1.4% in busy places. Off, not tried in the game yet

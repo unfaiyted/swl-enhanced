@@ -2,7 +2,7 @@
 // On a timer (500, so probably twice a second) the client looks at the next 500 of all things it has loaded, and collects what only the store itself still uses. After the last it decides about these, and starts again: a round. Its own log text calls the two ways on from there "released" and "kept". Two things are wrong:
 //  - It lets go of a thing if last use + 1000 x time to live is later than now. All three are in seconds since the start, and the time to live is 1,800 or 65,535: true for the first 20 days. And it is the wrong way round, it lets go of what is NOT yet too old. Here: if last use + time to live is earlier than now.
 //  - It sorts by last use, but the oldest first, and keeps until its limit is reached. So the oldest would stay and the newest go. Here the newest come first.
-// With that comes a limit of our own, as addresses are short: 128 MB, not the 512 of the client. Nothing is kept while the largest free piece of addresses is small, and what could not be loaded is not kept either, so it is tried again as now.
+// With that comes a limit of our own, as addresses are short: 128 MB unless set otherwise, not the 512 of the client. When addresses get short the limit goes down step by step, and up again when there is room (store.h), and what could not be loaded is not kept either, so it is tried again as now.
 // What goes, goes by the client's own function. Its lists, times and counts stay its own; after switching off its next round lets go of everything.
 // The client has an order to tidy at once, which goes on for up to 8 rounds while something goes. It does not count what we let go of, so it ends after one; the rest goes in the usual rounds.
 #pragma once
@@ -11,7 +11,7 @@
 #include "store.h"
 extern "C" { void *swlpad_storeSort; }
 namespace tweak {
-static ::store::Room g_room; static volatile bool g_short; static void room(unsigned mb) { g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep
+static ::store::Room g_room; static volatile bool g_short; static void room(unsigned mb) { g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For texkeep; store looks for itself
 namespace kept {
 typedef patch::U8 U8; struct Pair { U8* thing; unsigned last; }; struct Known { unsigned bytes, type; };
 static patch::Call g_call; static U8 *g_times, *g_jump; static volatile bool g_on; static int g_most = 128; // MB, from the settings
@@ -20,11 +20,17 @@ static unsigned g_things, g_back, g_full, g_old, g_rounds; static unsigned long 
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return at<Size>(at<void*>(t, 0), 0x40)(t); } // as the client counts it
 enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
+static unsigned largest() { // the largest free piece of addresses, MB, asked in each round, as the addon counts only every 30 s. While the piece from last time is large enough that is a single question
+    static char* last; MEMORY_BASIC_INFORMATION i; if (last && VirtualQuery(last, &i, sizeof i) && i.State == MEM_FREE && i.RegionSize >> 20 >= ::store::Limit::GO) return (unsigned)(i.RegionSize >> 20);
+    SIZE_T most = 0; for (char* p = 0; VirtualQuery(p, &i, sizeof i); ) { if (i.State == MEM_FREE && i.RegionSize > most) { most = i.RegionSize; last = (char*)i.BaseAddress; } char* n = (char*)i.BaseAddress + i.RegionSize; if (n <= p) break; p = n; } return (unsigned)(most >> 20);
+}
+static unsigned (*g_gap)() = largest; static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest limit since the last time it was told
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
     std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; FILETIME f; GetSystemTimeAsFileTime(&f); unsigned now = (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull) - at<unsigned>(m, 0x90), full = 0;
     for (size_t i = 0; i < n; i++) t[i] = {a[i].last, at<WORD>(a[i].thing, 0x78), size(a[i].thing), at<int>(a[i].thing, 0x68) == 7};
-    unsigned long long bytes = ::store::choose(t, now, g_on && !g_short ? (unsigned long long)g_most << 20 : 0, keep, full); std::unordered_map<U8*, Known> has; unsigned old = 0;
+    unsigned most = g_on ? g_limit.look(g_gap(), (unsigned)(g_bytes >> 20), g_most) : 0; if (most < g_low) g_low = most;
+    unsigned long long bytes = ::store::choose(t, now, (unsigned long long)most << 20, keep, full); std::unordered_map<U8*, Known> has; unsigned old = 0;
     for (size_t i = 0; i < n; i++) if (keep[i]) has[a[i].thing] = {t[i].bytes, at<unsigned>(a[i].thing, 0x64)};
     EnterCriticalSection(&g_lock); std::unordered_map<U8*, char> here; for (Pair* p = a; p < z; p++) here[p->thing] = 1;
     for (auto& k : g_had) if (!here.count(k.first)) { g_back++; g_backBytes += k.second.bytes; g_types[k.second.type]++; } // kept the last time and not without a user now: it is in use again
@@ -47,11 +53,12 @@ static bool can(char* why, int size) { static bool looked, ok; if (!looked) { lo
 static void fresh() { g_back = g_full = g_old = g_rounds = 0; g_backBytes = 0; g_types.clear(); }
 static bool repair(bool on) { bool ok = true; if (on) ok = byte(g_times, 1) && byte(g_times + 1, 0) && byte(g_jump, 0x72); else { ok = byte(g_jump, 0x77); ok = byte(g_times + 1, 3) && ok; ok = byte(g_times, 0xE8) && ok; } return ok; } // x 1000 becomes x 1, "later" becomes "earlier". Whatever a round sees in between, it lets go of too much at worst or keeps for one round
 static bool set(bool on) {
-    using namespace patch; if (on) { EnterCriticalSection(&g_lock); fresh(); g_had.clear(); g_things = 0; g_bytes = 0; LeaveCriticalSection(&g_lock); g_on = true; if (lead(g_call) && repair(true)) return true; }
+    using namespace patch; if (on) { EnterCriticalSection(&g_lock); fresh(); g_had.clear(); g_things = 0; g_bytes = 0; g_limit.now = g_low = g_most; LeaveCriticalSection(&g_lock); g_on = true; if (lead(g_call) && repair(true)) return true; }
     g_on = false; bool ok = repair(false); ok = undo(g_call) && ok; ok = quiet() && ok; EnterCriticalSection(&g_lock); g_had.clear(); LeaveCriticalSection(&g_lock); return on ? false : ok;
 }
 static int tell(char* o, int size) { // since the last time
     EnterCriticalSection(&g_lock); std::vector<std::pair<unsigned, unsigned>> v; for (auto& t : g_types) v.push_back({t.second, t.first}); std::sort(v.rbegin(), v.rend()); char types[80] = ""; int l = 0; for (size_t i = 0; i < v.size() && i < 4; i++) l += snprintf(types + l, sizeof types - l, "%s%u of %u", i ? ", " : ": ", v[i].first, v[i].second);
-    int n = snprintf(o, size, "%.1f MB in %u things%s, %u came back (%.1f MB%s), %u kept ones went, %u found no room", g_bytes / 1048576., g_things, g_short ? " (stopped, addresses are short)" : "", g_back, g_backBytes / 1048576., types, g_old, g_full); fresh(); LeaveCriticalSection(&g_lock); return n;
+    char held[90] = ""; if (g_on && g_low < (unsigned)g_most) snprintf(held, sizeof held, " (addresses were short: limit down to %u, now %u of %d MB)", g_low, g_limit.now, g_most);
+    int n = snprintf(o, size, "%.1f MB in %u things%s, %u came back (%.1f MB%s), %u kept ones went, %u found no room", g_bytes / 1048576., g_things, held, g_back, g_backBytes / 1048576., types, g_old, g_full); fresh(); g_low = g_limit.now; LeaveCriticalSection(&g_lock); return n;
 }
 } }

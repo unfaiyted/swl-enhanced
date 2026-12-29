@@ -82,8 +82,8 @@ class SwlPadAddons {
     }
     static function off(L:Array):Array { var o:Array = []; for (var i:Number = 0; i < L.length; i++) if (L[i].key != undefined && SwlPadAddonData.changed(L[i])) o.push({e:L[i], v:Number(L[i].def)}); return o; }
     function question():String {
-        if (!sure.asks("use")) { var n:Number = off(rows()).length; return "Triangle again: everything in this group back to its default (" + n + (n == 1 ? " change)" : " changes)"); }
-        var L:Array = data.wanted(); var on_:Number = 0; var off_:Number = 0; for (var i:Number = 0; i < L.length; i++) if (L[i].e.kind == "b") { if (L[i].v != 0) on_++; else off_++; } var w:Array = []; if (on_) w.push(on_ + " on"); if (off_) w.push(off_ + " off"); if (L.length - on_ - off_) w.push(L.length - on_ - off_ + " to another value"); return "Cross again: changes your settings, " + w.join(", ");
+        if (!sure.asks("use")) { var n:Number = off(rows()).length; return "Press Triangle again to put all of this group back to its default: " + n + (n == 1 ? " change" : " changes"); }
+        var L:Array = data.wanted(); var on_:Number = 0; var off_:Number = 0; for (var i:Number = 0; i < L.length; i++) if (L[i].e.kind == "b") { if (L[i].v != 0) on_++; else off_++; } var w:Array = []; if (on_) w.push(on_ + " on"); if (off_) w.push(off_ + " off"); if (L.length - on_ - off_) w.push(L.length - on_ - off_ + " to another value"); return "Press Cross again to change your settings: " + w.join(", ");
     }
 
     // ---- drawing ----
@@ -101,7 +101,7 @@ class SwlPadAddons {
         var b:Object = A[sel]; if (b == undefined) return; tell(TOP, b.name, [[b.about, SwlPadArt.TEXT], ["\n\nNow\n", SwlPadArt.FAINT], [b.r == 3 ? "Kept off, because the game ended early twice in a row." : b.r == 2 ? "Switched on, but stopped by an error." : b.r ? "Switched on." : "Switched off.", SwlPadArt.SOFT], ["\n\nFolder\n", SwlPadArt.FAINT], ["swlpad\\addons\\" + b.id, SwlPadArt.SOFT]]);
     }
     function strip():Void { // the tabs belong to one addon, so they are made anew for another
-        var i:Number; var N:Array = []; for (i = 0; i < data.groups.length; i++) N.push(data.groups[i].name); var s:String = data.name + "|" + N.join("|"); if (s != tabsOf) { tabsOf = s; if (tabRow != undefined) tabRow.removeMovieClip(); tabRow = undefined; tabs = []; if (N.length > 1) { tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 46, W - 40, 4, N); for (i = 0; i < tabs.length; i++) SwlPadArt.short(tabs[i].t, N[i]); } }
+        var i:Number; var N:Array = []; for (i = 0; i < data.groups.length; i++) N.push(data.groups[i].name); var s:String = data.name + "|" + N.join("|"); if (s != tabsOf) { tabsOf = s; if (tabRow != undefined) tabRow.removeMovieClip(); tabRow = undefined; tabs = []; if (N.length > 1) { tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 46, W - 40, 8, N); for (i = 0; i < tabs.length; i++) SwlPadArt.short(tabs[i].t, N[i]); } }
         for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == page);
     }
     function drawPage(a:Object):Void {
