@@ -13,6 +13,7 @@
 #include "tweaks.h"
 #include "flash.h"
 #include "grow.h"
+#include "action.h"
 
 static const AddonHost* g_host; static HANDLE g_end, g_thread; static LONGLONG g_freq; static int X, Y, Every, Block, Drop, Pairs, EachBlock, EachPairs, LimitFps; static volatile bool Show; static tweak::Mask g_wish; // g_wish: the switches as the settings have them
 static char g_csv[MAX_PATH + 32], g_csvOld[MAX_PATH + 32], g_spikes[MAX_PATH + 32], g_spikesOld[MAX_PATH + 32];
@@ -36,6 +37,7 @@ static void frame(const AddonCanvas* c) {
 
 // ---------- our own thread: small things ----------
 static void put(const char* path, const char* old, const char* head, const char* text, DWORD most) { // appends a line; a new file starts with the names of the columns
+    if (HANDLE r = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); r != INVALID_HANDLE_VALUE) { std::string b(strlen(head), 0); DWORD n = 0; bool other = ReadFile(r, &b[0], (DWORD)b.size(), &n, 0) && n && (n != b.size() || b != head); CloseHandle(r); if (other && strcmp(path, old)) MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING); } // from a version with other columns
     HANDLE h = CreateFileA(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return; DWORD w, size = GetFileSize(h, 0);
     if (!size) WriteFile(h, head, (DWORD)strlen(head), &w, 0); WriteFile(h, text, (DWORD)strlen(text), &w, 0); CloseHandle(h); if (size != INVALID_FILE_SIZE && size > most) MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING);
 }
@@ -78,7 +80,7 @@ static void clock(char* o, int size) { SYSTEMTIME t; GetLocalTime(&t); snprintf(
 static bool g_mixed; // the switches changed during this stretch: a comparison runs
 static void line() {
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
-    g_flash = flash::count(g_end); Size z = measure(); char b[600], t[32], more[400]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more);
+    g_flash = flash::count(g_end); Size z = measure(); char b[600], t[32], more[700]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more);
     snprintf(b, sizeof b, "%s,%d,%d,%d,%s,%d,%.200s,%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights, sw.c_str(), g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
     put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + "\r\n").c_str(), (std::string(b) + more + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
@@ -106,6 +108,7 @@ static std::string words(const char* what, const perf::Verdict& v, const char* u
 static void whole(const char* path, const std::string& t) { HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return; DWORD w; WriteFile(h, t.data(), (DWORD)t.size(), &w, 0); CloseHandle(h); }
 static std::vector<perf::Row> results() { std::vector<perf::Row> o; FILE* f = fopen(g_results, "rb"); if (!f) return o; char b[1200]; while (fgets(b, sizeof b, f)) { b[strcspn(b, "\r\n")] = 0; perf::Row r; if (perf::parse(b, &r)) o.push_back(r); } fclose(f); return o; }
 static void judge(bool stopped) { // one comparison is over: say it, keep it, and write the table anew
+    if (g_run.d[0].empty()) { tell("Perf: %.60s, stopped before the first pair was done.", g_run.todo[g_run.step].label.c_str()); return; }
     const Item& i = g_run.todo[g_run.step]; perf::Row r; char t[32]; clock(t, sizeof t); r.when = t; r.zone = g_zone; r.label = i.label; r.off = names(i.off, "+"); r.on = names(i.on, "+"); r.pairs = (int)g_run.d[0].size(); if (int n = r.pairs) { double* s = g_run.sum; r.fpsOff = s[0] / n; r.lowOff = s[1] / n; r.spikesOff = s[2] / n; r.fpsOn = s[3] / n; r.lowOn = s[4] / n; r.spikesOn = s[5] / n; }
     perf::Verdict* v[5] = {&r.fps, &r.low1, &r.spikes, &r.render, &r.main}; for (int k = 0; k < 5; k++) *v[k] = perf::verdict(g_run.d[k]);
     tell("Perf: %.60s, %d pairs of %d s%s. %.0f fps without, %.0f with.", r.label.c_str(), r.pairs, g_run.block, stopped ? ", stopped early" : "", r.fpsOff, r.fpsOn); tell("  %s", words("fps", r.fps, " %", true).c_str()); tell("  %s", words("1% low", r.low1, " %", true).c_str());
@@ -136,7 +139,7 @@ static void compare(std::vector<std::string> w) {
 static void step() {
     if (!g_run.on) return; LONGLONG gone = (ticks() - g_run.at) / g_freq; if (!g_run.settled) { if (gone < Drop) return; g_run.settled = true; g_block.begin(); g_inBlock = true; return; } if (gone < g_run.block) return;
     g_inBlock = false; Result r = end(g_block); bool bad = g_moves != g_run.moves || g_block.away || r.s.n < 50 || r.s.longest > 1000; // another place, another window in front, or a loading screen: this pair says nothing
-    if (bad) { if (++g_run.tries > g_run.pairs * 2) { tell("Perf: too much changed meanwhile, giving up."); left(g_run.step); judge(true); finish(); return; } g_run.half = 0; block(perf::onFirst(g_run.pair)); return; }
+    if (bad) { g_host->log(g_host, "a pair is taken again: %s", g_moves != g_run.moves ? "another zone, or the UI was loaded" : g_block.away ? "another window was in front" : r.s.n < 50 ? "too few frames" : "a frame took over a second"); if (++g_run.tries > g_run.pairs * 2) { tell("Perf: too much changed meanwhile, giving up."); left(g_run.step); judge(true); finish(); return; } g_run.half = 0; block(perf::onFirst(g_run.pair)); return; }
     if (!g_run.half) { g_run.half0 = r; g_run.half = 1; block(!g_run.with); return; }
     const Result &on = g_run.with ? r : g_run.half0, &off = g_run.with ? g_run.half0 : r; double a = off.s.over50 / off.s.seconds * 60, b = on.s.over50 / on.s.seconds * 60; g_run.half = 0;
     g_run.d[0].push_back(perf::change(off.s.fps, on.s.fps)); g_run.d[1].push_back(perf::change(off.s.low1, on.s.low1)); g_run.d[2].push_back(b - a); g_run.d[3].push_back(perf::change(off.render, on.render)); g_run.d[4].push_back(perf::change(off.main, on.main));
@@ -173,16 +176,16 @@ static DWORD WINAPI run(void*) {
     grow::start(g_end); wish(false); { char b[32]; if (g_host->saved(g_host, "Loaded", "", b, sizeof b) > 0) { g_host->save(g_host, "Loaded", ""); tell("Perf: configuration %s: %s", b, names(tweak::now(), ", ").c_str()); } }
     LONG at = g_head; DWORD shown = 0, looked = 0; g_part.begin();
     while (WaitForSingleObject(g_end, 20) == WAIT_TIMEOUT) {
-        LONG h = g_head; if (h - at > RING / 2) at = h - RING / 2; LONGLONG from = g_block.at; for (; at != h; at++) { const Frame& f = g_ring[at & (RING - 1)]; g_part.ms.push_back(f.ms); if (g_inBlock && f.at > from + (LONGLONG)(f.ms * g_freq / 1000)) g_block.ms.push_back(f.ms); } // only frames that began in the block
+        LONG h = g_head; if (h - at > RING / 2) at = h - RING / 2; LONGLONG from = g_block.at; for (; at != h; at++) { const Frame& f = g_ring[at & (RING - 1)]; g_part.ms.push_back(f.ms); action::frame(f.ms); if (g_inBlock && f.at > from + (LONGLONG)(f.ms * g_freq / 1000)) g_block.ms.push_back(f.ms); } // only frames that began in the block
         spikes(); DWORD t = GetTickCount(); if (t - looked >= 250) { looked = t; where(); bool away = GetForegroundWindow() != (HWND)(LONG_PTR)g_window; for (Part* p : {&g_part, &g_block}) { p->polls++; p->fights += g_fight; p->away |= away; } for (auto& t : tweak::g_all) if (t.on && t.tick) t.tick(); }
-        LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_STOP) { if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "ab") compare(w); else config(w); }
-        step(); if ((ticks() - g_part.at) / g_freq >= Every) line(); if (Show && t - shown >= 500) { shown = t; display(); }
+        LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
+        step(); action::step(); if (action::running()) g_mixed = true; if ((ticks() - g_part.at) / g_freq >= Every) line(); if (Show && t - shown >= 500) { shown = t; display(); }
     }
-    if (g_run.on) finish(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); return 0; // everything back as the client had it
+    if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); return 0; // everything back as the client had it
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
-    if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "config", 6)) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
-    else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf mark <word>, /perf ab <switch> (or all, each, go, or two configurations), /perf stop, /perf config");
+    if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6)) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
+    else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf mark <word>, /perf ab <switch> (or all, each, go, or two configurations), /perf try <switch>, /perf stop, /perf config");
 }
 static bool stop() { SetEvent(g_end); if (WaitForSingleObject(g_thread, 8000) != WAIT_OBJECT_0) return false; bool ok = flash::stop(); ok = grow::stop() && ok && !tweak::g_stuck; CloseHandle(g_thread); CloseHandle(g_end); for (auto h : g_t) if (h) CloseHandle(h); if (g_card) g_card->Release(); return ok; }
 static const Addon g_addon = {ADDON_ABI, "Perf", frame, stop};
