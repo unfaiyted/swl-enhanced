@@ -1,7 +1,7 @@
 // Playing without a controller (docs/native.md): the large UI puts the game back as the player had it and the small one takes over, and the other way round, as often as one likes. The stand-in client loads each by its variable, see Modules.as.
 export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, setting, titles }) => {
   const left = async () => { await fire('mode:tell', 60); return logs.filter(l => l.startsWith('LEFT ')).pop(); }, has = (s, ...w) => w.every(x => s.includes(x)), last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length;
-  const command = async (n, w = 'none') => { await fire(`chat:${n}:${w}`, 900); }, native = async () => { await command(9, 'game'); await run(600); };
+  const command = async (n, w = '%1') => { await fire(`chat:${n}:${w}`, 900); }, native = async () => { await command(9, 'game'); await run(600); };
   await fire('chatwindow', 60); await fire('mode:clear', 60); await fire('mode:set:CameraFollow:0', 60); await run(2500); let s = await left(); check('native: with the controller only the large UI is there', has(s, 'swlpadbar', 'ability_bar_visibility=false', 'CameraFollow=2', 'abilitybar hidden') && !s.includes('swlpadsmall'));
   check('native: what the player had is noted', has(s, 'ability_bar_visibility:b1:b0', 'CameraFollow:n0:n2'));
 
@@ -14,7 +14,7 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
 
   // the small UI
   st.o = 50; await run(700); st.say = [[51, 'perf: 60 pictures a second'], [52, '[follow] 1 0']]; st.o = 52; await run(900); check('native: lines of addons reach the chat', count('CHAT perf: 60') === 1 && !logs.some(l => l.startsWith('CHAT [follow]')));
-  await command(104, 'on'); check('native: commands of addons go to the DLL', /^command \d+ 104 on$/.test(last('command '))); await command(3); check('native: what needs the controller says so', /only there with the controller/.test(last('CHAT '))); await command(9, 'native'); check('native: asked for what it is already', conf.get('Settings.Mode') === '2');
+  await command(104, 'on'); check('native: commands of addons go to the DLL', /^command \d+ 104 on$/.test(last('command '))); await command(104, 'config load none'); check('native: a typed none is a word too', /^command \d+ 104 config load none$/.test(last('command '))); await command(104); check('native: no words, none sent', /^command \d+ 104 ?$/.test(last('command '))); await command(3); check('native: what needs the controller says so', /only there with the controller/.test(last('CHAT '))); await command(9, 'native'); check('native: asked for what it is already', conf.get('Settings.Mode') === '2');
   await command(1); await run(400); await shot('983-settings'); const at = async (i, x = 470) => mouse(...await place(i, x), 'click');
   const place = async (i, x) => { await fire('mode:page', 60); const [px, py, k] = last('PAGE ').slice(5).split(' ').map(Number); return [px + (14 + x) * k, py + (50 + i * 30 + 14) * k]; };
   await at(2); await run(500); check('native: a click switches', conf.get('Settings.SmoothUI') === '0'); await at(4); await run(700); check('native: an addon is switched on', conf.get('Addons.status') === '1'); await shot('984-addon'); await run(1500); check('native: and hears of the game', logs.some(l => /^data \d+ level=3$/.test(l)));

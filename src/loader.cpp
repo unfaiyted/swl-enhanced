@@ -117,9 +117,11 @@ static DWORD WINAPI watchThread(void*) {
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) {
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
+    char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
+    if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) return TRUE; // Funcom's launcher asks for this DLL too. Nothing of ours belongs there: it would start the addons, read the controller and end without a picture, which looked like a start that failed
     GetModuleFileNameA(h, g_dir, MAX_PATH); if (char* s = strrchr(g_dir, '\\')) s[1] = 0;
     char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
-    char exe[MAX_PATH]; GetModuleFileNameA(0, exe, MAX_PATH); logf_("swlpad loaded in %s", exe);
+    logf_("swlpad loaded in %s", exe);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
     oAsync = (KeyFn)hookImport("USER32.dll", "GetAsyncKeyState", (void*)hAsync);

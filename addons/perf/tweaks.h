@@ -88,6 +88,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_crowd.h"
 #include "t_sparks.h"
 #include "t_ahead.h"
+#include "t_spread.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -117,6 +118,7 @@ static Tweak g_all[] = {
     // fewer single long frames
     {"loadwait", "LoadWait", "goes on at once when a file is there", ACTION, loadwait::can, loadwait::set, 0, 0},
     {"scratch", "Scratch", "no waiting for working memory", ACTION, scratch::can, scratch::set, 0, scratch::tell},
+    {"spread", "Spread", "new textures are taken in over several frames, not all in one", ACTION, spreading::can, spreading::set, 0, spreading::tell},
     // special cases
     {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture

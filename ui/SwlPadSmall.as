@@ -51,7 +51,7 @@ class SwlPadSmall {
 
     // ---- chat commands, as in SwlPadChat ----
     static function words():String {
-        var a:Array = String(DistributedValue.GetDValue("SwlPadArgs", "")).split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined" && a[i] != "none") o.push(a[i]); return o.join(" ");
+        var all:String = String(DistributedValue.GetDValue("SwlPadArgs", "")); if (all == "none") return ""; var a:Array = all.split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined") o.push(a[i]); return o.join(" ");
     }
     function typed():Void {
         var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); say("small: command " + n);

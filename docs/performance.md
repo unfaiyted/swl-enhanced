@@ -27,6 +27,7 @@ Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-a
 | `consts` | the numbers of each draw in one large buffer | 2 to 4%, estimated for roughly 3,500 writes a frame | yes, repaired since |
 | looks | hidden steps of the game's own detail settings, one switch each | unknown | yes |
 | `loadwait`, `scratch`, `smallcache` | against stutter, not for more frames | | yes |
+| `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).

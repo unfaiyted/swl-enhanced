@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, new scenery in smaller steps
+
+- `spread`, a switch of Perf ("Less stutter: new textures over several frames"): when textures arrive from the disk, the game unpacks all of them within one frame. In a recording of three minutes of running that made 22 steps of 7 to 18 ms, and 12 of the 19 longest frames had one. With this it stops after about 3 ms a frame and goes on in the next. Off, not tried in the game yet
+- Measured in the game: `latent` +3.5% (1.7 to 5.3), `sparks` +2.3% (0.6 to 4.0, its own times explain only a part), `ahead` and `crowd` no clear difference where they were tried
+- A chat command of an addon now also gets the word `none`: `/perf config load none` and `/perf ab none now` did not work
+
 ## 2026-12-29, particle effects
 
 - `sparks`, a switch of Perf: what particle effects need is fetched from memory beforehand, for several effects at once. The game does all its work itself, so nothing looks different. Off, not tried in the game yet
@@ -10,6 +16,7 @@
 - **Our larger windows are built when you open them for the first time**, no longer all at the start: bags, bank, crafting, auction house and mail, character, abilities, dressing room, inspection, quests, agents, pets, group finder, trading, daily rewards, cabal and friends, achievements and lore. In the test the UI starts with 2,504 elements instead of 15,713. The game goes through every element, also hidden ones, whenever a window starts or stops something that moves, which was a part of the hitches while running
 - **And they are taken away again** once they have been closed for five minutes, or for one minute while more than four of them are there: one at a time, outside a fight and with no window open. Opened again they start afresh, as after loading the UI. The group finder and the lore window stay, because they keep track of things while closed
 - **Addons no longer switch themselves off after a game that was closed early.** Closing the game before an addon had run for 120 frames looked like a crash, and the addon stayed off until it was switched off and on. Now it gets a second try; only two starts in a row that end early keep it off
+- **The real reason was Funcom's launcher:** it loads our DLL too, started the addons, never showed a picture, and ended when the game began. There our DLL now does nothing at all, so no addon is kept off because of it, and the launcher does not read the controller
 - **When addons are kept off after two such starts, you are told and can turn them on again with one button:** a line on the login screen, and a question once you are in the world. Settings > Addons shows "Kept off", and Cross there turns a single one on
 
 ## 2026-12-29, the list of everything that can be drawn
