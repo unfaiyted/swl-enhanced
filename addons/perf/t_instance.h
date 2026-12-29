@@ -2,7 +2,7 @@
 // Simply switched on it would hurt: it needs shaders of another kind that nobody has compiled yet, and for each one missing it takes a simpler one, which it compiles there and then, on the render thread, for up to seconds. So the client's switch stays off, except while one of its three functions that draw a batch is at work, and there we look first:
 // are all shaders for this batch finished? If not, we leave that function before it has drawn anything, have the client's worker make one of the missing ones when it has nothing else to do, and call the function again as always. So the render thread never compiles because of us, and nothing is missing or simpler.
 // Compiling holds a lock that the render thread needs when it compiles something of its own. For ours, that lock is given back meanwhile (see `room`).
-// Finished ones go into the client's own cache, but it writes that only when it ends as it should. It complains once 1000 new ones have come together, so we stop long before.
+// Finished ones go into the client's own cache, which it writes every six minutes (0xDBF13E asks for 0xDC0C90 every 360,000 ms) and when it ends. It complains once 1000 new ones have come together, so we stop long before.
 #pragma once
 #include "draw.h"
 namespace tweak { namespace instance {

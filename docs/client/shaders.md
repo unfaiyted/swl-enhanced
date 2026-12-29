@@ -1,6 +1,6 @@
 # The client's shaders, and what the graphics card could take over
 
-Study of 2026-12-29, by reading the DX11 client, the shader sources and the two cache files it ships and writes, and from one recording of the drawing thread. Nothing here is built, and nothing was tried in the game. Addresses with base 0x400000. PROVEN means read in the machine code and checked against files or samples; LIKELY means one named doubt is left; OPEN means not settled. Gains are always estimates.
+Study of 2026-12-29, by reading the DX11 client, the shader sources and the two cache files it ships and writes, and from one recording of the drawing thread. Findings 1 and 2 are built since, as the switches `shipped` and `shaderroom` of Perf ([perf-addon.md](../perf-addon.md)); nothing was tried in the game. Addresses with base 0x400000. PROVEN means read in the machine code and checked against files or samples; LIKELY means one named doubt is left; OPEN means not settled. Gains are always estimates.
 
 "Shader" here means one finished variant: a source file with one set of its options.
 
@@ -59,7 +59,7 @@ The hash function was written anew from 0xE1E8A0. Over the shipped sources it gi
 **Tried to refute.** Already in `.local3`, so made only once? Yes: whoever has been everywhere gains nothing, and the file for this computer already holds 1,559. New zones, clothes and creatures still bring new ones, as does a new installation. Does another cache catch it? Before compiling the client looks for the same preprocessed text (0xE1F580), but that table only knows shaders made since the start. Is all of the shipped file refused? No: for no other stage is a locally made shader also in the shipped file.
 
 **Smallest repair.** Go before 0xDC19A0, which makes a shader that is missing. If the entry has neither code (+0x28) nor a Direct3D object (+0x24) and belongs to one of the three stages that have shaders in the file, look its key up in the shipped file. If it is there, hand the code to 0xE203B0 under the entry's own lock (+0x30) and go on. The client then finds the code and only creates the object: no compiling, no global lock 0x27090DC. Needed: a list of key and place in the file, 12,683 entries without anti-aliasing or about 0.5 MB, made once on a thread of ours.
-- Not at the call of the compiler at 0xDC19F8: behind it (0xDC1A19) the client files the result under the hash of the preprocessed text, which only the compiler step sets.
+- Built otherwise: `shipped` does stand at the call of the compiler (0xDC19F8), as the entry's lock is held there and it is one place instead of eight. What follows it (0xDC1A19) notes the entry for saving, so after a hit we go on behind that, at 0xDC1A1E.
 - Changing the comparison at 0xDC0D02 would be two bytes, but must happen before the client loads its cache. Our core starts on a thread of its own, so that is a race. It would also load another 76 MB, see finding 2.
 
 **What could go wrong.** A game update that really changes these sources: then the old code would be wrong. So only when all four pairs of hashes above are exactly these, otherwise do nothing. Reading a few KB from the file happens on the drawing thread; from a slow disk that can take some ms, less than compiling.
@@ -85,7 +85,7 @@ At the start 0xDC0F70 goes through the whole file, and for each shader that fits
 
 `heap_mb` in `perf.csv` was 751 to 1,040, so this would be a fifth to over a quarter of the heap. The least free address space seen that day was 424 MB.
 
-**Tried to refute.** Pages never touched cost no RAM? These are copied, so touched; and addresses are what is short. Needed again later? The code is read when the Direct3D object is made, and by the saving of new shaders, which are another set. Whether something else reads +0x28 (the input layouts probably do, for vertex shaders in use) has to be checked before building. Not seen in the running client: a count of the entries and their +0x2C would settle it, reads only.
+**Tried to refute.** Pages never touched cost no RAM? These are copied, so touched; and addresses are what is short. Needed again later? The code is read when the Direct3D object is made, and by the saving of new shaders, which are another set. All that read +0x28: making the object (0xDBD3A0), adding a layout to one that has its object (0xDBD2E0, from 0xDBDF4C), saving (0xDC05B0), copying from one made in this session (0xDBDC9C), and the question whether there is code (0xDC17FF, 0xDC19D6). None needs the code of a shader without an object that is not noted for saving. Not seen in the running client: a count of the entries and their +0x2C would settle it, reads only.
 
 **Smallest repair.** Afterwards, not at the start: when loading is done, go through the entries that have code but no Direct3D object, note where the code is in the file, and give the memory back with the client's own free (0x8ADB50), a few hundred at a time under the lock 0x27090DC. The place before 0xDC19A0 from finding 1 brings it back when it is asked for. So 1 and 2 are one switch in two steps.
 
@@ -129,7 +129,7 @@ Five instructions carry 3,369 of the samples, each the first read of something: 
 
 0xDBF13E asks for 0xDC0C90 every 360,000 ms. If something was compiled since the last time, 0xDC07B0 writes all new ones to `.local3`, holding 0x27090DC. If the drawing thread needs a new shader just then it waits for the disk. The file was written at 16:03:16 on that day, and frames of 124, 91 and 169 ms fall into 16:03:16 and :17, but the zone changed in the same seconds, so this shows nothing. Finding 1 makes both the saves and the need for the lock rarer.
 
-So new shaders are also kept if the client crashes later. The notes in `t_instance.h` and [perf-addon.md](../perf-addon.md), that they are kept only when it ends as it should, are too pessimistic.
+So new shaders are also kept if the client crashes later. (Our notes said otherwise and are corrected.)
 
 ## What the pixels cost
 

@@ -81,10 +81,10 @@ static bool g_mixed; // the switches changed during this stretch: a comparison r
 static void line() {
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
     g_flash = flash::count(g_end); Size z = measure(); tweak::room(std::min(z.gap, z.open > 100 ? z.open - 100 : 0)); // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
-    char b[600], t[32], more[700], held[100]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held);
+    char b[600], t[32], more[700], held[100], shaders[60]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held); tweak::shipping::line(shaders, sizeof shaders);
     snprintf(b, sizeof b, "%s,%d,%d,%d,%s,%d,%.200s,%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights, sw.c_str(), g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
-    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + "\r\n").c_str(), (std::string(b) + more + held + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
+    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + tweak::shipping::HEAD + "\r\n").c_str(), (std::string(b) + more + held + shaders + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
 }
 // A frame over 50 ms: did the two threads work, or did they wait (for the disk, the graphics card, each other)? Read from their processor time, so nobody has to be stopped for it.
 static void spikes() {
@@ -198,7 +198,7 @@ static DWORD WINAPI run(void*) {
         LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
         step(); action::step(); if (action::running()) g_mixed = true; if ((ticks() - g_part.at) / g_freq >= Every && !g_inBlock) line(); if (Show && t - shown >= 500) { shown = t; display(); }
     }
-    if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); return 0; // everything back as the client had it
+    if (g_run.on) finish(); action::g_a = action::State(); tweak::shaderroom::g_leaving = true; tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shaderroom::leave()) tweak::g_stuck = true; return 0; // everything back as the client had it
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
     if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6)) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }

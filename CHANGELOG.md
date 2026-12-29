@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29, shaders the game has already
+
+- `shipped`, a switch of Perf ("Less stutter: ready-made shaders used instead of made again"): the game comes with ready-made shaders, but refuses those for the shapes of nearly all models because of a check value that is out of date, and makes the same ones again while you play. This takes them from the game's own file. In the test 0.03 ms instead of 11 to 142. It helps where you have not been before. Off, not tried in the game yet
+- `shaderroom`, a switch of Perf ("Long sessions: forget shaders that are not in use"): the game keeps about 36,600 shaders in its memory, 216 MB, and uses one or two thousand. This gives the others back; one that is wanted later comes from the file. Off, not tried in the game yet
+- `perf.csv` has three new columns at the end: how many shaders the game holds, how much memory they take, and how many were used
+- New shaders are saved every six minutes, not only when the game ends as it should, as we had written
+
 ## 2026-12-29, less waiting while both threads meet
 
 - `asked`, a switch of Perf ("To be measured: finished models checked less often"): in every frame the game asks for every model whether all its textures are there, even long after they were. With this a yes holds for up to 8 frames; whatever is not ready yet is asked about in every frame as before, so nothing appears later. Off, not tried in the game yet

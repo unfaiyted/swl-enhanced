@@ -3,7 +3,7 @@
 #define NOT_FOUND "this client is not as expected; if it was before, restart the game" // also after a place could not be put back: then it still leads to an older copy of us
 namespace tweak { namespace frame {
 static patch::Call g_call; static int g_users; static volatile LONG g_count; // frames since it was first led here
-enum { JOBS = 5 }; static void (*g_do[JOBS])(); static volatile LONG g_due[JOBS];
+enum { JOBS = 6 }; static void (*g_do[JOBS])(); static volatile LONG g_due[JOBS];
 extern "C" { void* swlpad_drawFrame; __attribute__((used, force_align_arg_pointer)) void swlpad_drawJobs() { g_count++; for (int i = 0; i < JOBS; i++) if (g_due[i]) { g_do[i](); InterlockedExchange(&g_due[i], 0); } } }
 __attribute__((naked)) static void onFrame() { __asm__(PATCH_IN PATCH_SAVE "call _swlpad_drawJobs; " PATCH_LOAD PATCH_OUT "jmp *_swlpad_drawFrame"); }
 static bool find() { using namespace patch; static bool looked; if (!looked) { looked = true; U8* p = only(client(), "E8 ?? ?? ?? ?? BB 01 00 00 00 85 5D 08 0F 85 ?? ?? ?? ?? A1 ?? ?? ?? ?? 8B 08 8B 51 20 57 6A 00 50 FF D2 85 C0"); if (U8* f = p ? target(p) : 0) { g_call = {p, (void*)onFrame, f}; swlpad_drawFrame = f; } } return g_call.at != 0; }
