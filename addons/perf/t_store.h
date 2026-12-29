@@ -2,7 +2,7 @@
 // On a timer (500, so probably twice a second) the client looks at the next 500 of all things it has loaded, and collects what only the store itself still uses. After the last it decides about these, and starts again: a round. Its own log text calls the two ways on from there "released" and "kept". Two things are wrong:
 //  - It lets go of a thing if last use + 1000 x time to live is later than now. All three are in seconds since the start, and the time to live is 1,800 or 65,535: true for the first 20 days. And it is the wrong way round, it lets go of what is NOT yet too old. Here: if last use + time to live is earlier than now.
 //  - It sorts by last use, but the oldest first, and keeps until its limit is reached. So the oldest would stay and the newest go. Here the newest come first.
-// With that comes a limit of our own, as addresses are short: 128 MB, not the 512 of the client. Nothing is kept while the largest free piece of addresses is small, and what could not be loaded is not kept either, so it is tried again as now.
+// With that comes a limit of our own, as addresses are short: 128 MB unless set otherwise, not the 512 of the client. Nothing is kept while the largest free piece of addresses is small, and what could not be loaded is not kept either, so it is tried again as now.
 // What goes, goes by the client's own function. Its lists, times and counts stay its own; after switching off its next round lets go of everything.
 // The client has an order to tidy at once, which goes on for up to 8 rounds while something goes. It does not count what we let go of, so it ends after one; the rest goes in the usual rounds.
 #pragma once
@@ -20,10 +20,15 @@ static unsigned g_things, g_back, g_full, g_old, g_rounds; static unsigned long 
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return at<Size>(at<void*>(t, 0), 0x40)(t); } // as the client counts it
 enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
+static bool spacious(unsigned mb) { // is there a free piece of addresses this large? Asked in each round, as the addon counts only every 30 s. The piece from last time is asked first, so it is nearly always a single question
+    static char* last; MEMORY_BASIC_INFORMATION i; SIZE_T need = (SIZE_T)mb << 20; if (last && VirtualQuery(last, &i, sizeof i) && i.State == MEM_FREE && i.RegionSize >= need) return true;
+    for (char* p = 0; VirtualQuery(p, &i, sizeof i); ) { if (i.State == MEM_FREE && i.RegionSize >= need) { last = (char*)i.BaseAddress; return true; } char* n = (char*)i.BaseAddress + i.RegionSize; if (n <= p) break; p = n; } last = 0; return false;
+}
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
     std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; FILETIME f; GetSystemTimeAsFileTime(&f); unsigned now = (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull) - at<unsigned>(m, 0x90), full = 0;
     for (size_t i = 0; i < n; i++) t[i] = {a[i].last, at<WORD>(a[i].thing, 0x78), size(a[i].thing), at<int>(a[i].thing, 0x68) == 7};
+    if (g_on && !g_short && n && !spacious(::store::Room::STOP)) g_short = !g_room.look(0); // short from now on, until the addon counts enough again
     unsigned long long bytes = ::store::choose(t, now, g_on && !g_short ? (unsigned long long)g_most << 20 : 0, keep, full); std::unordered_map<U8*, Known> has; unsigned old = 0;
     for (size_t i = 0; i < n; i++) if (keep[i]) has[a[i].thing] = {t[i].bytes, at<unsigned>(a[i].thing, 0x64)};
     EnterCriticalSection(&g_lock); std::unordered_map<U8*, char> here; for (Pair* p = a; p < z; p++) here[p->thing] = 1;
