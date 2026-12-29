@@ -1,6 +1,6 @@
 # The client's code: loading scenery and long frames
 
-Review of 2026-12-29, study only, nothing built. Addresses with base 0x400000. Basis: the client's machine code, 170 seconds of samples of the drawing and the main thread on one run through zone 3030 (both 2,000 a second, one clock; "at 45.1 s" is counted from the first sample), an older recording with full call stacks inside Umbra, `perf.csv` and `spikes.csv`. One computer. Textures and the store of unused resources are looked at elsewhere.
+Review of 2026-12-29, study only; 1 and 2 were built afterwards as `tree` and `lumps`, see "Built" at the end of each. Addresses with base 0x400000. Basis: the client's machine code, 170 seconds of samples of the drawing and the main thread on one run through zone 3030 (both 2,000 a second, one clock; "at 45.1 s" is counted from the first sample), an older recording with full call stacks inside Umbra, `perf.csv` and `spikes.csv`. One computer. Textures and the store of unused resources are looked at elsewhere.
 
 | | What | Where | State | Costs | Gain | Risk |
 |---|---|---|---|---|---|---|
@@ -64,6 +64,12 @@ The walk at 0x14C8B14 still finds the thing that is about to leave. It cannot se
 **Measuring.** Not with `/perf ab` standing still, 0.2 to 0.4% drowns there. Same route with and without, counting long frames; better a counter in the switch: the longest list seen and calls in a frame.
 **Gain.** The frame of 39 ms becomes about 27 to 33, that of 31 ms about 24 to 27. Larger where more appears at once, perhaps just after a change of zone (see below, OPEN).
 
+**Built: `tree`.** Another repair than the two above, as it needs no proof about who writes masks. At all four calls: if the first thing of the node has all bits and the mask of the node has all bits too, the walk is left out. It could only find all bits again and would then stop. Everything else walks as before.
+
+**The gap about the masks is closed as well.** All 59 places that name the table of things (0x1EBB1DC) were followed through every path of their functions, wherever the pointer or one made from it goes. The mask is written in two places: all ones when a thing is made (0x14C4573), and exchanged between two things when one is taken out of the table (0x14C3AA5, 0x14C3AAB). The table is copied as a whole when it grows (0x14C3C90). So in this client every mask of a thing is always all ones: PROVEN for access by way of this table; a pointer kept elsewhere was not found.
+
+**Test.** The client's own functions for putting in, moving and taking out, on a made-up tree: 1,000 things at once in the root, divided as the client does it, then 4,000 random changes. Masks, lists, counts and marks are the same at every look, also with random masks that are changed unseen. 21,698 walks over 2.0 million things become 299 over 267. 2,000 new things: 12.3 ms without, 0.6 with; 650: 1.2 and 0.2.
+
 ## 2. Steps of detail come in one lump
 
 **What "19,000 meshes" are.** `meshes` in `perf.csv` is the client's counter "Streamed Meshes" (0x1BD8EA4). It goes up in one place, 0xD1A60B, at the end of the job that gives one thing its new step of detail (0xD1A060, `LODing\MeshStreamer.cpp`). It counts each change of step of each thing, also the change to "nothing" (-1), and each of a hundred equal lamps. So they are not 19,000 different meshes, nor files read: PROVEN. With the 5,000 things of an area, a border at 150 m and 200 m of running in half a minute, about 85% of the things in reach are exchanged. Coming and going, with one or two steps between, makes 10,000 to 20,000 without anything flipping. In the last 45 seconds, standing, nothing was asked for or taken in at all.
@@ -75,6 +81,12 @@ The walk at 0x14C8B14 still finds the thing that is about to leave. It cannot se
 **Repair.** A limit where it is asked for, not where it is taken in (there the order of the jobs counts): in 0xD98E40 at 0xD98F78, `cmp bl,[esi+2Ah]`, act as if the step were the same once a frame has had its share, say 100. As +0x2A then stays, the thing asks again in the next frame by itself; nothing has to be remembered. Usual are 7 a frame, so the limit would be met only in lumps. 600 would take six more frames, about 60 ms, in which they keep their old step or are not there yet. For a change of zone the limit has to grow while it is reached in each frame, as in `spread`.
 **What could go wrong.** Things appear up to a few frames later; letting go should be free of the limit, as it gives memory back. Not a gain if a lump comes from the disk at once and not from the asking; at 45 and 48 s it was the asking. Finding 1 and part of the textures get smaller with it, as less arrives in one frame.
 **Test and measuring.** The limit as plain arithmetic in a test; the bytes in the client's file. In the game the same route, and in the log how often it was reached and the largest number asked for in a frame.
+
+**Built: `lumps`, only for what is in the picture.** Who comes by this way: only a thing with somebody who orders its meshes (+0x2C). These are made in two places (0x920C9B, 0x923B4F), both of `VisualMesh`. Characters are another class and change at once (0xD98DD0), so they are not touched. But a `VisualMesh` is not only scenery: treasures and other things of the game world (0x52D7D0 from 0x69ECC0), models of effects and spells (0x9148D0), and tracers (0x93AF40) use it too, and nothing in the thing says which it is. So the way itself does not rule out the marking of an attack. Therefore only a change from one step to another waits, if the thing has a step in the picture (+0x29), one asked for (+0x2A), and another one is wanted: whatever is not there yet, comes back or goes passes at once. In the test the same things are in the picture in every single frame, with and without.
+
+**What that costs.** In a jump most of a lump appears, and that part stays as it is. In the made-up scene, over the whole run, three of four changes that need meshes were things appearing. How it is in the game nobody knows yet; the numbers of `lumps` in the log say it. If it is mostly appearing there too, the switch gains little, and the next step would be a sure mark of fixed scenery.
+
+**Order.** The client goes through its list in the order of the list, 5,000 things a frame, not by distance. To sort would cost something; free of charge is only to keep the last quarter of the share for full detail, which is what is near.
 
 ## 3. No margin between loading and letting go
 

@@ -8,6 +8,8 @@
 - `trim`, a switch of Perf ("Long sessions: give back unused memory at a zone change"): the client keeps memory it has freed for itself and almost never returns it. This calls its own clean-up after each change of zone. In the test it returned anything from nothing to 88% of what was free. Off, not tried in the game yet
 - `perf.csv` has five new columns at the end: what the client's own allocator holds, how much of it is in use, and how much a clean-up would return
 - The small display of Perf says how many players are nearby and how many are hidden, while `crowd` is on
+- `tree`, a switch of Perf ("Less stutter: new scenery sorted in without needless steps"): when much comes into view at once, the game goes through the same long lists again and again without finding anything new. This leaves those rounds out; the result is the same to the bit. In the test 2,000 new things take 0.6 ms instead of 12. Off, not tried in the game yet
+- `lumps`, a switch of Perf ("Less stutter: scenery changes its detail over several frames"): what is in the picture already changes to more or less detail about 100 things a frame, not all at once. Nothing appears later than without it. Off, not tried in the game yet
 - Measured in the game: `latent` +3.5% (1.7 to 5.3), `sparks` +2.3% (0.6 to 4.0, its own times explain only a part), `ahead` and `crowd` no clear difference where they were tried
 - Tests: after a change only those run again that depend on the changed files, two instead of 112 for a switch of Perf; and a quick run for small changes. See [docs/development.md](docs/development.md)
 - A chat command of an addon now also gets the word `none`: `/perf config load none` and `/perf ab none now` did not work
