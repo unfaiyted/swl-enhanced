@@ -9,11 +9,13 @@
 ## Not released
 
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
+- `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
+- `steps` ("Memory taken in large pieces"), off by default and not tried in the game yet: from the next start on, the game takes memory 2 MB at a time, so that Linux can use large pages at once. It rests by itself when addresses get short. Under Windows it only asks less often
 - `ready` knows 428 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
 - Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
 - `views` waits less for memory: the compiler had joined four numbers in a way that made the processor wait. Same answers
