@@ -2,6 +2,8 @@
 
 Full controller support for **Secret World Legends**, modelled on Final Fantasy XIV: a cross hotbar, and menus made for a controller in the look of the game. The game has none of this itself.
 
+It also makes the game **faster: 46% more frames per second** where we measured it, with fewer hitches and more free memory ([below](#faster-and-smoother)).
+
 A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
@@ -23,6 +25,34 @@ Taken in the running game. The character's name is replaced.
 | | |
 |:---:|:---:|
 | ![Moving through the main menu](docs/pictures/menu-clip.webp)<br>Moving through the menu | ![Markers and filters on the map](docs/pictures/map-clip.webp)<br>Markers and filters on the map |
+
+## Faster and smoother
+
+The addon **Perf** makes the game itself run better, without turning down its graphics. It leaves out work the game does twice or for nothing, repairs a few of its mistakes, and spreads out what used to happen all in one frame. It works with or without a controller.
+
+| Everything on against everything off | Off | On | |
+|---|---|---|---|
+| Frames per second | 92.6 | **135.2** | **+46%** |
+| Slowest 1% of frames (as frames per second) | 46.5 | **63.7** | +38% |
+| Work of the thread that holds the game back | | | -31% |
+| Draw calls a frame | about 3,400 | about 1,500 | less than half |
+
+**Memory.** The game is a 32-bit program: it can use 4 GB, however much your computer has, and it may crash when that runs out. That happens in long sessions with many zones.
+
+| After a start of the game | Off | On |
+|---|---|---|
+| Shaders kept in memory | 38,328 | **about 2,400** |
+| Memory they take | 226 MB | **14 MB** |
+| Memory still free for the game | 943 MB | **1,449 MB** (measured in another zone, so not all of the gain is ours) |
+
+- The game loads some 36,600 shaders at every start and uses one or two thousand. The rest is given back, and comes from the file if it is ever needed
+- Its own store for files it may need again soon never worked, because of a mistake in it. Now it does: 1,340 files came back out of it in one round through a zone. It makes itself smaller when memory gets short
+
+**Hitches.** Large pictures are unpacked on another processor core, new textures and scenery are spread over several frames, and ready-made shaders are used instead of being made again while you play (0.5 ms instead of 11 to 142).
+
+> Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the frames in Agartha, standing still, in 8 pairs of 20 seconds. Other places and computers will differ, and Windows has not been tried. If the graphics card is your limit, expect less.
+
+All this is on when you install the mod for the first time. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md).
 
 ## Features
 
@@ -46,7 +76,6 @@ Taken in the running game. The character's name is replaced.
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
-- More frames and fewer hitches: 92.6 to 135.2 frames per second (+46%) with all switches in the place that was measured, on one computer so far. The proven ones are on as soon as you switch the addon on (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 

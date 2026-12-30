@@ -3,7 +3,8 @@
 ## 2026-12-29, 46% more frames
 
 - All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
-- **For somebody who switches Perf on for the first time, 23 switches are on from the start**: those that were measured or looked at and found good. `instance` is recommended but off at first, as making its shaders may cause single long frames. Your own settings stay as they are
+- **Perf is on for somebody new, with 26 switches**: those that were measured or looked at and found good, `store` with 256 MB. Your own settings stay as they are
+- The README has the numbers, also those for memory
 - The cards of `instance`, `shade`, `consts`, `twice`, `math`, `distances` and `shaderroom` say what was measured
 
 ## 2026-12-29, free memory counted properly to the end
@@ -21,7 +22,7 @@
 ## 2026-12-29, shaders the game has already
 
 - `shipped`, a switch of Perf ("Ready-made shaders used, not made again"): the game comes with ready-made shaders, but refuses those for the shapes of nearly all models because of a check value that is out of date, and makes the same ones again while you play. This takes them from the game's own file. In the test 0.03 ms instead of 11 to 142. It helps where you have not been before. In the game it used 122 of them in two zones, 0.49 ms each. Recommended, but off until you switch it on
-- `shaderroom`, a switch of Perf ("Shaders not in use are forgotten"): the game keeps about 36,600 shaders in its memory, 216 MB, and uses one or two thousand. This gives the others back; one that is wanted later comes from the file. Off, not tried in the game yet
+- `shaderroom`, a switch of Perf ("Shaders not in use are forgotten"): the game keeps about 36,600 shaders in its memory, 216 MB, and uses one or two thousand. This gives the others back; one that is wanted later comes from the file. In the game 13 MB were left of 226. It keeps its way to the file when Perf starts anew, is replaced or switched off; before, the game made the missing ones again then, with long hitches. Off until you switch it on
 - `store` keeps things of the zone you are in, and those several zones use, before those of other zones. It no longer stays empty when addresses are very short but the game has much free inside its own memory, lets go in small parts unless memory is short or the zone has just changed, and may hold 16,384 things instead of 8,192. The log says how many of those that came back were from another zone. Not tried in the game yet
 - `perf.csv` has three new columns at the end: how many shaders the game holds, how much memory they take, and how many were used
 - New shaders are saved every six minutes, not only when the game ends as it should, as we had written

@@ -14,6 +14,8 @@
 
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 
+Memory, after a start of the game each time: shaders in memory 38,328 (226 MB) without and 2,572 (14 MB) with `shaderroom`; the client's heap 929 and 552 MB; addresses free 943 and 1,449 MB. The two starts were in different zones (3070 and 5060), so only the 212 MB of the shaders are certain to come from the switch.
+
 Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). When it was written nothing was built. Addresses with base 0x400000.
 
 ## What limits it
@@ -51,7 +53,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | game, zone 5060: no clear difference, 0.483 to 0.437 ms of its part. Off (2026-12-29) |
 | `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `shipped` | shaders the client refuses though they are right come from its file instead of being made again | against stutter: 994 of the 1,559 shaders made on this computer, 11 to 142 ms each; only what was never seen before ([client/shaders.md](client/shaders.md)) | game, two zones, one of them new: 122 ready-made ones used, 0.49 ms on average, 4.9 at most, 1 not in the file, none too late or damaged; the client still made 15 others. 38,411 shaders held, 227 MB, 1,526 of them used. No comparison with it off (2026-12-29) |
-| `shaderroom` | shaders the client loads but never uses leave its memory | memory, not speed: about 200 MB inside its own heap (`shaders_mb` in `perf.csv`) | tests only |
+| `shaderroom` | shaders the client loads but never uses leave its memory | memory, not speed: about 200 MB inside its own heap (`shaders_mb` in `perf.csv`) | game, zone 5060 after a restart: 2,380 shaders and 13 MB held instead of about 38,000 and 226; `heap_mb` 537 instead of 929, `open_mb` 1,478 instead of 943, against another zone. When the addon started anew, 159 shaders were compiled within 30 s, the longest frame 1,102 ms; repaired since, the repair is not yet tried in the game (2026-12-29) |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
