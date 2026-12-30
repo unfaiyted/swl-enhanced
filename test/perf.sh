@@ -6,7 +6,7 @@ till() { local i=0; until n=$(grep -c -- "$1" "${3:-$L}" 2>/dev/null); [ "${n:-0
 word() { q=$((q+1)); say "command $q $(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/perf" | tr -d "\r") $1"; }
 put() { for kv in "$@"; do if grep -q "^${kv%%=*}=" "$P/addon.ini"; then sed -i "s/^${kv%%=*}=.*/$kv/" "$P/addon.ini"; else printf '%s\n' "$kv" >> "$P/addon.ini"; fi; done; } # the switches are not in the file as it comes
 begin() { rm -rf "$T/swlpad" "$T/Data" "$T/Scripts"; mkdir -p "$U" "$P"; rm -f "$L" "$O"; cp build/addons/perf/* "$P/"; put Every=3 Block=3 EachBlock=2 Drop=1 Pairs=4 EachPairs=2 LimitFps=30 "$@"; cp test/test.ini "$T/swlpad.ini"; printf '\n[Addons]\nperf=1\n' >> "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll "$T/"; q=10; }
-begin Cores=1 Query=1
+begin Cores=1 Query=1 Walk=0 First=0
 FAKE_DO=perf FAKE_MS=66000 FAKE_MAX=90 ./test/headless.sh > /dev/null & H=$!
 till "Present hooked"; till "cores: on"; till "query: on"; till "chat command /perf"; say "data 5 zone=Kingsmouth Town" "data 6 zoneid=3030" "data 7 uistart=1000" "data 8 combat=1"; till ",3030," 1 "$P/perf.csv"
 word "mark here, now"; till "here-now" 1 "$P/perf.csv"; word "config save both"; till "both saved"; word "config"; till "none: all off"; word "ab limit"; till "comparing limit"; till "limit, 4 pairs" 1 "$L" 330; cp "$P/results.txt" "$P/results.csv" "$T/"

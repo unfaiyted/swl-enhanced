@@ -135,6 +135,18 @@ So new shaders are also kept if the client crashes later. (Our notes said otherw
 
 One frame of 2,204 ms around 18:55:15 had a single new shader, and the drawing thread was computing for all of it (`worst_render` 2,204). So one compilation can take that long. Which shader it was is not in the recordings. The only ones known to take about a second are three of `smgen`'s vertex shaders (813 to 1,259 ms).
 
+**What was compiled in play between 18:07 and 19:14 that day.** The player's own file grew from 1,706 to 2,553 shaders, by 847:
+
+| why it was missing | shaders |
+|---|---|
+| given back by an earlier copy of the addon: in the shipped file under the same key, in a group the client takes from there, and the same byte for byte. At 18:07 the file had none of these | 556 |
+| wanted by `instance` (key with USE_INSTANCING) | 290 |
+| anything else | 1 |
+
+The first line is what the repair above ends. The second is known beforehand: each of the 340 keys for `instance` that the file held a little later is the key of a shader already in the shipped file (320) or in the player's own (20), with that one option set.
+
+For making shaders ahead: do not let the client count them. When it has compiled 1,000 since its start, 0xDC07B0 reports a failed check ("compiled many shaders, regenerate shader cache!") at the next save. And it saves only every six minutes, so a crash loses what was made since.
+
 ## 6. Could all of them be ready beforehand?
 
 Study of 2026-12-29, after `shipped`. Nothing is built. Counted from `perf.csv`; a line there is about 30 seconds.
