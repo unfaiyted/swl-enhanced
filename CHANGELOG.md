@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **`ready` makes every shader `instance` could ever ask for**, not only those somebody has met: 28,732, of which 13,925 differ and are made, once. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. at most 26 MB on disk in `variants.bin`, under 1 MB in the game's memory. Tested outside the game, not yet in it
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads

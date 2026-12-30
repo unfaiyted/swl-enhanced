@@ -10,7 +10,7 @@
 //  - The disk: a thread of ours reads. The client's waits for it 10 ms at most, less than any of them takes to make; then it makes the shader itself, as always. The same for everything else that is not as expected.
 // Counting for perf.csv (always, reads only): how many shaders the client holds in memory, how much their code takes, how many were ever used. On our own thread and without a lock: the client only ever adds to these lists, except when it starts them all over; a read that fails ends the count.
 #pragma once
-#include "second.h"
+#include "variants.h"
 extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads in the compiler, called by us
 namespace tweak { namespace shipping {
 typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, READY = 8, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
@@ -50,7 +50,7 @@ static bool fit(::shipped::Index& x) { // marks the shaders of the groups the cl
 }
 // ---------- our thread that reads ----------
 enum { IDLE, ASKED, GOOD, BAD, LATE };
-// Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. missed: the client makes it itself now
+// Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. A length of 0: packed, in the file of variants.h. missed: the client makes it itself now
 static File* (*g_more)(const char* name, int kind, const void* key, ::shipped::Item& item); static void (*g_missed)(const char* name, int kind, U8* entry);
 static struct { CRITICAL_SECTION lock; File* from; ::shipped::Item item; int kind, was, to; U8 key[::shipped::KEY], b[::shipped::KEY + 4 + ::shipped::MOST]; volatile LONG state; } g_slot; static ::shipped::Second g_second; /* was, to: if they differ, the place of the second gloss texture is to be changed */ static bool g_made;
 static ::shipped::Index g_index; static FILETIME g_time; static U g_size; static volatile LONG g_ready, g_full, g_end, g_halt, g_uses, g_ours; static HANDLE g_thread, g_lister, g_ask, g_done; static volatile LONG g_delay; // ready: 0 not yet, 1 the refused groups are listed, -1 not as expected. full: the same for all others. ours: the call leads to us. halt: for the lister, end: for the reader. delay: for the test
@@ -58,8 +58,9 @@ static CRITICAL_SECTION g_turn; static struct { volatile LONG taken, late, wrong
 static DWORD WINAPI reader(void*) {
     File f; f.open(g_file); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); // somebody waits for us
     while (!g_end) {
-        if (WaitForSingleObject(g_ask, 200) != WAIT_OBJECT_0) continue; auto& s = g_slot; if (g_delay) Sleep(g_delay); U n = ::shipped::KEY + 4 + s.item.len;
-        bool ok = (s.from ? *s.from : f).read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind) && (s.was == s.to || ::shipped::move(s.b + ::shipped::KEY + 4, s.item.len, s.was, s.to));
+        if (WaitForSingleObject(g_ask, 200) != WAIT_OBJECT_0) continue; auto& s = g_slot; if (g_delay) Sleep(g_delay); U n = ::shipped::KEY + 4 + s.item.len; bool ok;
+        if (s.from && !s.item.len) { std::string c; ok = ::every::fetch(*s.from, s.item.at, s.key, s.kind, c); if (ok) { memcpy(s.b + ::shipped::KEY + 4, c.data(), c.size()); s.item.len = (U)c.size(); } }
+        else ok = (s.from ? *s.from : f).read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind) && (s.was == s.to || ::shipped::move(s.b + ::shipped::KEY + 4, s.item.len, s.was, s.to));
         if (InterlockedCompareExchange(&s.state, ok ? GOOD : BAD, ASKED) == ASKED) SetEvent(g_done); else InterlockedExchange(&s.state, IDLE); }
     return 0;
 }
