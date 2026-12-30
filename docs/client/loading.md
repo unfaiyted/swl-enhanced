@@ -364,6 +364,12 @@ So at least 94 ms, probably 150 to 165, in one round over the messages: about 35
 
 Changed since: 250 ms for possible enemies and larger parts beyond that, both times learned quickly upwards. `MoveTaskIIR_c` (`0x83E8C0`) moves one character and carries one movement (+0x2C). A path, a place, a turn, a wait and "onto the ground" name nobody else and wait behind him; a jump, a throw, a dodge or an animation has him made at once, alone; only following, linking, formations and lists still make everybody. The other kinds that can come with an arrival (doors, loot, statues, shapes, spells) were not met in 8 arrivals; `/perf` names them if they come.
 
+**Second try, and why it won nothing** (16:29 to 16:36, Agartha): the longest time for messages in a frame was 166 ms, in one go it would have been 179. In 11 cases a message we had not read made everybody who waited, 6 of them `MoveTaskIIR_c` again. It was reached and read; that it still counted as unread leaves only a list, a link, a formation or a movement that follows somebody (from our code). Most likely lists, as the server sends whole courses (not shown: the kind was not written down). `642CD3D6` is `BehaviorControlCenterIIR_c`.
+
+Changed in the third version: a list (`ListMoveTask`, its movements from +0x10 to +0x14) is judged by what is in it; a message not read makes only those it names; the frame decides how many are made, no longer a time limit. The nearest first: the place stands in the description at +0x28, +8.
+
+**Can one person be made in parts?** Not built. One is made in one function, `0xF84DD0`: it is given its values, put into the zone, then come its feats (`0x674910`), its things (`0x724B20` and around) and its looks. Of the 8 samples of long frames that show that function (2026-12-30, from 15:10 to 16:36), 4 were in the feats, 3 in things, 1 elsewhere; that is few. The feats change values that later messages count on, so to put them off is not safe without more reading. The things he wears would be the first candidate.
+
 ### Characters taken away, and files read by the main thread
 
 All long frames recorded in a zone on 2026-12-30, from 15 s after arriving: 1,184 frames, 81.4 s.
