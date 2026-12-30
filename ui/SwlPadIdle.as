@@ -20,7 +20,7 @@ class SwlPadIdle {
     static function kind(k:Number):Function { // whose windows can be made one by one
         switch (k) {
             case 1: return SwlPadMenu; case 2: return SwlPadBag; case 3: return SwlPadHub; case 4: return SwlPadQuests; case 6: return SwlPadTravel; case 7: return SwlPadGear; case 8: return SwlPadSkills; case 9: return SwlPadShop; case 10: return SwlPadTalk; case 11: return SwlPadMap; case 12: return SwlPadTargetMenu;
-            case 16: return SwlPadBank; case 17: return SwlPadPerson; case 19: return SwlPadAgents; case 20: return SwlPadLore; case 21: return SwlPadPopup; case 22: return SwlPadPets; case 23: return SwlPadDaily; case 24: return SwlPadTrade; case 25: return SwlPadCabal; case 26: return SwlPadCraft; case 27: return SwlPadGroup; case 28: return SwlPadWorld; case 29: return SwlPadWardrobe; case 30: return SwlPadInspect; case 31: return SwlPadClaim; case 32: return SwlPadAddons;
+            case 16: return SwlPadBank; case 17: return SwlPadPerson; case 19: return SwlPadAgents; case 20: return SwlPadLore; case 21: return SwlPadPopup; case 22: return SwlPadPets; case 23: return SwlPadDaily; case 24: return SwlPadTrade; case 25: return SwlPadCabal; case 26: return SwlPadCraft; case 27: return SwlPadGroup; case 28: return SwlPadWorld; case 29: return SwlPadWardrobe; case 30: return SwlPadInspect; case 31: return SwlPadClaim; case 32: return SwlPadAddons; case 34: return SwlPadHotbar; case 35: return SwlPadMenu;
         } return undefined;
     }
 }
