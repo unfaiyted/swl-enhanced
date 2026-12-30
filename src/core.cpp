@@ -26,6 +26,7 @@
 #include "keep.h"
 #include "gone.h"
 #include "legacy.h"
+#include "level.h"
 #include "autorun.h"
 #include "fresh.h"
 #include "place.h"
@@ -278,7 +279,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); level::update(g_cfg.keepTilt != 0 && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode == pad::NATIVE; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = false; g_press = {}; g_act = {};
@@ -411,8 +412,8 @@ static DWORD WINAPI padThread(void*) {
             if (ix || iy) { pushed = true; g_stick += abs(ix) + abs(iy); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else if (r > g_cfg.lookDz && !front) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
-            { static DWORD at; static float x0, y0; static int lines; if (n > .2f || fabsf(rx - x0) > .03f || fabsf(ry - y0) > .03f) { at = tick; x0 = rx; y0 = ry; } else if (tick - at > 1500 && lines < 20) { lines++; at = tick + 10000; logf_("look: the right stick rests at %.2f,%.2f and turns the camera, the dead zone is %.2f", rx, ry, g_cfg.lookDz); } } // a worn stick, or a thumb that lies on it
-            float vx, vy; look::rate(g_cfg, rx, ry, r, vx, vy); if (mouse::turn(vx, vy, g_cfg.evenCam != 0)) { ax = ay = 0; continue; } // each frame of the game takes its share
+            { static DWORD at; static float x0, y0; static int lines; if (n > .2f || fabsf(rx - x0) > .03f || fabsf(ry - y0) > .03f) { at = tick; x0 = rx; y0 = ry; } else if ((LONG)(tick - at) > 1500 && lines < 20) { lines++; at = tick + 10000; logf_("look: the right stick rests at %.2f,%.2f and turns the camera, the dead zone is %.2f", rx, ry, g_cfg.lookDz); } } // a worn stick, or a thumb that lies on it
+            level::g_out = r; float vx, vy; look::rate(g_cfg, rx, ry, r, vx, vy); if (mouse::turn(vx, vy, g_cfg.evenCam != 0)) { ax = ay = 0; continue; } // each frame of the game takes its share
             ax += vx * dt; ay += vy * dt;
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
             if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
@@ -501,7 +502,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
+    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); level::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -512,7 +513,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent,
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::g_live = live; addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); share::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::g_live = live; addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return g_cfg.showMouse && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); share::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); legacy::start(logf_); level::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

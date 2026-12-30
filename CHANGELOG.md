@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **"Only you tilt the camera"**, a setting under Controls > Camera (`KeepTilt`), on by default: while you play with a controller, the game no longer changes how far the camera looks up or down. It still did so when you came out of deep water, even with "The game moves the camera too" off. `swlpad.log` says when something else tilts the view, and also when the right stick does it while hardly out of its dead zone: then raise `LookDeadzone`. Not tried in the game yet
+- Fixed: the line "the right stick rests at" could fill `swlpad.log` 20 times in one second
 - After a teleport or a loading screen our interface is there in smaller steps: first the bars, then the large windows, one a frame. A window you open before that is complete at once. `swlpad.log` says how long it took. Not tried in the game yet
 - `watch` of Perf also notes who has the game close and open all its windows, and under Linux why a thread stood still: no processor free, memory fetched from the disk, or waiting
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
