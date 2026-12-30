@@ -56,7 +56,18 @@ The bytes around both places are compared first, both or none. The calls are put
 ## To try in the game
 
 1. Somebody links an item in the chat: is it coloured, and does its tooltip show the right level and glyph?
-2. "Show in chat", then send it **to yourself or a friend as a whisper first**. Whether the client's reader of commands leaves the quotation marks of the link alone behind `/say` or `/tell` is not settled yet.
+2. "Show in chat", then send it to yourself or a friend as a whisper first. That the quotation marks stay is read, see below, not yet seen.
 3. The same with `DirectChat=1`, where the line does not pass the edit box.
 4. A click on an item with a pointer pins the tooltip, and its cross closes it.
 5. Ctrl and the right mouse button in the game's own bags, and "share" in its window of saved sets: does the name appear in our bar?
+
+## Quotation marks behind a command
+
+A link has quotation marks in it, and the client's reader of commands (0x9A6D30) gives them a meaning. They are still safe (read):
+
+- The default chat hands the raw text of its line to `ChatWindowNode_c::OnInput` (0xF7B080 to 0x5B4470), markup and all, whether a command stands in front or not. Our line comes the same way, from the edit box or with `DirectChat=1` directly.
+- Without a command the text goes to the channel of the tab as it is (0x5A85CA). With one, the line is cut into words (0x599BF4), and with each word goes the place where it began.
+- The message of a command is a `MessageParameter` (0xF4C520). It does not use the words: it takes **the line itself from the beginning of its first word to the end** (0xF4C850). `/say`, `/shout`, `/tell`, `/reply`, `/chsay` and the commands of group, raid and cabal all have one.
+- Writing into the edit box only replaces `<variable` tags (0xB443A0), so the link arrives there whole.
+
+So ours is the default chat's way, and nothing had to be changed.
