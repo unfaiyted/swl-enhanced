@@ -71,6 +71,8 @@ There is no cheap repair: the late frame is what `latent` is. So the repair is n
 | main thread, time a frame | | | -17.7% (16.3 to 19.0) |
 | draw calls a frame | about 3,400 | about 1,500 | |
 
+`latent` was on in this. It is off for somebody new and no longer recommended since 2026-12-30, because it breaks the rule above, so expect about 3.5% less. Not measured without it.
+
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 
 Running, zone 3030, the second of two rounds each (5 lines of `perf.csv` around the most loading): 123.1 to 145.0 fps (+18%), 1% low 51 to 66, longest frame 67 to 40 ms, frames over 33 ms 10 to 1, over 50 ms 1 to 0. One round each, so the frame rate is rough. In the first round after each change about 100 shaders were made again (longest frames 177 and 93 ms), which is not counted here. `store` held 335 MB of 384 and 2,336 files (85.6 MB) came back.
