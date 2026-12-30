@@ -87,7 +87,7 @@ New switches of Perf, off by default and not yet tried in the game ([docs/client
 
 ## 2026-12-29, 46% more frames
 
-- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
+- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1%, with `latent` on ([docs/performance.md](docs/performance.md)). One place, one computer
 - **Perf is on for somebody new, with 26 switches**: those that were measured or looked at and found good, `store` with 256 MB. Your own settings stay as they are
 - The README has the numbers, also those for memory
 - The cards of `instance`, `shade`, `consts`, `twice`, `math`, `distances` and `shaderroom` say what was measured

@@ -65,7 +65,7 @@ There is no cheap repair: the late frame is what `latent` is. So the repair is n
 
 | | off | on | |
 |---|---|---|---|
-| frames per second | 92.6 | 135.2 | **+46.1%** (45.2 to 46.9) |
+| frames per second | 92.6 | 135.2 | **+46.1%** (45.2 to 46.9), measured with `latent` on |
 | 1% low | 46.5 | 63.7 | +37.9% (13.7 to 67.2) |
 | render thread, time a frame | | | -31.3% (30.7 to 31.8) |
 | main thread, time a frame | | | -17.7% (16.3 to 19.0) |
