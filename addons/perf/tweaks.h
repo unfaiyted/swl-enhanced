@@ -199,7 +199,12 @@ static Tweak g_all[] = {
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
-enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
+enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 128, "a Mask has 128 places");
+struct Mask { // a set of switches
+    unsigned long long a = 0, b = 0; Mask() {} Mask(decltype(nullptr)) {} Mask(unsigned long long x, unsigned long long y) : a(x), b(y) {} explicit operator bool() const { return a || b; }
+    Mask operator|(Mask o) const { return {a | o.a, b | o.b}; } Mask operator&(Mask o) const { return {a & o.a, b & o.b}; } Mask operator^(Mask o) const { return {a ^ o.a, b ^ o.b}; } Mask operator~() const { return {~a, ~b}; } Mask& operator|=(Mask o) { return *this = *this | o; } Mask& operator&=(Mask o) { return *this = *this & o; } bool operator==(Mask o) const { return a == o.a && b == o.b; }
+};
+static Mask bit(int i) { return i < 64 ? Mask{1ull << i, 0} : Mask{0, 1ull << (i - 64)}; }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
 static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
 static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }
