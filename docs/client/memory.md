@@ -14,6 +14,8 @@ Review of 2026-12-29, study only: the client's code, 577 lines of `perf.csv` and
 | 4 | the emergency clean-up tidies the wrong heap | 0x4032FF | PROVEN | only when memory has run out | perhaps a crash less; rare |
 | 5 | a buffer that grows is not freed: wrong constant | 0xCAB5F4 | PROVEN, probably never happens | 8 MB or more each time | about none |
 
+What a tour through several zones leaves behind, what to record on one, and the ways to give it back: section 7.
+
 ## What the table shows
 
 | | up | down |
@@ -189,6 +191,171 @@ The rule in `store.h` (`Limit`): a quarter less each round under 256 MB, nothing
 - **Knowing zones** (made-up zones, 10 to 50% shared): keeping what this zone or several used first brings 4 to 20% more returns than the plain order when the store is cut to a quarter at a change of zone, and 0 to 2% without that cut. Emptying it of other zones' things over 2 or 4 minutes although there is room loses returns (47 instead of 92% going back and forth between two zones), so that is not done.
 - **A larger limit:** 255 MB of store made the heap 287 larger. So 384 leaves a gap of about 550 now and 400 after two more hours; 512 about 400 now and near the threshold after two hours; 768 would reach it while filling. Estimates.
 
+## 7. A tour through several zones (2026-12-29, night)
+
+Study only: the client's code and the lines of `perf.csv` from 14:06 to 19:12 with the heap columns. Nothing built, nothing tried in the game.
+
+**In short**
+
+- The client leaks nothing that shows in its heap: back in the same zone the same amount is in use. What stays is the empty room, about 700 MB of 1,184 after a tour of four zones.
+- The heap grew that far because old and new zone were in memory together. Without `store` a change raised it by 0 to 57 MB (105 once, first visit after a fresh start), with `store` by 71 to 318. The comparison is not clean: two of the zones with `store` were new.
+- LIKELY our own `store` is the cause, in two or three ways (below). That is the first thing to repair, before any work on the allocator.
+- Returning empty memory from the middle of the heap can be done, but it is the most dangerous of all options. Count first what it would bring.
+
+### What to record on the tour
+
+Everything can be read without calling the client. `kinds` are three tables of 128 numbers which the client itself keeps, in the version we play, with locked additions (0x8E97A0 take, 0x8E9800 give back; installed by 0x8E9850): bytes now `[0x2154D4C]`, blocks taken ever `[0x2154D48]`, blocks given back ever `[0x2154D44]`. The names are at 0x19BD5A8, 32 bytes each. We read only the sum of the first until now.
+
+**When:** every 30 s as now, and one line more at each change of zone, 15 s and 60 s after it. Today's lines fall anywhere from 1 to 30 s after a change, so peaks are missed and visits cannot be compared.
+
+**A. New columns of `perf.csv`** (each a few reads)
+
+| column | from | decides |
+|---|---|---|
+| `why` | `time`, `zone`, `zone15`, `zone60` | which lines may be compared |
+| `visit` | how many times this zone was entered since the start | what a second visit adds |
+| `used_peak_mb`, `heap_peak_mb`, `gap_low_mb` | highest sum of `kinds` and highest `[heap+0x1AC]`, looked at 4 times a second (`where()` runs then anyway); the gap can only be had as often as it is counted now | whether both zones are in memory together: the whole question of the peak |
+| `blocks` | sum of `[0x2154D48]` minus sum of `[0x2154D44]` | cost of the headers; a leak of small things |
+| `pools_used_mb`, `pools_empty` | places in use times size; pools with free = places (the table is walked already) | whether pools are worth anything (finding 3) |
+| `io_mb`, `io_used_mb` | "IOBuffer Pool": list at 0x355FA4C + 8, in each pool `+0` next, `+8` free, `+0xC` size, `+0x10` places; under its lock (0x8B3160) | corrects `heap_used_mb` |
+| `single_mb` | `[heap+0x1AC]` minus the sum of the entries' sizes | what returns by itself |
+| `top_mb` | `[heap+0xC]` | what the client's own trim could reach |
+| `things`, `unused` | the store's tree, number at `[0x2561758]+0x20` (the field behind the head at `+0x1C`; check before use), and `n` in our round | what the store really holds |
+| `rounds`, `round_ms` | our round: how often, longest time | cost of the repair |
+| `once` | how many rounds followed the last order to tidy at once (0xAC71B0) | proves or refutes the first cause below; today it should say 1 |
+| `went`, `went_mb` | what our round let go of since the last line | the same |
+
+**B. Holes, only at `zone`, `zone60` and `/perf`.** Under the heap's lock, from the lists of free blocks: tree bins 16 to 31 at `heap+0x12C` (blocks of 64 KB and more, `+0x10` and `+0x14` children, `+8` the next of the same size), plus top and dv. Copy address and size out, unlock, then ask VirtualQuery. Few blocks, so estimated well under 1 ms under the lock; the time should be written as well.
+
+| column | |
+|---|---|
+| `hole64_mb`, `hole1m_mb` | MB in free blocks of at least 64 KB and at least 1 MB |
+| `hole_back_mb` | MB in areas (one VirtualAlloc each, `AllocationBase`) that lie **wholly** inside a free block. This and nothing else is what splitting could return |
+| `hole_n` | how many such stretches: each is one cut in the heap's lists |
+
+**C. A file of its own, `memory.csv`:** at `zone`, `zone60` and `/perf`, one line for each of the 128 kinds that is not 0: time, zone, visit, number, name, bytes, blocks now, blocks taken ever. About 50 lines each time. It names the owner of whatever grows, and shows which kinds take and free much while loading (option e).
+
+**If there is time for a part only:** `why`, `visit`, `used_peak_mb`, `heap_peak_mb`, `once`, `went_mb`, `hole_back_mb` and `memory.csv`. The rest is good to have.
+
+**The tour:** 5060 for a minute, five other zones, 5060 for two minutes, `/perf`. Then restart and the same tour with `/perf config` without `store`. Without the second tour the peak cannot be blamed on anybody. Same settings otherwise, `shaderroom` on from the start in both.
+
+### What the columns mean
+
+| | |
+|---|---|
+| `heap_mb` | all the client's allocator has from Windows, **with** the single blocks from 256 KB (0x8B4B7E adds, 0x8B6EA9 subtracts them), without pools and without the IO buffers |
+| `heap_used_mb` | what was asked for, of all kinds, minus the pools' share. So it contains the IO buffers, which are **not** in `heap_mb`, and lacks the headers |
+| `heap_back_mb` | only what the client's own trim would return: entries that are wholly empty, and the top |
+
+- That is why `heap_used_mb` can be larger than `heap_mb` (1,425 of 1,398 at 17:55:22).
+- **Right formula:** empty inside = `heap_mb` - (`heap_used_mb` - `io_used_mb`) - 32 bytes x blocks outside the pools. A block above 256 bytes costs about 32 bytes more than asked for (0x8AD7F0: 0x14 in front, alignment, 4 of the allocator).
+- "Not in use" and "can be returned" are not the same. At 18:45 the first was about 700 MB, the second 39.
+
+### What a change of zone costs
+
+MB, from the line before the change to the highest within the visit. The time between lines is 30 s, so the real peaks are higher.
+
+| | `store` | heap before | highest | grew | in use before, highest |
+|---|---|---|---|---|---|
+| 15:12 3030 to 5060 | off | 850 | 827 | 0 | |
+| 15:35 5060 to 3030 | off | 822 | 879 | 57 | |
+| 15:41 to 5060 | off | 867 | 846 | 0 | |
+| 16:03 to 3030 | off | 844 | 868 | 24 | |
+| 16:06 to 5060 | off | 868 | 849 | 0 | |
+| 16:31 to 3030 | off | 851 | 873 | 22 | |
+| 16:57 to 3030 | on | 796 | 987 | 191, of it 127 store | |
+| 17:53 to 5060 | on | 1,009 | 1,080 | 71 | 953, 1,054 |
+| 17:55 to 3070, new | on | 1,080 | 1,398 | 318 | 1,054, 1,425 |
+| 18:02 to 5060 to 3100, new | on | 929 | 1,162 | 233 | 939, 1,191 |
+| 18:07 to 3030 | on | 1,162 | 1,401 | 239 | 1,141, 1,381 |
+| 18:25 to 5060 | on, but empty | 1,238 | 1,217 | 0 | 757, 731 |
+| 19:07 to 3030, fresh start | off | 583 | 688 | 105, first visit | 544, 594 |
+
+- **Nothing in the heap is held for ever (LIKELY).** In use at 5060: 476 to 487 MB after the tour with everything of ours emptied, 456 to 480 after a fresh start. At 3030 about 500 to 545 in all sessions.
+- **What a second visit adds** without `store`: 15:12 to 16:46, six changes between two zones: heap +24, pools +49, `areas` 14,559 to 15,742. So it is not nothing, but small. The rest of that is for the review of the other addresses.
+- **What a new zone adds** cannot be told: all first visits but one were made with `store` on.
+- Not explained: 118 MB less in use at 18:57:48, when all switches went off while `store_mb` said 10.
+
+### Why both zones are in memory together
+
+The client's own way (PROVEN):
+
+1. When the old playfield has been deleted (n3engine.cpp, 0x517866, and 0x518BF3 for all at once) a signal goes out (0x25AF724).
+2. Connected to it (0xAC9CF0) is the order to tidy at once, 0xAC71B0. It calls the round 0x94D8B0 up to 8 times, and stops after the first that let go of nothing (0xAC71C9).
+3. More than one round is needed. A round takes only what nobody but the store uses (0x94D98C). What such a thing uses itself is free only afterwards, so it goes a round later. And the first round only finishes the walk that is under way (`+0x12C`, 0x94D90A): what it had passed before the change is not looked at again.
+
+With `store` on:
+
+| | | |
+|---|---|---|
+| a | We let go of the things before the client's own loop, which counts only its own (0x94DC58). It returns 0 and **one round runs instead of up to 8**. The rest waits for the timer, 12.7 to 15.5 s a round, while the new zone loads | mechanism PROVEN, size LIKELY |
+| b | Since 18:22 (`slowly`) a round lets go of only an eighth of what does not stay, unless there is hurry. With a gap of 384 or more there is none, unless the change itself had cut the store. The order at once is not told apart, so **it lets go of an eighth, once** | PROVEN in our code; newer than the recordings, so worse than they show |
+| c | **`store_mb` counts too little.** What a kept thing uses is not "unused", so it is in no list and no sum, but it is held all the same | PROVEN; how much is OPEN |
+
+What speaks for it: at 18:08:50 the memory in use fell by 439 MB while `store_mb` went from 161 to 154. From 18:05 to 18:07, back in 5060 for up to two minutes, 1,141 MB were in use: the zone's 480, 213 of shaders, 140 of store, and 308 more that nobody had counted. The buffers on the card stayed at about 380 instead of 100 to 130 in all that time. That is too long for (a) alone and fits (c).
+
+What speaks against it: at 17:53 the sum is right to a few MB, so (c) is not always large. And 3070 and 3100 were never visited without `store`, so something of the client that holds on to things of these two zones is not excluded. `memory.csv` and the second tour decide that.
+
+**Smallest repair (our code):**
+
+- Add what we let go of to the client's count. It is a number on its stack: `[esp+0x14]` in the round, so `+0x28` from esp at the entry of our `onSort` (0x10 for the four words pushed, 4 for the return address). Then its own loop goes on, 8 rounds at most as ever.
+- Know the order at once by its argument (`[ebp+8]` = 1, ebp is still the round's), and let everything go there without `slowly`.
+- For (c): at a change of zone keep little, whatever `store_mb` says, and judge the store by `heap_used_mb` instead of its own sum. Counting what hangs below would need each type's own lists; not worth it.
+
+What can go wrong: a longer pause in the loading screen, as the client has without `store`. A thing that comes back is read again: about a quarter of the returns were lost in the made-up test above. If our count were wrong the loop ends at 8. No list of the client is touched.
+
+### Ways to give empty memory back
+
+| | gives back addresses | danger | verdict |
+|---|---|---|---|
+| f. lower peak while loading | does not take them in the first place | low: only our own store | **first** |
+| a. splitting entries | yes, the most of all: `hole_back_mb` | **high** | only if the count says 200 MB or more after (f) |
+| c. pieces kept apart from the start | some | medium | fallback for (a) |
+| e. a heap of its own for what lives short | yes, all of it, if nothing in it survives | medium to high | wait for `memory.csv` |
+| d. own blocks from 64 KB | some | low | no: slow |
+| b. giving back pages, keeping addresses | **none** | medium | no |
+
+**a. Splitting.** An area wholly inside a free block is cut out: the free block becomes two, the entry becomes two with a hole between, the area goes to Windows.
+
+- The two halves need what the allocator puts at the end of an entry (0x8B4F00): a closing mark, and room for the record of the entry, 16 bytes. The record of the new entry must lie in memory that stays.
+- Only whole areas can be returned (MEM_RELEASE). An entry consists of many, so their borders have to be asked for with VirtualQuery. The first 100 MB are one area and never go.
+- Not touched may be: the top, the block kept ready (`dv`), the first record inside `heap+0x1BC`.
+- The free block has to leave its tree and the rests have to go into the right ones: some 150 lines that must do exactly what the client's inlined code does. A mistake shows minutes later, somewhere else.
+- A read of freed memory which does no harm today would crash. That holds for (c), (d) and (e) too, but here for the largest amounts.
+- It would run only at a change of zone, under the lock.
+- If built, then with a check of all lists before and after (as `do_check_malloc_state` does), and nothing is done if the first check fails. Test: `test/findtrim.h` has the client's allocator on made-up blocks; millions of random takes and frees with cuts between, full check after each.
+
+**b. Giving back pages (MEM_DECOMMIT).** Addresses are what is short, and they stay taken: `open_mb` and `gap_mb` do not move by one MB. It saves only real memory. And the allocator would write into such a page the next time it splits the block, and crash. Not worth it.
+
+**c. Keeping pieces apart.** Two tests join a new piece with its neighbour (0x8B52A2 at the end, 0x8B5321 in front). Without them each piece is an entry of its own and the client's trim (`trim`, there already) can return it. From the table in finding 1: 80 to 86% if what stays lies together, 10% if 5% is mixed in. Price: some 100 bytes for each piece, no free block longer than a piece, so more waste and more single areas, and a list of thousands of entries that is walked at each trim. Growing in steps of 1 MB instead would lower that price but return less. It has to be on from the start of the game. Changes the layout for good, but uses only the client's own code: safer than (a), worth less.
+
+**d. Limit for own blocks from 256 to 64 KB** (0x2154B24). Safe, as each block knows how it was made. Three times as slow per block, and these pieces go to the top end, where the large gap is, and would cut it up. That second point is new and speaks against it more than the time does.
+
+**e. A heap of its own.** The kind is known at each take (0x8E97A0 finds the innermost owner of the thread), so files being read (0x12 Resource manager-RDBSource) or textures being unpacked (0x4F Texture Loader) could be sent elsewhere. Frees reach the allocator through one method (vtable 0x19BAEB4, slot 4), so the heap of a block could be told there by its address. But one block that outlives the change of zone keeps its piece, and one free that goes past that method corrupts both heaps. About a hundred places have the count written out inline and then call that method; whether all do was not checked. Only if `memory.csv` shows a kind that takes 100 MB or more while loading and falls to about 0.
+
+**f. Not growing so high.** The three repairs above. And `shaderroom` early: the 213 MB of shaders leave a hole that the next zone fills if they go before it loads. At 18:39 they went after the heap had grown, and `heap_mb` stayed at 1,184. After the start at 18:50, with the switches on from the beginning, it was 530 to 583 instead of 929 (another zone, so only the 213 are certain).
+
+### In this order
+
+| | gain | basis | risk | effort | switch | test outside | measure inside |
+|---|---|---|---|---|---|---|---|
+| 1. counters A, B, C and the two tours | none, but decides the rest | | very low, reads only; B holds a lock briefly | half a day | always on | `findtrim.h`: `hole_back_mb` against a count by hand | |
+| 2. `store` tells its count, lets all go at the order at once, keeps little over a change | 200 to 300 MB of heap that is not taken | 71 to 318 MB growth at a change with `store`, 0 to 105 without; an upper limit, since two of those zones were new | low | small | in `store` | the client's own 0x94D8B0 and 0xAC71B0 on made-up things that use each other, three deep: rounds, and what is left | `once`, `used_peak_mb`, `heap_peak_mb` |
+| 3. `shaderroom` before the first change of zone | up to 213 MB of heap | 700 to 487 in use at 18:39 | none new | none, if it is on from the start | `shaderroom` | is tested | `heap_mb` |
+| 4. splitting | `hole_back_mb`, up to some hundred MB | OPEN; about 65% of what is free in the made-up test | high | several days | new, off | above | `open_mb`, `gap_mb` before and after a change |
+| 5. pieces apart | less than 4 | table in finding 1 | medium | small | new, from the start only | `findtrim.h` | `heap_back_mb` |
+
+After 2 and 3 a tour should end near 700 MB of heap instead of 1,184 (estimate: the largest zone, 3070, needs about 710). If it does, 4 and 5 are not needed.
+
+**Not worth it:** b and d; more trims (3 to 13 MB each); returning pools, before `pools_empty` shows more than 50 MB; a search for a leak in the client, unless `memory.csv` of the tour without `store` shows a kind that does not come back.
+
+### Still open
+
+- How much of the 700 MB could be split off at all.
+- What 3070 and 3100 leave behind without `store`.
+- Whether the new zone starts loading before or after the signal. If after, repair 2 brings all of its gain; if before, only a part.
+- The stores that CollectGarbage empties (0xC45630, 0x989E70, 0x723950, 0x724770, 0x7A4880), sound and Flash were not read. Their kinds are in `memory.csv`: 0x3D and 0x3E sound, 0x75 and 0x76 Scaleform, 0x4E and 0x4F textures.
+
 ## Looked at and dropped
 
 - **Handles.** The column climbs to 3,675, but it shows the lowest free number and falls back to about 590 again and again, also after 100 minutes. No leak.
@@ -201,6 +368,6 @@ The rule in `store.h` (`Limit`): a quarter less each round under 256 MB, nothing
 
 ## Not reached
 
-- Which objects hold on to blocks over a change of zone, if any do. Without the count of finding 1 there is no telling whether to look.
+- Which objects hold on to blocks over a change of zone, if any do. With the count there is no sign of it in the heap (section 7); the client's own table of owners would name them.
 - The heaps of PhysX, of the browser (Awesomium) and of the graphics driver, which also take part in `mapped_mb`.
 - What the 1,000 MB set aside consist of. One look at the list of areas of the running game would tell; that was not allowed here.
