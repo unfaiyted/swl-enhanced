@@ -119,6 +119,8 @@ Worth keeping in mind: with `sweep` a ring made in a loop costs memory for up to
 
 **Repair:** call 0x8B3210 for each size and take the pool out of the sorted table as well, which it does not do: without that the next free finds a pool that is gone, and the game crashes. Not a small patch. Smaller numbers in the table would need only data, but the sizes seem to be made from measurements, and more pools make each free search longer. **Not recommended** before the count of finding 1 shows many free places.
 
+**Counted 2026-12-29:** 0 or 1 pool is empty nearly always, 5 at most, so returning them brings nothing. But 100 to 130 MB are free places in pools that are partly full. Smaller numbers in the table are the way, see [addresses.md](addresses.md), section 9.
+
 ## 4. The emergency clean-up tidies the wrong heap
 
 If an allocation fails, 0x8ADA41 calls "CollectGarbage" (0x4030A0, entered at 0x40339D). That empties several stores of the client and then calls `HeapCompact(GetProcessHeap())` (0x4032FF to 0x403308). The client's blocks are not in that heap but in its own, which is not trimmed. A retry (0x8ADA6C) for a small block then finds the holes; the graphics driver, which needs addresses from Windows, gains only the single large blocks.

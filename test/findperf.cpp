@@ -7,6 +7,7 @@
 #include "../addons/perf/tweaks.h"
 #include "../addons/perf/flash.h"
 #include "../addons/perf/tour.h"
+#include "../addons/perf/heaps.h"
 typedef unsigned char B; extern "C" { void* g_f __asm__("_g_f"); B* g_s __asm__("_g_s"); }
 static unsigned ask(void* f, B* s) { g_f = f; g_s = s; __asm__ volatile("pushal; movl _g_s,%%esi; call *_g_f; popal" ::: "memory", "cc"); return *(unsigned*)(s + 0x34); } // as the client calls it: the state in esi
 extern "C" { void* g_ask[4] __asm__("_g_ask"); } __attribute__((naked)) static void noAnswer() { __asm__("ret $20"); } __attribute__((naked)) static void askCrowd() { __asm__("pushal; pushl $0; pushl $0; pushl $0xC350; pushl _g_ask+8; pushl _g_ask+4; movl _g_ask,%ecx; call *_g_ask+12; popal; ret"); } // the question as the client asks it, with the answer left as it is

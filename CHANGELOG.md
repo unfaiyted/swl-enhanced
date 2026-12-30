@@ -3,6 +3,7 @@
 ## Not released
 
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
+- `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
 
 ## 2026-12-29, items in the chat
 
