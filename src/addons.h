@@ -148,7 +148,7 @@ static void load(Slot& s) {
     if (unfinished) say("addon %s: its last start was cut short, trying once more", s.name);
     if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
     static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
-    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer, hPerson}; s.frames = 0; s.slow = 0;
+    s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer, hPerson, motors::feel}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
     if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();

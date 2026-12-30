@@ -61,7 +61,7 @@ class SwlPadCfg {
         ["Tab targeting: the d-pad chooses targets", "Settings.TabTarget", "b", 0], ["People of the game too, outside a fight", "Settings.TargetNpcs", "b", 1], ["Other players too, outside a fight", "Settings.TargetPlayers", "e", 1, ["No", "Yes", "When no enemy is near"]], ["Your enemy stays the target", "Settings.KeepTarget", "e", 1, ["No", "Until another", "Until you change"]],
         ["D-pad up", "TabTarget.DpadUp", "k", "PARTYPREV"], ["D-pad down", "TabTarget.DpadDown", "k", "PARTYNEXT"], ["D-pad left", "TabTarget.DpadLeft", "k", "TARGETPREV"], ["D-pad right", "TabTarget.DpadRight", "k", "TARGETNEXT"], ["Square", "TabTarget.X", "k", "TARGETMENU"], ["Circle", "TabTarget.B", "k", "TARGETBACK"], ["L3", "TabTarget.L3", "k", "X"], ["Touchpad", "TabTarget.Touch", "k", "FOCUS"]]; // these apply only while it is on
     static var ADDONS:Array = []; // filled from bar.xml: whatever the DLL found
-    static var values:Object = {}; static var nums:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false;
+    static var values:Object = {}; static var nums:Object = {}; static var queue:Object = {}; static var seq:Number = 0; static var age:Number = 1000; static var dirty:Boolean = false; static var changes:Number = 0; // changes: counts them, see SwlPadTouch
 
     static var page:Number = 0; // the page of the hotbar that is shown, 0 to 3
     static function slotKey(i:Number, p:Number):String { if (p == undefined) p = page; return (i < 8 ? "HoldLT" : "HoldRT") + (p > 0 ? String(p + 1) : "") + "." + SLOTS[i % 8]; }
@@ -85,7 +85,7 @@ class SwlPadCfg {
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
     static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
     static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
-    static function change(key:String, v:String):Void { values[key] = v; nums = {}; queue[key] = v; dirty = true; age = 0; }
+    static function change(key:String, v:String):Void { if (values[key] != v) changes++; values[key] = v; nums = {}; queue[key] = v; dirty = true; age = 0; }
     static function flush():Void {
         if (!dirty) return; dirty = false;
         for (var k:String in queue) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "set " + seq + " " + k + "=" + queue[k]); }

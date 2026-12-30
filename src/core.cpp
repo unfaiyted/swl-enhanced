@@ -12,6 +12,7 @@
 #include <string.h>
 #include "mapper.h"
 #include "settings.h"
+#include "click.h"
 #include "front.h"
 #include "hidpad.h"
 #include "xpad.h"
@@ -201,6 +202,7 @@ static void tailOpen() {
     if (g_tail == INVALID_HANDLE_VALUE) { if (!told) logf_("menu: cannot read ClientLog.txt (%lu)", GetLastError()); told = true; } else { findFront(); SetFilePointer(g_tail, 0, 0, FILE_END); }
 }
 static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
+static click::Clicks g_clicks;
 static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     static char line[512]; static int n; static bool skip; char buf[4096]; DWORD got; enum { MOST = 160 }; static pad::Change c[MOST]; int nc = 0; // a whole tab of settings can come at once
     DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid); bool front = pid == GetCurrentProcessId(); // g_focused is only known with a controller
@@ -208,6 +210,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
         line[n] = 0; if (g_cfg.mode == pad::NATIVE && !pad::nativeLine(line)) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        if (unsigned at, v; !skip && pad::parseSteps(line, "felt", &v, &at)) motors::click(g_clicks.told(menu, at, v));
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
@@ -304,7 +307,7 @@ static DWORD WINAPI padThread(void*) {
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
             else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
-        motors::step(hid.isOpen() ? hid.canRumble() : slot >= 0 && set, tick, logf_, motor);
+        const bool shakes = hid.isOpen() ? hid.canRumble() : slot >= 0 && set; motors::g_quick = hid.isOpen(); motors::step(shakes, tick, logf_, motor);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.live; // the developer's stage, docs/stage.md
             if (had) { if (typing::g_on) st.end("the player is writing", menu, tick); tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             bool on = hand::step(menu, s.Gamepad, tick, p == GetCurrentProcessId(), inWorld(), !typing::g_on && !g_pressing && !g_wantMenu, typing::g_hand, logf_); static bool hands;
@@ -340,6 +343,7 @@ static DWORD WINAPI padThread(void*) {
         lastBtn = btn; mapper.front = front; if (front) g_wantMenu = 0;
         menu.sticks(s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, btn >> pad::LB & 1, tick);
         btn = menu.share(btn, tick); bool quiet = !menu.light && menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
+        if (int f = g_clicks.step(menu)) { motors::click(f); motors::step(shakes, tick, logf_, motor); } // felt in the round in which it was pressed
         { static unsigned seen; if (menu.count != seen) { seen = menu.count; if (menu.open == 14 && (menu.last[7] == 12 || menu.last[7] == pad::RT)) direct::earn(); } } // Cross or R2 on the on-screen keyboard
         if (was != (menu.open != 0)) logf_("menu closed%s", menu.why);
         if (quiet) { // our screens need no pointer, unless the real mouse moves: many small steps, as below

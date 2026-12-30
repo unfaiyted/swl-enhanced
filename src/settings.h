@@ -167,6 +167,9 @@ struct Menu {
         auto q = [](float a, float b) { float l = a * a + b * b; int v = l < .04f ? 10 : (int)(a * 10 + 10.5f); return v < 0 ? 0 : v > 20 ? 20 : v; };
         snprintf(z, sizeof z, "%02d%02d%02d%02d%d", all ? q(lx, ly) : 10, all ? q(ly, lx) : 10, q(rx, ry), q(ry, rx), all && l1 ? 1 : 0); // every other full window: the right stick alone, for long texts (SwlPadScroll)
     }
+    int felt = 0; // what the player should feel of this round's buttons, one of FEEL_... in addon.h, the strongest; click.h takes it away
+    void feel(int what) { if (what > felt) felt = what; }
+    static int kind(int b) { return b < 4 || b == LB || b == RB || b == LT || b == RT ? 2 : b == 13 ? 4 : 3; } // FEEL_MOVE, FEEL_BACK, FEEL_PRESS
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
     void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
@@ -181,9 +184,9 @@ struct Menu {
         static const uint32_t OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15, OTHER = 1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT;
         owned &= down; if (!light) return down & ~owned;
         uint32_t hit = down & ~prev & ~owned & (down & OTHER ? 0 : OWN); prev = down; owned |= hit;
-        if (hit >> 13 & 1) { hide(); return down & ~owned; }
-        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i < 4) { rep = 1u << i; at = now + 350; } }
-        if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 90; }
+        if (hit >> 13 & 1) { hide(); feel(4); return down & ~owned; }
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i < 4) { rep = 1u << i; at = now + 350; } }
+        if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
         return down & ~owned;
     }
     // Returns true while the game should see nothing.
@@ -193,14 +196,14 @@ struct Menu {
        
         if (open != MAP && !want && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
-        if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) push(LB); } // there L1 is also half of the zoom, so on its own it counts when it is let go
-        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
+        if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) { push(LB); feel(2); } } // there L1 is also half of the zoom, so on its own it counts when it is let go
+        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
         if (hit >> 13 & 1) { if (!asked) askedAt = now; held = true; heldAt = now; } else if (!(down >> 13 & 1)) held = false;
         if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { hide(", Circle was held"); return true; }
-        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); if (i == 13) asked = count; else if (i > 3) newsAt = now; if (i < 4) { rep = 1u << i; at = now + 350; } }
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i == 13) asked = count; else if (i > 3) newsAt = now; if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
-        else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); at = now + 70; }
+        else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 70; }
         return true;
     }
 };

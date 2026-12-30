@@ -85,7 +85,7 @@ All this is on when you install the mod for the first time. Every part is a swit
 - Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons ([docs/native.md](docs/native.md))
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
-- Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
+- Rumble: menus, hits, dodging, low health and finds can be felt, and if you want your blows and the shakes of the picture (addon, off at first; [docs/rumble.md](docs/rumble.md))
 - Enemies that fall when your blow lands, not before (addon Looks, off at first; [docs/addons.md](docs/addons.md#looks))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only

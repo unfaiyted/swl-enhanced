@@ -26,17 +26,22 @@ inline bool parse(const uint8_t* r, unsigned n, bool bluetooth, State* s) {
     s->lx = axis(a[0] - 128); s->ly = axis(128 - a[1]); s->rx = axis(a[2] - 128); s->ry = axis(128 - a[3]);
     return true;
 }
+// Which way of playing the motors the controller knows, from its feature report 0x20 (64 bytes, its number first): the version of its firmware, two bytes at 44. SDL's limit, the stricter of the two in use; the Edge always knows it.
+enum { VERSION = 0x20, VERSION_LEN = 64 };
+inline unsigned version(const uint8_t* r) { return r[0] == VERSION ? r[44] | r[45] << 8 : 0; }
+inline bool newer(unsigned version, bool edge) { return edge || version >= 0x0224; }
 // Output report that plays the two motors and nothing else. Every group of values in it counts only if its flag is set, and we set the two for
 // the motors: lights, player number, triggers, microphone and volume stay as they are. Layout: docs/rumble.md.
 enum { USB_OUT = 48, BT_OUT = 78 };
 inline uint32_t crc(uint32_t c, const uint8_t* p, unsigned n) { while (n--) { c ^= *p++; for (int i = 0; i < 8; i++) c = c >> 1 ^ (c & 1 ? 0xEDB88320u : 0); } return c; }
 // low: the strong motor on the left, high: the light one on the right, 0 to 255. r: BT_OUT bytes. Returns how many are used.
-inline unsigned rumble(uint8_t* r, bool bluetooth, uint8_t count, uint8_t low, uint8_t high) {
+inline unsigned rumble(uint8_t* r, bool bluetooth, uint8_t count, uint8_t low, uint8_t high, bool newer = false) {
     for (int i = 0; i < BT_OUT; i++) r[i] = 0;
     uint8_t* c = r + (bluetooth ? 3 : 1);
     c[0] = 0x03; // 1: motors as in older pads, 2: instead of the fine haptics that come as sound
     auto half = [](uint8_t v) { return (uint8_t)((v + 1) / 2); }; // this older way plays about twice as strong as an Xbox pad would
     c[2] = half(high); c[3] = half(low);
+    if (newer) { c[0] = 0x02; c[38] = 0x04; c[2] = high; c[3] = low; } // the finer way of newer firmware, at full strength: "more like the motors of older pads" (Sony, in the kernel's driver)
     if (!bluetooth) { r[0] = 0x02; return USB_OUT; }
     r[0] = 0x31; r[1] = (uint8_t)(count << 4); r[2] = 0x10;
     const uint8_t head = 0xA2; uint32_t k = ~crc(crc(0xFFFFFFFFu, &head, 1), r, BT_OUT - 4); // the pad ignores a report whose checksum is wrong

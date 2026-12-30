@@ -1,7 +1,7 @@
 // Everything an addon needs: include this one file. See docs/addons.md.
 // Plain C layout, so any compiler that can make a 32-bit Windows DLL will do.
 #pragma once
-enum { ADDON_ABI = 7 }; // the host only ever grows at its end, so addons built for 6 go on working: the core tells from swlpad_abi, below, what an addon was built for
+enum { ADDON_ABI = 8 }; // the host only ever grows at its end, so addons built for 6 go on working: the core tells from swlpad_abi, below, what an addon was built for
 
 struct AddonRumble { unsigned char low, high; unsigned short ms; }; // one step: low is the strong, slow motor on the left, high the light, quick one on the right, 0 to 255
 
@@ -24,7 +24,10 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     // who: FOR_ANYBODY or FOR_GROUP. otherwise: with FOR_GROUP, all others see the entry grey with these words; null leaves it out for them.
     // The same run once more changes its entry, text null takes it away. Up to 4 for each addon; false if there is no room. Ends with the addon.
     bool (*person)(const AddonHost*, const char* text, int who, const char* otherwise, void (*run)(const char* person));
+    // How a button in our own screens feels (FEEL_...). The core plays it itself in the moment of the press; the last addon that says so decides. Null and 0: nothing. Ends with the addon. Since interface 8.
+    void (*feel)(const AddonHost*, int what, const AddonRumble* steps, int count);
 };
+enum { FEEL_HELD = 1, FEEL_MOVE, FEEL_PRESS, FEEL_BACK, FEEL_END, FEEL_REFUSED, FEEL_DONE, FEELS }; // HELD: each step while a direction is held. END: there is nothing in that direction. The first four in the order of their weight, as Menu in settings.h counts on it
 enum { FOR_ANYBODY = 1, FOR_GROUP = 2 };
 // Drawing. Units: the screen is 900 high or more, whatever its resolution. Colours are 0xAARRGGBB. Text is UTF-8.
 struct AddonCanvas {

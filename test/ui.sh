@@ -1,6 +1,7 @@
 #!/bin/bash
 # Renders and drives the real UI against a stand-in game API, invisibly. usage: test/ui.sh [scene ...]   (default: every file in test/ui/scenes)
 # GROUND=bright|busy|dark: pictures over that scenery instead of plain brown. LIGHT=1: also measure in every picture whether the texts can be read over all of them (slower).
+# FEEL=1: the clicks of the rumble addon on, and each "nothing more in that direction" is held against the picture (slower; not for the scene rumble).
 # Screenshots and logs land in build/uitest. Every scene needs one core and has a clock of its own, so a busy computer makes it slower, never different.
 # All copies of the repository share SLOTS places for scenes, so a short run gets in as soon as any scene of a long one ends. A run takes five of them at most (JOBS=12: twelve). The longest scenes start first.
 cd "$(dirname "$0")/.." || exit 1; B=$PWD/build/uitest; R=toolchain/ruffle; M=toolchain-as2/x/usr; mkdir -p "$B"

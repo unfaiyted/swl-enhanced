@@ -1,14 +1,14 @@
 # Rumble
 
-The controller rumbles when something happens to you. The core plays it, an addon decides what is felt. **Built, off by default, and not yet felt by anybody**: everything below the line "in the game" is still to be tried.
+The controller rumbles when something happens to you, and at each press in our menus. The core plays it, an addon decides what is felt. **Off by default. Felt in the game on 2026-12-30 (by cable): it works, but clicks in menus were sometimes missing.** That is repaired since, and blows, shakes and rewards are new; all of that is still to be felt.
 
 ## In short
 
-- **DualSense by cable: possible, and built.** We already have the controller open for reading and writing; one report of 48 bytes plays the two motors.
+- **DualSense by cable: works.** We already have the controller open for reading and writing; one report of 48 bytes plays the two motors.
 - **DualSense by Bluetooth: built**, with the checksum it needs, but nobody has tried it.
 - **Xbox-style pads: built**, through `XInputSetState`.
 - Nothing has to be installed and no udev rule is needed: Proton opens the controller for writing already, or our buttons would not work.
-- The client has no rumble for gamepads of its own. It has a class for camera shakes, and support for amBX, an old system of lamps, fans and *rumblers* (see "Later").
+- The client has no rumble for gamepads of its own. It has shakes of the camera, which we follow, and support for amBX, an old system of lamps, fans and *rumblers* (see "Later").
 
 ## How it gets to the controller
 
@@ -18,7 +18,14 @@ The controller rumbles when something happens to you. The core plays it, an addo
 | DualSense, Bluetooth | output report `0x31`, 78 bytes: a number that counts up, `0x10`, the same 47 bytes, CRC-32 over `0xA2` and the report | padded to the longest report, as Windows wants it |
 | others | `XInputSetState` | Proton passes it on through SDL or the kernel |
 
-The 47 bytes begin with flags that say which of the following groups count. We set two flags, "motors as in older pads" and "motors instead of the fine haptics", and the two motors behind them. **All other flags are 0, so lights, player number, triggers, microphone and volume are not touched**; `test/mapper_test.cpp` checks every byte. We halve the values, as SDL does, because this older way plays about twice as strong as an Xbox pad. Newer controllers also know a finer way (another flag, firmware 2.21 or 2.24 and up, the sources differ); that needs a question to the controller at the start and is left for later. Sources: the kernel's [hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), SDL's [SDL_hidapi_ps5.c](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c). Described here, not copied.
+The 47 bytes begin with flags that say which of the following groups count. There are two ways, and we ask the controller once, when it is opened, for the version of its firmware (report `0x20`), as the kernel and SDL do:
+
+- **The newer way**, from firmware 2.24 on and on every Edge: one flag, "motors in the newer way", and "motors instead of the fine haptics", with full values. Sony says it feels more like the older pads. (The kernel's limit is 2.21, SDL's 2.24; we take the stricter one)
+- **The older way** for all others, or if the question is not answered: "motors as in older pads", with half the values, as SDL does
+
+`swlpad.log` says which: `DualSense opened directly (USB, 64-byte reports), firmware 2.24, motors the newer way`. **All other flags are 0, so lights, player number, triggers, microphone and volume are not touched**; `test/mapper_test.cpp` checks every byte.
+
+**What begins after silence is sent twice**, 8 ms apart. SDL found that a DualSense "takes 2 packets to stop audio haptics and start emulated rumble" ([its source](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c)); with one, a short click could be swallowed inside the controller. Whether that happened here is not known: no test without the controller can show it. Sources: the kernel's [hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), SDL's [SDL_hidapi_ps5.c](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c). Described here, not copied.
 
 **Under Proton** (read in the public source of Valve's Wine, branch `experimental_11.0`, not measured): `winebus` uses hidraw for the DualSense by default and opens it for reading and writing. A `WriteFile` with a known report number and at least its length goes straight to the controller; reading goes on meanwhile. By Bluetooth, Wine shortens the controller's reports until a program writes to it for the first time, then it passes them on in full; `ds::parse` knows both.
 
@@ -27,12 +34,24 @@ The 47 bytes begin with flags that say which of the following groups count. We s
 - Steam may write too, if Steam Input is on for the controller. If it sends "motors 0" while ours run, ours end early. We repeat the order every 0.4 seconds for that reason. Not tried.
 - Another program that plays the fine haptics is silenced while we rumble.
 
-**Two other things the DualSense can do**
+## What the DualSense can do here
 
-| | Realistic here? |
-|---|---|
-| Fine haptics | Later, by cable only. They are sound: channels 3 and 4 of the controller's USB sound device. It would need a 4-channel sound stream of our own from inside the game, and Proton's support for that is recent and changing. By Bluetooth: no public, stable way that we know of. The motors do nearly everything on the list below |
-| Triggers with resistance | Technically easy, the same report with two more flags and 11 bytes for each trigger. But L2 and R2 hold our hotbar layers all the time, so resistance would tire the fingers, and it stays on after a crash. At most a light click point, as an experiment |
+As of 2026-12-30, from public sources, not measured on a controller.
+
+| | By cable | By Bluetooth | Here |
+|---|---|---|---|
+| Two motors, played by its fine actuators | yes | yes | built, in the newer way where it knows it |
+| Fine haptics (sound on channels 3 and 4 of its USB sound device) | Proton supports it since 10.0-4, but only if the desktop shows the controller as **one device with four channels**. On some systems it does not, and the user has to change the sound setup | known only from taking it apart (reports `0x32`, `0x36`), not from Sony; not in Proton itself | designed, not built |
+| Triggers with resistance | yes, 11 bytes each | yes | **not built** |
+
+**Fine haptics, why not now.** On this computer the sound server showed no such device on 2026-12-30 (the controller may have been off). The volume of that device weakens the haptics, a device at rest may swallow the beginning, and while it plays, the motors must be off, because each silences the other. All that can only be tried with a controller in the hand. The motors do everything on our list. The design, if it is wanted:
+
+1. A thread in the addon looks for a sound device "Wireless Controller" with four channels, best by the same container id as our HID device, and opens it shared, never exclusive (Wine refuses that), 48 kHz, four channels, 1 and 2 always silent.
+2. The language stays: each step {strong, light, ms} becomes a wave, strong 60 Hz left, light 170 Hz right, with a sharp beginning of 5 ms. So one table serves both.
+3. Any doubt goes back to the motors at once: no device, no four channels, an error, the buffer not taken for 50 ms, Bluetooth. Before the first wave the flags for the motors are taken back, and the other way round.
+4. A silent stream only while the addon is on, and closed after some seconds without anything.
+
+**Triggers, why not.** The effect is technically easy (a click point: `25`, start and end, strength; off: `05`). But the controller keeps it until somebody takes it away. Nothing of ours runs after a crash or when the game is killed, and neither the kernel nor SDL clears it. It would stay until our next start. "Gone after a crash" cannot be promised, and L2 and R2 are held all the time here. So it is left out, and there is no switch for it.
 
 ## When the motors stop
 
@@ -42,16 +61,98 @@ Whatever plays has an end in itself: 2 seconds at most for one pattern, and afte
 - the addon is switched off, reloaded, or the core is replaced or closed
 - the UI dies: it only reports events, so nothing new comes; the heartbeat ends by itself after 20 seconds
 
-A stop is sent twice. Losing the controller forgets everything. **The one gap:** if the game is killed in the very moment a pattern plays, nobody is left to send the stop, and the DualSense may go on until it is told otherwise. Pull the cable or switch it off (hold PS for ten seconds). Patterns are short to keep that unlikely.
+A click ends in the same way: it is a pattern like all others. A stop is sent twice. Losing the controller forgets everything. **The one gap:** if the game is killed in the very moment a pattern plays, nobody is left to send the stop, and the DualSense may go on until it is told otherwise. Pull the cable or switch it off (hold PS for ten seconds). Patterns are short to keep that unlikely.
+
+## Buttons in our menus: why clicks were missing
+
+Until 2026-12-30 a press went from the core to `state.xml`, to the UI, back as a line in `ClientLog.txt`, to the addon and only then to the motors. Measured with the real DLL, a stand-in controller and a stand-in for the UI (`test/clicks.sh`, on a busy computer):
+
+| 108 presses: slow, quick, in turn, two buttons, held | Felt | From the press to the order for the motors, middle of each kind |
+|---|---|---|
+| before, UI at 60 pictures a second (107 presses) | 85 | 50 to 70 ms |
+| before, at 30 | 90 | 72 to 92 ms where it was not blurred by missing ones |
+| click from the core, but still with cause 1 below, four runs | 416 of 432 | 0 to 1 ms |
+| **now**, five runs, three at 60 and two at 30 | **540 of 540** | **0 to 1 ms, at most 11; 12 to 16 if the click before it still plays**, as the gap comes first |
+
+The answer of the UI and the log are played by the test, so the real delay in the game before is not known. After, neither has a part in it. What the controller needs until it moves comes on top, and is not known either.
+
+What swallowed them:
+
+1. **Everything that played was thrown away when a picture was drawn at the wrong moment.** The motors stop when the game draws nothing for 0.7 s. The controller thread took the time, then compared it with the time of the last picture; if one was drawn in between, the difference was below zero, which counted as "49 days ago". It hit about 4 of 100 clicks here, at any pace, and also every other pattern that was playing. This one was found last, and fits "sometimes skips" best (inference)
+2. **One place for one value.** Each line of the UI replaced the last one of its kind, and the addon looked once a frame. Two presses in one reading of the log (every 40 ms) were one click. In the test this was most of it
+3. **The strongest wins, per motor.** A click that came while the last one still played (45 ms) was the same strength, so nothing changed. When one arrived late and the next early, two became one
+4. **A direction held:** 70 ms from step to step, 45 of them click. The 25 that were left are too few to feel two things: guidelines ask for 50
+5. **Screens that did not count:** the map, the chat, the quest list and the game's small windows gave none, nor did the press that closes a window or opens one of those
+6. **Perhaps the controller itself**, see "sent twice" above. Inference
+
+Not the cause: the 3 seconds without a pause, the number of voices, the halved strength.
+
+**Now the core gives the click in the round in which it reads the press** (`src/click.h`), if one of our screens has the buttons. A new click ends the last one with 12 ms of silence, and comes on top of whatever else plays. Each step of it counts from when the controller was really told, so a round that takes long, or a controller that is busy, cannot swallow one (`test/mapper_test.cpp` tries it with rounds up to 60 ms late). The UI only corrects (`ui/SwlPadTouch.as`), and says nothing for an ordinary press:
+
+| | |
+|---|---|
+| nothing more in that direction | a dull push once. From then on that direction is silent, held or pressed again, until something else is pressed |
+| it did something after all | the click comes late, that once |
+| refused | two pushes, after the click |
+| it worked (bought, saved, learnt) | a light and a firmer tap, after the click |
+
+Whether a direction led nowhere the UI sees by comparing the numbers of its screen before and after; in doubt it was something (`FEEL=1 test/ui.sh <scenes>` looks at the picture as well and names each push that was wrong). So the first press at an end still clicks: that cannot be known in time. Other buttons are never silenced.
 
 ## How it is built
 
-- `src/dualsense.h`: the bytes. `src/hidpad.h`: sends them without ever waiting. `src/rumble.h`: mixing (the strongest wins, per motor) and when to write; no Windows in it. `src/motors.h`: the service. Only the controller thread writes. While nothing rumbles it costs a lock and a comparison per round, and **before the first rumble nothing at all is written to the controller**.
-- `host->rumble(host, steps, count)` for native addons, see [addons.md](addons.md). Each addon owns what it plays.
-- `ui/SwlPadFeel.as` reports events as `data` lines, only while this addon is on, and no names.
-- `addons/rumble`: `patterns.h` is the table to tune, `feel.h` decides, `addon.cpp` connects.
+- `src/dualsense.h`: the bytes. `src/hidpad.h`: sends them without ever waiting. `src/rumble.h`: mixing (the strongest wins, per motor; clicks on top) and when to write; no Windows in it. `src/click.h`: which presses are felt. `src/motors.h`: the service. Only the controller thread writes. While nothing rumbles it costs a lock and a comparison per round, and **before the first rumble nothing at all is written to the controller**.
+- `host->rumble(host, steps, count)` and `host->feel(host, what, steps, count)` for native addons, see [addons.md](addons.md). Each addon owns what it plays.
+- `ui/SwlPadFeel.as` reports events as `data` lines, only while this addon is on, and no names. `ui/SwlPadTouch.as`: the corrections for menus.
+- `addons/rumble`: `patterns.h` is the table to tune, `feel.h` decides about events, `blows.h` about blows and shakes, `site.h` has the two places in the client ([client/feel.md](client/feel.md)), `addon.cpp` connects. With "Blows" and "Shakes" off nothing of the client is touched.
 
-**How quick:** the UI gathers hits for 40 ms, the core reads the log every 40 ms, then comes the next picture. Expect 60 to 130 ms after the client knows of it. Good enough for a hit, too slow for the click of a button; that would have to start in the core.
+**How quick**
+
+| | From | To the order for the motors |
+|---|---|---|
+| Buttons | the core sees the press | 0 to 1 ms, or 12 to 16 right behind another click; measured with stand-ins. Before: about 50 to 90 |
+| Blows, shakes | the client shows them | the next round of the controller thread, about 5 ms, worked out |
+| Hits on you, dodge, finds | the client knows of it | 60 to 130 ms, worked out: gathered for 40, read every 40, the next picture |
+
+## The language
+
+What good games do, and what follows for our table. Sources read on 2026-12-30; most numbers come from phones and laboratories, none from a DualSense, so the hand has the last word.
+
+| Rule | Source | Here |
+|---|---|---|
+| Often means faint, rare means strong. Too much numbs the hands, and then people switch it off | [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles) | steps in menus use the light motor only; full strength is for heavy hits and dying |
+| The best is missed when it is off, not noticed while it is on | [Apple](https://developer.apple.com/design/human-interface-guidelines/playing-haptics) | casts, which would play all the time, are off |
+| Up to about 30 ms it is a click, longer a buzz | [study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11814341) | 25 to 45 ms in menus and for blows |
+| Motors with a weight need 50 to 100 ms to get going. So for short things raise the strength, not the length | [Texas Instruments](https://ti.com/lit/pdf/slyt483) | clicks are strong and short; on pads other than the DualSense half as long again |
+| 50 ms between two pulses, and strengths at least 1.4 times apart | [Android](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects) | few levels; kinds differ by motor and rhythm first. A held direction leaves 45 ms |
+| Keep the top for the worst threats | [Returnal](https://blog.playstation.com/2021/05/13/how-housemarque-created-returnals-immersive-dualsense-controller-effects/) | hits on you are stronger than blows of yours |
+| No long or overlapping effects; after a rest it is felt more | [Meta](https://developers.meta.com/horizon/design/haptics-best-practices/) | shakes fall to half after a quarter of a second; one ability that hits five is one push |
+| Under 50 ms after the press it belongs to the press | [Microsoft](https://microsoft.design/articles/haptics-design-and-implementation/), [thesis](https://theses.gla.ac.uk/7075) | clicks start in the core |
+| Off, a strength, and each kind by itself; never the only sign of anything | [Xbox](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/110), [Game Accessibility Guidelines](http://gameaccessibilityguidelines.com/include-toggle-slider-for-any-haptics/) | five groups, each with a strength |
+
+Big games do not make one feel for each ability either: they drive a few from values of the game, as here by the strength of the blow.
+
+| Group | Event | Strong / light, ms | Says |
+|---|---|---|---|
+| Menus | a step | 0/170 35 | light |
+| | the same, held | 0/115 25 | fainter, 14 a second |
+| | a button | 70/230 40 | firm |
+| | back, closed | 60/100 35 | softer, deeper |
+| | nothing more there | 120/0 40 | dull |
+| | refused | 150/0 45, pause 60, again | no |
+| | it worked | 0/120 30, pause 60, 60/200 45 | yes |
+| Hits | light, medium, heavy | 70/150 50, 170/150 80, 255/220 140, all fading | weight |
+| | heartbeat, dying | 130/0 70, pause, 90/0 60; 255/120 fading over 0.85 s | |
+| | dodge, ready again | 60/150 45; 0/110 35 | |
+| Blows | weaker than your usual (under 55 %) | 0/80 28 | |
+| | usual | 70/130 35 | |
+| | stronger (from 1.7 times) | 150/160 45, 70/30 50 | |
+| | critical | 140/255 40, 60/100 45 | sharp |
+| | a cast at 1/4, 1/2, 3/4 | 0/70, 0/100, 0/140, each 30 | builds up; the blow itself is the end |
+| Shakes | power 1, 2, 3, 4 | strong motor 75, 109, 159, 230, a third of it on the light one, uneven | as long and as far away as the picture, 2 s at most |
+| Finds | rare find | 0/120 60, 0/170 60, 60/220 140 | |
+| | quest done, new level | 0/120 50, 80/190 120, 40/80 80 | rising |
+
+A blow is felt at most every 120 ms, and at two thirds if they come quicker than every 260. If something stronger plays on the same motor, that wins.
 
 ## Ideas, ranked by worth against effort
 
@@ -67,14 +168,14 @@ Strength as strong motor / light motor, 0 to 255. "Known by": **S** a signal or 
 | 6 | **Stunned, rooted, knocked down** | S `SignalStateAdded`, `CharacterState` (impaired, hindered) | likely | 200/60 120 ms, then weak 60/0 while it lasts, 1 s at most | on |
 | 7 | **Ultimate ready** | S energy, `e_AnimaEnergy` is full | yes | rising 0/60, 0/120, 80/200, 70 ms each | on |
 | 8 | **Large enemy cast at you begins** | S `SignalCommandStarted` of your target, also uninterruptible ones | only your target; whether it is meant for you is not known | two pulses 0/140 40 ms | off |
-| 9 | **Camera shakes** (explosions, quakes, giants) | C class `ShakeCameraEffect_c`; the client also has a setting-like name `CritCameraShake` | found by name only; its values and place must be found as in `zoom.h` | follow its strength on the strong motor | on, once it works |
+| 9 | **Camera shakes** (explosions, quakes, giants) | C class `ShakeCameraEffect_c` | yes, outside the game | follows its power, length and distance | built, off until tried |
 | 10 | **Critical hit on you** | S `GlobalSignal.SignalDamageNumberInfo`: kind of result, and whether it goes to you or from you | likely; whether it still comes with damage numbers switched off is unknown | one step stronger than 1 | on |
-| 11 | **Quest done, level up, achievement, lore** | S `SignalMissionCompleted`, level, `SignalTagAdded` | yes | 0/120 60, pause, 0/160 60, 80/200 160 | on |
-| 12 | **Your own critical hits** | S as 10 | likely; many a second with some weapons | 0/70 25 ms, at most 4 a second | off |
+| 11 | **Quest done, level up** (built), achievement, lore | S `SignalMissionCompleted`, level, `SignalTagAdded` | yes | see the table above | built, on |
+| 12 | **Your own blows, and critical ones** | C the client's own way of showing results | yes, outside the game | see the table above | built, off until tried |
 | 13 | **Weapon's resource full** | S `Resource.SignalResourceChanged` | yes | 0/90 30 ms, once until it was used | off |
 | 14 | **Your cast interrupted** | S `SignalCommandAborted` | yes; also when you stop it by walking | 90/0 40, pause, 90/0 40 | off |
 | 15 | **Group invitation, queue ready, message to you** | S `SignalTeamInvite`, group finder; U chat | yes | 0/80 40, pause, 0/80 40 | invitations on, messages off |
-| 16 | **Buttons in our menus**, and "not possible" | U `SwlPadSound` | yes, but late: better from the core | 0/120 45 ms (0/70 for 20 ms was not always felt); 90/0 twice | built, off |
+| 16 | **Buttons in our menus**, and "not possible" | U `SwlPadSound` | yes, from the core | see the table above | built, on |
 | 17 | **Coming back to life** | S `SignalCharacterAlive` | yes | 40/60 rising over 0.4 s | off |
 | 18 | **Standing in a marked area** | nothing found: the areas are drawn in the world and no signal speaks of them | no | - | - |
 | 19 | **Jumping, landing, mounting, sprint** | position every picture; mounts and sprint are effects | landing is a guess from the height | 90/0 40 ms | off |
@@ -86,38 +187,38 @@ Things that would annoy are off: your own criticals, resources, menus, every hea
 
 ## Plan
 
-1. **Built:** output, service, addon with 1 to 5 and 16, `/rumble test`, tests.
-2. **First evening:** the test below; tune `patterns.h`.
-3. Signals: 6, 7, 10, 11, 15, 14. One evening of work each at most, all in `SwlPadFeel.as` and the two tables.
-4. The camera shake (9): find the class by its name as `chat.h` does, read the running effect, hand its strength to the service. The most promising one, since the game's designers chose the moments.
-5. Rumble for Lua addons (`swl.rumble`), and menu clicks from the core.
-6. Only if wanted: the newer motor mode, a click point in the triggers, fine haptics by cable.
+1. **Built:** output, service, clicks from the core, hits, blows, shakes, rewards, `/rumble test`, a strength for each group.
+2. **Now:** the test below; tune `patterns.h`.
+3. Hits on you at the moment they land, with "critical", in the way of the blows ([client/feel.md](client/feel.md)). Then "Being hit" is quick, too.
+4. Signals: 6, 7, 15, 14.
+5. Rumble for Lua addons (`swl.rumble`).
+6. Only if wanted: fine haptics by cable.
 
-### Later: amBX
+## Later: amBX
 
-The program contains the whole runtime of amBX (`amBXCreateInterface` is even exported) and a manager that starts named events, some of them **bound to sounds**, and reads them from `amBX/ambx.xml`. We found no such file in the installation. If the manager still runs, a list of our own could name sounds, and we could learn of explosions or monsters' roars without looking for them. To be looked at after step 4; only names were read so far.
+The program contains the whole runtime of amBX (`amBXCreateInterface` is even exported) and a manager that starts named events, some of them **bound to sounds**, and reads them from `amBX/ambx.xml`. We found no such file in the installation. If the manager still runs, a list of our own could name sounds, and we could learn of explosions or monsters' roars without looking for them. Only names were read so far.
 
 ## Open questions
 
 - Does the client's health value change at once with the hit, or in steps?
 - Does anything (Steam, the desktop) write to the motors as well?
-- Do other DualSense firmwares play this older mode the same way?
-- Do hits feel late?
+- Is 25 to 45 ms enough to be felt every time on a DualSense?
+- Which things shake the picture, and with what power?
 
 ## What only the game can show
 
-That anything is felt at all; how strong; the delay; Bluetooth; the DualSense Edge; Windows; whether Proton really lets reading and writing go on side by side without lost button presses; that the lights stay as they were.
+How it feels; Bluetooth; the DualSense Edge; Windows; whether Proton answers the question for the firmware; that the lights stay as they were.
 
-## The first test
+## The test
 
-By cable, the controller in your hands, in a safe place.
+By cable, the controller in your hands, in a safe place. One thing after the other.
 
-1. Install this branch's build as usual, then restart the game or let the core reload.
-2. Main menu > Addons > **Rumble**: on. Look at the light bar and the player lamps: they must not change, now or later.
-3. Type `/rumble test`. The chat names each of the ten patterns a second before it plays. Note which are too weak, too strong or feel wrong. `/rumble test heavy` plays one again.
-4. Type `/rumble test dead` and press Alt+Tab at once: it must stop. Then again, and switch the addon off while it plays.
-5. Fight something easy: do hits feel in time? Dodge: a tick when it happens, a softer one when it is ready again. Move the sticks and press buttons during all this: nothing may stick or get lost.
-6. Let your health fall below 30 percent in a fight: a heartbeat, for 20 seconds at most.
-7. `swlpad.log`: `DualSense opened directly` must not say `no rumble`, and there should be no line `the controller takes no orders`.
+1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell a step, a button and the dull push apart?
+2. In a long list: tap down quickly, twenty times. Then hold it. **No step may be missing.** If one is, was it at the beginning after a rest, or in the middle?
+3. A slider: hold right until its end. One dull push, then silence. Then left: clicks again.
+4. Only then "Shakes of the picture" on, and go where the game shakes. Does it begin with the picture? Too long?
+5. "Your blows" on, and fight something easy with a quick and with a heavy ability. Do you feel it when the number appears? Tiring after five minutes? Then lower "Your blows and casts".
+6. Alt+Tab while something plays: it stops at once. Lights and player lamps never change.
+7. `swlpad.log`: the line `DualSense opened directly` has the firmware and which way; lines `[rumble] shake: power` say what shook. Those help with tuning.
 
-If nothing is felt, that log and whether Steam Input is on for the game are what we need to know. If the motors ever stay on: `/rumble stop`, or pull the cable.
+If the motors ever stay on: `/rumble stop`, or pull the cable.
