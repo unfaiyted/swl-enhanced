@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **The project is called SWL Enhanced now**, as it does much more than controllers. Names inside the game's folder (`swlpad`) stay, so settings and installs carry on
 - **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory
 - **The game could refuse to close** if it ended in the very moment in which `Watch` was looking at it. Rare, but found in a test of its own and repaired
 - **A place where the game could stand still for good is repaired**: it could wait for a file that it had itself put aside and not asked for yet. Found by reading and shown in a test; whether anybody ever met it is not known, and it is not the freeze at changing characters
