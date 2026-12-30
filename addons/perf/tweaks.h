@@ -112,6 +112,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_bones.h"
 #include "t_starts.h"
 #include "t_news.h"
+#include "t_gather.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -166,6 +167,7 @@ static Tweak g_all[] = {
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
+    {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured
     {"shaderroom", "ShaderRoom", "the client's memory without the thousands of shaders it never uses; they come from the file if they are wanted", HOLD, shipping::can, shaderroom::set, 0, shaderroom::tell}, // by name until it has run in the game
     {"ready", "Ready", "shaders are made beforehand by a second process and kept, not made while you play", HOLD, forge::can, forge::set, 0, forge::tell}, // by name until it is measured
     {"symbols", "Symbols", "the names of all functions, read for a crash report, are let go once after the start; a report reads them again", HOLD, symbols::can, symbols::set, symbols::tick, symbols::tell}, // by name until it has run in the game
