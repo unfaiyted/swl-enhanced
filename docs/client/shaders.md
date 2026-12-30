@@ -255,3 +255,7 @@ To change a shader means handing the client other code for each of its thousands
 ## Not reached
 
 Which source file was changed. Which options cause `ReloadCache`. The sources of water, particles, depth of field, light shafts and colours were only skimmed. Changes of states and constants per frame, beyond what [drawing.md](drawing.md) has.
+
+### When `shipped` is too slow
+
+The client waits at most 10 ms for our reading thread. If that thread is held up, every shader asked for meanwhile is "too slow" at once, and the client makes it itself as it always did: slower, but right. So one stop counts for hundreds when hundreds are asked for in a row. In the test one stop of 60 ms made 934 of 934 too slow, none of them for another reason, and afterwards all 997 that this computer had made itself came the same to the byte. A test on a busy computer once said "383 of 997 are the same"; it counted those that came too late as different (2026-12-30).

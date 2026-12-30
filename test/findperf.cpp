@@ -74,6 +74,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "gather")) { bool ok = gatherTest(b); if (!same()) { puts("FAIL gather: the client is not as before"); ok = false; } puts(ok ? "PASS gather" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "steps")) { bool ok = stepsTest(b); if (!same()) { puts("FAIL steps: the client is not as before"); ok = false; } puts(ok ? "PASS steps" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "copies")) { char o_[96]; bool ok = tweak::copies::can(o_, sizeof o_) && copiesTest(); if (!same()) { puts("FAIL copies: the client is not as before"); ok = false; } puts(ok ? "PASS copies" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lists")) { bool ok = listsTest(b); if (!same()) { puts("FAIL lists: the client is not as before"); ok = false; } puts(ok ? "PASS lists" : "FAIL findperf"); return !ok; }
