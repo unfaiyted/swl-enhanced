@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""What were the long frames made of? Adds up frames.csv, which Perf writes with "Watch" on.
+usage: tools/frames frames.csv [client.exe] [--zone N] [--after S] [--thread main] [--least 3] [--each]
+client.exe: with it, return addresses left on the stack from earlier calls are taken out where the code proves them wrong. --after: only from S seconds after arrival. --each: every frame by itself. --least: leave out branches below so many percent."""
+import argparse, collections, csv, struct
+KEYS = ("time", "since_zone_s", "zone", "by", "main_ms", "render_ms", "load_ms", "shaders", "frame_ms")
+
+class Code:  # the client's code, to follow direct calls. Addresses with base 0x400000
+    def __init__(self, path):
+        d = open(path, "rb").read(); pe = struct.unpack_from("<I", d, 60)[0]; n, opt = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+        _, rva, size, at = struct.unpack_from("<4I", d, pe + 24 + opt + 8); assert n; self.base = 0x400000 + rva; self.code = d[at:at + size]
+    def target(self, a):  # where the call before this return address goes, if that is written in it
+        o = a - self.base - 5
+        return a + struct.unpack_from("<i", self.code, o + 1)[0] if 0 <= o < len(self.code) - 5 and self.code[o] == 0xE8 else None
+
+def clean(way, code):  # from the inside out: a direct call must lead to a function just before the address it was made for
+    if not code or not way: return way
+    out = [way[0]]
+    for a in way[1:]:
+        if "+" not in a and "+" not in out[-1] and out[-1] != "?":
+            t = code.target(int(a, 16)); i = int(out[-1], 16)
+            if t is not None and not t <= i < t + 0x6000: continue
+        out.append(a)
+    return out
+
+def read(path, code):
+    frames = collections.OrderedDict()
+    for r in csv.DictReader(open(path, newline="", errors="replace")):
+        try: seen, of, ms = int(r["seen"]), int(r["of"]), float(r["frame_ms"]); after = int(r["since_zone_s"])
+        except (TypeError, ValueError, KeyError): continue  # a line that was cut off
+        f = frames.setdefault(tuple(r[k] for k in KEYS), {"ms": ms, "after": after, "zone": r["zone"], "by": r["by"], "head": " ".join(f"{k}={r[k]}" for k in KEYS), "rows": []})
+        f["rows"].append((r["thread"], seen, of, clean(r["way"].split(" "), code) if r["thread"] != "lock" else [r["way"]], float(r.get("stop_ms") or 0)))
+    return list(frames.values())
+
+def tree(frames, thread, least):
+    total, part, worst, stop = 0.0, collections.Counter(), collections.defaultdict(float), 0.0
+    for f in frames:
+        here = collections.Counter()
+        for t, seen, of, way, stopped in f["rows"]:
+            if t != thread or not of: continue
+            stop = max(stop, stopped)
+            ms = seen / of * max(0.0, f["ms"] - 25); total += ms  # the first 25 ms of a frame are not seen
+            path = tuple(reversed(way))
+            for i in range(1, len(path) + 1): here[path[:i]] += ms
+        for p, ms in here.items(): part[p] += ms; worst[p] = max(worst[p], ms)
+    if not total: return
+    print(f"  {thread}: {total:.0f} ms seen" + (f", up to {stop:.0f} ms at a time inside Windows (disk, memory): see stop_ms" if stop >= 5 else "")); below = collections.defaultdict(list)
+    for p in part: below[p[:-1]].append(p)
+    def show(p, depth):
+        for q in sorted(below[p], key=lambda q: -part[q]):
+            if part[q] < total * least / 100: break
+            same = q
+            while len(below[same]) == 1 and part[below[same][0]] > part[same] * .98: same = below[same][0]  # a row of calls without a branch in one line
+            print("  " * depth + f"{part[q]:7.0f} ms {100 * part[q] / total:3.0f}%  most in one frame {worst[q]:4.0f}  " + " > ".join(same[len(p):])); show(same, depth + 1)
+    show((), 1)
+
+def main():
+    a = argparse.ArgumentParser(); a.add_argument("csv"); a.add_argument("exe", nargs="?"); a.add_argument("--zone"); a.add_argument("--after", type=int, default=0); a.add_argument("--thread"); a.add_argument("--least", type=float, default=3); a.add_argument("--each", action="store_true"); o = a.parse_args()
+    frames = [f for f in read(o.csv, Code(o.exe) if o.exe else None) if f["after"] >= o.after and (not o.zone or f["zone"] == o.zone)]
+    groups = [(f["head"], [f]) for f in frames] if o.each else [(f"zone {z}", [f for f in frames if f["zone"] == z]) for z in dict.fromkeys(f["zone"] for f in frames)]
+    for name, some in groups:
+        by = collections.Counter(f["by"] for f in some); print(f"\n{name}: {len(some)} frames, {sum(f['ms'] for f in some):.0f} ms, counted as " + ", ".join(f"{k or '?'} {n}" for k, n in by.most_common()))
+        for t in [o.thread] if o.thread else ["main", "render", "holder", "lock", "other"]: tree(some, t, o.least)
+main()

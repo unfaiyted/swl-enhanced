@@ -69,6 +69,20 @@ struct Named { // number and name come one after the other, so for a moment the 
     void look(const char* number, const char* raw, unsigned now) { std::string n = cell(raw); if (zone != number) { zone = number; before = seen; at = now; name = of(zone); } if (!n.empty() && n != name && (n != before || now - at >= WAIT)) { name = n; bool had = false; for (auto& k : known) if (k.first == zone) { k.second = n; had = true; } if (!had) known.push_back({zone, n}); } seen = n; }
 };
 
+// ---------- sets of switches ----------
+struct Bits { // one place for each switch. The places change from version to version, so files have the names of switches and never this. A 32-bit compiler has no number of 128 bits
+    enum { PLACES = 128 }; unsigned long long w[2] = {}; Bits() {} Bits(decltype(nullptr)) {} // = 0, and no other number
+    static Bits one(int i) { Bits b; if (i >= 0 && i < PLACES) b.w[i / 64] = 1ull << i % 64; return b; }
+    explicit operator bool() const { return (w[0] | w[1]) != 0; } bool operator==(const Bits& o) const { return w[0] == o.w[0] && w[1] == o.w[1]; } bool operator!=(const Bits& o) const { return !(*this == o); }
+    Bits& operator|=(const Bits& o) { w[0] |= o.w[0]; w[1] |= o.w[1]; return *this; } Bits& operator&=(const Bits& o) { w[0] &= o.w[0]; w[1] &= o.w[1]; return *this; } Bits& operator^=(const Bits& o) { w[0] ^= o.w[0]; w[1] ^= o.w[1]; return *this; }
+    Bits operator|(Bits o) const { return o |= *this; } Bits operator&(Bits o) const { return o &= *this; } Bits operator^(Bits o) const { return o ^= *this; } Bits operator~() const { Bits b; b.w[0] = ~w[0]; b.w[1] = ~w[1]; return b; }
+};
+template <class Name> static inline std::string names(const Bits& m, int count, Name name, const char* between) { std::string s; for (int i = 0; i < count; i++) if (m & Bits::one(i)) { if (!s.empty()) s += between; s += name(i); } return s.empty() ? "none" : s; }
+static inline std::vector<std::string> split(const std::string& s, char at) { std::vector<std::string> o; for (size_t a = 0, b; a < s.size(); a = b + 1) { b = std::min(s.find(at, a), s.size()); if (b > a) o.push_back(s.substr(a, b - a)); } return o; }
+template <class Find> static inline Bits bits(const std::string& s, Find find) { Bits m; for (auto& n : split(s, '+')) if (int i = find(n.c_str()); i >= 0) m |= Bits::one(i); return m; } // as names(m, "+") has it. A switch that is no more is passed over
+template <class Read> static inline std::string saved(Read read) { std::string b; for (int size = 1000;; size *= 2) { b.assign(size, 0); int n = read(&b[0], size); if (n < size - 1 || size > 60000) { b.resize(strlen(b.c_str())); return b; } } } // read(room, size): Windows cuts what is longer than the room, and gives size - 1
+static inline std::vector<std::string> pieces(const std::string& s, size_t most) { std::vector<std::string> o; size_t a = 0; while (s.size() - a > most) { size_t b = s.rfind(' ', a + most); if (b == s.npos || b <= a + most / 2) b = a + most; o.push_back(s.substr(a, b - a)); a = b + (s[b] == ' '); } o.push_back(s.substr(a)); return o; } // a long text as lines
+
 // ---------- results of comparisons ----------
 struct Row { std::string when, zone, label, off, on; int pairs = 0; double fpsOff = 0, fpsOn = 0, lowOff = 0, lowOn = 0, spikesOff = 0, spikesOn = 0; Verdict fps, low1, spikes, render, main; int longOff = 0, longOn = 0; std::string name; }; // name: of the zone, may be missing. long: blocks thrown away for a frame of over a second. fps, low1, render, main: change in percent; spikes: frames over 50 ms a minute
 static inline std::string line(const Row& r) { // for results.csv, one line
@@ -80,6 +94,7 @@ static inline bool parse(const std::string& s, Row* r) {
     std::vector<std::string> f; size_t a = 0; for (size_t i = 0; i <= s.size(); i++) if (i == s.size() || s[i] == ',') { f.push_back(s.substr(a, i - a)); a = i + 1; } if ((f.size() != 34 && f.size() != 35) || f[0] == "time") return false; auto n = [&](int i) { return atof(f[i].c_str()); };
     auto v = [&](int i) { Verdict q; q.n = (int)n(5); q.mean = n(i); q.low = n(i + 1); q.high = n(i + 2); q.sign = (int)n(i + 3); return q; }; *r = {f[0], f[1], f[2], f[3], f[4], (int)n(5), n(6), n(7), n(8), n(9), n(10), n(11), v(12), v(16), v(20), v(24), v(28), (int)n(32), (int)n(33), f.size() > 34 ? f[34] : ""}; return true; // 34: from before there were names
 }
+static inline std::vector<Row> rows(FILE* f) { std::vector<Row> o; std::string l; char b[1200]; while (fgets(b, sizeof b, f)) { l += b; if (l.back() != '\n' && !feof(f)) continue; l.resize(strcspn(l.c_str(), "\r\n")); Row r; if (parse(l, &r)) o.push_back(r); l.clear(); } return o; } // of any length: two lists of switches are in each
 // The last result of everything that was compared, for each zone. One with too few pairs never takes the place of a full one. First what is clear, then the rest, each with the largest gain first.
 static inline std::vector<Row> newest(const std::vector<Row>& all) {
     std::vector<Row> o; for (int full = 1; full >= 0; full--) for (size_t i = all.size(); i--;) { if ((all[i].pairs >= LEAST) != (full == 1)) continue; bool have = false; for (auto& q : o) have |= q.zone == all[i].zone && q.label == all[i].label && q.off == all[i].off && q.on == all[i].on; if (!have) o.push_back(all[i]); }
