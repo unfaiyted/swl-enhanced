@@ -126,7 +126,7 @@ A and D also help when the fps are low. B and C do nothing there: they only take
 - Colours of models in effects (0xCD9B30, 0.10 ms) mark every part as changed even if the colour is the same: `keepblocks` went after what follows from it and showed no gain.
 - Distant cascades of the sun every second frame: there are no cascades, the tiles are kept.
 - Half rate for post-processing, sky or light: too little processor time, and it would be seen.
-- Half rate for clothes and hair: no cost of its own found in the samples of either thread.
+- Half rate for clothes and hair: no block of its own stood out in the samples. Their code was not searched for, so this is not proven.
 - Fewer questions about what the mouse points at: already in the other studies.
 
 ## Switches that touch this
