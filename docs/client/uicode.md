@@ -42,12 +42,12 @@ So at least 0.56 of the 1.90 ms, 29% of the scripts' time, is ours. It is a lowe
 | U2 | seven clocks ask in every step whether the character is gone, and each goes through a list | `SwlPadBar.as` `gone()` | PROVEN | 0.15 ms a step | 0.13 | very low |
 | U3 | every name in `_root` is compared in every step, to find a new subtitle | `SwlPadMoved.as` `subtitles()` | PROVEN | 0.10 ms a step, only if subtitles were moved | 0.09 | low |
 | U4 | state.xml is loaded and taken apart in every step | `SwlPadBar.as` `poll()`, `onState()` | PROVEN | 0.12 ms a step | 0.05 to 0.08 | low |
-| P1 | `texlod` waits for memory four times for each texture | `t_texlod.h` `rest()` | PROVEN, known | 0.168 ms a game frame, drawing thread | OPEN, at most 0.1 | medium |
-| P2 | `views` reads four numbers at once that it has just written singly | `t_views.h` `swlpad_drawViews` | PROVEN | 0.026 ms a game frame, drawing thread | 0.02 | very low |
+| P1 | `texlod` waits for memory four times for each texture | `t_texlod.h` `rest()` | PROVEN, known | 0.168 ms a game frame, drawing thread | none found | not built |
+| P2 | `views` reads four numbers at once that it has just written singly | `t_views.h` `swlpad_drawViews` | PROVEN | 0.026 ms a game frame, drawing thread | 0.02 | very low, built |
 
 ## Built
 
-Calls to the client for one step, counted in the UI test while nothing happens (scene `asks`, stand-in with 6 quests, subtitles moved, data for the addons switched on). What they save in milliseconds has not been measured in the game yet.
+Calls to the client for one step, counted in the UI test while nothing happens (scene `asks`, stand-in with 6 quests, subtitles moved, data for the addons switched on). What they save in milliseconds has not been measured in the game yet. U1 is also tested with another character, a window over the list and the UI loaded again; **a cutscene has to be looked at in the game**.
 
 | | call | before | after |
 |---|---|---|---|
@@ -115,8 +115,8 @@ Our addon was found in the samples by laying the places hit over the code of the
 
 **All of our addon is 14,456 samples or 0.325 ms a frame on the drawing thread (4.7% of its samples), and 834 or 0.019 ms on the main thread.** This is its cost, not its balance: it stands in for work of the client that took longer.
 
-- **P1, `texlod`:** 7,458 samples, 0.168 ms, more than half of all. 6,873 of them stand right after four reads: the number of the entry, its address, the entry, its row of places. It is waiting for memory, not computing. `performance.md` knows this (2.8%), and `sparks` asks for some of it early. What could be tried: ask for the entries of the next texture early, or keep place and radius of the last "at rest" beside the object. The second needs to hear when an entry goes, so it is not free of risk. Measure outside first; the client reads the same memory when we are off.
-- **P2, `views`:** 2,573 samples, 0.058 ms. 1,142 of them stand at one instruction, after `movdqu xmm0,[esp+0x3c]`, which reads the four targets that were just written one by one. The processor has to wait until the writes are done: the very thing `box` was made to avoid in the client. The compiler did it by itself. **Repair:** keep it from joining the four comparisons, and check in the machine code that the read is gone. 743 more are the first look into the table of 4,096 places (32 KB); that is needed.
+- **P1, `texlod`:** 7,458 samples, 0.168 ms, more than half of all. 6,873 of them stand right after four reads: the number of the entry, its address, the entry, its row of places. It is waiting for memory, not computing. `performance.md` knows this (2.8%), and `sparks` asks for some of it early. **Not built.** Asking early for all textures of one object was measured outside, in a made-up world (60,000 entries strewn over memory, lists of 1 to 6, caches emptied before each round): 107 / 143 / 154 / 256 / 280 ns for 1 / 2 / 3 / 4 / 6 textures as it is, 115 / 226 / 221 / 268 / 329 with the hint. The processor already reads ahead by itself, so there is nothing to gain. The computer was busy with other work, but both ways took turns and the best of 30 rounds counts. The other way, keeping place and radius of the last "at rest" beside the object, would need to hear when an entry goes, and is not free of risk.
+- **P2, `views`:** 2,573 samples, 0.058 ms. 1,142 of them stand at one instruction, after `movdqu xmm0,[esp+0x3c]`, which reads the four targets that were just written one by one. The processor has to wait until the writes are done: the very thing `box` was made to avoid in the client. The compiler did it by itself. **Built:** the four are compared one by one (`among`), with a mark that keeps the compiler from joining them. In the machine code both reads of 16 bytes ([esp+3C] and [esp+2C]) are gone, and no xmm register is used in the function any more. `test/finddraw.sh` finds the same answers as the client's own check. 743 more are the first look into the table of 4,096 places (32 KB); that is needed.
 
 ## Looked at in our code and found in order
 
@@ -132,8 +132,8 @@ Our addon was found in the samples by laying the places hit over the code of the
 
 | | what | where | state | cost | estimated gain | risk |
 |---|---|---|---|---|---|---|
-| E1 | after a long frame up to three steps of the UI run in one | 0xB16992, 0x124B023 | PROVEN | up to 3.8 ms on top of a frame that is late already | at most that, in frames above 33 ms | medium |
-| E2 | where the mouse is, is looked for in every advance | 0x124ACF6, 0x12491B7, 0x12434DD | cost PROVEN, waste OPEN | 0.09 ms a game frame | OPEN | medium |
+| E1 | after a long frame up to three steps of the UI run in one | 0xB16992, 0x124B023 | PROVEN | up to 3.8 ms on top of a frame that is late already | at most that, in frames above 33 ms | medium, not built |
+| E2 | what is under the mouse is looked for after every step | 0x124ACF6, 0x12491B7, 0x12434DD | cost PROVEN, no waste | 0.09 ms a game frame | none | not built |
 
 ## E1: catching up
 
@@ -156,7 +156,32 @@ b16994  push 2            ; how many steps may be made up for
 
 With 60 steps a second, every game frame longer than 16.7 ms owes more than one. 545 advances had eight or more samples of scripts, so 4 ms or more. A step can be 4.6 ms (U1), so three can be over 8 ms. **Helps long frames, not the mean.**
 
-**Repair.** `6A 02` at 0xB16994 becomes `6A 01`: at most two steps in a frame. What is still owed stays in +0x200 and is played in the next frames, so nothing is lost; the work is spread out. **What could go wrong.** Below 30 fps for longer (now: below 20) more is owed than is ever played, and the UI falls behind. Whether the time handed in is limited before (0x124ACE1 chooses between two values) was not followed; it must be before this is built. `6A 00` would throw the rest away: then everything that counts steps, our `tick` and the client's animations, runs slower below 60 fps. Not recommended. **U1 first:** it makes the same steps cheaper without any such question.
+**Not built, because the UI's clocks could run slow.** The idea was `6A 01` at 0xB16994: at most two steps in a frame, the rest later. The open question was whether the time handed in is limited before. It is not, anywhere on its way:
+
+```
+9acd0e  fld 0.001 ... 9acd71 fstp [esi+28] ; milliseconds since the last frame, as they are (355D6B0)
+421105  movss xmm0,[355D6B0] ... 4211ca call b16950 ; the same number
+b1698a  movss xmm0,[ebp+8] ... b1699c call eax       ; and the same into Advance
+124a66c fcom [ebp+8]                       ; only a time below zero becomes zero
+124a9d3 fadd [ebx+200]                     ; all of it is added to what is owed
+```
+
+So everything a frame lasts is owed. With at most two steps of 16.7 ms a frame, each frame above 33 ms leaves something over. Below 30 fps for longer that only grows: at 25 fps the UI would play 50 steps a second instead of 60, and fall behind by a sixth of a second every second. What counts steps, such as animations of cast bars and warnings, would come late in exactly the fights that are slow already. The client has the same limit at 20 fps; it should not be moved up. `6A 00` would throw the rest away, which is no better. U1 has taken most of what made such steps long.
+
+## E2: what is under the mouse
+
+**Not built: no waste found.** The engine looks only when it has to:
+
+```
+1249148 mov edx,[esi+3144]  ; shr edx,7 / test dl,1 / je 124920c
+                            ; bit 7 is set at 124B056, after a step was played
+1249164 je 124920c          ; the mouse was moved in this advance: already looked
+124918e test byte [edi+18],10 ; is there a mouse at all?
+12491b2 call 1243230        ; look
+124921a and [esi+3144],~80  ; until the next step
+```
+
+So with a mouse at rest it looks once for each step played, not in every advance. In a step any clip can have moved, come or gone, and then something else is under the mouse. To know that nothing has, one would have to compare all clips, which is what the look does. An answer kept too long would show as buttons that do not light up or take a click meant for another.
 
 ## Looked at and dropped
 
@@ -171,7 +196,6 @@ With 60 steps a second, every game frame longer than 16.7 ms owes more than one.
 - **The client's Lua** (5.1.4 is in it): which scripts run and how often is not known.
 - **Collecting garbage:** not measured anew; `performance.md` has the pauses of 60 ms.
 - **Hidden windows of the client that go on running,** and signals with many listeners. From the sources waypoints, compass, name plates and the interaction bubble work in every step; their cost was not told apart.
-- **E2:** whether the answer can change while mouse and windows rest.
 - **Our addons other than Perf,** apart from what the UI sends them (U1).
 
 ## For a new recording
