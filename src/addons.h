@@ -162,20 +162,20 @@ static void command(int id, const char* words) { // the UI saw a command of an a
     Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.id == id) c = q; ReleaseSRWLockShared(&g_cmdLock); if (!c.run) return;
     AcquireSRWLockExclusive(&g_lock); if (c.slot->a || c.slot->lua) c.run(words); ReleaseSRWLockExclusive(&g_lock);
 }
-// ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step ----------
-struct Option { char key[25], title[64], def[16]; bool number; double min, max, step; };
+// ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step or Key=Title|c|words of a chat command of the addon, without the slash ----------
+struct Option { char key[25], title[64], def[40]; bool number, act; double min, max, step; };
 static std::vector<Option> options(const char* addon) {
     std::vector<Option> o; char f[MAX_PATH + 80]; static thread_local char b[16384]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
     for (char* l = b; *l && o.size() < cards::MOST; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
-        int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n';
-        if (good && ((t == 'b' && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
+        int n = sscanf(e + 1, "%63[^|]|%c|%39[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n'; q.act = t == 'c'; if (!q.act) q.def[15] = 0;
+        if (good && (((t == 'b' || t == 'c') && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
     }
     return o;
 }
 static void setOption(const char* what, const char* val) { // "addon.Key"; only what options.ini allows
     char name[25] = ""; const char* k = strchr(what, '.'); if (!k || k - what > 24) return; memcpy(name, what, k - what); k++; if (!goodName(name)) return;
-    for (auto& o : options(name)) if (!strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
+    for (auto& o : options(name)) if (!o.act && !strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
         char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); if (inifile::click(f, k, val)) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return; } // the change restarts the addon
 }
 static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
@@ -234,7 +234,7 @@ static int describe(char* o, int cap) { // r: see state()
         int r = state(k.name); bool on = r > 0;
         snprintf(l, sizeof l, "<V k=\"Addons.%s\" v=\"%d\" t=\"%s\" r=\"%d\"%s%s%s/>\n", k.name, on, escaped(k.title).c_str(), r, *k.about ? " i=\"" : "", escaped(k.about).c_str(), *k.about ? "\"" : ""); all += l; if (!on) continue;
         char f[MAX_PATH + 80], v[24]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, k.name);
-        for (auto& q : options(k.name)) { GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); snprintf(l, sizeof l, "<V k=\"Addon.%s.%s\" v=\"%s\" t=\"%s\" y=\"%c\" d=\"%s\" a=\"%g\" b=\"%g\" s=\"%g\"/>\n", k.name, q.key, escaped(v).c_str(), escaped(q.title).c_str(), q.number ? 'n' : 'b', escaped(q.def).c_str(), q.min, q.max, q.step); all += l; }
+        for (auto& q : options(k.name)) if (!q.act) { GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); snprintf(l, sizeof l, "<V k=\"Addon.%s.%s\" v=\"%s\" t=\"%s\" y=\"%c\" d=\"%s\" a=\"%g\" b=\"%g\" s=\"%g\"/>\n", k.name, q.key, escaped(v).c_str(), escaped(q.title).c_str(), q.number ? 'n' : 'b', escaped(q.def).c_str(), q.min, q.max, q.step); all += l; }
     }
     AcquireSRWLockShared(&g_cmdLock); for (auto& c : g_cmds) { snprintf(l, sizeof l, "<C n=\"%s\" h=\"%s\"/>\n", c.name, escaped(c.help).c_str()); all += l; } ReleaseSRWLockShared(&g_cmdLock);
     if ((int)all.size() >= cap) { *o = 0; return 0; } strcpy(o, all.c_str()); return (int)all.size();
@@ -245,12 +245,12 @@ static std::string page(const char* name, unsigned n) {
     using cards::xml; auto c = cardsOf(name); std::string o, groups; char f[MAX_PATH + 80], v[24], l[200]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); for (auto& g : c.groups) groups += (groups.empty() ? "" : "|") + xml(g);
     snprintf(l, sizeof l, "<Addon n=\"%u\" k=\"%s\" r=\"%d\" t=\"", n, name, state(name)); o = l + xml(k.title) + "\" i=\"" + xml(c.about) + "\" g=\"" + groups + "\">\n";
     for (auto& q : options(name)) {
-        GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); const char* t = q.title; while (*t == ' ') t++;
-        snprintf(l, sizeof l, "<O k=\"%s\" y=\"%c\" a=\"%g\" b=\"%g\" s=\"%g\" v=\"", q.key, q.number ? 'n' : 'b', q.min, q.max, q.step); o += l + xml(v) + "\" d=\"" + xml(q.def) + "\" t=\"" + xml(t) + "\"";
+        if (q.act) *v = 0; else GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); const char* t = q.title; while (*t == ' ') t++;
+        snprintf(l, sizeof l, "<O k=\"%s\" y=\"%c\" a=\"%g\" b=\"%g\" s=\"%g\" v=\"", q.key, q.act ? 'c' : q.number ? 'n' : 'b', q.min, q.max, q.step); o += l + xml(v) + "\" d=\"" + xml(q.def) + "\" t=\"" + xml(t) + "\"";
         if (const cards::Card* w = c.find(q.key)) { auto put = [&](const char* as, const std::string& s) { if (!s.empty()) o += std::string(" ") + as + "=\"" + xml(s) + "\""; }; put("g", w->group); put("n", w->name); put("i", w->about); put("c", w->notice); put("m", w->measured); put("z", w->state); put("e", w->wanted); }
         o += "/>\n";
     }
-    AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && !strcmp(q.slot->name, name)) o += std::string("<C n=\"") + q.name + "\" h=\"" + xml(q.help) + "\"/>\n"; ReleaseSRWLockShared(&g_cmdLock); return o + "</Addon>\n";
+    AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && !strcmp(q.slot->name, name)) o += std::string("<C n=\"") + q.name + "\" d=\"" + std::to_string(q.id) + "\" h=\"" + xml(q.help) + "\"/>\n"; ReleaseSRWLockShared(&g_cmdLock); return o + "</Addon>\n";
 }
 // The wait an addon has asked for: a precise timer for most of it, the last bit by looking at the clock.
 static void rest() {

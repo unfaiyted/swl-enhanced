@@ -15,7 +15,7 @@ class SwlPadAddonData {
         while (r != null && r.nodeName != "Addon") r = r.nextSibling; var a:Object = r.attributes; if (r == null || Number(a.n) != n || a.k != name) return; waits = false; ready = true; title = text(a.t); about = text(a.i); commands = [];
         var by:Object = {}; var L:Array = text(a.g) == "" ? [] : a.g.split("|"); var o:Array = []; var g:Number; for (g = 0; g < L.length; g++) { o.push({name:L[g], rows:[]}); by["g" + L[g]] = o[g]; } var rest:Object = {name:L.length ? "More" : "", rows:[]};
         for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) {
-            var b:Object = c.attributes; if (c.nodeName == "C") { commands.push({name:b.n, help:text(b.h)}); continue; } if (c.nodeName != "O") continue;
+            var b:Object = c.attributes; if (c.nodeName == "C") { commands.push({name:b.n, id:Number(b.d), help:text(b.h)}); continue; } if (c.nodeName != "O") continue;
             var e:Object = {key:"Addon." + name + "." + b.k, own:b.k, kind:b.y, low:Number(b.a), high:Number(b.b), step:Number(b.s), was:text(b.v), def:text(b.d), title:text(b.t), short_:text(b.n), about:text(b.i), notice:text(b.c), measured:text(b.m), state:text(b.z), wanted:b.e == undefined ? undefined : Number(b.e)};
             var to:Object = by["g" + b.g]; if (to == undefined) to = rest; to.rows.push(e);
         }
@@ -25,9 +25,14 @@ class SwlPadAddonData {
         var o:Array = []; var A:Array = SwlPadCfg.ADDONS; var s:String = "Addon." + name + "."; for (var i:Number = 0; i < A.length; i++) if (A[i][1].substr(0, s.length) == s) o.push({key:A[i][1], own:A[i][1].substr(s.length), kind:A[i][2], low:A[i][4], high:A[i][5], step:A[i][6], was:String(A[i][3]), def:String(A[i][3]), title:SwlPadMenuRows.plain(A[i][0]), short_:"", about:"", notice:"", measured:"", state:""}); groups = o.length ? [{name:"", rows:o}] : []; ready = true;
     }
 
+    // ---- a row that does something: kind "c", its default holds a chat command of the addon, as typed but without the slash ----
+    function does(e:Object):Boolean { // false: the addon is not running, or does not know it
+        var i:Number = e.def.indexOf(" "); var c:String = i < 0 ? e.def : e.def.substr(0, i); for (var k:Number = 0; k < commands.length; k++) if (commands[k].name == c && commands[k].id >= 100) { SwlPadCfg.seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "command " + SwlPadCfg.seq + " " + commands[k].id + " " + (i < 0 ? "" : e.def.substr(i + 1))); return true; } return false;
+    }
+
     // ---- values ----
     static function num(e:Object):Number { var v:Number = Number(SwlPadCfg.values[e.key] == undefined ? e.was : SwlPadCfg.values[e.key]); return isNaN(v) ? Number(e.def) : v; } // bar.xml is newer, but does not have those of an addon that is off
-    static function changed(e:Object):Boolean { return Math.abs(num(e) - Number(e.def)) > .001; }
+    static function changed(e:Object):Boolean { return e.kind != "c" && Math.abs(num(e) - Number(e.def)) > .001; }
     static function put(e:Object, v:Number):Void { e.was = String(v); SwlPadCfg.change(e.key, e.was); }
     static function words(e:Object, v:Number):String { return e.kind == "b" ? (v != 0 ? "On" : "Off") : String(v); }
     function wanted():Array { // the recommended settings that are not set, [{e, v}]

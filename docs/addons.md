@@ -95,9 +95,12 @@ List them in `options.ini`, and they appear on the addon's page:
 [Options]
 Clock=Clock|b|1                     ; on / off: title, b, default
 X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, step
+Forget=Forget all notes|c|notes clear ; does something: title, c, a chat command of this addon with its words, without the slash
 ```
 
 (Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
+
+A row with `c` is no setting: Cross asks first, then runs the command, as if it had been typed (up to 39 characters). The addon has to be running and to have registered the command. Nothing is written into `addon.ini`.
 
 ## What the menu says about them
 

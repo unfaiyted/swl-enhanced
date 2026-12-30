@@ -8,6 +8,10 @@
 
 ## Not released
 
+- **Make the shaders anew**, for a test or if something looks wrong: three rows in Addons > Perf > Against stutter, or `/perf shaders clear`, `clear all` and `restore`. It happens at the next start of the game; the old ones are put aside and can be brought back. Not tried in the game yet
+- Two texts about shaders did not fit: the line at the top of the screen reached the edges of its ground, and in the window on the character list the button lay over the last words
+- Addons can have rows in the settings menu that do something instead of a setting: `c` in `options.ini`
+- An update of ours that makes shaders in another way is noticed now, and they are made anew. No such update has come yet
 - After a teleport or a loading screen our interface is there in smaller steps: first the bars, then the large windows, one a frame. A window you open before that is complete at once. `swlpad.log` says how long it took. Not tried in the game yet
 - `watch` of Perf also notes who has the game close and open all its windows, and under Linux why a thread stood still: no processor free, memory fetched from the disk, or waiting
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
