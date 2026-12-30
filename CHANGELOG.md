@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **"Even camera turn"**, a setting under Controls > Camera (`EvenCamera`), off by default and not tried in the game yet: the right stick turns the camera by the same amount in every frame. Until now a frame got one, two or three small turns, which looks like stutter though the frames come evenly. Speed, dead zone, curve and inversion stay as they are, and after a long frame the camera no longer jumps round. With it on or off, `swlpad.log` says how even the turning is
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines

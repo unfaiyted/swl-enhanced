@@ -182,6 +182,10 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 
 **Cross** tracks (opens the quest window if already tracked), **Square** shows it on the map, **Triangle** opens it in the quest window, **Circle** goes back.
 
+## Even camera turn
+
+Off until switched on (Controls > Camera). The right stick then turns the camera by the same amount in every frame, as fast as before. It needs "Keep the mouse out of the camera". More in [movement.md](movement.md#even-turning).
+
 ## Free camera and kept targets
 
 The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).

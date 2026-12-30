@@ -4,6 +4,7 @@
 #pragma once
 #include "patch.h"
 #include "cursor.h"
+#include "look.h"
 namespace mouse {
 using patch::U8;
 typedef BOOL (WINAPI *Set)(int, int); typedef BOOL (WINAPI *Get)(LPPOINT);
@@ -39,17 +40,34 @@ static WPARAM keys() { auto d = [](int k) { return GetKeyState(k) < 0 && !(k < 8
 static void tell() { // one message on its way is enough: where the pointer is, is filled in when the client takes it, as Windows does it
     if (InterlockedExchange(&g_waiting, 1) && GetTickCount() - g_postedAt < 100) return; g_postedAt = GetTickCount(); if (!PostMessageA(g_wnd, WM_MOUSEMOVE, MARK << 16, client(at()))) g_waiting = 0;
 }
+// Even turning. The client takes the camera's turn once a frame, at one place: it asks where the pointer is, turns by how far that is from the middle, and moves the pointer back by as much (0xFC71D0, 0x4A66E0).
+// That question is answered here, so the share of a frame can be put in at the very moment it is asked for. g_look: where the answer returns to; 0: not found, then the stick moves the pointer about every 4 ms as before.
+static U8* g_look; static volatile LONG g_frames, g_full; static look::Even g_even; static look::Count g_count; static bool g_fed; static volatile bool g_isEven;
+static double seconds() { static LARGE_INTEGER f; LARGE_INTEGER t; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t); return (double)t.QuadPart / f.QuadPart; }
+static bool room(RECT& r) { POINT o = {}; if (!GetClientRect(g_wnd, &r) || !ClientToScreen(g_wnd, &o)) return false; OffsetRect(&r, o.x, o.y); return true; }
+static void shift(const RECT& r, int dx, int dy) { // with the lock held
+    g_at.x += dx; g_at.y += dy; if (g_at.x < r.left) g_at.x = r.left; if (g_at.y < r.top) g_at.y = r.top; if (g_at.x >= r.right) g_at.x = r.right - 1; if (g_at.y >= r.bottom) g_at.y = r.bottom - 1; g_count.moved(dx, dy);
+}
 static bool push(int dx, int dy) { // the right stick. false: move the real one
-    if (!own() || !g_wnd) return false; RECT r; if (!GetClientRect(g_wnd, &r)) return false; POINT o = {}; ClientToScreen(g_wnd, &o);
-    AcquireSRWLockExclusive(&g_lock); g_at.x += dx; g_at.y += dy; if (g_at.x < o.x) g_at.x = o.x; if (g_at.y < o.y) g_at.y = o.y; if (g_at.x >= o.x + r.right) g_at.x = o.x + r.right - 1; if (g_at.y >= o.y + r.bottom) g_at.y = o.y + r.bottom - 1; ReleaseSRWLockExclusive(&g_lock);
-    tell(); return true;
+    RECT r; if (!own() || !g_wnd || !room(r)) return false; AcquireSRWLockExclusive(&g_lock); shift(r, dx, dy); ReleaseSRWLockExclusive(&g_lock); tell(); return true;
+}
+static bool turn(float vx, float vy, bool even) { // from the pad's thread, while the right stick is out: so many steps a second. false: it has to push them itself
+    if (!g_look || !own() || !g_wnd) return false; even = even && g_frames; g_fed = true; AcquireSRWLockExclusive(&g_lock); double t = seconds(); g_count.held(vx, vy, t);
+    if (even != g_isEven) { g_isEven = even; g_even.clear(); } if (even) g_even.feed(vx, vy, t); ReleaseSRWLockExclusive(&g_lock); return even;
+}
+static void settle() { // after each round of the pad's thread, whichever way it went: a stick that nobody spoke of stands still
+    if (!g_fed) { AcquireSRWLockExclusive(&g_lock); double t = seconds(); if (!own()) g_even.clear(); else if (!g_even.still()) g_even.feed(0, 0, t); g_count.held(0, 0, t); ReleaseSRWLockExclusive(&g_lock); } g_fed = false;
+    if (g_full) { static int lines; char s[400]; AcquireSRWLockExclusive(&g_lock); g_count.say(s, sizeof s, g_isEven); g_full = 0; ReleaseSRWLockExclusive(&g_lock); if (lines++ < 60) g_log("%s", s); }
+}
+static void frame() { // the client is about to turn the camera
+    RECT r; bool may = room(r); int x = 0, y = 0; AcquireSRWLockExclusive(&g_lock); double t = seconds(); g_frames = 1; if (g_isEven && g_even.take(t, x, y) && may) shift(r, x, y); if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (x || y) tell();
 }
 static BOOL WINAPI hSet(int x, int y) {
     In in; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
     if (!own()) return oSet(x, y);
     *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; g_at.x = x; g_at.y = y; ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }
-static BOOL WINAPI hGet(LPPOINT p) { In in; if (!own() || !p) return oGet(p); *p = at(); return TRUE; }
+static BOOL WINAPI hGet(LPPOINT p) { In in; U8* from = (U8*)__builtin_return_address(0); if (!own() || !p) return oGet(p); if (from == g_look) frame(); *p = at(); return TRUE; }
 static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
 static bool button(MSG* m, bool taken) { // a real mouse button or the wheel while you aim: not for the client. A press it did hear of gets its end
     UINT e = m->message; bool still = g_on && g_still && g_aim; if (e == WM_MOUSEMOVE || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return false; if (e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL) { if (still) { if (taken && own()) hand(m, e); m->message = WM_NULL; } return still; }
@@ -80,6 +98,7 @@ static void step(bool on, bool free, bool still, HWND w, bool button, DWORD tick
 static void start(void** (*slot)(const char*), void (*poke)(void**, void*), volatile DWORD* recentre, ULONG_PTR tag, void (*log)(const char*, ...)) {
     g_log = log; g_recentre = recentre; g_tag = tag; g_setAt = slot("SetCursorPos"); g_getAt = slot("GetCursorPos"); if (!g_setAt || !g_getAt) { g_setAt = 0; log("mouse: this client is not as expected, it keeps the mouse"); return; }
     HMODULE m = GetModuleHandleA(0); U8 *a = patch::only(m, "8B 54 24 2C 8B 44 24 28 52 50 FF 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 4C 24 24 6A 00 6A 08 6A 18"), *b = patch::only(m, "8B 55 F8 8B 45 F4 52 50 FF 15 ?? ?? ?? ?? 85 FF 74 05 E8");
+    U8* c = patch::only(m, "8D 4C 24 10 51 FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 27 8D 54 24 10 52 50 FF 15"); g_look = c && *(void***)(c + 7) == g_getAt ? c + 11 : 0; log(g_look ? "look: the place where the camera is turned is known" : "look: the place where the camera is turned is not found, no even turning");
     g_entry[0] = a ? a + 16 : 0; g_entry[1] = b ? b + 14 : 0; log("mouse: ready%s", a && b ? "" : ", without the place where aiming begins"); oSet = (Set)*g_setAt; oGet = (Get)*g_getAt; poke(g_setAt, (void*)hSet); poke(g_getAt, (void*)hGet);
 }
 static bool stop(void (*poke)(void**, void*)) { if (!g_setAt) return true; if (g_left && g_wnd) SetPropA(g_wnd, AWAY, (HANDLE)1); g_on = g_aim = 0; poke(g_setAt, (void*)oSet); poke(g_getAt, (void*)oGet); g_setAt = 0; Sleep(30); for (int i = 0; i < 100 && g_inside; i++) Sleep(10); return !g_inside; }

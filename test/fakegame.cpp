@@ -12,6 +12,8 @@ extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 #include "fakeperf.h"
 static int spaces, ws, moves; static bool g_aiming; static int g_turn; static POINT g_mid; static bool (*g_onKey)(int);
 // g_aiming: as the client does it, back to the middle after every move
+static void pointer(bool);
+#include "fakelook.h"
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_KEYUP && w == '1') printf("UP 1\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_MOUSEMOVE && g_aiming) { int by = (short)LOWORD(l) - g_mid.x; if (by) { g_turn += by; POINT p = g_mid; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); } }
@@ -120,6 +122,7 @@ int main(int c, char**) {
             if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); pointer(false); g_aiming = true; }
             if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2400 && n < 2500) press(true); else if (n > 2600) press(false); if (GetAsyncKeyState(VK_LBUTTON) < 0 && !polled++) printf("aim polled\n"); if (n > 2800) { st = 3; said("after the hand"); } }
             if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
+        static bool turns = is("FAKE_DO", "turn"); if (turns) lookFrame(h, n);
         if (is("FAKE_DO", "stay")) { // a pointer all the time. The hand takes the mouse away at 3 s
             static int st, k; static DWORD step; if (!st) { st = 1; SetWindowPos(h, 0, 0, 0, 400, 300, SWP_NOZORDER | SWP_NOMOVE); rawPos(250, 150); } if (n > 3000 && k < 8 && n - step > 12) { step = n; if (++k == 8) printf("mark %lld away\n", now()); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = k < 5 ? 5 : 12; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); } }
         if (is("FAKE_DO", "leave")) { // in ms: what happens to the pointer. The window covers only a part of the screen, so there is somewhere to go
@@ -142,7 +145,7 @@ int main(int c, char**) {
             else if (n - kt > 45 && keys[ki] & 0x200) { static int held; kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), ++held > 4 ? KEYEVENTF_KEYUP : 0, 0); if (held > 4) { held = 0; ki++; } } // 0x2xx: held, so that it repeats
             else if (n - kt > 45) { kt = n; int vk = keys[ki]; if (vk & 0x400 && !kd) keybd_event(VK_CONTROL, 0, 0, 0); if (vk & 0x100 && !kd) keybd_event(VK_SHIFT, 0, 0, 0); keybd_event((BYTE)vk, (BYTE)MapVirtualKeyA(vk & 0xFF, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (vk & 0x100 && kd) keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0); if (vk & 0x400 && kd) keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0); if (kd) ki++; kd = !kd; }
             static int polled; BYTE kk[256]; GetKeyboardState(kk); if (GetAsyncKeyState('H') & 0x8000 || GetKeyState('H') & 0x8000 || kk['H'] & 0x80) if (!polled++) printf("polled H\n"); static int esc; if (GetAsyncKeyState(VK_ESCAPE) & 0x8000 || GetKeyState(VK_ESCAPE) & 0x8000 || kk[VK_ESCAPE] & 0x80) if (!esc++) printf("polled Esc\n"); if (!GetAsyncKeyState(VK_ESCAPE)) esc = 0; }
-        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); if (g_perf) perfShow(sc); else sc->Present(1, 0);
+        float g[4] = {.4f, .4f, .4f, 1}; x->ClearRenderTargetView(v, g); x->Draw(4, 0); if (g_perf) perfShow(sc); else sc->Present(turns ? 0 : 1, 0);
     }
     { // wipe the block and draw it once more after the last Present
         ID3D11DeviceContext1* x1; x->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&x1); float k[4] = {0, 0, 0, 1}; D3D11_RECT q = {20, 300, 60, 330}; x1->ClearView(v, k, &q, 1); x->Draw(4, 0);

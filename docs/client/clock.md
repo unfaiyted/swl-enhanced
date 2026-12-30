@@ -97,4 +97,4 @@ PROVEN in our source: `src/core.cpp` turns the camera by mouse movements, sent f
 
 At a turn of 90 degrees a second and 118 fps, 14% is 0.1 degree, about 2 to 3 pixels from frame to frame over the whole picture. That is three to six times the clock's part, and in the thing one looks at all the time.
 
-**Way to go.** Read the stick as now, but send its movement once a frame, just before the client reads its input (0x8D91D0), for the time since the last frame. The sum over a second stays the same. It belongs to the controller mod, not to Perf. OPEN: how the client takes mouse movement in (messages or raw), how long the loop really takes under Wine and Windows, whether the client smooths it. To measure first: count the movements of the mouse per frame with the stick held still.
+**What became of it.** Built as `EvenCamera`, off by default, see [movement.md](../movement.md#even-turning). Reading the client showed that the turn is not taken with the messages at 0x8D91D0 but later in the frame, at 0xFC71D0; so that is where the stick's share goes in.
