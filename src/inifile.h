@@ -28,7 +28,9 @@ static inline Found read(const char* path, std::string* t) {
 }
 static inline bool write(const char* path, const std::string& t, bool flush) { DWORD w = 0; HANDLE h = CreateFileA(path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return false; bool ok = WriteFile(h, t.data(), (DWORD)t.size(), &w, 0) && w == t.size() && (!flush || FlushFileBuffers(h)); return CloseHandle(h) && ok; }
 static inline void keep(const char* path, const std::string& t) { // the file as it was before the first change since the game started, beside it as addon.ini.bak
-    std::string b = std::string(path) + ".bak"; FILETIME born, x; WIN32_FILE_ATTRIBUTE_DATA a; if (t.empty() || !GetProcessTimes(GetCurrentProcess(), &born, &x, &x, &x) || (GetFileAttributesExA(b.c_str(), GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &born) >= 0)) return; write(b.c_str(), t, false);
+    std::string b = std::string(path) + ".bak"; FILETIME born, x; WIN32_FILE_ATTRIBUTE_DATA a; if (t.empty() || !GetProcessTimes(GetCurrentProcess(), &born, &x, &x, &x) || (GetFileAttributesExA(b.c_str(), GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &born) >= 0)) return;
+    std::string was, n = b + ".new"; if (withKeys(t, "Settings", {}) != t || (read(b.c_str(), &was) != NONE && t.size() * 2 < was.size())) return; // a file that is cut off never replaces a good copy
+    if (!write(n.c_str(), t, true) || !MoveFileExA(n.c_str(), b.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileA(n.c_str());
 }
 // Sets keys of [Settings], all in one swap of the file. least: how long it was when it was last seen whole. Null if done, else why not; then the file is as it was
 static inline const char* set(const char* path, const Keys& k, size_t least, int tries = 20, int pause = 25) {
