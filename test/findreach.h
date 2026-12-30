@@ -1,4 +1,9 @@
-// reach: the client's own question for the character we play (0x4D6120, its code from the file, run here as in findcamera.h) must say where the camera and the character are, and answer as before. For test/findperf.cpp, after findcamera.h
+// reach: the client's own question for the character we play (0x4D6120, its code from the file, with a reading of bones of ours) must say where the camera and the character are, and answer as before. For test/findperf.cpp
+namespace fading {
+struct alignas(16) Body { char b[0x340]; }; struct alignas(16) Moves { char b[0x80]; }; static Body* g_me; static __attribute__((thiscall)) Body* me(void*) { return g_me; }
+extern "C" __attribute__((used, force_align_arg_pointer)) float* swlpad_boneIs(float* out, int which) { out[0] = out[2] = out[3] = 0; out[1] = which == 0x21 ? 1.8f : 0; return out; } // the head and the feet
+__attribute__((naked)) static void bone() { __asm__("pushl 8(%esp); pushl 8(%esp); call _swlpad_boneIs; addl $8,%esp; ret"); } // the caller takes both off the stack
+}
 static bool reachTest(char* b) {
     using namespace fading; namespace R = tweak::reaching; bool all = true; auto say = [&](const char* w, bool ok) { printf("%s reach: %s\n", ok ? "ok  " : "FAIL", w); all &= ok; }; char o[200]; if (!tweak::lumped::can(o, sizeof o)) return say("the client's places", false), false;
     loads::World w{{}, b}; w.jump(0x4E2110, (void*)bone); w.jump(0x45ED20, (void*)loads::wrong); loads::g_asserts = 0; static void* table[8]; for (auto& t : table) t = (void*)me; static void* players = table; auto put = [&](unsigned a, DWORD v) { w.code(a, &v, 4); }; auto bits = [](float f) { DWORD v; memcpy(&v, &f, 4); return v; }; put(0x256155C, (DWORD)&players); put(0x1B982B8, bits(.6f)); put(0x26C1DEC, bits(20));

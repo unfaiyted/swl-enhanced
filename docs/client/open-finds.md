@@ -16,7 +16,7 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | 6 | When memory runs out the client tidies Windows' heap, not its own | 0x403308 | [memory](memory.md) 4 | PROVEN, a note only | perhaps a crash less, no speed | low to middle: runs when things are bad already |
 | 7 | Pools for small blocks are made too large | table 0x191AE8C | addresses 9 | cause PROVEN, size a guess; a note only | about 40 MB | low, but `/perf heaps` has to say first which sizes |
 | 8 | Flash: a point through the inverse of a matrix | 0x123F5F0 | math 5 | PROVEN, **not built** | 0.04 ms, main; 0.023 with `pointer` on | low, same bits |
-| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | PROVEN, **built: `camera`** | about 0.035 ms, main | low: it never worked out bones in the samples |
+| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | PROVEN, **built, tested and taken out again**, see "Not to be built" | about 0.03 ms, main | who is seen could differ |
 
 3 and 4 are too small for a switch each, and only four places are left: they go together.
 
@@ -52,4 +52,9 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 - **Bones of the main thread with our quicker sums** (math 2 and 3): 0.05 to 0.07 ms, main. The result is the same to the bit in the test, but these bones move and aim, so the client's own stay.
 - **libdeflate, the map of layouts, a work area of our own** ([second-reading](second-reading.md)): too little, or unsafe.
 - **MD5 of each file** (data 4): it repairs a damaged installation.
+- **Whether the camera stands in a character, asked less often** (mainthread 6). Built as a switch `camera`, tested and taken out again on 2026-12-30; the code and its test are in commit e5d1984.
+  - *What it is:* for every character and in every frame 0x4E2980 takes the places of two bones (0x21, 0x23) and the size around them, and answers 1 (seen in full) to 0 (faded out) by how far the camera is from the line between the two. 2,404 samples, 0.054 ms a frame of the main thread; 1,894 of them, 0.043 ms, in the one call for others than the player (0x4D6174). It never had to work out a skeleton there, only read that it had been done (66 samples), so nobody waits for that.
+  - *What was tried:* who is more than 15 m away and was not faded is asked about in one turn of 16. That saved 91% of the time in the test. But a giant can reach the camera with the feet far away, and faded up to 15 turns late. With whoever reaches more than 4 m from his own place asked about in every turn: 85%, about 0.03 ms a frame, and no answer of 360,000 other than the client's, with giants of 5, 20 and 40 m; without that rule 257 were wrong.
+  - *The gap that is left:* how far somebody reaches is measured in one turn of 16. Somebody small and more than 15 m away who grows by some 11 m in between, with the camera where the upper part comes to be, would fade up to 15 turns late.
+  - *Why not:* bosses of this game do change their size. If the client no longer draws somebody wholly faded, which was not looked at, he would count as seen for longer than he is. 0.03 ms of a thread that sets the pace in 8% of the frames is not worth that doubt.
 - **A launch option with `ulimit`** (addresses 4): 48 to 56 MB, but a driver's thread that needs more crashes the game. Not a switch; for the user to decide.

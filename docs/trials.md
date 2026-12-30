@@ -1,0 +1,51 @@
+# What waits for a trial in the game
+
+Everything here is built and tested outside the game, and nothing of it has a number from the game yet. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
+
+Before each block: no tests and no updates running, other programs quiet. `/perf` before anything is changed, because each change sets the counters back to 0.
+
+## 1. What the longest frames are made of (first, it decides what is built next)
+
+1. `watch` on. Go to one or two zones not seen since the start of the game, at least 3 minutes in each, and leave them in the usual way.
+2. `/perf`, then `watch` off.
+
+## 2. The big list of shaders
+
+1. `ready` on, then start the game anew and wait at the login until the line about shaders is through (reckoned: half a minute for the most important ones with 24 threads, 2 minutes for all).
+2. Go to a zone never visited with the addon: Carpathian Fangs or The Shadowy Forest. Only the first visit counts.
+3. `/perf` and `/perf shaders`. Good is: 0 or nearly 0 shaders held up the drawing.
+
+## 3. The camera with the right stick
+
+The new setting in the camera section, once off and once on, turning evenly at the same spot. It is a matter of feeling; the speed must be the same both ways.
+
+## 4. Against stutter
+
+| Switch | How | Good is |
+|---|---|---|
+| `lists` | on, one change of zone, `/perf` | its line shows time saved |
+| `points` | `lockwait` on for one new zone, `/perf`; then `points` on too, another new zone, `/perf` | the longest wait for the drawing lock gets shorter |
+| `downloads` | on, a zone whose files are not all there yet | files come sooner, no longer frames |
+| `lumps` | after its repair: the jump in Agartha a few times, off and on | no hitch at landing |
+| `symbols`, `soundroom`, `jobstacks`, `texts`, `stacks` | on, start anew, play as usual, `/perf` after some zones | more free addresses; `stacks` is for Linux only |
+
+## 5. More frames, all small
+
+`/perf ab long <switch>` in Agartha, standing still, for the first group. The second group is too small for that: read its line after `/perf`.
+
+| Switch | Reckoned | How |
+|---|---|---|
+| `gather` | large pages, Linux only, open | on, one loading screen, then `/perf ab long gather` |
+| `steps` | the same for the heap | on, start anew; look at "came as a large page" first, 0 means no gain |
+| `ahead`, then `told` | 2% each at most | for `told` first a long walk with `news` on and both off: it must say "nobody told: 0" |
+| `tide` | at water only | `/perf ab long tide` where much water is in the picture |
+| `copies` | 0 to 1% | on for two minutes; its line must show at least 0.03 ms less, else leave it off |
+| `pointer`, `held`, `odds` | 0.1, 0.02 and 0.02 ms | their "worth ... ms" lines |
+
+## 6. Only counting
+
+`groups` for half a minute each in Agartha, outdoors and indoors, with `instance` on. The line about the other half of the drawing thread's core comes with every `/perf`. `cold` and `starts` now and then, but not during `/perf ab`.
+
+## 7. The whole, anew
+
+`/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).
