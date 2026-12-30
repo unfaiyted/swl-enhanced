@@ -108,6 +108,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
 #include "t_texts.h"
+#include "t_bones.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -143,6 +144,7 @@ static Tweak g_all[] = {
     {"store", "Store", "the client's store of unused files keeps some, as it was meant to", ACTION, kept::can, kept::set, 0, kept::tell},
     {"texkeep", "TexKeep", "textures the client lets go of stay on the graphics card, in case they come back", ACTION, keeping::can, keeping::set, 0, keeping::tell},
     {"tree", "Tree", "what can be seen is sorted into its tree without walks that change nothing", ACTION, tree::can, tree::set, 0, tree::tell},
+    {"bones", "Bones", "names of bones without a mark for an effect are passed over at a glance", HOLD, bones::can, bones::set, 0, bones::tell}, // by name until it has run in the game
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, shipping::set, 0, shipping::tell},
