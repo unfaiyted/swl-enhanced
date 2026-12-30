@@ -108,6 +108,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
 #include "t_texts.h"
+#include "t_bones.h"
+#include "t_starts.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -143,6 +145,7 @@ static Tweak g_all[] = {
     {"store", "Store", "the client's store of unused files keeps some, as it was meant to", ACTION, kept::can, kept::set, 0, kept::tell},
     {"texkeep", "TexKeep", "textures the client lets go of stay on the graphics card, in case they come back", ACTION, keeping::can, keeping::set, 0, keeping::tell},
     {"tree", "Tree", "what can be seen is sorted into its tree without walks that change nothing", ACTION, tree::can, tree::set, 0, tree::tell},
+    {"bones", "Bones", "names of bones without a mark for an effect are passed over at a glance", HOLD, bones::can, bones::set, 0, bones::tell}, // by name until it has run in the game
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, shipping::set, 0, shipping::tell},
@@ -183,6 +186,7 @@ static Tweak g_all[] = {
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
+    {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }

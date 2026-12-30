@@ -1,12 +1,12 @@
 # Compares two folders with a finished UI, one made by the .py files and one by addgame.cs. usage: same.py <folder> <folder>
-# zlib and .NET pack the same bytes differently (so do two versions of zlib), therefore packed parts are compared unpacked: the .swf itself and the map signs in it. Everything else has to be the same byte for byte.
+# zlib and .NET pack the same bytes differently (so do two versions of zlib), therefore packed parts are compared unpacked: the map signs in the .swf, and the .swf itself where it is packed. Everything else has to be the same byte for byte.
 # maps/stamp is left out: it names the program that made the maps.
 import sys, os, zlib, struct
 def plain(p):
     d = open(p, 'rb').read()
-    if d[:3] != b'CWS': return d
-    assert struct.unpack_from('<I', d, 4)[0] == 8 + len(zlib.decompress(d[8:])), p + ': wrong length in the header'
-    b = zlib.decompress(d[8:]); o = (5 + 4 * (b[0] >> 3) + 7) // 8 + 4; out = [d[3:4], b[:o]]
+    if d[1:3] != b'WS': return d
+    b = zlib.decompress(d[8:]) if d[:1] == b'C' else d[8:]; assert struct.unpack_from('<I', d, 4)[0] == 8 + len(b), p + ': wrong length in the header'
+    o = (5 + 4 * (b[0] >> 3) + 7) // 8 + 4; out = [d[3:4], b[:o]]
     while o < len(b):
         h, = struct.unpack_from('<H', b, o); o += 2; c, l = h >> 6, h & 63
         if l == 63: l, = struct.unpack_from('<I', b, o); o += 4
