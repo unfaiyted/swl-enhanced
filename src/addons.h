@@ -100,7 +100,7 @@ static void board(Canvas& v) { // drawing thread
 
 // ---------- the addons ----------
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
-struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false; /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
+struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
@@ -200,7 +200,7 @@ static void scan() {
         bool fresh = CompareFileTime(&a, &s->dll) || CompareFileTime(&b, &s->conf); s->dll = a; s->conf = b;
         bool news = fresh || on != s->on, was = s->kept; if (s->again) { snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); say("addon %s: turned on again by the player", s->name); fresh = news = true; }
         if (s->on && !on) { unload(*s); snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); } // switching it off forgives a crash
-        else if (on && (!s->tried || !s->on || fresh)) { unload(*s); load(*s); if (code) { char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
+        else if (on && (!s->tried || !s->on || fresh)) { s->busy = true; unload(*s); load(*s); s->busy = false; if (code) { char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
         if (s->lua && s->lua->dead && !s->told) news = s->told = true;
         if (s->kept && !was) { snprintf(f, sizeof f, "%saddon.ini", s->dir); char t[48]; GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); off += (off.empty() ? "" : ", ") + std::string(t); }
         s->on = on; if (news) g_changed = 1; // only now is its state known
@@ -223,7 +223,7 @@ static int lines(char* o, int cap) { // say.xml
     if ((int)t.size() >= cap) { *o = 0; return 0; } strcpy(o, t.c_str()); return (int)t.size();
 }
 static int state(const char* name) { // 1 running, 0 off, 2 switched on but not running, 3 kept off after two starts that ended early
-    if (!GetPrivateProfileIntA("Addons", name, 0, g_ini)) return 0; bool runs = false, tried = false, kept = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, name)) runs = s->a || (s->lua && !s->lua->dead), tried = s->tried, kept = s->kept; ReleaseSRWLockShared(&g_lock); return kept ? 3 : runs || !tried ? 1 : 2;
+    if (!GetPrivateProfileIntA("Addons", name, 0, g_ini)) return 0; bool runs = false, tried = false, kept = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (!strcmp(s->name, name)) runs = s->a || s->busy || (s->lua && !s->lua->dead), tried = s->tried, kept = s->kept; ReleaseSRWLockShared(&g_lock); return kept ? 3 : runs || !tried ? 1 : 2;
 }
 static int describe(char* o, int cap) { // r: see state()
     std::string all; char l[1000]; AcquireSRWLockShared(&g_knownLock); auto known = g_known; ReleaseSRWLockShared(&g_knownLock);

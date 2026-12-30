@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, no error where there is none
+
+- The addons window said "Stopped by an error" for a moment after a setting was changed, while the addon started anew
+
 ## 2026-12-29, a calmer warning about memory
 
 - Watch warned of a crash as soon as less than 350 MB were free once, which happens for a moment while a zone loads. Now less than 300 MB must be free for three measurements in a row, and it says how much is free and when a restart makes sense
