@@ -74,7 +74,7 @@ Three things can do it. `LookStraight` (percent) removes the smaller direction o
 
 ## Even turning
 
-`EvenCamera` in `swlpad.ini`, "Even camera turn" under Controls > Camera. Off by default, not tried in the game yet. `src/look.h` (arithmetic, tested natively) and `src/mouse.h`.
+`EvenCamera` in `swlpad.ini`, "Even camera turn" under Controls > Camera. On by default since 2026-12-30, when it was tried in the game: turning feels smoother, and the turn of a frame is off its even share by 19 to 43% instead of 55 to 153% (`swlpad.log`, 3 and 6 rounds of 600 frames, in different places). `src/look.h` (arithmetic, tested natively) and `src/mouse.h`.
 
 **The trouble.** The controller's thread moved the pointer about every 4 ms, whenever it came round. A frame of 8.5 ms so got one, two or three of these movements, and the camera turned by uneven steps though the stick was held still. Calculated in [client/clock.md](client/clock.md), last section.
 
