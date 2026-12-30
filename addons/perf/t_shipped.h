@@ -11,7 +11,7 @@
 // Counting for perf.csv (always, reads only): how many shaders the client holds in memory, how much their code takes, how many were ever used. On our own thread and without a lock: the client only ever adds to these lists, except when it starts them all over; a read that fails ends the count.
 #pragma once
 #include "second.h"
-extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads in the compiler, called by us
+extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads that want a shader and are with us, in the wait for the file or in the compiler. A count of their own, as they are there for long
 namespace tweak { namespace shipping {
 typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, READY = 8, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
@@ -101,9 +101,9 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_shippedTake
         if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else InterlockedIncrement(&g_sum.wrong); s.state = IDLE; } }
     if (draws()) g_fetched[g_calm != FREE].add(since(a.QuadPart)); if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(was != to ? &g_sum.moved : from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
 }
-// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back we count as inside
-__attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " "lock; incl _swlpad_making; " PATCH_OUT "subl $8,%esp; " PATCH_SAVE "leal 160(%esp),%eax; pushl %eax; call _swlpad_shippedFrom; addl $4,%esp; " PATCH_LOAD "pushl 16(%esp); pushl 16(%esp); call *_swlpad_shippedWas; pushl %eax; leal 4(%esp),%ecx; pushl %ecx; call _swlpad_shippedTo; addl $4,%esp; popl %eax; addl $8,%esp; lock; decl _swlpad_making; ret $8; 1: leal 12(%esp),%esp; " PATCH_OUT "jmp *_swlpad_shippedOn"); }
-static bool empty() { for (int i = 0; i < 80 && swlpad_making; i++) Sleep(50); return patch::quiet() && patch::quiet(swlpad_making); } // nobody is in here any more. One shader can take the client 2 s
+// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back it counts as inside
+__attribute__((naked)) static void onMake() { __asm__("lock; incl _swlpad_making; " PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; subl $8,%esp; " PATCH_SAVE "leal 160(%esp),%eax; pushl %eax; call _swlpad_shippedFrom; addl $4,%esp; " PATCH_LOAD "pushl 16(%esp); pushl 16(%esp); call *_swlpad_shippedWas; pushl %eax; leal 4(%esp),%ecx; pushl %ecx; call _swlpad_shippedTo; addl $4,%esp; popl %eax; addl $8,%esp; lock; decl _swlpad_making; ret $8; 1: leal 12(%esp),%esp; lock; decl _swlpad_making; jmp *_swlpad_shippedOn"); }
+static bool empty() { for (int i = 0; i < 80 && swlpad_making; i++) Sleep(50); return patch::quiet(swlpad_making); } // nobody is in here any more. One shader can take the client 2 s
 static bool start(int use) {
     if (!g_made) { InitializeCriticalSection(&g_slot.lock); InitializeCriticalSection(&g_turn); g_made = true; } if (InterlockedOr(&g_uses, use)) return true;
     g_end = g_halt = g_ready = g_full = g_ours = 0; g_slot.state = IDLE; g_ask = CreateEventA(0, FALSE, FALSE, 0); g_done = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_ask && g_done ? CreateThread(0, 0, reader, 0, 0, 0) : 0; bool other = g_keeper.retire != 0;

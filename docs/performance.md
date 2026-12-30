@@ -120,13 +120,16 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.34 ms a frame, 3.3% of the drawing thread in Agartha at 88 fps, 0.26 ms at 30 fps; at most 1.6% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
+| `points` | a loader converts the points of a new mesh without holding the lock for drawing ([client/models.md](client/models.md), 2) | against stutter, small: 0.03 to 0.1 ms for a part of a mesh on average, 1.6 to 5 ms for the largest (measured in the test) | tests only: same texture to the byte |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
+| `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
+| `groups` | changes nothing, counts groups of equal things in the colour of the picture, why they are not joined, and changes of material ([client/visibility.md](client/visibility.md), 2 and 3) | costs a little | tests only |
 
 Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
 

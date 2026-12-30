@@ -59,3 +59,47 @@ Same day, `study-less` at 257be4f, with its changes to `t_news.h` and `t_ahead.h
 
 - `told`: the three questions are asked anew of each group, so one that told and is empty no longer, or has been done already, is handled rightly. On, off, and with `news` in either order: under the client's lock, tested with three threads.
 - `tide`: water in view was drawn in every frame of the test, with answers 0 to 4 frames late. With 3 or more it mostly waits again, so there it wins little. An answer for a question never put is refused by Direct3D and changes nothing. The function that puts the question has one more caller (0xC91982), and the one that waits three (0xC90DC6, 0xC91013, 0xC91AA0); these are not led through us. Whether they ever use the same water was not read.
+
+# `steps`
+
+Same day, `study-platform` at 3518051. The client's functions at 0x8B5170 (growing), 0x8B55E0 (trimming), 0x8B4930 (giving back) and 0x8B4BB0 (setting the end) read whole. The test `steps` was run again on a copy, with a part added: passed. Not in the game.
+
+**Nothing found that breaks the client.** One thing to change before it is tried.
+
+## To change
+
+1. **The heap can give a piece back at once and take it again.** The client trims by itself when more than 2 MB (0x2154B28) are unused at its end. With steps of 64 KB that is rare. With pieces of 2 MB it happens as soon as the block for which the heap grew is freed. Then `g_next` still points behind the piece that went, so the next one lies 2 MB further on and does not join: a hole of 2 MB stays, which others can use. That hole is also what ends the going back and forth. **So do not put `g_next` right alone.** Tried, one block of 40,000 bytes taken and given back 2,000 times:
+
+   | | grew | gave back | all, ms |
+   |---|---|---|---|
+   | the client | 1 | 0 | 1.3 |
+   | `steps` as built | 2 | 1 | 1.4 |
+   | only the place put right | 2,000 | 2,000 | 74 |
+   | place put right, one piece kept at the end | 1 | 0 | 0.8 |
+
+   Cure, both together: the place of the next piece is where the area with the end stops (`[heap+0x18] + [heap+0xC] + 0x28`), and `swlpad_stepsEnd` leaves one piece. `look()` in `t_trim.h` must then reckon the same way, or `heap_back_mb` says 2 MB too much.
+2. **`/perf` cannot say what took long.** `longest` holds finding the place and the first touch together. Two numbers, and how many were over 1 ms.
+
+## The questions
+
+- **Size and place written down: right.** The client goes on with `edi` everywhere, for the sum, the area and the end, and `edi` is what was really taken. Pieces that join one area stay allocations of their own.
+- **Giving back with both steps mixed: right.** 0x8B4930 goes from allocation to allocation, and since ours begins at the beginning of one and the area ends where one ends, it never stops half way. If nothing fits it gets "no", and the client does not ask again until the heap has grown.
+- **Out of addresses: right.** Nothing is refused that the client would have got. A round 2 MB hole in a free piece under 4 MB is not found; then 64 KB are taken.
+- **Hitches from emptying a page under the lock: not to be expected.** 200 pieces at the lowest priority: place found in 0.005 ms, first touch 0.003 to 0.06 in the middle in two runs, 0.08 to 0.11 at 95%, once 1.9. The setting of Linux here (`defrag` = `defer+madvise`) does not tidy memory during the touch; with `always` it may. The 12 ms are probably our test being put aside, not proven. A change of zone with 71 to 318 MB of growth is 36 to 159 pieces, some 4 to 16 ms spread over the loading.
+- **Taking the next piece beforehand on a thread of ours: not now.** It would add a thread, a handover and 2 MB more, against 0.1 ms. Worth it only if the count over 1 ms from the game says so.
+- **After a DLL swap** `steps` is off until the next start. Pieces already taken stay valid, but the unused end then hardly ever goes back.
+
+# `Watch`
+
+`addons/perf/watch.h` at ad7cb6c. Its test passed on a copy. **It may be switched on:** in the compiled code only GetThreadContext is called while a thread stands, and every way from there leads to ResumeThread. Before a recording:
+
+1. **The limit of 10 ms counts the wrong time.** It holds the wait until the thread stands, and a thread inside the kernel stands only when it comes out. 1,500 looks each: a thread that writes to the disk 0.5 ms in the middle, up to 269, three over 10; one that takes and gives back 256 MB up to 14, 18 over 10. From GetThreadContext to ResumeThread it was 0.007 to 0.008 in the middle, 1.4 at most. So the frames made of files and memory are cut off, and after five nothing is looked at. Count only that second part.
+2. **`list()` has no limit.** Once a minute it stops every thread of the process up to four times, also right after a frame that was cut off.
+
+The limit cannot shorten a stop, it is looked at afterwards. If our thread loses its processor just then, that is a hitch, not a hang.
+
+# The repairs
+
+Read at 1d3aabb (`starts`, `shipped`, `gather`, `turn()`) and 19f298b (`told`, `tide`). Tests `turn`, `starts`, `gather`, `shipped`, `news` and `tide` run again on copies: passed. All points above are settled, nothing new to repair.
+
+- **`gather`, a rest:** a page we added that the client uses later still counts as ours. The limit can still fill up over a long session, but slower, and it is safe.

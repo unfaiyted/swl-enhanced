@@ -129,7 +129,7 @@ static bool can(char* why, int size) {
         U8* f = only(m, "55 8B EC 8B 46 0C 8D 48 FF 83 EC 0C 83 F9 07 77 15 FF 24 8D ?? ?? ?? ?? B8 02 00 00 00 EB 0C B8 03 00 00 00 EB 05 B8 01 00 00 00 8B 0D ?? ?? ?? ?? 8B 11 57 8D 7D F4 57 6A 00 50 8B 46 14 6A 00 50 51 8B 4A 38 FF D1 5F 85 C0 78 27 8B 56 10 8B 46 08"); if (f && inside(*(void**)(f + 0x2D))) { g_ctx = *(Ctx***)(f + 0x2D); g_from = g_base; g_to = g_end; } }
     snprintf(why, size, g_ctx ? "where the client writes them was found" : NOT_FOUND); return g_ctx != 0;
 }
-static bool quiet() { Sleep(50); for (int i = 0; i < 200; i++) { if (!g_plain && !patch::g_in) { Sleep(20); return true; } Sleep(5); } return false; }
+static bool quiet() { Sleep(50); for (int i = 0; i < 200; i++) { if (!g_plain && !patch::g_in) { Sleep(20); return true; } Sleep(5); } patch::g_stayed = true; return false; }
 static bool unhook() { bool ok = true; for (auto& h : g_hook) if (h.was) { if (slot(g_vt + h.slot, h.was, h.to)) h.was = 0; else ok = false; } return quiet() && ok; } // one that somebody else stands on stays, and only passes on
 static void drop() { if (g_state != OFF) { forget(); g_state = OFF; } if (g_ring) g_ring->Release(); if (g_c1) g_c1->Release(); if (g_c) g_c->Release(); g_ring = 0; g_c1 = 0; g_c = 0; if (g_arena) VirtualFree(g_arena, 0, MEM_RELEASE); g_arena = 0; }
 static bool tidy() { if (!g_c) return true; if (g_state == BEGIN || g_state == ON || g_state == LEAVE || !unhook()) return false; drop(); return true; } // the rest of a switching off that could not wait for the client's next call

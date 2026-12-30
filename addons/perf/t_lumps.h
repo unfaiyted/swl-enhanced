@@ -8,16 +8,22 @@ namespace tweak { namespace lumped {
 using patch::U8; typedef __attribute__((stdcall, regparm(1))) void (*Look)(char* thing, float dist, float size); typedef __attribute__((thiscall)) bool (*Order)(void* who, int step); // the thing comes in eax
 enum { SHOWN = 0x29, HAD = 0x2A, WHO = 0x2C }; // of a thing: the step in the picture, the step asked for last, who orders its meshes
 static patch::Call g_call[2]; static Look g_look; static void (*g_all_)(); static ::lumps::Share g_s; static bool g_in; static int g_step; // the last three only on the thread that looks
-static volatile unsigned g_new, g_changed, g_gone, g_late, g_frames, g_most, g_lump; static volatile double g_long;
+static volatile unsigned g_new, g_changed, g_gone, g_late, g_frames, g_most, g_lump, g_back, g_again; static volatile double g_long;
+// Two counts for docs/client/models.md. Does a thing go back to the step it had less than 10 s before? Then a margin between coming and going would spare both ways. And what are the rare long looks made of: how many things, what they asked for, and was a zone just arriving?
+struct Past { char* thing; void* model; int step; DWORD at; }; static Past g_past[1 << 14]; static DWORD g_tick; // the step before the last change. Two things at one place of the table: the later counts, so rather too few are found
+struct Looked { unsigned looked, came, changed, went; double ms, order; int zone; }; static Looked g_now, g_worst; static volatile unsigned g_slow; static long long g_order; static volatile DWORD g_zoneAt; static void zone() { g_zoneAt = GetTickCount() | 1; } // order: the time for ordering the meshes alone. zone: seconds since the addon saw another zone, -1: never. It looks every few seconds, so a frame can be a little before that
+static void remember(char* t, int step, int had) { auto& p = g_past[(unsigned)t / 16 * 2654435761u >> 18]; void* model = *(void**)t; if (p.thing == t && p.model == model && p.step == step && g_tick - p.at < 10000) { if (step >= 0 && had >= 0) g_back = g_back + 1; else g_again = g_again + 1; } p = {t, model, had, g_tick}; }
 static __attribute__((thiscall)) bool hear(void*, int step) { g_step = step; return true; } static void* g_ears[] = {(void*)hear}; static void* g_we[] = {g_ears};
 static __attribute__((stdcall, regparm(1))) void onOne(char* t, float dist, float size) {
-    void*& who = *(void**)(t + WHO); void* w = who; if (!g_in) { patch::In in; return g_look(t, dist, size); } if (!w) return g_look(t, dist, size); // the first: a look that began before we were there
+    void*& who = *(void**)(t + WHO); void* w = who; if (g_in) g_now.looked++; if (!g_in) { patch::In in; return g_look(t, dist, size); } if (!w) return g_look(t, dist, size); // the first: a look that began before we were there
     int had = (signed char)t[HAD], shown = (signed char)t[SHOWN]; enum { NONE = 1000 }; g_step = NONE; who = g_we; g_look(t, dist, size); who = w; int step = g_step; if (step == NONE) return; // as before
     if (!g_s.take(step, had, shown)) { t[HAD] = (char)had; return; }
-    if (step < 0) g_gone = g_gone + 1; else if (::lumps::Share::free(step, had, shown)) g_new = g_new + 1; else g_changed = g_changed + 1; (*(Order**)w)[0](w, step);
+    if (step < 0) { g_gone = g_gone + 1; g_now.went++; } else if (::lumps::Share::free(step, had, shown)) { g_new = g_new + 1; g_now.came++; } else { g_changed = g_changed + 1; g_now.changed++; }
+    remember(t, step, had); LARGE_INTEGER a, b; QueryPerformanceCounter(&a); (*(Order**)w)[0](w, step); QueryPerformanceCounter(&b); g_order += b.QuadPart - a.QuadPart;
 }
 static void onAll() {
-    patch::In in; LARGE_INTEGER a, b, f; QueryPerformanceCounter(&a); g_in = true; g_all_(); g_in = false; QueryPerformanceCounter(&b); QueryPerformanceFrequency(&f); double ms = (b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; if (ms > g_long) g_long = ms;
+    patch::In in; LARGE_INTEGER a, b, f; QueryPerformanceCounter(&a); g_tick = GetTickCount(); g_now = {}; g_order = 0; g_in = true; g_all_(); g_in = false; QueryPerformanceCounter(&b); QueryPerformanceFrequency(&f); double ms = (b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; if (ms > g_long) g_long = ms;
+    if (ms > 5) { g_slow = g_slow + 1; if (ms > g_worst.ms) { g_now.ms = ms; g_now.order = g_order * 1e3 / f.QuadPart; DWORD z = g_zoneAt; g_now.zone = z ? (int)(g_tick - z) / 1000 : -1; g_worst = g_now; } }
     unsigned left = g_s.left, took = g_s.took; if (left) { g_late = g_late + left; g_frames = g_frames + 1; if (left > g_most) g_most = left; } if (took > g_lump) g_lump = took; g_s.end();
 }
 static bool can(char* why, int size) {
@@ -31,11 +37,13 @@ static bool can(char* why, int size) {
     snprintf(why, size, ok ? "the look at all things was found" : "this client is not as expected"); return ok;
 }
 static bool set(bool on) {
-    using namespace patch; if (on) { g_s = {}; g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = 0; g_long = 0; if (lead(g_call[0]) && lead(g_call[1])) return true; undo(g_call[1]); undo(g_call[0]); quiet(); return false; }
+    using namespace patch; if (on) { g_s = {}; memset(g_past, 0, sizeof g_past); g_worst = {}; g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = g_back = g_again = g_slow = 0; g_long = 0; if (lead(g_call[0]) && lead(g_call[1])) return true; undo(g_call[1]); undo(g_call[0]); quiet(); return false; }
     bool ok = undo(g_call[1]); ok = undo(g_call[0]) && ok; return quiet() && ok;
 }
 static int tell(char* o, int size) { // since the last time
     int n = snprintf(o, size, "%u things came into the picture, %u changed their step, %u let go; in %u frames %u put off, at most %u at once; most in one frame %u, longest look at all %.1f ms", g_new, g_changed, g_gone, g_frames, g_late, g_most, g_lump, g_long);
-    g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = 0; g_long = 0; return n;
+    auto add = [&](const char* t, auto... v) { if (n < size) n += snprintf(o + n, size - n, t, v...); }; add("; back within 10 s: %u to the step before, %u gone and come or come and gone", g_back, g_again);
+    if (g_slow) { Looked w = g_worst; add("; %u looks over 5 ms, the longest at %u things, %u came, %u changed, %u went, %.1f ms of it for ordering meshes", g_slow, w.looked, w.came, w.changed, w.went, w.order); if (w.zone >= 0) add(", %d s after a change of zone", w.zone); }
+    g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = g_back = g_again = g_slow = 0; g_long = 0; g_worst = {}; return n;
 }
 } }
