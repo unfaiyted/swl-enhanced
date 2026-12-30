@@ -4,7 +4,8 @@ import com.GameInterface.Game.CharacterBase; import com.Utils.ID32;
 class SwlPadPerson {
     var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var sel:Number; var now:MovieClip; var mark:MovieClip; var sure:Number; var tag:SwlPadSure; var sureAt:Number; var sureFrom:Number; var shownAt:Number; var was:Number; var more:SwlPadHint; // more: what the game's menu has not
     static var SERIOUS:Array = ["MakeLeader", "RemoveFromGroup", "LeaveGroup", "LeaveRaid", "RemoveFromRaid", "RemoveFriend", "Ignore", "Demote", "Promote", "StartVoteRetreat", "InviteToGuild", "Summon", "CreateRaid", "MoveSelfToTeam"]; // the game does not ask before these
-    function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; var self:SwlPadPerson = this; clock = m; tag = new SwlPadSure(m, "tag", 0, 0, 380); clock.onEnterFrame = function() { self.tick(); }; }
+    function SwlPadPerson(m:MovieClip, b:SwlPadBar) { host = b; open = false; n = at = getTimer(); tries = sel = 0; sure = -1; clock = m; tag = new SwlPadSure(m, "tag", 0, 0, 380); SwlPadRota.add(b, "person", this, true); }
+    function rests():Boolean { return !open && now == undefined && kept != true && host.screens[12].next == undefined; }
     static function game():MovieClip { return _root["friendlymenu"]; }
     static function ready():Boolean { return game() != undefined && SwlPadCfg.num("Settings.OurPrompts") != 0; }
     static function menu():MovieClip { var m:MovieClip = game()["m_RightClickMenu"]; return m != undefined && m._parent != undefined && m._visible && m["m_DataProvider"].length > 0 ? m : undefined; }
@@ -15,7 +16,7 @@ class SwlPadPerson {
     static function grab():Array { var m:MovieClip = menu(); var a:Array = m["m_DataProvider"]; if (m["CloseSelf"] != undefined) m["CloseSelf"](); if (m._parent != undefined) m.removeMovieClip(); return a == undefined ? [] : a; } // the entries know themselves what to do, also without the menu
     static function take(id:ID32, name:String):Array { return build(id, name) ? grab() : []; }
     static function original(id:ID32, name:String, aimed:Boolean):Boolean { kept = true; if (!build(id, name)) { kept = false; return false; } if (aimed) game()["m_ReticuleMode"] = true; return true; }
-    function shown_(id:ID32, name:String, mouse:Boolean):Void { if (!asking && !kept && ours() && menu() != undefined) give(mouse == true); } // the game has just built it, as it heard of this before us
+    function shown_(id:ID32, name:String, mouse:Boolean):Void { SwlPadRota.wake(); if (!asking && !kept && ours() && menu() != undefined) give(mouse == true); } // the game has just built it, as it heard of this before us
     function give(mouse:Boolean):Void { var g:MovieClip = game(); host.screens[12].theirs({id:g["m_CharID"], name:g["m_Name"], items:grab(), aim:g["m_ReticuleMode"] == true, spot:mouse ? {x:_root._xmouse, y:_root._ymouse} : undefined}); }
     static function serious(s:String):Boolean { for (var i:Number = 0; i < SERIOUS.length; i++) if (s == word(SERIOUS[i])) return true; return false; }
 
@@ -64,6 +65,6 @@ class SwlPadPerson {
         var most:Number = now["m_DataProvider"].length; for (var i:Number = 0; i < most; i++) row(i)["m_Background"]._visible = i == sel;
         var r:MovieClip = row(sel); if (r == undefined || (mark._parent == r)) return; mark.removeMovieClip(); mark = r.createEmptyMovieClip("swlpadmark", r.getNextHighestDepth()); mark._x = r["m_Background"]._x + r["m_Background"]._width - 12; mark._y = r["m_Background"]._y + r["m_Background"]._height / 2; SwlPadArt.glyph(mark, true, 2, sure == sel ? 1.4 : 1.1);
     }
-    function stop():Void { hears.Disconnect(shown_, this); hears = undefined; mark.removeMovieClip(); clock.onEnterFrame = undefined; }
+    function stop():Void { hears.Disconnect(shown_, this); hears = undefined; mark.removeMovieClip(); SwlPadRota.end(this); }
     function frame():Void {}
 }

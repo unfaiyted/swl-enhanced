@@ -5,13 +5,13 @@ import com.GameInterface.InventoryItem;
 import com.Utils.ID32;
 class SwlPadShop {
     static var W:Number = 600; static var H:Number = 486; static var BUY:Number = 0; static var SELL:Number = 1; static var BACK:Number = 2; static var TABS:Array = ["Buy", "Sell", "Buy back"];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
     var tab:Number; var tabs:Array; var list:SwlPadList; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false;
         back_(); ShopInterface.SignalOpenShop.Connect(onOpen, this);
-        var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "shopclock", this, false);
     }
     var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Shop"); money = new SwlPadHint(mc, "money", 110, 13, W - 134, 14, "right", false, SwlPadArt.COIN);
@@ -25,11 +25,12 @@ class SwlPadShop {
     function onOpen(s:ShopInterface):Void {
         back_();
         drop(); release(); if (SwlPadCfg.num("Settings.OurShop") == 0) return;
-        shop = s; at = n; tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);
+        SwlPadRota.wake(); shop = s; at = n = getTimer(); tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);
     }
     function onGone():Void { gone = true; } // handled in tick(): disconnecting inside a signal makes it skip the next listener, which may be the game's window
     function drop():Void { if (shop != undefined) { release(); old = shop; } shop = undefined; parked = false; hideTip(); }
     function release():Void { if (old != undefined) old.SignalCloseShop.Disconnect(onGone, this); old = undefined; }
+    function rests():Boolean { return !open && shop == undefined && old == undefined; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); release(); // time, not frames: the frame rate varies a lot
         var w:MovieClip = win();
@@ -48,7 +49,7 @@ class SwlPadShop {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
         if (v) { parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
     }
-    function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); clock.removeMovieClip(); }
+    function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); SwlPadRota.end(this); }
 
     // ---- what is for sale ----
     static function count(v:Number):String { return SwlPadQuestData.number(v); }

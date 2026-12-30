@@ -1,31 +1,33 @@
 // Windows of the game that things in the world open: keypads, computers, text games, pictures and films. The game's own window stays; the choice is marked in it and a line below names the buttons.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadWorld {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var tick:Number; var n:Number; var kinds:Array; var now:Object; var at:Number; var tries:Number; var aimAt:Number; var aimed:Boolean; var going:Boolean; var shownAt:Number; var odd:Object;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tick:Number; var n:Number; var kinds:Array; var now:Object; var at:Number; var tries:Number; var aimed:Boolean; var going:Boolean; var shownAt:Number; var odd:Object;
     var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; var said:String; var full:Number; var note:String; var noteAt:Number; var mark:MovieClip; var marked:String; static var W:Number = 560;
     function SwlPadWorld(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; aimAt = -9999; n = getTimer(); odd = {}; note = drawn = said = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
+        mc = m; host = b; open = aimed = going = false; tick = at = tries = shownAt = noteAt = 0; n = getTimer(); odd = {}; note = drawn = said = marked = ""; kinds = [new SwlPadKeypad(this), new SwlPadComputer(this), new SwlPadMedia(this)];
         plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; name = SwlPadArt.text(plate, "name", 12, 6, W - 24, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 12, 30, W - 24, 14, "center", false, SwlPadArt.SOFT);
-        var self:SwlPadWorld = this; clock = b.root.createEmptyMovieClip("worldclock", 63); clock.onEnterFrame = function() { self.run(); };
+        SwlPadRota.add(b, "worldclock", this, true, "run");
     }
-    function stop():Void { clock.removeMovieClip(); drop(); }
+    function stop():Void { SwlPadRota.end(this); drop(); }
     function drop():Void { unmark(); now.end(); now = undefined; plate._visible = false; note = ""; }
 
     // ---- which window is up. The client loads them under names of its own, so they are known by what they are made of ----
     static function up(c:Object):Boolean { return c != undefined && c._parent != undefined; }
+    var born:Object; var wholeAt:Number; var whole_:Number; // when each clip of the client was first seen: new ones are looked at each time, the others every two seconds
     function find():Object {
-        for (var o:String in odd) if (!up(_root[o])) delete odd[o]; // the names are made by the client and never come again
-        for (var k:String in _root) { var c:Object = _root[k]; if (typeof(c) != "movieclip" || c == host.root || c._parent != _root) continue;
+        if (born == undefined || whole_++ > 500) { born = {}; whole_ = wholeAt = 0; }         for (var o:String in odd) if (!up(_root[o])) delete odd[o]; // the names are made by the client and never come again
+        var whole:Boolean = n - wholeAt > 2000; if (whole) wholeAt = n; for (var k:String in _root) { if (born[k] == undefined) born[k] = n; else if (!whole && n - born[k] > 5000) continue; var c:Object = _root[k]; if (typeof(c) != "movieclip" || c == host.root || c._parent != _root) continue;
             for (var i:Number = 0; i < kinds.length; i++) if (kinds[i].like(c)) { if (kinds[i].fits(c)) return {kind:kinds[i], c:c}; strange(kinds[i].kind, c); } }
         return undefined;
     }
     function strange(kind:String, c:Object):Void { // they need a moment to build themselves
         var o:Object = odd[c._name]; if (o == undefined) odd[c._name] = {since:n, told:false}; else if (!o.told && n - o.since > 1500) { o.told = true; SwlPadBar.say("world: the game's window (" + kind + ") is not as expected, leaving it alone"); }
     }
+    function rests():Boolean { return now == undefined && !open; } // see SwlPadRota
     function run():Void {
-        tick++; n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
+        tick++; n = getTimer(); var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
         if (now != undefined && (!on1 || !now.alive())) { var gone:Boolean = !now.alive(); drop(); if (open) leave(); if (gone && aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false; return; }
-        if (!on1) return; if (now == undefined) { if (tick % 8 != 0) return; var f:Object = find(); if (f == undefined) return; now = f.kind; now.begin(f.c); aimed = n - aimAt < 1500; tries = 0; at = 0; SwlPadBar.say("world: " + now.kind + " window, " + (aimed ? "aiming before" : "pointer before")); }
+        if (!on1) return; if (now == undefined) { if (!SwlPadRota.resting() && tick % 4 != 0) return; var f:Object = find(); if (f == undefined) return; now = f.kind; now.begin(f.c); aimed = n - SwlPadRota.aimAt < 1500; tries = 0; at = 0; SwlPadBar.say("world: " + now.kind + " window, " + (aimed ? "aiming before" : "pointer before")); }
         now.tick(open); if (now == undefined) return; if (open) { draw(); return; } plate._visible = false;
         if (host.shown != 0 || now.w._visible == false || tries > 4 || (tries > 0 && n - at < 1500)) return; tries++; at = n; if (now.light) SwlPadCfg.askLight(28); else host.request(28); // again if the DLL missed it
     }

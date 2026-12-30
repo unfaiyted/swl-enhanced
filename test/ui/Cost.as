@@ -18,7 +18,7 @@ class Cost {
   }
   static function parts(B:SwlPadBar):Object {
     var L:Object = {frame:[B, "frame"], keepHidden:[B, "keepHidden"], refresh:[B, "refresh"], target:[B.target, "frame"], cast:[B.cast, "frame"], party:[B.party, "frame"], tracker:[B.tracker, "redraw"], log:[B.log, "always"], map:[B.map, "always"], frames:[B.frames, "always"], pets:[B.screens[22], "always"], data:[SwlPadData, "frame"]};
-    if (B["hotbar"] != undefined) L.hotbar = [B, "hotbar"]; for (var c:String in B.root) if (typeof(B.root[c]) == "movieclip" && typeof(B.root[c].onEnterFrame) == "function" && c != "beat") L[c] = [B.root[c], "onEnterFrame"]; return L;
+    if (B["hotbar"] != undefined) L.hotbar = [B, "hotbar"]; for (var c:String in B.root) if (typeof(B.root[c]) == "movieclip" && typeof(B.root[c].onEnterFrame) == "function" && c != "beat") L[c] = [B.root[c], "onEnterFrame"]; for (var r:Number = 0; r < SwlPadRota.L.length; r++) { var e:Object = SwlPadRota.L[r]; L[e.name] = [e.o, e.what]; } return L;
   }
   static function many(m:MovieClip):Number { var n:Number = 1; for (var k:String in m) { var c:Object = m[k]; if (c._parent != m) continue; if (typeof(c) == "movieclip") n += many(MovieClip(c)); else if (c instanceof TextField) n++; } return n; }
   static function run(what:String):String {
@@ -29,7 +29,9 @@ class Cost {
     if (a[0] == "game") { game(); return ""; } if (a[0] == "facts") { for (var f:Number = 0; f < B.tracker.rows.length; f++) if (B.tracker.rows[f].quest) o.push(B.tracker.rows[f].name + ": " + B.tracker.facts(B.tracker.rows[f], false)); return o.join(" | "); } if (a[0] == "rows") { for (var r:Number = 0; r < B.tracker.rows.length; r++) { var q:Object = B.tracker.rows[r]; o.push(q.name); for (var g:Number = 0; g < q.goals.length; g++) o.push(q.goals[g].text); } return o.join(" | "); }
     if (a[0] == "quest") { var Q:Object = com.GameInterface.QuestsBase; if (a[1] == "new") Q.extra["q" + a[2]] = true; if (a[1] == "gone") Q.gone["q" + a[2]] = true; if (a[1] == "goal") Q.solved = Number(a[2]); if (a[1] == "ends") Q.ends = Number(a[2]); if (a[1] == "say") Q[a[2]].Emit(102); if (a[1] == "track") com.GameInterface.DistributedValue.v.ActiveQuestID = Number(a[2]); if (a[1] == "zone") com.GameInterface.Game.Character.pf = Number(a[2]); return ""; }
     if (a[0] == "state") return B.side + " " + B.presses;
+    if (a[0] == "make") { var mk:Object = B.screens[Number(a[1])]; if (mk.made == true || mk.make == undefined) return "0"; mk.make(); return String(many(mk.mc)); } // the parts of one window, to be timed from outside
     if (a[0] == "tick") return String(B.tick);
+    if (a[0] == "own") { var T:Array = [["bar", B], ["cast", B.cast], ["rota", SwlPadRota], ["data", SwlPadData]]; for (var y:Number = 0; y < T.length; y++) for (var z1:String in T[y][1]) if (typeof(T[y][1][z1]) == "function" && T[y][1].hasOwnProperty(z1) && y < 2) o.push(T[y][0] + "." + z1); return o.join(" "); } // functions that stand before those of the class: none, except while SwlPadMeter measures
     if (a[0] == "start") { n = {}; on1 = true; return ""; }
     if (a[0] == "stop") { on1 = false; for (var k:String in n) o.push("\"" + k + "\":" + n[k]); return "{" + o.join(",") + "}"; }
     if (a[0] == "bar") { var one:String = bar(B); for (var z:Number = 0; z < 60; z++) { B.wake(); B.hotbar(); } var two:String = bar(B); return one == two ? "same" : one + " / " + two; } // the hotbar asleep must look like one that works every frame

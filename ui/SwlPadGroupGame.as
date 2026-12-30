@@ -2,15 +2,15 @@
 import com.GameInterface.Game.CharacterBase;
 class SwlPadGroupGame {
     static var W:Number = 520; static var MENUS:Array = ["Objective", "Location", "Time", "Difficulty", "Role"];
-    var host:SwlPadBar; var kind:String; var w:MovieClip; var sel:Number; var since:Number; var sure:SwlPadSure; var note:String; var noteAt:Number; var left:Boolean; var small:Boolean; var aimed:Boolean; var aimAt:Number; var mark:MovieClip; var drawn:String; var plate:MovieClip; var name:SwlPadHint; var help:SwlPadHint;
+    var host:SwlPadBar; var kind:String; var w:MovieClip; var sel:Number; var since:Number; var sure:SwlPadSure; var note:String; var noteAt:Number; var left:Boolean; var small:Boolean; var aimed:Boolean; var mark:MovieClip; var drawn:String; var plate:MovieClip; var name:SwlPadHint; var help:SwlPadHint;
     function SwlPadGroupGame(p:MovieClip, b:SwlPadBar) {
-        host = b; kind = note = drawn = ""; sel = since = noteAt = 0; aimAt = -9999; left = small = aimed = false; plate = SwlPadArt.clip(p, "gameplate"); SwlPadArt.glass(plate, 0, 0, W, 56, 6, SwlPadArt.CLEAR); name = new SwlPadHint(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 32, W - 20, 13, "center", false, SwlPadArt.SOFT); sure = new SwlPadSure(plate, "ask", 6, 4, W - 12); plate._visible = false;
+        host = b; kind = note = drawn = ""; sel = since = noteAt = 0; left = small = aimed = false; plate = SwlPadArt.clip(p, "gameplate"); SwlPadArt.glass(plate, 0, 0, W, 56, 6, SwlPadArt.CLEAR); name = new SwlPadHint(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 32, W - 20, 13, "center", false, SwlPadArt.SOFT); sure = new SwlPadSure(plate, "ask", 6, 4, W - 12); plate._visible = false;
     }
     static function setup():MovieClip { return _root["scenariointerface"]["m_Window"]["m_Content"]; }
     static function report():MovieClip { return _root["scenarioscoreboard"]["m_Window"]["m_Content"]; } // the module is called ScenarioReport, clips go by the name of their file
     static function there(m:MovieClip):Boolean { return m != undefined && m._parent != undefined && m["m_" + (m == setup() ? "Activate" : "Accept") + "Button"] != undefined; }
     function find():Boolean { // is there a window for us?
-        if (CharacterBase.IsInReticuleMode()) aimAt = getTimer(); var c:MovieClip = there(setup()) ? setup() : there(report()) ? report() : undefined; if (c != w) { unmark(); w = c; left = small = false; kind = c == undefined ? "" : c == setup() ? "setup" : "report"; aimed = getTimer() - aimAt < 1500; if (c != undefined) SwlPadBar.say("group: scenario " + kind); } return w != undefined;
+        var c:MovieClip = there(setup()) ? setup() : there(report()) ? report() : undefined; if (c != w) { unmark(); w = c; left = small = false; kind = c == undefined ? "" : c == setup() ? "setup" : "report"; aimed = getTimer() - SwlPadRota.aimAt < 1500; if (c != undefined) SwlPadBar.say("group: scenario " + kind); } return w != undefined;
     }
     function wants():Boolean { return !left && !fight(); }
     static function fight():Boolean { return SwlPadGroupData.me().IsInCombat() == true; }

@@ -4,15 +4,15 @@ import com.GameInterface.Game.CharacterBase;
 class SwlPadCabal {
     static var W:Number = 640; static var H:Number = 470; static var ME:Number = 25; static var L2:Number = 16; static var INFO:Number = 0; static var MEMBERS:Number = 1; static var RANKS:Number = 2; static var LOG:Number = 3; static var FRIENDS:Number = 4; static var PAGES:Array = ["Overview", "Members", "Ranks", "Log", "Friends"];
     static var AT:Array = [17, 206, 346, 498]; static var WIDE:Array = [186, 136, 150, 90]; static var PATIENCE:Number = 4000; // the columns of a list of people; how long an answer of the game may take
-    var mc:MovieClip; var body:MovieClip; var parts:Array; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var theirs:Array; var start:Number; var parked:Boolean; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number;
+    var mc:MovieClip; var body:MovieClip; var parts:Array; var host:SwlPadBar; var open:Boolean; var n:Number; var theirs:Array; var start:Number; var parked:Boolean; var shownAt:Number; var aimed:Boolean; var backAt:Number;
     var page:Number; var tabs:Array; var by:Number; var only:Boolean; var all:Array; var due:Number; var list:SwlPadList; var heads:Array; var line:MovieClip; var name:TextField; var info:SwlPadHint; var count:TextField; var help:SwlPadHint; var said:String; var bad:Boolean; var news:SwlPadHint; var saidAt:Number; var wait:Object; var told:Boolean;
     var title:TextField; var facts:Array; var note:TextField; var paper:MovieClip; var noteBar:MovieClip; var ranks:SwlPadList; var rights:Array; var log:SwlPadList; var kind:Number; var kinds:Array; var full:TextField;
     var veil:MovieClip; var box:MovieClip; var ground:MovieClip; var boxName:TextField; var sure:SwlPadSure; var quit:SwlPadSure; var pick:SwlPadList; var boxHelp:SwlPadHint; var menu:Object; var more:SwlPadPick; // more: Square on the overview
 
     function SwlPadCabal(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = parked = only = told = aimed = bad = false; n = getTimer(); page = INFO; by = 3; all = []; due = saidAt = shownAt = backAt = kind = 0; aimAt = -9999; said = ""; mc._visible = false; SwlPadParty.BIG.push(ME); // the party list makes room for it
+        mc = m; host = b; open = parked = only = told = aimed = bad = false; n = getTimer(); page = INFO; by = 3; all = []; due = saidAt = shownAt = backAt = kind = 0; said = ""; mc._visible = false; SwlPadParty.BIG.push(ME); // the party list makes room for it
         theirs = [{clip:"cabalmanagement", variable:"guild_window", page:INFO, seen:false, given:0, at:0, tries:0}, {clip:"friends", variable:"friends_window", page:FRIENDS, seen:false, given:0, at:0, tries:0}];
-        var self:SwlPadCabal = this; clock = b.root.createEmptyMovieClip("cabalclock", 52); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "cabalclock", this, true);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var i:Number; body = SwlPadArt.clip(mc, "body"); SwlPadArt.panel(body, W, H, "Cabal"); count = SwlPadArt.text(body, "count", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, PAGES); parts = []; for (i = 0; i < PAGES.length - 1; i++) parts.push(SwlPadArt.clip(body, "part" + i));
@@ -25,16 +25,17 @@ class SwlPadCabal {
         line = SwlPadArt.clip(body, "line"); SwlPadArt.rule(line, 24, 374, W - 48, 1, 55); name = SwlPadArt.text(body, "name", 22, 378, W - 44, 17, "left", true, SwlPadArt.TEXT); info = new SwlPadHint(body, "info", 24, 404, W - 48, 14, "left", false, SwlPadArt.SOFT); quit = new SwlPadSure(body, "quit", 24, 382, W - 48, 54); help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(body, "news", 24, 421, W - 48, 13, "left", false, SwlPadArt.GOOD); more = new SwlPadPick(body, "more", host, W - 20, H - 40);
         veil = SwlPadArt.clip(mc, "veil"); SwlPadArt.box(veil, 0, 0, W, H, 6, SwlPadArt.GROUND, 55); veil._visible = false; box = SwlPadArt.clip(mc, "box"); box.modal = true; ground = SwlPadArt.clip(box, "ground"); boxName = SwlPadArt.text(box, "name", 16, 10, 308, 16, "left", true, SwlPadArt.TEXT); pick = new SwlPadList(box, "pick", host, 10, 38, 316, 9, 28, 4, 14); sure = new SwlPadSure(box, "ask", 10, 0, 316, 76); boxHelp = new SwlPadHint(box, "help", 10, 0, 316, 13, "center", false, SwlPadArt.SOFT); box._visible = false;
     }
-    function stop():Void { clock.removeMovieClip(); }
+    function stop():Void { SwlPadRota.end(this); }
 
     // ---- the game's two windows ----
+    function rests():Boolean { return !open && !(backAt > 0) && !theirs[0].seen && !theirs[1].seen && !(theirs[0].given > 0) && !(theirs[1].given > 0); } // see SwlPadRota
     function tick():Void {
-        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; for (var i:Number = 0; i < theirs.length; i++) follow(theirs[i]);
+        n = getTimer(); for (var i:Number = 0; i < theirs.length; i++) follow(theirs[i]);
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
     }
     function follow(s:Object):Void {
         if (_root[s.clip] == undefined || !Boolean(DistributedValue.GetDValue(s.variable, false))) { if (s.seen || n - s.given > PATIENCE) s.given = 0; s.seen = false; return; }
-        var fresh:Boolean = !s.seen; if (fresh) { s.seen = true; s.at = n; s.tries = 0; s.aimed = n - aimAt < 1500; } if (s.given > 0 || SwlPadCfg.num("Settings.OurCabal") == 0) return;
+        var fresh:Boolean = !s.seen; if (fresh) { s.seen = true; s.at = n; s.tries = 0; s.aimed = n - SwlPadRota.aimAt < 1500; } if (s.given > 0 || SwlPadCfg.num("Settings.OurCabal") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; aimed = s.aimed; backAt = n + 250; DistributedValue.SetDValue(s.variable, false); if (again && (s.page == FRIENDS) == (page == FRIENDS)) leave(); else if (s.page != page) turn(s.page); return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || s.tries > 2 || (s.tries > 0 && n - s.at < 3000)) return; s.tries++; s.at = n; start = s.page; host.request(ME); // again if the DLL missed it
     }

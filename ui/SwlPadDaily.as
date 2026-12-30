@@ -3,13 +3,13 @@ import com.GameInterface.Claim;
 import com.GameInterface.QuestsBase;
 class SwlPadDaily {
     static var W:Number = 600; static var H:Number = 482; static var CHALLENGES:Number = 0; static var LOGIN:Number = 1; static var TABS:Array = ["Challenges", "Login reward"]; static var COLS:Number = 7; static var CELLS:Number = 28; static var L2:Number = 16; static var R2:Number = 17;
-    var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var game:SwlPadDailyGame; var ours:Boolean; var tab:Number; var tabs:Array; var list:SwlPadList; var grid:MovieClip; var cells:Array; var gifts:Array;
+    var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var game:SwlPadDailyGame; var ours:Boolean; var tab:Number; var tabs:Array; var list:SwlPadList; var grid:MovieClip; var cells:Array; var gifts:Array;
     var head:TextField; var sub:SwlPadHint; var name:TextField; var info:SwlPadHint; var about:TextField; var help:SwlPadHint; var asked:Object; var said:String; var saidAt:Number; var day:Number; var cal:Number; var tip:Object; var still:Number; var got:Array; var follow:Boolean;
 
     function SwlPadDaily(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; ours = true; tab = CHALLENGES; asked = {}; said = ""; saidAt = day = cal = still = 0; got = []; follow = true; mc._visible = false; body = SwlPadArt.clip(mc, "body"); game = new SwlPadDailyGame(mc, b);
         QuestsBase.SignalQuestRewardInventorySpace.Connect(onFull, this); Claim.SignalRewardsUpdated.Connect(onNew, this); Claim.SignalRewardClaimed.Connect(onNew, this);
-        var self:SwlPadDaily = this; clock = b.root.createEmptyMovieClip("dailyclock", 48); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "dailyclock", this, true);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Daily rewards"); head = SwlPadArt.text(body, "count", 130, 14, W - 152, 13, "right", false, SwlPadArt.SOFT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
@@ -20,7 +20,7 @@ class SwlPadDaily {
         gifts = []; for (var g:Number = 0; g < 3; g++) { var s:Object = slot(body, "gift" + g, 24 + g * 184, 411, 32); s.name = SwlPadArt.text(s.mc, "n", 37, 6, 142, 13, "left", false, SwlPadArt.TEXT); gifts.push(s); }
         help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    function stop():Void { hideTip(); game.stop(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onFull, this); Claim.SignalRewardsUpdated.Disconnect(onNew, this); Claim.SignalRewardClaimed.Disconnect(onNew, this); clock.removeMovieClip(); }
+    function stop():Void { hideTip(); game.stop(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onFull, this); Claim.SignalRewardsUpdated.Disconnect(onNew, this); Claim.SignalRewardClaimed.Disconnect(onNew, this); SwlPadRota.end(this); }
     function onNew():Void { SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; }
     function onFull():Void { for (var k:String in asked) if (open) { asked = {}; tell("Your bag is full. Make some room, then claim it again."); return; } }
 
@@ -41,6 +41,7 @@ class SwlPadDaily {
     }
 
     // ---- coming and going ----
+    function rests():Boolean { return !open && game.now == undefined && game.shut == undefined && !game.due && !(game.asks > 0); } // see SwlPadRota
     function tick():Void { if (game.tick(open && !ours)) { if (!ours && game.now == undefined) leave(); else if (open) side(); } else if (open && ours && game.now != undefined) side(); }
     function side():Void { hideTip(); ours = game.now == undefined; body._visible = ours; game.show(!ours); if (ours) { SwlPadArt.place(body, W, H); SwlPadTipAt.room(body, W, 1); still = 0; redraw(); } } // ours, or the marks in the game's window
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
