@@ -134,6 +134,10 @@ Made in the tests' player, before they show anything. The game itself: 72 ms for
 
 The large ones are opened a few times in an hour, so they are made at the opening and let go. The three that stay are opened in play with a press and are small. Making them ahead gains 2 to 3 ms at the first press each, no more. What a thousand elements take in memory is not known: Flash has no memory of its own in the client.
 
+### The small interface
+
+For somebody with mouse and keyboard (`SwlPadSmall`). At rest it has the button and nothing else, looks at `state.xml` five times a second and sleeps otherwise. Changed: the names of the quest and of the zone, for addons, are asked for when the number changes and the quest again after 5 s, no longer seven times a second; and the windows for settings and for the first question go with all their parts five minutes after they were closed: 8 elements at rest, 350 with the settings, which used to stay (scene `native`).
+
 ### At a change of place
 
 `keepui` and `keepscene` of Perf keep windows alive ([loading.md](loading.md)); this is what it means for ours, from reading the code.

@@ -82,18 +82,22 @@ class SwlPadSmall {
     function wanted():Boolean { for (var i:Number = 0; i < addons.length; i++) { var k:String = addons[i].key; if (addons[i].main && k != "Addons.stage" && k != "Addons.rumble" && num(k, 0) != 0) return true; } return false; }
     function data(k:String, v:Object):Void { var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100); if (last[k] === s) return; last[k] = s; send("data", k + "=" + s); }
     function person(p:String, c:Character):Void { var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; data(p + "name", any ? c.GetName() : ""); data(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); data(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); data(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : ""); }
+    var place:Number; var zone:String; var asked:Number; var from:Number; var mission:String; var due:Number; // names that were asked for, and when
     function tell():Void {
         if (!wanted()) { last = {}; return; } var n:Number = getTimer(); if (n - again > 20000) { again = n; last = {}; }
         var c:Character = Character.GetClientCharacter(); var lv:Number = _global.Enums.Stat.e_Level; if (c == undefined || (lv != undefined && !(c.GetStat(lv, 2) > 0))) return; // between two servers it is gone, see SwlPadBar.gone
         person("", c); data("combat", c.IsInCombat() ? 1 : 0); var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
-        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } data("uistart", began); data("zoneid", c.GetPlayfieldID()); data("zone", _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", c.GetPlayfieldID()));
+        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } data("uistart", began); var pf:Number = c.GetPlayfieldID(); data("zoneid", pf); if (pf != place || ((zone == "" || zone == undefined) && n - asked > 3000)) { place = pf; asked = n; zone = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); } data("zone", zone); // both names cost the client much more than all the rest here, see U1 in docs/client/uicode.md
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) data("latency", ms); }
-        var q:Object = QuestsBase.GetQuest(Number(DistributedValue.GetDValue("ActiveQuestID", 0)), false, false); data("quest", q == undefined ? "" : q.m_MissionName);
+        var id_:Number = Number(DistributedValue.GetDValue("ActiveQuestID", 0)); if (id_ != from || n >= due) { from = id_; var q:Object = QuestsBase.GetQuest(id_, false, false); mission = q == undefined || q.m_MissionName == undefined ? "" : q.m_MissionName; due = n + (id_ > 0 && mission == "" ? 1000 : 5000); } data("quest", mission);
     }
     function frame():Void {
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_();
         if (hidden != was) { was = hidden; if (was) rest(); else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; button.config(); } }
-        if (was) return; tick++; if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame(); setup.frame(); pad.frame(tick); button.frame();
+        if (was) return; tick++; if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame(); setup.frame(); pad.frame(tick); button.frame(); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG) idle();
+    }
+    static var LONG:Number = 300000; var shutAt:Number; function idle():Void { // windows closed for five minutes go with all their parts, as in the large UI: the client goes through everything there is, also what is hidden
+        if (page.made) { page.mc.removeMovieClip(); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); } if (setup.made) { setup.mc.removeMovieClip(); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); }
     }
     function rest():Void { page.shut(); button.shut(); setup.rest(); front(3); } // a cutscene: nothing of ours stays open, so the mouse, Escape and a controller are the game's
 }
