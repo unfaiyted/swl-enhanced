@@ -154,7 +154,7 @@ class SwlPadSkills {
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var f:FeatData = current(); var d:Object; var id:Number;
         if (placing) { id = spellAt(slot); if (id) d = T.TooltipDataProvider.GetSpellTooltip(id, 0); }
         else if (f != undefined && view.panel.cut) d = canEquip(f) ? T.TooltipDataProvider.GetSpellTooltip(f.m_Spell, 0) : T.TooltipDataProvider.GetFeatTooltip(f.m_Id, false);
-        if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
+        if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
     }
     function roll(d:Number):Boolean { if (page == 2 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
