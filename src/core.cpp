@@ -160,11 +160,12 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[400]; char s[400]; int n = pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live); if (!strcmp(s, was)) return;
+    static char was[400]; char s[400]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
-    DWORD w; if (WriteFile(h, s, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
+    static unsigned serial = GetTickCount(); char all[440]; n = pad::numbered(all, sizeof all, s, ++serial); // not from 0: a new core must not begin where the UI has just been
+    DWORD w; if (n < (int)sizeof all && WriteFile(h, all, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
 }
 static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
 static void findFront() { // where the game is, from what this session's log says so far: a new core may start in the middle of it
