@@ -1,6 +1,7 @@
 // Shaders made beforehand (t_ready.h): the file we keep them in, the options in a key, and which others a known one will need. No Windows and nothing of the client, so ./build.sh test can check it.
 #pragma once
 #include "shipped.h"
+#include "keys.h"
 namespace made {
 using namespace shipped;
 // ---------- the options in a key: each has its place, counted in bits. Those of the stage lie behind the 32 bits that all shaders share ----------
@@ -22,6 +23,11 @@ inline bool joins(const std::string& object) { for (auto m : MANY) if (object ==
 inline bool many(const std::string& object, const std::vector<Option>& own, const U8* key, const U8* count, U8* out) { // false: there is none for this
     auto o = option(own, "USE_INSTANCING"); if (!joins(object) || !o || !bits(count, SHARED + o->at, o->n) || bits(key, SHARED + o->at, o->n)) return false; for (auto n : {"USE_TESSELLATION", "SKIN", "DITHER", "VERTEX_MORPH", "DISSOLVING_MODEL"}) if (auto x = option(own, n); x && bits(key, SHARED + x->at, x->n)) return false;
     memcpy(out, key, KEY); put(out, SHARED + o->at, o->n, 1); return true;
+}
+// ---------- the list that comes with us (keys.h, made by tools/shaderkeys): each key as what differs from the one before, in base64 ----------
+inline bool unpack(const Keys& k, std::vector<U8>& out) { // KEY bytes for each. False: damaged, then nothing of it is used
+    std::vector<U8> b; U have = 0, n = 0; for (const char* p = k.text; *p && *p != '='; p++) { char c = *p; int v = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1; if (v < 0) return false; have = have << 6 | (U)v; n += 6; if (n >= 8) { n -= 8; b.push_back((U8)(have >> n)); have &= (1u << n) - 1; } }
+    U8 key[KEY] = {}; size_t at = 0; out.clear(); for (U i = 0; i < k.count; i++) { if (at >= b.size()) return false; size_t d = b[at++]; if (d > KEY || b.size() - at < d * 2) return false; for (; d--; at += 2) if (b[at] < KEY) key[b[at]] ^= b[at + 1]; else return false; out.insert(out.end(), key, key + KEY); } return at == b.size() && fnv(out.data(), out.size()) == k.sum;
 }
 // ---------- our file: one record after the other, each written in one go. From KEY on a record is laid out as in the client's files, so the same reader reads both ----------
 struct Record { U magic, sum, source, layout; int kind; char name[36]; U8 key[KEY]; U len; }; // behind it len bytes of code. len 0: only a note that this one is used. source, layout: what it was made from. sum: over what stands behind it, up to the code; the code has its own

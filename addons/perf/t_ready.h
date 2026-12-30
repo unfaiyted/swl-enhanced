@@ -5,7 +5,7 @@
 //  - Used how: at the same place as the ready-made ones, read by the same thread, with the same check of key, length and content. Only then does it take memory in the client, as any shader in use.
 //  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing.
 //  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free; in a fight none.
-//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then what the client only has in its file; that last part never while playing.
+//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then the list that comes with us, of what others needed (keys.h), and what the client only has in its file; that last part never while playing. So somebody new has most of them before the first login.
 //  - The player sees how far it is, while there is no world to look at and it is more than a few.
 // If the client wants one that is being made in this moment it makes it, too: nobody waits for us.
 #pragma once
@@ -25,7 +25,7 @@ struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, R
 static HANDLE g_maker, g_write = INVALID_HANDLE_VALUE; static volatile LONG g_stop, g_state; enum { WAITS, WORKS, NOT, NOFILE, OTHER, BROKEN, DISK };
 static File g_store; static U g_end_at; static std::map<U64, ::shipped::Item> g_have; // have: under g_slot.lock, changed only by the maker
 static Note g_note_[NOTES]; static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
-static std::vector<Task> g_old; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the queue or being made; noted in the file; failed so often
+static std::vector<Task> g_old, g_listed; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the list that comes with us; in the queue or being made; noted in the file; failed so often
 static struct { volatile LONG made, copied, client, failed, crashes, left, workers, quick; double ms; } g_did; static struct { volatile LONG done, all; } g_show; // for the player: so many of so many. all 0: nothing to say
 static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } // stays as it is while we are on: the lister has finished
 static int stageOf(const char* name, int kind) { for (size_t i = 0; i < stages().size(); i++) if (stages()[i].kind == kind && stages()[i].name == name) return (int)i; return -1; }
@@ -45,13 +45,16 @@ static bool keep(int stage, const U8* key, const U8* code, U len) { // len 0: on
     std::vector<U8> b(sizeof r + len); memcpy(b.data(), &r, sizeof r); if (len) memcpy(b.data() + sizeof r, code, len); OVERLAPPED o = {}; o.Offset = g_end_at; DWORD n = 0; if (!WriteFile(g_write, b.data(), (DWORD)b.size(), &n, &o) || n != b.size()) { g_state = DISK; return false; } // half of it does no harm: the next one is written over it
     U64 h = ::shipped::id(s.name.c_str(), s.kind, key); if (len) { ::shipped::Item i = {h, g_end_at + (U)offsetof(::made::Record, key), len, 1}; EnterCriticalSection(&g_slot.lock); g_have[h] = i; LeaveCriticalSection(&g_slot.lock); } else g_marked.insert(h); g_end_at += (U)b.size(); return true;
 }
+static void listed() { // only for groups whose options are still the same and at the same places
+    std::vector<U8> b; for (auto& k : ::made::KEYS) { int s = stageOf(k.name, k.kind); if (s < 0 || stages()[s].layout != k.layout || !::made::unpack(k, b)) continue; for (size_t i = 0; i < b.size(); i += 32) { Task t = {s, {}, ::shipped::id(k.name, k.kind, &b[i]), REST}; memcpy(t.key, &b[i], 32); g_listed.push_back(t); } }
+}
 static bool load() {
     if (!*g_home) return false; std::string f = std::string(g_home) + "shaders.bin"; g_write = CreateFileA(f.c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0); if (g_write == INVALID_HANDLE_VALUE) g_state = OTHER; // a second game has it: we use what is there and add nothing
     if (!g_store.open(f.c_str())) return false; g_end_at = ::made::scan(g_store, [](const ::made::Record& r, U at) { int s = stageOf(r.name, r.kind); if (s < 0 || stages()[s].layout != r.layout) return; Task t = {s, {}, ::shipped::id(r.name, r.kind, r.key), EARLIER}; memcpy(t.key, r.key, 32); if (g_marked.insert(t.h).second) g_old.push_back(t); // with other options the key means nothing any more
         if (r.len && stages()[s].now && r.source == stages()[s].now) g_have[t.h] = {t.h, at + (U)offsetof(::made::Record, key), r.len, 1}; });
-    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } return true;
+    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } listed(); return true;
 }
-static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
+static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_listed.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
 // ---------- what is wanted ----------
 struct Mask { U8 b[32]; }; static std::vector<Mask> g_mask; static std::vector<char> g_same; // for each stage: the options that count there, from the client; whether the file knows them all. Others are left alone
 static bool groups(Peek& peek) {
@@ -68,9 +71,10 @@ static bool survey() { // goes through all the client knows. False: it was just 
     std::set<U64> there; std::vector<Task> known, rest; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;
     bool ok = shipping::walk(peek, [&](U8* object, U8* m, Map& d, U8*, Entry& x) { if (g_stop) return false; if (m != last) { last = m; char name[64]; stage = text(peek, object + 0x18, name, sizeof name) ? stageOf(name, d.kind) : -1; } if (stage < 0) return true;
         Task t = {stage, {}, ::shipped::id(stages()[stage].name.c_str(), d.kind, x.key), x.object ? USED : REST}; memcpy(t.key, x.key, 32); auto i = g_index.find(t.h); bool file = i && i->fits; if (!file && (x.code || x.object || x.queued)) there.insert(t.h); if (x.object) known.push_back(t); else if (!file) rest.push_back(t); return true; });
-    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining(); known.insert(known.end(), g_old.begin(), g_old.end()); known.insert(known.end(), rest.begin(), rest.end());
+    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining(); known.insert(known.end(), g_old.begin(), g_old.end()); size_t list = known.size(); known.insert(known.end(), g_listed.begin(), g_listed.end()); size_t end = known.size(); known.insert(known.end(), rest.begin(), rest.end()); size_t n = 0;
     for (auto& t : known) { U8 k[2][32], m[32]; memcpy(k[0], t.key, 32); memcpy(k[1], t.key, 32); U mask = ::shipped::get(g_mask[t.stage].b) & SHARP, w = ::shipped::get(t.key); w = (w & ~mask) | (now & mask); memcpy(k[1], &w, 4); auto& s = stages()[t.stage];
-        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], t.turn, there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, t.turn, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
+        bool ours = n >= list && n < end; n++; if (ours && !join) if (auto o = ::made::option(s.options, "USE_INSTANCING"); o && ::made::bits(t.key, ::made::SHARED + o->at, o->n)) continue; // nobody draws many at once now
+        for (int i = ours; i < 2; i++) { consider(t.stage, k[i], t.turn, there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, t.turn, there, many) && t.turn != REST && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
     for (auto* q : {&single, &many}) for (auto& t : *q) g_queue[t.turn].push_back(t); return true;
 }
 static void notes(std::deque<Note>& open) { // what the client had to make itself: copied as soon as it is there
