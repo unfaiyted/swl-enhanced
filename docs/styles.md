@@ -35,8 +35,9 @@ A plan of 2026-12-30. Nothing of it is built, except where it says so. It is to 
 | Loot list | ours | game | game | no |
 | Menu for our things | our main menu | our button | our button | place, on or off |
 | Choosing a target | what is in view, d-pad | reticle | click, Tab | yes |
+| Tab key | the game's | the game's: potion | next enemy, or as the game has it | in our hotbar |
 | Turning the view | right stick | mouse | mouse with the right button held | sensitivity |
-| Left and right click | free for the UI | attack | target, turn | yes |
+| Left and right click | free for the UI | the game's: attack | choose a target and turn the view, or attack as in the game | in our hotbar |
 | Pointer | when the mouse moves | Alt, as in the game | always | no |
 | Hints | pictures of buttons | names of keys | names of keys | no |
 | Rumble, light bar, stick settings | on | off, not listed | off, not listed | no |
@@ -108,7 +109,7 @@ Seen in the client. While it aims, its mouse handler (0xAB2500) does this:
 | Way | What | |
 |---|---|---|
 | 1 | The game never gets the clicks. Exists as "Ignore mouse buttons" | **for the new style** |
-| 2 | Point the two numbers at an empty slot, in memory only. A click still talks and opens doors | good as a switch for style 2; small, untried |
+| 2 | Point the two numbers at an empty slot, in memory only. A click still talks and opens doors | a fallback for the new style; small, untried. Not for the game's own controls: they stay untouched |
 
 The two abilities still need a way in. Without a restart: the key map sends a click marked as ours, as the controller does today. It has the same catch as a real one: a person under the reticle is spoken to first. Cleaner: a key for `Shortcutbar_2` and `_4` in `Hotkeys.xml`. That file is read only when the game starts, so the installer should always write these keys, whatever the style.
 
@@ -131,6 +132,20 @@ The two abilities still need a way in. Without a restart: the key map sends a cl
 - The client's own test of "what is under the pointer" looks only along the reticle (0xAB0880). So a click is judged by where the figures stand on the screen. Close together, it may take the wrong one. Tab corrects that
 - **Open, and it decides how good this gets:** does the server count a hit on a kept target that is not under the reticle? The same question stands in [targeting.md](targeting.md). If not, you still have to turn towards the enemy. The hotbar then works all the same, only the classic feeling is less
 - The client's free camera (`legacy.h`) is driven by the stick today. Whether A and D should turn or step aside is a setting; default: as the game has it, a step
+
+### Tab and the mouse buttons are two settings
+
+Decided on 2026-12-30:
+
+- With **the game's own controls** nothing of ours touches Tab or the mouse buttons. Tab drinks the potion, clicks attack
+- With **our hotbar** there are two settings, to be changed at any time and independent of each other:
+
+| Setting | Default | The game's way |
+|---|---|---|
+| Tab key | next enemy | potion |
+| Left and right click | choose a target, turn the view | attack: second and fourth ability |
+
+- If the clicks attack as in the game, the game turns the view with the mouse again, and the pointer comes with Alt. The hotbar and Tab stay as chosen
 
 ### Rules that stay
 
@@ -180,13 +195,14 @@ Pictures: `build/study/study-setup.png`, `study-questions.png`.
 
 1. The window comes **the first time a character is in the world**, a few seconds after the loading screen, out of a fight. Until then everything is the game's own
 2. Three cards, each with a drawn picture and one sentence. The controller is preselected if one is connected, otherwise the game's own controls
-3. At most three questions, by style:
+3. A few questions, by style:
 
 | Question | Default | Controller | Game's own | Our hotbar |
 |---|---|---|---|---|
 | Make the game run better | yes | yes | yes | yes |
 | When you pick up a controller | ask me | | yes | yes |
-| What does Tab do: next enemy, potion | next enemy | | | yes |
+| What does Tab do: next enemy, as in the game | next enemy | | | yes |
+| Left and right click: choose and turn, attack as in the game | choose and turn | | | yes |
 | Which controller: pictures of buttons | recognised | yes | | |
 
 4. Done. If a restart is needed for the keys, the window says so, once
@@ -247,9 +263,11 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 
 If 3 says no, the new style is a hotbar with a reticle. If 1 or 2 says no, clicks are freed by way 2, the pointer comes with Alt as in the game, and the hotbar stays as planned.
 
-## To decide
+## Decided
 
-| | Question | Recommendation |
+The user said yes to all five on 2026-12-30.
+
+| | Question | Answer |
 |---|---|---|
 | 1 | Are bags, map, quests and chat the game's own in the new style? | Yes. Made for the mouse, and nothing to load |
 | 2 | May Tab choose the next enemy, with the potion on 9? | Yes, and ask at the first start |
