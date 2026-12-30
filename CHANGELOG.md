@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, a calmer warning about memory
+
+- Watch warned of a crash as soon as less than 350 MB were free once, which happens for a moment while a zone loads. Now less than 300 MB must be free for three measurements in a row, and it says how much is free and when a restart makes sense
+
 ## 2026-12-29, shaders the game has already
 
 - `shipped`, a switch of Perf ("Ready-made shaders used, not made again"): the game comes with ready-made shaders, but refuses those for the shapes of nearly all models because of a check value that is out of date, and makes the same ones again while you play. This takes them from the game's own file. In the test 0.03 ms instead of 11 to 142. It helps where you have not been before. Off, not tried in the game yet

@@ -58,7 +58,8 @@ static DWORD WINAPI run(void*) {
         last = now; LONG n = InterlockedExchange(&g_frames, 0), w = InterlockedExchange(&g_worst, 0); if (gone >= 1000) g_fps = (LONG)(n * 1000ll / gone); line("frames: %ld per second, slowest %ld ms", (long)g_fps, w); measure();
         if (g_errors) { char b[600]; int k = snprintf(b, sizeof b, "game errors: %d", g_errors); for (int i = 0; i < g_kindCount && k < 540; i++) k += snprintf(b + k, sizeof b - k, ", %s %d", g_kinds[i].name, g_kinds[i].count); line("%s", b); g_errors = g_kindCount = 0; }
         if (g_ask) { g_ask = false; char b[160]; snprintf(b, sizeof b, "Watch: %ld frames per second, %ld MB of the game's 4096 still free, largest gap %ld MB. Written to the log.", (long)g_fps, (long)g_free, (long)g_gap); g_host->print(g_host, b); }
-        bool tight = g_free < 350 || g_gap < 64; if (tight && !low) { line("LOW MEMORY"); g_host->print(g_host, "Watch: the game is running out of memory. A restart soon would avoid a crash."); } low = tight;
+        // While a zone loads it is short for a moment and recovers, so only what lasts for three counts is said. And only what is known: a zone seen for the first time took up to 420 MB (2026-12-29)
+        static int lasts; lasts = g_free < 300 || g_gap < 64 ? lasts + 1 : 0; bool tight = lasts >= 3; if (tight && !low) { line("LOW MEMORY"); char b[240]; snprintf(b, sizeof b, "Watch: %ld MB of memory are free for the game. You can go on here. Before you travel to a zone you have not been to since the start, a restart would be safer.", (long)g_free); g_host->print(g_host, b); } low = tight;
     }
     line("---- stopped"); return 0;
 }
