@@ -215,7 +215,7 @@ static Tweak g_all[] = {
 enum { COUNT = sizeof g_all / sizeof *g_all }; typedef perf::Bits Mask; static_assert(COUNT <= Mask::PLACES, "more switches than a Mask has places"); static Mask bit(int i) { return Mask::one(i); }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
 static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
-static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }
+static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; patch::g_stayed = false; bool ok = t.set(on); if (on) { t.on = ok; if (!ok && (!patch::quiet() || patch::g_stayed)) g_stuck = true; /* put back, but is nobody inside any more? */ } else { t.on = false; if (!ok) g_stuck = true; } return ok; }
 static void apply(Mask m) { for (int i = COUNT - 1; i >= 0; i--) if (g_all[i].kind != START && !(m & bit(i))) turn(g_all[i], false); for (int i = 0; i < COUNT; i++) if (g_all[i].kind != START && m & bit(i)) turn(g_all[i], true); } // first off, then on: two may use the same place
 static Mask now() { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].on) m |= bit(i); return m; }
 static int find(const char* name) { for (int i = 0; i < COUNT; i++) if (!_stricmp(g_all[i].name, name)) return i; return -1; }

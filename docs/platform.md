@@ -98,7 +98,7 @@ One look-up for 1,400 cycles. At 60 to 190 cycles each that is **4.3 to 13.5% of
 - One exception: what we split ourselves is gathered again at once when the switch goes on again, about a second of such short stops. `/perf ab` leaves out the first 2 s of each stretch.
 - What the client takes while playing stays in small pages until the next loading screen.
 
-**Real memory.** Only pieces of which three quarters are in memory already. The rest is counted, 128 MB at most in one run of the addon. Nothing while the computer has less than 2 GB to spare; when Linux finds no room, the round ends.
+**Real memory.** Only pieces of which three quarters are in memory already. The rest is counted, 128 MB at most at a time: at each loading screen what the client has given back meanwhile is taken off, for each piece as much as is missing in it, and all of it when the piece is gone (an estimate, as nobody can tell our pages from those the client uses). Nothing while the computer has less than 2 GB to spare; when Linux finds no room, the round ends.
 
 **When the client gives memory back.** 64 KB out of the middle: Linux splits that one piece, the neighbours stay valid, and it is refused until it is whole again (seen in the test). `store` and the client's "free" give nothing back to Windows, they only change the client's own lists, so they tear up nothing. Trimming does, but it returned 3 to 13 MB for a change of zone, a handful of pieces.
 
