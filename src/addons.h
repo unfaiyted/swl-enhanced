@@ -38,7 +38,9 @@ static int hSetting(const AddonHost* h, const char* k, const char* d, char* o, i
     char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; lstrcpynA(o, d, n); return (int)strlen(o);
 }
 static int hSaved(const AddonHost* h, const char* k, const char* d, char* o, int n) { return ini(h, "saved.ini", "Saved", k, d, o, n); }
-static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%ssaved.ini", h->dir); WritePrivateProfileStringA("Saved", k, v, p); }
+static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%ssaved.ini", h->dir);
+    for (int i = 0; i < 5; i++) { if (WritePrivateProfileStringA("Saved", k, v, p)) return; Sleep(5); } // another program may have it open for a moment
+    say("addon %s: %s could not be saved (%lu)", h->name, k, GetLastError()); }
 
 // ---------- lines for the chat window: say.xml, printed by the UI when the number in state.xml goes up ----------
 struct Line { unsigned n; std::string text; }; static std::vector<Line> g_lines; static SRWLOCK g_lineLock = SRWLOCK_INIT; static volatile unsigned g_line;
