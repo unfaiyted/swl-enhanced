@@ -367,3 +367,21 @@ if (!write(n.c_str(), t, true) || !MoveFileExA(n.c_str(), b.c_str(), MOVEFILE_RE
 - `.new` left by a kill: overwritten and gone after the next load; nobody reads it.
 - Folder without writing: load refused, file the same; a click still works, without a copy.
 - Somebody new: every addon ships with `[Settings]`. A file shortened on purpose starts Perf anew, which takes the new length.
+
+# Sixteenth round: onesweep, outside, splash, the late windows, the wait at the login (c6cf0c9)
+
+Can go. Repaired here, all small:
+
+- **The wait on the character list** (`SwlPadLogin`): the numbers also vanish when the client leaves the state of the list, as when the connection goes. The held press would then have gone through at once, also behind the options or a question. Now none must be left for 0.4 s, with nothing of the game above the list. Enter held down no longer counts as the second Enter: it has to be let go first.
+- `outside`: the device is read once, not twice; its share in the three common places is counted once however often it is switched on (the addon itself never did it twice).
+- `test/unpack.cpp`, never run before, failed for faults of its own: a loader did not give back its hold on a file, the picture of one point is left to the client, and two textures the client itself leaves behind with broken files were counted as ours.
+
+Read, nothing found:
+
+- **onesweep.** After the place that is left out the client uses only its frame, no register. The hold on the movie and its release are both left out. The look goes only to the movie that is current. A round left by an exception: the next window that closes more than two seconds after its start is swept for at once; until then the memory waits, it is not lost.
+- **outside.** The file is held by the thread that calls, for the whole call. The list of textures and what is in it are changed only under the manager's own lock, which is held for the look before; after the unpacking everything is compared again under both locks. No lock is held while waiting for a turn.
+- **splash.** Larger factor at least 1, so never smaller. Only a window made smaller while the picture stands would show it without its smaller sizes, for that moment.
+- **Late windows.** Every function that others call before `make()` touches plain values only, or parts that are not there, which Flash passes over; `show()` makes them first and sets them all. No `stop()` of the eight needs a part.
+- **odds, pointer, Points=1.** Unknown keys in addon.ini are not read, unknown names in a saved configuration are passed over.
+
+Nobody is seen or can be targeted earlier or later by any of these. Not seen in the game.
