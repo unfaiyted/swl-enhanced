@@ -35,10 +35,11 @@ static bool write(U8* at, LONG rel) { DWORD o; if (!VirtualProtect(at, 5, PAGE_E
 static bool lead(Call& c) { return write(c.at, (LONG)((U8*)c.to - c.at - 5)); }
 static bool g_led; // a call could not be put back and still leads to us: from then on quiet() never says that we may go
 static bool undo(Call& c) { if (c.at + 5 + *(int*)(c.at + 1) != c.to || write(c.at, (LONG)((U8*)c.was - c.at - 5))) return true; g_led = true; return false; }
-extern "C" { volatile LONG swlpad_in; } static volatile LONG& g_in = swlpad_in; // game threads inside our code right now. A piece of assembly counts itself with the two below, which change nothing but the flags
+extern "C" { volatile LONG swlpad_in; } static volatile LONG& g_in = swlpad_in; // game threads inside our code right now. Only for what is over in a moment: whoever calls something of the client from inside that takes long (a file, a shader), on several threads, needs a count of its own, or this one is hardly ever 0 and no other switch comes out. A piece of assembly counts itself with the two below, which change nothing but the flags
 #define PATCH_IN "lock; incl _swlpad_in; "
 #define PATCH_OUT "lock; decl _swlpad_in; "
-static bool quiet(volatile LONG& n = g_in) { bool still = settled([&] { return n; }, [](int ms) { Sleep(ms); }); return still && !g_led; } // after the calls are put back. false: our code must stay in memory
+static bool g_stayed; // somebody was still in our code when quiet() gave up: for a switch that fails while it goes on, see turn() of Perf
+static bool quiet(volatile LONG& n = g_in) { bool still = settled([&] { return n; }, [](int ms) { Sleep(ms); }); if (!still) g_stayed = true; return still && !g_led; } // after the calls are put back. false: our code must stay in memory
 struct In { In() { InterlockedIncrement(&g_in); } ~In() { InterlockedDecrement(&g_in); } };
 // What our code must not disturb: the client's compiler keeps values in any register across its own small functions
 #define PATCH_SAVE "pushal; subl $128,%esp; movups %xmm0,(%esp); movups %xmm1,16(%esp); movups %xmm2,32(%esp); movups %xmm3,48(%esp); movups %xmm4,64(%esp); movups %xmm5,80(%esp); movups %xmm6,96(%esp); movups %xmm7,112(%esp);"
