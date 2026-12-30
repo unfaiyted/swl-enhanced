@@ -34,6 +34,21 @@ One session with all switches on, from a fresh start, each trip from Agartha and
 
 A trip costs much when a zone needs more than any before it, not each time. What Agartha itself uses does not grow, so there is no sign of a leak in the heap; the room stays taken. About 225 MB of the first and 165 MB of the third loss are outside the heap. No shader was made on the three ways back that were recorded, longest frame after landing 61 instead of 167 ms on the first.
 
+### The same trips with counters (20:27 to 20:40), `store` as it was
+
+| back in Agartha after | addresses free (MB) | heap held | of it in use |
+|---|---|---|---|
+| The Savage Coast | 1,041 | 712 | 597 |
+| Kingsmouth Town | 934 | 754 | 582 |
+| The Scorched Desert | 784 | 782 | 556 |
+| The Besieged Farmlands | 719 to 735 | 778 | 556 to 573 |
+
+- **The tidy order ended after one round where it was seen, and 98 to 180 MB of the old zone went only up to 15 s later**, in every change of zone but the first. That is the mistake in `store` found by reading (docs/client/memory.md); this run is what its repair is compared with.
+- **No leak**: Agartha uses less at the end than after the first trip.
+- Of the empty 199 MB, 98 lie in whole areas that splitting could give back at most.
+- The pools for small blocks hold 280 MB and use 128.
+- By owner (`memory.csv`), never changing: the game's texts, "LDB-Load buffer" 69 MB and "LDB-Init inplace" 59 MB. To be looked at.
+
 ## What limits it
 
 One thread. The client's render thread was at 92% of a core at about 60 to 65 fps (worked out from thread wakeups, not read), the main thread (which runs Flash) at about 46%, the graphics card at 12 to 27%. The job workers, about 1.5% each, have almost nothing to do. So whatever only relieves the graphics card (upscaling, smaller shadow maps, lower resolution) gains next to nothing here; fewer objects, particles and shadows drawn does.
