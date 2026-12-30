@@ -36,6 +36,7 @@ static bool holesCounted(char* h, const std::vector<HBlock>& stay);
 #include "findshipped.h"
 #include "findlists.h"
 #include "findvisible.h"
+#include "findpoints.h"
 static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a copy of our DLL as the addon is one: test/readytwin.h
     char from[MAX_PATH]; GetModuleFileNameA(0, from, sizeof from); strcpy(strrchr(from, '\\') + 1, "shiptwin.dll"); HMODULE m = LoadLibraryA(from); auto f = m ? (int(__cdecl*)(HMODULE, int))GetProcAddress(m, "twin") : 0; auto said = m ? (const char*(__cdecl*)())GetProcAddress(m, "twinSaid") : 0; if (!f || !said || !f((HMODULE)b, 0)) return puts("FAIL ready: the copy cannot be loaded"), false;
     bool all = true; for (int how = from_; how < to; how++) { bool ok = f((HMODULE)b, 12 + how) != 0; printf("%s ready: %s\n", ok ? "ok  " : "FAIL", said()); all &= ok; } FreeLibrary(m); return all;
@@ -48,6 +49,8 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
 #include "findbones.h"
 #include "findstarts.h"
 #include "findnews.h"
+#include "findtide.h"
+#include "findsteps.h"
 int main(int c, char** v) {
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
@@ -70,13 +73,17 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "downloads")) { bool ok = downloadsTest(b); if (!same()) { puts("FAIL downloads: the client is not as before"); ok = false; } puts(ok ? "PASS downloads" : "FAIL findperf"); TerminateProcess(GetCurrentProcess(), !ok); } // the client's helpers sleep on
     if (c > 2 && !strcmp(v[2], "bones")) { char o_[96]; bool ok = tweak::bones::can(o_, sizeof o_) && bonesTest(b, v[1]); if (!same()) { puts("FAIL bones: the client is not as before"); ok = false; } puts(ok ? "PASS bones" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "starts")) { char o_[96]; bool ok = tweak::starts::can(o_, sizeof o_) && startsTest(b); if (!same()) { puts("FAIL starts: the client is not as before"); ok = false; } puts(ok ? "PASS starts" : "FAIL findperf"); return !ok; }
-    if (c > 2 && !strcmp(v[2], "news")) { char o_[96]; bool ok = tweak::telling::can(o_, sizeof o_) && newsTest(b); if (!same()) { puts("FAIL news: the client is not as before"); ok = false; } puts(ok ? "PASS news" : "FAIL findperf"); return !ok; }
+    if (c > 2 && (!strcmp(v[2], "news") || !strcmp(v[2], "told"))) { char o_[96]; bool ok = tweak::telling::can(o_, sizeof o_) && newsTest(b); if (!same()) { puts("FAIL news: the client is not as before"); ok = false; } puts(ok ? "PASS news" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "gather")) { bool ok = gatherTest(b); if (!same()) { puts("FAIL gather: the client is not as before"); ok = false; } puts(ok ? "PASS gather" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "tide")) { char o_[96]; bool ok = tweak::tide::can(o_, sizeof o_) && tideTest(b); if (!same()) { puts("FAIL tide: the client is not as before"); ok = false; } puts(ok ? "PASS tide" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "steps")) { bool ok = stepsTest(b); if (!same()) { puts("FAIL steps: the client is not as before"); ok = false; } puts(ok ? "PASS steps" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lists")) { bool ok = listsTest(b); if (!same()) { puts("FAIL lists: the client is not as before"); ok = false; } puts(ok ? "PASS lists" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "visible")) { bool ok = visibleTest(b); if (!same()) { puts("FAIL visible: the client is not as before"); ok = false; } puts(ok ? "PASS visible" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "points")) { bool ok = pointsTest(b); if (!same()) { puts("FAIL points: the client is not as before"); ok = false; } puts(ok ? "PASS points" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "lumps")) { char o_[96]; bool ok = tweak::lumped::can(o_, sizeof o_) && lumpsTest(b); if (!same()) { puts("FAIL lumps: the client is not as before"); ok = false; } puts(ok ? "PASS lumps" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "distances")) { bool ok = distancesTest(b, true); if (!same()) { puts("FAIL distances: the client is not as before"); ok = false; } puts(ok ? "PASS distances" : "FAIL findperf"); return !ok; }
     for (auto& t : tweak::g_all) if (here(t.name)) { bool f = t.can(t.why, sizeof t.why); ck(t.name, f, t.why, [&] { return t.set(true); }, [&] { return t.set(false); }); } // cores, limit and first need nothing of the client (first: test/findfirst.sh), smallcache a running one: test/findstutter.cpp, the others a device: test/finddraw.sh
     if (hash::g_calls[4].at) { // the client's own function on made-up states against ours. The states say that they are in order already, so only its arithmetic runs
@@ -100,7 +107,7 @@ int main(int c, char** v) {
     { using namespace tweak::box; bool ok = proven(swlpad_boxF, 1000000); printf("%s box: a million boxes, every bit as the client's\n", ok ? "ok  " : "FAIL"); bad |= !ok; alignas(16) float m[16], x[12], y[12]; for (auto& v : m) v = (rand() % 2001 - 1000) / 100.f; for (auto& v : y) v = (rand() % 2001 - 1000) / 10.f; LARGE_INTEGER t[3]; for (int i = 0; i < 2; i++) { swlpad_boxF = i ? (void*)ours : g_call[0].was; QueryPerformanceCounter(t + i); for (int r = 0; r < 2000000; r++) { memcpy(x, y, sizeof x); ask(x, m); } } QueryPerformanceCounter(t + 2); printf("     time against the client's: %.2f\n", (double)(t[2].QuadPart - t[1].QuadPart) / (t[1].QuadPart - t[0].QuadPart));
         __m128 seven = _mm_set1_ps(7); __asm__ volatile("movaps %1,%%xmm7; pushl %3; call *%2; movaps %%xmm7,%0" : "=m"(seven) : "m"(seven), "r"((void*)ours), "r"(m), "d"(x) : "eax", "ecx", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "memory", "cc"); ok = _mm_cvtss_f32(seven) == 7; printf("%s box: the last register is left alone\n", ok ? "ok  " : "FAIL"); bad |= !ok; }
     if (DWORD* at = tweak::renderPlace()) printf("ok   the render thread's id: %08lx\n", 0x400000 + (unsigned long)((char*)at - b)); else { puts("FAIL the render thread's id: not found"); bad = 1; }
-    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b); bad |= !listsTest(b); bad |= !spaceTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !startsTest(b); bad |= !memoryTest(b); bad |= !newsTest(b); bad |= !gatherTest(b); bad |= !visibleTest(b);
+    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b); bad |= !listsTest(b); bad |= !spaceTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !startsTest(b); bad |= !memoryTest(b); bad |= !newsTest(b); bad |= !tideTest(b); bad |= !gatherTest(b); bad |= !stepsTest(b); bad |= !pointsTest(b); bad |= !visibleTest(b);
     if (!same()) { puts("FAIL one of the switches from store on: the client is not as before"); bad = 1; }
     { // walk: the count and the switch share one place. The hint changes nothing in a list, and what one reading takes with it and without
         using namespace tweak; using patch::U8; auto lead = [&] { U8* at = flash::g_call.at; return at + 5 + *(int*)(at + 1); }; bool a = flash::start() && walk::set(true) && lead() == (U8*)flash::onWalk && flash::stop() && lead() == (U8*)flash::onWalk && walk::set(false) && same(), z = walk::set(true) && flash::start() && walk::set(false) && !same() && flash::stop() && same(); printf("%s walk and lists in one place\n", a && z ? "ok  " : "FAIL"); bad |= !(a && z);

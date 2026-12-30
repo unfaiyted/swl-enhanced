@@ -97,6 +97,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_texkeep.h"
 #include "t_tree.h"
 #include "t_lumps.h"
+#include "t_points.h"
+#include "t_lockwait.h"
 #include "t_distances.h"
 #include "t_once.h"
 #include "t_keepblocks.h"
@@ -114,9 +116,12 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_bones.h"
 #include "t_starts.h"
 #include "t_news.h"
+#include "t_told.h"
+#include "t_tide.h"
 #include "t_gather.h"
 #include "t_umbra.h"
 #include "t_groups.h"
+#include "t_steps.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -166,10 +171,12 @@ static Tweak g_all[] = {
     {"blocks", "Blocks", "only counts: which of these numbers are put together anew though nothing has changed. Costs time", HOLD, once::can, blocks::set, 0, blocks::tell},
     {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, sparks::tick, sparks::tell}, // by name until it is measured in the game
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
+    {"told", "Told", "groups of things to draw tell when something is new with them, and are not asked in every frame", HOLD, listed::can, listed::set, listed::tick, listed::tell}, // by name until news has counted for long that nobody is missed
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
+    {"points", "Points", "a new mesh has its points converted without holding the lock all drawing waits for", HOLD, points::can, points::set, 0, points::tell}, // by name until it has run in the game
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
@@ -180,6 +187,7 @@ static Tweak g_all[] = {
     {"soundroom", "SoundRoom", "the sound begins with 64 MB of memory, not 100, and takes more if it needs it", START, soundroom::can, soundroom::set, 0, soundroom::tell},
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
     {"texts", "Texts", "the texts of the game are cut into pieces when they are first shown, not all of them at the start", START, texts::can, texts::set, 0, texts::tell},
+    {"steps", "Steps", "the client's heap grows by 2 MB, not 64 KB, so that Linux can put it into large pages", START, steps::can, steps::set, 0, steps::tell}, // by name until it is measured
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly
     {"far", "LookFar", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
@@ -191,6 +199,7 @@ static Tweak g_all[] = {
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
+    {"tide", "LookTide", "water in view is drawn without waiting for the answer whether it still is; up to three frames longer than needed", LOOK, tide::can, tide::set, 0, tide::tell},
     {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing
@@ -198,11 +207,12 @@ static Tweak g_all[] = {
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
+    {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"groups", "Groups", "only counts: how many things in the colour of the picture are drawn alone and why, and how often the material changes from one to the next", HOLD, groups::can, groups::set, 0, groups::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
-enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }
+enum { COUNT = sizeof g_all / sizeof *g_all }; typedef perf::Bits Mask; static_assert(COUNT <= Mask::PLACES, "more switches than a Mask has places"); static Mask bit(int i) { return Mask::one(i); }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
 static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
 static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }

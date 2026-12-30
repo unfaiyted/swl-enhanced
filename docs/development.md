@@ -8,6 +8,8 @@ Installing after a change: `tools/ship` in the main checkout builds, runs all te
 
 What do the main thread and the drawing thread wait in when both stand still? `tools/waits [seconds]` (Linux, at most 300) looks at the running game from outside: every 10 ms at the working time of the two, and only when both did next to nothing for 40 ms, at the kind of waiting and the return addresses inside the client, also of other threads. It changes nothing, ends by itself, and writes `build/waits.txt`. Of the game's memory it keeps only those addresses. The first addresses count most; later ones can be left from earlier calls.
 
+What does a long frame consist of? Switch on `Watch` in Perf, then `tools/frames frames.csv SecretWorldLegendsDX11.exe` (see [perf-addon.md](perf-addon.md#what-long-frames-are-made-of-watch)). Its test, which stops threads for real, is `test/findwatch.sh`; run it after any change of `addons/perf/watch.h`.
+
 ## Tests
 
 All are invisible and never touch the desktop's focus or pointer.
