@@ -63,11 +63,11 @@ The addon Follow is started by you with `/padfollow` and then walks for you as a
 
 Mode 1 would be: our hotbar, windows, chat and quest list for somebody without a controller. Looked at on 2026-12-29. The plan since then, with a hotbar for keys and the game's own windows: [styles.md](styles.md).
 
-**Works today, with a controller connected:** clicks, wheel and Escape in all our windows, the typing bar, R and Ctrl+T for whispers, the quest list, the party list. The game's bar can be shown beside ours, or instead of it, with two settings: "Ability bar" (`HUD.AbilityBar`) and "Show the cross hotbar" (`Bar.Show`).
+**Works today:** clicks, wheel and Escape in all our windows, the typing bar, R and Ctrl+T for whispers, the quest list, the party list. The game's bar can be shown beside ours, or instead of it, with two settings: "Ability bar" (`HUD.AbilityBar`) and "Show the cross hotbar" (`Bar.Show`).
 
 **Missing:**
 
-- **The core opens and presses nothing for the UI while no controller is connected.** A window the UI asks for (`screen`), a click on the hotbar (`act`) and a key of a window (`press`) are carried out in the part of the loop that is only reached with one. So `/pad` and our hotbar are dead without a controller, even for the mouse. This has to come first
+- **The core without a controller: built on 2026-12-30, not yet tried in the game.** In controller mode the core now also opens our windows, taps the keys and carries out the clicks when no controller is connected (`desk` in `core.cpp`). While one of our windows is open the game does not hear the mouse, as beside a controller. What stays: the client uses abilities only while it aims, so a click on one of them needs the pretended pointer, and that is there only with a controller or with a window open. The keyboard works as ever
 - **Opening windows with the game's keys.** I, N, J, M and the others open the game's own windows. Ours would have to take their place, as they do now for vendors and the bank
 - **The hints** at the bottom of every window name buttons. They can be clicked, but a keyboard has no Triangle. Each needs a key, and a word for it
 - **The hotbar** is a cross with L2 and R2, one page at a time. For the keyboard it would need the key written on each slot, and a plain row is easier to read
