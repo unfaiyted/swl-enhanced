@@ -105,9 +105,96 @@ The step it has now (+0x2A) is only compared with the result, never used to find
 
 ## The freeze at a change of zone
 
-There is no recording of one, only the tables. **What they say:** it is the main thread, working, not waiting. In the first 10 seconds after a change (98 frames in `spikes.csv`) 76 have the main thread at 80% and more and the drawing thread below 50%; 12 are the drawing thread's alone, 74 to 133 ms. In the changes since about 11:26 the longest frame was 305, 344, 660 and 598 ms, with the main thread at work for 281, 285, 646 and 406 ms by the client's clock and 0 to 55 ms waiting for files. Before it was about 2 seconds; that it fell when our windows began to be built only when opened fits, but is not proven, and one such change in between still had 775 ms. So it is most likely the Flash engine loading the windows and starting ours: LIKELY, needs a recording of the main thread over a change.
+(Older. With `watch` two changes were recorded since, see the next section.) There was no recording of one, only the tables. **What they say:** it is the main thread, working, not waiting. In the first 10 seconds after a change (98 frames in `spikes.csv`) 76 have the main thread at 80% and more and the drawing thread below 50%; 12 are the drawing thread's alone, 74 to 133 ms. In the changes since about 11:26 the longest frame was 305, 344, 660 and 598 ms, with the main thread at work for 281, 285, 646 and 406 ms by the client's clock and 0 to 55 ms waiting for files. Before it was about 2 seconds; that it fell when our windows began to be built only when opened fits, but is not proven, and one such change in between still had 775 ms. So it is most likely the Flash engine loading the windows and starting ours: LIKELY, needs a recording of the main thread over a change.
 
 The 12 frames of the drawing thread alone come 1 to 8 seconds after the change. The taking in of textures and finding 1 are both candidates, as all things of the area go into the tree at that time; the model says 29 ms for 2,000 at once. OPEN. A recording of the drawing thread over a change would settle both.
+
+## A teleport inside a zone, and the end of a change of zone
+
+Study of 2026-12-30, from one session with `watch` on in zone 3140 and around two changes of zone. One computer, under Wine; nothing here was tried yet. The samples lie about 2 ms apart early in a frame and 5 ms later, and the first 25 ms of a frame are not seen. So all times are estimates by the gaps between samples, good to about 10 ms, and pieces below that are left out.
+
+**In short.** A teleport is not one hitch but six frames, about 1.1 s together. Three pieces of it are work done for nothing: the picture is made in a dozen smaller sizes nobody looks at, Flash cleans up its memory once for each window it closes, and all of the interface is closed and opened again within one frame. A fourth is a loader that holds the lock of the whole drawing while it unpacks a picture.
+
+### The frames
+
+| When | Length | What the main thread did |
+|---|---|---|
+| 08:58:48 | 124 ms | about 98 ms making the teleport picture (A) |
+| 08:58:48 | 577 ms | about 93 ms Flash cleaning up at closing windows (B); about 180 ms Flash, scripts and layout of closing and opening them (C, D); about 132 ms waiting for the drawing thread (E); 11 ms unpacking pieces of the map; about 110 ms other small pieces |
+| 08:58:48-49 | 156, 98, 61 ms | mostly waiting for the drawing thread, which draws the new place for the first time: 57, 46 and 21 ms |
+| 08:58:49 | 81 ms | about 50 ms Flash, the interface settling |
+| 08:55:39, 09:01:41 | 125, 132 ms | start of a change of zone: the picture again, 94 and 106 ms (A) |
+| 08:55:40, 09:01:41 | 98, 197 ms | Flash cleaning up at closing windows, 39 and 87 ms (B) |
+| 08:55:47, 09:01:45 | 468, 414 ms | end of a change: about 230 ms Flash opening the interface (D), 22 and 31 ms cleaning up (B), 23 and 25 ms waiting |
+
+The picture that was seen being unpacked is all of the frame of 124 ms, before the long one; in the long one only about 11 ms are pictures, pieces of the map.
+
+### A. The teleport picture is made in all smaller sizes
+
+`0xAC71E0` puts up the picture at a teleport and at the start of a change of zone. `0xACF630` picks one for the zone by chance, waits for the file (`0x94BE70`), and hands it by `0xB97A80`, `0xD4D390`, `0xD4F910` and `0xD38250` to `D3DX11CreateTextureFromMemory`, on the main thread and under the lock of the whole drawing (`0x26C2408`): PROVEN. The number of sizes is left at "all", so d3dx makes every smaller one down to 1 x 1. By the samples 35 to 40% of the time is unpacking the jpg or png, about half (48 to 55 ms) the smaller sizes, about 8 ms the driver.
+
+There are 168 of these pictures, nearly all 2560 x 1440 or 1600. A smaller size is only looked at when the picture is drawn smaller than it is. In a window as large as the picture or larger it never is.
+
+- **Repair:** ask for one size only, if the window is at least as large as the picture both ways; otherwise leave it. About 50 to 55 ms of 100 at every teleport and every change of zone: LIKELY.
+- **Another thread, later:** no. The next frame is the long one, so there would be black instead of the picture. **Earlier:** the choice is made by chance at that moment. **Risk:** low; to check: that the picture is never drawn smaller while it comes or goes.
+
+### B. Flash cleans up once for each closed window
+
+When a window's file is let go, `0xB16D90` (told so by "ClipUnloaded", registered at `0xB14EAC`) makes the movie collect its unused memory: `0xB16EFC`, `0x1336460`, `0x11BE7A0`. A full pass each time, about 10 ms (our log: 3,447 objects, 11 ms), and one for each window: PROVEN in the code; about 8 in a row in the teleport from the samples.
+
+- **Repair:** note that it is due, and do it once after the last window has gone, in the same or the next frame. About 80 ms of the 577, and 50 to 100 ms over a change of zone, except for the one pass that stays: LIKELY.
+- **Risk:** low. The memory is freed a frame later. The movie has to be held until then, and a movie that goes itself must drop the note.
+
+### C. The whole interface is closed and opened within one frame
+
+Our own log shows it: our interface was told to stop and to start again 79 ms apart, in the same frame. All windows of the client whose rule asks for `INPLAY` go the same way, about 100 of the 140 in `Modules.xml`. `0x4AA3A0`, `0x4AA500` and `0x4AA1A0` take that mark away while one of the marks 4, 8 or 16 is set or the client's state is not 12; the teleport picture alone (mark 32) does not. **Who takes it away in a teleport is OPEN.**
+
+- **If it were left out:** B in this frame, and most of the Flash time, up to about 300 ms of the 577. It is the largest piece by far.
+- **Risk:** middle to high. Windows may count on starting afresh after a teleport, and what hides them may be meant. First step is only to log who changes the mark and when. Not for a change of zone, where they are closed for seconds.
+
+### D. How much of the opening is ours
+
+Both ours and the client's: PROVEN that ours is unloaded and built again at every teleport and every change of zone. How much is ours the samples cannot say, as Flash code has no names in them. By the times in our log it is about 50 to 90 ms of the 190 to 230: LIKELY, the log is only good to 40 ms.
+
+- **Repair of our interface:** `start()` in `ui/SwlPadBar.as` builds the bars and about 35 windows at once. Bars first, windows a few per frame, and at once when one is opened. Moves the time to frames that are short, does not save it.
+- **Risk:** low to middle: whatever talks to a window must cope with one not built yet. **First** measure it: a line in the log with the time `start()` took.
+
+### E. What the drawing thread did while the main thread waited
+
+In the 577 ms frame the main thread waits from about 445 to 575 ms.
+
+- **Until about 513 ms** the drawing thread was itself blocked, again and again, at the lock `0x26C2408` (`0xD69CB0`). It was held by a loader unpacking a picture: `0xCABD40` calls `0xD6A950` at `0xCABDAE` directly, on the loader's thread, when all textures are wanted at once (`+0x238` of the settings at `[0x2561758]`). This is the path `unpack` leaves alone. About 55 to 60 ms.
+- **From 518 ms** its own work after the leap: new steps of detail, the visibility tree, first drawing.
+- **In the frames of 156, 98 and 61 ms** all is of this second kind.
+
+The same lock is held in the same way while a zone loads: about 300 to 450 ms of waiting over the frames from 08:55:42 to 45.
+
+- **Repair:** unpack before taking the lock, with the same call and the same numbers, and hand the finished texture in. About 55 to 60 ms in the teleport, and perhaps 0.3 to 0.4 s less of loading picture: LIKELY; that part only if nothing else is waited for then.
+- **Risk:** low to middle. The order in which textures arrive must stay. d3dx only makes a texture on the device there, which any thread may do (see `unpack` in performance.md).
+
+### F. The frame of 197 ms at 09:01:24
+
+The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a comparison while sorting the requests for textures: arithmetic, no call into the driver or the kernel. So **no buffer, texture or map was being made**: PROVEN for this one sample, and it is the only one of 1,294 above 10 ms. Both threads together had about 6 ms of processor time in that frame. The drawing thread was not running. OPEN why: other programs had the processors, a page of memory was being fetched, or Wine's own server was held up. In the last case `watch`, which stops the threads, made the frame itself.
+
+**Repair:** none. Under Wine `watch` could note for long frames how long a thread was ready but not running, and how many pages were fetched from disk. That tells the three apart.
+
+### G. Looked at and left
+
+- Frames of 212 and 134 ms behind the loading picture: about 100 ms of them the main thread connecting to the zone's server (`0x8BE689`). Network, not to be touched.
+- Pieces of the map, unpacked on the main thread after arrival (`0xB9DEF0`): 6 to 15 ms in a frame. One size only might do here too, but the map is drawn smaller when zoomed out, so the picture would change.
+
+### Ranking
+
+| | What | Teleport | Change of zone | Another thread / earlier / spread / left out | Risk | What would be felt | Proposal |
+|---|---|---|---|---|---|---|---|
+| 1 | C: interface not closed for one frame | up to 300 ms, B and D included | - | left out | middle to high | the hitch about halved | first only log who does it |
+| 2 | B: clean up once | about 80 ms | 50 to 100 ms | left out | low | long frame shorter | **build** |
+| 3 | E: unpack outside the lock | 55 to 60 ms | perhaps 0.3 to 0.4 s of loading | on the loader, without the lock | low to middle | long frame shorter, loading shorter | **build**, after 2 and 4 |
+| 4 | A: picture in one size | 50 to 55 ms | 50 to 55 ms | left out | low | the stop before the picture halved | **build** |
+| 5 | D: our interface in steps | up to 50 to 90 ms | the same | spread | low to middle | last frame shorter; our windows ready some frames later | measure, then **build** |
+| 6 | F: more notes in `watch` | - | - | - | none | nothing | small, with the others |
+
+2, 3 and 4 together: the 124 ms frame becomes about 70, the 577 about 430 to 440. With 5 about 350 to 390. The hitch gets clearly shorter but stays one; only 1 could take away most of the rest. None of them touches who is seen or what can be targeted, nor what goes to the server. All are the client's own code or d3dx, so they should work on Windows too; that is not tested.
 
 ## The freeze after a jump pad in Agartha
 
