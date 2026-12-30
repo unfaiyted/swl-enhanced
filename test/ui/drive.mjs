@@ -101,7 +101,7 @@ try {
   if (SIZES?.[3]) await size(SIZES[3], SIZES[4]);
   await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, scenery, menus, entry, setting, addons, inside, choose, big, size, js, faults, light, escape, titles });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
-  await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, scene === 'cost' || (!!l && !/ SwlPad/.test(l))); } // (the cost scene wraps our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
+  await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, ['cost', 'work'].includes(scene) || (!!l && !/ SwlPad/.test(l))); } // (the scenes cost and work wrap our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
   { const l = logs.filter(x => x.startsWith('FILLS ')); check('nothing see-through is drawn over something else in the same clip' + l.map(x => '\n     ' + x.slice(6)).join(''), !l.length); }
   check('every signal belongs to an object the game can hold', !logs.some(l => l.startsWith('NOBODY') && l.includes(' SwlPad')));
 } finally { ws.close(); br.kill(); srv.close(); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }

@@ -11,6 +11,7 @@ class Cost {
     var G:Object = _global.com.GameInterface; var L:Array = [[G.QuestsBase, "GetAllActiveQuests"], [G.QuestsBase, "GetQuest"], [G.QuestsBase, "GetAllRewards"], [G.Game.Character, "GetClientCharacter"], [_global.com.Utils.LDBFormat, "LDBGetText"], [String.prototype, "substr"], [_global, "parseInt"]];
     for (var i:Number = 0; i < L.length; i++) wrap(L[i][0], L[i][1], "asks." + L[i][1]); wrap(XML.prototype, "load", "asks.load");
   }
+  static function k(where:String, name:String):String { if (on1) { var c = n["w:" + where]; n["w:" + where] = c == undefined ? 1 : c + 1; } return name; } // WRITES=1 of test/ui.sh puts it in front of whatever sets something, see there
   static function bar(B:SwlPadBar):String {
     var o:Array = []; for (var h:Number = 0; h < 2; h++) { var m:MovieClip = B.halves[h]; o.push("half" + h, Math.round(m._alpha), Math.round(m._xscale), Math.round(m._x), Math.round(m._y), Math.round(m.glow._alpha)); }
     for (var i:Number = 0; i < 16; i++) { var s:Object = B.slots[i]; o.push("slot" + i, s.mc._visible, Math.round(s.mc._alpha), Math.round(s.mc._xscale), s.edge._visible, Math.round(s.back._alpha), Math.round(s.badge._alpha), s.pick._visible, s.cd._visible, s.time.text, s.hit._visible, Math.round(s.flash._alpha)); } return o.join(" ");
