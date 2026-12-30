@@ -38,7 +38,7 @@ static void frame(const AddonCanvas* c) {
     static LONGLONG was, shown; static bool began; bool count = g_count; if (!count) was = 0; LONGLONG now = count || tweak::limit::g_on ? ticks() : 0; if (!began) { began = true; first(c); }
     if (count && was) { LONG h = g_head; g_ring[h & (RING - 1)] = {now, (float)((now - was) * 1000. / g_freq)}; InterlockedExchange(&g_head, h + 1); } if (count) was = now;
     if (tweak::limit::g_on) { shown = perf::nextShow(shown, now, g_freq / LimitFps); if (shown > now) g_host->rest(g_host, shown); } else shown = 0;
-    if (LONG all = tweak::forge::g_show.all; all >= 20) progress(c, tweak::forge::g_show.done, all); // only before the world or while a zone loads
+    { auto& s = tweak::forge::g_show; LONG all = s.all, done = s.done; static bool on; if (!all) on = false; else if (all - done >= 20) on = true; char held[4]; if (on && !(g_host->data(g_host, "shaderwait", held, sizeof held) > 0 && *held == '1')) progress(c, done, all, s.secs); } // only before the world or while a zone loads, and not for a handful. shaderwait: the clip on the character list shows it larger
     if (!Show) return; auto& t = g_text[g_side]; if (!t.n) return; c->panel(c, (float)X, (float)Y, 330, 12 + t.n * 18.f); c->box(c, 0, 0, 330, 12 + t.n * 18.f, 8, 0x90101318); for (int i = 0; i < t.n; i++) c->text(c, 10, 5 + i * 18.f, 14, i ? 0xff9fb2cc : 0xffe6edf7, t.line[i], 0);
 }
 
