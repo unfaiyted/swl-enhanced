@@ -1,4 +1,4 @@
-// The frame and the line of hints in Funcom's launcher, painted into a copy of its picture (32 bit, premultiplied, first line on top). No Windows calls.
+// The frame around what is chosen and our own panel in Funcom's launcher, painted into a copy of its picture (32 bit, premultiplied, first line on top). No Windows calls.
 #pragma once
 #include "launch.h"
 namespace launch {
@@ -11,13 +11,13 @@ inline float cover(float d) { return d < -.5f ? 1 : d > .5f ? 0 : .5f - d; }
 inline float roundBox(float x, float y, const Box& b, float r) { float qx = fabsf(x - b.cx()) - (b.x1 - b.x0) / 2 + r, qy = fabsf(y - b.cy()) - (b.y1 - b.y0) / 2 + r; float ox = fmaxf(qx, 0), oy = fmaxf(qy, 0); return sqrtf(ox * ox + oy * oy) + fminf(fmaxf(qx, qy), 0) - r; }
 // One light line a little outside the button, with a soft dark one on both sides, so that it also shows on the white page of the options. No glow and no colour: the launcher itself lights the button up.
 inline void frame(uint32_t* px, const Box& at) {
-    Box b = {at.x0 - 3, at.y0 - 3, at.x1 + 3, at.y1 + 3}; for (int y = (int)b.y0 - 4; y <= (int)b.y1 + 4; y++) for (int x = (int)b.x0 - 4; x <= (int)b.x1 + 4; x++) { float d = fabsf(roundBox(x + .5f, y + .5f, b, 5));
+    Box b = {at.x0 - 3.5f, at.y0 - 3.5f, at.x1 + 3.5f, at.y1 + 3.5f}; for (int y = (int)b.y0 - 4; y <= (int)b.y1 + 4; y++) for (int x = (int)b.x0 - 4; x <= (int)b.x1 + 4; x++) { float d = fabsf(roundBox(x + .5f, y + .5f, b, 5));
         dot(px, x, y, {20, 20, 20}, .5f * cover(d - 1.6f)); dot(px, x, y, {240, 240, 240}, cover(d - .6f)); }
 }
 enum Sign { S_CROSS, S_CIRCLE, S_SQUARE, S_STICK, S_SIDE, S_A, S_B, S_X };
 inline float seg(float x, float y, float ax, float ay, float bx, float by) { float ux = bx - ax, uy = by - ay, t = ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy); t = t < 0 ? 0 : t > 1 ? 1 : t; return hypotf(x - ax - ux * t, y - ay - uy * t); }
-inline void sign(uint32_t* px, Sign s, float cx, float cy) { // a dark disc of 18 with the sign in white
-    for (int y = (int)cy - 11; y <= (int)cy + 11; y++) for (int x = (int)cx - 11; x <= (int)cx + 11; x++) { float u = x + .5f - cx, v = y + .5f - cy, d = 99; dot(px, x, y, {38, 38, 38}, cover(hypotf(u, v) - 9));
+inline void sign(uint32_t* px, Sign s, float cx, float cy) { // a grey disc of 18 with the sign in white
+    for (int y = (int)cy - 11; y <= (int)cy + 11; y++) for (int x = (int)cx - 11; x <= (int)cx + 11; x++) { float u = x + .5f - cx, v = y + .5f - cy, d = 99; dot(px, x, y, {82, 82, 82}, cover(hypotf(u, v) - 9));
         switch (s) {
         case S_CROSS: d = fminf(seg(u, v, -3.4f, -3.4f, 3.4f, 3.4f), seg(u, v, -3.4f, 3.4f, 3.4f, -3.4f)); break;
         case S_CIRCLE: d = fabsf(hypotf(u, v) - 4.4f); break;
@@ -30,12 +30,48 @@ inline void sign(uint32_t* px, Sign s, float cx, float cy) { // a dark disc of 1
         dot(px, x, y, {245, 245, 245}, cover(d - .8f)); }
 }
 struct Mask { const uint8_t* a; int w, h; }; // a word, painted elsewhere: how much of each point is ink
-inline void word(uint32_t* px, const Mask& m, int x0, int y0) { for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) dot(px, x0 + x, y0 + y, {38, 38, 38}, m.a[y * m.w + x] / 255.f); }
-// The words, and the line they make: in the grey strip under the field for the news, from the left
-enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, WORDS };
-static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit"};
-inline void hints(uint32_t* px, int h, bool shapes, const Mask* m, const Map& at) {
-    int x = (int)roundf(at.x(36)); const int mid = (int)roundf(at.y(664)); auto put = [&](Sign s, Word w) { sign(px, s, x + 9.f, (float)mid); word(px, m[w], x + 23, mid - m[w].h / 2); x += 23 + m[w].w + 18; };
-    if (h & H_PICK) put(S_SIDE, T_CHOOSE); if (h & H_CHOOSE) put(shapes ? S_CROSS : S_A, T_CHOOSE); if (h & H_ADJUST) put(S_SIDE, T_ADJUST); if (h & H_NO) put(shapes ? S_CIRCLE : S_B, T_NO); if (h & H_BACK) put(shapes ? S_CIRCLE : S_B, T_CLOSE); if (h & H_OPTIONS) put(shapes ? S_SQUARE : S_X, T_OPTIONS); if (h & H_SCROLL) put(S_STICK, T_SCROLL); if (h & H_QUIT) put(shapes ? S_CIRCLE : S_B, T_QUIT);
+inline void word(uint32_t* px, const Mask& m, int x0, int y0, Ink c) { for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) dot(px, x0 + x, y0 + y, c, m.a[y * m.w + x] / 255.f); }
+enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, T_NAME, T_BUILT, T_DUALSENSE, T_XINPUT, T_NOPAD, T_NATIVE, T_DX9, T_NOFILE, T_ASLEEP, T_PAD, T_GAME, WORDS };
+#ifndef SWLPAD_VERSION
+#define SWLPAD_VERSION "built " __DATE__
+#endif
+static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit", "SWL Controller", SWLPAD_VERSION, "DualSense connected", "Controller connected", "No controller found, connect one at any time",
+    "In the game, the controls of this mod are off", "DirectX 9 is chosen in the options, this mod needs 11", "swlpad.ini could not be changed", "Press a button on the controller to use it here", "Play with: controller", "Play with: the game's own controls"};
+inline int sizeOf(int w) { return w == T_NAME ? 18 : 14; }
+// What the panel says. The same again means the same picture, so it is only painted when something in here changes.
+struct Panel { Map map; int state = T_NOPAD, button = T_PAD, hints = 0; bool shapes = false, able = false, over = false, asleep = false, slim = false; /* slim: an advertisement is there after all, only the line with the hints */
+    bool operator==(const Panel& b) const { return map.sx == b.map.sx && map.tx == b.map.tx && map.sy == b.map.sy && map.ty == b.map.ty && state == b.state && button == b.button && hints == b.hints && shapes == b.shapes && able == b.able && over == b.over && asleep == b.asleep && slim == b.slim; } };
+static const Ink WHITE = {255, 255, 255}, SOFT = {229, 229, 229}, FAINT = {170, 170, 170}, WARN = {255, 158, 140};
+inline Box groundOf(const Panel& p) { Box b = ourPanel; if (p.slim) b.y0 = adField.y1; return p.map.box(b); }
+inline void hints(uint32_t* px, const Panel& p, const Mask* m) {
+    int x = (int)roundf(p.map.x(34)); const int mid = (int)roundf(p.map.y(655)), h = p.hints; const bool shapes = p.shapes; auto put = [&](Sign s, Word w) { sign(px, s, x + 9.f, (float)mid); word(px, m[w], x + 23, mid - m[w].h / 2, SOFT); x += 23 + m[w].w + 18; };
+    if (h & H_PICK) put(S_SIDE, T_CHOOSE);
+    if (h & H_CHOOSE) put(shapes ? S_CROSS : S_A, T_CHOOSE);
+    if (h & H_ADJUST) put(S_SIDE, T_ADJUST);
+    if (h & H_NO) put(shapes ? S_CIRCLE : S_B, T_NO);
+    if (h & H_BACK) put(shapes ? S_CIRCLE : S_B, T_CLOSE);
+    if (h & H_OPTIONS) put(shapes ? S_SQUARE : S_X, T_OPTIONS);
+    if (h & H_SCROLL) put(S_STICK, T_SCROLL);
+    if (h & H_QUIT) put(shapes ? S_CIRCLE : S_B, T_QUIT);
+    if (!h && p.asleep) word(px, m[T_ASLEEP], x, mid - m[T_ASLEEP].h / 2, FAINT);
 }
+// The panel by itself, on nothing. Its ground is nearly solid: behind the launcher's window is the desktop, bright or dark.
+inline void paint(uint32_t* px, const Panel& p, const Mask* m) {
+    memset(px, 0, W * H * 4); const Box g = groundOf(p); for (int y = (int)g.y0; y < (int)g.y1; y++) { const float t = (y - g.y0) / (g.y1 - g.y0); const uint8_t c = (uint8_t)(38 - 14 * t); for (int x = (int)g.x0; x < (int)g.x1; x++) { Box b = g; if (!p.slim) b.y0 -= 20; dot(px, x, y, {c, c, c}, .95f * cover(roundBox(x + .5f, y + .5f, b, 9))); } } // square at the top, where it goes under the launcher's box
+    if (!p.slim) {
+        const int x = (int)roundf(p.map.x(34)), name = (int)roundf(p.map.y(576)), line = (int)roundf(p.map.y(600)); word(px, m[T_NAME], x, name - m[T_NAME].h / 2, WHITE); word(px, m[T_BUILT], x + m[T_NAME].w + 10, name + m[T_NAME].h / 2 - m[T_BUILT].h - 1, FAINT);
+        word(px, m[p.state], x, line - m[p.state].h / 2, p.state == T_DX9 || p.state == T_NOFILE ? WARN : SOFT);
+        if (p.hints || p.asleep) for (int i = (int)roundf(p.map.x(34)), e = (int)roundf(p.map.x(757)), y = (int)roundf(p.map.y(638)); i < e; i++) dot(px, i, y, WHITE, .22f);
+        const Box b = p.map.box(ourButton); const float mid = b.cy(); for (int y = (int)b.y0; y < (int)b.y1; y++) for (int i = (int)b.x0; i < (int)b.x1; i++) { int c = (y < mid ? 0x5C : 0x47) + (p.over && p.able ? 20 : 0); if (!p.able) c = 0x34; dot(px, i, y, {(uint8_t)c, (uint8_t)c, (uint8_t)c}, cover(roundBox(i + .5f, y + .5f, b, 3))); }
+        word(px, m[p.button], (int)(b.cx() - m[p.button].w / 2.f), (int)roundf(mid) - m[p.button].h / 2, p.able ? WHITE : FAINT);
+    }
+    hints(px, p, m);
+}
+// The panel into the launcher's picture. The dead field there is a black veil, 20 % (51) at its edge: that goes, only the shadow and the edge of the launcher's box lie over the panel.
+inline void lay(uint32_t* px, const uint32_t* panel, const Panel& p) {
+    const Box g = groundOf(p); const int under = p.slim ? 0 : (int)roundf(p.map.y(adField.y0 - 1)); for (int y = (int)g.y0; y < (int)g.y1; y++) for (int x = (int)g.x0; x < (int)g.x1; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; uint32_t& to = px[y * W + x]; const uint32_t from = panel[y * W + x]; if (y >= under) { to = from; continue; }
+        float a = ((to >> 24) - 51.f) / 204; if (a < 0) a = 0; auto mix = [&](int s) { uint32_t c = (uint32_t)((s == 24 ? a * 255 : ((to >> s) & 255) * (a > 0 ? 1.f : 0.f)) + ((from >> s) & 255) * (1 - a) + .5f); return (c > 255 ? 255 : c) << s; }; to = mix(24) | mix(16) | mix(8) | mix(0); }
+}
+// Is there an advertisement after all? Then the field is solid in most places, and not only a veil (91 of 255).
+inline bool advert(const uint32_t* px, const Map& map) { int solid = 0, all = 0; const Box b = map.box(adField); for (int j = 1; j < 6; j++) for (int i = 1; i < 24; i++) { int x = (int)(b.x0 + (b.x1 - b.x0) * i / 24), y = (int)(b.y0 + (b.y1 - b.y0) * j / 6); if (x < 0 || y < 0 || x >= W || y >= H) continue; all++; solid += (px[y * W + x] >> 24) > 180; } return all && solid * 2 > all; }
 }
