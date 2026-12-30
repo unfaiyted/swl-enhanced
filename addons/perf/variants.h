@@ -1,9 +1,13 @@
-// All shaders `instance` could ever want (t_ready.h): one for each single form that the client's file has, about 28,700. Which those are, what tells that two of them are the same, and the file they are kept in. No Windows and nothing of the client, so ./build.sh test can check it.
+// Shaders nobody has met yet but somebody will (t_ready.h), worked out from those in the client's file. Which those are, what tells that two of them are the same, and the file they are kept in. No Windows and nothing of the client, so ./build.sh test can check it.
+//  - First about 10,400 single forms: those in the file, but lit by the light that is stored in the corners (VERTEX_LIGHTING 1), where the file does not have that. Without them the drawing stands still. On a first visit to a zone 13 of the 16 single forms that were missing were of this kind.
+//  - Then about 28,700 for `instance`: one for each single form in the file. 109 of 113 of that visit.
+//  - What is most like what this computer has used comes first (Likely).
 //  - Half of them come out alike, because a source does not look at every option. The proof is the text after the preprocessor, with target and flags: that is all the compiler gets to see. Its MD5 is the name under which the finished shader is kept, once.
 //  - The file: a row for each variant. Where its shader is new, that follows packed; otherwise the row says in which row it is. They are much alike, so most are packed as what differs from another one (`base`), which stands for itself.
 //  - A finished shader never gets old; which variant it belongs to does, when a source or the client's list of options changes. So a row says for what it was made.
 #pragma once
 #include <map>
+#include <math.h>
 #include "ready.h"
 #include "second.h"
 namespace every {
@@ -13,12 +17,26 @@ inline Text named(const char* target, U flags, const char* text, size_t n) { std
 // ---------- which ----------
 static const struct { const char* name; int kind; } GROUPS[] = {{"DepthPrePass", VS}, {"ModelDepthPass", VS}, {"ModelDepthPass", PS}, {"ModelColorPass", VS}, {"ModelColorPass", PS}}; // the quick ones first
 enum : U { SHARP = 0x01FFFF00 };
-struct Way { const Stage* s = 0; const U8* count = 0; U sharp = 0; Second second; const Option* gloss = 0; // for one group. count: which options count for it, from the client. sharp: the player's anti-aliasing, only what counts here
-    Way(const Stage& s, const U8* count, U now) : s(&s), count(count), sharp(now & SHARP & get(count)) { if (s.kind == PS) { second.look(s.options); gloss = made::option(s.options, "SPECULARSTAGE"); } }
-    // The variant of a shader in the file, as the client will ask for it: with the second gloss texture right behind the first, where the file has another place (second.h). False: there is none, or this one has a debug mode or somebody else's anti-aliasing
-    bool from(const U8* key, U8* out) const { U8 k[KEY]; if (get(key) & SHARP || made::bits(key, made::DEBUG, made::DEBUGS)) return false; memcpy(k, key, KEY); if (second.ok && gloss && second.on.get(k) && second.gloss.get(k)) { U p = made::bits(k, made::SHARED + gloss->at, gloss->n); if (p < 15) second.place.put(k, p + 1); } U w = get(k) | sharp; memcpy(k, &w, 4); return made::many(s->name, s->options, k, count, out); }
+struct Way { const Stage* s = 0; const U8* count = 0; U sharp = 0; Second second; const Option *gloss = 0, *light = 0; // for one group. count: which options count for it, from the client. sharp: the player's anti-aliasing, only what counts here
+    Way(const Stage& s, const U8* count, U now) : s(&s), count(count), sharp(now & SHARP & get(count)) { if (s.kind == PS) { second.look(s.options); gloss = made::option(s.options, "SPECULARSTAGE"); } light = made::option(s.options, "VERTEX_LIGHTING"); if (light && (s.name != NAME || !made::bits(count, made::SHARED + light->at, light->n))) light = 0; }
+    // A shader in the file as the client will ask for it: with the second gloss texture right behind the first, where the file has another place (second.h). False: this one has a debug mode or somebody else's anti-aliasing
+    bool base(const U8* key, U8* k) const { if (get(key) & SHARP || made::bits(key, made::DEBUG, made::DEBUGS)) return false; memcpy(k, key, KEY); if (second.ok && gloss && second.on.get(k) && second.gloss.get(k)) { U p = made::bits(k, made::SHARED + gloss->at, gloss->n); if (p < 15) second.place.put(k, p + 1); } U w = get(k) | sharp; memcpy(k, &w, 4); return true; }
+    bool from(const U8* key, U8* out) const { U8 k[KEY]; return base(key, k) && made::many(s->name, s->options, k, count, out); } // for many at once
+    bool lit(const U8* key, U8* out) const { if (!light || !base(key, out) || made::bits(out, made::SHARED + light->at, light->n) == 1) return false; made::put(out, made::SHARED + light->at, light->n, 1); return true; } // whether the file has that one is for others to say
     U mark() const { U h = fnv(s->name.data(), s->name.size()); U v[4] = {(U)s->kind, s->layout, s->now, s->dx9}; return fnv(count, KEY, fnv(v, sizeof v, h)); } // what all of this group depends on
 };
+// ---------- in which order ----------
+// How usual are the settings of a key among those this computer has used? Tried on the visit above with what was known before: the first tenth held a third of the shaders for pixels and most of those for corners that were wanted, the first half three quarters and more
+struct Likely { const Stage* s; std::vector<std::map<U, U>> n; U all = 0; Likely(const Stage& s) : s(&s), n(s.options.size()) {}
+    static bool skip(const Option& o) { return o.name == "USE_INSTANCING"; }
+    void add(const U8* k) { all++; for (size_t i = 0; i < n.size(); i++) n[i][made::bits(k, made::SHARED + s->options[i].at, s->options[i].n)]++; }
+    float odds(const U8* k) const { float f = 0; if (all) for (size_t i = 0; i < n.size(); i++) if (!skip(s->options[i])) { auto x = n[i].find(made::bits(k, made::SHARED + s->options[i].at, s->options[i].n)); f += logf(((x == n[i].end() ? 0 : x->second) + .5f) / (all + 1)); } return f; } };
+struct One { U8 key[KEY]; U at; float odds; }; enum { BANDS = 5 }; static const float BAND[BANDS] = {.05f, .1f, .2f, .5f, 1};
+// Into bands, the likeliest first; within a band by key, as neighbours are much alike and pack well. The same key only once. from: where each band begins
+inline void order(std::vector<One>& v, size_t from[BANDS + 1]) {
+    auto key = [](const One& a, const One& b) { return memcmp(a.key, b.key, KEY); }; std::sort(v.begin(), v.end(), [&](const One& a, const One& b) { return key(a, b) < 0; }); v.erase(std::unique(v.begin(), v.end(), [&](const One& a, const One& b) { return !key(a, b); }), v.end()); std::stable_sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.odds > b.odds; });
+    from[0] = 0; for (int i = 0; i < BANDS; i++) { from[i + 1] = i + 1 == BANDS ? v.size() : (size_t)(v.size() * BAND[i]); std::sort(v.begin() + from[i], v.begin() + from[i + 1], [&](const One& a, const One& b) { return key(a, b) < 0; }); }
+}
 // ---------- packing: LZ77 as LZ4 does it, bytes only. What stands before the text, `base`, is known to both sides ----------
 enum { LEAST = 4 };
 inline std::string pack(const std::string& base, const std::string& raw) {

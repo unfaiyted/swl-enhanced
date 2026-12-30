@@ -10,9 +10,9 @@
 #include "quick.h"
 #include "variants.h"
 namespace work {
-enum { SLOTS = 32, TEXT = 6144, MOST = 0x8000, THREADS = 32 }; enum { FREE, ASKED, TAKEN, DONE, BAD, SAME }; /* SAME: another one has or gets the same text, so the same shader comes out */ enum : unsigned { MAGIC = 0x334B5753, SLOW = 0x80000000 }; // SLOW: in the id, only the client's way
+enum { SLOTS = 32, TEXT = 6144, MOST = 0x8000, THREADS = 32 }; enum { FREE, ASKED, TAKEN, DONE, BAD, SAME }; /* SAME: another one has or gets the same text, so the same shader comes out */ enum : unsigned { MAGIC = 0x344B5753, SLOW = 0x80000000 }; // SLOW: in the id, only the client's way
 struct Slot { volatile LONG state; unsigned id, flags, len, quick, once; every::Text proof; float ms; char source[64], target[12], text[TEXT]; unsigned char code[MOST]; }; // text: "NAME=1\n" for each option
-struct Room { unsigned magic; DWORD game; volatile LONG stop, alive, threads, low; char sources[MAX_PATH], compiler[MAX_PATH], kept[MAX_PATH]; Slot slot[SLOTS]; }; // shared by both. alive: threads at work. threads: how many may work, may change at any time. low: only what nobody else wants. kept: the file of variants.h
+struct Room { unsigned magic; DWORD game; volatile LONG stop, alive, threads, low, used; char sources[MAX_PATH], compiler[MAX_PATH], kept[MAX_PATH]; Slot slot[SLOTS]; }; // shared by both. alive: threads at work. threads: how many may work, may change at any time. low: only what nobody else wants. used: the processor time of the second process so far, in ms, told by itself: asked from outside Wine seems to say next to nothing. kept: the file of variants.h
 // In a slot once: only if nobody has made this text before; proof says which it was
 struct Kept { HANDLE h = INVALID_HANDLE_VALUE; Kept(const char* name) { if (*name) h = CreateFileA(name, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); } ~Kept() { if (h != INVALID_HANDLE_VALUE) CloseHandle(h); } unsigned size() { return h == INVALID_HANDLE_VALUE ? 0 : GetFileSize(h, 0); } bool read(unsigned at, void* p, unsigned n) { OVERLAPPED o = {}; o.Offset = at; DWORD got = 0; return ReadFile(h, p, n, &got, &o) && got == n; } };
 struct Macro { const char *name, *value; }; struct Blob : IUnknown { virtual void* WINAPI GetBufferPointer() = 0; virtual SIZE_T WINAPI GetBufferSize() = 0; };
@@ -45,6 +45,6 @@ static void process(const char* tail) { // the second process, from beginning to
     if (strlen(tail) > 40) return; char a[64], b[64], c[64]; names(tail, a, b, c); HANDLE m = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, a), ask = OpenSemaphoreA(SYNCHRONIZE, FALSE, b), done = OpenEventA(EVENT_MODIFY_STATE, FALSE, c); auto r = m ? (Room*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Room)) : 0; if (!r || !ask || !done || r->magic != MAGIC) return;
     HANDLE game = OpenProcess(SYNCHRONIZE, FALSE, r->game); static Tools t; if (!game || !t.open(*r)) return; SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     for (int i = 0, n = most(); i < n; i++) if (HANDLE h = CreateThread(0, 1 << 20, hand, new Hand{r, &t, ask, done, i}, 0, 0)) CloseHandle(h);
-    while (!r->stop && WaitForSingleObject(game, 200) == WAIT_TIMEOUT) {} // the game is gone or does not need us: whatever is half done is lost, and nothing else
+    while (!r->stop && WaitForSingleObject(game, 200) == WAIT_TIMEOUT) { FILETIME a, b, k, u; auto ms = [](const FILETIME& f) { return ((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000; }; if (GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u)) r->used = (LONG)(ms(k) + ms(u)); } // the game is gone or does not need us: whatever is half done is lost, and nothing else
 }
 }

@@ -8,7 +8,7 @@
 
 ## Not released
 
-- **`ready` makes every shader `instance` could ever ask for**, not only those somebody has met: 28,732, of which 13,925 differ and are made, once. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. at most 26 MB on disk in `variants.bin`, under 1 MB in the game's memory. Tested outside the game, not yet in it
+- **`ready` also makes shaders nobody has met yet**, worked out from the game's own file: 10,412 with another light, the kind that made the picture stand still in Kaidan, and 28,732 for `instance`, each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`, with about 1 MB in the game's memory. Tested outside the game, not yet in it
 - `ready` knows 129 more shaders, from a first visit to Kaidan
 - Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
