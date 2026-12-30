@@ -8,7 +8,7 @@
 
 ## Not released
 
-- Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times
+- Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
 - `ready` knows 283 more shaders, from first visits to Kaidan and Seoul
 - Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault

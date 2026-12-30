@@ -27,6 +27,7 @@ class Cost {
     if (a[0] == "wrap") { all(a[1].split(",")); return ""; }
     if (a[0] == "game") { game(); return ""; } if (a[0] == "rows") { for (var r:Number = 0; r < B.tracker.rows.length; r++) { var q:Object = B.tracker.rows[r]; o.push(q.name); for (var g:Number = 0; g < q.goals.length; g++) o.push(q.goals[g].text); } return o.join(" | "); }
     if (a[0] == "quest") { var Q:Object = com.GameInterface.QuestsBase; if (a[1] == "new") Q.extra["q" + a[2]] = true; if (a[1] == "gone") Q.gone["q" + a[2]] = true; if (a[1] == "goal") Q.solved = Number(a[2]); if (a[1] == "say") Q[a[2]].Emit(102); if (a[1] == "track") com.GameInterface.DistributedValue.v.ActiveQuestID = Number(a[2]); if (a[1] == "zone") com.GameInterface.Game.Character.pf = Number(a[2]); return ""; }
+    if (a[0] == "state") return B.side + " " + B.presses;
     if (a[0] == "tick") return String(B.tick);
     if (a[0] == "start") { n = {}; on1 = true; return ""; }
     if (a[0] == "stop") { on1 = false; for (var k:String in n) o.push("\"" + k + "\":" + n[k]); return "{" + o.join(",") + "}"; }

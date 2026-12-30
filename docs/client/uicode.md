@@ -56,12 +56,16 @@ Calls to the client for one step, counted in the UI test while nothing happens (
 | U1 | `LDBGetText` (name of the zone) | 0.123 | 0 |
 | U2 | `GetClientCharacter` | 8.64 | 2.66 |
 | U3 | `substr` (mostly names in `_root`; 8 of them are for something else) | 72.5 | 10.6 |
+| U4 | `parseInt` (taking state.xml apart) | 14 | 0.5 |
+| U4 | loading state.xml | 1 | 1 |
 
 **U1 as it is now** (`SwlPadTrack.look`, `SwlPadData.quest`): 16 signals of `QuestsBase` mark the list as out of date; it is then made anew at the next look, at most a third of a second later as before, and at every look for 2.5 s after that, because a signal may come before the client's own list is right. The same when the tracked quest, the zone, the character, a window of ours, a setting or a row that is not a quest changes. Without a signal: every 4 s first only the list of quests, then the goals of one quest at each look. So a goal that changes without any signal shows after up to 4 s plus a third of a second for each quest in front of it. Distance and time go on three times a second. `refresh()` was left alone.
 
 **U2 as it is now** (`SwlPadBar.gone`): the first clock that asks in a step works the answer out, the others take it. `frame()`, which runs after the clocks, always asks for itself and then forgets the answer, and none is used for more than 8 ms. So no clock works with an older answer than its own step's.
 
 **U3 as it is now** (`SwlPadMoved.fresh`): the client keeps its clips in `GUIFramework.SFClipLoader.s_TopLevelClips`, sorted by layer, modal ones last, and `Show2DText` puts subtitles into the topmost layer. So only the last few are looked at, in every step as before; a new subtitle is moved in the same step as before. All names are still gone through twice a second, and in every step where the list is missing. The log says once which way is used: "moved: subtitles are found by the game's list".
+
+**U4 as it is now** (`SwlPadState`, `numbered()` in `src/settings.h`): the DLL writes a number in front (`s`) that goes up with every writing. While it stays the same, the UI only does what must go on in every step: mouse, typing, the waiting chat. A new number is taken in full three times, because a file can be read while it is being written, and twice a second everything is. A DLL without a number: as before. **A press takes as long as before:** the file is still loaded in every step, so it is seen at the next one, 0 to 17 ms after the DLL has written it. The client still parses the file in every step (about a quarter of the cost); that was not changed.
 
 ## U1: periodic work
 

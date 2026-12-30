@@ -176,10 +176,11 @@ class SwlPadBar {
     }
     function onState(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return;
+        if (SwlPadState.same(this, a)) return;
         if (!linked) { linked = true; say("controller link is up"); }
         SwlPadStage.told(parseInt(a.e, 10)); sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = 0; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
-        chat.news(parseInt(a.o, 10)); log.heard(parseInt(a.q, 10)); log.news(parseInt(a.h, 10), parseInt(a.w, 10)); log.typed(parseInt(a.y, 10)); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
+        chat.news(parseInt(a.o, 10)); SwlPadState.hear(this, a); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
         var esc:Boolean = presses != undefined && n > presses && a.k.substr(14, 2) == "99"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core

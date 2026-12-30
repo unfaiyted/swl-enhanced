@@ -6,6 +6,7 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   check('asks: hardly ever for all quests', idle.of('GetAllActiveQuests') < .01); check('asks: seldom for one', idle.of('GetQuest') < .05); check('asks: the name of the zone is known', idle.of('LDBGetText') < .01);
   check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.7);
   check('asks: names are looked at twice a second', idle.of('substr') < 14);
+  check('asks: the state is only taken apart when it is new', idle.of('parseInt') < 1.5);
   // what the game announces shows as soon as before, what it does not after a few seconds
   const rows = () => cost('rows'), told = k => (logs.filter(l => l.startsWith('data ') && l.includes(' ' + k + '=')).pop() || '').split('=')[1], until = async (what, f, most) => { let ms = 0; while (!await f() && ms < 20000) { await run(50); ms += 50; } console.log(`     ${what}: after ${ms} ms`); check('asks: ' + what, ms <= most); };
   await cost('quest:new:106'); await cost('quest:say:SignalQuestChanged'); await until('a new quest is there at once', async () => /Polaris/.test(await rows()), 750);
@@ -19,5 +20,6 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   await run(6000); await fire('gone:1', 0); await run(700); await cost('quest:new:109'); await fire('gone:0', 0); await until('the next character has a list of its own', async () => /Errand number 9/.test(await rows()), 750);
   await run(6000); st.m = 2; await run(600); await cost('quest:gone:109'); st.m = 0; await until('right when the window over it goes', async () => !/Errand number 9/.test(await rows()), 750);
   { const n = logs.length; await reload(); await until('there at once after the UI is loaded again', async () => (await rows()).length > 20 && logs.slice(n).some(l => l.startsWith('data ') && / quest=./.test(l)), 1000); await cost('game'); await fire('moved:list'); await run(4000); }
-  const last = await look('after all that'); check('asks: quiet again', last.of('GetAllActiveQuests') < .01);
+  const last = await look('after all that'); { st.t = 1; st.n++; st.k.shift(); st.k.push(0); st.c++; await run(400); const old = await cost('state'); check('asks: a held trigger is there', old.startsWith('1 ')); st.t = 0; st.unnumbered = true; await run(400); check('asks: a DLL without numbers', (await cost('state')).startsWith('0 ')); st.unnumbered = false; await run(200); }
+  check('asks: quiet again', last.of('GetAllActiveQuests') < .01);
 };

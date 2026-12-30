@@ -197,7 +197,8 @@ int main(int, char** a) {
     { Menu u; char s1[300], s2[300]; int n1 = writeState(s1, 300, 0, u, 1); ok("closed: game gets input", !u.update(B("A"), 0, 0, 100));
       u.show(B("Back")|B("Start")); ok("opening buttons ignored", u.update(B("Back")|B("Start"), 0, 0, 110) && u.count == 0); u.update(0, 0, 0, 120);
       u.update(B("DpadDown"), 0, 0, 130); ok("press", u.count == 1 && u.last[7] == 1); u.update(B("DpadDown"), 0, 0, 470); ok("no repeat yet", u.count == 1); u.update(B("DpadDown"), 0, 0, 480); u.update(B("DpadDown"), 0, 0, 550); ok("repeats", u.count == 3); u.update(0, 0, 0, 560);
-      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 300, 2, u, 4000000000u); ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
+      u.update(0, 1, 0, 570); ok("stick right", u.count == 4 && u.last[7] == 3); u.update(0, 0, 0, 580); int n2 = writeState(s2, 300, 2, u, 4000000000u); { char a1[330], a2[330]; ok("state: the number in front, nothing else changed", numbered(a1, 330, s1, 7) == n1 + 15 && numbered(a2, 330, s2, 4000000000u) == n1 + 15 && !strncmp(a1, "<S s=\"0000000007\" t=\"", 21) && !strcmp(a1 + 17, s1 + 2)); }
+      ok("state length is fixed", n1 == n2 && strstr(s2, "k=\"0000000001010103\""));
       ok("circle closes, press swallowed", u.update(B("B"), 0, 0, 590) && !u.open && u.update(B("B"), 0, 0, 600)); ok("then game input resumes", !u.update(0, 0, 0, 610)); }
     { // the UI went to another screen by itself
       Menu u; uint32_t t = 1000; auto go = [&](uint32_t b, float lx = 0) { t += 40; u.sticks(lx, 0, 0, 0, 0, t); return u.update(b, lx, 0, t); };
