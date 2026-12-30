@@ -98,6 +98,6 @@ class SwlPadLoot {
         mark = m.createEmptyMovieClip("swlpadmark", m.getNextHighestDepth()); var wide:Number = b.xMax - b.xMin; var tall:Number = b.yMax - b.yMin; mark._x = b.xMin; mark._y = b.yMin; SwlPadArt.ring(mark, -1, -1, wide + 2, tall + 2, 5, 2.5, SwlPadArt.GOLD, 100); var g:MovieClip = mark.createEmptyMovieClip("g", 1); g._x = wide - 4; g._y = tall - 4; SwlPadArt.box(g, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(g.createEmptyMovieClip("x", 1), true, 2, 1.2);
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; marked = undefined; }
-    function showTip():Void { var s:Object = w.m_ItemSlots[sel]; if (s == undefined) return; tip = s; s.OpenTooltip(); } // the game's own, with what you wear beside it
+    function showTip():Void { var s:Object = w.m_ItemSlots[sel]; if (s == undefined) return; tip = s; s.OpenTooltip(); SwlPadLinks.stay(s["m_Tooltip"]); } // the game's own, with what you wear beside it
     function hideTip():Void { if (tip != undefined) tip.CloseTooltip(); tip = undefined; }
 }

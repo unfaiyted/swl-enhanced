@@ -123,7 +123,7 @@ class SwlPadFrames {
         var e:Object = sel.f.list[sel.i]; if (e == undefined || sel.f != me || e.tone || e.b.m_Cancelable != true) return; if (!sure.yes(String(e.id))) { mark(); return; } SwlPadCfg.lib("Spell", "CancelBuff").CancelBuff(e.id, e.b.m_CasterId); mark();
     }
     function frame():Void { if (sure.key != "" && getTimer() - sure.at > 4000) { sure.no(); mark(); } if (!sel.f.shown || (!sel.f.list.length && has())) { var o:Object = sel.f == me ? foe : me; if (o.shown && o.list.length) { hideTip(); sel.f = o; choose(0); } else if (!sel.f.shown && pick._visible) { hideTip(); pick._visible = false; name.text = "No effects now"; } } }
-    function showTip(f:Object, e:Object):Void { hideTip(); tipped = e.id; var T:Object = _global.com.GameInterface.Tooltip; var d:Object = T.TooltipManager == undefined ? undefined : T.TooltipDataProvider.GetBuffTooltip(e.id, f.key); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(f.icons[sel.i - f.first].mc, T.TooltipInterface.e_OrientationHorizontal, 0, d); } // the game's own
+    function showTip(f:Object, e:Object):Void { hideTip(); tipped = e.id; var T:Object = _global.com.GameInterface.Tooltip; var d:Object = T.TooltipManager == undefined ? undefined : T.TooltipDataProvider.GetBuffTooltip(e.id, f.key); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(f.icons[sel.i - f.first].mc, T.TooltipInterface.e_OrientationHorizontal, 0, d); SwlPadLinks.stay(tip); } // the game's own
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; tipped = -1; }
 
     // ---- experience ----
