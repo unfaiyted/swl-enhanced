@@ -11,6 +11,7 @@
 #include <string.h>
 #include <initializer_list>
 #include "stand.h"
+#include "depth.h"
 namespace hang {
 enum { ALWAYS = 1000, WAYS = 56, COPY = 64 << 10, THREADS = 160, MODULES = 200, RECORDS = 6, CLOSE = 400, BIG = 1 << 20 }; static DWORD AFTER = 5000, GAP = 1000; static int LOOKS = 8;
 struct Module { DWORD base, end, from, to; char name[28]; }; static Module g_m[MODULES]; static int g_modules;
@@ -73,21 +74,22 @@ static LONG CALLBACK heard(EXCEPTION_POINTERS* p) { // on the thread it happens 
 }
 static void ended() { // right after the end of the drawing thread
     DWORD code = 0; GetExitCodeThread(g_draws, &code); CloseHandle(g_draws); g_draws = 0; DWORD owner = g_lock ? *g_lock : 0; g_dead = true; bool calm = !code && owner != g_render; // its own way out, as when the game closes: then without the stack
-    DWORD low = 0, id = 0; bool own = get(g_teb + 0x24, &id, 4) && id == g_render && get(g_teb + 8, &low, 4) && low >= g_low && low < g_base; SYSTEMTIME s; GetLocalTime(&s); g_n = 0;
+    SYSTEMTIME s; GetLocalTime(&s); g_n = 0;
     add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: the drawing thread %lx has ENDED, code %lx, the lock of the drawing: %s\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, g_render, code, owner == g_render ? "it still has it" : owner ? "somebody else has it" : "free"); if (calm) add("  as it does when the game closes\r\n");
-    if (own) add("  its stack: %lu KB, used down to %lu KB\r\n", (g_base - g_low) >> 10, (g_base - low) >> 10); else add("  its stack: %lu KB, how much of it was used is no longer to be seen\r\n", (g_base - g_low) >> 10); out();
+    out();
+    { char d[400]; depth::say(d, sizeof d); add("  %s\r\n", d); out(); }
     LONG n = g_faultN; add("  exceptions on it so far: %ld\r\n", n); for (LONG i = n > FAULTS ? n - FAULTS : 0; i < n; i++) { const Fault& f = g_faults[(DWORD)i % FAULTS]; add("  exception %lx, %.1f s ago, at ", f.code, (GetTickCount() - f.tick) / 1000.); address(f.at, true); add(" (%lx %lx), stack pointer %ld KB below its start%s\r\n    from", f.first, f.second, (long)(g_base - f.esp) / 1024, f.esp < g_low || f.esp >= g_base ? ", OUTSIDE its stack" : ""); for (DWORD k = 0; k < f.n; k++) if (called(f.stack[k])) { add(" "); address(f.stack[k]); } add("\r\n"); out(); }
     if (calm) return; add("  what still lies on its stack, from its start on, the KB before each piece; older calls may be among it:\r\n"); int ways = 0; DWORD had[2] = {}; for (DWORD to = g_base; to > g_low && ways < 3000;) { DWORD from = to - 4096; if (!get(from, g_copy, 4096)) { to = from; continue; } bool any = false; for (int i = 1023; i >= 0; i--) { DWORD a = g_copy[i]; if (!a || !called(a)) continue; if (a == had[1]) continue; had[1] = had[0]; had[0] = a; if (!any) { add("   %lu:", (g_base - from) >> 10); any = true; } add(" "); address(a); ways++; } if (any) { add("\r\n"); out(); } to = from; } // one that comes again right after another one is left out: of an endless descent the start is enough
     add("-- that is all of it\r\n"); out();
 }
 static bool listen() { // to the drawing thread
     g_faultN = 0; g_dead = false; g_base = 0; if (!g_render) return false; for (int i = 0; i < g_threads; i++) if (g_t[i].id == g_render) { DWORD base = 0; g_teb = g_t[i].teb; if (get(g_teb + 4, &base, 4) && get(g_teb + 0xE0C, &g_low, 4) && g_low < base && base - g_low <= 16 << 20) g_base = base; }
-    if (!g_base) return false; g_draws = OpenThread(SYNCHRONIZE | THREAD_QUERY_INFORMATION, FALSE, g_render); g_ear = g_draws ? AddVectoredExceptionHandler(1, heard) : 0; return g_draws != 0;
+    if (!g_base) return false; depth::begin(g_low, g_base); g_draws = OpenThread(SYNCHRONIZE | THREAD_QUERY_INFORMATION, FALSE, g_render); g_ear = g_draws ? AddVectoredExceptionHandler(1, heard) : 0; return g_draws != 0;
 }
 static bool deaf() { if (g_ear) RemoveVectoredExceptionHandler(g_ear); g_ear = 0; if (g_draws) CloseHandle(g_draws); g_draws = 0; for (int i = 0; g_within && i < 100; i++) Sleep(10); return !g_within; }
 
 static void record(DWORD shown) {
-    SYSTEMTIME s; GetLocalTime(&s); g_n = 0; g_loader = false; add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: no picture for %.1f s. %d threads, %d modules known. Main thread %lx, drawing thread %lx\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, (GetTickCount() - shown) / 1000., g_threads, g_modules, g_main, g_render); if (g_dead) add("  the drawing thread has ended, see above\r\n"); out();
+    SYSTEMTIME s; GetLocalTime(&s); g_n = 0; g_loader = false; add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: no picture for %.1f s. %d threads, %d modules known. Main thread %lx, drawing thread %lx\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, (GetTickCount() - shown) / 1000., g_threads, g_modules, g_main, g_render); if (g_dead) add("  the drawing thread has ended, see above\r\n"); { char d[400]; depth::say(d, sizeof d); add("  %s\r\n", d); } out();
     for (int i = 0; i < g_threads; i++) g_t[i].told = false;
     for (int l = 0; l < LOOKS; l++) { if (l && WaitForSingleObject(g_end, GAP) != WAIT_TIMEOUT) return; if (*g_shown != shown) { add("-- a picture came\r\n"); out(); return; } add("-- look %d, after %.1f s\r\n", l + 1, (GetTickCount() - shown) / 1000.); DWORD o = g_lock ? *g_lock : 0; if (g_lock) { if (o) add("  the lock of the drawing: %sthread %lx has it\r\n", who(o), o); else add("  the lock of the drawing: free\r\n"); }
         for (DWORD id : {g_main, g_render}) for (int i = 0; i < g_threads; i++) if (g_t[i].id == id) { look(g_t[i], !l); out(); } if (o && o != g_main && o != g_render) for (int i = 0; i < g_threads; i++) if (g_t[i].id == o) { look(g_t[i], true); out(); } }
