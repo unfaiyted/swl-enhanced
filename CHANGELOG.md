@@ -8,6 +8,7 @@
 
 ## Not released
 
+- Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
 - Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
 - `/perf heaps` could crash or freeze the game if another part of it gave up a heap of Windows in the very moment we looked into it. Rare, and only in the moment of that command; none of the switches do this. Repaired
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on

@@ -38,7 +38,7 @@ Today, with all switches (medians of the tour):
 
 (Two figures: median of the zone lines alone, and of all lines.) The card is hardly waited for anywhere (0.03 to 0.23 ms). **The 1% low is a third of the mean**: long frames are the larger complaint in play, and there the work on loading counts more than anything here.
 
-`c_rest_ms` (about 1.4 ms) should not be read as time nobody uses. The averages of the other columns leave only about 0.55 ms. It is a mean of `max(0, total - max(main, drawing))` for each frame, so every unevenness between neighbouring frames adds to it. LIKELY; `grow.h` should take the two values of the same frame, or the document should say so.
+`c_rest_ms` was too high, 1.4 ms in the middle where the averages leave 0.6. PROVEN by arithmetic: for times of the same frame the mean of `total - max(main, drawing)` cannot be above the mean total less the greater mean, but it was in 283 of 312 lines. Frames below 0, which come from times that belong to the neighbour, had been counted as 0. Corrected in `grow.h`.
 
 ### Drawing thread, by subject
 

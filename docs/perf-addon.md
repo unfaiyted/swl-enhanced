@@ -140,7 +140,7 @@ The client keeps statistics of every frame itself, for a display nobody sees. We
 | `tex_mb`, `buffers_mb`, `targets` | on the graphics card |
 | `c_main_ms`, `c_render_ms` | how long the two threads were at work in a frame by the clock, not by processor time as `main_ms` and `render_ms` |
 | `c_gpuwait_ms`, `gpuwait_pct` | the part of `c_render_ms` in which the render thread asked the graphics card for what is visible until it had an answer; how many frames in 100 did so for 1 ms or more. It asks without a pause, so processor time cannot show it |
-| `c_rest_ms` | what is left of a frame beside the longer of the two threads: mostly showing it. A full queue of the graphics card, a frame limit or the screen's rhythm end up here. The client itself never asks to wait for the screen |
+| `c_rest_ms` | what is left of a frame beside the longer of the two threads: mostly showing it. A full queue of the graphics card, a frame limit or the screen's rhythm end up here. The client itself never asks to wait for the screen. Until 2026-12-30 it was about twice too high (1.4 instead of 0.6 ms in the middle of a tour), as frames below 0 were counted as 0 |
 | `c_sync_ms`, `c_jobs_ms`, `c_flash_ms`, `c_step_ms`, `c_particles_ms` | copying between the threads, waiting for helpers, drawing the UI, moving the world on, particles |
 | `c_load_ms`, `ui_loads`, `ui_load_ms` | since the last line: the main thread waiting for files; how many files the UI waited for and how long |
 | `long`, `long_lost_ms`, `by_...` | frames of 33 ms or more that also took twice as long as usual, what they cost, and why: a file, the graphics card, the main or the render thread, the UI being drawn, helpers, a shader, or waiting |
