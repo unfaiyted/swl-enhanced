@@ -15,6 +15,8 @@
 - A new line no longer moves the one you are reading
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 
+- `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list of 2,145 keys that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
+
 ## 2026-12-29, a softer loot list
 
 - The dark ground behind the list of what you got fades out to the right instead of ending at an edge, and is one piece for all lines

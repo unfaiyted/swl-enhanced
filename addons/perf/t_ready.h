@@ -4,8 +4,8 @@
 //  - Kept where: in our own file, shaders.bin in the addon's folder (ready.h), one write for each, at once. Not in the client's, and it does not count them: it complains after 1000 new ones in one session. Each carries the check value of its source; if that changes, it is made again.
 //  - Used how: at the same place as the ready-made ones, read by the same thread, with the same check of key, length and content. Only then does it take memory in the client, as any shader in use.
 //  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing.
-//  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free; in a fight none.
-//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then what the client only has in its file; that last part never while playing.
+//  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free, and only for what has been wanted since the start; in a fight none.
+//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then the list that comes with us, of what others needed (keys.h), and what the client only has in its file; only the first of these while playing, also when all have to be made again because the anti-aliasing or a source has changed. So somebody new has most of them before the first login.
 //  - The player sees how far it is, while there is no world to look at and it is more than a few.
 // If the client wants one that is being made in this moment it makes it, too: nobody waits for us.
 #pragma once
@@ -20,19 +20,18 @@ namespace tweak { namespace forge {
 using namespace shipping; typedef ::shipped::U64 U64; enum { NOTES = 64, TRIES = 2, CRASHES = 3 }; enum : U { SHARP = 0x01FFFF00 }; // SHARP: the bits of anti-aliasing among those all shaders share
 static char g_exe[MAX_PATH]; // for the test; otherwise it lies in that folder
 static char g_home[MAX_PATH]; // the addon's folder, ends in a backslash. Empty: nothing is kept, so nothing is done
-enum { FIGHT, PLAY, FREE }; static volatile LONG g_calm = PLAY; // how much we may do. Set from outside
 static volatile LONG g_inside; // 1: threads in here, no process. Also for the test
 struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, REST, TURNS }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; };
 static HANDLE g_maker, g_write = INVALID_HANDLE_VALUE; static volatile LONG g_stop, g_state; enum { WAITS, WORKS, NOT, NOFILE, OTHER, BROKEN, DISK };
 static File g_store; static U g_end_at; static std::map<U64, ::shipped::Item> g_have; // have: under g_slot.lock, changed only by the maker
 static Note g_note_[NOTES]; static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
-static std::vector<Task> g_old; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the queue or being made; noted in the file; failed so often
+static std::vector<Task> g_old, g_listed; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the list that comes with us; in the queue or being made; noted in the file; failed so often
 static struct { volatile LONG made, copied, client, failed, crashes, left, workers, quick; double ms; } g_did; static struct { volatile LONG done, all; } g_show; // for the player: so many of so many. all 0: nothing to say
 static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } // stays as it is while we are on: the lister has finished
 static int stageOf(const char* name, int kind) { for (size_t i = 0; i < stages().size(); i++) if (stages()[i].kind == kind && stages()[i].name == name) return (int)i; return -1; }
 static bool given(int stage, U64 h) { auto i = g_index.find(h); return i && (i->fits || (g_uses & SHIPPED && ours(stages()[stage].name.c_str(), stages()[stage].kind))); } // it comes from the client's own file
 static bool joining() { return instance::g_slot[0] && *instance::g_slot[0] == instance::g_on[0]; }
-static bool nothing() { return g_queue[USED].empty() && g_queue[EARLIER].empty() && (g_calm != FREE || g_queue[REST].empty()); } // to do now
+static bool nothing() { return g_queue[USED].empty() && (g_calm != FREE || (g_queue[EARLIER].empty() && g_queue[REST].empty())); } // to do now. While somebody plays only what has been wanted since the start, or since the client started its shaders over
 static std::deque<Task>& first() { return g_queue[!g_queue[USED].empty() ? USED : !g_queue[EARLIER].empty() ? EARLIER : REST]; }
 static LONG waiting() { size_t n = 0; for (auto& q : g_queue) n += q.size(); return (LONG)n; }
 // ---------- on the thread that wants a shader, under g_slot.lock ----------
@@ -46,13 +45,16 @@ static bool keep(int stage, const U8* key, const U8* code, U len) { // len 0: on
     std::vector<U8> b(sizeof r + len); memcpy(b.data(), &r, sizeof r); if (len) memcpy(b.data() + sizeof r, code, len); OVERLAPPED o = {}; o.Offset = g_end_at; DWORD n = 0; if (!WriteFile(g_write, b.data(), (DWORD)b.size(), &n, &o) || n != b.size()) { g_state = DISK; return false; } // half of it does no harm: the next one is written over it
     U64 h = ::shipped::id(s.name.c_str(), s.kind, key); if (len) { ::shipped::Item i = {h, g_end_at + (U)offsetof(::made::Record, key), len, 1}; EnterCriticalSection(&g_slot.lock); g_have[h] = i; LeaveCriticalSection(&g_slot.lock); } else g_marked.insert(h); g_end_at += (U)b.size(); return true;
 }
+static void listed() { // only for groups whose options are still the same and at the same places
+    std::vector<U8> b; for (auto& k : ::made::KEYS) { int s = stageOf(k.name, k.kind); if (s < 0 || stages()[s].layout != k.layout || !::made::unpack(k, b)) continue; for (size_t i = 0; i < b.size(); i += 32) { Task t = {s, {}, ::shipped::id(k.name, k.kind, &b[i]), REST}; memcpy(t.key, &b[i], 32); g_listed.push_back(t); } }
+}
 static bool load() {
     if (!*g_home) return false; std::string f = std::string(g_home) + "shaders.bin"; g_write = CreateFileA(f.c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0); if (g_write == INVALID_HANDLE_VALUE) g_state = OTHER; // a second game has it: we use what is there and add nothing
     if (!g_store.open(f.c_str())) return false; g_end_at = ::made::scan(g_store, [](const ::made::Record& r, U at) { int s = stageOf(r.name, r.kind); if (s < 0 || stages()[s].layout != r.layout) return; Task t = {s, {}, ::shipped::id(r.name, r.kind, r.key), EARLIER}; memcpy(t.key, r.key, 32); if (g_marked.insert(t.h).second) g_old.push_back(t); // with other options the key means nothing any more
         if (r.len && stages()[s].now && r.source == stages()[s].now) g_have[t.h] = {t.h, at + (U)offsetof(::made::Record, key), r.len, 1}; });
-    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } return true;
+    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } listed(); return true;
 }
-static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
+static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_listed.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
 // ---------- what is wanted ----------
 struct Mask { U8 b[32]; }; static std::vector<Mask> g_mask; static std::vector<char> g_same; // for each stage: the options that count there, from the client; whether the file knows them all. Others are left alone
 static bool groups(Peek& peek) {
@@ -69,9 +71,10 @@ static bool survey() { // goes through all the client knows. False: it was just 
     std::set<U64> there; std::vector<Task> known, rest; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;
     bool ok = shipping::walk(peek, [&](U8* object, U8* m, Map& d, U8*, Entry& x) { if (g_stop) return false; if (m != last) { last = m; char name[64]; stage = text(peek, object + 0x18, name, sizeof name) ? stageOf(name, d.kind) : -1; } if (stage < 0) return true;
         Task t = {stage, {}, ::shipped::id(stages()[stage].name.c_str(), d.kind, x.key), x.object ? USED : REST}; memcpy(t.key, x.key, 32); auto i = g_index.find(t.h); bool file = i && i->fits; if (!file && (x.code || x.object || x.queued)) there.insert(t.h); if (x.object) known.push_back(t); else if (!file) rest.push_back(t); return true; });
-    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining(); known.insert(known.end(), g_old.begin(), g_old.end()); known.insert(known.end(), rest.begin(), rest.end());
+    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining(); known.insert(known.end(), g_old.begin(), g_old.end()); size_t list = known.size(); known.insert(known.end(), g_listed.begin(), g_listed.end()); size_t end = known.size(); known.insert(known.end(), rest.begin(), rest.end()); size_t n = 0;
     for (auto& t : known) { U8 k[2][32], m[32]; memcpy(k[0], t.key, 32); memcpy(k[1], t.key, 32); U mask = ::shipped::get(g_mask[t.stage].b) & SHARP, w = ::shipped::get(t.key); w = (w & ~mask) | (now & mask); memcpy(k[1], &w, 4); auto& s = stages()[t.stage];
-        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], t.turn, there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, t.turn, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
+        bool ours = n >= list && n < end; n++; if (ours && !join) if (auto o = ::made::option(s.options, "USE_INSTANCING"); o && ::made::bits(t.key, ::made::SHARED + o->at, o->n)) continue; // nobody draws many at once now
+        for (int i = ours; i < 2; i++) { consider(t.stage, k[i], t.turn, there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, t.turn, there, many) && t.turn != REST && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
     for (auto* q : {&single, &many}) for (auto& t : *q) g_queue[t.turn].push_back(t); return true;
 }
 static void notes(std::deque<Note>& open) { // what the client had to make itself: copied as soon as it is there
@@ -104,6 +107,7 @@ static bool openShop() {
 static void again(const Task& t, bool guilty) { if (guilty && ++g_tries[t.h] >= TRIES) { g_did.failed++; g_asked.erase(t.h); return; } g_queue[t.turn].push_front(t); }
 static bool tend() { // gives out work and takes back what is done. False: it cannot go on
     auto& s = g_shop; auto& r = *s.r; bool dead = s.process && WaitForSingleObject(s.process, 0) == WAIT_OBJECT_0; s.lived |= r.alive > 0; r.threads = workers(); r.low = g_calm != FREE; g_did.workers = r.threads; int flying = 0;
+    if (g_calm != FREE) for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i] && s.task[i].turn != USED && InterlockedCompareExchange(&r.slot[i].state, ::work::FREE, ::work::ASKED) == ::work::ASKED) { s.busy[i] = false; g_queue[s.task[i].turn].push_front(s.task[i]); } // the loading screen is over: what nobody has begun waits for the next one
     for (int i = 0; i < ::work::SLOTS; i++) { auto& o = r.slot[i]; if (!s.busy[i]) continue; LONG state = o.state; if (state != ::work::DONE && state != ::work::BAD) { flying++; continue; } Task t = s.task[i]; U len = o.len; std::vector<U8> code; if (state == ::work::DONE && len <= ::shipped::MOST) code.assign(o.code, o.code + len); s.busy[i] = false; g_did.ms += o.ms; g_did.quick += o.quick; InterlockedExchange(&o.state, ::work::FREE);
         if (code.empty() || !::shipped::whole(code.data(), len, stages()[t.stage].kind)) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; } if (g_have.count(t.h) || keep(t.stage, t.key, code.data(), len)) { g_did.made++; g_asked.erase(t.h); } else return false; }
     if (dead) { for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) { s.busy[i] = false; again(s.task[i], s.lived && r.slot[i].state == ::work::TAKEN); } bool lived = s.lived; closeShop(); if (!lived) { g_inside = 1; return true; } g_careful = true; return ++g_did.crashes < CRASHES; } // it never got to work: then in here. It crashed: never in here
@@ -112,13 +116,16 @@ static bool tend() { // gives out work and takes back what is done. False: it ca
         strcpy(o.source, g.source.c_str()); strcpy(o.target, g.kind == ::shipped::PS ? "ps_5_0" : "vs_5_0"); strcpy(o.text, d.c_str()); o.flags = g.dx9 ? 0x9000 : 0x8800; o.id++; o.len = 0; s.task[i] = t; s.busy[i] = true; flying++; InterlockedExchange(&o.state, ::work::ASKED); ReleaseSemaphore(s.ask, 1, 0); } // the flags are those of the client
     g_did.left = waiting() + flying; return true;
 }
+static void played() { // for the log, when a zone is left: what the drawing thread had to wait for since the last time
+    static LONG n, us, f, fus; auto &s = g_stood[1], &w = g_fetched[1]; if (s.n < n || w.n < f) n = us = f = fus = 0; LONG a = s.n - n, b = w.n - f; if (g_say && (a || b)) { char o[240]; snprintf(o, sizeof o, "shaders while playing, until now: the client made %ld itself and the drawing thread stood %.0f ms for them; %ld were fetched, %.1f ms", a, (s.us - us) / 1e3, b, (w.us - fus) / 1e3); g_say(o); } n = s.n; us = s.us; f = w.n; fus = w.us;
+}
 static bool foreign() { auto p = (const char*)GetModuleHandleA("d3dcompiler_43.dll"); return p && !memcmp(p + 0x40, "Wine builtin DLL", 16); } // not Microsoft's compiler but Wine's own, which cannot do all of them: nothing it makes is to be kept for good
 static DWORD WINAPI maker(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_stop && !g_full) Sleep(50); if (g_stop) return 0; U8* card = *g_level; if (g_full < 0 || !card || at<int>(card, 0x104) < 0xB000 || foreign()) { g_state = NOT; return 0; }
     g_state = WORKS; if (!load()) { g_state = NOFILE; unload(); return 0; } EnterCriticalSection(&g_slot.lock); g_more = more; g_missed = missed; LeaveCriticalSection(&g_slot.lock);
     std::deque<Note> open; DWORD next = GetTickCount(), idle = next, since = 0; bool can = g_write != INVALID_HANDLE_VALUE; LONG calm = -1, made = 0, most = 0; double others = 0;
     while (!g_stop) { if (g_shop.done) WaitForSingleObject(g_shop.done, 50); else Sleep(50); if (!can) { g_read = g_noted; continue; } DWORD t = GetTickCount(); notes(open); LONG now = g_calm; workers(); // so that it is known how busy the others are before there is work
-        if (now != calm) { if (calm == FREE && g_did.made > made && g_say) { char b[200]; snprintf(b, sizeof b, "shaders made beforehand, before the world or while a zone loaded: %ld in %.1f s, %ld at a time at most; everybody else kept up to %.1f processors busy; %ld still to make", g_did.made - made, (t - since) / 1000., most, others, g_did.left); g_say(b); } if (now == FREE) next = t; calm = now; since = t; made = g_did.made; most = 0; others = 0; g_show.all = 0; } if (g_did.workers > most) most = g_did.workers; if (g_others > others) others = g_others; if (g_calm != FIGHT && (int)(t - next) >= 0) next = GetTickCount() + (survey() ? 15000 : 2000); LONG left = waiting() + (g_shop.r ? (LONG)std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true) : 0); g_did.left = left; if (now != FREE || !left) g_show.all = 0; else { LONG all = g_show.all; if (all < left) all = left + (all ? g_show.done : 0); g_show.done = all - left; g_show.all = all; }
+        if (now != calm) { if (calm == FREE && g_did.made > made && g_say) { char b[200]; snprintf(b, sizeof b, "shaders made beforehand, before the world or while a zone loaded: %ld in %.1f s, %ld at a time at most; everybody else kept up to %.1f processors busy; %ld still to make", g_did.made - made, (t - since) / 1000., most, others, g_did.left); g_say(b); } if (now == FREE && calm != -1) played(); if (now == FREE) next = t; calm = now; since = t; made = g_did.made; most = 0; others = 0; g_show.all = 0; } if (g_did.workers > most) most = g_did.workers; if (g_others > others) others = g_others; if (g_calm != FIGHT && (int)(t - next) >= 0) next = GetTickCount() + (survey() ? 15000 : 2000); LONG left = waiting() + (g_shop.r ? (LONG)std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true) : 0); g_did.left = left; if (now != FREE || !left) g_show.all = 0; else { LONG all = g_show.all; if (all < left) all = left + (all ? g_show.done : 0); g_show.done = all - left; g_show.all = all; }
         if (!nothing() || (g_shop.r && std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true))) { idle = t; if (!g_shop.r && workers() && !openShop()) { g_state = BROKEN; can = false; } else if (g_shop.r && !tend()) { if (g_state == WORKS) g_state = BROKEN; can = false; } } else if (g_shop.r && t - idle > 5000) closeShop(); // nothing to do: its memory is free again
         if (!can) closeShop(); }
     EnterCriticalSection(&g_slot.lock); g_more = 0; g_missed = 0; while (g_slot.state != IDLE) Sleep(1); LeaveCriticalSection(&g_slot.lock); // the reader may still be at one that took too long
@@ -126,11 +133,12 @@ static DWORD WINAPI maker(void*) {
 }
 static bool can(char* why, int size) { return shipping::can(why, size); }
 static bool set(bool on) {
-    if (on) { g_stop = 0; g_state = WAITS; memset((void*)&g_did, 0, sizeof g_did); g_read = g_noted; g_careful = false; if (!start(READY)) return false; g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); return false; }
+    if (on) { g_stop = 0; g_state = WAITS; if (!g_uses) forget(); memset((void*)&g_did, 0, sizeof g_did); g_read = g_noted; g_careful = false; if (!start(READY)) return false; g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); return false; }
     g_stop = 1; if (g_maker) { DWORD how = 1; if (WaitForSingleObject(g_maker, 7000) != WAIT_OBJECT_0 || !GetExitCodeThread(g_maker, &how) || how) return false; CloseHandle(g_maker); g_maker = 0; } return stop(READY);
 }
 static int tell(char* o, int size) {
-    static const char* const S[] = {"waits for the list of the file", "at work", "nothing done: the client's shaders or the compiler are not as expected", "nothing done: its file cannot be opened", "another game is adding to the file, so this one only reads it", "stopped making them: it failed too often", "stopped making them: the disk cannot be written"}; LONG n = g_did.made;
-    return snprintf(o, size, "%s; %ld made beforehand, %.0f ms each, %ld still to make, %ld used. The client made %ld itself while this was on, %ld of them are kept now. %ld could not be made; the second process %s, crashed %ld times", S[g_state], n, n ? g_did.ms / n : 0, g_did.left, g_sum.ahead, g_did.client, g_did.copied, g_did.failed, g_inside ? "could not be started, so it is done in the game" : g_did.workers ? "works" : "rests", g_did.crashes);
+    static const char* const S[] = {"waits for the list of the file", "at work", "nothing done: the client's shaders or the compiler are not as expected", "nothing done: its file cannot be opened", "another game is adding to the file, so this one only reads it", "stopped making them: it failed too often", "stopped making them: the disk cannot be written"}; LONG n = g_did.made; auto &p = g_stood[1], &e = g_stood[0], &w = g_fetched[1];
+    return snprintf(o, size, "%s; while playing the drawing thread stood %.0f ms for %ld shaders the client made (longest %.0f) and %.1f ms for %ld fetched (longest %.1f), otherwise %.0f ms for %ld made. %ld made beforehand, %.0f ms each, %ld still to make, %ld used. The client made %ld on any thread, %ld of them are kept now. %ld could not be made; the second process %s, %ld crashes", S[g_state], p.ms(), p.n, p.most / 1e3, w.ms(), w.n, w.most / 1e3, e.ms(), e.n,
+        n, n ? g_did.ms / n : 0, g_did.left, g_sum.ahead, g_did.client, g_did.copied, g_did.failed, g_inside ? "could not be started, so it is done in the game" : g_did.workers ? "works" : "rests", g_did.crashes); // the host's log cuts a line at 512
 }
 } }

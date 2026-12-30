@@ -10,7 +10,7 @@
 // Counting for perf.csv (always, reads only): how many shaders the client holds in memory, how much their code takes, how many were ever used. On our own thread and without a lock: the client only ever adds to these lists, except when it starts them all over; a read that fails ends the count.
 #pragma once
 #include "shipped.h"
-extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; }
+extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads in the compiler, called by us
 namespace tweak { namespace shipping {
 typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, READY = 8, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
@@ -75,6 +75,14 @@ static DWORD WINAPI lister(void*) {
     if (g_keeper.retire) { if (g_full == 1) inherit(); else g_ready = -1; } return 0; // without a list the one before us goes on
 }
 // ---------- where the client would compile ----------
+// How long somebody stood here. Only the threads that make the picture count (tweak::g_render, g_main); the client has others that compile ahead, and nobody waits for them
+enum { FIGHT, PLAY, FREE }; static volatile LONG g_calm = PLAY; // what the player does: fights; walks about; FREE: no world to look at, so before the login, at the choice of characters, while a zone loads. Set from outside
+struct Stood { volatile LONG n, us, most; void add(LONG t) { InterlockedIncrement(&n); InterlockedExchangeAdd(&us, t); for (LONG m = most; t > m;) { LONG was = InterlockedCompareExchange(&most, t, m); if (was == m) break; m = was; } } double ms() const { return us / 1e3; } };
+static Stood g_stood[2], g_fetched[2]; static volatile LONG g_elsewhere; // [1]: while there is a world. stood: the client compiled. fetched: it waited for our reader, in vain or not. elsewhere: compiled on other threads
+static bool draws() { DWORD t = GetCurrentThreadId(); return t == g_render || t == g_main; }
+static LONG since(LONGLONG from) { LARGE_INTEGER q, b; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&b); return (LONG)((b.QuadPart - from) * 1000000 / q.QuadPart); }
+extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_shippedFrom(LONGLONG* t) { LARGE_INTEGER a; QueryPerformanceCounter(&a); *t = a.QuadPart; }
+extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_shippedTo(LONGLONG* t) { if (draws()) g_stood[g_calm != FREE].add(since(*t)); else InterlockedIncrement(&g_elsewhere); }
 static bool put(U8* entry, U8* code, U n) { __asm__ volatile("pushl %%ebx; pushl %0; call *_swlpad_shippedPut; popl %%ebx" : "+a"(code), "+D"(n), "+S"(entry) :: "ecx", "edx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); return at<void*>(entry, 0x28) != 0; } // the client's own: takes memory from its heap and copies
 static bool ours(const char* name, int kind) { for (auto& k : ::shipped::KNOWN) if (k.kind == kind) return !strcmp(name, ::shipped::NAME); return false; }
 static const char* named(U8* object) { return at<U>(object, 0x2C) < 16 ? (char*)object + 0x18 : at<char*>(object, 0x18); }
@@ -86,19 +94,20 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_shippedTake
     else { s.item = *i; s.from = from; s.kind = kind; memcpy(s.key, e, sizeof s.key); s.state = ASKED; SetEvent(g_ask); bool came = WaitForSingleObject(g_done, i->fits ? WAIT_GIVEN : WAIT) == WAIT_OBJECT_0;
         if (!came && InterlockedCompareExchange(&s.state, LATE, ASKED) != ASKED) came = WaitForSingleObject(g_done, INFINITE) == WAIT_OBJECT_0; // it was ready in this very moment
         if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else InterlockedIncrement(&g_sum.wrong); s.state = IDLE; } }
-    if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
+    if (draws()) g_fetched[g_calm != FREE].add(since(a.QuadPart)); if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
 }
-// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it
-__attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " PATCH_OUT "jmp *_swlpad_shippedWas; 1: leal 12(%esp),%esp; " PATCH_OUT "jmp *_swlpad_shippedOn"); }
+// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back we count as inside
+__attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " "lock; incl _swlpad_making; " PATCH_OUT "subl $8,%esp; " PATCH_SAVE "leal 160(%esp),%eax; pushl %eax; call _swlpad_shippedFrom; addl $4,%esp; " PATCH_LOAD "pushl 16(%esp); pushl 16(%esp); call *_swlpad_shippedWas; pushl %eax; leal 4(%esp),%ecx; pushl %ecx; call _swlpad_shippedTo; addl $4,%esp; popl %eax; addl $8,%esp; lock; decl _swlpad_making; ret $8; 1: leal 12(%esp),%esp; " PATCH_OUT "jmp *_swlpad_shippedOn"); }
+static bool empty() { for (int i = 0; i < 80 && swlpad_making; i++) Sleep(50); return patch::quiet() && patch::quiet(swlpad_making); } // nobody is in here any more. One shader can take the client 2 s
 static bool start(int use) {
     if (!g_made) { InitializeCriticalSection(&g_slot.lock); InitializeCriticalSection(&g_turn); g_made = true; } if (InterlockedOr(&g_uses, use)) return true;
     g_end = g_halt = g_ready = g_full = g_ours = 0; g_slot.state = IDLE; g_ask = CreateEventA(0, FALSE, FALSE, 0); g_done = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_ask && g_done ? CreateThread(0, 0, reader, 0, 0, 0) : 0; bool other = g_keeper.retire != 0;
     if (g_thread && !other && patch::lead(g_call)) g_ours = 1; if (g_thread && (g_ours || other) && (g_lister = CreateThread(0, 0, lister, 0, 0, 0))) return true; // with a keeper the lister leads the call to us, once it is done
-    if (g_ours && !patch::undo(g_call)) return false; g_ours = 0; patch::quiet(); g_end = 1; if (g_thread) { WaitForSingleObject(g_thread, INFINITE); CloseHandle(g_thread); } for (HANDLE h : {g_ask, g_done}) if (h) CloseHandle(h); g_thread = g_ask = g_done = 0; g_uses = 0; return false;
+    if (g_ours && !patch::undo(g_call)) return false; g_ours = 0; if (!empty()) return false; g_end = 1; if (g_thread) { WaitForSingleObject(g_thread, INFINITE); CloseHandle(g_thread); } for (HANDLE h : {g_ask, g_done}) if (h) CloseHandle(h); g_thread = g_ask = g_done = 0; g_uses = 0; return false;
 }
 static bool listed() { if (!g_lister) return true; g_halt = 1; if (WaitForSingleObject(g_lister, 7000) != WAIT_OBJECT_0) return false; CloseHandle(g_lister); g_lister = 0; return true; } // it may just be waiting for the one before us to go
 static bool finish() { // nobody waits for the reader any more; it ends
-    bool ok = patch::quiet(); if (!ok) return false; g_ready = g_full = 0; g_end = 1; if (WaitForSingleObject(g_thread, 4000) != WAIT_OBJECT_0) return false; for (HANDLE h : {g_thread, g_ask, g_done}) CloseHandle(h); g_thread = g_ask = g_done = 0; return true;
+    if (!empty()) return false; g_ready = g_full = 0; g_end = 1; if (WaitForSingleObject(g_thread, 4000) != WAIT_OBJECT_0) return false; for (HANDLE h : {g_thread, g_ask, g_done}) CloseHandle(h); g_thread = g_ask = g_done = 0; return true;
 }
 static bool stop(int use) {
     LONG was = InterlockedAnd(&g_uses, ~use); if (!(was & use) || was & ~use) return true; if (!listed()) return false; if (g_uses) return true; // the lister took over from a keeper in this moment, so we have to stay
@@ -116,7 +125,8 @@ static bool can(char* why, int size) {
     if (!found()) { snprintf(why, size, "this client is not as expected"); return false; } if (GetFileAttributesA(g_file) == INVALID_FILE_ATTRIBUTES) { snprintf(why, size, "there is no file of ready-made shaders"); return false; }
     bool ok = sources(); snprintf(why, size, ok ? "from the next shader on that is missing" : "the shaders of this client are not those we know"); return ok;
 }
-static bool set(bool on) { if (on) { memset(&g_sum, 0, sizeof g_sum); return start(SHIPPED); } return stop(SHIPPED); }
+static void forget() { memset((void*)g_stood, 0, sizeof g_stood); memset((void*)g_fetched, 0, sizeof g_fetched); g_elsewhere = 0; }
+static bool set(bool on) { if (on) { memset(&g_sum, 0, sizeof g_sum); if (!g_uses) forget(); return start(SHIPPED); } return stop(SHIPPED); }
 // ---------- counting ----------
 template <class F> static bool walk(Peek& peek, F f) { // f(object, map, its data, entry, its data): every shader the client knows of. False: something could not be read, or f had enough
     struct { void* a; U8** list; U n; } all; if (!g_shaders || !peek(all, g_shaders) || all.n > 400) return false; U seen = 0;
