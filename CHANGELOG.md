@@ -8,6 +8,8 @@
 
 ## Not released
 
+- Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
+- Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
 - `/perf heaps` could crash or freeze the game if another part of it gave up a heap of Windows in the very moment we looked into it. Rare, and only in the moment of that command; none of the switches do this. Repaired
 - **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
