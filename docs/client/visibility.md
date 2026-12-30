@@ -85,7 +85,7 @@ The check value (0xE31560) begins with the value of the material's block (0xDC30
 
 **Repair to try.** At 0xD9D506 `mov eax,[esi+6Ch] / and eax,3FFFFh / or ecx,eax`: take the 18 bits from the material's value (0xDC3010 has it ready) instead of the mixed one. Equal things have equal materials (0xE31DA2 compares them), so they still have equal keys and are joined as before; transparent things leave earlier and keep their order. One hook, half a day with a test.
 
-**What could go wrong.** Two ordinary things in exactly the same place: which one wins may change. Today it is chance as well, but the same chance each frame; it stays so with the new key. `onceonly` and `keepblocks` change how the check value is made, so it must be tested with them. The material's value must exist when the key is made.
+**What could go wrong.** Two ordinary things in exactly the same place: which one wins may change. Today it is chance as well, but the same chance each frame; it stays so with the new key. `onceonly` and `keepblocks` change how the check value is made, so it must be tested with them. Only entries whose check value comes from 0xE31560 have a part with a material at +0x84; for other kinds of batch, and for entries with the byte at +0x60 set, the old bits must stay.
 
 **Gain.** OPEN. It is nothing if most materials are used by one mesh only. So count first, see 3.
 
@@ -138,7 +138,7 @@ The client has a limit already, for all views at once: below 15 and beyond 50 m,
 
 What is left for a limit of its own:
 
-- **Main view:** 0xDA09E0 is asked for each visible thing, for colour and for depth, and compares its nearest distance with a limit in the command (+0x64, +0x68) that is set to the largest number there is (0xDA0DD2). Things with bits 0x8000020 pass always. One comparison with the radius (+0xB0) here would be a limit by size. It saves the draws but not Umbra's work. It would be a LOOK switch. Things under 50 m and smaller than 15 are few, so little is left after `looksmall`.
+- **Main view:** 0xDA09E0 is asked for each visible thing, for colour and for depth, and compares its nearest distance with a limit in the command (+0x64, +0x68) that is set to the largest number there is (0xDA0DD2). No other place that sets it was found near there; the whole client was not searched. Things with bits 0x8000020 pass always. One comparison with the radius (+0xB0) here would be a limit by size. It saves the draws but not Umbra's work. It would be a LOOK switch. Things under 50 m and smaller than 15 are few, so little is left after `looksmall`.
 - **Shadow maps:** the place is the loop at 0xD7C479 for the sun and 0xE19810 for the others. All drawing there is 0.4% and 1.0%. Leaving out a third of it would be under 0.5%, for shadows that go missing. **Not worth it** in this recording. In a place with many lamps with shadows it could be more, `shade` is there first.
 
 ## 6. Asking less
@@ -178,4 +178,4 @@ Findings 2 and 3 are below or at the noise of `/perf ab` (about 3%); the counter
 - What bit 0x200 of the properties and the scale of 0.5 do.
 - What the numbers `hidden / 9` (0x14CBBD9) and the sharing of questions would do with other values.
 - The layer at entry +0x68, and which materials use it.
-- What the water asks for at 0xD57820 (0.7%, waiting for one answer of the graphics card): `latent` does not cover it. Worth a look of its own.
+- The wait for the water's answer at 0xD57820 (0.7%), known from [performance.md](../performance.md): `latent` does not cover it. Not studied here.
