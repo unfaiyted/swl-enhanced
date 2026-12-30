@@ -20,6 +20,20 @@ Memory, after a start of the game each time: shaders in memory 38,328 (226 MB) w
 
 Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). When it was written nothing was built. Addresses with base 0x400000.
 
+## Memory from zone to zone (2026-12-29, 19:51 to 20:02)
+
+One session with all switches on, from a fresh start, each trip from Agartha and back. Names and numbers: [zones.md](zones.md).
+
+| back in Agartha after | addresses free (MB) | cost | heap held | of it in use |
+|---|---|---|---|---|
+| the start | 1,398 | | 552 | |
+| The Savage Coast (3040) | 1,001 | 397 | 726 | 634 |
+| Kingsmouth Town (3030) | 960 | 41 | 786 | 635 |
+| The Scorched Desert (3090) | 756 | 204 | 823 | 584 |
+| The Besieged Farmlands (3120), read there at the end of the visit | 724 | 32 | 831 | 564 |
+
+A trip costs much when a zone needs more than any before it, not each time. What Agartha itself uses does not grow, so there is no sign of a leak in the heap; the room stays taken. About 225 MB of the first and 165 MB of the third loss are outside the heap. No shader was made on the three ways back that were recorded, longest frame after landing 61 instead of 167 ms on the first.
+
 ## What limits it
 
 One thread. The client's render thread was at 92% of a core at about 60 to 65 fps (worked out from thread wakeups, not read), the main thread (which runs Flash) at about 46%, the graphics card at 12 to 27%. The job workers, about 1.5% each, have almost nothing to do. So whatever only relieves the graphics card (upscaling, smaller shadow maps, lower resolution) gains next to nothing here; fewer objects, particles and shadows drawn does.
