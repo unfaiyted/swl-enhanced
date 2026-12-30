@@ -4,7 +4,8 @@ class SwlPadTip {
     static var TIMES:Number = 2; static var STAY:Number = 9000; static var AFTER:Number = 450; static var KEPT:String = "SwlPadTips"; static var BIG:Number = 118; // how often each is shown, for how long, how long after opening; where the game remembers it, declared in CharPrefs.xml; the large map
     // The only place for the texts. Check a line against press() of its screen, and leave out what its line of help or its tabs show already. A screen without a row has nothing to add.
     static function table():Array { // screen, size of its window, tips
-        return [[1, SwlPadMenu.W, SwlPadMenu.H, ["Cross, then Cross on another slot: the two swap", "Left / Right held: a value changes faster"]],
+        return [[1, SwlPadMenu.W, SwlPadMenu.H, ["Left / Right held: a value changes faster", "Up / Down: from the last back to the first"]],
+            [34, SwlPadHotbar.W, SwlPadHotbar.H, ["Square, then Cross on another slot: the two swap", "L1 / R1: size and look of the hotbar"]],
             [2, SwlPadBag.W, SwlPadBag.H, ["Square: put it on the hotbar, split it, upgrade it", "Options: close at once"]],
             [3, SwlPadHub.W, SwlPadHub.H, ["Left stick: the same as the D-pad", "D-pad: goes on at the other side", "Options: closes any of these windows at once"]],
             [4, SwlPadQuests.W, SwlPadQuests.H, ["Square: show on the map, share, pause, sort", "Up / Down: from the last back to the first"]],

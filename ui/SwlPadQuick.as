@@ -22,6 +22,6 @@ class SwlPadQuick {
     static function news():Object { // {text, bad} once it is known how it went, otherwise undefined
         if (due == undefined) return undefined; var d:Object = due; var well:Boolean = d.id == undefined ? at(d.n) == undefined : holds(d.n, d.id, d.pos); if (!well && getTimer() - d.at < WAIT) return undefined; due = undefined; SwlPadBar.say("quick item " + (d.n + 1) + ": " + (well ? "done" : "the game did not do it"));
         if (!well) return {text:"The game did not change quick item " + (d.n + 1) + ".", bad:true}; if (d.id == undefined) return {text:"Quick item " + (d.n + 1) + " is empty now.", bad:false};
-        return {text:d.name + " is quick item " + (d.n + 1) + "." + (SwlPadCfg.onBar("SHIFT+" + (d.n + 1)) > 0 ? "" : " It has no hotbar slot yet: Settings > Hotbar."), bad:false};
+        return {text:d.name + " is quick item " + (d.n + 1) + "." + (SwlPadCfg.onBar("SHIFT+" + (d.n + 1)) > 0 ? "" : " It has no hotbar slot yet: Menu > Hotbar."), bad:false};
     }
 }

@@ -9,6 +9,18 @@
 - **Leaving the game** (kind `x`): "Character select" calls `ProjectUtils.StartQuitGame()`. "Exit game" has no such function; the DLL gets `quit <n> now` and sends the window `WM_CLOSE`, which the client answers exactly as its own menu entry does (both read from the client's code). Only while the main menu is open.
 - More than three rows on a tab scroll.
 
+## Hotbar (`ui/SwlPadHotbar.as`, screen 34)
+
+On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; the settings only have an entry that leads to it.
+
+- **Assign:** a drawing of the bar (`SwlPadCross`) made of the same slots as the real one: `SwlPadBar.bind()` and `face()` put key, picture, number and word into both, so a slot cannot look different in the two. The D-pad moves the yellow frame, L2 / R2 turn the page. The card below says which buttons, what is there, and what that does.
+- The real bar is not marked: one place to look at. It shows every change at once if it has that page. Putting something on the bar from the bags, mounts, pets and emotes still works on the real bar, as those windows need their room.
+- Cross chooses what goes there, Square picks up and Cross puts down (the two swap, also from page to page). Triangle: this slot as it comes with the mod, again: this page, again: undo.
+- **Look:** `SwlPadMenuRows.LOOK`, drawn by the same `SwlPadRows` as the settings.
+- **What goes there** (`SwlPadPicker`): the groups at the left (`SwlPadSide`, L1 / R1), what is in one of them at the right, bag items as pictures. The buttons in the settings use the same one. It opens the group with what is there now, otherwise the one that was open last. At the right of a row: where on the bar it already is. L2 / R2 go a screen further in long lists.
+- `SwlPadActions` holds the groups and a sentence for every action. The keys and their names are in `SwlPadCfg.ACTIONS`; one that is in no group turns up under "More". Bags, mission items, mounts, pets and emotes are looked up when the list opens. Commands and addons cannot be put on a slot: a binding in `swlpad.ini` can only be a key, an action of ours, an item or a mount, pet or emote.
+- An empty quick item says so, and how it is filled: bags, Square on an item, "Quick item...".
+
 ## Settings (`ui/SwlPadMenu.as`, `ui/SwlPadMenuRows.as`)
 
 - `SwlPadCfg` still says what a setting is: name in `swlpad.ini`, kind, default, limits. `SwlPadMenuRows.PAGES` only says where it is shown, under which label and with which sentence.
@@ -17,6 +29,7 @@
 - Left / right and up / down positions (`X`, `Y`) of parts that `SwlPadLayout` moves are left out on purpose.
 - `DEFAULTS` holds the values of `swlpad.ini` where `SwlPadCfg` notes how the game is without the file. The scene checks that a fresh file shows no changed value.
 - `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log, `"@-2"` lets the button tips start again.
+- `SwlPadRows` draws and changes the rows, with defaults, undo and the two lines below them. A window only gives it the rows: the settings and the tab "Look" of the Hotbar window share it.
 - A setting with names in the fourth column is shown as a choice: `OURS` gives "The game's" / "Ours".
 
 ## Button tips (`ui/SwlPadTip.as`)
@@ -29,9 +42,9 @@
 
 ## Scenes
 
-`entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting or an action by name, with real presses. Use them instead of counting.
+`entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting (of the window that is open) or an action (in the open groups) by name, with real presses. Use them instead of counting.
 
-**Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then puts down a slot that is being moved, then leaves the list of actions; Square leaves that list too.
+**Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then leaves the list of actions. In the Hotbar window it also puts down a slot that is being moved.
 
 ## Where the game's tooltip goes
 

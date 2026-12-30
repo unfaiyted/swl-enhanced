@@ -21,7 +21,8 @@ Only what is on two lists: `src/stage.h` in the DLL (screens, and the buttons fo
 
 | Screen | Allowed | Refused, because |
 |---|---|---|
-| `settings` | up, down, L1, R1, L2, R2 | left and right change settings; allowed only while they move over the hotbar |
+| `settings` | up, down, L1, R1, L2, R2 | left and right change settings |
+| `hotbar` | D-pad, L1, R1, L2, R2 | on its page "Look" left and right are refused, as they change settings there |
 | `bags` | D-pad, L1, R1 | L2 buys slots, R2 changes the order |
 | `menu`, `teleport`, `gear`, `abilities` | D-pad, L1, R1 | |
 | `quests` | D-pad, L1, R1 | not onto the page with reports, which tells the server |
