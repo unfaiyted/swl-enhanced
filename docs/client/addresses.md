@@ -9,7 +9,7 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 | 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | built: `symbols` |
 | 2 | Wine gives each thread a third stack that nothing in a 32-bit game runs on | 88 of 94 | PROVEN, touched 4 KB each | give back the lower part |
 | 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | built: `soundroom` |
-| 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | three numbers |
+| 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | built: `jobstacks` |
 | 5 | Threads of the graphics driver and of Steam: 8 MB of stack each | about 56 | LIKELY | a launch option, not a switch |
 
 1 to 4 together about 250 MB; two hours without `store` cost 293 of `open_mb` (memory.md).
@@ -124,7 +124,13 @@ It is a good place to save: at the upper end, where the driver gets its memory.
 94 of Windows' kind. By name: 23 workers and 3 masters of the client's job system, 14 of DXVK (8 for shaders, 6 others), 7 "Main Thread", sound, network, browser, Steam and about 40 without a name of their own, among them ours. 6 or 7 more are the driver's and Steam's.
 
 - **Workers: 4 MB each, 92 together.** The client asks for 2 MB of stack: `push 0x200000` at 0x465B42, 0x465D9F and 0xE4729B, whichever comes first. Used by the 18 that could be counted alone: 64 to 132 KB.
-  **Repair:** 0x200000 to 0x100000 at all three places, 23 MB. Less has no effect under Wine. **Risk:** small; a job that needs more than 1 MB would crash. None was seen, but only in this one session.
+  **Repair, built as `jobstacks` (`addons/perf/t_jobstacks.h`):** 0x200000 to 0x100000 at all three places, 23 MB. Less has no effect under Wine. The size in effect is at +0x10 of TBB's market ([0x2560B18]).
+  **Is 1 MB enough?** LIKELY, checked 2026-12-29:
+  - Jobs are handed over at 10 places through 0x465510, at one through 0x468330 (a loop in pieces, 0x961B20), at three through 0x466A40 and 0x466AF0, and by the network (0x8CB5A0). Followed from each through all direct calls: 34 KB at most (0xDBE6B0, making shaders), with a failed assert about 120 (its window has a buffer of 48 KB, 0x45E870). The functions with the largest arrays of the client (0x98B770 with 153 KB, 0xD73830 with 128) are not among them.
+  - Functions that call themselves: walks that take down a tree, a sort with a depth limit, and 0xDBD3A0, which tries again after it has made room on the graphics card, about 0.8 KB each time.
+  - TBB takes no more jobs on top of others when half of the stack is used (0xE4A3D2 and 0xE4A50C), so 512 KB are left for the last one. For the threads that are not workers nothing changes: they use 512 KB from a size of 1 MB on.
+  - 0 to 64 KB of what was seen in use is a gap that TBB leaves at the top of each worker's stack on purpose (0xE4E499).
+  - Not followed: about 1,000 calls through tables. So the switch says how deep the workers really went.
 - **Fewer workers:** each one less saves 4 MB (2 after 2 and the smaller stack). 7 instead of 23 would be 64 MB now and about 33 then. The number is [0x2560B10], see memory.md. How often more than 7 have work at once is not known: count before building.
 - **All other threads of the client** ask for 0, so the EXE's 1 MB, which is the least Wine gives (17 other callers of `_beginthreadex`, 2 of `CreateThread` besides it).
 - **DXVK's shader threads:** 8 on 32-bit, `dxvk.numCompilerThreads` in `dxvk.conf` changes it. 4 saves 12 MB and makes compiling slower, which is just what we do not want.
@@ -157,7 +163,7 @@ What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest fre
 | 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
 | 2 | `stacks`: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
-| 4 | `jobstacks`, START: 2 to 1 MB | 23 | measured | small | small |
+| 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
 | 5 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
 
 **Outside the game:** 1: a small 32-bit program under the same Wine that loads 60 DLLs, calls `SymInitialize` with 1 and `SymCleanup`, and counts its addresses before and after. 2: the same with 100 threads that begin, wait and end, each checked; ending them all must leave no address behind, and exceptions and `GetThreadContext` must work as before. 3 and 4: that the bytes are found once each, as for the other switches.
