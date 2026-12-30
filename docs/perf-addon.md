@@ -66,7 +66,7 @@ There are no names in them, no chat and nothing of the account; the zone is a nu
 | `fps` | frames by time | exact |
 | `low1_fps`, `low01_fps` | the mean of the slowest 1% and 0.1% of the frames, as frames per second | exact; in 30 seconds the second one is only one to three frames |
 | `render_ms`, `main_ms` | processor time per frame of the client's render thread, which prepares the drawing, and of its main thread, which has the window, runs Flash and shows the finished frame. 0 for the first: it was not found in this client | Wine counts in steps of 10 ms. Over a whole block or line that is an error below 0.1%; for a single frame it means nothing |
-| `mapped_mb`, `open_mb`, `gap_mb` | addresses in use, still open, largest piece of them. 4096 MB is all a 32-bit program has | good. Below about 700 MB open we no longer try out what is free, so as not to be in the client's way; then the last two are carried on from the change of the first |
+| `mapped_mb`, `open_mb`, `gap_mb` | addresses in use, still open, largest piece of them. 4096 MB is all a 32-bit program has | good. Below about 160 MB open we no longer try out what is free, so as not to be in the client's way; then the last two are carried on from the change of the first |
 | `card_mb` | memory on the graphics card, as DXVK reports it | good to compare with itself |
 | `threads`, `resident_mb` | | good |
 | `handles` | under Wine a lower bound: the number the next one would get | only a steady rise means something |

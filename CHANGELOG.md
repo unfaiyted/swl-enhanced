@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, free memory counted properly to the end
+
+- Perf stopped counting the free memory anew below 700 MB and only followed the changes. That missed part of them: it said 418 MB when 209 were left. Now it counts down to 160 MB, so `store` also notices in time
+
 ## 2026-12-29, no error where there is none
 
 - The addons window said "Stopped by an error" for a moment after a setting was changed, while the addon started anew
