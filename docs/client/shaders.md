@@ -131,6 +131,10 @@ Five instructions carry 3,369 of the samples, each the first read of something: 
 
 So new shaders are also kept if the client crashes later. (Our notes said otherwise and are corrected.)
 
+**As built and as seen in the game (2026-12-29).** `shaderroom` left 2,380 shaders, 13 MB. When the addon was replaced at 18:54:43, the new copy did not know what the old one had given back, and the client compiled 159 shaders in one line of `perf.csv` (25 long frames, up to 1,102 ms). Since then whatever is missing comes from the file if its group is one the client takes from there, which means that the source as installed has the check value in the file; the client itself had it at its start, so it can only be missing because it was given back. And the old copy stays until the new one leads the call to itself.
+
+One frame of 2,204 ms around 18:55:15 had a single new shader, and the drawing thread was computing for all of it (`worst_render` 2,204). So one compilation can take that long. Which shader it was is not in the recordings. The only ones known to take about a second are three of `smgen`'s vertex shaders (813 to 1,259 ms).
+
 ## 6. Could all of them be ready beforehand?
 
 Study of 2026-12-29, after `shipped`. Nothing is built. Counted from `perf.csv`; a line there is about 30 seconds.

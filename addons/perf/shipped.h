@@ -38,7 +38,7 @@ inline bool whole(const U8* p, U n, int kind) { // a compiled shader of this kin
     U s[4]; if (!code) return false; check(p, n, s); return !memcmp(s, p + 4, 16);
 }
 // Where everything is. A shader in the file is its key, its length and its code; `at` is where the key begins
-struct Item { U64 h; U at, len : 31, given : 1; bool operator<(const Item& o) const { return h < o.h; } }; // given: its code was taken out of the client's memory (shaderroom)
+struct Item { U64 h; U at, len : 31, fits : 1; bool operator<(const Item& o) const { return h < o.h; } }; // fits: the client takes its group from the file, so if it is missing, it was given back (shaderroom)
 struct Stage { std::string name; int kind; U file, layout, first, end, count; }; // first, end: where its shaders lie in the file
 inline U64 id(const char* name, int kind, const void* key) { U64 h = 0xCBF29CE484222325ull ^ kind; auto more = [&](const U8* p, size_t n) { while (n--) h = (h ^ *p++) * 0x100000001B3ull; }; more((const U8*)name, strlen(name)); more((const U8*)key, KEY); return h ^ h >> 29; }
 struct Index { std::vector<Stage> stages; std::vector<Item> items; bool whole = false;
