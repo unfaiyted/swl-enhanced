@@ -68,7 +68,7 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 
 ### Everything, before an install
 
-`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed/known` together with the state of the files that test depends on (`test/deps.sh` says which), so a stopped run goes on where it was, and after a change only what it can have touched runs again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. The end names what needed the second try; look into a name that keeps coming back.
+`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed/known` together with the state of the files that test depends on (`test/deps.sh` says which), so a stopped run goes on where it was, and after a change only what it can have touched runs again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. Before the tests of the DLL it looks whether `build/` was made from the sources as they are now (`test/built.sh`: `./build.sh` leaves a key there), and builds if not; `test/wine.sh` alone refuses. The end names what needed the second try; look into a name that keeps coming back.
 
 | Changed | Runs again |
 |---|---|

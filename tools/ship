@@ -2,7 +2,7 @@
 # Builds and tests what is committed, installs it, and sends main to GitHub. Nothing is installed unless every test passed, and nothing is sent that looks personal. For the main checkout; output: $1 or build/ship.txt. QUICK="perf quests" tools/ship: only those tests and a few that touch everything (test/all.sh --quick), for a small change that is to be tried out; before a release always all. NEAR=1 tools/ship: the same with the tests that the changes since the last installed state can have touched (test/all.sh --near)
 cd "$(dirname "$0")/.." || exit 1; . ./where.sh; OUT="${1:-build/ship.txt}"; mkdir -p build; exec > "$OUT" 2>&1
 [ "$(git branch --show-current)" = main ] || { echo "NOT INSTALLED: this is not main"; exit 1; }
-echo "shipping $(git log --oneline -1)"; { ./build.sh && ./build.sh test && ui/build.sh; } || { echo "NOT INSTALLED: does not build"; exit 1; }
+echo "shipping $(git log --oneline -1)"; { ./build.sh test && ui/build.sh; } || { echo "NOT INSTALLED: does not build"; exit 1; }
 if [ -n "${QUICK+x}" ]; then test/all.sh --quick $QUICK; elif [ -n "$NEAR" ]; then test/all.sh --near; else test/all.sh; fi || { echo "NOT INSTALLED"; exit 1; }
 { ./build.sh && ui/build.sh; } > /dev/null || { echo "NOT INSTALLED: does not build"; exit 1; } # the tests build into the same place
 cp "$G/swlpad.ini" build/ini.before; ./install.sh || exit 1; cmp -s "$G/swlpad.ini" build/ini.before && echo "ini unchanged" || echo "INI CHANGED"
