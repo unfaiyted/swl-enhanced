@@ -8,6 +8,8 @@
 
 ## Not released
 
+- Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
+
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
