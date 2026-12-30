@@ -34,4 +34,4 @@ for n in WANT:
     out += tag(39, struct.pack("<HH", i + 2, 1) + tag(26, b"\x06" + struct.pack("<HH", 1, i + 1) + b"\0") + tag(1, b"") + tag(0, b"")); names.append((i + 2, n)); i += 3
 out += tag(56, struct.pack("<H", len(names)) + b"".join(struct.pack("<H", k) + b"map_" + n.encode() + b"\0" for k, n in names))
 d = open(sys.argv[2], "rb").read(); body = zlib.decompress(d[8:]) if d[:1] == b"C" else d[8:]; s = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4; body = body[:s] + out + body[s:]
-open(sys.argv[2], "wb").write(b"CWS" + d[3:4] + struct.pack("<I", len(body) + 8) + zlib.compress(body, 9)); print("map signs:", len(names))
+open(sys.argv[2], "wb").write(b"FWS" + d[3:4] + struct.pack("<I", len(body) + 8) + body); print("map signs:", len(names))

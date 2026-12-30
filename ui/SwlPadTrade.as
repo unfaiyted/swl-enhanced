@@ -271,7 +271,7 @@ class SwlPadTrade {
         var G:Object = _global.com.GameInterface.Tooltip; var P:Object = G.TooltipDataProvider; if (G.TooltipManager == undefined || P == undefined || form != undefined || ask.open() || tab == MAIL) return; var e:Object = tab == SEARCH ? (inList ? found.current() : undefined) : list.current(); var v:Object = tab == SELL ? host.bag : tab == SALES ? sales : bought; var pos:Number = tab == SELL ? grid.pos() : e.pos;
         if (tab == SEARCH ? e == undefined : v.GetItemAt(pos) == undefined) return; var d:Object = tab == SEARCH ? P.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : P.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d == undefined) return;
         var other:Array = []; var worn:ID32 = new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0); for (var i:Number = 0; i < d.m_CurrentlyEquippedItems.length; i++) { var w:Object = tab == SEARCH ? P.GetInventoryItemTooltipCompareACGItem(worn, d.m_CurrentlyEquippedItems[i], e.item.m_ACGItem) : P.GetInventoryItemTooltipCompareInventoryItem(worn, d.m_CurrentlyEquippedItems[i], v.GetInventoryID(), pos); if (w != undefined) { w.m_IsEquipped = true; other.push(w); } }
-        tip = G.TooltipManager.GetInstance().ShowTooltip(mc, G.TooltipInterface.e_OrientationHorizontal, 0, d, other);
+        tip = SwlPadLinks.stay(G.TooltipManager.GetInstance().ShowTooltip(mc, G.TooltipInterface.e_OrientationHorizontal, 0, d, other));
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
