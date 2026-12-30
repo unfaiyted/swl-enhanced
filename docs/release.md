@@ -48,7 +48,7 @@ test/release/linux.sh build/release/swl-controller-0.1.0-test  # installs into a
 
 ## addgame.cs
 
-Windows has no Python, so the four scripts exist a second time in C#, which PowerShell compiles at install time (C# 5, .NET 4.5, nothing else). Whoever changes one changes the other. The content is the same; the packed files are not, because zlib and .NET pack the same bytes differently. `test/release/same.py` therefore compares unpacked. The maps are not packed and are the same byte for byte.
+Windows has no Python, so the four scripts exist a second time in C#, which PowerShell compiles at install time (C# 5, .NET 4.5, nothing else). Whoever changes one changes the other. The three `.swf` files are stored unpacked (`FWS`), so that the client need not unpack them at every start and `/reloadui`; either way of the installer also takes packed ones. The content is the same, but the map signs inside are not byte for byte, because zlib and .NET pack the same picture differently. `test/release/same.py` therefore compares these unpacked. The maps are the same byte for byte.
 
 `test/release/invent.py` makes the game folder for the tests. Everything in it is invented, no file comes from the game.
 
