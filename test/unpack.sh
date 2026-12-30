@@ -1,6 +1,6 @@
 #!/bin/sh
 # Does "unpack" give the same textures as the client by itself, on a real Direct3D 11 (DXVK, as the game gets it) and with the client's own code? Also when textures are dropped, files are broken and it is switched all the time. Invisible; the game is not started, its files are only read.
-cd "$(dirname "$0")/.." || exit 1; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files"; G="$D/Secret World Legends"; T=build/unpack; mkdir -p $T
+cd "$(dirname "$0")/.." || exit 1; trap "\"$PWD/tools/winedone\"" EXIT; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files"; G="$D/Secret World Legends"; T=build/unpack; mkdir -p $T
 toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o $T/unpack.exe test/unpack.cpp -ld3d11 || exit 1
 for f in d3d11 dxgi; do [ -f $T/$f.dll ] || cp "$W/lib/wine/dxvk/i386-windows/$f.dll" $T/ || exit 1; done; for f in d3dx11_43 d3dcompiler_43; do [ -f $T/$f.dll ] || cp "$G/$f.dll" $T/ || exit 1; done; cd $T || exit 1 # d3dx11 is the one the game brings along
 export WINEPREFIX="${TESTPFX:-$PWD/pfx}" WINEDEBUG=${UNPACK_DEBUG:--all} DXVK_LOG_LEVEL=none WINEDLLOVERRIDES="d3d11,dxgi,d3dx11_43,d3dcompiler_43=n;mscoree,mshtml="; mkdir -p "$WINEPREFIX"

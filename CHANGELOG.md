@@ -8,6 +8,8 @@
 
 ## Not released
 
+- The tests end what Wine leaves behind. 63 such programs had filled 44 GB of swap on the computer they ran on, and the game stuttered while its memory came back from there
+
 - Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
 - **"Preparing shaders" counts all that is left**, goes on where it was in the next loading screen instead of starting at 0 again, and says how long it will take. The same number is in the log and in `/perf shaders`. It counted only a part before, so near the end there always seemed to be about 32 left
 - **On the character list the game waits for the shaders** (with `ready` of Perf on): if some are left when you press play, a panel shows the progress, and you enter by yourself when they are done. Cross, or Enter on the keyboard, goes on without waiting, Circle goes back to the list. Not tried in the game yet
