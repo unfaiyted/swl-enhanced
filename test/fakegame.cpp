@@ -103,6 +103,7 @@ int main(int c, char**) {
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (g_hid) {} else if (!once || !frames) SetCursor(arrow);
         if (g_follows) { followFrame(h, n); if (fkf_done) break; }
+        if (frames % 16 == 0 && GetFileAttributesA("end.txt") != INVALID_FILE_ATTRIBUTES) break; // a test that has seen all it wants
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
