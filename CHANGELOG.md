@@ -70,7 +70,7 @@
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
 - `/perf` and the column `half_pct` say how much of the time the other half of the drawing thread's processor core is busy
 - `steps` ("Memory taken in large pieces"), off by default and not tried in the game yet: from the next start on, the game takes memory 2 MB at a time, so that Linux can use large pages at once. It rests by itself when addresses get short. Under Windows it only asks less often
-- `ready` knows 428 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
+- `ready` knows 435 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
 - Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
 - `views` waits less for memory: the compiler had joined four numbers in a way that made the processor wait. Same answers
 - `ready` knows 283 more shaders, from first visits to Kaidan and Seoul
