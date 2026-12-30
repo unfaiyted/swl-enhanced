@@ -1,7 +1,6 @@
-// What to look at every day: challenges with their progress and rewards, and the calendar of login rewards. While the game's own login window is open, that one is used instead (SwlPadDailyGame).
+// What to look at every day: challenges with their progress and rewards, and the calendar of login rewards. Also comes in place of the game's two windows for these, which open by themselves. While the game's own login window is open, that one is used instead (SwlPadDailyGame).
 import com.GameInterface.Claim;
 import com.GameInterface.QuestsBase;
-import com.GameInterface.DistributedValue;
 class SwlPadDaily {
     static var W:Number = 600; static var H:Number = 482; static var CHALLENGES:Number = 0; static var LOGIN:Number = 1; static var TABS:Array = ["Challenges", "Login reward"]; static var COLS:Number = 7; static var CELLS:Number = 28; static var L2:Number = 16; static var R2:Number = 17;
     var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var game:SwlPadDailyGame; var ours:Boolean; var tab:Number; var tabs:Array; var list:SwlPadList; var grid:MovieClip; var cells:Array; var gifts:Array;
@@ -21,7 +20,7 @@ class SwlPadDaily {
         gifts = []; for (var g:Number = 0; g < 3; g++) { var s:Object = slot(body, "gift" + g, 24 + g * 184, 411, 32); s.name = SwlPadArt.text(s.mc, "n", 37, 6, 142, 13, "left", false, SwlPadArt.TEXT); gifts.push(s); }
         help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    function stop():Void { hideTip(); game.unmark(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onFull, this); Claim.SignalRewardsUpdated.Disconnect(onNew, this); Claim.SignalRewardClaimed.Disconnect(onNew, this); clock.removeMovieClip(); }
+    function stop():Void { hideTip(); game.stop(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onFull, this); Claim.SignalRewardsUpdated.Disconnect(onNew, this); Claim.SignalRewardClaimed.Disconnect(onNew, this); clock.removeMovieClip(); }
     function onNew():Void { SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; }
     function onFull():Void { for (var k:String in asked) if (open) { asked = {}; tell("Your bag is full. Make some room, then claim it again."); return; } }
 
@@ -43,13 +42,13 @@ class SwlPadDaily {
 
     // ---- coming and going ----
     function tick():Void { if (game.tick(open && !ours)) { if (!ours && game.now == undefined) leave(); else if (open) side(); } else if (open && ours && game.now != undefined) side(); }
-    function side():Void { hideTip(); ours = game.now == undefined; body._visible = ours; game.show(!ours); if (ours) { SwlPadArt.place(body, W, H); still = 0; redraw(); } } // ours, or the marks in the game's window
+    function side():Void { hideTip(); ours = game.now == undefined; body._visible = ours; game.show(!ours); if (ours) { SwlPadArt.place(body, W, H); SwlPadTipAt.room(body, W, 1); still = 0; redraw(); } } // ours, or the marks in the game's window
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; asked = {}; said = ""; if (!v) { hideTip(); game.show(false); if (!ours && host.next != 10) game.close(); return; } // 10: a question from the game, after which we are back
-        SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; var r:Object = SwlPadDailyData.ready(); if (r.challenges > 0) tab = CHALLENGES; else if (r.login > 0) tab = LOGIN; list.items = []; list.sel = list.top = 0; cal = 0; var t:Array = SwlPadDailyData.tracks(); while (cal < t.length - 1 && !t[cal].ready) cal++; if (!t[cal].ready) cal = 0; follow = true; side();
+        SwlPadDailyData.counted = undefined; SwlPadDailyData.made = {}; var r:Object = SwlPadDailyData.ready(); if (r.challenges > 0) tab = CHALLENGES; else if (r.login > 0) tab = LOGIN; else if (game.from != undefined) tab = game.from; game.from = undefined; list.items = []; list.sel = list.top = 0; cal = 0; var t:Array = SwlPadDailyData.tracks(); while (cal < t.length - 1 && !t[cal].ready) cal++; if (!t[cal].ready) cal = 0; follow = true; side();
     }
-    function original():Void { host.showScreen(0); DistributedValue.SetDValue(tab == LOGIN ? SwlPadDailyGame.VAR : "challengeJournal_window", true); SwlPadCfg.tap("NONE"); } // the game's own window
+    function original():Void { host.showScreen(0); SwlPadDailyGame.theirs(SwlPadDailyGame.CALLS[tab]); SwlPadCfg.tap("NONE"); } // the game's own window
 
     // ---- controller ----
     function press(b:Number):Void {
@@ -112,7 +111,7 @@ class SwlPadDaily {
     static function count(a:Array, but:Number):Boolean { for (var i:Number = 0; i < a.length; i++) if (i != but && a[i].ready) return true; return false; }
     function showTip():Void { // the game's own tooltip for the first reward
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = got[0]; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return; hideTip();
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(body, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(body, T.TooltipInterface.e_OrientationHorizontal, 0, d)), body, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void { if (!ours) return; still++; if (still == 12) showTip(); if (host.tick % 12 == 0) { var was:String = got[0].m_Name; redraw(); if (was != got[0].m_Name) { hideTip(); still = 0; } } }

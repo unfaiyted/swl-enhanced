@@ -13,13 +13,15 @@
 
 A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are two cards, the game's own controls and the controller, and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
 
+- **Whoever chooses in the launcher, with our button there, has answered as well** and is not asked. The question about Perf is then left out, too; it is on, and `/padsetup` has both
+- A cutscene closes the window; it asks again afterwards.
 - **Whoever has a `swlpad.ini` already is not asked** and keeps how they play: a file without `Setup` counts as chosen. The installers never write into a file that is there.
 - "Done" and "Decide later" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
 - Mouse and controller both work in it. The first press of a controller chooses the controller's card. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
 - Until then no controller is read, so the character list has to be used with the mouse the first time.
 - `SWL_MODE=native` or `SWL_MODE=controller` before `./install.sh` choose at a first installation without the question.
 
-You switch in the menu (Controls), with `/padmode`, or in the file. It works at once, both ways, as often as you like.
+You switch in the menu (Settings; here the small button), with `/padmode`, in Funcom's launcher with the button "Play with", or in the file. It works at once, both ways, as often as you like.
 
 ## The parts
 
@@ -61,6 +63,17 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 - **New files, game not restarted:** the game does not know `SwlPadSmall` yet. The large UI then stays, says so in the chat and sets `Mode` back to 0.
 - **Removing the mod:** switch to the game's own controls first. That puts everything back.
 - **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them, and they are installed with the game's own controls, too: they take no key away, and a later change to the controller then needs no restart. `./keys.sh remove` takes them out.
+
+## What is left of us with the game's own controls
+
+| Part | |
+|---|---|
+| `faultrep.dll`, `swlpad_core.dll` | loaded, 0.5 and 1.4 MB. Their places in the game stay taken (picture, keys, mouse pointer), and pass everything on |
+| The core's thread | looks every 4 ms whether something has changed and does its small work ten times a second. No controller is looked for |
+| `SwlPadSmall.swf` | 0.15 MB, instead of `SwlPadBar.swf` with 1.8: the button and, once opened, its windows |
+| `SwlPadLogin.swf` | 0.15 MB, at the login, the character list and character creation, in every style; the DLL tells it nothing |
+| Addons | those switched on, above all Perf, as ever |
+| Not there | the hotbar, our windows, chat, quest list, party list, their pictures; controller, rumble; every key and mouse movement of ours |
 
 ## What the small UI offers
 

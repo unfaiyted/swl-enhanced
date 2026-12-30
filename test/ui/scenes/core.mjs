@@ -5,15 +5,15 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, entry, set
   st.t = 2; await run(700); await shot('2-r2'); st.t = 1; await run(700); await shot('3-l2'); st.t = 0;
   st.u++; await run(300); check('item press uses the item once', logs.filter(l => l === 'USED bag position 2').length === 1);
   st.i = 7000003; st.u++; await run(300); check('non-shortcut item is refused', saw('item 7000003 is not in the bag') && !saw('position 3'));
-  st.m = 1; await run(400); await press('r1'); await shot('4-editor');
+  st.m = 34; await run(400); await shot('4-editor');
   for (let i = 0; i < 9; i++) await press('right'); await shot('5-moved'); // to two slots that hold something
-  const before = new Map(conf); await press('cross', 'left', 'cross'); await run(700); const diff = [...conf].filter(([k, v]) => before.get(k) !== v); console.log('     swap:', JSON.stringify(diff)); check('move swaps two slots', diff.length === 2 && before.get(diff[0][0]) === diff[1][1] && before.get(diff[1][0]) === diff[0][1]);
-  await press('square'); await shot('6-picker'); const b2 = new Map(conf); await choose('ITEM'); await run(700);
+  const before = new Map(conf); await press('square', 'left', 'cross'); await run(700); const diff = [...conf].filter(([k, v]) => before.get(k) !== v); console.log('     swap:', JSON.stringify(diff)); check('move swaps two slots', diff.length === 2 && before.get(diff[0][0]) === diff[1][1] && before.get(diff[1][0]) === diff[0][1]);
+  await press('cross'); await shot('6-picker'); const b2 = new Map(conf); await choose('ITEM'); await run(700);
   console.log('     assigned:', JSON.stringify([...conf].filter(([k, v]) => b2.get(k) !== v))); check('bag item assigned', [...conf].some(([k, v]) => /^Hold/.test(k) && /^ITEM\d+$/.test(v))); await shot('7-item');
   await press('r1'); await shot('8-buttons'); await setting('Bar.Scale'); await press('right', 'right'); await shot('9-look'); await run(700); check('size changed', conf.get('Bar.Scale') === '110');
   await press('triangle'); await run(700); check('triangle restores default', conf.get('Bar.Scale') === '100');
-  await setting('HUD.WeaponEnergy'); await press('cross'); await shot('10-hud'); await run(700); check('hud toggle', conf.get('HUD.WeaponEnergy') === '1' && saw('dv left_energy=true'));
-  await setting('Quests.Max'); await shot('19-questset'); await setting('Settings.LookSpeedX'); await press('right'); await shot('11-sticks'); st.m = 0; await run(700); check('saved on close', conf.get('Settings.LookSpeedX') === '1150'); await shot('12-closed');
+  st.m = 1; await run(400); await setting('HUD.WeaponEnergy'); await press('cross'); await shot('10-hud'); await run(700); check('hud toggle', conf.get('HUD.WeaponEnergy') === '1' && saw('dv left_energy=true'));
+  st.m = 1; await run(400); await setting('Quests.Max'); await shot('19-questset'); await setting('Settings.LookSpeedX'); await press('right'); await shot('11-sticks'); st.m = 0; await run(700); check('saved on close', conf.get('Settings.LookSpeedX') === '1150'); await shot('12-closed');
   st.m = 2; await run(500); await shot('13-bags'); await press('right', 'cross'); check('bag: use', logs.filter(l => l === 'USED bag position 1').length === 1);
   await press('triangle', 'down', 'right', 'cross'); check('bag: move', saw('MOVE 1 to 12')); for (let i = 0; i < 8; i++) await press('down'); await shot('14-bags-end');
   await press('r1', 'r1'); await shot('15-gear'); await press('square'); check('bag: weapon refused for hotbar', !saw('ITEM7000003')); await press('l1'); await press('right', 'right', 'square', 'cross', 'right', 'right'); await shot('16-place'); await press('cross'); await run(500);

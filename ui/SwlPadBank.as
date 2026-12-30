@@ -38,7 +38,7 @@ class SwlPadBank {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; settle(); wait = tidy = undefined; split.drop(); say(""); hideTip();
-        if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; looks = 0; own = shared = undefined; look(); if (!hasCabal()) cabal = false; ask.touch(); redraw(); return; }
+        if (v) { parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; shownAt = n; looks = 0; own = shared = undefined; look(); if (!hasCabal()) cabal = false; ask.touch(); redraw(); return; }
         var w:MovieClip = win(); if (host.next == 10 && w != undefined) { parked = true; return; }
         if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
     }
@@ -126,7 +126,7 @@ class SwlPadBank {
     }
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var pos:Number = panes[side].pos(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || panes[side].item() == undefined) return;
-        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv(side).GetInventoryID(), pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv(side).GetInventoryID(), pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

@@ -23,6 +23,7 @@ class SwlPadShop {
     static function win():MovieClip { return _root["shopcontroller"]["m_Window"]; }
     function back_():Void { sold = SwlPadCells.store(undefined, _global.Enums.InvType.e_Type_GC_BuybackInventory, host.me); }
     function onOpen(s:ShopInterface):Void {
+        if (SwlPadRest.asked) return;
         back_();
         drop(); release(); if (SwlPadCfg.num("Settings.OurShop") == 0) return;
         shop = s; at = n; tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);
@@ -46,7 +47,7 @@ class SwlPadShop {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
-        if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
+        if (v) { parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
     }
     function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); clock.removeMovieClip(); }
 
@@ -120,7 +121,7 @@ class SwlPadShop {
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;
-        var d:Object = tab == BUY ? T.TooltipDataProvider.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : T.TooltipDataProvider.GetInventoryItemTooltip(tab == SELL ? host.bag.GetInventoryID() : sold.GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var d:Object = tab == BUY ? T.TooltipDataProvider.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : T.TooltipDataProvider.GetInventoryItemTooltip(tab == SELL ? host.bag.GetInventoryID() : sold.GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

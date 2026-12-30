@@ -28,7 +28,7 @@ class SwlPadClaim {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && kind < 0) { host.showScreen(0); SwlPadCfg.tap("NONE"); return; } if (v && !made) make(); open = v; mc._visible = v; ask.no(); wait = undefined; say(""); hideTip();
-        if (v) { SwlPadArt.place(mc, W, H); SwlPadArt.label(mc["head"], HEADS[kind]); still = 0; shownAt = n; list.items = []; list.sel = list.top = 0; ask.touch(); redraw(); return; }
+        if (v) { SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); SwlPadArt.label(mc["head"], HEADS[kind]); still = 0; shownAt = n; list.items = []; list.sel = list.top = 0; ask.touch(); redraw(); return; }
         if (now._parent == undefined) return; now._visible = true; if (!given) DistributedValue.SetDValue(VARS[kind], false);
     }
     function original():Void { given = true; host.showScreen(0); SwlPadCfg.tap("NONE"); }
@@ -81,7 +81,7 @@ class SwlPadClaim {
     }
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = list.current().item; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return; hideTip();
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void { arrived(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 12 && !deep() && wait == undefined) showTip(); if (host.tick % 20 == 0) { var was:String = key(); redraw(); if (was != key()) { hideTip(); still = 0; } } }

@@ -51,6 +51,7 @@ class SwlPadSmallSetup {
         if (open) return; if (!made) make(); open = true; asked = true; touched = false; choice = OWN; step = 0; better = host.num("Settings.Setup", 0) != 0 || host.num("Addons.perf", 0) != 0; if (perf()) data.open("perf"); mc._visible = true; SwlPadArt.place(mc, W, H); host.pad.take(this); redraw();
     }
     function shut():Void { if (!open) return; open = false; mc._visible = false; data.waits = false; host.pad.let(this); } // without a choice: at the next start of the game it asks again
+    function rest():Void { if (!open) return; shut(); asked = undefined; since = undefined; } // a cutscene came: it asks again afterwards
     function wait():Void { settle(); shut(); SwlPadSmall.print("The game's own controls, then. /padsetup asks again."); }
     function settle():Void { if (host.num("Settings.Setup", 0) != 0) host.change("Settings.Setup", "0"); }
     function deep():Boolean { return step == 1; }

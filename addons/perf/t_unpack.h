@@ -24,11 +24,17 @@ static DWORD g_who; static Job* volatile g_now; static bool g_used, g_ours; stat
 static unsigned g_done, g_given, g_late, g_other, g_failed, g_peak, g_busy; static double g_long, g_sum, g_left, g_leftSum, g_waited, g_waitSum; // since the last time
 static double now() { static LARGE_INTEGER f; LARGE_INTEGER t; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t); return t.QuadPart * 1e3 / f.QuadPart; }
 struct Hold { Hold() { EnterCriticalSection(&g_lock); } ~Hold() { LeaveCriticalSection(&g_lock); } };
+// ---------- what a picture is ----------
+static ::unpack::Sorts g_sorts; static volatile LONG g_read, g_asked; // since the last time: read from the file, asked d3dx11
+static HRESULT looks(const void* d, SIZE_T n, void* pump, Info* info, HRESULT* hr) { // the same answer as from d3dx11
+    ::unpack::Png p = {}; if (d && info && !pump && !hr) { p = ::unpack::png((const U8*)d, n); if (p.ok) { Hold h; if (g_sorts.tell(p, info->v)) { InterlockedIncrement(&g_read); return S_OK; } } }
+    InterlockedIncrement(&g_asked); HRESULT r = g_wasLook(d, n, pump, info, hr); if (r == S_OK && p.ok) { Hold h; g_sorts.learn(p, info->v); } return r;
+}
 // ---------- the workers ----------
 static unsigned least(unsigned a) { return a ? a : 1; }
 static Load load(const Want& w, unsigned iw, unsigned ih, unsigned format) { return {least(iw >> w.p.first), least(ih >> w.p.first), (UINT)-1, (UINT)w.p.first, (UINT)w.p.sizes, D3D11_USAGE_STAGING, 0, D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE, (UINT)-1, format, (UINT)-1, (UINT)-1, 0}; }
 static HRESULT work(Job& j) {
-    Want& w = j.want; const U8* d = j.data + w.off; DWORD n = w.len - w.off; if (w.look) { HRESULT r = g_wasLook(d, n, 0, &j.info, 0); if (r) { j.no = r < 0 && r != E_OUTOFMEMORY; return r < 0 ? r : E_FAIL; } } if (!w.make) return S_OK;
+    Want& w = j.want; const U8* d = j.data + w.off; DWORD n = w.len - w.off; if (w.look) { HRESULT r = looks(d, n, 0, &j.info, 0); if (r) { j.no = r < 0 && r != E_OUTOFMEMORY; return r < 0 ? r : E_FAIL; } } if (!w.make) return S_OK;
     if (w.kind == PNG) {
         if (w.look) { w.w = j.info.v[0]; w.h = j.info.v[1]; w.format = j.info.v[6]; w.all = j.info.v[4] > 1 ? j.info.v[4] : ::unpack::steps(w.w, w.h); w.p = ::unpack::plan(w.all, w.full, w.use, w.less, 0); if (w.p.asked <= 0 || w.p.first < 0) return E_FAIL; }
         j.load = load(w, w.w, w.h, w.format); return (*g_make)(j.dev, d, n, &j.load, 0, (ID3D11Resource**)&j.tex, 0); }
@@ -91,7 +97,7 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_unImage(con
     Job* j = g_now; if (!j || GetCurrentThreadId() != g_who || j->want.kind != PNG || !j->tex || data != at<U8*>(j->want.file, 8) + j->want.off || size != j->want.len - j->want.off || memcmp(l, &j->load, sizeof *l)) return 0; *out = j->tex; j->tex = 0; g_used = true; return 1;
 }
 __attribute__((force_align_arg_pointer)) static HRESULT WINAPI onLook(const void* data, SIZE_T size, void* pump, Info* info, HRESULT* hr) {
-    patch::In in; Job* j = g_now; if (j && GetCurrentThreadId() == g_who && j->want.look && !pump && !hr && data == at<U8*>(j->want.file, 8) + j->want.off && size == j->want.len - j->want.off) { if (!j->want.make || j->no) g_used = true; if (j->no) return j->hr; *info = j->info; return S_OK; } return g_wasLook(data, size, pump, info, hr);
+    patch::In in; Job* j = g_now; if (j && GetCurrentThreadId() == g_who && j->want.look && !pump && !hr && data == at<U8*>(j->want.file, 8) + j->want.off && size == j->want.len - j->want.off) { if (!j->want.make || j->no) g_used = true; if (j->no) return j->hr; *info = j->info; return S_OK; } return looks(data, size, pump, info, hr);
 }
 static U8* pool(unsigned* d) { U8* w; __asm__ volatile("call *_swlpad_unPool" : "=a"(w) : "a"(d) : "ecx", "edx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); return w; } // a texture from the client's own store of them
 static void back(U8* w) { __asm__ volatile("pushl $0; pushl $0; call *_swlpad_unBack" : "+a"(w) :: "ecx", "edx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); }
@@ -144,6 +150,6 @@ static bool set(bool on) {
     for (int i = 1; i < 3; i++) ok = undo(g_call[i]) && ok; if (hands) ok = handing(false) && ok; hands = false; if (held) LeaveCriticalSection(c); ok = quiet() && ok; return end() && ok;
 }
 static int tell(char* o, int size) { // since the last time
-    Hold h; unsigned n = g_done, k = g_given; int l = snprintf(o, size, "%u unpacked by our threads, longest %.1f ms, together %.0f; %u handed over, longest %.1f ms for the drawing thread, on average %.2f; waited %.0f ms on average, at most %.0f; client's way: %u too late, %u otherwise, %u failed; %u not wanted any more; at most %.1f MB%s", n, g_long, g_sum, k, g_left, k ? g_leftSum / k : 0, k ? g_waitSum / k : 0, g_waited, g_late, g_other, g_failed, g_busy, g_peak / 1024., g_short ? "; stopped: addresses are short" : ""); zero(); return l;
+    Hold h; unsigned n = g_done, k = g_given; int l = snprintf(o, size, "%u unpacked by our threads, longest %.1f ms, together %.0f; %u handed over, longest %.1f ms for the drawing thread, on average %.2f; waited %.0f ms on average, at most %.0f; client's way: %u too late, %u otherwise, %u failed; %u not wanted any more; at most %.1f MB; what a picture is: %ld read from the file, %ld asked%s", n, g_long, g_sum, k, g_left, k ? g_leftSum / k : 0, k ? g_waitSum / k : 0, g_waited, g_late, g_other, g_failed, g_busy, g_peak / 1024., InterlockedExchange(&g_read, 0), InterlockedExchange(&g_asked, 0), g_short ? "; stopped: addresses are short" : ""); zero(); return l;
 }
 } }

@@ -186,6 +186,16 @@ The server decides damage, cooldowns and loot, so addons change how the game loo
 
 `addons/follow` watches over the game's own `/follow`: see [follow.md](follow.md). The core knows it by its name: while it says `[follow] 1`, Circle only ends it.
 
+## Looks
+
+`addons/looks` is for things that look wrong though the game counts them right. So far one: **enemies that you kill fall over when your blow lands**, not as soon as the server says they are dead. The game already waits like this with the damage numbers. Only the start of the fall waits, up to `Longest` (600 ms, at most 700); health, target, collision, loot and experience are as quick as ever, and nothing is sent. Players, bosses, finishing moves, and what others or lasting effects kill fall as before, with two small exceptions that [client/deaths.md](client/deaths.md) names, as it does everything else about it.
+
+- `Falls`, off at first: the falls wait.
+- `Log`, off at first: a line in `swlpad.log` for each of your kills, with times and reasons and without names, 400 at most. With `Falls` off it only watches.
+- `/looks`: deaths seen, falls that waited, how long on average and at most, and why others did not.
+
+With both off nothing in the client is touched. If its places are not found in the client, the addon says so and does nothing. Its test is `test/looks.sh`; run it after a game update.
+
 ## Watch, the debug log
 
 `addons/watch` writes `watch.log` in its folder (and `watch.old.log` once that is over 3 MB): every 30 seconds the memory and frame rate, and as they happen slow frames, our screens, which of the game's UI windows are loaded and unloaded, and what our UI reports. Chat text and typed words are left out, except a note given to `/watch` itself.

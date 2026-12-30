@@ -7,7 +7,7 @@ class SwlPadTargetMenu {
     var next:Object; var aim:Boolean; var spot_:Object; // next: {id, name, items, aim, spot}, whose menu to show, set before the screen comes; items: the game's entries if it has opened its menu itself, spot: where the pointer was. aim: the player was aiming, give that back
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = aim = false; mc._visible = false; }
     var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
-        made = true; var b:SwlPadBar = host; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, ROWS, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
+        made = true; var b:SwlPadBar = host; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, ROWS, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 12, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
     }
 
     // ---- whose menu ----
@@ -57,7 +57,7 @@ class SwlPadTargetMenu {
     function deep():Boolean { return sure.key != ""; }
     function back():Void { sure.no(); redraw(); }
     function redraw():Void { // the question gets a line of its own, so the menu grows by one
-        var q:Boolean = sure.key != ""; var e:Object = list.current(); sure.show("Cross again: " + e.name); help.text = q ? host.helpAsk("do it") : e.why != undefined ? e.why : host.help([e.dim ? "" : "Cross: choose", id.IsPlayer() ? "R3: the game's" : ""]);
+        var q:Boolean = sure.key != ""; var e:Object = list.current(); sure.show("Cross again: " + e.name); help.text = q ? host.helpAsk("do it") : e.why != undefined ? e.why : host.help([e.dim ? "" : "Cross: choose", id.IsPlayer() ? "R3: original" : ""]);
         var y:Number = TOP + rows() * RH + (q ? 32 : 2); help.mc._y = y + 5; SwlPadArt.wipe(ground); SwlPadArt.glass(ground, 0, 0, W, y + 32 + (help.rows > 1 ? 20 : 0), 6, SwlPadArt.CLEAR);
     }
     function frame():Void { if (host.tick % 15 == 0 && !other && !SwlPadTarget.real(host.target.current())) { host.showScreen(0); SwlPadCfg.tap("NONE"); } } // it is gone

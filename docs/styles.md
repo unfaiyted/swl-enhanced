@@ -231,7 +231,7 @@ Every piece can be installed alone and is of use alone.
 |---|---|---|---|---|---|
 | 1 | Core serves the UI without a controller (**built**, not tried in the game) | small | middle: the main loop | `core.cpp` | core tests without a controller; every line kind; controller unplugged while a window is open |
 | 2 | The button, and settings and addons for the mouse (**built** for the game's own controls, not tried in the game) | middle | low | `SwlPadSmall*` | a scene: click, drag, move, Escape |
-| 3 | First start and cards; installers ask nothing (**built** with two cards, not tried in the game; `install.ps1` still asks) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
+| 3 | First start and cards; installers ask nothing (**built** with two cards, not tried in the game) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
 | 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
 | 5 | Slots and cooldowns in a class of their own | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL | middle | middle | `typing.h`, new `keymap.h` | core tests: held, released, typing, focus lost |

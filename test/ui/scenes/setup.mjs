@@ -15,6 +15,10 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, ti
   await again({ 'Settings.Setup': '1' }); await run(6500); n = logs.length; await press('circle'); check('setup: Circle closes', await shut() && conf.get('Settings.Setup') === '1' && !sets(n).length); await run(8000); check('setup: and it does not come again at once', await shut());
   await fire('chat:10:%1', 900); check('setup: /padsetup opens it', !(await shut())); await at(350, 383); check('setup: Decide later is an answer', await shut() && conf.get('Settings.Setup') === '0' && conf.get('Settings.Mode') === '2');
 
+  // a cutscene with keepscene of Perf: nothing of ours stays open, and what was not answered comes again
+  await again({ 'Settings.Setup': '1' }); await run(6500); check('setup: open before a scene', !(await shut())); await fire('mode:scene:begin', 400); check('setup: a cutscene closes it and lets go of the buttons', await shut() && /^press \d+ NONE$/.test(last('press ')) && conf.get('Settings.Setup') === '1');
+  await run(8000); check('setup: not during the scene', await shut()); await fire('mode:scene:end', 400); await run(7000); check('setup: it asks again after it', !(await shut())); await at(350, 383); await run(300);
+
   // by controller, to the controller
   conf.set('Addon.perf.Cores', '0'); await again({ 'Settings.Setup': '1' }); await run(6500); await press('right'); check('setup: the first press of a controller chooses its card', / 0 1 /.test(await setup())); await press('left'); await press('right'); await run(200); await shot('963-pad'); await press('cross'); await run(300); check('setup: Cross goes on', / 1 1 false$/.test(await setup()) || / 1 1 true$/.test(await setup()));
   await press('circle'); await run(300); check('setup: Circle goes back one step', / 0 1 /.test(await setup())); await press('cross'); await run(300); await press('right'); check('setup: no', / false$/.test(await setup())); await press('left'); await shot('964-pad'); n = logs.length; await press('cross'); await run(1500); s = sets(n); console.log('     ' + s);

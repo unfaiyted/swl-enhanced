@@ -16,11 +16,11 @@ class SwlPadHub {
             ["Quests", "s", 4],
             ["Teleport", "s", 6],
             ["Map", "w", 0],
-            ["Return to Agartha", "r", 0],
+            ["Hotbar", "s", 34],
             ["Daily rewards", "s", 23],
             ["Mission reports", "q", "reports"],
             ["Mounts and pets", "e", 0],
-            ["Dressing room", "s", 29],
+            ["Return to Agartha", "r", 0],
             ["Chat", "s", 15]
         ], [
             ["Group finder", "s", 27],
@@ -31,9 +31,11 @@ class SwlPadHub {
             ["Achievements and lore", "s", 20],
             ["Friends", "k", "SHIFT+F"],
             ["Cabal", "s", 25],
-            ["Emotes", "e", 2]
+            ["Emotes", "e", 2],
+            ["Dressing room", "s", 29]
         ], [
-            ["Controller settings", "s", 1],
+            ["Settings", "s", 1],
+            ["Controller", "s", 35],
             ["Addons", "s", 32],
             ["Move the HUD", "s", 13],
             ["Game menu", "k", "ESC"],
@@ -53,12 +55,12 @@ class SwlPadHub {
             ["Login rewards", "v", "dailyLogin_window"]
         ]];
     static var ABOUT:Array = [ // label, picture (see SwlPadSign), what it is, and the setting that decides between our window and the game's. An entry that is missing here gets a plain window as its picture
-        ["Bags", "bags", "Use, equip and move what you carry, or put it on the hotbar."], ["Character", "character", "Your equipment, your stats and your saved gear sets."], ["Abilities", "abilities", "Learn abilities and passives and choose the ones you use."], ["Quests", "quests", "What you are doing, what is paused and what you have finished."],
+        ["Bags", "bags", "Use, equip and move what you carry, or put it on the hotbar."], ["Character", "character", "Your equipment, your stats and your saved gear sets."], ["Abilities", "abilities", "Learn abilities and passives and choose the ones you use."], ["Hotbar", "hotbar", "Choose what the buttons do while you hold L2 or R2."], ["Quests", "quests", "What you are doing, what is paused and what you have finished."],
         ["Teleport", "teleport", "Travel to a place you have already found."], ["Map", "map", "The map of this area. You can walk on while it is open."], ["Return to Agartha", "home", "Teleports you to Agartha at once."], ["Daily rewards", "gift", "Challenges of the day and the reward for logging in."],
         ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look.", "Settings.OurWardrobe"], ["Chat", "chat", "Read back in the chat and write to others."],
         ["Group finder", "group", "Find people for dungeons, raids and scenarios.", "Settings.OurGroups"], ["Agents", "agent", "Send your agents on missions and collect what they bring.", "Settings.OurAgents"], ["Auction house", "scales", "Buy and sell with other players.", "Settings.OurTrade"], ["Mail", "mail", "Read your letters and take what is in them.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
         ["Achievements and lore", "book", "What you have achieved, and the lore you have found.", "Settings.OurLore"], ["Friends", "friends", "Who is online, and the people you ignore.", "Settings.OurCabal"], ["Cabal", "shield", "Your cabal, its members and its ranks.", "Settings.OurCabal"], ["Emotes", "smile", "Gestures and dances for your character."],
-        ["Controller settings", "pad", "Hotbar, buttons, what is on the screen, windows and sticks."], ["Addons", "addons", "Extra parts, each with its settings and what they do."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's own menu with its options, for the pointer."], ["Character select", "friends", "Logs this character out and goes back to the list of your characters."], ["Exit game", "door", "Logs out and closes the game."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."],
+        ["Settings", "gear", "Size and text, sounds, chat, quest list, party, map, and what is shown on the screen."], ["Controller", "pad", "What the buttons and sticks do, the camera, and choosing targets."], ["Addons", "addons", "Extra parts, each with its settings and what they do."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's own menu with its options, for the pointer."], ["Character select", "friends", "Logs this character out and goes back to the list of your characters."], ["Exit game", "door", "Logs out and closes the game."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."],
         ["Character sheet", "character", "Everything about your character in one window."], ["Ability window", "abilities", "Needed for learning a new weapon."], ["Bag window", "bags", "All your bags, side by side."], ["Journal", "quests", "The quest journal."], ["Teleport window", "teleport", "The list of places to travel to."], ["Full map", "map", "The map over the whole screen."], ["Mounts and pets window", "paw", "Mounts and pets, with previews."], ["Emotes window", "smile", "The list of emotes."], ["Challenges", "target", "Challenges of the day and the week."], ["Login rewards", "gift", "The calendar of login rewards."]];
     static var told:Object = {}; static var points:Array = [0, 0]; static var most:Array = [0, 0]; // what other screens said with tell(); ability and passive points that can be spent, counted when the menu opens; how many the game lets you keep, 0: not known
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var top:Number; var kept:Array; var tiles:Array; var tabs:Array; var says:SwlPadHint; var sure:SwlPadSure; var help:SwlPadHint; var bar:MovieClip; var last:Array; var counted:Boolean; var tries:Number;
@@ -144,7 +146,7 @@ class SwlPadHub {
         if (e[1] == "w") { SwlPadMapWin.start(); return; }
         if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
         if (e[1] == "r" && SwlPadTravel.recall(host)) { host.showScreen(6); return; } if (e[2] == "H") host.screens[24].entry = e[3];
-        if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
+        if (e[1] == "v") SwlPadDailyGame.theirs(e[2]); else if (e[2] == "SHIFT+J") SwlPadDailyGame.letIn("challengeJournal_window");
         host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE");
     }
     function redraw():Void {

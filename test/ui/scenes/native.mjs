@@ -6,7 +6,7 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
   check('native: what the player had is noted', has(s, 'ability_bar_visibility:b1:b0', 'CameraFollow:n0:n2'));
 
   // the menu asks first
-  st.m = 1; await run(500); await setting('Settings.LookSpeedX'); await press('up'); await run(300); await shot('980-choose'); await press('cross'); await run(300); check('native: one press does not switch', conf.get('Settings.Mode') !== '2'); await shot('981-sure');
+  st.m = 1; await run(500); await setting('@-3'); await run(300); await shot('980-choose'); await press('cross'); await run(300); check('native: one press does not switch', conf.get('Settings.Mode') !== '2'); await shot('981-sure');
   await press('down', 'up'); await run(100); await press('cross'); await run(100); check('native: going elsewhere forgets the question', conf.get('Settings.Mode') !== '2'); await run(500); await press('cross'); st.m = 0; await run(1200);
   s = await left(); console.log('     ' + s); check('native: Cross again switches', conf.get('Settings.Mode') === '2' && count('MODULE - SwlPadBar') === 1); check('native: only the small UI is left, and it says that the world is there', has(s, 'swlpadsmall') && !s.includes('swlpadbar') && /^front \d+ 0$/.test(last('front ')));
   check('native: the game is as the player had it', has(s, 'ability_bar_visibility=true', 'left_energy=true', 'mission_tracker_visibility=true', 'player_cast_bar=true', 'CameraFollow=0', 'SwlPadKept=new') && !s.includes('hidden')); await run(1500); s = await left(); check('native: and stays so', !s.includes('hidden')); await shot('982-native');
@@ -33,6 +33,9 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
   await fire('mode:again', 1500); s = await left(); check('native: a zone change keeps the notes', has(s, 'CrosshairType:n3:n11', 'CameraFollow:n1:n2'));
   await native(); s = await left(); console.log('     ' + s); check('native: the player\'s own values are back, not the defaults', has(s, 'CameraFollow=1', 'mission_tracker_visibility=false', 'CrosshairType=3', 'ability_bar_visibility=true', 'abilitybar shown') && !s.includes('swlpadbar'));
   await fire('mode:again', 900); s = await left(); check('native: a zone change stays native', has(s, 'swlpadsmall', 'CameraFollow=1') && !s.includes('swlpadbar'));
+
+  { const fronts = () => logs.filter(l => /^front \d+ \d$/.test(l)).length, sent = () => logs.filter(l => l.startsWith('command ')).length; const f = fronts(), c = sent(); await fire('mode:scene:begin', 400); check('native: a scene, the DLL is told once', fronts() === f + 1 && last('front ').endsWith(' 3')); const from = logs.length; await command(104, 'on'); st.c++; await run(1500);
+    check('native: and nothing else', sent() === c && !logs.slice(from).some(l => /^(front|command|set|CHAT)/.test(l))); await fire('mode:scene:end', 600); check('native: back after it', fronts() === f + 2 && last('front ').endsWith(' 0')); await command(104, 'off'); check('native: commands go on', sent() === c + 1); }
 
   // the wrong UI for this character, and somebody from before there were notes
   await fire('mode:set:SwlPadSmall:false', 60); await fire('mode:set:SwlPadBar:true', 1500); s = await left(); check('native: a character that still has the large UI is handed over', has(s, 'swlpadsmall', 'ability_bar_visibility=true') && !s.includes('swlpadbar'));

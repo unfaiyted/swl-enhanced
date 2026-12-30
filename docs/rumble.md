@@ -74,7 +74,7 @@ Strength as strong motor / light motor, 0 to 255. "Known by": **S** a signal or 
 | 13 | **Weapon's resource full** | S `Resource.SignalResourceChanged` | yes | 0/90 30 ms, once until it was used | off |
 | 14 | **Your cast interrupted** | S `SignalCommandAborted` | yes; also when you stop it by walking | 90/0 40, pause, 90/0 40 | off |
 | 15 | **Group invitation, queue ready, message to you** | S `SignalTeamInvite`, group finder; U chat | yes | 0/80 40, pause, 0/80 40 | invitations on, messages off |
-| 16 | **Buttons in our menus**, and "not possible" | U `SwlPadSound` | yes, but late: better from the core | 0/70 20 ms; 90/0 twice | built, off |
+| 16 | **Buttons in our menus**, and "not possible" | U `SwlPadSound` | yes, but late: better from the core | 0/120 45 ms (0/70 for 20 ms was not always felt); 90/0 twice | built, off |
 | 17 | **Coming back to life** | S `SignalCharacterAlive` | yes | 40/60 rising over 0.4 s | off |
 | 18 | **Standing in a marked area** | nothing found: the areas are drawn in the world and no signal speaks of them | no | - | - |
 | 19 | **Jumping, landing, mounting, sprint** | position every picture; mounts and sprint are effects | landing is a guess from the height | 90/0 40 ms | off |

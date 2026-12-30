@@ -40,7 +40,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `s` in front goes up with every writing, so that the UI (`SwlPadState`) can leave the rest alone while it stays the same, `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 32, the addons, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 9 are actions such as targeting and following), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `e` 1 while the developer's stage is on and 2 if it also hides names ([stage.md](stage.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `s` in front goes up with every writing, so that the UI (`SwlPadState`) can leave the rest alone while it stays the same, `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 32, the addons, 34, the hotbar, and 35, the controller, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 9 are actions such as targeting and following), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `e` 1 while the developer's stage is on and 2 if it also hides names ([stage.md](stage.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -88,7 +88,10 @@ ActionScript 2, drawn entirely in code.
 | File | Job |
 |---|---|
 | `SwlPadBar.as` | entry point: hotbar, link to the DLL, screen switching, hiding game displays |
-| `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, settings |
+| `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, the menus Settings and Controller |
+| `SwlPadHotbar.as`, `SwlPadCross.as` | the Hotbar window, and the bar as a drawing in it ([menus.md](menus.md)) |
+| `SwlPadPicker.as`, `SwlPadSide.as`, `SwlPadActions.as` | choosing what a slot or button does: the list, its column of groups, and what there is with a sentence for each |
+| `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
 | `SwlPadClaim.as` | delivered items and rewards from PvP ([hud.md](hud.md)) |
@@ -107,7 +110,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
-| `SwlPadSpot.as`, `SwlPadSpots.as`, `SwlPadSpots2.as` | the real mouse in our windows: rows, grids, tabs and drawn buttons of any window; and what single screens have besides |
+| `SwlPadSpot.as`, `SwlPadSpots.as`, `SwlPadSpots2.as`, `SwlPadSpots3.as` | the real mouse in our windows: rows, grids, tabs and drawn buttons of any window; and what single screens have besides |
 | `SwlPadMapMouse.as`, `SwlPadMiniMouse.as`, `SwlPadMouseTag.as` | the mouse on our map and on the game's minimap, and the name beside it, see [map.md](map.md) |
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |

@@ -1,8 +1,8 @@
-// What each screen has for the mouse besides the lists, grids, tabs and buttons that SwlPadSpot finds by itself. Screens 1 to 14 here, the others in SwlPadSpots2.
+// What each screen has for the mouse besides the lists, grids, tabs and buttons that SwlPadSpot finds by itself. Screens 2 to 14 here, the settings and the Hotbar window in SwlPadSpots3, the others in SwlPadSpots2.
 // A place: {key, box or rect, chosen: it is the chosen one, pick: choose it, left, first: choose it before left, right, wheel, drag}. Without left a click chooses, and is Cross on what is chosen already.
 class SwlPadSpots {
     static function on_(n:Number, h:SwlPadBar, s:Object, x:Number, y:Number):Object { // nothing else is open in the window
-        var F:Function = n < 15 ? SwlPadSpots["s" + n] : SwlPadSpots2["s" + n]; return F == undefined ? undefined : F(h, s, x, y);
+        var F:Function = n == 1 || n > 33 ? SwlPadSpots3["s" + n] : n < 15 ? SwlPadSpots["s" + n] : SwlPadSpots2["s" + n]; return F == undefined ? undefined : F(h, s, x, y);
     }
     static function dead(n:Number, s:Object, o:Object):Boolean { return n == 7 && o == s.sets.parts || n == 24 && o == s.grid && s.form != undefined; } // only to be read, or not now
     static function redraw(n:Number, s:Object):Void { if (n == 27 && s.now != undefined) s.now.draw(); else if (n == 26) s.view.redraw(); else s.redraw(); }
@@ -40,20 +40,6 @@ class SwlPadSpots {
     }
 
     // ---- the screens ----
-    static function s1(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the settings
-        var M:Object = SwlPadMenu; if (s.page == M.HOT && s.picking == "") { var back:Function = function() { s.said = ""; s.undo = undefined; if (!s.arranging) { s.arranging = true; h.edit(true); } }; var z:Object = hotbar(h, s, x, y, s.arranging, back); if (z != undefined && h.bar._visible) return z; if (SwlPadSpot.hit(s.card.hot, x, y)) return {key:"card", box:s.card.hot, chosen:s.arranging, pick:function() { back(); s.redraw(); }}; }
-        var L:Array = s.list(); var from:Number = s.card._visible ? M.CARD : 0; var w:Function = s.slots() ? undefined : steps(h, M.UP, M.DOWN); if (SwlPadSpot.hit(s.bar, x, y) && s.bar._visible) return {key:"", wheel:w};
-        for (var r:Number = from; r < M.ROWS; r++) {
-            var l:Object = s.lines[r]; if (!l.mc._visible || !SwlPadSpot.hit(l.hot, x, y)) continue; var i:Number = s.top + r - from; var e:Object = L[i]; if (e.head != undefined) return {key:"", wheel:w};
-            var o:Object = {key:"m" + i + "/" + r, box:l.hot, chosen:!s.slots() && s.row == i, wheel:w, pick:function() { s.undo = undefined; s.said = ""; if (s.slots()) { s.arranging = false; h.edit(false); } s.row = i; s.redraw(); }}; if (s.picking != "") return o;
-            var k:String = s.kind(e); var p:Number = SwlPadSpot.local(l.mc, x, y).x; var R:Number = M.RIGHT_; if (k == "b" || k == "h") { if (p > R - 50) { o.first = true; o.left = function() { h.press(12); }; } }
-            else if (k == "e" && p > R - 226) { var b:Number = p < R - 108 ? M.LEFT : M.RIGHT; o.key += b; o.rect = SwlPadSpot.area(l.mc, b == M.LEFT ? R - 226 : R - 108, 0, b == M.LEFT ? 118 : 118, M.RH - 2); o.first = true; o.left = function() { h.press(b); }; }
-            else if (k == "n" && p > R - 226 && p < R - 60) { // the knob goes where the mouse is. How wide it is drawn is kept from the start, as "Size of our windows" changes just that
-                var a:Object = SwlPadSpot.area(l.mc, R - 216, 0, 146, M.RH - 2); o.rect = SwlPadSpot.area(l.mc, R - 226, 0, 166, M.RH - 2); o.key += "s"; o.first = true; var q:Array = e.r; o.drag = function(px:Number, py:Number) { var v:Number = q[4] + Math.max(0, Math.min(1, (px - a.xMin) / (a.xMax - a.xMin))) * (q[5] - q[4]); v = Math.round((q[4] + Math.round((v - q[4]) / q[6]) * q[6]) * 100) / 100; v = Math.min(q[5], v); if (v == s.get_(e)) return; s.set(e, String(v)); h.applyConfig(); s.redraw(); }; o.left = function() { o.drag(x, y); }; }
-            return o;
-        }
-        return undefined;
-    }
     static function s2(h:SwlPadBar, s:Object, x:Number, y:Number):Object { return s.placing ? hotbar(h, s, x, y, true) : undefined; } // the bags
     static function s3(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the main menu
         var z:Object = many("t", s.tiles, s.top * SwlPadHub.COLS, SwlPadHub.ITEMS[s.page].length, s.sel, x, y, function(i:Number) { s.sure.no(); s.sel = i; s.redraw(); }); if (z != undefined && s.bar._visible) z.wheel = steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN); return z;

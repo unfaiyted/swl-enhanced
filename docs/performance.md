@@ -4,6 +4,15 @@
 
 **No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
 
+**One thing was loosened on 2026-12-30: how soon somebody is made.** A frame of 184 ms after a jump pad is worse than a person who appears a little later: in a long frame nobody can be seen, aimed at or answered. So characters that the server has just named may be made over several frames. The measure is the end of the one long frame there would have been:
+
+- possible enemies first, on the screen by about that moment; at most 3 frames and 50 ms after it
+- everybody else up to half a second after it
+- at once: who has a target, attacks, casts, is held; your target, group, raid and pet; whom a message names; everybody in a fight and where players may fight each other
+- nothing sent to the server changes, and each character's messages keep their order
+
+For everybody who has been made, the rule above holds as it did. `arrive` is the only switch that uses this.
+
 Why: the client writes the number of the frame into every thing its search for the visible finds. The game asks for that number and takes a thing for seen while it is no more than 2 frames old. **The choice of the target under the crosshair asks it.** Who counts as seen behind a wall can be chosen there, which is an advantage in fights; who does not, cannot be, which is a disadvantage. Whether the server refuses such a target is OPEN, so do not count on it.
 
 | Step | Address |
@@ -180,6 +189,9 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `loadwait`, `scratch`, `smallcache` | against stutter, not for more frames | | yes |
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `onesweep` | Flash looks through its memory once when all windows close, not once for each | against stutter: about 45 ms of a teleport's long frame, reckoned from recordings | written, tests not run yet |
+| `keepui` | windows that show only yourself stay open at a teleport within the zone | against stutter: a part of the 250 to 300 ms for closing and opening all windows; how much is not known yet | tested outside the game, not tried in it yet |
+| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | tested outside the game: 40 people, longest part 37 ms instead of 186. Not tried in the game yet |
+| `keepscene` | the same windows only hidden during a cutscene, not thrown away and made anew | against stutter: a part of the 0.8 to 1.4 s of long frames at the end of a scene (four slow cores); how much is not known yet | tested outside the game, not tried in it yet |
 | `splash` | the picture of a teleport is made in the one size that is looked at | against stutter: about 50 of 100 ms, measured outside the game | written, tests not run yet |
 | `outside` | when all textures are wanted at once, pictures are unpacked before the drawing lock is taken | against stutter: 3 to 20 ms of waiting for each picture; how many come at once is not known | written, tests not run yet |
 | `store` | the client's own store of unused files works | against stutter, unknown | game, zone 3030, a round each: 652 files (20 MB) came back with 128 MB, 1,340 (45 MB) with 256; the main thread waited 5 instead of 21 ms for files in the loading stretch; hitches and fps not better (2026-12-29) |
@@ -233,6 +245,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
+| `physics` | changes nothing, counts how long the main thread waits for the physics ([client/loading.md](client/loading.md#the-wait-for-the-physics)) | costs next to nothing | tests only |
 | `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
 | `groups` | changes nothing, counts groups of equal things in the colour of the picture, why they are not joined, and changes of material ([client/visibility.md](client/visibility.md), 2 and 3) | costs a little | tests only |

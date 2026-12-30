@@ -1,6 +1,6 @@
 # Controls
 
-Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the settings menu.
+Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the menus Hotbar and Controller.
 
 ## Before the world
 
@@ -21,7 +21,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 
 ## With tab targeting on
 
-Settings > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]`. While it is on, these replace the buttons above; the rest stays. They live in `[TabTarget]`.
+Controller > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]`. While it is on, these replace the buttons above; the rest stays. They live in `[TabTarget]`.
 
 | Button | Action |
 |---|---|
@@ -66,14 +66,14 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 | page | 1 | 2 | 3 | 4 |
 
 - The four shapes in the middle of the hotbar show the page, its shape lit. Every start of the game begins on page 1.
-- Fill them in Settings > Hotbar: L2 / R2 turns the page while the yellow frame is on the slots, also while you carry one from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
+- Fill them in the main menu under Hotbar: L2 / R2 turns the page there, also while you carry a slot from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
 - An empty slot on page 2 to 4 does nothing. It does not jump or interact.
-- **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Settings > Hotbar > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed.
+- **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Hotbar > Look > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed.
 - Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.
 
 ## Hold another button
 
-- **Create:** Cross game's bags, Circle abilities, Square quests, Triangle lore, L1 `G`, R1 browser, R3 vanity camera, L3 Enter, **Options controller settings**
+- **Create:** Cross game's bags, Circle abilities, Square quests, Triangle lore, L1 `G`, R1 browser, R3 vanity camera, L3 Enter, **Options settings**
 - **Options:** D-pad up group finder, right friends, down cabal, left emotes, L1 teleport, R1 `K`, L3 test display
 - **Create + D-pad:** left quest list, right bags
 - **Touchpad:** D-pad up / down zoom, left / right the game's own enemy cycling (a test, see targeting.md), Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
@@ -82,7 +82,7 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 ## The mouse beside the controller
 
-While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach. The pointer is there while the mouse moves and for two seconds after, and stays visible when you go to another screen (Settings > Camera, `ShowMouse`).
+While you play with the controller the real mouse leaves the game alone, but our displays take its clicks: a hotbar slot is used, a page mark turns the page, a name in the party list is chosen (right click: their menu), a quest is tracked and the tracked one opened, the chat window takes clicks and the wheel. A light frame shows what a click would reach. The pointer is there while the mouse moves and for two seconds after, and stays visible when you go to another screen (Controller > Mouse, pointer, `ShowMouse`).
 
 All our windows take the mouse too, as a second way beside the controller:
 
@@ -118,9 +118,9 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Conversation (opens when you talk to someone):** the game's own window. Up / down goes through missions and topics, Cross takes a mission or asks, again if it would replace a mission. Circle ends the talk.
 - **Questions from the game:** in the game's own window. Left / Right chooses, Cross answers, Square is no, Circle closes. While you aim they wait; the touchpad (D-pad left without tab targeting) goes to them.
 - **Windows that open by themselves:** D-pad marks, Cross confirms, Circle leaves it for later. Touchpad (D-pad left without tab targeting) goes back to a waiting window or question. After dying, Left / Right changes the place.
-- Shop, conversation and questions can each be turned off under Settings > HUD; the game's windows then work with the pointer, as previews, repairs and real-money windows always do.
+- Shop, conversation and questions can each be turned off under Settings > Our windows and Controller > Game's windows; the game's windows then work with the pointer, as previews, repairs and real-money windows always do.
 - **Mounts, pets and emotes (main menu, or R2 + D-pad down):** L1 / R1 pages. Cross rides, calls or plays; Triangle marks a favourite; Square puts it on the hotbar; L2 hides what you do not have; R2 on Mounts chooses what sprinting uses; Left / Right on Emotes changes the kind. Circle closes.
-- **Loot (the game's window):** D-pad chooses, Cross takes one, Triangle takes all, Circle closes. Sticks, L2 / R2 abilities, dodge and sprint go on working; the first ability closes the window and the loot stays where it is. Settings > HUD: "Take all loot when opening it". See [loot.md](loot.md).
+- **Loot (the game's window):** D-pad chooses, Cross takes one, Triangle takes all, Circle closes. Sticks, L2 / R2 abilities, dodge and sprint go on working; the first ability closes the window and the loot stays where it is. Settings > Loot: "Take all loot when opening it". See [loot.md](loot.md).
 - **Map window:** Square without a target (tab targeting) or Map in the main menu. Right stick cursor (at the edge the map moves along), D-pad next marker, L1 + right stick zoom, R3 back to you, Cross track quest (once more: open it) or flag, L1 / R1 filter, L2 / R2 floor, Triangle the large map, the left stick walks: the map stays open, see-through, and lets go of the controller; so does Square. Square takes it again, Circle closes it, also while you play (with tab targeting; Circle lets go of your target once the map is closed). On the large map: up / down goes from quest goal to quest goal, left / right shows one quest only, Cross tracks it or opens it in the quest window, Square more, Triangle back to you, R3 the game's full map, Circle small again. See [map.md](map.md).
 - **Anima wells on the map:** Cross on one travels there; the game asks first, with its price. On the large map they are also in the list, alone with "Services" (R1 twice).
 - **The real mouse on the map**, also while you aim: drag moves the map, the wheel zooms at the pointer, a click is Cross at that place, a right click goes back to you. Rows, filter, small menu and the line of help can be clicked; the head moves the small map, its corner resizes it, the cross closes it. On the game's minimap: click for the large map, right click for its settings, wheel for its zoom, and its own small buttons.
@@ -128,7 +128,10 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Target menu (Square with tab targeting):** for a player [their menu](#the-menu-for-a-player); otherwise talk, bags, gear, the map. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list), beside the minimap wherever it stands:** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L2 / R2 changes between the displays and the game's messages (subtitles, hints, rewards ...), L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
-- **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. The mark for the debug log is the last entry of the Controls tab. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
+- **Hotbar (main menu):** a drawing of the hotbar. The D-pad goes through the slots, L2 / R2 turn the page, L1 / R1 change to its look (size, opacity, pages, dodge). Cross chooses what goes on a slot, Square picks it up and Cross puts it down elsewhere (the two swap), Triangle is the default, again for the whole page, again to undo. In the list of what goes there: L1 / R1 the kind, up / down (in the bags also left / right) the thing, Cross puts it there, Square leaves the slot empty, Triangle its default. At the right stands where something already is.
+- **Settings (Create + Options, or main menu > System):** size and text, sounds, what is on the screen, and whose windows you use: everything that is not about the controller. L1 / R1 go through the kinds at the left, L2 / R2 further in a long list, left / right change (hold for faster), Triangle default, again for all of this kind, again to undo. The mark for the debug log is the last entry under "For testing".
+- **Controller (main menu > System, or from the settings):** what the buttons and sticks do, choosing targets, the camera, the pointer, and which windows of the game you play with buttons. The same way of using it.
+- `/pad` in the chat opens the main menu, `/pad settings` (or `/padsettings`), `/pad controller` and `/pad hotbar` the other three.
 - **Size and text (first in the settings):** the size of all menus, the text size in menus, and the size of everything on the screen (hotbar, quests, chat, health and so on together; each still has a size of its own). All act at once. Menus are larger by themselves on screens higher than 1000 pixels, and never larger than the screen.
 
 Circle goes back one step (an open question, a small menu, something being moved) and closes from the first page. Holding Circle, or Options, always closes. In a question, Cross is always yes, Square is no and Circle goes back; the press that raised the question never answers it. On the map, keyboard, keypad and computer Circle closes at once.
@@ -172,7 +175,7 @@ Switch on the addon "Follow" first. Put "Follow somebody of your group" on the h
 
 ## The menu for a player
 
-From interacting with a player, Square or Cross on one you have chosen, a name in the chat, the group list, or "The menu for this player" in the list of friends. It has what the game's own menu offers for them at that moment, and entries of addons such as "Follow". Up / Down chooses, Cross does it, R3 opens the game's own, Circle closes. A grey entry says why it cannot be used. Leaving, kicking, ignoring and the like need a second press. Settings > Windows > "Menu for a player" brings back the game's.
+From interacting with a player, Square or Cross on one you have chosen, a name in the chat, the group list, or "The menu for this player" in the list of friends. It has what the game's own menu offers for them at that moment, and entries of addons such as "Follow". Up / Down chooses, Cross does it, R3 opens the game's own, Circle closes. A grey entry says why it cannot be used. Leaving, kicking, ignoring and the like need a second press. Settings > Our windows > "Menu for a player" brings back the game's.
 
 ## Party list
 
@@ -192,7 +195,7 @@ On by default (Controls > Camera). While you play with the controller, nothing b
 
 ## Free camera and kept targets
 
-The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
+The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Controller > Camera) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Your enemy stays the target" (Controller > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
 
 ## Auction house and mail
 
