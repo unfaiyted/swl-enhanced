@@ -37,6 +37,14 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 | Work of the thread that holds the game back | | | -31% |
 | Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
+That is a place full of people, where the mod helps most. Running through a zone of the open world, one round each:
+
+| | Off | On | |
+|---|---|---|---|
+| Frames per second | 123 | **145** | +18% |
+| Longest frame | 67 ms | **40 ms** | |
+| Frames over 33 ms (hitches) | 10 | **1** | |
+
 **Memory.** The game is a 32-bit program: it can use 4 GB, however much your computer has, and it may crash when that runs out. That happens in long sessions with many zones.
 
 | After a start of the game | Off | On |
@@ -50,7 +58,7 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 
 **Hitches.** Large pictures are unpacked on another processor core, new textures and scenery are spread over several frames, and ready-made shaders are used instead of being made again while you play (0.5 ms instead of 11 to 142).
 
-> Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the frames in Agartha, standing still, in 8 pairs of 20 seconds. Other places and computers will differ, and Windows has not been tried. If the graphics card is your limit, expect less.
+> Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the first table in Agartha, standing still, in 8 pairs of 20 seconds; the second in one round each, so it is less certain. In the round before those, right after switching, the game still made about 100 shaders, with hitches; we are working on that. Other places and computers will differ, and Windows has not been tried. If the graphics card is your limit, expect less.
 
 All this is on when you install the mod for the first time. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md).
 

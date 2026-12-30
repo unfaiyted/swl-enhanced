@@ -14,6 +14,8 @@
 
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 
+Running, zone 3030, the second of two rounds each (5 lines of `perf.csv` around the most loading): 123.1 to 145.0 fps (+18%), 1% low 51 to 66, longest frame 67 to 40 ms, frames over 33 ms 10 to 1, over 50 ms 1 to 0. One round each, so the frame rate is rough. In the first round after each change about 100 shaders were made again (longest frames 177 and 93 ms), which is not counted here. `store` held 335 MB of 384 and 2,336 files (85.6 MB) came back.
+
 Memory, after a start of the game each time: shaders in memory 38,328 (226 MB) without and 2,572 (14 MB) with `shaderroom`; the client's heap 929 and 552 MB; addresses free 943 and 1,449 MB. The two starts were in different zones (3070 and 5060), so only the 212 MB of the shaders are certain to come from the switch.
 
 Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). When it was written nothing was built. Addresses with base 0x400000.
