@@ -7,6 +7,7 @@ class SwlPadFound {
     static function start():Void { var L:Object = LoreBase; L.SignalTagAdded.Connect(onTag, ear); }
     static function stop():Void { var L:Object = LoreBase; L.SignalTagAdded.Disconnect(onTag, ear); all = []; }
     static function onTag(id:Number, who:ID32):Void {
+        if (SwlPadRest.asked) return;
         if (who != undefined && !who.Equal(com.GameInterface.Game.Character.GetClientCharID())) return; var y:Number = LoreBase.GetTagType(id); SwlPadOpened.tag(id); SwlPadBar.say("found: " + id + " of kind " + y); if (y == undefined || y != _global.Enums.LoreNodeType.e_Lore) return;
         var n:String = SwlPadQuestData.plain(LoreBase.GetTagName(LoreBase.GetTagParent(id))); all.unshift({id:id, at:getTimer(), name:n == undefined || n == "" || n == "undefined" ? "New lore" : "New lore: " + n}); if (all.length > MOST) all.pop();
     }

@@ -12,6 +12,9 @@ class SwlPadTrack {
         for (var j:Number = 0; j < more.length; j++) if (more[j] != undefined) { more[j].Connect(onQuests, this); signals.push([more[j], onQuests]); }
     }
     function stop():Void { SwlPadTurnIn.start(this, false); delete mc.onEnterFrame; for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
+    function rest(v:Boolean):Void { // while a scene hides us, see SwlPadRest: nothing is heard, and afterwards it is as after a new start
+        SwlPadTurnIn.start(this, !v); for (var i:Number = 0; i < signals.length; i++) if (v) signals[i][0].Disconnect(signals[i][1], this); else signals[i][0].Connect(signals[i][1], this); if (v) return; known = {}; news = {}; names = {}; notes = []; born = getTimer(); learn(); wake();
+    }
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; }
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 

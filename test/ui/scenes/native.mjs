@@ -33,6 +33,9 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
   await native(); s = await left(); console.log('     ' + s); check('native: the player\'s own values are back, not the defaults', has(s, 'CameraFollow=1', 'mission_tracker_visibility=false', 'CrosshairType=3', 'ability_bar_visibility=true', 'abilitybar shown') && !s.includes('swlpadbar'));
   await fire('mode:again', 900); s = await left(); check('native: a zone change stays native', has(s, 'swlpadsmall', 'CameraFollow=1') && !s.includes('swlpadbar'));
 
+  { const fronts = () => logs.filter(l => /^front \d+ \d$/.test(l)).length, sent = () => logs.filter(l => l.startsWith('command ')).length; const f = fronts(), c = sent(); await fire('mode:scene:begin', 400); check('native: a scene, the DLL is told once', fronts() === f + 1 && last('front ').endsWith(' 3')); const from = logs.length; await command(104, 'on'); st.c++; await run(1500);
+    check('native: and nothing else', sent() === c && !logs.slice(from).some(l => /^(front|command|set|CHAT)/.test(l))); await fire('mode:scene:end', 600); check('native: back after it', fronts() === f + 2 && last('front ').endsWith(' 0')); await command(104, 'off'); check('native: commands go on', sent() === c + 1); }
+
   // the wrong UI for this character, and somebody from before there were notes
   await fire('mode:set:SwlPadSmall:false', 60); await fire('mode:set:SwlPadBar:true', 1500); s = await left(); check('native: a character that still has the large UI is handed over', has(s, 'swlpadsmall', 'ability_bar_visibility=true') && !s.includes('swlpadbar'));
   conf.set('Settings.Mode', '0'); st.c++; await run(2000); s = await left(); check('native: the file alone switches as well', has(s, 'swlpadbar') && !s.includes('swlpadsmall'));

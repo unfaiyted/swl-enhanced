@@ -4,7 +4,7 @@ import com.GameInterface.DistributedValue;
 import com.GameInterface.QuestsBase;
 import com.GameInterface.Game.Character;
 class SwlPadSmall {
-    static var inst:SwlPadSmall; static var left:Boolean; static var seq:Number = 0;
+    static var inst:SwlPadSmall; static var left:Boolean; static var hidden:Boolean; static var was:Boolean; /* by a cutscene; and whether we have done what belongs to it */ static var seq:Number = 0;
     static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"these settings", padmode:"play with the controller", padhelp:"this list", padhud:"", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
     var root:MovieClip; var page:SwlPadSmallPage; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
     var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs, about}]; [{name, help}]
@@ -12,7 +12,7 @@ class SwlPadSmall {
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root; left = false; // the class may be the one of an earlier time: the game keeps them
         mc.onLoad = function() { SwlPadSmall.boot(mc); };
-        mc.onUnload = function() { SwlPadSmall.inst.stop(); SwlPadSmall.inst = undefined; };
+        mc.onUnload = function() { SwlPadSmall.inst.stop(); SwlPadSmall.inst = undefined; }; hidden = was = false; mc.OnModuleDeactivated = function() { SwlPadSmall.hidden = true; }; mc.OnModuleActivated = function() { SwlPadSmall.hidden = false; }; // called by the client, as our large interface does
         mc.onEnterFrame = function() { if (SwlPadSmall.inst == undefined) SwlPadSmall.boot(mc); else SwlPadSmall.inst.frame(); };
     }
     static function boot(mc:MovieClip):Void { if (inst == undefined && !left) { inst = new SwlPadSmall(mc); inst.start(); } }
@@ -54,7 +54,7 @@ class SwlPadSmall {
         var all:String = String(DistributedValue.GetDValue("SwlPadArgs", "")); if (all == "none") return ""; var a:Array = all.split(" "); var o:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != "" && a[i].charAt(0) != "%" && a[i] != "undefined") o.push(a[i]); return o.join(" ");
     }
     function typed():Void {
-        var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); say("small: command " + n);
+        var n:Number = Number(number.GetValue()); if (!(n > 0) || hidden) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); say("small: command " + n);
         if (n >= 100) { send("command", n + " " + w); return; } if (n == 8) return; if (n == 1 && w != "") { var a:Object = {settings:2, addons:4, help:6, mode:9}; n = a[w.toLowerCase()]; if (n == undefined) n = 3; else w = ""; }
         if (n == 1 || n == 2 || n == 4) page.show(!page.open); else if (n == 9) { w = w.toLowerCase(); if (w == "game" || w == "native") print("These are the game's own controls."); else controller(); }
         else if (n == 6) { for (var i:Number = 0; i < list.length; i++) { var h:String = HELP[list[i].name] != undefined ? HELP[list[i].name] : list[i].help; if (h != "" && h != undefined) print("/" + list[i].name + "  " + h); } }
@@ -83,5 +83,7 @@ class SwlPadSmall {
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) data("latency", ms); }
         var q:Object = QuestsBase.GetQuest(Number(DistributedValue.GetDValue("ActiveQuestID", 0)), false, false); data("quest", q == undefined ? "" : q.m_MissionName);
     }
-    function frame():Void { tick++; if (tick % 12 == 1) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame(); }
+    function frame():Void {
+        if (hidden != was) { was = hidden; if (was) { page.show(false); front(3); } else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; } } if (was) return; tick++; if (tick % 12 == 1) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame();
+    }
 }

@@ -24,7 +24,7 @@ class SwlPadQuests {
         menu = SwlPadArt.clip(mc, "menu"); menu.modal = true; menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); title = SwlPadArt.text(menu, "title", 16, 8, 408, 14, "left", true, SwlPadArt.TEXT); acts = new SwlPadList(menu, "acts", b, 14, 36, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menuHelp = new SwlPadHint(menu, "help", 16, 0, 408, 13, "left", false, SwlPadArt.SOFT); menu._visible = false;
     }
     function stop():Void { hideTip(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Disconnect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Disconnect"](onChange, this); }
-    function onNoRoom():Void { tell("No room for the reward. Make space in your bags.", true); sent = {}; stale = true; SwlPadSound.play("refuse"); }
+    function onNoRoom():Void { if (SwlPadRest.asked) return; tell("No room for the reward. Make space in your bags.", true); sent = {}; stale = true; SwlPadSound.play("refuse"); }
     function tell(s:String, no:Boolean):Void { said = s; bad = no == true; }
     function onChange():Void { stale = true; } // redrawn on the next frame, however many of these arrive at once
     function focus(id):Void { want = id; } // a quest, or "reports"

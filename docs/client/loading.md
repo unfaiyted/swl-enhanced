@@ -183,7 +183,7 @@ Marks 4, 8 and 16 are not needed for any of this: 4 is only set in the states 0 
 
 The addresses 11be88b to b16f06 in the samples are not the layout of new windows but Flash cleaning up its memory (B).
 
-**Built: `keepui`** (`addons/perf/t_keepui.h`), off by default, not tried in the game yet. Not the mark is held back, as proposed first, but only the answer of single windows. The state, the marks, `guimode`, all messages and all who listen stay as they are. There is one place where the client asks a window's rule (`0x4CCBCC` in `0x4CCA30`). If the answer is no, the window is open, the state has just become 13, and the window is on a list, the answer is yes. When 12 is back the rule says yes by itself.
+**Built: `keepui`** (`addons/perf/t_keepui.h`), off by default. In the game on 2026-12-30: three teleports within Kingsmouth, 8 windows stayed each time, none given up; what it saves is not measured cleanly yet. Not the mark is held back, as proposed first, but only the answer of single windows. The state, the marks, `guimode`, all messages and all who listen stay as they are. There is one place where the client asks a window's rule (`0x4CCBCC` in `0x4CCA30`). If the answer is no, the window is open, the state has just become 13, and the window is on a list, the answer is yes. When 12 is back the rule says yes by itself.
 
 - **Never beyond the frame.** If the mark is not back when the interface moves on (`0x4211CA`), the client's own round (`0x4AB000`) closes what was held, before a picture shows it. The same at any other state, if the character is not the same one afterwards (address and number), and when the switch goes off. Only state 13. In state 14 the character and the zone are new, and it takes seconds.
 - **Everything not on the list goes the client's way,** at the same moment as today. So shop, bank, talk, crafting, claims, trade, loot, bags and the like close as ever, without us having to know them.
@@ -257,6 +257,40 @@ The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a compariso
 
 2, 3 and 4 together: the 124 ms frame becomes about 70, the 577 about 430 to 440. With 5 about 350 to 390. The hitch gets clearly shorter but stays one; only 1 could take away most of the rest. None of them touches who is seen or what can be targeted, nor what goes to the server. All are the client's own code or d3dx, so they should work on Windows too; that is not tested.
 
+## A cutscene
+
+Two scenes in zone 3120 on 2026-12-30, the game held to four cores of 3.3 GHz, `onesweep` on. A scene sets the mark 16 (`0xADFD67`, end `0xAE008C`), which takes `INPLAY` away as a teleport does. But here seconds lie between closing and opening. The kinds below are the main thread's samples, shared out over the frame; where there are only two or three samples they are rough.
+
+| Frame | What it is |
+|---|---|
+| first, start: 100, 94 ms | Flash closes the windows and cleans up |
+| 107, 116, 142, 113 ms | the main thread waits for the drawing thread, which draws the new view for the first time (2 or 3 samples each) |
+| end: 81 ms | the end of the scene itself, then Flash |
+| **213 ms** | the main thread waits for the drawing lock `0x26C2408` (`0xB87530`), all 12 samples. Pieces of the map are exchanged (`0xB9ADF0`, nine pictures; their callers are the map's), and giving back the old picture (`0xB98660`) needs the lock. The drawing thread has it during the whole frame. That it is the map is LIKELY: read from the callers, not seen by name |
+| **611 ms** | Flash builds 48 windows, ours among them: about 480 ms, its clean-up about 100, the last sample a piece of the map. The drawing thread has nothing to do |
+| 181, 73, 61 ms | mostly waiting for the drawing thread, which draws the new windows for the first time; 40 ms clean-up |
+| 169 ms | Flash fills the new windows |
+| second, start: 108, 87 ms | Flash closes the windows; more than half of the second frame is clean-up |
+| end: 92 ms | the same pieces of the map (2 samples) |
+| 435, 98, 176 ms | Flash builds and fills the windows, about 470 of 710 ms; clean-up about 150 |
+
+**Built: `keepscene`** (`addons/perf/t_keepscene.h`), off by default, not tried in the game yet. The client knows windows that it only hides when it closes them (flags `0x60` at `+0x40`; `HUDBackground` and `GetEffects` are such). For the windows on the list it is told so during this one closing (`0x4CCC88`). It signs them off, calls `OnModuleDeactivated`, and sets `_visible` to false; at the end it finds them alive, shows them and calls `OnModuleActivated`. A hidden clip gets no mouse, and signing off is the client's own.
+
+- **On the list:** ours, `AbilityBar`, `LeftEnergy`, `RightEnergy`, `HUDXPBar`, `Compass`, `LatencyWindow`, `DodgeBar`, `AnimaWheelLink`. Their scripts were read for sounds and for things sent to the game.
+- **Not on it:** `LeftWeaponStatus`, `RightWeaponStatus`, `MissionTracker`, `MainMenu` (play sounds when something happens), `UltimateAbility` (shows itself), `SignUpNotifications`, loot, trade, shop and rewards (would open on news), and as with `keepui` everything that shows others or places.
+- **Let go** before the client does anything else, by its own closing: any change of its state, another character or none, death, not in the world, few addresses left, the switch going off. Also a window it does not open again at the end.
+- **Our own interface** (`ui/SwlPadRest.as`) stops all its clocks, says "gone" to the DLL as before, ends its signals for quests, bags and gains, and ignores what the game says meanwhile. Back again it reads everything anew, as after a teleport to another place. If a window of ours, a talk, a shop, a trade or a question is open or put aside when the scene begins, it is thrown away and made anew at the end, as without the switch. Scenes often begin out of a talk, so this may be frequent; `swlpad.log` says which it was.
+- **One thing left:** a tooltip open over the ability bar at the moment the scene begins. Flash should close it when the clip is hidden; not checked.
+
+**What will remain,** and what could be done. Nothing of this is built.
+
+| | Size (first / second scene) | Idea | Risk |
+|---|---|---|---|
+| windows not on the list, about 38 of the 48 | the rest of 622 / 489 ms Flash | during the scene there is time: the client can load a window hidden (`0x4CE160`, `0x4CDB20`), one every few frames. But a window's script runs when it is loaded, so each one must be read for what it says, plays or asks. First look at which cost most: the log names them all | middle |
+| map pieces waiting for the lock | 213 / up to 92 ms | put the nine old pictures on a list and give them back when the drawing thread has let go of the lock. The memory stays a few frames longer | low to middle: who else holds the picture must be read first. The best next step, it needs no window |
+| waiting for the drawing thread at the start | about 365 ms / hardly any | the first drawing of a new view: steps of detail, shaders, textures. `ready`, `lists` and `unpack` already work on it. Nothing of its own proposed | - |
+| first drawing of new Flash shapes | about 100 to 200 ms / little | goes down with every window that stays, as its shapes are kept | none |
+
 ## The freeze after a jump pad in Agartha
 
 Not solved: the code gives candidates, no proof. Recorded on one day in zone 5060: 14 frames of 0.39 to 0.78 s (and one of 2.6 s) in which both threads did next to nothing. The lengths vary, so it is no fixed time. The log, which covers the three of the afternoon, shows no change of the client's state then, so neither the picture for a teleport (`0xAC71E0`) nor the change of zone (`0x51EAE0`) takes part.
@@ -269,6 +303,45 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 4. `0xBC2280` (a Flash file, `Sleep(20)`), `0xD11080` (working memory for ground, water and shadows), and waits inside the graphics driver.
 
 `tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
+
+## Everybody around you is made in one frame
+
+2026-12-30, 12:31:48, zone 5060, a jump pad: one frame of 184 ms, 183 of them work of the main thread; 72 ms two seconds before. From the samples of `watch` (159 of the 184 ms were seen):
+
+| Part | Share of what was seen | How sure |
+|---|---|---|
+| making characters from the server's descriptions (`0x6CD150`): clothes, feats, buffs and their scripts | 58%, probably 65% | PROVEN by the callers, the 7% likely |
+| files read on the main thread | 14% | proven; that they belong to these characters is likely |
+| memory work without a caller to be seen | 14% | open |
+| an ordinary frame | 7% | |
+
+So at least 94 ms, probably 150 to 165, in one round over the messages: about 35 to 45 people of 4 to 5 ms each (estimate). No single place stands out, so there is no cheap repair.
+
+**The way of a message.** Once a frame `0x85BA70` goes through three connections with `0x8B8DF0`; `0x517930` takes a parcel apart and gives each message to `0x518080` (call at `0x517A16`), which has it done at once by `0x5189C0`, or puts it into a queue while `+0x3C` of the engine is set. All before the clock is read.
+
+**Built: `arrive`** (`addons/perf/t_arrive.h`), off by default, not tried in the game. It stands at that one call and puts aside full descriptions of characters that do not exist yet. 18 kinds of messages were read and concern only the one they are for, three of them a second one too: these wait behind him. Any other kind first makes everybody who waits. That the server sends no such other kind in the middle of an arrival is OPEN; if it does, the switch does little, and `/perf` names the kind. The limits are in [performance.md](../performance.md#the-rule-about-who-is-seen-read-this-before-you-build); they rest on an estimate of what one character takes, so they can be passed by a few ms. "In a fight" is asked five times a second.
+
+**On a slow computer with possible enemies only** (30 of them, 6 ms each, 30 ms for the rest of a frame) 50 ms allow no second part: the test gives 178 ms instead of 184. With 100 ms allowed it is 61 ms. `SLIP` in `t_arrive.h`.
+
+### Other long frames, on four slow cores (12:38 to 12:49)
+
+By the time over all long frames, main thread only:
+
+| Where | Flash | waits for the drawing thread | the physics | new characters | scripts of buffs and feats |
+|---|---|---|---|---|---|
+| 5060, walking, 15 frames, 1048 ms | 23% | - | 2% | 14 to 20% | 15% |
+| 3120, fights and a run past many enemies, 62 frames, 3195 ms | 39% | 20% | 5% | 2% | 2% |
+
+New characters explain the four longest in 5060 (145, 139, 125 and 108 ms: about 103, 126, 62 and 45 to 60 ms of them), not the two of about 70, for which there are too few samples. In 3120 they matter for single frames only: the 123 ms at 12:49:11 were about 40 ms of new characters, 20 of Flash, 25 of the physics, and small things. Taking characters away (`0x9BF690`) was about 49 ms in 5060 in all; `arrive` does not touch it.
+
+### The wait for the physics
+
+`0x526883` calls `0x8DF3F0` once a frame. It cuts the time of the frame into pieces of at most 50 ms, and for each it starts a step (PhysX) and sleeps at `0x8DF4CC` until it is done. So one step up to 50 ms, two above, three above 100. The work goes through `0x8DCDD0` to the threads for jobs, the same that unpack and animate; the main thread does not help.
+
+- **Not a chain:** before the 123 ms frame the last long one had 38 ms. But the clock is read after the messages (`0x4210D7` after `0x4210AE`), so what they take counts for the same frame: 50 ms of new characters give a second step at once. `arrive` would take that away
+- **In the samples** it is one long sleep, up to 25 ms, in 21 of 370 long frames, 3% of their time in all. It comes together with new characters: of 14 frames over 50 ms in which some were made, 8 had it; of 49 others, 5. New bodies in the step, or more steps, would both explain that
+- **OPEN:** whether the step is slow or no processor is free for it. The threads seen during it were asleep, but `watch` looks at only one other thread at a time. `physics` counts it (`addons/perf/t_physics.h`)
+- If nobody is at work during most of it, the main thread could do the waiting pieces itself instead of sleeping. The step must not be moved or left out: the server is told what comes out of it
 
 ## First visits, the main thread's side
 
