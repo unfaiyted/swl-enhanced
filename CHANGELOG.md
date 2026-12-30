@@ -19,6 +19,8 @@
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `starts`, a counter of Perf ("Count files that wait for their turn"), under Measuring: whether the game holds back files while the helpers that load them have nothing to do. It changes nothing
 - `news`, a counter of Perf ("Count groups of things with news"), under Measuring: whether the game could be told what is new instead of asking thousands of groups in every frame. It changes nothing
+- `/perf` says how many things the game looks at to find what is visible, how many questions it asks the graphics card for that, and how many of them hide something. `perf.csv` has seven more columns for it, beginning with `vis_`; the old table is kept as `perf.old.csv`
+- `groups`, a counter of Perf ("Count what is drawn alone, and why"), under Measuring. It changes nothing
 - Our own UI files are stored unpacked, so the game has 4 to 6 ms less to do when it loads them. They take about 1 MB more on the disk
 - `bones` ("Names of bones looked at quicker"), off by default and not tried in the game yet: the moment in which many people or monsters appear at once may be up to 4 ms shorter
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads

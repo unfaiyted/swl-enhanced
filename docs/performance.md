@@ -120,6 +120,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
+| `groups` | changes nothing, counts groups of equal things in the colour of the picture, why they are not joined, and changes of material ([client/visibility.md](client/visibility.md), 2 and 3) | costs a little | tests only |
 
 Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
 

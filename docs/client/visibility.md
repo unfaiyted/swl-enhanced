@@ -1,8 +1,10 @@
 # What is visible, and how many draws that makes
 
-Study of 2026-12-29, by reading the DX11 client and from one recording of the drawing thread. Nothing was built and nothing was tried in the game. Addresses with base 0x400000. PROVEN means read in the machine code; LIKELY means one named doubt is left; OPEN means not settled. Gains are always estimates.
+Study of 2026-12-29, by reading the DX11 client and from one recording of the drawing thread. Nothing was tried in the game. Addresses with base 0x400000. PROVEN means read in the machine code; LIKELY means one named doubt is left; OPEN means not settled. Gains are always estimates.
 
 The recording: 170 s, 310,783 samples, about 21,000 frames, so 8.1 ms of the drawing thread a frame and 1% is 0.08 ms. It was taken with `latent`, `instance`, `consts`, `twice` and `ahead` off. Shares are of the drawing thread and include what a function calls, unless "own" is said.
+
+**What came of it.** The counters of finding 1 are in `/perf` and `perf.csv` (`vis_...`), without a switch. The counter for the groups is the switch `groups`. **Finding 2 is not built:** that the picture stays the same cannot be proven, see section 2.
 
 ## Findings
 
@@ -14,7 +16,7 @@ The recording: 170 s, 310,783 samples, about 21,000 frames, so 8.1 ms of the dra
 | 4 | the client can switch the questions off with one word that it reads each frame | 0x1B96488 | PROVEN | questions 1.3%, waiting 0.75% and more in the driver | probably a loss; pays only where fewer than about 40 to 140 draws a frame are hidden |
 | 5 | a limit by distance for each thing stands ready and unused | 0xDA09E0 | PROVEN | - | changes the picture; at most a few tenths of a percent beyond `looksmall` |
 
-There is no large lead here. The two blocks are large because of what they do, not because of one mistake. Findings 1 and 2 come first, 1 because it is only looking.
+There is no large lead here. The two blocks are large because of what they do, not because of one mistake. Finding 1 comes first, as it is only looking.
 
 ## 1. How Umbra works here, and its counters
 
@@ -64,7 +66,7 @@ The depth is not a price of the questions alone: the client keeps it when they a
 
 The client counts too: test boxes drawn 0x255F1C8, answers waited for 0x255F1CC, time waited 0x255F1D0. It clears these once a frame near 0xC6194B.
 
-**To build:** a line in `/perf` that remembers the seven numbers once a frame on the drawing thread and shows differences over 300 frames. Reading only, no patch. An hour or two. Stand still 30 s each in Agartha, outdoors in Kingsmouth and indoors. That answers how many questions a frame asks and how many of them save something. **These numbers are not known today.** The names in the client's table say what is counted; that they mean what they say is LIKELY.
+**Built** (`addons/perf/t_umbra.h`): `/perf` says them for a frame since the last line, and each line of `perf.csv` has them. Reading only, no patch. Stand still 30 s each in Agartha, outdoors in Kingsmouth and indoors, and type `/perf`. That answers how many questions a frame asks and how many of them save something. **These numbers are not known today.** The names in the client's table say what is counted; that they mean what they say is LIKELY.
 
 ## 2. The order of drawing
 
@@ -83,11 +85,15 @@ The check value (0xE31560) begins with the value of the material's block (0xDC30
 
 **Near to far** would only help the graphics card, and the depth of the picture is drawn first anyway. Not worth anything for the thread.
 
-**Repair to try.** At 0xD9D506 `mov eax,[esi+6Ch] / and eax,3FFFFh / or ecx,eax`: take the 18 bits from the material's value (0xDC3010 has it ready) instead of the mixed one. Equal things have equal materials (0xE31DA2 compares them), so they still have equal keys and are joined as before; transparent things leave earlier and keep their order. One hook, half a day with a test.
+**The repair that was thought of, and dropped.** At 0xD9D506 `mov eax,[esi+6Ch] / and eax,3FFFFh / or ecx,eax`: take the 18 bits from the material's value (0xDC3010 has it ready) instead of the mixed one. Equal things have equal materials (0xE31DA2 compares them), so they still have equal keys and are joined as before; transparent things leave earlier and keep their order. One hook, half a day with a test.
 
-**What could go wrong.** Two ordinary things in exactly the same place: which one wins may change. Today it is chance as well, but the same chance each frame; it stays so with the new key. `onceonly` and `keepblocks` change how the check value is made, so it must be tested with them. Only entries whose check value comes from 0xE31560 have a part with a material at +0x84; for other kinds of batch, and for entries with the byte at +0x60 set, the old bits must stay.
+**Why it is not built.** Where two surfaces have exactly the same depth, the order decides which one is seen: the last one if the test lets equal depth pass, the first one if not. No setting of the test makes the order meaningless. Such surfaces are likely where pieces of scenery overlap, floors above all, and nothing in the client says that there are none. What lies on others or can be seen through has its own bits in the key and could be left out; these ordinary ones cannot be told apart from the rest. To keep the order only where two things touch, each would have to be compared with all it passes: some 100,000 comparisons for 500 groups, about as much time as there is to win.
 
-**Gain.** OPEN. It is nothing if most materials are used by one mesh only. So count first, see 3.
+Today's order is chance, too: the check value is made of addresses of textures and buffers (0xDC3010, 0xE31560), which probably differ from start to start. So it would be no worse a picture than after a restart. But it would not be the same picture, and it could only be a LOOK switch, if `groups` shows that it is worth one.
+
+Also to mind: `onceonly` and `keepblocks` change how the check value is made, so it must be tested with them. Only entries whose check value comes from 0xE31560 have a part with a material at +0x84; for other kinds of batch, and for entries with the byte at +0x60 set, the old bits must stay.
+
+**Gain.** OPEN. It is nothing if most materials are used by one mesh only. `groups` says how often the material changes now and how few changes would do.
 
 ## 3. The remaining draws
 
@@ -106,7 +112,7 @@ So nine tenths are the main view: colour and depth of the same things. Figures, 
 
 **Why the client does not join two things** (0xE31D30). All of this must be equal: the material's block with its textures and constants; the piece of the mesh (+0x88, +0x8C); its buffers (+0x304 to +0x318, +0x328); 20 bytes at +0xE0; and a row of values at +0x274 to +0x298, +0x340, +0x360. How often each of them is the reason is OPEN.
 
-**Counter for it.** After the call at 0xC63D1E, go through the finished groups of the colour pass and count: groups; groups with one thing; neighbours with the same material; different materials in the list. If there are far fewer materials than groups, finding 2 is worth building. If groups are single because of the row of values alone, those values could go into the numbers of each thing, as the place already does. Look only, half a day.
+**The counter** is the switch `groups` (`addons/perf/t_groups.h`). It stands at 0xD9D96B, where the function gives back its working area: the table of groups is finished then. It counts groups, groups with one thing, changes of material, different materials, and for each group why it is not one with another. If groups are single because of the row of values alone, those values could go into the numbers of each thing, as the place already does.
 
 **Joining unmoving scenery at loading.** Three things stand against it in the client:
 
