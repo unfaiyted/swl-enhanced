@@ -4,12 +4,16 @@
 
 **No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
 
-**One thing was loosened on 2026-12-30: how soon somebody is made.** A frame of 184 ms after a jump pad is worse than a person who appears a little later: in a long frame nobody can be seen, aimed at or answered. So characters that the server has just named may be made over several frames. **Smooth frames come first**: the user decided the same day, after the first try, that enemies may come later than the 50 ms allowed before if the game gets smoother by it. The measure is the end of the one long frame there would have been:
+**One thing was loosened on 2026-12-30, and again later that day: how soon somebody is made.** In a long frame nobody can be seen, aimed at or answered, so it is worse than a person who appears later. The user's decision: characters may take much longer to appear as long as the game stays smooth, on slow computers too; there is no tight limit. So characters that the server has just named may be made over as many frames as it takes:
 
-- possible enemies first, before everybody else, up to about 250 ms after it. If that is not enough, larger parts, up to 40 ms of a frame and slowly more, but not all in one
-- everybody else up to half a second after it
-- at once: who has a target, attacks, casts, is held; your target, group, raid and pet; whom a message names; everybody in a fight and where players may fight each other
-- nothing sent to the server changes, and each character's messages keep their order
+- the frame decides, not the clock: new people may make a frame longer by a quarter of what it takes on this computer at that time, 2 to 8 ms. A dear one is paid off by frames without anybody. A slow computer makes fewer in a second
+- one person is the smallest part. Whoever alone takes 45 ms still makes one frame that much longer
+- possible enemies first, then everybody else, each time the nearest first
+- at once: who has a target, attacks, casts, marks the ground, is held; your target, group, raid and pet; whom a message names that has to be done now; everybody in a fight and where players may fight each other, also those who still wait when a fight begins
+- nobody stays missing: a possible enemy after 3 s, anybody else after 10 s, goes before all others, and frames then give twice as much. At most 300 people and 6000 messages wait
+- nothing sent to the server is changed by us, and each character's messages keep their order
+
+In tests with 40 people of 4.5 ms and frames of 12 ms the last possible enemy (of 15) was there after 0.5 s and the last other after 0.9 s; with 12 ms each and frames of 30 ms the last of 40 after 2.4 s.
 
 For everybody who has been made, the rule above holds as it did. `arrive` is the only switch that uses this.
 
@@ -191,7 +195,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `onesweep` | Flash looks through its memory once when all windows close, not once for each | against stutter: about 45 ms of a teleport's long frame, reckoned from recordings | written, tests not run yet |
 | `keepui` | windows that show only yourself stay open at a teleport within the zone | against stutter: a part of the 250 to 300 ms for closing and opening all windows; how much is not known yet | tested outside the game, not tried in it yet |
-| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | game, once, its first version (2026-12-30, Agartha, pads, processors 94% busy): nobody missing; long frames 273, 128, 153, 122, 141, 225 ms without, 164 and 170 with. The version of now only in tests: 40 people, longest part 19 ms instead of 186 |
+| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | game, once, its first version (2026-12-30, Agartha, pads, processors 94% busy): nobody missing; long frames 273, 128, 153, 122, 141, 225 ms without, 164 and 170 with. The second version, 16:29 to 16:36 the same day: the longest time for messages in a frame still 166 ms of 179, mostly because lists of movements made everybody at once. The third, of now, only in tests: 40 people, longest part 5 ms instead of 186 |
 | `mapback` | old pieces of the map given back at the end of the frame when the drawing thread holds its lock | against stutter: small, about 20 ms of a frame of 213 at the end of a cutscene, reckoned | tested outside the game, not tried in it yet |
 | `keepscene` | the same windows only hidden during a cutscene, not thrown away and made anew | against stutter: a part of the 0.8 to 1.4 s of long frames at the end of a scene (four slow cores); how much is not known yet | tested outside the game, not tried in it yet |
 | `splash` | the picture of a teleport is made in the one size that is looked at | against stutter: about 50 of 100 ms, measured outside the game | written, tests not run yet |
