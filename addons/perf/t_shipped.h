@@ -12,7 +12,7 @@
 #include "shipped.h"
 extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; }
 namespace tweak { namespace shipping {
-typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
+typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, READY = 8, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static patch::Call g_call; static U8 *g_shaders, *g_find, *g_give; static U8** g_level; // what looks after the shaders; the client's search in a group; its "free"; what knows the graphics card
 // What a keeper leaves for the next copy: a named section with this in it, there as long as the keeper is
@@ -44,19 +44,21 @@ static bool text(Peek& peek, U8* s, char* to, int size) { U cap; char* from = (c
 static bool fit(::shipped::Index& x) { // marks the shaders of the groups the client takes from the file: their source has the check value that is in the file
     struct Span { U from, to; }; std::vector<Span> v; std::vector<std::pair<std::string, U>> seen; Peek peek; struct { void* a; U8** list; U n; } all; if (!peek(all, g_shaders) || all.n > 400) return false; static const int PLACE[7] = {0, 1, 0, 2, 5, 4, 3}; // where a kind has its group and its source in the object
     for (U o = 0; o < all.n; o++) { U8* object; char name[64], from[64]; if (!peek(object, all.list + o) || !text(peek, object + 0x18, name, sizeof name)) return false;
-        for (auto& s : x.stages) { U8* map; if (s.name != name || !peek(map, object + PLACE[s.kind] * 4) || !map || !text(peek, object + 0x34 + 0x1C * PLACE[s.kind], from, sizeof from)) continue; U h = 0; bool had = false; for (auto& q : seen) if (q.first == from) { h = q.second; had = true; } if (!had) { if (!hashOf(from, h)) h = 0; seen.push_back({from, h}); } if (h && h == s.file && s.first < s.end) v.push_back({s.first, s.end}); } }
+        U8 dx9; if (!peek(dx9, object + 0x1A0)) return false; for (auto& s : x.stages) { U8* map; if (s.name != name || !peek(map, object + PLACE[s.kind] * 4) || !map || !text(peek, object + 0x34 + 0x1C * PLACE[s.kind], from, sizeof from)) continue; U h = 0; bool had = false; for (auto& q : seen) if (q.first == from) { h = q.second; had = true; } if (!had) { if (!hashOf(from, h)) h = 0; seen.push_back({from, h}); } s.source = from; s.now = h; s.dx9 = dx9 != 0; if (h && h == s.file && s.first < s.end) v.push_back({s.first, s.end}); } }
     std::sort(v.begin(), v.end(), [](const Span& a, const Span& b) { return a.from < b.from; }); for (auto& i : x.items) { auto n = std::upper_bound(v.begin(), v.end(), i.at, [](U at, const Span& s) { return at < s.from; }); i.fits = n != v.begin() && i.at < (n - 1)->to; } return true;
 }
 // ---------- our thread that reads ----------
 enum { IDLE, ASKED, GOOD, BAD, LATE };
-static struct { CRITICAL_SECTION lock; ::shipped::Item item; int kind; U8 key[::shipped::KEY], b[::shipped::KEY + 4 + ::shipped::MOST]; volatile LONG state; } g_slot; static bool g_made;
+// Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. missed: the client makes it itself now
+static File* (*g_more)(const char* name, int kind, const void* key, ::shipped::Item& item); static void (*g_missed)(const char* name, int kind, U8* entry);
+static struct { CRITICAL_SECTION lock; File* from; ::shipped::Item item; int kind; U8 key[::shipped::KEY], b[::shipped::KEY + 4 + ::shipped::MOST]; volatile LONG state; } g_slot; static bool g_made;
 static ::shipped::Index g_index; static FILETIME g_time; static U g_size; static volatile LONG g_ready, g_full, g_end, g_halt, g_uses, g_ours; static HANDLE g_thread, g_lister, g_ask, g_done; static volatile LONG g_delay; // ready: 0 not yet, 1 the refused groups are listed, -1 not as expected. full: the same for all others. ours: the call leads to us. halt: for the lister, end: for the reader. delay: for the test
-static CRITICAL_SECTION g_turn; static struct { volatile LONG taken, late, wrong, missing, again; double ms, most; } g_sum;
+static CRITICAL_SECTION g_turn; static struct { volatile LONG taken, late, wrong, missing, again, ahead; double ms, most; } g_sum;
 static DWORD WINAPI reader(void*) {
     File f; f.open(g_file); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); // somebody waits for us
     while (!g_end) {
         if (WaitForSingleObject(g_ask, 200) != WAIT_OBJECT_0) continue; auto& s = g_slot; if (g_delay) Sleep(g_delay); U n = ::shipped::KEY + 4 + s.item.len;
-        bool ok = f.read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind);
+        bool ok = (s.from ? *s.from : f).read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind);
         if (InterlockedCompareExchange(&s.state, ok ? GOOD : BAD, ASKED) == ASKED) SetEvent(g_done); else InterlockedExchange(&s.state, IDLE); }
     return 0;
 }
@@ -69,7 +71,7 @@ static DWORD WINAPI lister(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); File f; bool open = f.open(g_file);
     if (open && g_index.whole && g_size == f.n && !CompareFileTime(&g_time, &f.t)) g_ready = g_full = 1; // from the last time it was on
     else for (bool all : {false, true}) { ::shipped::Index x; bool ok = open && ::shipped::index(f, x, all, &g_halt) && ::shipped::known(x); while (ok && all && !g_halt && !at<volatile U8>(g_shaders, 0x3C)) Sleep(50); /* the client is still at its own loading */ if (g_halt) return 0; if (ok && all) ok = fit(x);
-        if (ok) { EnterCriticalSection(&g_slot.lock); g_index.stages.swap(x.stages); g_index.items.swap(x.items); g_index.whole = all; g_size = f.n; g_time = f.t; LeaveCriticalSection(&g_slot.lock); } if (all) g_full = ok ? 1 : -1; else { g_ready = ok ? 1 : -1; if (!ok) { g_full = -1; return 0; } } }
+        if (ok) { EnterCriticalSection(&g_slot.lock); g_index.stages.swap(x.stages); g_index.items.swap(x.items); g_index.shared.swap(x.shared); g_index.whole = all; g_size = f.n; g_time = f.t; LeaveCriticalSection(&g_slot.lock); } if (all) g_full = ok ? 1 : -1; else { g_ready = ok ? 1 : -1; if (!ok) { g_full = -1; return 0; } } }
     if (g_keeper.retire) { if (g_full == 1) inherit(); else g_ready = -1; } return 0; // without a list the one before us goes on
 }
 // ---------- where the client would compile ----------
@@ -77,14 +79,14 @@ static bool put(U8* entry, U8* code, U n) { __asm__ volatile("pushl %%ebx; pushl
 static bool ours(const char* name, int kind) { for (auto& k : ::shipped::KNOWN) if (k.kind == kind) return !strcmp(name, ::shipped::NAME); return false; }
 static const char* named(U8* object) { return at<U>(object, 0x2C) < 16 ? (char*)object + 0x18 : at<char*>(object, 0x18); }
 extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_shippedTake(U8* e) { // on whatever thread wants the shader. 1: it has its code now
-    if (g_ready != 1 || !e || at<void*>(e, 0x28)) return 0; U8 *map = at<U8*>(e, 0x20), *card = *g_level; if (!map || !at<U8*>(map, 0) || !card || at<int>(card, 0x104) < 0xB000) return 0; int kind = at<int>(map, 4); const char* name = named(at<U8*>(map, 0)); bool mine = ours(name, kind) && g_uses & SHIPPED; if (!mine && g_full != 1) return 0;
-    LARGE_INTEGER q, a, b; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&a); auto& s = g_slot; EnterCriticalSection(&s.lock); auto i = g_index.find(::shipped::id(name, kind, e)); bool ok = false;
-    if (!i || !(mine || i->fits)) { if (mine) InterlockedIncrement(&g_sum.missing); LeaveCriticalSection(&s.lock); return 0; }
+    if ((g_ready != 1 && !g_more) || !e || at<void*>(e, 0x28)) return 0; U8 *map = at<U8*>(e, 0x20), *card = *g_level; if (!map || !at<U8*>(map, 0) || !card || at<int>(card, 0x104) < 0xB000) return 0; int kind = at<int>(map, 4); const char* name = named(at<U8*>(map, 0)); bool mine = g_ready == 1 && ours(name, kind) && g_uses & SHIPPED; if (!mine && g_full != 1 && !g_more) return 0;
+    LARGE_INTEGER q, a, b; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&a); auto& s = g_slot; EnterCriticalSection(&s.lock); auto i = g_index.find(::shipped::id(name, kind, e)); bool ok = false; File* from = 0; ::shipped::Item other; if (i && !(mine || (i->fits && g_full == 1))) i = 0; if (!i && g_more && (from = g_more(name, kind, e, other))) i = &other;
+    if (!i) { if (mine) InterlockedIncrement(&g_sum.missing); if (g_missed) g_missed(name, kind, e); LeaveCriticalSection(&s.lock); return 0; }
     if (s.state != IDLE) InterlockedIncrement(&g_sum.late); // still at the one that took too long
-    else { s.item = *i; s.kind = kind; memcpy(s.key, e, sizeof s.key); s.state = ASKED; SetEvent(g_ask); bool came = WaitForSingleObject(g_done, i->fits ? WAIT_GIVEN : WAIT) == WAIT_OBJECT_0;
+    else { s.item = *i; s.from = from; s.kind = kind; memcpy(s.key, e, sizeof s.key); s.state = ASKED; SetEvent(g_ask); bool came = WaitForSingleObject(g_done, i->fits ? WAIT_GIVEN : WAIT) == WAIT_OBJECT_0;
         if (!came && InterlockedCompareExchange(&s.state, LATE, ASKED) != ASKED) came = WaitForSingleObject(g_done, INFINITE) == WAIT_OBJECT_0; // it was ready in this very moment
         if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else InterlockedIncrement(&g_sum.wrong); s.state = IDLE; } }
-    if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(!mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
+    if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
 }
 // The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it
 __attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " PATCH_OUT "jmp *_swlpad_shippedWas; 1: leal 12(%esp),%esp; " PATCH_OUT "jmp *_swlpad_shippedOn"); }
@@ -125,7 +127,7 @@ template <class F> static bool walk(Peek& peek, F f) { // f(object, map, its dat
 struct Held { U known, held, bytes, used; double ms; }; static Held held() { Held r = {}; if (!found()) return r; LARGE_INTEGER q, a, b; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&a); Peek peek; if (!walk(peek, [&](U8*, U8*, Map&, U8*, Entry& x) { r.known++; if (x.code) { r.held++; r.bytes += x.len; } if (x.object) r.used++; return true; })) r.known = 0; QueryPerformanceCounter(&b); r.ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; return r; }
 static const char HEAD[] = ",shaders_held,shaders_mb,shaders_used"; static void line(char* o, int size) { Held h = held(); if (h.known) snprintf(o, size, ",%u,%u,%u", h.held, h.bytes >> 20, h.used); else snprintf(o, size, ",,,"); }
 static int tell(char* o, int size) {
-    if (g_ready < 1 || (g_keeper.retire && !g_ours)) return snprintf(o, size, g_ready < 0 ? "the file of ready-made shaders is not the one we know: nothing is taken from it" : "still reading what is in the file"); LONG n = g_sum.taken + g_sum.again; Held h = held();
+    if (g_ready < 1 || (g_keeper.retire && !g_ours)) return snprintf(o, size, g_ready < 0 ? "the file of ready-made shaders is not the one we know: nothing is taken from it" : "still reading what is in the file"); LONG n = g_sum.taken + g_sum.again + g_sum.ahead; Held h = held();
     return snprintf(o, size, "%ld ready-made ones used, %.2f ms on average, %.1f at most; made by the client all the same: %ld not in the file, %ld took too long, %ld were not whole. In memory %u shaders, %.1f MB, %u of them used so far (counted in %.0f ms)", n, n ? g_sum.ms / n : 0, g_sum.most, g_sum.missing, g_sum.late, g_sum.wrong, h.held, h.bytes / 1048576., h.used, h.ms);
 }
 } }

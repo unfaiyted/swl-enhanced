@@ -1,0 +1,33 @@
+// Shaders made beforehand (t_ready.h): the file we keep them in, the options in a key, and which others a known one will need. No Windows and nothing of the client, so ./build.sh test can check it.
+#pragma once
+#include "shipped.h"
+namespace made {
+using namespace shipped;
+// ---------- the options in a key: each has its place, counted in bits. Those of the stage lie behind the 32 bits that all shaders share ----------
+enum { SHARED = 32 };
+inline U bits(const U8* key, U at, U n) { U v = 0; for (U i = 0; i < n && i < 32 && at + i < KEY * 8; i++) v |= (U)(key[(at + i) / 8] >> (at + i) % 8 & 1) << i; return v; }
+inline void put(U8* key, U at, U n, U v) { for (U i = 0; i < n && i < 32 && at + i < KEY * 8; i++) { U8 b = (U8)(1 << (at + i) % 8); if (v >> i & 1) key[(at + i) / 8] |= b; else key[(at + i) / 8] &= (U8)~b; } }
+inline const Option* option(const std::vector<Option>& o, const char* name) { for (auto& x : o) if (x.name == name) return &x; return 0; }
+// What the compiler is told, "NAME=1\n" for each: as the client does it, also for those that are 0. dx9: a byte of the client's object
+inline std::string told(const std::vector<Option>& shared, const std::vector<Option>& own, const U8* key, int kind, bool dx9) {
+    static const char* const STAGE[7] = {"", "ps", "vs", "gs", "cs", "ds", "hs"}; std::string s; char b[24]; auto add = [&](const std::string& n, U v) { snprintf(b, sizeof b, "=%u\n", v); s += n + b; };
+    for (auto& o : own) add(o.name, bits(key, SHARED + o.at, o.n)); for (auto& o : shared) add(o.name, bits(key, o.at, o.n)); add("DX10", 1); add("DX9_COMPATIBILITY", dx9); add(std::string(STAGE[kind]) + "_5_0", 1); return s;
+}
+// Which bits of a key a stage has. The client's own must be the same, or it knows other options than the file, and then we would tell the compiler too little (Particle has two more, for one)
+inline void mask(const std::vector<Option>& own, U8* out) { memset(out, 0, KEY); for (auto& o : own) put(out, SHARED + o.at, o.n, ~0u); }
+// `instance` draws equal things with one call, and needs each shader once more with this option. Never for those it leaves single (Kind::own in t_instance.h)
+static const char* const MANY[] = {"ModelColorPass", "ModelDepthPass", "DepthPrePass"};
+inline bool joins(const std::string& object) { for (auto m : MANY) if (object == m) return true; return false; }
+inline bool many(const std::string& object, const std::vector<Option>& own, const U8* key, U8* out) { // false: there is none for this
+    auto o = option(own, "USE_INSTANCING"); if (!joins(object) || !o || bits(key, SHARED + o->at, o->n)) return false; for (auto n : {"USE_TESSELLATION", "SKIN", "DITHER", "VERTEX_MORPH", "DISSOLVING_MODEL"}) if (auto x = option(own, n); x && bits(key, SHARED + x->at, x->n)) return false;
+    memcpy(out, key, KEY); put(out, SHARED + o->at, o->n, 1); return true;
+}
+// ---------- our file: one record after the other, each written in one go. From KEY on a record is laid out as in the client's files, so the same reader reads both ----------
+struct Record { U magic, sum, source, layout; int kind; char name[36]; U8 key[KEY]; U len; }; // behind it len bytes of code. len 0: only a note that this one is used. source, layout: what it was made from. sum: over what stands behind it, up to the code; the code has its own
+static_assert(sizeof(Record) == 92 && offsetof(Record, len) == offsetof(Record, key) + KEY, "laid out without gaps"); enum : U { RECORD = 0x31525753, FULL = 192u << 20 };
+inline U sum(const Record& r) { return fnv((const char*)&r + 8, sizeof r - 8); }
+inline bool record(Record& r, const std::string& name, int kind, const U8* key, U source, U layout, U len) { r = {}; if (name.size() >= sizeof r.name || len > MOST) return false; r.magic = RECORD; r.source = source; r.layout = layout; r.kind = kind; memcpy(r.name, name.data(), name.size()); memcpy(r.key, key, KEY); r.len = len; r.sum = sum(r); return true; }
+template <class File, class F> U scan(File& f, F each) { // each(record, where it begins). Returns the end of the last whole one: what follows was cut off by a crash and is written over
+    U at = 0, size = f.size(); Record r; while (at <= size && size - at >= sizeof r) { if (!f.read(at, &r, sizeof r) || r.magic != RECORD || r.sum != sum(r) || r.name[sizeof r.name - 1] || r.len > MOST || r.kind < 1 || r.kind > 6 || r.len > size - at - sizeof r) break; each(r, at); at += sizeof r + r.len; } return at;
+}
+}

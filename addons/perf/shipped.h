@@ -1,6 +1,8 @@
 // The file of ready-made shaders that comes with the client: how it is laid out, whether a shader in it is whole, and the check value the client works out for a source. No Windows and nothing of the client, so ./build.sh test can check it.
 #pragma once
 #include <string.h>
+#include <stddef.h>
+#include <stdio.h>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -39,18 +41,20 @@ inline bool whole(const U8* p, U n, int kind) { // a compiled shader of this kin
 }
 // Where everything is. A shader in the file is its key, its length and its code; `at` is where the key begins
 struct Item { U64 h; U at, len : 31, fits : 1; bool operator<(const Item& o) const { return h < o.h; } }; // fits: the client takes its group from the file, so if it is missing, it was given back (shaderroom)
-struct Stage { std::string name; int kind; U file, layout, first, end, count; }; // first, end: where its shaders lie in the file
+struct Option { std::string name; U8 at, n; }; // its first bit in the key and how many
+struct Stage { std::string name; int kind; U file, layout, first, end, count; std::vector<Option> options; std::string source; U now = 0; bool dx9 = false; }; // first, end: where its shaders lie in the file. source, now, dx9: from the client, the name of its source, the check value as that is installed, and a byte of the object
 inline U64 id(const char* name, int kind, const void* key) { U64 h = 0xCBF29CE484222325ull ^ kind; auto more = [&](const U8* p, size_t n) { while (n--) h = (h ^ *p++) * 0x100000001B3ull; }; more((const U8*)name, strlen(name)); more((const U8*)key, KEY); return h ^ h >> 29; }
-struct Index { std::vector<Stage> stages; std::vector<Item> items; bool whole = false;
+struct Index { std::vector<Stage> stages; std::vector<Item> items; bool whole = false; std::vector<Option> shared; // shared: the options all stages have
+    const Stage* stage(const std::string& name, int kind) const { for (auto& s : stages) if (s.name == name && s.kind == kind) return &s; return 0; }
     Item* find(U64 h) { auto i = std::lower_bound(items.begin(), items.end(), h, [](const Item& a, U64 b) { return a.h < b; }); return i != items.end() && i->h == h && (i + 1 == items.end() || (i + 1)->h != h) ? &*i : 0; } // two alike: neither
 };
 // file.read(at, to, n): false if it cannot; file.size(). all: every stage, otherwise it stops after the known ones, which come first. False: not as expected, nothing in out may be used
 template <class File> bool index(File& file, Index& out, bool all, const volatile long* stop = 0) {
     out = {}; U at = 0, size = file.size(); U8 b[300]; bool ok = true; auto take = [&](void* p, U n) { ok = ok && n <= size && at <= size - n && file.read(at, p, n); at += n; if (!ok) memset(p, 0, n); return ok; }; auto word = [&] { U v = 0; take(&v, 4); return v; };
-    auto options = [&](U h) { unsigned short n = 0; take(&n, 2); if (n > 400) ok = false; for (int i = 0; ok && i < n; i++) { U l = word(); if (l > 200) { ok = false; break; } take(b, l + 2); h = fnv(b, l + 2, h * 31 + l); } return h; };
-    word(); if (word() != get((const U8*)"SHCA") || word() != VERSION) return false; U global = options(0x811C9DC5), objects = word(); if (!ok || objects > 400) return false;
+    std::vector<Option> had; auto options = [&](U h) { had.clear(); unsigned short n = 0; take(&n, 2); if (n > 400) ok = false; for (int i = 0; ok && i < n; i++) { U l = word(); if (l > 200) { ok = false; break; } take(b, l + 2); had.push_back({std::string((char*)b, l), b[l], b[l + 1]}); h = fnv(b, l + 2, h * 31 + l); } return h; };
+    word(); if (word() != get((const U8*)"SHCA") || word() != VERSION) return false; U global = options(0x811C9DC5), objects = word(); if (!ok || objects > 400) return false; out.shared = had;
     for (U o = 0; o < objects; o++) { U l = word(); if (!ok || l > 200 || !take(b, l)) return false; std::string name((char*)b, l);
-        for (int kind : ORDER) { U file_ = word(); if (!ok) return false; if (!file_) continue; Stage s = {name, kind, file_, options(global), 0, 0, 0}; s.count = word(); s.first = at; if (!ok || s.count > 200000) return false;
+        for (int kind : ORDER) { U file_ = word(); if (!ok) return false; if (!file_) continue; Stage s = {name, kind, file_, options(global), 0, 0, 0, {}}; s.options = had; s.count = word(); s.first = at; if (!ok || s.count > 200000) return false;
             for (U i = 0; i < s.count; i++) { U from = at; U8 e[KEY + 4]; if (!take(e, sizeof e) || (stop && *stop)) return false; U len = get(e + KEY); if (len > MOST || len > size - at) return false; at += len; out.items.push_back({id(name.c_str(), kind, e), from, len, 0}); }
             s.end = at; out.stages.push_back(s); if (!all && name == NAME && kind == DS) { std::sort(out.items.begin(), out.items.end()); return true; } } }
     out.whole = at == size; if (!all || !out.whole) return false; std::sort(out.items.begin(), out.items.end()); return true;
