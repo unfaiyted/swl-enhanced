@@ -55,7 +55,7 @@ static bool set(bool on) {
 }
 static int tell(char* o, int size) {
     auto& d = g_did; U8* h = trimming::heap(); double end = h ? trimming::at<volatile U>(h, 0xC) / 1048576. : 0; if (!d.pieces && !d.plain) return snprintf(o, size, "the heap has not grown yet");
-    return snprintf(o, size, "%llu MB in %u pieces of 2 MB, %u times right after the one before; %u times it came as a large page; %u steps as the client has them, %u of these because there was no place%s; costs: %.1f MB of the end unused now, %.0f MB skipped for a round address (open to others); %.1f ms for all: finding the place %.2f at most, %u times over 1 ms, the first touch %.2f and %u; taking memory was about %.0f ms shorter in all (64 KB: %.3f ms, 2 MB: %.3f). What the quicker finding gains only the frame rate shows",
-        d.bytes >> 20, d.pieces, d.beside, d.large, d.plain, d.none, g_short ? "; addresses are short, so it rests" : "", end, d.aside / 1048576., d.ms, d.longest[0], d.slow[0], d.longest[1], d.slow[1], d.pieces * (g_small * 32 - g_large), g_small, g_large);
+    return snprintf(o, size, "%llu MB in %u pieces of 2 MB, %u came as a large page, %u joined the end; %u steps as the client has them, %u for want of a place%s. Finding a place: longest %.2f ms, %u over 1 ms; first touch: longest %.2f, %u over 1; %.1f ms in all. Unused at the end %.1f MB, skipped for round addresses %.0f MB. Taking memory about %.0f ms shorter in all (64 KB %.3f ms, 2 MB %.3f)", // the log has room for 500
+        d.bytes >> 20, d.pieces, d.large, d.beside, d.plain, d.none, g_short ? "; addresses are short, so it rests" : "", d.longest[0], d.slow[0], d.longest[1], d.slow[1], d.ms, end, d.aside / 1048576., d.pieces * (g_small * 32 - g_large), g_small, g_large);
 }
 } }
