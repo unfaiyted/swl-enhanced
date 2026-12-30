@@ -14,6 +14,7 @@
 #include "progress.h"
 #include "flash.h"
 #include "grow.h"
+#include "halves.h"
 #include "action.h"
 #include "tour.h"
 #include "heaps.h"
@@ -95,11 +96,11 @@ static void addresses() { // without Record: only for the switches that must kno
 static void line(const char* why = "time") { // why: which line this is, on time or because of a change of zone
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
     g_flash = flash::count(g_end); Size z = measure(); room(z);
-    char b[600], t[32], began[160], more[700], held[100], shaders[60], visit[400], loads[200], eye[160]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held); tweak::shipping::line(shaders, sizeof shaders); tour::line(visit, sizeof visit, why, g_zone, z.open, z.gap); tweak::downloads::line(loads, sizeof loads); tweak::umbra::line(eye, sizeof eye, r.eye); if (strcmp(why, "time") && strcmp(why, "zone15")) if (std::string k = tour::kinds(t, g_zone, why, g_named.name); !k.empty()) put(g_kinds, g_kindsOld, tour::KINDS, k.c_str(), 2 << 20);
+    char b[600], t[32], began[160], more[700], held[100], shaders[60], visit[400], loads[200], eye[160], half[8]; clock(t, sizeof t); halves::cell(half, sizeof half); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held); tweak::shipping::line(shaders, sizeof shaders); tour::line(visit, sizeof visit, why, g_zone, z.open, z.gap); tweak::downloads::line(loads, sizeof loads); tweak::umbra::line(eye, sizeof eye, r.eye); if (strcmp(why, "time") && strcmp(why, "zone15")) if (std::string k = tour::kinds(t, g_zone, why, g_named.name); !k.empty()) put(g_kinds, g_kindsOld, tour::KINDS, k.c_str(), 2 << 20);
     snprintf(began, sizeof began, "%s,%d,%d,%d,%s,%d,", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights);
     snprintf(b, sizeof b, ",%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
-    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + tweak::shipping::HEAD + tour::HEAD + tweak::downloads::HEAD + tweak::umbra::HEAD + ",zone_name\r\n").c_str(), (began + sw + b + more + held + shaders + visit + loads + eye + "," + g_named.name + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
+    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + tweak::shipping::HEAD + tour::HEAD + tweak::downloads::HEAD + tweak::umbra::HEAD + ",half_pct,zone_name\r\n").c_str(), (began + sw + b + more + held + shaders + visit + loads + eye + half + "," + g_named.name + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
 }
 // A frame over 50 ms: did the two threads work, or did they wait (for the disk, the graphics card, each other)? Read from their processor time, so nobody has to be stopped for it.
 static void spikes() {
@@ -211,6 +212,7 @@ static void report() {
     if (char b[300]; tweak::umbra::say(b, sizeof b, n.eye)) tell("  %s", b);
     for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[900] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); }
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
+    { char b[300]; if (halves::say(b, sizeof b)) tell("%s", b); }
     if (g_lines > 2 && g_early.s.n) tell("  %d minutes ago: %.0f fps, %.1f and %.1f ms.", since(g_earlyAt) / 60, g_early.s.fps, g_early.render, g_early.main);
     if (!g_run.on && !action::running()) { if (Record) line("perf"); else { Size z = measure(false); room(z); tour::now(g_zone, z.open, z.gap); } tour::say(tell, [](const char* z) { auto& n = g_named.of(z); return std::string(z) + (n.empty() ? "" : " " + n); }); if (Record) tweak::downloads::say(tell); }
 }
@@ -229,13 +231,13 @@ static DWORD WINAPI run(void*) {
     while (WaitForSingleObject(g_end, g_count ? 20 : 250) == WAIT_TIMEOUT) {
         bool count = Record || Watch || Show || g_run.on || action::running() || g_askAt; if (count != g_count) { at = g_head; g_part.begin(); g_count = count; }
         LONG h = g_head; if (h - at > RING / 2) at = h - RING / 2; LONGLONG from = g_block.at; for (; at != h; at++) { const Frame& f = g_ring[at & (RING - 1)]; g_part.ms.push_back(f.ms); action::frame(f.ms); if (g_inBlock && f.at > from + (LONGLONG)(f.ms * g_freq / 1000)) g_block.ms.push_back(f.ms); } // only frames that began in the block
-        DWORD t = GetTickCount(); if (Record) spikes(); if (t - looked >= (count ? 250 : 200)) { looked = t; where(); if (Record) tour::tick(); tweak::downloads::look(); if (const char* w = tour::due(Record && (g_run.on || action::running()))) { if (Record) line(w); else addresses(); } if (!Record && t - g_roomAt >= g_roomFor * 1000) addresses(); DWORD front = 0; GetWindowThreadProcessId(GetForegroundWindow(), &front); bool away = front != GetCurrentProcessId(); for (Part* p : {&g_part, &g_block}) { p->polls++; p->fights += g_fight; p->away |= away; } for (auto& t : tweak::g_all) if (t.on && t.tick) t.tick(); }
+        DWORD t = GetTickCount(); if (Record) spikes(); if (t - looked >= (count ? 250 : 200)) { looked = t; where(); double work = count ? used(0) : 0; halves::hold(count, work); if (count) halves::look(work); if (Record) tour::tick(); tweak::downloads::look(); if (const char* w = tour::due(Record && (g_run.on || action::running()))) { if (Record) line(w); else addresses(); } if (!Record && t - g_roomAt >= g_roomFor * 1000) addresses(); DWORD front = 0; GetWindowThreadProcessId(GetForegroundWindow(), &front); bool away = front != GetCurrentProcessId(); for (Part* p : {&g_part, &g_block}) { p->polls++; p->fights += g_fight; p->away |= away; } for (auto& t : tweak::g_all) if (t.on && t.tick) t.tick(); }
         LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_HEAPS) whose(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "shaders") tweak::forge::shaders(tell); else if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
         step(); action::step(); if (action::running()) g_mixed = true; double gone = (double)(ticks() - g_part.at) / g_freq; if (g_askAt && gone >= ASKED) report(); if (gone >= Every && !g_inBlock && !g_askAt) { if (Record) line(); else { if (count) g_last = end(g_part); g_part.begin(); } }
         if (!Record && action::running() != lent) { lent = !lent; if (!lent) grow::unhook(); else if (grow::find()) grow::hook(); } // /perf try also says how many files the UI waited for
         if (Show && t - shown >= 500) { shown = t; display(); }
     }
-    if (!watch::stop()) tweak::g_stuck = true; if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
+    halves::hold(false, 0); if (!watch::stop()) tweak::g_stuck = true; if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
     if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_stricmp(w, "heaps")) InterlockedOr(&g_ask, ASK_HEAPS); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6) || !_stricmp(w, "shaders")) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }

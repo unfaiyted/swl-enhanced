@@ -208,8 +208,21 @@ DXVK has a profile for `SecretWorldLegends.exe` (Direct3D 9) and none for the DX
 
 `-O2`, clang, processor `pentium4`, no frame pointer, one file for each DLL.
 
-- **LTO: nothing.** Each addon is already a single unit.
-- **PGO:** Perf had 4.7% in the old recording; perhaps a tenth of that, for a recording step in each build. No.
+Tried on 2026-12-29: the program `test/findperf.cpp`, which holds the same code as Perf, built in several ways and run six times each on one fast core, on a computer that was not quiet. Ticks of ours, best and middle run; the last two rows against the client's time (1.00).
+
+| | `-O2`, as now | `-O3` | PGO, recorded with the same test |
+|---|---|---|---|
+| `math`: skeleton of 80 | 833, 849 | 833, 846 | 826, 841 |
+| rows times rows | 5.5, 5.6 | 5.7, 5.9 | 5.8, 5.9 |
+| turn out of a matrix | 26.0, 26.5 | 26.2, 26.4 | 26.3, 26.8 |
+| turn of a bone, warm | 18.4, 18.9 | 18.1, 18.6 | **28.4, 29.3** |
+| `hash`, parts from 40 | 0.36, 0.41 | 0.37, 0.38 | 0.34, 0.36 |
+| `hash`, nothing kept | 0.60, 0.67 | 0.66, 0.73 | 0.55, 0.68 |
+
+- **PGO: not built.** Recorded with the very thing it is measured by, so this is the best case, and no gain stands out from the noise; one function gets half as slow again. Perf had 4.7% of the drawing thread in the old recording, so even a tenth of our time would be under half a percent. For that each build would need a recording made with the client's file, which the build at GitHub does not have, or one kept beside the source that grows old with every change.
+- **`-O3`: not built.** No gain, and `addon.dll` was 1,809 KB instead of 1,767.
+- **LTO: not built.** Each addon is a single unit already, so there is nothing to join. It does not link either: our pieces of assembly name functions and variables (`_swlpad_textsTake`, `_swlpad_peekAt` and others) that LTO does not see being used.
+- **`-mtune=znver4`:** only a rough look, in runs that moved between fast and slow cores: not faster anywhere. Not followed up.
 - **Newer instructions:** `-march` for everything would crash on older processors. Where it pays, a single function with a check at the start; most of our hot loops fetch from memory and gain nothing. Look again only if the new recording shows one of ours above 1%.
 
 ## 5. Even frames
@@ -245,7 +258,10 @@ Not measured: when pictures really reach the screen.
 - **ntsync is in use:** Proton says so, and the game held 396 of its objects. Nothing to gain.
 - **Scheduler:** full preemption, 1000 Hz, no sched_ext program. The drawing thread stood ready without a processor for 0.4 to 0.8% of the time, on a busy computer, at nice -5. `first` has nothing left to win there.
 - **Core choice works:** all looks found the drawing thread on a fast core. **Left over:** within `cores`' six processors it changed place 114 times a second (counted over 10 s, zone changing or just changed), and the other half of its core was busy 25, 29 and 42% of the time. Of the game's own large threads only `dxvk-cs` and `dxvk-submit` were met there, 1 to 2%; who the rest was is not known, our tests were running.
-- **To try, by hand, before any switch:** one core for the drawing thread alone. In quiet, `python3 -I docs/platform/smt.py 15`; only if the other half is still busy over 10%, `taskset -cp 3,15 <drawing thread>` against `1-3,13-15`. Numbers are for this processor (n and n+12 are one core). If it helps, `cores` could do it, and Windows has the same call.
+- **Counted by Perf itself:** `/perf` has a line, and `perf.csv` the column `half_pct`: about how much of the time the other half of the drawing thread's core is at work, how often the thread changes its processor, how busy all processors are and how many the rest of the game keeps busy (`addons/perf/halves.h`). The thread notes once a frame where it is; Windows' own sums say how busy each processor was, over a second at a time. It needs no rights and uses only calls Windows has as well; tried under Wine only. Tested with threads of ours on known processors: 2 to 3, 51 to 53 and 100% where 0, 50 and 100% were set. An estimate all the same: what falls together within a second is not seen.
+- **What a busy other half costs** (`pair.c`, fast core, three runs, the thread's time beside each kind of neighbour): work that waits for memory at every step -1 to +3%, so nothing we could tell; a chain of arithmetic up to 3%, small data 9 to 14%, sums side by side that fill the core 33 to 104%. A neighbour on another core: -3 to +2%. The drawing thread does 0.83 instructions a cycle, so it should be nearer to the first ones. **To be measured again on a quiet computer.**
+- **No option for `cores` yet: the numbers do not support one.** The 25 to 42% are from an evening full of our tests. We could only move the game's own threads away; other programs go where the system puts them, and of the game's large threads only two were met there, 1 to 2% of the time. Its small helpers were not looked at.
+- **What would change that:** `/perf` on a quiet computer, standing in a busy place. Under 10%: nothing to do. Over it with other programs quiet, it is likely the game's own helpers: then `taskset -cp 3,15 <drawing thread>` against `1-3,13-15` by hand, and if that helps, `cores` could keep the half free. Numbers are for this processor (n and n+12 are one core).
 
 ## Looked at and dropped
 
@@ -255,7 +271,7 @@ Large pages by MEM_LARGE_PAGES (refused under Proton, needs a right on Windows);
 
 1. `gather` in the game: `/perf`, then `/perf ab long gather`.
 2. If it gains: `steps` as well, from the next start of the game on. `/perf` says how many pieces came as large pages.
-3. `smt.py` in quiet; then perhaps `taskset`, 15 minutes.
+3. `/perf` in quiet: the line about the other half of the core; only over 10% then `taskset`, 15 minutes.
 4. Variable refresh, five minutes of the user's eyes.
 
 To check in the new recording: 0xDCCB47 (3.0% in DXVK), 0xC79065 (1.9%), 0xD4290B (1.0%), 0xDE5ECE (0.6%).
@@ -265,6 +281,7 @@ To check in the new recording: 0xDCCB47 (3.0% in DXVK), 0xC79065 (1.9%), 0xD4290
 | | |
 |---|---|
 | `tlbstat.c` | misses of the TLB of a thread, or `bench` |
+| `pair.c` | what a thread loses when the other half of its core works. Own memory only; `clang -O2 -fno-vectorize -fno-slp-vectorize -pthread` |
 | `faults.py`, `smt.py` | faults and waiting by thread; where the drawing thread runs. Read `/proc` only |
 | `stall.cpp` | who waits while pages are gathered, and splitting |
 | `swapin.c` | price of a page from swap |

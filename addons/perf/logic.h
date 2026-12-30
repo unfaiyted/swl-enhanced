@@ -54,6 +54,11 @@ static inline Plan plan(const std::vector<Cpu>& c, unsigned long long allowed) {
     if (cores.size() < 2) p.render = p.main; return p;
 }
 
+// How much of its working time does a thread share its core? busy: how busy each processor was over a while, 0 to 1; here: in which part of the looks the thread was on it; work: how busy the thread itself was. What it does itself is taken out of the sums, for it may have been on both halves in that while.
+static inline double otherHalf(const std::vector<Cpu>& c, const std::vector<double>& busy, const std::vector<double>& here, double work) {
+    double r = 0; for (size_t i = 0; i < c.size(); i++) if (here[i] > 0) { double free = 1; for (size_t k = 0; k < c.size(); k++) if (k != i && c[k].core == c[i].core) free *= 1 - std::min(1., std::max(0., busy[k] - here[k] * work)); r += here[i] * (1 - free); } return std::min(1., r);
+}
+
 // ---------- frame limit ----------
 // When the next frame may be shown. A frame that comes late starts a new count, so that nothing is made up for by a run of short frames.
 static inline long long nextShow(long long last, long long now, long long period) { long long t = last + period; return last <= 0 || t < now ? now : t; }
