@@ -18,11 +18,11 @@ struct Told {
 };
 struct Found { int groups, news, what[WHAT], missed[WHAT], idle; char* first; }; // news: groups with any of it. missed: of these, nobody told. idle: told, but there is nothing to do any more. first: one that was missed
 // Those that told, in the order in which the client would come to them: by their own key, the second half first. That is also the order of its tree. Reads them, so they must be alive. How many
-static int sorted(const Told& t, char** out) {
+[[maybe_unused]] static int sorted(const Told& t, char** out) {
     for (int i = 0; i < t.n; i++) out[i] = (char*)t.all[i]; auto key = [](const char* g) { unsigned k[2]; memcpy(k, g, 8); return (unsigned long long)k[1] << 32 | k[0]; }; std::sort(out, out + t.n, [&](const char* a, const char* b) { return key(a) < key(b); }); return t.n;
 }
 // The place of a group in the tree, by its key; 0 if it is not there. `end`: where the tree hangs
-static ahead::Node* where(ahead::Node* end, const char* g) {
+[[maybe_unused]] static ahead::Node* where(ahead::Node* end, const char* g) {
     unsigned k[2]; memcpy(k, g, 8); ahead::Node* hit = 0; for (ahead::Node* p = end->parent; p;) if (p->key[1] < k[1] || (p->key[1] == k[1] && p->key[0] < k[0])) p = p->right; else { hit = p; p = p->left; } return hit && hit->group == g ? hit : 0;
 }
 // As the client goes through them, but only looks. Whoever calls holds the lock under which groups tell.
