@@ -30,7 +30,7 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | `memset` and `memcpy` of 32 to 100 bytes | math 7 | which sizes the game asks for is not known; no caller above 0.1% |
 | Parts of a draw list fetched beforehand | [lists](lists.md) 3 | `cold` counts it |
 | More than 100 files a turn | [data](data.md) 3 | `starts` counts it |
-| No margin between loading a step of detail and letting go | [loading](loading.md) 3 | whether things flip is not known |
+| No margin between loading a step of detail and letting go | [loading](loading.md) 3 | whether things flip is not known. Built as `margin`, tested and taken out again on 2026-12-30: next to no gain, and a held step is wrong for a moment when the camera leaps ([models](models.md) 4) |
 | Fewer workers of the job system | addresses 4 | up to 64 MB, but how often more than 7 have work is not known |
 | Cutting empty pieces out of the client's heap | memory, "Ways to give empty memory back" | the most of all, and the most dangerous: a mistake shows up later as a crash somewhere else |
 

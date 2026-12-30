@@ -26,7 +26,7 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `lists` | on, one change of zone, `/perf` | its line shows time saved |
 | `points` | `lockwait` on for one new zone, `/perf`; then `points` on too, another new zone, `/perf` | the longest wait for the drawing lock gets shorter |
 | `downloads` | on, a zone whose files are not all there yet | files come sooner, no longer frames |
-| `lumps` | after its repair: the jump in Agartha a few times, off and on | no hitch at landing |
+| `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
 | `symbols`, `soundroom`, `jobstacks`, `texts`, `stacks` | on, start anew, play as usual, `/perf` after some zones | more free addresses; `stacks` is for Linux only |
 
 ## 5. More frames, all small

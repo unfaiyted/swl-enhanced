@@ -1,7 +1,7 @@
-// reach: how far around the camera must everything be exactly as in the client alone? For lumps and margin, which put off steps of detail. A thing's outline differs from step to step (its bounds are made from the meshes it holds, 0xCDAA10 and 0xCDB3A0), and the search for the visible, and through it the crosshair, go by that outline: see "The rule about who is seen" in docs/performance.md.
+// reach: how far around the camera must everything be exactly as in the client alone? For lumps, which puts off steps of detail. A thing's outline differs from step to step (its bounds are made from the meshes it holds, 0xCDAA10 and 0xCDB3A0), and the search for the visible, and through it the crosshair, go by that outline: see "The rule about who is seen" in docs/performance.md.
 //  - The limit: from the camera to the character, and from there as far as somebody can be aimed at, and a reserve (reach.h). The crosshair of the client looks TWK_Selection_Radius + 5 m + a value of the character (0x5C0) far (0xAB09B5), our own targeting 45.
 //  - The camera and the character come from the main thread: in every turn the client asks there whether the camera stands in the character we play (0x4D6192). We only look at what is handed over, and ask for that one value as the crosshair does itself in every turn.
-//  - Not asked within the last turns (a scene, a loading screen, another kind of camera), or numbers that make no sense: not known, and then lumps and margin do nothing.
+//  - Not asked within the last turns (a scene, a loading screen, another kind of camera), or numbers that make no sense: not known, and then lumps does nothing.
 #pragma once
 #include "reach.h"
 #include "t_pointer.h"
