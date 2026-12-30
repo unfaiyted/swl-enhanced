@@ -1,7 +1,7 @@
 #!/bin/bash
-# SWL Controller for Linux (Steam with Proton).
+# SWL Enhanced for Linux (Steam with Proton).
 #   ./install.sh            installs or updates; your settings (swlpad.ini) are kept
-#   ./install.sh native     the first time: only the addons, for mouse and keyboard. In the game /padmode switches
+#   ./install.sh native     the first time: the game's own controls, without the question in the game. /padmode switches (SWL_MODE=controller ./install.sh: the controller at once)
 #   ./install.sh directx    adds three shader DLLs of Microsoft that the game needs with Proton
 #   ./install.sh remove     takes everything out again, your settings too
 # If the game is not found: SWL_DIR="/path/to/Secret World Legends" ./install.sh
@@ -23,9 +23,10 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; cp -r mod/. "$T/"
 echo "adding the fonts, icons and maps of your game (a few seconds) ..."
 tools/addgame.sh "$G" "$T/ui/SwlPad" || { echo "that did not work, nothing was changed. Is the game downloaded completely?"; exit 1; }
 if [ ! -e "$G/swlpad.ini" ]; then
-  W=y; if [ "$1" = native ]; then W=n; elif [ -t 0 ]; then read -r -p "Do you play with a controller? With n you get only the addons, and the game keeps its own controls. [Y/n] " W || W=y; fi
-  case "$W" in [Nn]*) export SWL_MODE=native;; esac
+  if [ "$1" = native ]; then export SWL_MODE=native; fi   # else the game asks: docs/native.md
 elif [ "$1" = native ]; then echo "your settings are kept: type /padmode in the game's chat to switch"; fi
 SWL_BUILD="$T" tools/install.sh
 [ -e "$G/d3dcompiler_43.dll" ] || echo "If the game stutters badly: ./install.sh directx fetches Microsoft's shader compiler (96 MB, checked), Proton's own cannot build this game's shaders."
-echo; echo "Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it, or restart it once if it is running."
+echo; if grep -q "^Setup=1" "$G/swlpad.ini"; then echo "Done. Start the game. Once you are in the world it asks how you want to play. If you choose the controller, turn Steam Input off for the game in Steam (Properties > Controller)."; exit; fi
+if grep -q "^Mode=2" "$G/swlpad.ini"; then echo "Done. Start the game, or restart it once if it is running. For the settings hold Alt and click the small button under the bar at the top, or type /pad in the chat."; exit; fi
+echo "Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it, or restart it once if it is running."

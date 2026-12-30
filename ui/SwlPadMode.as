@@ -8,7 +8,8 @@ class SwlPadMode {
     static function choose(host:SwlPadBar, w:String):Void { // /padmode
         w = w.toLowerCase(); if (w == "controller" || w == "pad") { print("The controller is on already. /padmode switches to the game's own controls."); return; } if (w != "" && w != "game" && w != "native") { print("/padmode  or  /padmode game, /padmode controller"); return; } go(host);
     }
-    static function go(host:SwlPadBar):Void { SwlPadCfg.change("Settings.Mode", String(NATIVE)); leaves(host); }
+    static function setup():Void { print("The controller is chosen. /padmode switches to the game's own controls; there /padsetup asks how you want to play."); } // /padsetup
+    static function go(host:SwlPadBar):Void { if (SwlPadCfg.num("Settings.Setup") == 1) SwlPadCfg.change("Settings.Setup", "0"); /* that is an answer to "How do you want to play?" */ SwlPadCfg.change("Settings.Mode", String(NATIVE)); leaves(host); }
     static function leaves(host:SwlPadBar):Boolean { // asked whenever the settings are applied
         if (!wanted()) return false;
         if (DistributedValue.GetDValue("SwlPadSmall") == undefined) { SwlPadCfg.change("Settings.Mode", "0"); print("The game's own controls: restart the game once, as this is new, and choose it again."); SwlPadBar.say("mode: the small UI is not known yet, the game has to be restarted"); return false; }

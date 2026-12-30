@@ -22,12 +22,13 @@ Only what is on two lists: `src/stage.h` in the DLL (screens, and the buttons fo
 | Screen | Allowed | Refused, because |
 |---|---|---|
 | `settings`, `controller` | up, down, L1, R1, L2, R2 | left and right change settings |
-| `hotbar` | D-pad, L1, R1, L2, R2 | on its page "Look" left and right are refused, as they change settings there |
+| `hotbar` | D-pad, L1, R1, L2, R2, look | on its page "Look" left and right are refused, as they change settings there |
 | `bags` | D-pad, L1, R1 | L2 buys slots, R2 changes the order |
 | `menu`, `teleport`, `gear`, `abilities` | D-pad, L1, R1 | |
 | `quests` | D-pad, L1, R1 | not onto the page with reports, which tells the server |
 | `questlist` | up, down | |
-| `map` | D-pad, L1, R1, L2, R2 | nothing while a question is open |
+| `map` | D-pad, L1, R1, L2, R2, look | nothing while a question is open; on the large map only the D-pad |
+| `addons` | up, down, look; on a page also L1, R1 | left and right switch things on and off |
 | `lore` | D-pad, L1, R1, L2 | R2 marks as read. Resting on something new does not mark it either while the stage is on |
 | `agents` | D-pad, L1, R1; L2, R2 to sort your agents | not while one is being sent |
 | `mounts` | D-pad, L1, R1 | L2 and R2 change settings |
@@ -40,6 +41,8 @@ Only what is on two lists: `src/stage.h` in the DLL (screens, and the buttons fo
 | `chat` | D-pad, L1, R1 | clean: not opened |
 | `hud` | L1, R1, L2, R2 | the D-pad moves the HUD |
 | `minimap` | up, down | left and right change its settings |
+
+`look` is no button of a controller. It is one step into a screen where the player would need Cross or Triangle: from the small map to the large one, from the list of addons to the page of Perf, and from the drawing of the hotbar to what can go on a slot (`ui/SwlPadStageLook.as`). It chooses nothing, and nothing can be chosen in there.
 
 Circle closes a screen, and is refused where it would go back or answer. `hold l2` and `hold r2` only light up that half of the hotbar; nothing can be used with them. Shop, conversation, questions, bank, trade, mail, the menus for people and the world map are never opened. `agents`, `lore`, `cabal`, `crafting`, `groupfinder` and `wardrobe` are refused if our screen for them is switched off, as the game's window would open instead.
 
@@ -56,7 +59,7 @@ It ends at once, and closes the screen it had opened, when
 
 A shot is a copy of the game's own back buffer, after our UI and before our pointer and the panels of other addons. Nothing else of the desktop can be in it. The addon writes a BMP into its folder, and the tool turns that into a PNG and deletes it.
 
-A clip is recorded from the screen the game fills, or from the place of its window, by `gpu-screen-recorder` or, if that does not run, `wf-recorder`. So whatever lies over the game, such as a notification, **is** in a clip: silence them first. It is thrown away if the game leaves the front or the stage ends meanwhile. At most 60 seconds.
+A clip is recorded from the screen the game fills, or from the place of its window, by `gpu-screen-recorder` or, if that does not run, `wf-recorder`. So whatever lies over the game, such as a notification, **is** in a clip: silence them first. It is thrown away if the game leaves the front or the stage ends meanwhile. At most 60 seconds. `tools/shoot` films in another way, from the game's own picture ([showcase.md](showcase.md)), which is better for anything that is to be shown.
 
 ## Names
 
@@ -73,5 +76,7 @@ A clip is recorded from the screen the game fills, or from the place of its wind
 ## How it works
 
 `tools/stage` writes `<number> <command>` to `do.txt` in the addon's folder and waits for that number in `done.txt`. No network. The addon passes the command to the core (`AddonStage` in `src/addon.h`, given to no other addon), whose controller thread does it (`stage.h`, `stagehand.h`): it opens the screen as a button would, and marks its presses with 50 more in `k` of `state.xml`, so the UI knows them from yours. `e` in `state.xml` says that the stage is on. The UI answers with `stage` lines, see [architecture.md](architecture.md).
+
+The director ([showcase.md](showcase.md)) uses the same way, with the commands `shoot on`, `shoot off`, `play`, `card`, `say`, `buzz`, `roll` and `still`, and a second mode, `play`, in which only names are hidden and the stage can open and press nothing.
 
 `STAGE_DIR`, `STAGE_OUT` and `STAGE_WAIT` change the addon's folder, the folder for pictures and how many seconds to wait for a quiet moment.

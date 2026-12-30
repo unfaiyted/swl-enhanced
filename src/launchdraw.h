@@ -31,17 +31,17 @@ inline void sign(uint32_t* px, Sign s, float cx, float cy) { // a grey disc of 1
 }
 struct Mask { const uint8_t* a; int w, h; }; // a word, painted elsewhere: how much of each point is ink
 inline void word(uint32_t* px, const Mask& m, int x0, int y0, Ink c) { for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) dot(px, x0 + x, y0 + y, c, m.a[y * m.w + x] / 255.f); }
-enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, T_NAME, T_BUILT, T_DUALSENSE, T_XINPUT, T_NOPAD, T_NATIVE, T_DX9, T_NOFILE, T_ASLEEP, T_PAD, T_GAME, WORDS };
+enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, T_NAME, T_BUILT, T_DUALSENSE, T_XINPUT, T_NOPAD, T_NATIVE, T_DX9, T_NOFILE, T_ASLEEP, T_PAD, T_GAME, T_NEWS, T_SHOW, T_OPENED, T_NOWEB, WORDS };
 #ifndef SWLPAD_VERSION
 #define SWLPAD_VERSION "built " __DATE__
 #endif
-static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit", "SWL Controller", SWLPAD_VERSION, "DualSense connected", "Controller connected", "No controller found, connect one at any time",
-    "In the game, the controls of this mod are off", "DirectX 9 is chosen in the options, this mod needs 11", "swlpad.ini could not be changed", "Press a button on the controller to use it here", "Play with: controller", "Play with: the game's own controls"};
+static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit", "SWL Enhanced", SWLPAD_VERSION, "DualSense connected", "Controller connected", "No controller found, connect one at any time",
+    "In the game, the controls of this mod are off", "DirectX 9 is chosen in the options, this mod needs 11", "swlpad.ini could not be changed", "Press a button on the controller to use it here", "Play with: controller", "Play with: the game's own controls", "" /* Update to 1.2.3 is there: written when it is known */, "Show what is new and how to update", "How to update is on the page in your browser", "No browser opened: github.com/unfaiyted/swl-enhanced"};
 inline int sizeOf(int w) { return w == T_NAME ? 18 : 14; }
 // What the panel says. The same again means the same picture, so it is only painted when something in here changes.
-struct Panel { Map map; int state = T_NOPAD, button = T_PAD, hints = 0; bool shapes = false, able = false, over = false, asleep = false, slim = false; /* slim: an advertisement is there after all, only the line with the hints */
-    bool operator==(const Panel& b) const { return map.sx == b.map.sx && map.tx == b.map.tx && map.sy == b.map.sy && map.ty == b.map.ty && state == b.state && button == b.button && hints == b.hints && shapes == b.shapes && able == b.able && over == b.over && asleep == b.asleep && slim == b.slim; } };
-static const Ink WHITE = {255, 255, 255}, SOFT = {229, 229, 229}, FAINT = {170, 170, 170}, WARN = {255, 158, 140};
+struct Panel { Map map; int state = T_NOPAD, button = T_PAD, hints = 0; bool shapes = false, able = false, over = false, asleep = false, slim = false; int news = 0; unsigned newsId = 0; bool overNews = false; /* news: 0 none, else the word about a newer version; slim: an advertisement is there after all, only the line with the hints */
+    bool operator==(const Panel& b) const { return map.sx == b.map.sx && map.tx == b.map.tx && map.sy == b.map.sy && map.ty == b.map.ty && state == b.state && button == b.button && hints == b.hints && shapes == b.shapes && able == b.able && over == b.over && asleep == b.asleep && slim == b.slim && news == b.news && newsId == b.newsId && overNews == b.overNews; } };
+static const Ink WHITE = {255, 255, 255}, SOFT = {229, 229, 229}, FAINT = {170, 170, 170}, WARN = {255, 158, 140}, NEW = {255, 214, 120};
 inline Box groundOf(const Panel& p) { Box b = ourPanel; if (p.slim) b.y0 = adField.y1; return p.map.box(b); }
 inline void hints(uint32_t* px, const Panel& p, const Mask* m) {
     int x = (int)roundf(p.map.x(34)); const int mid = (int)roundf(p.map.y(655)), h = p.hints; const bool shapes = p.shapes; auto put = [&](Sign s, Word w) { sign(px, s, x + 9.f, (float)mid); word(px, m[w], x + 23, mid - m[w].h / 2, SOFT); x += 23 + m[w].w + 18; };
@@ -62,8 +62,9 @@ inline void paint(uint32_t* px, const Panel& p, const Mask* m) {
         const int x = (int)roundf(p.map.x(34)), name = (int)roundf(p.map.y(576)), line = (int)roundf(p.map.y(600)); word(px, m[T_NAME], x, name - m[T_NAME].h / 2, WHITE); word(px, m[T_BUILT], x + m[T_NAME].w + 10, name + m[T_NAME].h / 2 - m[T_BUILT].h - 1, FAINT);
         word(px, m[p.state], x, line - m[p.state].h / 2, p.state == T_DX9 || p.state == T_NOFILE ? WARN : SOFT);
         if (p.hints || p.asleep) for (int i = (int)roundf(p.map.x(34)), e = (int)roundf(p.map.x(757)), y = (int)roundf(p.map.y(638)); i < e; i++) dot(px, i, y, WHITE, .22f);
-        const Box b = p.map.box(ourButton); const float mid = b.cy(); for (int y = (int)b.y0; y < (int)b.y1; y++) for (int i = (int)b.x0; i < (int)b.x1; i++) { int c = (y < mid ? 0x5C : 0x47) + (p.over && p.able ? 20 : 0); if (!p.able) c = 0x34; dot(px, i, y, {(uint8_t)c, (uint8_t)c, (uint8_t)c}, cover(roundBox(i + .5f, y + .5f, b, 3))); }
-        word(px, m[p.button], (int)(b.cx() - m[p.button].w / 2.f), (int)roundf(mid) - m[p.button].h / 2, p.able ? WHITE : FAINT);
+        auto button = [&](const Box& at, int w, bool over) { const Box b = p.map.box(at); const float mid = b.cy(); for (int y = (int)b.y0; y < (int)b.y1; y++) for (int i = (int)b.x0; i < (int)b.x1; i++) { int c = (y < mid ? 0x5C : 0x47) + (over && p.able ? 20 : 0); if (!p.able) c = 0x34; dot(px, i, y, {(uint8_t)c, (uint8_t)c, (uint8_t)c}, cover(roundBox(i + .5f, y + .5f, b, 3))); }
+            word(px, m[w], (int)(b.cx() - m[w].w / 2.f), (int)roundf(mid) - m[w].h / 2, p.able ? WHITE : FAINT); };
+        button(ourButton, p.button, p.over); if (p.news) { word(px, m[p.news], x, (int)roundf(p.map.y(624.5f)) - m[p.news].h / 2, p.news == T_NEWS ? NEW : SOFT); button(newsButton, T_SHOW, p.overNews); }
     }
     hints(px, p, m);
 }

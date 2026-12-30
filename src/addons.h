@@ -16,6 +16,7 @@
 #include "stagehand.h"
 #include "motors.h"
 #include "cards.h"
+#include "copies.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -34,9 +35,11 @@ static int hData(const AddonHost*, const char* k, char* o, int n) {
 }
 static void hLog(const AddonHost* h, const char* f, ...) { char b[512]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); say("[%s] %s", h->name, b); }
 static int ini(const AddonHost* h, const char* file, const char* sec, const char* k, const char* d, char* o, int n) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s%s", h->dir, file); return (int)GetPrivateProfileStringA(sec, k, d, o, n, p); }
+static bool onWindows() { static const bool is = getenv("SWLPAD_LIKE_WINDOWS") || !GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version"); return is; } // Microsoft's own, not Wine. The variable is for tests
+static bool otherDefault(const char* file, const char* key, char* o, int n) { return onWindows() && GetPrivateProfileStringA("Windows", key, "", o, n, file) > 0; } // options.ini may name another default for real Windows, in [Windows]: Key=default
 static int hSetting(const AddonHost* h, const char* k, const char* d, char* o, int n) { // what addon.ini does not name is as options.ini has it, so that a default has one place
     int l = ini(h, "addon.ini", "Settings", k, "\x01", o, n); if (l != 1 || *o != 1) return l;
-    char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; lstrcpynA(o, d, n); return (int)strlen(o);
+    char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; char p[MAX_PATH + 80], w[16]; snprintf(p, sizeof p, "%soptions.ini", h->dir); if (otherDefault(p, k, w, sizeof w)) d = w; lstrcpynA(o, d, n); return (int)strlen(o);
 }
 static int hSaved(const AddonHost* h, const char* k, const char* d, char* o, int n) { return ini(h, "saved.ini", "Saved", k, d, o, n); }
 static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%ssaved.ini", h->dir);
@@ -103,7 +106,7 @@ static void board(Canvas& v) { // drawing thread
 
 // ---------- the addons ----------
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
-struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
+struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 128] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
@@ -126,7 +129,7 @@ static void dropCommands(Slot* s) { // null: all of them
 static void ownCommands() { // numbers below 100 are carried out by the UI, see SwlPadChat.as
     CreateDirectoryA(g_scripts, 0); char p[MAX_PATH + 300]; snprintf(p, sizeof p, "%s*", g_scripts); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); // left over from a crash
     if (h != INVALID_HANDLE_VALUE) { do { snprintf(p, sizeof p, "%s%s", g_scripts, d.cFileName); if (!(d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ours(p)) DeleteFileA(p); } while (FindNextFileA(h, &d)); FindClose(h); }
-    static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "the settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}, {"padmode", "the controller, or the game's own controls"}};
+    static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "the settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}, {"padmode", "the controller, or the game's own controls"}, {"padsetup", "how do you want to play?"}};
     int i = 0; for (auto& c : own) if (!addCommand(0, ++i, c[0], c[1], 0)) say("chat command /%s is not available", c[0]);
 }
 static bool stamp(const char* f, FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; *t = {}; if (!GetFileAttributesExA(f, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }
@@ -141,17 +144,17 @@ static void unload(Slot& s) {
 }
 static bool hPerson(const AddonHost*, const char*, int, const char*, void (*)(const char*));
 static void load(Slot& s) {
-    s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
+    s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], name[80], game[MAX_PATH + 32]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
     // The marker holds how many starts in a row did not get as far as 120 frames. One may be a game that was closed at once, so only the second keeps the addon off.
     FILETIME m; int unfinished = 0; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { if (FILE* f = fopen(mark, "rb")) { if (fscanf(f, "%d", &unfinished) != 1 || unfinished < 1) unfinished = 1; fclose(f); } else unfinished = 1; }
     if (unfinished > 1) { say("addon %s: the game did not survive its last two starts, so it stays off. Switch it off and on, or replace it, to try again", s.name); s.kept = true; return; }
     if (unfinished) say("addon %s: its last start was cut short, trying once more", s.name);
     if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
-    static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
+    static unsigned n; snprintf(name, sizeof name, "swlpad_%s_%lu_%lx_%u.dll", s.name, GetCurrentProcessId(), GetTickCount(), n++); snprintf(game, sizeof game, "%.*s", (int)(strlen(g_root) - strlen("swlpad\\addons\\")), g_root); // the game's folder
     s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer, hPerson, motors::feel}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
-    if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
+    if (copies::make(game, src, name, s.file, sizeof s.file) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
     if (go) { auto built = (const int*)GetProcAddress(s.mod, "swlpad_abi"); s.host.abi = !built ? 6 : *built; } // 6 did not say so yet; its host is the beginning of ours
     if (go && s.host.abi <= ADDON_ABI) a = go(&s.host);
     if (!a || a->abi != s.host.abi) { if (a && a->stop) a->stop(); say(!go ? "addon %s: cannot load it (%lu)" : a || s.host.abi > ADDON_ABI ? "addon %s: made for another version" : "addon %s: refused to start", s.name, e); if (s.mod) FreeLibrary(s.mod); s.mod = 0; DeleteFileA(s.file); unload(s); return; }
@@ -180,7 +183,7 @@ static std::vector<Option> options(const char* addon) {
     std::vector<Option> o; char f[MAX_PATH + 80]; static thread_local char b[16384]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
     for (char* l = b; *l && o.size() < cards::MOST; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
-        int n = sscanf(e + 1, "%63[^|]|%c|%39[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n'; q.act = t == 'c'; if (!q.act) q.def[15] = 0;
+        int n = sscanf(e + 1, "%63[^|]|%c|%39[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n'; q.act = t == 'c'; if (!q.act) { q.def[15] = 0; if (char w[16]; n >= 3 && otherDefault(f, q.key, w, sizeof w)) strcpy(q.def, w); }
         if (good && (((t == 'b' || t == 'c') && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
     }
     return o;
@@ -279,9 +282,9 @@ static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID
     auto put = [&](Canvas& v) { g_paints |= v.used > 0; for (int i = 0; rtv && i < v.used && i < 8; i++) { Panel& p = v.panels[i]; int w = (int)ceilf(p.w * k), h = (int)ceilf(p.h * k); if (w < 1 || h < 1 || w > 2048 || h > 2048) continue;
             if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }
             if (p.tex) paintr.quad(c, rtv, p.tex, (float)(int)(p.x * k + .5f), (float)(int)(p.y * k + .5f), (float)w, (float)h); } };
-    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; if (hand::g_live && strcmp(s->name, "stage")) continue; /* not in the pictures */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
+    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; const bool unseen = hand::g_live && strcmp(s->name, "stage"); if (unseen && hand::g_live != stage::PLAYING) continue; /* not in the pictures. While the player plays they go on, as the game may run better for them, but show nothing */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
         Canvas& v = s->canvas; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.swapChain = sc; v.used = 0; LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0); if (s->lua) luaaddon::frame(s->lua, &v); else s->a->frame(&v); v.frame++;
-        put(v);
+        if (!unseen) put(v);
         QueryPerformanceCounter(&t1); if (s->slow >= 0) { s->slow = s->slow * .98 + (t1.QuadPart - t0.QuadPart) * 1000. / f.QuadPart * .02; if (s->frames > 300 && s->slow > 3) { say("addon %s: slow, %.1f ms a frame", s->name, s->slow); s->slow = -1; } } }
     if (g_noticed && !hand::g_live) { Canvas& v = g_board; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.used = 0; board(v); put(v); }
     ReleaseSRWLockExclusive(&g_lock); rest();

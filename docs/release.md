@@ -4,40 +4,68 @@ A release is one zip for Linux and Windows. It needs no compiler and holds nothi
 
 ## Making one
 
-1. In `CHANGELOG.md`, put a section `## 0.1.0 (date)` at the top that says what is new for players. It becomes the text of the release; without it the workflow stops at once.
-2. Optional, but good after changes to the installers: on GitHub, Actions > Release > Run workflow. It does everything except the release.
-3. `git tag v0.1.0 && git push origin v0.1.0`. A tag with a dash (`v0.2.0-beta.1`) becomes a pre-release.
-4. After some minutes there is a **draft** under Releases. Look at it, try the zip, then publish it by hand. Nobody sees it before that.
+There are two kinds. A tag with a dash is a **test version** and comes out by itself; any other waits for you.
 
-If something fails, correct it and run the job again; an existing draft gets the new files. A published release is never changed: make a new version.
+**Test version**, to try what is on `main`:
+
+1. `git tag v0.1.0-pre.1 && git push origin v0.1.0-pre.1`. The next one is `-pre.2`; they are counted as numbers, so 10 comes after 9.
+2. After some minutes it is published as a pre-release, if the tests on Linux and Windows passed. Its text is the section `## 0.1.0-pre.1` of `CHANGELOG.md`, or without one "Not released". Only who asked for test versions gets it or hears of it.
+
+**Finished version:**
+
+1. In `CHANGELOG.md`, put a section `## 0.1.0 (date)` at the top that says what is new for players. Without it the workflow stops at once.
+2. `git tag v0.1.0 && git push origin v0.1.0`
+3. After some minutes there is a **draft** under Releases. Look at it, try the zip, then publish it by hand, as "latest". Nobody sees it before that. From then on the short line installs it, and the panel in the launcher says so.
+
+Both kinds get the lines for installing at their end, from `release/how.md`.
+
+Actions > Release > Run workflow does everything except the release, good after changes to the installers. If something fails, correct it and run the job again; an existing draft gets the new files. A published release is never changed: make a new version. The numbers go up only: 0.1.0-pre.1, 0.1.0-pre.2, 0.1.0, 0.1.1-pre.1. At most four parts of letters and digits after the dash.
 
 ## What runs when
 
-| | Build and package | Windows | Draft release |
+| | Build and package | Windows | Release |
 |---|---|---|---|
-| Tag `v*` | yes | yes | yes, if both passed |
+| Tag with a dash, `v0.1.0-pre.1` | yes | yes | published as a pre-release, if both passed |
+| Tag without, `v0.1.0` | yes | yes | a draft, if both passed |
 | By hand (`workflow_dispatch`) | yes, as 0.0.0-test | yes | no |
 | Pushes, pull requests | no | no | no |
 
-`.github/workflows/release.yml`. Only the draft job may write to the repository. The actions are pinned to commit hashes. What `setup.sh` downloads is cached, and checked by hash again each time.
+`.github/workflows/release.yml`. Only the last job may write to the repository. The actions are pinned to commit hashes. What `setup.sh` downloads is cached, and checked by hash again each time.
 
-- **Build and package** (Linux): `setup.sh build`, `build.sh test`, `release/package.sh`, then `test/release/linux.sh`.
-- **Windows**: `test/release/windows.ps1` in Windows PowerShell 5.1 and in PowerShell 7, then `test/release/loader.ps1`. That last one asks whether Windows loads our `faultrep.dll` or its own; the answer is in the summary of the run, and it does not stop a release. Once it is known, remove `continue-on-error`.
+- **Build and package** (Linux): `setup.sh build`, `build.sh test`, `release/package.sh`, then `test/release/linux.sh` and `test/release/online.sh`.
+- **Windows**: `test/release/windows.ps1` and `test/release/online.ps1`, each in Windows PowerShell 5.1 and in PowerShell 7, then `test/release/loader.ps1`. The answer of that last one is in the summary of the run.
+
+## The one line
+
+`install.ps1` for Windows and `get.sh` for Linux lie at the top of the repository, and **whoever runs the line gets them from `main`, not from a release**. So a change to them counts for everybody as soon as it is on `main`, and has to go on working with every version that is published: `install.ps1` is the same file that lies in the package, and installs older ones as well, with `-Version`. If the layout of the package has to change, it must know both.
+
+- `install.ps1` started from the text, or as a file by itself, downloads first; in an unpacked package it takes what lies beside it. That way the search for the game and the installing exist once, and no script file has to run, so the rule for scripts is neither changed nor gone around. `get.sh` runs the `install.sh` of the package.
+- Finished versions come from `releases/latest`, which leaves out test versions; with those it takes the highest number of the last 30 releases. That test versions are wanted is `TestVersions=1` in `swlpad.ini`, so it goes when the mod is removed.
+- `SWL_SOURCE` is another address than GitHub's, for the tests. `test/release/server.py` answers there, and `again.py` makes the same package under other numbers.
+
+## The version
+
+`release/package.sh 0.1.0` builds with `SWL_VERSION`. It is then in the details of each DLL, in the core (`swlpad.log`, the settings with `/pad`), in the panel in the launcher, and in `swlpad.version` beside the DLLs, by which the installers go. That file is written last, so an installation that was cut short counts as the old one. `check.py` refuses a package in which these differ. The loader's DLL keeps a number of its own. What somebody builds at home has no version: the panel shows the day, and it never asks for a newer one.
+
+The panel asks once a day at most (`src/updates.h`, `lookUp` in `src/launcher.cpp`), on a thread of its own, with 5 seconds for each step and 15 for the answer. When it asked, and what it heard, is in `swlpad/update.txt`. It sends `User-Agent: swl-enhanced`, and nothing else. Its button opens the page of the release. It does not run or show the line, because nobody should get used to pasting into PowerShell what a window tells them.
 
 ## On your own computer
 
 ```sh
-release/package.sh 0.1.0-test                                  # build/release/swl-controller-0.1.0-test.zip
-test/release/linux.sh build/release/swl-controller-0.1.0-test  # installs into an invented game, updates, removes
+release/package.sh 0.1.0-test                                  # build/release/swl-enhanced-0.1.0-test.zip
+test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an invented game, updates, removes
 ```
 
-`test/release/windows.ps1 -Package <that folder> -Made build/release-test` then does the same for the Windows installer. With PowerShell 7 it runs on Linux too, without the registry and the rights of folders.
+`test/release/online.sh <the zip>` tries the one line for Linux.
+
+`test/release/windows.ps1 -Package <that folder> -Made build/release-test` then does the same for the Windows installer. With PowerShell 7 it runs on Linux too, without the registry and the rights of folders; `test/release/online.ps1 -Zip <the zip> -Made build/release-test` tries the one line.
 
 ## What is in the package
 
 | | |
 |---|---|
 | `install.sh`, `install.ps1`, `remove.ps1`, `README.txt` | for the player |
+| `WINDOWS-install.cmd`, `WINDOWS-remove.cmd`, `WINDOWS-report.cmd` | to double-click; each only starts `install.ps1` |
 | `mod/` | our DLLs, the default `swlpad.ini`, the addons, and the UI as `ui/bare.sh` compiles it |
 | `tools/` | the steps the installers use. `addgame.sh` with the four `.py` files, and `addgame.cs`, which does the same on Windows |
 | `licences/` | our own (MIT), Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
@@ -54,4 +82,4 @@ Windows has no Python, so the four scripts exist a second time in C#, which Powe
 
 ## Windows: what the installer does not do
 
-It changes no settings of Windows, not even the rule for scripts: a right-click > "Run with PowerShell" works with the usual one. It downloads nothing, and needs administrator rights only if the game's folder cannot be written otherwise. If the game is running and one of the files to be replaced is in use, it stops before changing anything.
+It changes no settings of Windows, not even the rule for scripts, adds no exclusions anywhere, and needs no administrator. It never ends the game: if that or its launcher runs, it waits, or stops before anything is changed when nobody is there to ask. In an unpacked package it downloads nothing. `WINDOWS-install.cmd` starts it for that one time without the question whether scripts may run, because the double click is the answer.

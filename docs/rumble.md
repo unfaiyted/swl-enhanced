@@ -91,12 +91,12 @@ Not the cause: the 3 seconds without a pause, the number of voices, the halved s
 
 | | |
 |---|---|
-| nothing more in that direction | a dull push once. From then on that direction is silent, held or pressed again, until something else is pressed |
+| nothing more in that direction, **only in Settings and Controller so far** | a dull push once. From then on that direction is silent, held or pressed again, until something else is pressed |
 | it did something after all | the click comes late, that once |
 | refused | two pushes, after the click |
 | it worked (bought, saved, learnt) | a light and a firmer tap, after the click |
 
-Whether a direction led nowhere the UI sees by comparing the numbers of its screen before and after; in doubt it was something (`FEEL=1 test/ui.sh <scenes>` looks at the picture as well and names each push that was wrong). So the first press at an end still clicks: that cannot be known in time. Other buttons are never silenced.
+Whether a direction led nowhere the UI sees by comparing the numbers of its screen before and after; in doubt it was something (`FEEL=1 test/ui.sh <scenes>` looks at the picture as well and names each push that was wrong). In other windows, lore, mail and the game's small ones among them, the picture moved in a test while the numbers did not, so there every press keeps its click until each window is checked. The first press at an end still clicks: that cannot be known in time. Other buttons are never silenced.
 
 ## How it is built
 

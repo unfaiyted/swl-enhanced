@@ -20,6 +20,9 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/release/linux.sh`, `test/release/windows.ps1` | the installers of a release, in an invented game folder, see [release.md](release.md) |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
+| `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
+| `test/ui.sh small` | the button, the settings and the pages of addons with the game's own controls, by mouse and controller |
+| `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
@@ -32,6 +35,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/looks.sh` | the addon looks: its places in the installed client, and the client's own round over a character's animations with it: killed by you, not by you, gone or switched off meanwhile, the longest wait; and another client is left alone |
 | `test/perf.sh` | the addon `perf`: its table, switches that are turned on, compared and put back, configurations, and another client |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
+| `test/shoot.sh` | the director, `tools/shoot`, with the real ffmpeg: scenes of the tool and of the player, its buttons and commands, the seconds before a fight, no card in any film, nothing while names could be seen, and an end that leaves nothing behind. `SHEET=<folder>`: also pictures of the card in every state |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |
 | `test/findchat.sh` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
@@ -43,7 +47,7 @@ The Proton tests share `build/test`, so run them one after another; `test/ui.sh`
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 
-The page of the UI tests has its own clock: time passes only in `run(ms)`, frame by frame, so a busy computer makes a test slower but never different, and a check that fails once fails every time. Only frames for pictures are drawn. `test/ui.sh gear` runs one scene; `GROUND=bright` (or `busy`, `dark`) takes its pictures over other scenery, painted by `test/ui.sh` itself, and `LIGHT=1` measures in every picture whether each text can be read (`light()` in `drive.mjs`, see [style.md](style.md)); scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`. `test/ui/pointer.mjs` is the real mouse for scenes: click, pull, wheel, and what of a window can be clicked.
+The page of the UI tests has its own clock: time passes only in `run(ms)`, frame by frame, so a busy computer makes a test slower but never different, and a check that fails once fails every time. `setTimeout`, `getTimer` and `Date` of the UI follow it, and it starts when the player and the movie are loaded: two runs of a scene write the same log, letter by letter. So never wait for real time in a scene, only with `run()`. Only frames for pictures are drawn; that is about half of the work, so `test/all.sh` runs with `PICTURES=0`, which draws none and changes nothing else. `test/ui.sh gear` runs one scene; `GROUND=bright` (or `busy`, `dark`) takes its pictures over other scenery, painted by `test/ui.sh` itself, and `LIGHT=1` measures in every picture whether each text can be read (`light()` in `drive.mjs`, see [style.md](style.md)); scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`. `test/ui/pointer.mjs` is the real mouse for scenes: click, pull, wheel, and what of a window can be clicked.
 
 ## Several pieces of work at once
 
@@ -72,7 +76,7 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 
 ### Everything, before an install
 
-`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed/known` together with the state of the files that test depends on (`test/deps.sh` says which), so a stopped run goes on where it was, and after a change only what it can have touched runs again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. The end names what needed the second try; look into a name that keeps coming back.
+`test/all.sh` runs all scenes and all tests of the real DLL. What passed is kept in `build/passed/known` together with the state of the files that test depends on (`test/deps.sh` says which), so a stopped run goes on where it was, and after a change only what it can have touched runs again. What failed gets one more try, by itself: tests that measure real time can fail on a busy computer. Twice is a failure. Before the tests of the DLL it looks whether `build/` was made from the sources as they are now (`test/built.sh`: `./build.sh` leaves a key there), and builds if not; `test/wine.sh` alone refuses. The end names what needed the second try; look into a name that keeps coming back.
 
 | Changed | Runs again |
 |---|---|
@@ -84,3 +88,17 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 | the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | everything |
 
 `test/all.sh --quick quests bank` runs only those and five that touch everything, to try a small change of the UI in the game sooner; `QUICK="quests bank" tools/ship` installs after that. It says how many tests are still owed. The next full run makes up for them, and before a release there has to be one.
+
+`test/all.sh --near` is the same but finds the tests by itself, from what changed since the last installed state (`origin/main`; `--near <commit>` for another one), and says which and why. `NEAR=1 tools/ship` installs after that. For the UI it goes by what each scene really enters. `test/ui.sh` compiles a copy of the sources with a mark in every function (`test/ui/parts.mjs`; the UI that is installed has none), and a full run writes the result to `test/ui/uses.txt`. Commit that file when the run says it is new; if it conflicts in a merge, take either side.
+
+| Changed | `--near` picks |
+|---|---|
+| a function | the scenes that enter it |
+| a function that every start or most scenes enter: how a window is built, what runs each frame | the scenes that do something of their own with that class; all, if the class is shared (16 others or more speak of it, as of `SwlPadBar`, `SwlPadArt`, `SwlPadCfg`, `SwlPadList`), or if the change touches layers, the stage, signals or variables of the game, or clocks |
+| a function that is new or was not measured, a value of a class | the scenes of the functions that mention it; all, if nobody does |
+| a new source, the class line, the harness, anything unknown in `ui/` or `test/ui/` | all scenes |
+| a scene | that one and those that take something from it |
+| the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | all scenes, if what the DLL hands to the UI is different |
+| `src/`, an addon, the stand-in game | the tests of the DLL as in the table above |
+
+What it cannot see: that a window puts something in the way of another one without a word about layers, that it changes a value another one reads, or that it costs more time at the start. And `uses.txt` is as old as the last full run: a scene that enters more since then is only known here, in `build/uses`. That is what the full run is for.

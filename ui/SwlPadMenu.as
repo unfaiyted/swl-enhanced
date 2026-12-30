@@ -26,8 +26,8 @@ class SwlPadMenu {
         redraw();
     }
     function redraw():Void {
-        if (!open) return; var p:Boolean = picking != undefined; side.mc._visible = head._visible = rows.mc._visible = !p; title.visible = p;
-        if (!p) { side.draw(pages, page); if (head.text != pages[page].head) SwlPadArt.label(head, pages[page].head); rows.draw(); rows.foot(about, sure); help.text = host.help(rows.helps()); return; }
+        if (!open) return; var p:Boolean = picking != undefined; side.mc._visible = head._visible = rows.mc._visible = !p; var v:String = SwlPadCfg.values["About.version"]; title.visible = p || v != undefined;
+        if (!p) { title.text = "version " + v; side.draw(pages, page); if (head.text != pages[page].head) SwlPadArt.label(head, pages[page].head); rows.draw(); rows.foot(about, sure); help.text = host.help(rows.helps()); return; }
         title.text = "What does it do?     " + picking.name + ":"; picker.draw(); sure.key = ""; sure.show(""); about.visible = true; about.textColor = SwlPadArt.SOFT; about.text = picker.about(); help.text = host.help(picker.helps());
     }
     function frame():Void {}
