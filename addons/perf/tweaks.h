@@ -120,6 +120,8 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_tide.h"
 #include "t_gather.h"
 #include "t_steps.h"
+#include "t_umbra.h"
+#include "t_groups.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -207,6 +209,7 @@ static Tweak g_all[] = {
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
     {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
+    {"groups", "Groups", "only counts: how many things in the colour of the picture are drawn alone and why, and how often the material changes from one to the next", HOLD, groups::can, groups::set, 0, groups::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; typedef perf::Bits Mask; static_assert(COUNT <= Mask::PLACES, "more switches than a Mask has places"); static Mask bit(int i) { return Mask::one(i); }

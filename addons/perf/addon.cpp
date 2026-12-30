@@ -79,9 +79,9 @@ static DWORD born() { FILETIME a, b, c, d, n; GetSystemTimeAsFileTime(&n); if (!
 static int since(DWORD t) { return t ? (int)((GetTickCount() - t) / 1000) : -1; }
 
 // ---------- one stretch of time ----------
-struct Part { std::vector<float> ms; Used from = {}; LONGLONG at = 0; int polls = 0, fights = 0; bool away = false; void begin() { ms.clear(); from = used(); at = ticks(); polls = fights = 0; away = false; } };
-struct Result { perf::Stat s; double render, main; };
-static Result end(Part& p) { Result r = {perf::stat(p.ms), 0, 0}; Used u = used(); if (r.s.n) { r.render = (u.render - p.from.render) / r.s.n; r.main = (u.main - p.from.main) / r.s.n; } return r; }
+struct Part { std::vector<float> ms; Used from = {}; tweak::umbra::Count eye = {}; LONGLONG at = 0; int polls = 0, fights = 0; bool away = false; void begin() { ms.clear(); from = used(); eye = tweak::umbra::now(); at = ticks(); polls = fights = 0; away = false; } };
+struct Result { perf::Stat s; double render, main; tweak::umbra::Each eye; }; // eye: what the search for the visible did, a frame
+static Result end(Part& p) { Result r = {perf::stat(p.ms), 0, 0, {}}; r.eye = tweak::umbra::each(p.eye, r.s.n); Used u = used(); if (r.s.n) { r.render = (u.render - p.from.render) / r.s.n; r.main = (u.main - p.from.main) / r.s.n; } return r; }
 static Part g_part, g_block; static bool g_inBlock; static Result g_last, g_early; static int g_lines; static DWORD g_earlyAt; static char g_mark[25]; static flash::Seen g_flash;
 static const char HEAD[] = "time,since_start_s,since_zone_s,since_ui_s,zone,fight_pct,switches,mark,frames,fps,median_ms,low1_fps,low01_fps,longest_ms,over33,over50,over100,render_ms,main_ms,mapped_mb,open_mb,gap_mb,areas,resident_mb,card_mb,threads,handles,gdi,user,flash_movies,flash_entries,flash_longest,measured_ms";
 static std::string names(tweak::Mask m, const char* between) { return perf::names(m, tweak::COUNT, [](int i) { return tweak::g_all[i].name; }, between); }
@@ -95,11 +95,11 @@ static void addresses() { // without Record: only for the switches that must kno
 static void line(const char* why = "time") { // why: which line this is, on time or because of a change of zone
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
     g_flash = flash::count(g_end); Size z = measure(); room(z);
-    char b[600], t[32], began[160], more[700], held[100], shaders[60], visit[400], loads[200]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held); tweak::shipping::line(shaders, sizeof shaders); tour::line(visit, sizeof visit, why, g_zone, z.open, z.gap); tweak::downloads::line(loads, sizeof loads); if (strcmp(why, "time") && strcmp(why, "zone15")) if (std::string k = tour::kinds(t, g_zone, why, g_named.name); !k.empty()) put(g_kinds, g_kindsOld, tour::KINDS, k.c_str(), 2 << 20);
+    char b[600], t[32], began[160], more[700], held[100], shaders[60], visit[400], loads[200], eye[160]; clock(t, sizeof t); std::string sw = g_mixed ? "ab" : names(tweak::now(), "+"); *more = 0; grow::line(more, sizeof more); tweak::trimming::line(held, sizeof held); tweak::shipping::line(shaders, sizeof shaders); tour::line(visit, sizeof visit, why, g_zone, z.open, z.gap); tweak::downloads::line(loads, sizeof loads); tweak::umbra::line(eye, sizeof eye, r.eye); if (strcmp(why, "time") && strcmp(why, "zone15")) if (std::string k = tour::kinds(t, g_zone, why, g_named.name); !k.empty()) put(g_kinds, g_kindsOld, tour::KINDS, k.c_str(), 2 << 20);
     snprintf(began, sizeof began, "%s,%d,%d,%d,%s,%d,", t, since(g_began), since(g_zoneAt), since(g_uiAt), g_zone, fights);
     snprintf(b, sizeof b, ",%s,%d,%.1f,%.2f,%.1f,%.1f,%.0f,%d,%d,%d,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u", g_mark, r.s.n, r.s.fps, r.s.median, r.s.low1, r.s.low01, r.s.longest, r.s.over33, r.s.over50, r.s.over100, r.render, r.main,
         z.mapped, z.open, z.gap, z.areas, z.resident, z.card, z.threads, z.handles, z.gdi, z.user, g_flash.movies, g_flash.entries, g_flash.longest, z.ms);
-    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + tweak::shipping::HEAD + tour::HEAD + tweak::downloads::HEAD + ",zone_name\r\n").c_str(), (began + sw + b + more + held + shaders + visit + loads + "," + g_named.name + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
+    put(g_csv, g_csvOld, (std::string(HEAD) + grow::HEAD + tweak::trimming::HEAD + tweak::shipping::HEAD + tour::HEAD + tweak::downloads::HEAD + tweak::umbra::HEAD + ",zone_name\r\n").c_str(), (began + sw + b + more + held + shaders + visit + loads + eye + "," + g_named.name + "\r\n").c_str(), 4 << 20); *g_mark = 0; g_mixed = false; g_part.begin();
 }
 // A frame over 50 ms: did the two threads work, or did they wait (for the disk, the graphics card, each other)? Read from their processor time, so nobody has to be stopped for it.
 static void spikes() {
@@ -208,6 +208,7 @@ static void report() {
     if (!Record && !g_askAt && g_part.ms.size() < 200) { g_askAt = ticks(); g_part.begin(); tell("Perf: counting for %d seconds.", ASKED); return; } g_askAt = 0;
     Result n = end(g_part); if (n.s.n < 60) n = g_last; std::string sw = names(tweak::now(), ", "); if (!n.s.n) { tell("Perf: nothing measured yet."); return; }
     tell("Perf: %.0f fps, 1%% low %.0f, longest %.0f ms, zone %s%s%s. Processor time a frame: render thread %.1f ms, main thread %.1f ms. On: %s.", n.s.fps, n.s.low1, n.s.longest, g_zone, g_named.name.empty() ? "" : " ", g_named.name.c_str(), n.render, n.main, sw.c_str());
+    if (char b[300]; tweak::umbra::say(b, sizeof b, n.eye)) tell("  %s", b);
     for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[900] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); }
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     if (g_lines > 2 && g_early.s.n) tell("  %d minutes ago: %.0f fps, %.1f and %.1f ms.", since(g_earlyAt) / 60, g_early.s.fps, g_early.render, g_early.main);
