@@ -2,6 +2,8 @@
 //  - Who must wait: whoever wants memory of a heap of Windows while we go through its blocks, as that needs the heap's lock; after MOST ms we let go, and say that it is a part. The same for the client's allocator, as in t_trim.h.
 //  - Under such a lock nothing here takes memory: that would change the list we are reading.
 //  - Another thread may take a heap away (HeapDestroy) after it was listed, and then even asking for its lock reads memory that is gone. Wine's HeapDestroy first takes the heap out of the list, under the lock of the process's own heap, and gives its memory back after that: so we hold that lock too, and look whether the heap is still listed. Windows keeps the list under a lock we cannot have: there only the heap of the process is gone through, which nobody can take away.
+//  - We never wait for one heap while we hold another: whoever holds that one may want ours, and both would stand for ever. HeapLock can only wait without end, so we try the lock inside the heap instead (lockAt finds where it is), and if it is taken we let go of everything and try again, TRIES times. Then the heap is left out.
+//  - After each heap REST ms without any lock, so that those who wait get their turn.
 //  - Wine keeps small blocks in bundles and shows a bundle as one block in use: so for heaps blocks is too small a number, and used is a little too large.
 //  - What may end meanwhile (a thread, a module, an area) is read with ReadProcessMemory, which fails instead of crashing.
 // Outside the game: test/findspace.h
@@ -11,7 +13,7 @@
 #include <map>
 namespace heaps {
 namespace T = tweak::trimming; typedef unsigned U; typedef patch::U8 U8;
-enum { MOST = 25, ROOM = 65536, BIG = 256 << 10, LIST = 25, HEAPS = 512 };
+enum { MOST = 25, ROOM = 65536, BIG = 256 << 10, LIST = 25, HEAPS = 512, TRIES = 30, REST = 2 };
 static const char HEAD[] = "time,zone,what,name,count,held_kb,committed_kb,used_kb,blocks,note,zone_name\r\n"; // held: addresses; committed: what perf.csv calls mapped
 struct Area { U8 *from, *to; U in; DWORD type, how; bool guard; int whose; }; // one VirtualAlloc or one file. in: bytes committed. how: the protection it was made with
 struct Owner { std::string what, name, note; U count = 0, blocks = 0; ULONGLONG held = 0, in = 0, used = 0; };
@@ -19,13 +21,21 @@ struct Mark { U8 *from, *to; int whose; bool operator<(const Mark& o) const { re
 static bool copy(void* to, const void* from, U n) { SIZE_T got = 0; return ReadProcessMemory(GetCurrentProcess(), from, to, n, &got) && got == n; }
 template <class V> static void spots(const V& v, U8* b, U n, U8* at, std::vector<U>& hit) { // counts what in these n bytes is the address of the beginning of one of the areas in v
     for (U i = 0; i + 4 <= n; i += 4) { U8* p = *(U8**)(b + i); if (((DWORD)p & 0xFFFF) > 0x40) continue; auto k = std::upper_bound(v.begin(), v.end(), p, [](U8* a, const auto& x) { return a < x.from; }); if (k == v.begin()) continue; --k; if (p - k->from <= 0x40 && !(at + i >= k->from && at + i < k->to)) hit[k - v.begin()]++; } }
-struct Result { std::vector<Owner> rows; ULONGLONG in = 0, unknown = 0, heap = 0, client = 0, stacks = 0, files = 0; double ms = 0, longest = 0; bool whole = true; };
+struct Result { std::vector<Owner> rows; ULONGLONG in = 0, unknown = 0, heap = 0, client = 0, stacks = 0, files = 0; double ms = 0, longest = 0; /* the longest another thread can have stood because of us */ bool whole = true; };
 static std::string kb(U b) { char t[32]; snprintf(t, sizeof t, "%u KB", b >> 10); return t; }
 static void (*g_gap)(int); // tests only: is called in the gaps where others may come in between
 static const char GONE[] = "taken away meanwhile";
-static const char* take(HANDLE h, HANDLE main) { // locks the heap of the process and then h; or says why not, and locks neither
-    static const bool wine = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") != 0; if (h != main && !wine) return "not looked into: only under Wine can we keep it from being taken away meanwhile"; if (!HeapLock(main)) return "without a lock, so not looked into"; HANDLE now[HEAPS]; DWORD n = GetProcessHeaps(HEAPS, now);
-    const char* no = n > HEAPS || std::find(now, now + n, h) == now + n ? GONE : HeapLock(h) ? 0 : "without a lock, so not looked into"; if (no) HeapUnlock(main); return no; }
+static const char ALONE[] = "not looked into: only under Wine can we keep it from being taken away meanwhile", BUSY[] = "somebody else held it all the time, so not looked into", NONE[] = "without a lock, so not looked into";
+static int lockAt(HANDLE main) { // where in a heap its lock is, found in the heap of the process: the one place that says it is ours when we hold it once, and twice. -1: not Wine, or not as expected
+    static int at = -2; if (at != -2) return at; if (!GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") || !HeapLock(main)) return at = -1; U a[128], b[128], me = GetCurrentThreadId(); bool ok = copy(a, main, sizeof a) && HeapLock(main); if (ok) { ok = copy(b, main, sizeof b); HeapUnlock(main); } HeapUnlock(main); int n = 0, was = -1;
+    for (int i = 0; ok && i + 6 <= 128; i++) if (a[i + 3] == me && b[i + 3] == me && a[i + 2] == 1 && b[i + 2] == 2 && b[i + 1] == a[i + 1] + 1) was = i * 4, n++; return at = n == 1 ? was : -1; } // as in RTL_CRITICAL_SECTION: LockCount, RecursionCount, OwningThread
+static const char* take(HANDLE h, HANDLE main, LARGE_INTEGER& since) { // locks the heap of the process and then h; or says why not, and locks neither. since: from when on we held something
+    if (h == main) { if (!HeapLock(main)) return NONE; QueryPerformanceCounter(&since); return 0; } int at = lockAt(main); if (at < 0) return ALONE; auto c = (CRITICAL_SECTION*)((U8*)h + at);
+    for (int i = 0; i < TRIES; i++) { if (i) Sleep(1); if (!HeapLock(main)) return NONE; QueryPerformanceCounter(&since); HANDLE now[HEAPS]; DWORD n = GetProcessHeaps(HEAPS, now); if (n > HEAPS || std::find(now, now + n, h) == now + n) { HeapUnlock(main); return GONE; }
+        if (!TryEnterCriticalSection(c)) { HeapUnlock(main); continue; } bool ok = HeapLock(h) && c->RecursionCount == 2; if (ok) { HeapUnlock(h); return 0; } LeaveCriticalSection(c); HeapUnlock(main); return NONE; } // a heap made without a lock: HeapLock says yes and does nothing, and its owner would change it while we read
+    return BUSY; }
+static void give(HANDLE h, HANDLE main) { if (h != main) HeapUnlock(h); HeapUnlock(main); }
+static bool waited(HANDLE main) { int at = lockAt(main); return at >= 0 && ((volatile CRITICAL_SECTION*)((U8*)main + at))->LockCount != -1; } // does anybody hold the heap of the process or wait for it right now?
 static Result look() {
     Result r; LARGE_INTEGER q, t0, t1, a; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&t0); auto since = [&](LARGE_INTEGER& f) { QueryPerformanceCounter(&t1); return (t1.QuadPart - f.QuadPart) * 1e3 / q.QuadPart; };
     std::vector<Mark> marks; auto& w = r.rows; auto add = [&](const char* what, const std::string& name) { Owner o; o.what = what; o.name = name; w.push_back(o); return (int)w.size() - 1; };
@@ -39,11 +49,11 @@ static Result look() {
         U8* at[256]; T::IoPool v[256]; int n = 0; for (auto p = T::g_io->first; p && n < 256; p = p->next) { at[n] = (U8*)p; v[n++] = *p; } LeaveCriticalSection(l); for (int i = 0; i < n; i++) { U in = v[i].places - v[i].free; marks.push_back({at[i], at[i] + 0x14 + v[i].places * (v[i].size + 4), io}); w[io].blocks += in; w[io].used += (ULONGLONG)in * v[i].size; } }
     { auto& e = w[entries]; U b = w[pool].blocks + w[io].blocks; e.blocks -= std::min(e.blocks, b); e.used -= std::min(e.used, w[pool].used + w[io].used); if (e.used) e.note = "used and blocks: with the blocks of their own"; }
     // ----- the heaps of Windows
-    HANDLE list[HEAPS], main = GetProcessHeap(); DWORD n = GetProcessHeaps(HEAPS, list); if (!n || n > HEAPS) { list[0] = main; n = 1; } int first = (int)w.size(); std::vector<Mark> found; found.reserve(ROOM); // more heaps than there is room for: then Windows lists none at all
+    HANDLE list[HEAPS], main = GetProcessHeap(); DWORD n = GetProcessHeaps(HEAPS, list); if (!n || n > HEAPS) { list[0] = main; n = 1; } int first = (int)w.size(); std::vector<Mark> found; found.reserve(ROOM); LARGE_INTEGER stood = {}; // stood: since when somebody may wait without a turn. It begins anew when nobody is seen waiting after a rest. More heaps than there is room for: then Windows lists none at all
     for (DWORD i = 0; i < n; i++) { char name[40]; snprintf(name, sizeof name, "%p%s", list[i], list[i] == main ? " (of the process)" : ""); int me = add("heap", name); auto& o = w.back(); o.count = 1; found.push_back({(U8*)list[i], (U8*)list[i] + 1, me}); U busy = 0; ULONGLONG used = 0; bool part = false; U step = 0;
-        if (g_gap) g_gap(0); PROCESS_HEAP_ENTRY e = {}; if (const char* no = take(list[i], main)) { o.note = no; continue; } QueryPerformanceCounter(&a); if (g_gap) g_gap(1); // nothing takes memory from here to HeapUnlock
+        if (g_gap) g_gap(0); PROCESS_HEAP_ENTRY e = {}; if (const char* no = take(list[i], main, a)) { o.note = no; continue; } if (!stood.QuadPart) stood = a; if (g_gap) g_gap(1); // nothing takes memory from here to HeapUnlock
         while (HeapWalk(list[i], &e)) { if (e.wFlags & PROCESS_HEAP_REGION) { if (found.size() < ROOM) found.push_back({(U8*)e.lpData, (U8*)e.lpData + 1, me}); } else if (e.wFlags & PROCESS_HEAP_ENTRY_BUSY) { busy++; used += e.cbData; if (e.cbData >= BIG && found.size() < ROOM) found.push_back({(U8*)e.lpData, (U8*)e.lpData + 1, me}); } if (!(++step & 63) && since(a) > MOST) { part = true; break; } }
-        double ms = since(a); HeapUnlock(list[i]); HeapUnlock(main); r.longest = std::max(r.longest, ms); char t[80]; snprintf(t, sizeof t, "%s%.1f ms", part ? "only a part: " : "", ms); auto& k = w[me]; k.blocks = busy; k.used = used; k.note = t; if (part) r.whole = false; }
+        double ms = since(a); give(list[i], main); r.longest = std::max(r.longest, since(stood)); if (g_gap) g_gap(2); Sleep(REST); if (!waited(main)) stood.QuadPart = 0; char t[80]; snprintf(t, sizeof t, "%s%.1f ms", part ? "only a part: " : "", ms); auto& k = w[me]; k.blocks = busy; k.used = used; k.note = t; if (part) r.whole = false; }
     // ----- stacks
     int stack = add("stacks", "threads"); if (auto ask = (LONG(WINAPI*)(HANDLE, int, void*, ULONG, ULONG*))GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread")) { HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); if (s != INVALID_HANDLE_VALUE) { THREADENTRY32 t = {}; t.dwSize = sizeof t; for (BOOL is = Thread32First(s, &t); is; is = Thread32Next(s, &t)) { if (t.th32OwnerProcessID != GetCurrentProcessId()) continue; HANDLE th = OpenThread(THREAD_QUERY_INFORMATION, FALSE, t.th32ThreadID); if (!th) continue; struct { LONG a; U8* teb; DWORD b[5]; } i = {}; U8 *top = 0, *low = 0; if (ask(th, 0, &i, sizeof i, 0) >= 0 && i.teb && copy(&top, i.teb + 4, 4) && copy(&low, i.teb + 0xE0C, 4) && low < top) { found.push_back({low, top, stack}); w[stack].blocks++; } CloseHandle(th); } CloseHandle(s); } }
     // ----- all areas

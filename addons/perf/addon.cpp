@@ -199,7 +199,8 @@ static void config(const std::vector<std::string>& w) {
     tell("Perf: /perf config save <name>, load <name>");
 }
 
-static void whose() { // /perf heaps: who holds the memory. Reads only
+static void whose() { // /perf heaps: who holds the memory. Reads only. For developers: works only with Heaps=1 in [Settings] of addon.ini, which nothing offers (docs/client/addresses.md, section 11)
+    if (!num("Heaps", 0, 0, 1)) { tell("Perf: /perf heaps is a tool for developers and can make the game stand still, so it is off."); return; }
     if (g_run.on || action::running()) { tell("Perf: not while something is being compared. /perf stop ends it."); return; } char t[32], path[MAX_PATH + 32], old[MAX_PATH + 32]; clock(t, sizeof t); snprintf(path, sizeof path, "%sheaps.csv", g_host->dir); snprintf(old, sizeof old, "%sheaps.old.csv", g_host->dir);
     heaps::Result r = heaps::look(); put(path, old, heaps::HEAD, heaps::text(r, t, g_zone, g_named.name).c_str(), 2 << 20); heaps::say(r, tell);
 }
@@ -239,7 +240,7 @@ static DWORD WINAPI run(void*) {
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
     if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_stricmp(w, "heaps")) InterlockedOr(&g_ask, ASK_HEAPS); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6) || !_stricmp(w, "shaders")) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
-    else if (!_strnicmp(w, "mark ", 5) && !Record) g_host->print(g_host, "Perf: there is no table to mark: Record is off, in the settings of Perf under Measuring."); else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf shaders, /perf mark <word>, /perf ab <switch> (or all, each, go, two configurations; long before it: three times as long), /perf try <switch>, /perf stop, /perf config, /perf heaps");
+    else if (!_strnicmp(w, "mark ", 5) && !Record) g_host->print(g_host, "Perf: there is no table to mark: Record is off, in the settings of Perf under Measuring."); else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf shaders, /perf mark <word>, /perf ab <switch> (or all, each, go, two configurations; long before it: three times as long), /perf try <switch>, /perf stop, /perf config");
 }
 static bool stop() { SetEvent(g_end); if (WaitForSingleObject(g_thread, 8000) != WAIT_OBJECT_0) return false; bool ok = flash::stop(); ok = grow::stop() && ok; ok = tweak::downloads::unhook(tweak::downloads::COUNTS) && ok; tweak::downloads::forget(); ok = tour::unhook() && ok && !tweak::g_stuck; CloseHandle(g_thread); CloseHandle(g_end); for (auto h : g_t) if (h) CloseHandle(h); if (g_card) g_card->Release(); return ok; }
 static const Addon g_addon = {ADDON_ABI, "Perf", frame, stop};
