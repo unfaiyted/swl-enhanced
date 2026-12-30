@@ -1,6 +1,7 @@
 // stacks: Wine gives each thread of a 32-bit game three stacks, and at least 1 MB of addresses for each. The second one is for 64-bit code, which such a game does not have here: of its 1 MB only the last 4 KB are used, for a record Wine keeps there. This gives back all but the last 64 KB. See docs/client/addresses.md, 2.
 //  - Each new thread does it for itself, when Windows tells our DLL that it has begun, so it cannot end meanwhile. Threads that were there before keep theirs. Nothing is put back when the switch goes off: only the next threads keep all of it again.
 //  - It is Wine's own memory, so it is only touched if everything looks exactly as in the Wine this was read in; anything else is left alone and counted. Under Windows itself there is no such stack, and the switch says so.
+//  - And only in a Wine that is in the list below. Which one it is says a sum over the machine code of its ntdll.so, where the stacks are made; a name or a version would not notice another build. After an update of Proton the switch stays off until test/stacks.sh has passed with it and its line is in the list.
 //  - DLL_THREAD_ATTACH runs under the lock of the loader: no log, no memory taken, no waiting here.
 #pragma once
 namespace tweak { namespace stacks {
@@ -20,12 +21,30 @@ static int give() { // for the thread that calls
     U8* a = mine(); if (!a) return OTHER; if (!unused(a)) return USED; void* from = a; SIZE_T size = WHOLE - KEEP; if (g_free(GetCurrentProcess(), &from, &size, MEM_RELEASE) < 0) return REFUSED;
     U8* w = wide(); at(w, 0x1478) = at(w, 0x10) = (DWORD)a + WHOLE - KEEP; return DONE; // where Wine frees it when the thread ends: it has to be the start of what is left
 }
-static void begun() { if (g_on) InterlockedIncrement(&g_count[give()]); }
+static volatile LONG g_live; // threads that live now and have given theirs back. One that others end is still counted
+static void begun() { if (!g_on) return; int r = give(); InterlockedIncrement(&g_count[r]); if (r == DONE) InterlockedIncrement(&g_live); }
+static void ended() { if (!g_count[DONE]) return; U8* w = wide(); if (w && at(w, 0x10) == at(w, 0x1478) && at(w, 0x10)) InterlockedDecrement(&g_live); } // Wine leaves two pages between the two, only we make them the same
+// ---------- which Wine ----------
+struct Known { U64 sum; unsigned size; const char* name; }; static const Known g_known[] = { // the machine code of ntdll.so (32 bit): test/stacks.sh prints the line for the installed one, once all its checks have passed
+    {0xD45865DB41E2601Cull, 0x75EEC, "Proton Experimental 11.0-20261221"},
+    {0xA5FDA3445D9B42B4ull, 0x76A0C, "Proton-CachyOS 11.0-20261204"},
+};
+static Known g_this; static bool g_any; // g_any: only test/stacks.cpp
+static Known which() { // the Wine we run in; size 0 if its code was not found. Read with a function that fails instead of crashing: Wine does not list its own files among the memory
+    Known k = {}; HMODULE n = GetModuleHandleA("ntdll.dll"); static char name[64]; auto id = (const char*(__cdecl*)())GetProcAddress(n, "wine_get_build_id"); if (!id) id = (const char*(__cdecl*)())GetProcAddress(n, "wine_get_version"); if (id) lstrcpynA(name, id(), sizeof name); k.name = name;
+    auto way = (U8**)GetProcAddress(n, "__wine_syscall_dispatcher"); if (!way) way = (U8**)GetProcAddress(n, "__wine_unix_call_dispatcher"); if (!way || !*way) return k; HANDLE me = GetCurrentProcess(); SIZE_T got; static U8 b[PAGE]; struct Head { DWORD type, off, at, phys, file, size, flags, align; };
+    U8* a = (U8*)((DWORD)*way & ~(PAGE - 1u)); int i = 0; for (; i < 1024; i++, a -= PAGE) if (!ReadProcessMemory(me, a, b, PAGE, &got)) return k; else if (!memcmp(b, "\x7f" "ELF\1\1", 6)) break; // the start of the file it lies in
+    DWORD from = *(DWORD*)(b + 28), each = *(WORD*)(b + 42), many = *(WORD*)(b + 44); if (i == 1024 || each != sizeof(Head) || many > 32 || from + many * each > PAGE) return k; Head code = {}; for (DWORD j = 0; j < many; j++) { auto h = (Head*)(b + from + j * each); if (h->type == 1 && h->flags & 1) { if (code.size) return k; code = *h; } }
+    if (!code.size || code.size > 16 << 20 || (DWORD)*way - (DWORD)a - code.at >= code.size) return k; U64 sum = 0xCBF29CE484222325ull; for (DWORD o = 0; o < code.size;) { DWORD l = code.size - o < PAGE ? code.size - o : PAGE; if (!ReadProcessMemory(me, a + code.at + o, b, l, &got) || got != l) return k; for (DWORD j = 0; j < l; j++) sum = (sum ^ b[j]) * 0x100000001B3ull; o += l; }
+    k.sum = sum; k.size = code.size; return k;
+}
+static bool known(const Known& k) { if (k.size) for (auto& x : g_known) if (x.sum == k.sum && x.size == k.size) return true; return false; }
 static bool look(char* why, int size) {
-    HMODULE n = GetModuleHandleA("ntdll.dll"); g_free = (Free)GetProcAddress(n, "NtFreeVirtualMemory"); if (!GetProcAddress(n, "wine_get_version") || !g_free) { snprintf(why, size, "only under Linux, Windows has no such stacks"); return false; }
-    bool ok = false; HANDLE t = CreateThread(0, 0, [](void* r) WINAPI -> DWORD { U8* a = mine(); *(bool*)r = a && unused(a); return 0; }, &ok, 0, 0); if (t) { WaitForSingleObject(t, INFINITE); CloseHandle(t); } snprintf(why, size, ok ? "new threads have such a stack" : "this Wine is not as expected"); return ok; // looked at on a new thread
+    HMODULE n = GetModuleHandleA("ntdll.dll"); g_free = (Free)GetProcAddress(n, "NtFreeVirtualMemory"); if (!GetProcAddress(n, "wine_get_version") || !g_free) { snprintf(why, size, "it is for Linux: Windows has no such stacks"); return false; }
+    g_this = which(); if (!g_any && !known(g_this)) { snprintf(why, size, "this Proton is not known yet (%.40s)", g_this.name); return false; }
+    bool ok = false; HANDLE t = CreateThread(0, 0, [](void* r) WINAPI -> DWORD { U8* a = mine(); *(bool*)r = a && unused(a); return 0; }, &ok, 0, 0); if (t) { WaitForSingleObject(t, INFINITE); CloseHandle(t); } snprintf(why, size, ok ? "this Proton is known" : "this Proton is known, but its threads are not as expected"); return ok; // looked at on a new thread
 }
 static bool can(char* why, int size) { static char said[96]; static bool looked, ok; if (!looked) { looked = true; ok = look(said, sizeof said); } snprintf(why, size, "%s", said); return ok; } // once: with the switch on a new thread no longer looks like this
 static bool set(bool on) { if (on) for (auto& c : g_count) c = 0; InterlockedExchange(&g_on, on); return true; }
-static int tell(char* o, int size) { LONG* c = (LONG*)g_count; return snprintf(o, size, "%ld threads gave back 960 KB of addresses each, %.0f MB while all of them live; left alone: %ld not as expected, %ld in use, %ld refused", c[DONE], c[DONE] * 15 / 16., c[OTHER], c[USED], c[REFUSED]); }
+static int tell(char* o, int size) { LONG* c = (LONG*)g_count; LONG live = g_live < 0 ? 0 : g_live; return snprintf(o, size, "%.0f MB of addresses given back now, by %ld threads with 960 KB each; %ld did so since the start. Left alone: %ld not as expected, %ld in use, %ld refused", live * 15 / 16., live, c[DONE], c[OTHER], c[USED], c[REFUSED]); }
 } }

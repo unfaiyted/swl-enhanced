@@ -128,7 +128,7 @@ The guard page goes with the lower part, so this stack can no longer grow. It ne
 | native Windows | left alone, no error |
 | the game: `mapped_mb` at the login with and without | 1 MB less for each thread |
 
-**When to give up:** a different Wine or Proton build fails 2 to 4 by itself. The version is not compared; the shape is.
+**When to give up:** a different Wine or Proton build fails 2 to 4 by itself if it looks different; one that looks the same but uses this stack later would not. So the build is compared as well: FNV-1a (64 bit) over the executable part of the 32-bit `ntdll.so`, found in memory through `__wine_syscall_dispatcher`; the same sum comes out of the file. `test/stacks.sh` prints the line for a new one.
 
 - The first and third kind could be shortened in the same way, about 0.5 MB each. **Not recommended:** the driver may compile shaders on the first, and how deep that goes is not known.
 
