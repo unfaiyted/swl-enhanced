@@ -86,11 +86,11 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 | Changed | `--near` picks |
 |---|---|
 | a function | the scenes that enter it |
-| a function every start enters: how a window is built, or runs each frame | the scenes that do more with that class than a start does; all, if most scenes do, or if the change touches layers, the stage, signals or variables of the game, or clocks |
-| a function that was not measured, a value of a class | the scenes of all functions that mention it; all, if nobody mentions it |
+| a function that every start or most scenes enter: how a window is built, what runs each frame | the scenes that do something of their own with that class; all, if the class is shared (16 others or more speak of it, as of `SwlPadBar`, `SwlPadArt`, `SwlPadCfg`, `SwlPadList`), or if the change touches layers, the stage, signals or variables of the game, or clocks |
+| a function that is new or was not measured, a value of a class | the scenes of the functions that mention it; all, if nobody does |
 | a new source, the class line, the harness, anything unknown in `ui/` or `test/ui/` | all scenes |
 | a scene | that one and those that take something from it |
 | the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | all scenes, if what the DLL hands to the UI is different |
 | `src/`, an addon, the stand-in game | the tests of the DLL as in the table above |
 
-What it cannot see: that a window puts something in the way of another one without a word about layers, that it changes a value another one reads, or that it costs more time at the start. That is what the full run is for.
+What it cannot see: that a window puts something in the way of another one without a word about layers, that it changes a value another one reads, or that it costs more time at the start. And `uses.txt` is as old as the last full run: a scene that enters more since then is only known here, in `build/uses`. That is what the full run is for.
