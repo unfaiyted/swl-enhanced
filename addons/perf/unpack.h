@@ -25,6 +25,22 @@ inline void pixels(const U8* h, const Tga& t, U8* out) { // the upper row first,
         if (t.each == 1) { if (!left) memcpy(d, s, t.w); else for (int x = 0; x < t.w; x++) d[x] = s[t.w - 1 - x]; continue; }
         for (int x = 0; x < t.w; x++, d += 4) { const U8* p = s + (size_t)(left ? t.w - 1 - x : x) * t.each; d[0] = p[2]; d[1] = p[1]; d[2] = p[0]; d[3] = t.each == 4 ? p[3] : 0xFF; } }
 }
+// What d3dx11 says of a picture (width, height, format and so on) stands in the first bytes of a PNG, but under Wine it unpacks the whole picture to say it, and then once more to make it. So the first picture of each sort is asked about, and for others of that sort only the size is put in.
+inline unsigned crc(const U8* d, size_t n) { // as in a PNG
+    static const struct Table { unsigned v[256]; Table() { for (unsigned i = 0; i < 256; i++) { unsigned c = i; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ c >> 1 : c >> 1; v[i] = c; } } } t; unsigned c = ~0u; while (n--) c = t.v[(c ^ *d++) & 0xFF] ^ c >> 8; return ~c;
+}
+struct Png { unsigned w, h; unsigned long long sort; bool ok; }; // sort: colours, depth, and which parts the file has in which order. ok: a file whose parts are all there up to the last one, each as its own check number says; for any other d3dx11 is asked
+inline Png png(const U8* d, size_t n) {
+    Png p = {}; auto word = [&](size_t i) { return (unsigned)d[i] << 24 | d[i + 1] << 16 | d[i + 2] << 8 | d[i + 3]; }; if (n < 57 || memcmp(d, "\x89PNG\r\n\x1a\n", 8) || word(8) != 13 || memcmp(d + 12, "IHDR", 4) || crc(d + 12, 17) != word(29)) return p;
+    p.w = word(16); p.h = word(20); if (!p.w || !p.h || p.w > 16384 || p.h > 16384) return p; unsigned long long s = 1469598103934665603ull; auto add = [&](unsigned v) { s = (s ^ v) * 1099511628211ull; }; add(d[24] << 8 | d[25]); add(d[26] << 16 | d[27] << 8 | d[28]); unsigned last = 0; bool pixels = false;
+    for (size_t i = 33; i + 12 <= n;) { unsigned l = word(i), t = word(i + 4); if (l > n - i - 12 || crc(d + i + 4, l + 4) != word(i + 8 + l)) return p; if (t != last) add(last = t); pixels |= t == 0x49444154 && l; if (t == 0x49454E44) { p.sort = s; p.ok = pixels; return p; } i += 12 + (size_t)l; }
+    return p;
+}
+struct Sorts { // not safe between threads by itself
+    enum { MANY = 16 }; struct One { unsigned long long sort; unsigned v[9]; } s[MANY]; int n = 0;
+    bool tell(const Png& p, unsigned* v) const { if (p.ok) for (int i = 0; i < n; i++) if (s[i].sort == p.sort) { memcpy(v, s[i].v, sizeof s[i].v); v[0] = p.w; v[1] = p.h; return true; } return false; }
+    void learn(const Png& p, const unsigned* v) { if (!p.ok || n >= MANY || v[0] != p.w || v[1] != p.h || v[2] != 1 || v[3] != 1 || v[4] != 1) return; for (int i = 0; i < n; i++) if (s[i].sort == p.sort) return; s[n].sort = p.sort; memcpy(s[n++].v, v, sizeof s[0].v); } // only plain ones: one picture, one size
+};
 // The work in hand. Not safe between threads by itself: the caller has a lock
 enum State { FREE, WAITS, BUSY, READY, LEFT }; // LEFT: nobody wants it any more, but a worker still has it
 struct Slots {
