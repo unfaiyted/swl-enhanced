@@ -9,7 +9,8 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $windows = [IO.Path]::DirectorySeparatorChar -eq '\'
 $shell = (Get-Process -Id $PID).Path
 $python = @(Get-Command python3, python -CommandType Application -ErrorAction SilentlyContinue)[0].Source
-$top = Join-Path ([IO.Path]::GetTempPath()) ('swl-test-' + [Guid]::NewGuid().ToString('N'))
+$top = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) ( # GitHub's folder for temporary files has a short name (RUNNER~1), which programs report as the long one
+    'swl-test-' + [Guid]::NewGuid().ToString('N'))
 $script:bad = 0
 $script:out = @()
 Write-Host "PowerShell $($PSVersionTable.PSVersion), execution policy $(Get-ExecutionPolicy)"
@@ -26,10 +27,10 @@ function Get-State([string]$dir) {
     $all = @(Get-ChildItem -LiteralPath $dir -Recurse -Force | ForEach-Object { $_.FullName.Substring($dir.Length) + ' ' + $(if ($_.PSIsContainer) { 'folder' } else { (Get-FileHash -LiteralPath $_.FullName).Hash }) })
     return ($all | Sort-Object) -join "`n"
 }
-# A line as somebody types it, in a window of its own, with nobody at the keyboard
+# A line as somebody types it, in a window of its own, with nobody at the keyboard. No double quotes in it: Windows PowerShell loses them on the way to another program
 function Enter-Line([string]$line) {
     $ErrorActionPreference = 'Continue'
-    $script:out = @($null | & $shell -NoProfile -Command "Set-Location -LiteralPath '$work'; $line; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { "$_" })
+    $script:out = @('' | & $shell -NoProfile -Command "Set-Location -LiteralPath '$work'; $line; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { "$_" })
     return $LASTEXITCODE
 }
 function With([string]$more) { return "& ([scriptblock]::Create((irm $url/install.ps1))) $more" }
@@ -154,7 +155,7 @@ try {
     Ok 'and says so' (Said 'only simple scripts') $true
 
     # the window it was typed into
-    Ok 'the window stays as it was' (Enter-Line "$line; Write-Output `"still here, `$ErrorActionPreference, `$(`$nothing.at.all)`"") 0
+    Ok 'the window stays as it was' (Enter-Line ($line + '; Write-Output (''still here, '' + $ErrorActionPreference + '', '' + $nothing.at.all)')) 0
     Ok 'open, and without our strictness' (Said 'still here, Continue, $') $true
     Ok 'took the new one meanwhile' (Read-Game 'swlpad.version').Trim() '0.0.3'
     Ok 'a report, into the folder one is in' (Enter-Line (With '-Report -Quiet')) 0
