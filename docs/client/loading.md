@@ -111,7 +111,7 @@ The 12 frames of the drawing thread alone come 1 to 8 seconds after the change. 
 
 ## A teleport inside a zone, and the end of a change of zone
 
-Study of 2026-12-30, from one session with `watch` on in zone 3140 and around two changes of zone. One computer, under Wine; nothing here was tried yet. The samples lie about 2 ms apart early in a frame and 5 ms later, and the first 25 ms of a frame are not seen. So all times are estimates by the gaps between samples, good to about 10 ms, and pieces below that are left out.
+Study of 2026-12-30, from one session with `watch` on in zone 3140 and around two changes of zone. One computer, under Wine. What was built from it since says so below; none of it has run in the game yet. The samples lie about 2 ms apart early in a frame and 5 ms later, and the first 25 ms of a frame are not seen. So all times are estimates by the gaps between samples, good to about 10 ms, and pieces below that are left out.
 
 **In short.** A teleport is not one hitch but six frames, about 1.1 s together. Three pieces of it are work done for nothing: the picture is made in a dozen smaller sizes nobody looks at, Flash cleans up its memory once for each window it closes, and all of the interface is closed and opened again within one frame. A fourth is a loader that holds the lock of the whole drawing while it unpacks a picture.
 
@@ -137,6 +137,7 @@ There are 168 of these pictures, nearly all 2560 x 1440 or 1600. A smaller size 
 
 - **Repair:** ask for one size only, if the window is at least as large as the picture both ways; otherwise leave it. About 50 to 55 ms of 100 at every teleport and every change of zone: LIKELY.
 - **Another thread, later:** no. The next frame is the long one, so there would be black instead of the picture. **Earlier:** the choice is made by chance at that moment. **Risk:** low; to check: that the picture is never drawn smaller while it comes or goes.
+- **Built:** `splash` in Perf (`addons/perf/t_splash.h`), off by default. It looks at the width and height of what is drawn into; if the picture would be drawn smaller both ways, all is as ever.
 
 ### B. Flash cleans up once for each closed window
 
@@ -144,13 +145,42 @@ When a window's file is let go, `0xB16D90` (told so by "ClipUnloaded", registere
 
 - **Repair:** note that it is due, and do it once after the last window has gone, in the same or the next frame. About 80 ms of the 577, and 50 to 100 ms over a change of zone, except for the one pass that stays: LIKELY.
 - **Risk:** low. The memory is freed a frame later. The movie has to be held until then, and a movie that goes itself must drop the note.
+- **Built:** `onesweep` (`addons/perf/t_onesweep.h`), off by default. The one pass comes at the end of the same round over all windows, so nothing is freed later than before the first new window opens, and it does not matter if memory is tight.
 
 ### C. The whole interface is closed and opened within one frame
 
-Our own log shows it: our interface was told to stop and to start again 79 ms apart, in the same frame. All windows of the client whose rule asks for `INPLAY` go the same way, about 100 of the 140 in `Modules.xml`. `0x4AA3A0`, `0x4AA500` and `0x4AA1A0` take that mark away while one of the marks 4, 8 or 16 is set or the client's state is not 12; the teleport picture alone (mark 32) does not. **Who takes it away in a teleport is OPEN.**
+Our own log shows it: our interface was told to stop and to start again 79 ms apart, in the same frame. All windows of the client whose rule asks for `INPLAY` go the same way, about 100 of the 140 in `Modules.xml`. `0x4AA3A0`, `0x4AA500` and `0x4AA1A0` take that mark away while one of the marks 4, 8 or 16 is set or the client's state is not 12; the teleport picture alone (mark 32) does not.
+
+**Who takes it away: the client's own state.** All read in the code, so PROVEN there, if nothing else is said. `0x427760` sets the state (`+0x24` of the object at `[0x2561484]`) and tells everybody who listens. `0x426640` has the names:
+
+| | | | |
+|---|---|---|---|
+| 0 IntroVideo | 4 ConnectingToTerritory | 8 WaitingForFullUpdate | 12 InPlay |
+| 1 LoggedOut | 5 WaitingForTerritoryAuthentication | 9 WaitingToSendInPlay | 13 LocalTeleport |
+| 2 ConnectingToUniverse | 6 WaitingToEnterGame | 10 WaitingToReceiveInPlay | 14 DeepTeleport |
+| 3 WaitingForUniverseAuthentication | 7 WaitingForGameServerConnection | 11 WaitingForCinematic | 15 WaitingForLogout |
+
+1. The server's message "a teleport begins" (`0x5390E0`) gives the signal at `+0x38` of `[0x2561500]`. `0x428FD0` hears it and goes from 12 to 13 or 14, by a mark in the message.
+2. `0xAC4020` hears the new state. It puts up the picture (`0xAC71E0`; for 13 only with the option `ShowLocalTeleSplash`) and calls `0x4AA1A0` with "is it 12", at `0xAC4254`. That takes `INPLAY` away, and about 100 windows are to close.
+3. The server's message "it is over" (`0x538ED0`) gives the signal at `+0x3C`. `0x429070` goes back to 12, `0xAC4020` gives `INPLAY` again, and they are to open.
+
+Marks 4, 8 and 16 are not needed for any of this: 4 is only set in the states 0 to 7. That closing and opening come so close together is then because the two messages do: LIKELY, and `watch` now shows it. OPEN is why both fall into the long frame and not the closing into the one with the picture.
+
+**Who else listens to the beginning** (from the code; what each does was not read): `0x437100`, `0x533AB0`, `0xA85760`, `0xB3FFD0`, and places that sign up at `0x4A5869` (also for the end), `0x69AC23`, `0x9E5CB6`, `0xA8F7C4`. They hear the message or the state, not the marks, so holding back the marks alone would change nothing for them. Besides `0x4AA1A0` only the four checks of a window's rule read the mark (`0x4AA27C`, `0x4AA470`, `0x4AA5D6`, `0x4AA81A`).
+
+**Proposal, not built.** At `0xAC4254` only: if the new state is 13 or 14 and it was 12 before, do not take `INPLAY` away at once. Do it as the client would if the state is still not 12 after a short while (half a second, say), or at once if any other state comes. If 12 comes first, the windows were never closed. The state itself, all messages and all who listen stay as they are.
+
+What has to be known before it may be built:
+
+- **In how many frames after the beginning does the end come?** If always at once, a wait of one frame is enough and no picture differs. If it takes longer, windows would stand over the teleport picture that are gone today, or, if they lie under it, stay as they were. Name plates and the target's window belong to the windows: with a wait nobody may be shown on them longer than today. So the wait must not go past the frame in which the client would have closed them, or those windows must be left out. This decides whether the proposal is any good.
+- **What counts on starting afresh.** The client's Flash windows give no hint by themselves; each of the about 100 may keep what belonged to the old place. Ours does: `stop()` lets go of the bags, the shop and the claims and `start()` asks anew; without that the check for a character who is gone (`gone()` in `SwlPadBar`) would have to do it alone.
+- **What the player would notice:** windows that a teleport closes today, such as the bags, would stay open.
+
+First step, built: with `watch` on, the log says each time who changes the marks, from what to what, how long it took, and how many windows that opened and closed.
+
 
 - **If it were left out:** B in this frame, and most of the Flash time, up to about 300 ms of the 577. It is the largest piece by far.
-- **Risk:** middle to high. Windows may count on starting afresh after a teleport, and what hides them may be meant. First step is only to log who changes the mark and when. Not for a change of zone, where they are closed for seconds.
+- **Risk:** middle to high. Windows may count on starting afresh after a teleport, and what hides them may be meant. Not for a change of zone, where they are closed for seconds.
 
 ### D. How much of the opening is ours
 
@@ -158,6 +188,7 @@ Both ours and the client's: PROVEN that ours is unloaded and built again at ever
 
 - **Repair of our interface:** `start()` in `ui/SwlPadBar.as` builds the bars and about 35 windows at once. Bars first, windows a few per frame, and at once when one is opened. Moves the time to frames that are short, does not save it.
 - **Risk:** low to middle: whatever talks to a window must cope with one not built yet. **First** measure it: a line in the log with the time `start()` took.
+- **Built:** the bars and all small parts as before; the parts of the eight largest windows that were still made at the start (main menu, settings, chat, shop, teleports, menu of the target, edit mode, claims) come one window a frame (`ui/SwlPadLater.as`). The windows themselves are there from the start and hear everything; if one is opened first, it makes its parts at once. `swlpad.log` says how long the start took, how long the rest, and the longest of them. The other large windows were made only when first opened already.
 
 ### E. What the drawing thread did while the main thread waited
 
@@ -171,12 +202,17 @@ The same lock is held in the same way while a zone loads: about 300 to 450 ms of
 
 - **Repair:** unpack before taking the lock, with the same call and the same numbers, and hand the finished texture in. About 55 to 60 ms in the teleport, and perhaps 0.3 to 0.4 s less of loading picture: LIKELY; that part only if nothing else is waited for then.
 - **Risk:** low to middle. The order in which textures arrive must stay. d3dx only makes a texture on the device there, which any thread may do (see `unpack` in performance.md).
+- **Built:** `outside` (`addons/perf/t_outside.h`), off by default. At most two at once, as each needs memory for a moment; when addresses are short it leaves everything to the client.
+
+**A second way in.** `0xD69B80` takes the lock at `0xD69CAE` and calls `0xD6C280` at `0xD69FB7`, which `0xD6A950` calls too. It would be tempting to let go of the lock inside `0xD6C280` and so mend both. That is not safe: the one who called holds an entry, a request and a place in a queue in its hands, and without the lock another thread could take the same request or free all three. It could be done before the lock is taken, as in `outside`. But only pictures that must be unpacked gain by it, PNG and TGA, which are the ground and about a hundred others; the common kind (DDS) goes to the graphics card as it is. So `outside` counts first how often and how long this way is used, and how many of them had to be unpacked. `/perf` says so.
 
 ### F. The frame of 197 ms at 09:01:24
 
 The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a comparison while sorting the requests for textures: arithmetic, no call into the driver or the kernel. So **no buffer, texture or map was being made**: PROVEN for this one sample, and it is the only one of 1,294 above 10 ms. Both threads together had about 6 ms of processor time in that frame. The drawing thread was not running. OPEN why: other programs had the processors, a page of memory was being fetched, or Wine's own server was held up. In the last case `watch`, which stops the threads, made the frame itself.
 
-**Repair:** none. Under Wine `watch` could note for long frames how long a thread was ready but not running, and how many pages were fetched from disk. That tells the three apart.
+**Seen again without `watch`.** 2026-12-30, 09:15:01, zone 3030, `watch` off and `lockwait` on: one frame of 182 ms, both threads busy for 5% of it, nothing from the graphics card, Wine's server at 0.06 processors, other programs at 2.9. So `watch` is probably not the cause. In the same half minute the client gave up 892 things of 114 MB, and its heap went from 802 to 718 MB. That giving back memory stopped both threads is a guess from the time only: OPEN.
+
+**Repair:** none yet. **Built:** `watch` notes for each long frame, under Wine, how long the two threads ran, were ready without a processor, and slept, and how many pages were fetched and came from the disk. That tells the three apart.
 
 ### G. Looked at and left
 
@@ -187,12 +223,12 @@ The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a compariso
 
 | | What | Teleport | Change of zone | Another thread / earlier / spread / left out | Risk | What would be felt | Proposal |
 |---|---|---|---|---|---|---|---|
-| 1 | C: interface not closed for one frame | up to 300 ms, B and D included | - | left out | middle to high | the hitch about halved | first only log who does it |
-| 2 | B: clean up once | about 80 ms | 50 to 100 ms | left out | low | long frame shorter | **build** |
-| 3 | E: unpack outside the lock | 55 to 60 ms | perhaps 0.3 to 0.4 s of loading | on the loader, without the lock | low to middle | long frame shorter, loading shorter | **build**, after 2 and 4 |
-| 4 | A: picture in one size | 50 to 55 ms | 50 to 55 ms | left out | low | the stop before the picture halved | **build** |
-| 5 | D: our interface in steps | up to 50 to 90 ms | the same | spread | low to middle | last frame shorter; our windows ready some frames later | measure, then **build** |
-| 6 | F: more notes in `watch` | - | - | - | none | nothing | small, with the others |
+| 1 | C: interface not closed for one frame | up to 300 ms, B and D included | - | left out | middle to high | the hitch about halved | found who does it; proposal only |
+| 2 | B: clean up once | about 80 ms | 50 to 100 ms | left out | low | long frame shorter | built: `onesweep` |
+| 3 | E: unpack outside the lock | 55 to 60 ms | perhaps 0.3 to 0.4 s of loading | on the loader, without the lock | low to middle | long frame shorter, loading shorter | built: `outside` |
+| 4 | A: picture in one size | 50 to 55 ms | 50 to 55 ms | left out | low | the stop before the picture halved | built: `splash` |
+| 5 | D: our interface in steps | up to 50 to 90 ms | the same | spread | low to middle | last frame shorter; our windows ready some frames later | built, with its time in the log |
+| 6 | F: more notes in `watch` | - | - | - | none | nothing | built |
 
 2, 3 and 4 together: the 124 ms frame becomes about 70, the 577 about 430 to 440. With 5 about 350 to 390. The hitch gets clearly shorter but stays one; only 1 could take away most of the rest. None of them touches who is seen or what can be targeted, nor what goes to the server. All are the client's own code or d3dx, so they should work on Windows too; that is not tested.
 

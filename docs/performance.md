@@ -206,7 +206,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `steps` | the heap grows by 2 MB instead of 64 KB, so that Linux can use large pages from the start ([platform.md](platform.md), section 1); under Windows only fewer requests | a part of the same 4 to 13%, not to be added to `gather` | tests only: the client's own allocator, also with three threads at work |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
-Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
+Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy), the points of a new mesh converted without the lock for drawing (built as `points`, taken out on 2026-12-30: the files bring the finished result, 0 parts converted in zones 3030 and 3130; [client/models.md](client/models.md), 2).
 
 ### Second round
 
@@ -227,7 +227,6 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.34 ms a frame, 3.3% of the drawing thread in Agartha at 88 fps, 0.26 ms at 30 fps; at most 1.6% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
-| `points` | a loader converts the points of a new mesh without holding the lock for drawing ([client/models.md](client/models.md), 2) | against stutter, small: 0.03 to 0.1 ms for a part of a mesh on average, 1.6 to 5 ms for the largest (measured in the test) | tests only: same texture to the byte |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |

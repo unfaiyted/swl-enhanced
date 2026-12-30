@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""After a Wine test: ends what Wine left behind in this test's own folder ($WINEPREFIX), and nothing else.
+`wineserver -k` ends the server, but winedevice.exe often stays, asleep and for good, with up to 1 GB of memory. On 2026-12-30 63 of them had filled 44 GB of swap, and the game stood still while its own memory was fetched back from there.
+Only programs whose WINEPREFIX is exactly ours, and only in a folder of a test: never Steam's, where the real game runs."""
+import os, signal, time
+P = os.path.realpath(os.environ.get("WINEPREFIX", "/"))
+def left():
+    o = []
+    for p in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if open(f"/proc/{p}/comm").read().strip() != "winedevice.exe": continue
+            w = [e[11:] for e in open(f"/proc/{p}/environ", "rb").read().split(b"\0") if e.startswith(b"WINEPREFIX=")]
+            if w and os.path.realpath(os.fsdecode(w[-1])) == P: o.append(int(p))
+        except OSError: pass  # gone meanwhile
+    return o
+if "pfx" in os.path.basename(P) and "steamapps" not in P and "compatdata" not in P:
+    for i in range(10):  # a moment to go by themselves
+        if not left(): break
+        time.sleep(.1)
+    for p in left():
+        try: os.kill(p, signal.SIGKILL)
+        except OSError: pass

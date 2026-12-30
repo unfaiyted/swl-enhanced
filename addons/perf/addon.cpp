@@ -38,7 +38,7 @@ static void frame(const AddonCanvas* c) {
     static LONGLONG was, shown; static bool began; bool count = g_count; if (!count) was = 0; LONGLONG now = count || tweak::limit::g_on ? ticks() : 0; if (!began) { began = true; first(c); }
     if (count && was) { LONG h = g_head; g_ring[h & (RING - 1)] = {now, (float)((now - was) * 1000. / g_freq)}; InterlockedExchange(&g_head, h + 1); } if (count) was = now;
     if (tweak::limit::g_on) { shown = perf::nextShow(shown, now, g_freq / LimitFps); if (shown > now) g_host->rest(g_host, shown); } else shown = 0;
-    if (LONG all = tweak::forge::g_show.all; all >= 20) progress(c, tweak::forge::g_show.done, all); // only before the world or while a zone loads
+    { auto& s = tweak::forge::g_show; LONG all = s.all, done = s.done; static bool on; if (!all) on = false; else if (all - done >= 20) on = true; char held[4]; if (on && !(g_host->data(g_host, "shaderwait", held, sizeof held) > 0 && *held == '1')) progress(c, done, all, s.secs); } // only before the world or while a zone loads, and not for a handful. shaderwait: the clip on the character list shows it larger
     if (!Show) return; auto& t = g_text[g_side]; if (!t.n) return; c->panel(c, (float)X, (float)Y, 330, 12 + t.n * 18.f); c->box(c, 0, 0, 330, 12 + t.n * 18.f, 8, 0x90101318); for (int i = 0; i < t.n; i++) c->text(c, 10, 5 + i * 18.f, 14, i ? 0xff9fb2cc : 0xffe6edf7, t.line[i], 0);
 }
 
@@ -49,6 +49,7 @@ static void put(const char* path, const char* old, const char* head, const char*
     if (!size) WriteFile(h, head, (DWORD)strlen(head), &w, 0); WriteFile(h, text, (DWORD)strlen(text), &w, 0); CloseHandle(h); if (size != INVALID_FILE_SIZE && size > most) MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING);
 }
 static void tell(const char* f, ...) { va_list a, c; va_start(a, f); va_copy(c, a); int n = vsnprintf(0, 0, f, a); va_end(a); std::string s(std::max(n, 0) + 1, 0); vsnprintf(&s[0], s.size(), f, c); va_end(c); s.pop_back(); bool more = false; for (auto& p : perf::pieces(s, 390)) { std::string l = (more ? "  " : "") + p; more = true; g_host->print(g_host, l.c_str()); g_host->log(g_host, "%s", l.c_str()); } } // a list of all switches takes more than one line
+static void note(const char* before, tweak::Tweak& t) { char b[3000] = ""; t.tell(b, sizeof b); bool more = false; for (auto& p : perf::pieces(b, perf::LOG - 60)) { g_host->log(g_host, "%s%s%s: %s", before, t.name, more ? ", more" : "", p.c_str()); more = true; } } // what a switch has counted, for the log. The host cuts a line there after 511 letters
 static std::string saved(const char* key) { return perf::saved([&](char* o, int size) { return g_host->saved(g_host, key, "", o, size); }); }
 struct Used { double render, main; }; static HANDLE g_t[2]; // processor time so far, in ms. Wine counts it in steps of 10 ms, so it is good over seconds and useless for a single frame
 static double used(int i) { if (!g_t[i]) { DWORD id = i ? tweak::g_main : tweak::g_render; if (!id || !(g_t[i] = OpenThread(THREAD_QUERY_INFORMATION, FALSE, id))) return 0; } FILETIME a, b, k, u; if (!GetThreadTimes(g_t[i], &a, &b, &k, &u)) return 0; return ((((ULONGLONG)k.dwHighDateTime << 32) | k.dwLowDateTime) + (((ULONGLONG)u.dwHighDateTime << 32) | u.dwLowDateTime)) / 1e4; }
@@ -147,7 +148,7 @@ static void judge(bool stopped) { // one comparison is over: say it, keep it, an
     tell("Perf: %.60s, %d pairs of %d s%s. %.0f fps without, %.0f with.", r.label.c_str(), r.pairs, g_run.block, stopped ? ", stopped early" : "", r.fpsOff, r.fpsOn); tell("  %s", words("fps", r.fps, " %", true).c_str()); if (capped) tell("  But the rate was the same in every block: something holds it at %.0f, a limit or the screen, so no gain could show. Take that off and try again.", r.fpsOff); else if (r.pairs >= perf::LEAST && !r.fps.sign) tell("  A gain below about %.0f %% could not be seen here. For a longer look: /perf ab long %s", std::max(1., r.fps.high), r.label.c_str());
     tell("  For information only: 1%% low %.0f without, %.0f with.", r.lowOff, r.lowOn);
     g_host->log(g_host, "  For information only, each may look clear by chance:"); g_host->log(g_host, "  %s", words("1% low", r.low1, " %", true).c_str()); g_host->log(g_host, "  %s", words("frames over 50 ms", r.spikes, " a minute", false).c_str()); g_host->log(g_host, "  %s", words("render thread", r.render, " %", false).c_str()); g_host->log(g_host, "  %s", words("main thread", r.main, " %", false).c_str());
-    for (int k = 0; k < tweak::COUNT; k++) if (auto& q = tweak::g_all[k]; q.tell && i.on & tweak::bit(k)) { char b[900] = ""; q.tell(b, sizeof b); g_host->log(g_host, "  %s: %s", q.name, b); }
+    for (int k = 0; k < tweak::COUNT; k++) if (auto& q = tweak::g_all[k]; q.tell && i.on & tweak::bit(k)) note("  ", q);
     if (r.pairs) put(g_results, g_results, (std::string(perf::ROW_HEAD) + "\r\n").c_str(), (perf::line(r) + "\r\n").c_str(), 0xFFFFFFF0); whole(g_readable, "The newest result of everything compared so far, for each zone: first what is clear, the largest gain on top. All of them: results.csv\r\n\r\n" + perf::table(perf::newest(results())));
 }
 static void left(size_t from) { std::string s; for (size_t i = from; i < g_run.todo.size(); i++) s += (s.empty() ? "" : " ") + g_run.todo[i].label; g_host->save(g_host, "Left", g_run.each ? s.c_str() : ""); } // for /perf ab go, also after a restart of the game
@@ -169,7 +170,7 @@ static bool usable(tweak::Mask m, const char* label) { // everything in it can b
 }
 static void compare(std::vector<std::string> w) {
     using namespace tweak; if (g_run.on) { tell("Perf: a comparison is running already. /perf stop ends it."); return; } Run r; r.before = now(); r.block = Block; r.pairs = Pairs; Mask held = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].kind == START && g_all[i].on) held |= bit(i); // those cannot be taken out, so they are in both
-    if (w.size() == 1 && w[0] == "go") { std::string l = saved("Left"); if (l.empty()) { tell("Perf: nothing was left over."); return; } w = {"each"}; for (auto& n : perf::split(l, ' ')) w.push_back(n); }
+    if (w.size() == 1 && w[0] == "go") { std::string l = saved("Left"); if (l.empty()) { tell("Perf: nothing was left over."); return; } w = {"each"}; for (auto& n : perf::split(l, ' ')) { Mask m; bool one; if (set(n, &m, &one)) w.push_back(n); } if (w.size() == 1) { tell("Perf: nothing was left over."); return; } } // without a switch that is no more; "each" alone would mean all
     bool lengthy = !w.empty() && w[0] == "long"; if (lengthy) w.erase(w.begin());
     if (w.empty()) { tell("Perf: compare what? /perf ab all, each, or some of: %s. Two configurations: /perf ab <one> <other>", names(~(Mask)0, ", ").c_str()); return; }
     if (w[0] == "all" && w.size() == 1) { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].kind == GAIN && usable(bit(i), g_all[i].name)) m |= bit(i); if (m) r.todo.push_back({"all", held, m | held}); }
@@ -225,7 +226,7 @@ static void report() {
     Result n = end(g_part); if (n.s.n < 60) n = g_last; std::string sw = names(tweak::now(), ", "); if (!n.s.n) { tell("Perf: nothing measured yet."); return; }
     tell("Perf: %.0f fps, 1%% low %.0f, longest %.0f ms, zone %s%s%s. Processor time a frame: render thread %.1f ms, main thread %.1f ms. On: %s.", n.s.fps, n.s.low1, n.s.longest, g_zone, g_named.name.empty() ? "" : " ", g_named.name.c_str(), n.render, n.main, sw.c_str());
     if (char b[300]; tweak::umbra::say(b, sizeof b, n.eye)) tell("  %s", b);
-    for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[900] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); } else if (t.kind == tweak::START && !t.on && t.tried && !t.able && g_wish & tweak::bit((int)(&t - tweak::g_all))) tell("Perf: %s is off: %s.", t.name, t.why); // wanted, but it cannot
+    for (auto& t : tweak::g_all) if (t.on && t.tell) note("", t); else if (t.kind == tweak::START && !t.on && t.tried && !t.able && g_wish & tweak::bit((int)(&t - tweak::g_all))) tell("Perf: %s is off: %s.", t.name, t.why); // wanted, but it cannot
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     { char b[300]; if (halves::say(b, sizeof b)) tell("%s", b); }
     if (g_lines > 2 && g_early.s.n) tell("  %d minutes ago: %.0f fps, %.1f and %.1f ms.", since(g_earlyAt) / 60, g_early.s.fps, g_early.render, g_early.main);

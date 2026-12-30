@@ -86,6 +86,7 @@ template <class Name> static inline std::string names(const Bits& m, int count, 
 static inline std::vector<std::string> split(const std::string& s, char at) { std::vector<std::string> o; for (size_t a = 0, b; a < s.size(); a = b + 1) { b = std::min(s.find(at, a), s.size()); if (b > a) o.push_back(s.substr(a, b - a)); } return o; }
 template <class Find> static inline Bits bits(const std::string& s, Find find) { Bits m; for (auto& n : split(s, '+')) if (int i = find(n.c_str()); i >= 0) m |= Bits::one(i); return m; } // as names(m, "+") has it. A switch that is no more is passed over
 template <class Read> static inline std::string saved(Read read) { std::string b; for (int size = 1000;; size *= 2) { b.assign(size, 0); int n = read(&b[0], size); if (n < size - 1 || size > 60000) { b.resize(strlen(b.c_str())); return b; } } } // read(room, size): Windows cuts what is longer than the room, and gives size - 1
+enum { LOG = 511 }; // letters in a line of the log, see hLog in src/addons.h
 static inline std::vector<std::string> pieces(const std::string& s, size_t most) { std::vector<std::string> o; size_t a = 0; while (s.size() - a > most) { size_t b = s.rfind(' ', a + most); if (b == s.npos || b <= a + most / 2) b = a + most; o.push_back(s.substr(a, b - a)); a = b + (s[b] == ' '); } o.push_back(s.substr(a)); return o; } // a long text as lines
 
 // ---------- results of comparisons ----------

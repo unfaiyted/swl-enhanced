@@ -8,7 +8,7 @@ Study of 2026-12-29, nothing built and nothing tried in the game. Addresses with
 
 | | What | Where | State | Costs in long frames | Gain | Risk |
 |---|---|---|---|---|---|---|
-| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock | 0xCE7E90 | mechanism PROVEN, cost estimated | below 1 ms for nearly every mesh, 1.6 to 5 ms for the largest | mostly under 1 ms a frame; no frame falls below 33 ms by it alone | low |
+| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock. **But it hardly ever does: the file brings the finished picture** (see 2) | 0xCE7E90 | PROVEN by the game and the files | none | none | |
 | 2 | The drawing thread holds the same lock for the whole picture; loaders cannot make buffers meanwhile | 0xC60776 to 0xC607F0 | PROVEN; that it lengthens frames was NOT confirmed | at most 4 of 34 noted long frames | unknown, small | high |
 | 3 | "17,000 meshes" are changes of step; at most about one file is loaded for nine of them | 0xD1A60B | PROVEN for the counter, LIKELY for the share | see below | a margin saves work, not long frames | low |
 | 4 | One buffer for points and one for triangles for each part of a mesh, with a pool | 0xC44BA0, 0xC450E0 | PROVEN | about 0.1 ms a second on the drawing thread | none, dropped | |
@@ -48,6 +48,22 @@ First visits, from 22:42:40 on, without the lines at a change of zone (`perf.csv
 
 ## 2. The lock that a loader holds for nothing
 
+**Corrected on 2026-12-30: this happens to next to no mesh, so there is nothing to gain.** In the game `points` counted 0 parts, in 3 minutes of zone 3030 and on the first visit to zone 3130, with 16,995 things coming into the picture. The study had read the function and its cost, but not whether it is reached. It is asked for at 0xCE9409 only if all of this holds:
+
+- The mesh has no such picture yet (+0x734, asked at 0xCE93BD). **Nearly every one has:** the file brings it. The part `INF0` of a mesh (read by 0xCEB4E0), from its version 3 on, holds the picture finished, 16 bytes a point. If its length is what the client expects (width x height x 16), the texture is made straight from it at 0xCEB5F9, and the lock is held for that alone, as `points` wanted it.
+- It is not part of a tree: the four flags +0x48C to +0x48F are `g_bLeafBillboard`, `g_bFrond`, `g_bLeafMesh` and `g_bBranch` of the material (0xD1B597 to 0xD1B60C), not settings of the player.
+- Its material is neither `river` nor `lava` (+0x62C, 0x1A and 0x1B).
+
+No setting of the player stands in the way: PROVEN for this function.
+
+| 4,899 parts in 2,500 files picked at random | |
+|---|---|
+| the picture is in the file, with exactly the length the client expects | 4,769 |
+| length 0: 112 parts of trees and 15 rivers, for which the client wants none | 127 |
+| older `INF0` (version 2), would be converted | 3 |
+
+Our way in was right: the only call of 0xCE7E90 is the one at 0xCE9409, and the test ran the client's own function through both places and counted every mesh. What follows was written before and is kept for the mechanism.
+
 0xCE7E90 is called for each part of a mesh (0xCE9409), unless a flag (+0x48C to +0x48F) or the kind of material (0x1A, 0x1B) rules it out. It fills a texture with 16 bytes for each point:
 
 ```
@@ -79,7 +95,7 @@ The busiest half minute loaded about 2,300 files. Were they all meshes, the lock
 **Tried to refute it.** What lies between uses the mesh, which the loader holds by its own lock, the memory functions, and the store of point orders. That one is counted up under its own lock (0xDE60CC to 0xDE60D7) and emptied only when nobody uses it (0xCE8229 to 0xCE824C). Not checked: whether a caller further up already holds the lock; then nothing is gained and nothing breaks.
 Who could change what it reads meanwhile, one by one: the part of the mesh is made in the same function a moment before (0xCA5F9B) and gets into the list of its mesh only after 0xCE89E0 has returned (0xCA603F), so no other thread knows it. The points lie in a buffer of the loader, which it frees itself. What the format says is read before the lock already (0xCE7EB5), and the store of formats has a lock of its own, 0x2709234 (0xDE03BF). None of the four was ever protected by 0x26C2408: PROVEN from the code.
 
-**Built: `points`.** Not with the jump: a thread between the two places at the moment of switching would leave a lock it never entered. Instead the address in the call at 0xCE7F01 is exchanged, ours notes for this thread that the entering was passed over, and the second place enters only then. Off is complete when nobody is between the two. In the test the client's own function makes the same texture to the byte, for 120 meshes, also when the lock is held already, when the texture is refused, and while four loaders run and it goes on and off. The log says how long the lock was not held.
+**Built as `points`, and taken out again on 2026-12-30, as there was nothing for it to do.** The code and its test are in commit 74a6cf3. Not with the jump: a thread between the two places at the moment of switching would leave a lock it never entered. Instead the address in the call at 0xCE7F01 is exchanged, ours notes for this thread that the entering was passed over, and the second place enters only then. Off is complete when nobody is between the two. In the test the client's own function makes the same texture to the byte, for 120 meshes, also when the lock is held already, when the texture is refused, and while four loaders run and it goes on and off. The log says how long the lock was not held.
 
 **Repaired after the third reading** ([third-reading.md](third-reading.md)): `points` and `lockwait` each count the threads inside them by themselves. Such a thread waits for the lock, up to a whole picture, and counted as inside for everybody it kept other switches from going off (8 of 8 times in a test with pictures of 12 ms). The second place of `points` also counts itself. When `lockwait` goes off, 0 is written over the lock's address in its page: the client keeps the address of that page in registers, and a late call now goes to Windows and never into a DLL that may be gone.
 
@@ -133,7 +149,7 @@ In order of use. None changes what the client does.
 4. **The look at all things.** `lumps` noted 37.8 ms for one, usually it is 1 to 2. Needed with it: seconds since the change of zone, things that came in that frame, time waited for 0x26C4F70. Probably it is the arrival of a whole zone: at 3 µs each, 8,000 new things take 24 ms. LIKELY, not shown.
 5. **Use of the texture for light at points.** Meshes that pass 0xD8DE08 against meshes made at 0xCE9409.
 
-**Built of these:** 2 as `lockwait`, for all places that enter the lock, not three. The time held by loaders is what `points` spares. 3 and 4 in `lumps`, which stands at the look at all things anyway: "back within 10 s", and "looks over 5 ms". The time waited for 0x26C4F70 is not split off; the time for ordering the meshes, in which it lies, is.
+**Built of these:** 2 as `lockwait`, for all places that enter the lock, not three. The time held by loaders was what `points` spared, had there been any (2). 3 and 4 in `lumps`, which stands at the look at all things anyway: "back within 10 s", and "looks over 5 ms". The time waited for 0x26C4F70 is not split off; the time for ordering the meshes, in which it lies, is.
 
 ## Looked at and dropped
 

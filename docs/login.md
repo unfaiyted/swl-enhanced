@@ -95,6 +95,18 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 - Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines, one line at the start, and the kind of screen.
 - The typing bar for the chat is switched off there, so nothing typed into the game's fields passes through it.
 
+## Shaders that are still being made
+
+With `ready` of Perf on, shaders are made at the login, on the character list and in loading screens. If 20 or more are left when the player presses play, `SwlPadLogin` holds that press back and shows how many are made, how long the rest takes, and a button to go on without waiting. Written on 2026-12-30, **not yet tried in the game**.
+
+- The game's button, Enter and a double click all end in one function of its screen, `NextButtonEventHandler`. The clip puts its own in front of it on that one screen and takes it away again when it goes. When all is made, or the player goes on without, the game's own is called: the very press goes through, later. Nobody is let in who has not pressed.
+- Cross, Enter (a second time) or a click on the button: go on without waiting, and it does not wait again until the game is restarted. Circle: back to the list; to play, press again. Choosing another character does the same.
+- A new character needs no waiting. Neither does anybody if the numbers are missing or have not moved for 20 seconds, so a fault in Perf cannot lock the player out.
+- Perf says the numbers in the environment of the game's own process (`SWLPAD_SHADERS`, "done all seconds"), the DLL writes them as `x` into `state.xml`, only in login state 6. The clip says `data <n> shaderwait=1` while it waits, and Perf leaves out its line at the top.
+- It reads no text field and no name, only the number of the chosen character, to see whether it is still the same. It needs `LoginClip` 1 or 2; without the clip there is only the line at the top.
+
+**Between zones: possible, not built.** Read in the client, not seen: after the server has sent everything about the new zone the client is in state 9 (WaitingToSendInPlay). Every fifth turn of its main loop 0x427c40 asks whether the zone is loaded and whether files are still being read (the call at 0x427df2), and tells the server only then that it is in play (state 10); the server answers (state 12). So the client has a place of its own for "not yet", and one more reason there would hold the picture before the server is told, while the loop and the connection go on. Against it: from the client nobody can see whether the character already stands there and can be attacked; the client has a time limit of its own (`FlowControl_PlayfieldLoadingTimeout`, its value is in the game's data) after which it goes in as it is; the server may have one too; a jump inside a zone (state 13) does not pass there; and a group would wait for the player.
+
 ## Aiming in character creation
 
 Creation runs with the client's login state 12 (in play). Seen live on 2026-12-28: half a second after it opened, and again after every closing of the game's menu, the client hid the pointer (`swlpad.log`: `pointer mode: off`), so nothing could be clicked. `SwlPadLogin.free()` calls `ExitReticuleMode` while the creation clip is there, as the game's barber shop does. `ClientLog.txt`: `login screens: the game was aiming in character creation, pointer asked for`, with `still aiming` if the client refuses. Why the client aims there is not known.

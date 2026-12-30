@@ -9,9 +9,9 @@ __asm__(".text\n.globl _swlpad_oddFind\n_swlpad_oddFind: movl 12(%esp),%ecx; cmp
     "4: movups (%esp),%xmm0; movups 16(%esp),%xmm1; addl $32,%esp; ret; 9: jmp *0x22222222\n.globl _swlpad_oddFindEnd\n_swlpad_oddFindEnd:\n" // the client's own leaves the xmm registers alone, so this does too
     ".globl _swlpad_oddName\n_swlpad_oddName: movl 0x33333333,%eax; testl %eax,%eax; je 1f; incl 0x44444444; ret $4; 1: jmp *0x55555555\n.globl _swlpad_oddNameEnd\n_swlpad_oddNameEnd:\n");
 namespace tweak { namespace odds {
-using patch::U8; typedef void*(__cdecl* Find)(const void*, int, unsigned); enum { CALLS = 5, NAME = 128, DATA = 1024 };
+using patch::U8; typedef void*(__cdecl* Find)(const void*, int, unsigned); enum { CALLS = 5, NAME = 128, DATA = 2048 };
 static struct { volatile LONG finds, names; volatile HMODULE lib; void *find, *name, *place; }* g_d; static U8* g_page; // place: what the client's code reads in place of its import
-static patch::Call g_call[CALLS]; static void** volatile* g_name; static void** g_import; static Find g_was, g_our; static HMODULE g_held; static bool g_on;
+static patch::Call g_call[CALLS]; static void** volatile* g_name; static void** g_import; static Find g_was, g_our; static HMODULE g_held; static bool g_on; static unsigned g_last; // g_last: the frame of the last tell
 static void write(U8* to, void (*from)(), void (*end)(), std::initializer_list<void*> in) { memcpy(to, (void*)from, (U8*)end - (U8*)from); U8* last = to + ((U8*)end - (U8*)from); DWORD k = 0x11111111; if (from == swlpad_oddName) k *= 3; for (void* v : in) { for (U8* p = to; p + 4 <= last; p++) if (*(DWORD*)p == k) *(void**)p = v; k += 0x11111111; } }
 static bool find() {
     using namespace patch; HMODULE m = client(); U8* p = only(m, "6A 54 51 8D 9F B0 00 00 00 53 E8 ?? ?? ?? ?? 83 C4 0C 6A 38 85 C0 0F 95 C1 8D B7 3C 01 00 00 6A 00 56 88 8F C4 01 00 00 E8 ?? ?? ?? ?? 83 C4 0C 85 C0 6A 28 8D 87 9C 01 00 00 0F 95 C2 6A 00 50 88 97 C5 01 00 00 E8");
@@ -25,14 +25,14 @@ static bool names(void** to) { DWORD o; if (!VirtualProtect((void*)g_name, 4, PA
 static bool set(bool on) {
     using namespace patch; if (on) {
         if (!g_page) { g_page = (U8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); if (!g_page) return false; g_d = (decltype(g_d))(g_page + DATA); g_d->find = (void*)g_was; g_d->place = g_page + NAME; g_our = (Find)(void*)g_page; write(g_page + NAME, swlpad_oddName, swlpad_oddNameEnd, {(void*)&g_d->lib, (void*)&g_d->names, &g_d->name}); write(g_page, swlpad_oddFind, swlpad_oddFindEnd, {(void*)&g_d->finds, &g_d->find}); FlushInstructionCache(GetCurrentProcess(), g_page, DATA); }
-        g_d->name = *g_import; g_d->finds = g_d->names = 0; bool ok = true; /* the page stays from last time: the address anew */ for (auto& c : g_call) { c.to = g_page; ok &= lead(c); } if (ok && names((void**)&g_d->place)) { g_on = true; tick(); return true; }
+        g_d->name = *g_import; g_d->finds = g_d->names = 0; g_last = *asked::g_frame; bool ok = true; /* the page stays from last time: the address anew */ for (auto& c : g_call) { c.to = g_page; ok &= lead(c); } if (ok && names((void**)&g_d->place)) { g_on = true; tick(); return true; }
     }
     bool ok = names(g_import); for (auto& c : g_call) if (c.to) ok &= undo(c); g_on = false; return ok && !on;
 }
 static double each(Find f) { alignas(16) static U8 b[84]; memset(b, 7, sizeof b); LARGE_INTEGER q, t0, t1; QueryPerformanceFrequency(&q); double best = 1e9; static volatile unsigned sink; for (int r = 0; r < 15; r++) { QueryPerformanceCounter(&t0); for (int i = 0; i < 500; i++) { sink = sink + (f(b, 0, 84) != 0) + (f(b, 0, 40) != 0) + (f(b, 255, 84) != 0) + (f(b, 255, 56) != 0) + (f(b, 255, 40) != 0); } QueryPerformanceCounter(&t1); best = std::min(best, (t1.QuadPart - t0.QuadPart) * 1e9 / q.QuadPart / 2500); } return best; } // ns for one, nothing found and all in the cache
 static double byName(void* f) { LARGE_INTEGER q, t0, t1; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&t0); for (int i = 0; i < 1000; i++) ((HMODULE(WINAPI*)(const char*))f)("nvapi.dll"); QueryPerformanceCounter(&t1); return (t1.QuadPart - t0.QuadPart) * 1e6 / q.QuadPart; }
 static int tell(char* o, int size) { // since the last time
-    static unsigned last; unsigned now = *asked::g_frame, frames = last && now > last ? now - last : 1; last = now; double finds = InterlockedExchange(&g_d->finds, 0) / (double)frames, names = InterlockedExchange(&g_d->names, 0) / (double)frames, was = each(g_was), our = each(g_our), look = g_held ? byName(g_d->name) : 0; g_d->finds = 0;
+    unsigned now = *asked::g_frame, frames = now > g_last ? now - g_last : 1; g_last = now; double finds = InterlockedExchange(&g_d->finds, 0) / (double)frames, names = InterlockedExchange(&g_d->names, 0) / (double)frames, was = each(g_was), our = each(g_our), look = g_held ? byName(g_d->name) : 0; g_d->finds = 0;
     return snprintf(o, size, "%.0f searches a frame, %.0f ns each instead of %.0f; %.0f names not looked up, %.0f ns each; together worth about %.3f ms a frame", finds, our, was, names, look, (finds * (was - our) + names * look) / 1e6);
 }
 } }

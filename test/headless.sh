@@ -1,6 +1,6 @@
 #!/bin/sh
 # End-to-end test on an invisible gamescope display: never touches the desktop's focus or cursor.
-cd "$(dirname "$0")/../build/test" || exit 1
+cd "$(dirname "$0")/../build/test" || exit 1; trap "\"$PWD/../../tools/winedone\"" EXIT
 W="$HOME/.local/share/Steam/steamapps/common/Proton - Experimental/files"
 export WINEPREFIX="${TESTPFX:-$PWD/pfx}" WINEDEBUG=-all DXVK_LOG_LEVEL=none WINEDLLOVERRIDES="d3d11,dxgi,xinput1_4=n;mscoree,mshtml="
 for f in d3d11 dxgi; do [ -f $f.dll ] || cp "$W/lib/wine/dxvk/i386-windows/$f.dll" . || exit 1; done # DXVK, as the real game gets it

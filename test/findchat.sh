@@ -1,7 +1,7 @@
 #!/bin/sh
 # Do src/chat.h, zoom.h, keep.h and legacy.h still find their places in the installed client? Only maps the file; run it after a game update.
 # ONLY=onceonly: only that switch, against the client's own code. ONLY=together, ONLY=backwards: all switches of Perf on at the same time.
-cd "$(dirname "$0")/.." || exit 1; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; mkdir -p "$WINEPREFIX"
+cd "$(dirname "$0")/.." || exit 1; trap "\"$PWD/tools/winedone\"" EXIT; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; mkdir -p "$WINEPREFIX"
 [ -n "$ONLY" ] || toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o build/test/findchat.exe test/findchat.cpp || exit 1
 toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o build/test/findperf.exe test/findperf.cpp || exit 1
 toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -shared -Isrc -o build/test/shiptwin.dll test/shiptwin.cpp || exit 1 # for the part about shaders

@@ -8,9 +8,15 @@
 
 ## Not released
 
+- After a teleport or a loading screen our interface is there in smaller steps: first the bars, then the large windows, one a frame. A window you open before that is complete at once. `swlpad.log` says how long it took. Not tried in the game yet
+- `watch` of Perf also notes who has the game close and open all its windows, and under Linux why a thread stood still: no processor free, memory fetched from the disk, or waiting
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
 - `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default and not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
 - `outside`, a switch of Perf ("Pictures unpacked before drawing is held up"), off by default and not tried in the game yet: while a zone loads, helpers no longer keep all drawing locked while they unpack
+- The tests end what Wine leaves behind. 63 such programs had filled 44 GB of swap on the computer they ran on, and the game stuttered while its memory came back from there
+- Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
+- **"Preparing shaders" counts all that is left**, goes on where it was in the next loading screen instead of starting at 0 again, and says how long it will take. The same number is in the log and in `/perf shaders`. It counted only a part before, so near the end there always seemed to be about 32 left
+- **On the character list the game waits for the shaders** (with `ready` of Perf on): if some are left when you press play, a panel shows the progress, and you enter by yourself when they are done. Cross, or Enter on the keyboard, goes on without waiting, Circle goes back to the list. Not tried in the game yet
 - Chat: links that players keep in script files, with single quotation marks or with the brackets around the link, are links now too. If a name in brackets is none, `swlpad.log` says how it was written, never what was said
 - Fixed: `/perf config load` could stay without an answer. If the configuration is set already it says so at once, and all switches are written in one go, so Perf cannot start with half of them
 - Changing settings waits while another program writes `addon.ini`, and nothing of that file can get lost. If a click in the settings menu cannot be written, the log says so. Before the first change since the start of the game the file is kept as `addon.ini.bak`
@@ -37,9 +43,9 @@
 - `told` ("Groups of things say when they change"), off by default and not tried in the game yet: the game no longer asks thousands of groups in every frame whether anything is new with them. Leave `news` on for a long trip first; it should say "nobody told: 0"
 - `tide` ("No waiting to know if water is still in view"), off by default and not tried in the game yet: near water the game waits for the graphics card a little less
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
-- `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
+- `points`, a switch of Perf ("New meshes prepared without the drawing lock"), is gone again: tried in the game, it had nothing to do, as the game's files bring the finished result. If you had it on, nothing needs changing: the old setting is passed over, also in saved configurations
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
-- `points` and `lockwait` no longer keep other switches of Perf from going off while the game loads, and `lockwait` leaves no way into our DLL behind when it is off
+- `lockwait` no longer keeps other switches of Perf from going off while the game loads, and it leaves no way into our DLL behind when it is off
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
