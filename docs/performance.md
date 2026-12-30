@@ -113,6 +113,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `keepblocks` | these blocks stay from frame to frame while nothing they are made of changes | 1.5 to 2.5% in a busy place (estimate), next to nothing in a quiet one | tests only, see "Blocks built for nothing" |
 | `lists` | short lists sorted by hand, the three lists of all models searched eight entries at a time ([client/lists.md](client/lists.md), 1 and 2) | at most 0.8% (estimate); perhaps a long frame at a change of zone | tests only: a list of 4 things 2,360 to 870 ticks, a model out of three lists of 10,000 19,300 to 3,950 |
 | `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.39 ms a frame, 4% of the drawing thread in Agartha; about 2% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
+| `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | up to 0.18 ms a frame near water, 0.05 on average (samples) | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
@@ -134,7 +135,7 @@ In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thr
 
 **Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
 
-**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which no switch covers. All of these are estimates from samples.
+**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which `tide` was built for later. All of these are estimates from samples.
 
 ## Would not help
 

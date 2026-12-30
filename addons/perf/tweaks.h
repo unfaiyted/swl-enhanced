@@ -115,6 +115,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_starts.h"
 #include "t_news.h"
 #include "t_told.h"
+#include "t_tide.h"
 #include "t_gather.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -191,6 +192,7 @@ static Tweak g_all[] = {
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
+    {"tide", "LookTide", "water in view is drawn without waiting for the answer whether it still is; up to three frames longer than needed", LOOK, tide::can, tide::set, 0, tide::tell},
     {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing

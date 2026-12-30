@@ -10,6 +10,7 @@
 
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
 - `told` ("Groups of things say when they change"), off by default and not tried in the game yet: the game no longer asks thousands of groups in every frame whether anything is new with them. Leave `news` on for a long trip first; it should say "nobody told: 0"
+- `tide` ("No waiting to know if water is still in view"), off by default and not tried in the game yet: near water the game waits for the graphics card a little less
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
