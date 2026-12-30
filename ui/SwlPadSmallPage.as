@@ -13,7 +13,7 @@ class SwlPadSmallPage {
     function rows():Array { // [{key, name, about, kind, ...}]
         var o:Array = []; var i:Number; if (view == "settings") return host.settings();
         if (view == "addons") { for (i = 0; i < host.addons.length; i++) if (host.addons[i].main) o.push(main(host.addons[i], {name:host.addons[i].title, open:host.addons[i].key.substr(7)})); if (!o.length) o.push({head:"No addons found. They go into swlpad\\addons in the game folder."}); return o; }
-        if (group == 0) { o.push(main(addon(data.id), {name:nameOf(addon(data.id).title) + " is switched on"})); if (data.advises()) { var n:Number = data.wanted().length; o.push({key:"use", kind:"do", name:"Use the recommended settings", word:"Use them", about:n ? n + (n == 1 ? " setting differs" : " settings differ") + " from what was found worth it. What is a matter of taste stays as you have it." : "Everything is set as recommended."}); } }
+        if (group == 0) { o.push(main(addon(data.id), {name:nameOf(addon(data.id).title) + " is switched on"})); if (data.advises()) { var n:Number = data.wanted().length; o.push({key:"use", kind:"do", name:"Use the recommended settings", word:"Use them", about:n ? n + (n == 1 ? " setting differs" : " settings differ") + " from what we play with ourselves. What is a matter of taste stays as you have it." : "Everything is set as recommended."}); } }
         if (!data.ready) o.push({head:"One moment..."}); return data.groups.length ? o.concat(data.groups[group].rows) : o;
     }
     function text(e:Object):String {

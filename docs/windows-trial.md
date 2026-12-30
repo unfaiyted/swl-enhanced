@@ -54,4 +54,4 @@ The report holds our own log (only kinds of lines we know), Windows version, pro
 
 ## Which switches of Perf a stranger gets
 
-The defaults of `addons/perf/options.ini`, except `consts`: its reason is the way DXVK hands out memory, and it has never been measured with Microsoft's Direct3D, so on real Windows it is off (`[Windows]` in that file). `latent`, `lumps` and `ready` are off everywhere. What needs Wine or Linux (`gather`, `stacks`) says so and does nothing. If the picture is wrong, switch Perf off on the `/pad` page and see whether it is right again; that alone is a good answer.
+The defaults of `addons/perf/options.ini`, except `consts`: its reason is the way DXVK hands out memory, and it has never been measured with Microsoft's Direct3D, so on real Windows it is off (`[Windows]` in that file), and `jobstacks`, as drivers there may need more stack. All the others are what the author plays with under Linux. What needs Wine or Linux (`gather`, `stacks`) says so and does nothing. If the picture is wrong, switch Perf off on the `/pad` page and see whether it is right again; that alone is a good answer.

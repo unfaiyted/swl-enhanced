@@ -68,7 +68,9 @@ The other switches in use:
 | `far`, `small`, `detail`, `range` | they show less, by the user's choice | they lower the client's own borders for size and distance, so things in the distance go sooner and nothing stays longer. The test knows the four by name and by place; anybody else who changes the look at a thing (0xD99149) or these borders fails it |
 | `checks`, `math`, `blocks`, `news`, `query` | yes, by their own tests of the same results | they change code on the way, so they are in the list of the test |
 
-There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3).
+There is no cheap repair: the late frame is what `latent` is. Without it the game loses about 3.5% (1.7 to 5.3).
+
+**Recommended all the same, decided on 2026-12-30:** a smoother game is worth one frame of delay. So `latent` is an exception to the rule, known and written on its card, not a precedent: a new switch still has to keep it.
 
 ### Steps of detail and the outline: `lumps` (2026-12-30)
 
@@ -123,7 +125,7 @@ What would keep the rule, not studied: do other work of the drawing thread while
 | main thread, time a frame | | | -17.7% (16.3 to 19.0) |
 | draw calls a frame | about 3,400 | about 1,500 | |
 
-`latent` was on in this. It is off for somebody new and no longer recommended since 2026-12-30, because it breaks the rule above, so expect about 3.5% less. Not measured without it.
+`latent` was on in this, and is recommended although it is an exception to the rule above. Since 2026-12-30 everything the author plays with is recommended and on for somebody new, about 20 switches more than here; the whole has to be measured anew.
 
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 

@@ -99,7 +99,7 @@ Built on 2026-12-30, not run in the game yet; what it does and what the tests sa
 
 ## 7. The whole, anew
 
-`/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).
+`/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with about 20 switches fewer than are recommended now.
 
 ## keepui, first try in the game (2026-12-30, about 12:03)
 
