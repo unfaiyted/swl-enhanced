@@ -94,6 +94,7 @@ Under the hood the core writes a chat script to `<game>/Scripts/<name>`, which s
 Our menu for another player (Square on a target, a name in the chat, a friend, the group list) shows what the game offers, and after its first group the entries of addons:
 
 ```cpp
+#include <stdio.h>
 #include "addon.h"
 static const AddonHost* host;
 static void wave(const char* person) { // "50000 1234567 1": the two halves of the game's id for them, and 1 if they are in your group or raid
