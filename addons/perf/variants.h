@@ -1,8 +1,8 @@
 // Shaders nobody has met yet but somebody will (t_ready.h), worked out from those in the client's file. Which those are, what tells that two of them are the same, and the file they are kept in. No Windows and nothing of the client, so ./build.sh test can check it.
-//  - About 5,100 single forms of the materials of the game (materials.h) that the file does not have in any light. Without single forms the drawing stands still. On a first visit to New Dawn 31 of the 47 that were missing were of this kind, but the rules were made with that zone in view; on the next one, the Blue Mountain, none of 3.
+//  - About 4,300 single forms of the materials of the game (materials.h) that the file does not have in any light. Without single forms the drawing stands still. On a first visit to New Dawn 31 of the 47 that were missing were of this kind, but the rules were made with that zone in view; on the next one, the Blue Mountain, none of 3.
 //  - About 10,400 single forms in the file, but lit by the light that is stored in the corners (VERTEX_LIGHTING 1), where the file does not have that. All 3 of the Blue Mountain, 13 of 16 of Kaidan, none of New Dawn. The likelier half comes before the next, the other half after its first fifth.
 //  - About 28,700 for `instance`: one for each single form in the file. All 27 of the Blue Mountain, 109 of 113 of Kaidan. The drawing does not wait for these.
-//  - Then, only as long as the file is small enough (ROOM), the materials in scenes that are seldom.
+//  - Last the materials in scenes that are seldom, and for `instance`. With less than 2 GB free on the disk only the materials and the first half of the lit ones are made.
 //  - What is most like what this computer has used comes first (Likely).
 //  - Half of them come out alike, because a source does not look at every option. The proof is the text after the preprocessor, with target and flags: that is all the compiler gets to see. Its MD5 is the name under which the finished shader is kept, once.
 //  - The file: a row for each variant. Where its shader is new, that follows packed; otherwise the row says in which row it is. They are much alike, so most are packed as what differs from another one (`base`), which stands for itself.
@@ -78,11 +78,11 @@ inline bool unpack(const std::string& base, const U8* p, U n, U len, std::string
     if (i != n) return false; out.assign(t, base.size(), len); return true;
 }
 // ---------- the file ----------
-struct Row { U magic, sum, mark; U8 key[KEY]; Text text; U len, size, at; }; // size: so many bytes follow; at: the row its base is in, or 0. size 0: `at` is the row that has the shader. sum: over what comes behind it in the row. The shader has its own check value inside
-static_assert(sizeof(Row) == 72, "laid out without gaps"); enum : U { ROW = 0x31565753, FULL = 96u << 20, ROOM = 64u << 20 }; static const char HEAD[17] = "swlpad variants1"; enum { FIRST = 16 };
+struct Row { U magic, sum, mark; U8 key[KEY]; Text text; U len, size, at; }; // len 0: the compiler refuses it, so it is not tried again until its source changes. size: so many bytes follow; at: the row its base is in, or 0. size 0: `at` is the row that has the shader. sum: over what comes behind it in the row. The shader has its own check value inside
+static_assert(sizeof(Row) == 72, "laid out without gaps"); enum : U { ROW = 0x31565753, FULL = 1u << 30 }; /* FULL: only against a file that runs away. All lists together are far below it */ static const char HEAD[17] = "swlpad variants1"; enum { FIRST = 16 };
 inline U sum(const Row& r) { return fnv(&r.mark, sizeof r - 8); }
 inline Row row(U mark, const U8* key, const Text& text, U len, U size, U at) { Row r = {ROW, 0, mark, {}, text, len, size, at}; memcpy(r.key, key, KEY); r.sum = sum(r); return r; }
-inline bool good(const Row& r, U at) { return r.magic == ROW && r.sum == sum(r) && r.len && r.len <= MOST && r.size <= MOST + MOST / 128 + 16 && r.at < at && (r.size || r.at); }
+inline bool good(const Row& r, U at) { return r.magic == ROW && r.sum == sum(r) && r.len <= MOST && r.size <= MOST + MOST / 128 + 16 && r.at < at && (r.len ? r.size || r.at : !r.size && !r.at); }
 // each(row, where). Returns the end of the last whole one, 0 if this is no such file: then it is begun anew
 template <class File, class F> U scan(File& f, F each) {
     const U size = f.size(); std::string b; U from = 0; char h[FIRST]; if (size < FIRST || !f.read(0, h, FIRST) || memcmp(h, HEAD, FIRST)) return 0; U at = FIRST;

@@ -55,18 +55,32 @@ Loading a configuration sets the switches in the settings and starts the addon a
 
 ## Shaders nobody has met yet: `variants.bin`
 
-When everything is made that somebody has needed before, `ready` goes on with what somebody will need, worked out from the shaders in the game's own file:
+When everything is made that somebody has needed before, `ready` goes on with what somebody will need. First what the drawing would have to wait for, the likeliest first:
 
-1. **10,412 single forms** in the light that is stored in the corners of a thing (`VERTEX_LIGHTING` 1), where the file does not have that one. The drawing waits for a missing single form, so these come first. On a first visit to Kaidan 13 of the 16 missing single forms were of this kind.
-2. **28,732 for `instance`**, while that is on: it draws equal things with one call and needs each shader once more for that. 109 of the 113 missing in Kaidan are among them.
+1. **4,277 of the materials of the game** that its file of shaders does not have in any light, in the scenes that are usual. The list (`addons/perf/materials.h`) was made by `tools/materialkeys` from the game's database and says only which options are set.
+2. **The likelier half of 10,412 others**: single forms that the file has, but not in the light that is stored in the corners of a thing (`VERTEX_LIGHTING` 1).
+3. **The likeliest fifth of 28,732 for `instance`**, while that is on: it draws equal things with one call and needs each shader once more for that. The drawing does not wait for these.
+4. The other half of 2, then the rest of 3.
+5. **A long list last**: the materials in scenes that are seldom (a rim of light, moved towards the camera, fading in and out) and for `instance`. The player is not told to wait for these.
 
-- **The likeliest first.** Those whose settings are most like what this computer has used, so a part of it already helps. Where a material is used in the world cannot be seen from here, so the zones around are not looked at.
+**How much of a first visit is in these lists**, counted from what the game had to make itself:
+
+| zone | held up the drawing | in 1 | in 2 | only in 5 | in none | for `instance` | in 3 |
+|---|---|---|---|---|---|---|---|
+| Kaidan | 16 | not counted | 13 | | | 113 | 109 |
+| New Dawn | 47 | 31 | 0 | 9 | 7 | 32 | 25 |
+| The Blue Mountain | 3 | 0 | 3 | | 0 | 27 | 27 |
+
+Only the Blue Mountain is a blind test: the lists were fixed first and counted once. The rules for the materials were made with New Dawn in view, so its figures do not foretell the next zone. The Blue Mountain says nothing for list 1. More in [docs/client/shaders.md](client/shaders.md#can-they-all-be-known-without-playing-2026-12-29).
+
+- **The likeliest first** are those whose settings are most like what this computer has used, so a part of it already helps. Where a material is used in the world cannot be seen from here, so the zones around are not looked at.
 - **Each different one once.** Of the 28,732 only 13,925 differ, because a shader does not look at every option. Two count as the same only if the text the compiler gets is the same to the letter, with the same target and flags. In the test 295 that were left out for this reason were made after all: all the same to the byte.
-- **How long:** those for `instance` took 623 s of one processor in the test. The more processors are free, the quicker. The line at the top shows how far it is, and you can play meanwhile: what is not done goes on at the choice of characters, in the next loading screens or at the next start, and never while you play or fight. After a crash only what was being made in that moment is lost.
-- **Room:** 26 MB on disk at most for those for `instance`, packed, 95 MB otherwise; the file never grows beyond 96. About 1 MB in the game's memory, and 1.3 MB more while it works. The shaders themselves stay on disk until one is asked for.
+@TIME@
+- **On the disk:** @DISK@ With less than 2 GB free only list 1 and the first half of list 2 are made, and what others needed (`keys.h`). There is no other limit but a guard of 1 GB against a file that runs away.
+- **In the game's memory:** @MEM@ The file is read in small pieces and never held. The shaders themselves stay on disk until one is asked for.
 - **Made anew** is what depends on it: with another anti-aliasing those for pixels that look at it, after a change of a source of the game those of that source.
 - **What is still missing** is learned, as below.
-- To begin again from nothing delete `variants.bin` in the addon's folder while the game is closed. `ONLY=variants LONGEST=3000 test/findchat.sh` makes them all on one processor and compares.
+- To begin again from nothing delete `variants.bin` in the addon's folder while the game is closed. `ONLY=variants LONGEST=3400 test/findchat.sh` makes them all on four processors and compares.
 
 ## Shaders nobody knew of: `missed.txt`
 

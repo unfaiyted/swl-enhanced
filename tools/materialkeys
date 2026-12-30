@@ -34,6 +34,7 @@ class Material:
     def int(self, k, other):
         try: return int(self.m.get(k, other))
         except ValueError: return other
+    def has(self, on, tex): return self.on(on) and self.int(tex, -1) >= 0 # switched on without a texture is as good as off: with it the source does not compile
     def sampler(self, k, other=1): return self.int("n%sSampler" % k, other) # counted from 1; the key counts from 0
     def channel(self, i): return max(0, self.int("nSmp%dChannel" % i, i) - 1) & 3
     def moved(self, n, what): return int(any(number(self.m.get("Smp%d%s%s" % (i, a, w), str(d))) != d for i in range(1, n + 1) for a in "UV" for w, d in what))
@@ -41,12 +42,12 @@ class Material:
 SHIFTED, RUNNING = (("Offs", 0.0), ("Tile", 1.0)), (("Speed", 0.0),)
 #        option in the key, its texture there, switch in the material, its texture there, its coordinates
 TEXTURE = [("DIFFUSEMAP", "DIFFUSE", "DiffuseMap", "DiffuseTex", "Diffuse"), ("DIFFUSEMAP2", "DIFFUSE2", "Diffuse2Map", "Diffuse2Tex", "Diffuse2"), ("SPECULAR2", "SPECULAR2", "Specular2Map", "Specular2Tex", "Specular2"), ("DETAILMAP", "DETAILMAP", "DetailMap", "DetailTex", None), ("SELFILLUM", "SELFILLUM", "SelfIllum", "SelfIllumTex", "SelfIllum"), ("MASK2", "MASK2", "Mask2Map", "Mask2Tex", "Mask2"), ("PARALLAX", "PARALLAX", "Parallax", "ParallaxTex", "Parallax"), ("SPECULAR", "SPECULAR", "SpecularMap", "SpecularTex", "Specular"), ("NORMALMAP", "NORMAL", "NormalMap", "NormalTex", "Normal"), ("ENVMAP", "ENVMAP", "EnvMap", "EnvTex", None), ("TINTMAP", "TINTMASK", "Tintmap", "TintmapTex", "TintMask"), ("LIGHTMAP", "LIGHTMAP", "Lightmap", "LightmapTex", "Lightmap")]
-def coordinates(m): return max([m.sampler(s, 2 if s == "Lightmap" else 1) for _, _, on, _, s in TEXTURE if s and m.on(on)] + [1])
+def coordinates(m): return max([m.sampler(s, 2 if s == "Lightmap" else 1) for _, _, on, t, s in TEXTURE if s and m.has(on, t)] + [1])
 # ---------- the rules, one for each group. Each gives keys as option -> value; what is not named is 0 ----------
 def color_ps(m):
     k = {"GAMMA_CORRECTION": 1, "NUMSAMPLERS": coordinates(m), "RIMLIGHTMAPSTAGE": NO, "TINTMAPDIFFUSE2": m.on("Tint2ndMat"), "SELFILLUM_ADDITIVE": m.on("SelfIllumAdditive"), "ALPHATESTED": m.on("AlphaTested"), "ALPHASAFE": m.on("AlphaSafe"), "BLEND2MODE": m.int("nBlendingMode2", 1), "TINTMASKEXT": m.on("TintExt"), "ALPHABLENDED": m.on("Transparency"), "DISABLE_LIGHTING": m.m.get("bLighting", "true") == "false", "ENV_HDR_IN_ALPHA": m.on("EnvHDRInAlpha"), "DISABLE_FOG": m.m.get("bEnableFog") == "false"}
     for option, stage, on, tex, s in TEXTURE:
-        k[option], k[stage + "STAGE"] = int(m.on(on)), m.int(tex, -1) & 15 if m.on(on) else NO
+        k[option], k[stage + "STAGE"] = int(m.has(on, tex)), m.int(tex, -1) & 15 if m.has(on, tex) else NO
         if s: k[stage + "SAMPLER"] = max(0, m.sampler(s, 2 if s == "Lightmap" else 1) - 1) & 3 # also for a texture that is not there
     free = max([m.int(t, -1) for t in m.m if t.endswith("Tex")] + [-1]) + 1 # the gloss shares its place with the normals and gets one of its own, behind all others; a second gloss comes right behind it
     if k["SPECULAR"] and k["SPECULARSTAGE"] == k["NORMALSTAGE"]: k["SPECULARSTAGE"] = free
@@ -65,7 +66,7 @@ def depth(m, ps):
     n = k["NUMSAMPLERS"] = max(used)
     if ps: k.update(ALPHATESTED=m.on("AlphaTested"), BLENDFACTOR_MAP=blend, WRAP_LIGHTING=1)
     else: c = coordinates(m); k.update({"SMP%dCHANNEL" % i: m.channel(i) for i in range(1, 5)}, SAMPLERS_TRANSFORM=m.moved(c, SHIFTED), SAMPLERS_SCROLLING=m.moved(c, RUNNING), NUM_UVS=max([m.channel(i) + 1 for i in range(1, min(n, 4) + 1)] + [0]))
-    for a in {False, m.on("VertexAlpha")}: yield {**k, "VERTEXALPHA_BLENDFACTOR": a} # not found out when it counts
+    for a in {False, two and m.on("VertexAlpha")}: yield {**k, "VERTEXALPHA_BLENDFACTOR": a} # only with two normal maps, otherwise the source does not compile. Not found out when it counts there
 RULES = {("ModelDepthPass", "VS"): lambda m: depth(m, False), ("ModelDepthPass", "PS"): lambda m: depth(m, True), ("ModelColorPass", "VS"): color_vs, ("ModelColorPass", "PS"): color_ps}
 def packed(options, k): # as the client keeps it: 32 bytes, the options of the group from bit 32 on. None: a value that does not fit
     v = 0
