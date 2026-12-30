@@ -70,7 +70,7 @@ cbc044 mov  BYTE PTR [edi+0xd8],al    ; the answer, kept in the copy
 
 A tree (`std::set`, `[0x2564434]+0x18`) holds what is copied: animated models, particle systems, lights, trails, and static ones until they are ready. For each: the tree's node, the copy, its class table, then five or more places of the original, then the list of meshes. Of the 7,600 samples left after 1, the largest are all at instructions behind a read of a new place: 0xCBB312 1,016, 0xCBAA5D 777, 0xCBC209 762, 0xCBC32D 568, 0xCC2743 406, 0xCBAA78 304.
 
-Besides, for each model all meshes it held are let go and the same ones taken again (0xCBC08E and 0xCBC218, `lock xadd` on each mesh): about 0.02 ms of 0.034 would go if the list were compared first. That alone is not worth a switch.
+Besides, for each model all meshes it held are let go and the same ones taken again (0xCBC08E and 0xCBC218, `lock xadd` on each mesh): about 0.02 ms of 0.034 would go if the list were compared first. Built as `held` (`addons/perf/t_asked.h`); not tried in the game yet.
 
 **Repair:** at 0xCBAA58, under the lock that is held there anyway, first go through the tree and note the entries, then call function 2 of each as the client does, with the places of the entries ahead fetched beforehand, as in `ahead` and `walk`. The drawing thread stands, and nothing is added or taken out in between: both happen through orders (0xCBAB70, 0xCBABD0), carried out before. The client still copies everything itself, in the same order.
 
