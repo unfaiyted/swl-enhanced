@@ -8,6 +8,9 @@
 
 ## Not released
 
+- `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
+- `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default and not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
+- `outside`, a switch of Perf ("Pictures unpacked before drawing is held up"), off by default and not tried in the game yet: while a zone loads, helpers no longer keep all drawing locked while they unpack
 - Chat: links that players keep in script files, with single quotation marks or with the brackets around the link, are links now too. If a name in brackets is none, `swlpad.log` says how it was written, never what was said
 - Fixed: `/perf config load` could stay without an answer. If the configuration is set already it says so at once, and all switches are written in one go, so Perf cannot start with half of them
 - Changing settings waits while another program writes `addon.ini`, and nothing of that file can get lost. If a click in the settings menu cannot be written, the log says so. Before the first change since the start of the game the file is kept as `addon.ini.bak`

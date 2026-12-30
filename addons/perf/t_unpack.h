@@ -47,8 +47,8 @@ static DWORD WINAPI worker(void*) {
     if (com >= 0 && stop) stop(); if (ole) FreeLibrary(ole); return 0;
 }
 // ---------- the client's step ----------
-static bool want(U8* m, U8* r, Want& w) { // is this one for us, and what will the client ask for?
-    w = {}; DWORD type = at<DWORD>(r, 4); U8 *file = at<U8*>(r, 0x14), *e = at<U8**>(m, 0x18)[at<DWORD>(r, 0xC)]; if (!file || !e || (type != 1 && type != 2) || !::unpack::wanted(at<DWORD>(e, 0x28), at<DWORD>(e, 0x24))) return false;
+static bool want(U8* e, DWORD type, U8* file, Want& w) { // what will the client ask for, if it takes in this file for that texture?
+    w = {}; if (!file || !e || (type != 1 && type != 2)) return false;
     U8 *tex = at<U8*>(e, 0x10), *d = at<U8*>(file, 8); typedef unsigned long long (__thiscall *Size)(void*); unsigned long long len = at<Size>(at<void*>(file, 0), 0x14)(file); if (!d || len < 64 || len > 32u << 20) return false;
     w.file = file; w.len = (DWORD)len; memcpy(w.id, e + 0x14, 24); w.id[6] = type; w.full = at<DWORD>(e, 0x44) != 0; w.use = at<DWORD>(e, 0x4C); w.less = *g_less; if (w.less > 4) return false; if (keeping::has(e, type == 1 ? keeping::SMALL : keeping::FULL)) return false;
     if (!tex) { for (unsigned o : {12u, 0u}) if (!memcmp(d + o, "\x89PNG\r\n\x1a\n", 8)) { w.kind = PNG; w.look = true; w.make = type == 2; w.off = o; const U8* q = d + o; unsigned a = q[16] << 24 | q[17] << 16 | q[18] << 8 | q[19], b = q[20] << 24 | q[21] << 16 | q[22] << 8 | q[23]; if (!a || !b || a > 4096 || b > 4096) return false; w.bytes = w.len + (w.make ? a * b / 3 * 16 : 0); return true; } return false; }
@@ -58,6 +58,7 @@ static bool want(U8* m, U8* r, Want& w) { // is this one for us, and what will t
     w.kind = TGA; w.off = at<DWORD>(tex, 0x30); if (at<DWORD>(tex, 0x34) || w.off > 64 || w.off + 18 > w.len) return false; memcpy(w.head, d + w.off, 18); w.t = ::unpack::tga(w.head); size_t px = (size_t)w.t.w * w.t.h; if (!w.t.ok || w.off + w.t.start + px * w.t.each > w.len || w.t.w != at<int>(tex, 4) || w.t.h != at<int>(tex, 8) || w.all != ::unpack::steps(w.t.w, w.t.h)) return false;
     w.format = w.t.each == 1 ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM; w.bytes = w.len + (unsigned)(px * ::unpack::wide(w.t) / 3 * 7); return true;
 }
+static bool want(U8* m, U8* r, Want& w) { U8* e = at<U8**>(m, 0x18)[at<DWORD>(r, 0xC)]; w = {}; return e && ::unpack::wanted(at<DWORD>(e, 0x28), at<DWORD>(e, 0x24)) && want(e, at<DWORD>(r, 4), at<U8*>(r, 0x14), w); } // is this one for us?
 static bool fits(const Job& j, const Want& w) { // is this still what was asked for? The number of the file says what is in it
     const Want& a = j.want; if (a.kind != w.kind || a.look != w.look || a.make != w.make || a.file != w.file || a.len != w.len || a.off != w.off || memcmp(a.id, w.id, sizeof w.id) || j.dev != *g_dev) return false;
     return !w.make || (a.full == w.full && a.use == w.use && a.less == w.less && (w.look || (!memcmp(&a.p, &w.p, sizeof w.p) && a.w == w.w && a.h == w.h && a.format == w.format && a.all == w.all && !memcmp(a.head, w.head, 18))));
@@ -129,13 +130,18 @@ static bool end() { // the workers. false: one is still at it
     if (!g_stop) return true; SetEvent(g_stop); bool ok = true; for (auto& t : g_t) if (t) { if (WaitForSingleObject(t, STUCK) == WAIT_OBJECT_0) { CloseHandle(t); t = 0; } else ok = false; } if (!ok) return false;
     { Hold h; for (int i = 0; i < ::unpack::Slots::MANY; i++) if (g_s.s[i].state != ::unpack::FREE) { clear(g_job[i]); g_s.gone(i); } } CloseHandle(g_stop); CloseHandle(g_more); g_stop = g_more = 0; return true;
 }
+static int g_handers; // how many switches hand things over at these three places: this one, and "outside" (t_outside.h)
+static bool handing(bool on) { // from the addon's own thread. on: true counts even if it fails, so false has to follow in any case
+    if (on) { if (g_handers++) return true; g_wasLook = (Look)*g_look; return slot(g_look, (void*)onLook, (void*)g_wasLook) && slot(g_raw, (void*)onRaw, (void*)g_wasRaw) && patch::lead(g_call[3]); }
+    if (--g_handers) return true; bool ok = patch::undo(g_call[3]); if (*g_look == (void*)onLook) ok = slot(g_look, (void*)g_wasLook, (void*)onLook) && ok; if (*g_raw == (void*)onRaw) ok = slot(g_raw, (void*)g_wasRaw, (void*)onRaw) && ok; return ok;
+}
 static bool set(bool on) {
-    using namespace patch; bool ok = true;
-    if (on) { if (g_stop) return false; g_wasLook = (Look)*g_look; g_s = {}; zero(); g_skip = false; g_now = 0; g_manager = 0; g_stop = CreateEventA(0, TRUE, FALSE, 0); g_more = CreateSemaphoreA(0, 0, 1 << 20, 0); ok = g_stop && g_more; for (auto& t : g_t) if (ok) { t = CreateThread(0, 1 << 20, worker, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); ok = t && SetThreadPriority(t, THREAD_PRIORITY_BELOW_NORMAL); }
-        if (ok) { g_want = true; ok = slot(g_look, (void*)onLook, (void*)g_wasLook) && slot(g_raw, (void*)onRaw, (void*)g_wasRaw); for (int i = 3; i >= 0 && ok; i--) ok = lead(g_call[i]); if (ok) return true; } } // the first call last: nothing waits before all others stand
+    using namespace patch; bool ok = true; static bool hands;
+    if (on) { if (g_stop) return false; if (!g_handers) g_wasLook = (Look)*g_look; g_s = {}; zero(); g_skip = false; g_manager = 0; g_stop = CreateEventA(0, TRUE, FALSE, 0); g_more = CreateSemaphoreA(0, 0, 1 << 20, 0); ok = g_stop && g_more; for (auto& t : g_t) if (ok) { t = CreateThread(0, 1 << 20, worker, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); ok = t && SetThreadPriority(t, THREAD_PRIORITY_BELOW_NORMAL); }
+        if (ok) { g_want = true; hands = true; ok = handing(true); for (int i = 2; i >= 0 && ok; i--) ok = lead(g_call[i]); if (ok) return true; } } // the first call last: nothing waits before all others stand
     g_want = false; ok = undo(g_call[0]); U8* m = g_manager; if (m && *g_managers != m) m = 0; CRITICAL_SECTION* c = m ? (CRITICAL_SECTION*)(m + 0xAC) : 0; bool held = false; for (int i = 0; c && i < 300 && !(held = TryEnterCriticalSection(c)); i++) Sleep(10); // with the client's lock no step is under way, so nothing is out of the queue
     if ((c && !held) || g_outN) { if (held) LeaveCriticalSection(c); g_led = true; return false; } // the rest stays in place and only passes everything on
-    for (int i = 1; i < 4; i++) ok = undo(g_call[i]) && ok; if (*g_look == (void*)onLook) ok = slot(g_look, (void*)g_wasLook, (void*)onLook) && ok; if (*g_raw == (void*)onRaw) ok = slot(g_raw, (void*)g_wasRaw, (void*)onRaw) && ok; if (held) LeaveCriticalSection(c); ok = quiet() && ok; return end() && ok;
+    for (int i = 1; i < 3; i++) ok = undo(g_call[i]) && ok; if (hands) ok = handing(false) && ok; hands = false; if (held) LeaveCriticalSection(c); ok = quiet() && ok; return end() && ok;
 }
 static int tell(char* o, int size) { // since the last time
     Hold h; unsigned n = g_done, k = g_given; int l = snprintf(o, size, "%u unpacked by our threads, longest %.1f ms, together %.0f; %u handed over, longest %.1f ms for the drawing thread, on average %.2f; waited %.0f ms on average, at most %.0f; client's way: %u too late, %u otherwise, %u failed; %u not wanted any more; at most %.1f MB%s", n, g_long, g_sum, k, g_left, k ? g_leftSum / k : 0, k ? g_waitSum / k : 0, g_waited, g_late, g_other, g_failed, g_busy, g_peak / 1024., g_short ? "; stopped: addresses are short" : ""); zero(); return l;
