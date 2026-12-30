@@ -204,6 +204,18 @@ The two columns were measured one after the other on a computer in use, so only 
 - The client does not tell the compiler every option. `shaders.xml` and `shaders.dx11.xml` list for each stage the ones that count (`VSFlags`, `PSFlags`, with `#` or without); from that comes the mask at +0x38 of a group. An option outside it stays undefined (0xDBE980, 0xE21340). It matters: `dpp.inc` gives `VERTEXCOLOR` a value of its own if nobody else did. With a debug mode one more word is told (0xDBEA21).
 - Still to make here, if each known shader is to have its variant: at most 661 of `colp_model.vsh`, 581 of `colp_model.psh`, 10 of the others. By the times above about 70 seconds for one thread, 23 minutes the client's way. Many of them may never be wanted, as the client joins only two or more of a thing.
 
+### Can they all be known without playing? (2026-12-29)
+
+Counted by scripts from the files alone; nothing of this is built. "Wanted" is what this computer's client had made itself up to then: 1,706 single forms and 574 for many things at once.
+
+- **The place of the second gloss texture follows a rule.** In all 463 wanted pixel shaders whose shipped neighbour differs only in SPECULAR2STAGE, it is SPECULARSTAGE + 1. The shipped file was made with another place.
+- **Such a neighbour can be turned into the wanted shader.** Its register gets the new number in the code, in the declarations and in the description of the resources (name `Maps[n]`), and both lists are sorted anew. 461 of 461 came out the same to the byte, but for the check value, which has to be worked out again. Two are refused: the old place is also that of another texture in use (only NORMALSTAGE may share it, and only with SPECULAR on), or the new place is taken.
+- **All variants of all shipped single forms** (no anti-aliasing, place corrected): 28,732. 569 of the 574 wanted ones are among them. Judged by equal code of the single forms only about 13,350 differ. With the times above that is about 10 minutes of one processor and 89 MB; compressed one by one about a third of that. That equal single forms have equal variants is an assumption; equal preprocessed text would be the proof.
+- **The materials are in the game's database**: 23,294 index files of meshes (type 1010030) list 116,121 materials in plain text, each with its switches, texture places and samplers; 13,934 sets differ. Read in 15 seconds. With a first guess at the rules (sampler minus 1; the gloss texture on the first free place, the second gloss on the next) the material part of 94% of the 653 wanted pixel shaders that are not shipped is among them.
+- **Not in the materials:** what the client adds by where and how a thing is drawn: VERTEX_LIGHTING, ZSHIFT, SKIN, DISABLE_FOG, DITHER and the like. 246 of the 1,706 wanted single forms have no shipped neighbour of the kind above; most of them differ from a shipped one in one or two of these options.
+
+On a tour of five zones 138 new ones were identified: 111 variants, which `instance` has made on a thread of the client while the things are drawn singly, and 27 single forms, which hold up the drawing. 26 of the 27 are of the convertible kind.
+
 ## What the pixels cost
 
 On this computer nothing: the wait for the card is 0.02 to 0.3 ms a frame. All below is for weaker cards, read from the sources and not measured. Which part of a frame shadows, lamps, water and effects take on the card cannot be told from the sources; it needs timers on the card (`passes` times the processor only).
