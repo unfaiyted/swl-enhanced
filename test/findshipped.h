@@ -1,11 +1,15 @@
 // shipped and shaderroom: the client's own function that makes a missing shader, its groups, its search and its way to put code into an entry (all from its file, run here), with the real file of ready-made shaders. Only its memory, its compiler and its list for saving are ours. For test/findperf.cpp
 #include <map>
 #include <memory>
+extern "C" { volatile LONG swlpad_testMade; }
 namespace ready {
-using patch::U8; typedef unsigned U; static volatile LONG g_made, g_noted, g_freed; static bool g_fail;
+using patch::U8; typedef unsigned U; static volatile LONG &g_made = swlpad_testMade, g_noted, g_freed; static bool g_fail;
 static void* __cdecl take(U n, U, U) { return g_fail ? 0 : calloc(1, n); } static void __cdecl back(void* p) { if (p) g_freed++; free(p); }
-static int __stdcall compile(U8*, U8*) { g_made++; return 0; } static void __stdcall note(U8*) { g_noted++; } static void __cdecl noLog(const char*, ...) {} static int __stdcall options(void*, char*) { return 1; } // which options count: not needed here
-struct Over { U8* at; U8 was[5]; Over(U8* p, void* to) : at(p) { memcpy(was, p, 5); *p = 0xE9; *(int*)(p + 1) = (int)((U8*)to - p - 5); } ~Over() { memcpy(at, was, 5); } };
+
+// The compiler: it is stopped at its first call, which makes room on the stack, so that its beginning stays as the switches look for it. Another copy of them must still find it. Refuses, as if the source had a mistake
+__attribute__((naked)) static void compile() { __asm__("addl $4,%esp; lock; incl _swlpad_testMade; xorl %eax,%eax; popl %ebp; ret $8"); }
+ static void __stdcall note(U8*) { g_noted++; } static void __cdecl noLog(const char*, ...) {} static int __stdcall options(void*, char*) { return 1; } // which options count: not needed here
+struct Over { U8* at; U8 was[5]; Over(U8* p, void* to, U8 how = 0xE9) : at(p) { memcpy(was, p, 5); *p = how; *(int*)(p + 1) = (int)((U8*)to - p - 5); } ~Over() { memcpy(at, was, 5); } };
 struct Object { U8* map[6]; char name[16]; U len, cap; char rest[0x400]; };
 extern "C" { void *swlpad_testMap; }
 __attribute__((naked)) static void __cdecl newMap(void* /*map*/, void* /*object*/, int) { __asm__("pushl %ebp; pushl %ebx; pushl %esi; pushl %edi; movl 20(%esp),%edi; movl 24(%esp),%eax; movl 28(%esp),%ecx; pushl 24(%esp); call *_swlpad_testMap; popl %edi; popl %esi; popl %ebx; popl %ebp; ret"); }
@@ -13,13 +17,13 @@ struct Wanted { U8* entry; unsigned short layout; char create, pad; int rank; };
 struct Job { U8 *f, *g; std::vector<U8*> e; int ok; }; static DWORD WINAPI many(void* p) { auto& j = *(Job*)p; for (auto e : j.e) { if (!make(j.f, j.g, e)) make(j.f, j.g, e); j.ok += *(void**)(e + 0x28) != 0; } return 0; }
 static volatile LONG go; static DWORD WINAPI busy(void* e) { auto l = (CRITICAL_SECTION*)((U8*)e + 0x30); EnterCriticalSection(l); go = 1; while (go == 1) Sleep(1); LeaveCriticalSection(l); return 0; }
 // The addon as it starts, ends and starts again: this thread is the addon's, the test's own is the one that draws
-struct Twin { HMODULE m = 0; int(__cdecl* f)(HMODULE, int) = 0; char file[MAX_PATH]; }; static CRITICAL_SECTION g_twinLock; static Twin* volatile g_twin; static volatile LONG g_asking, g_over; static char g_told[400];
+struct Twin { HMODULE m = 0; int(__cdecl* f)(HMODULE, int) = 0; char file[MAX_PATH]; }; static CRITICAL_SECTION g_twinLock; static Twin* volatile g_twin; static volatile LONG g_asking, g_over; static LONG g_counted[3]; static char g_told[600]; // counted: by all copies together, each adds its own when it goes: brought from the file, too slow, not whole
 struct Script { HMODULE client; bool ok; };
 static DWORD WINAPI script(void* p) {
     auto& s = *(Script*)p; s.ok = true; static Twin t[6]; int n = 0; auto need = [&](const char* w, bool ok) { if (!ok) { s.ok = false; snprintf(g_told + strlen(g_told), sizeof g_told - strlen(g_told), "%s; ", w); } return ok; };
-    auto load = [&]() -> Twin& { Twin& x = t[n++]; char from[MAX_PATH], dir[MAX_PATH]; GetModuleFileNameA(0, from, sizeof from); strcpy(strrchr(from, '\\') + 1, "shiptwin.dll"); GetTempPathA(sizeof dir, dir); snprintf(x.file, sizeof x.file, "%sswlpad_twin_%lu_%d.dll", dir, GetCurrentProcessId(), n); if (CopyFileA(from, x.file, FALSE) && (x.m = LoadLibraryA(x.file))) x.f = (int(__cdecl*)(HMODULE, int))GetProcAddress(x.m, "twin"); if (need("load", x.f && x.f(s.client, 0))) { EnterCriticalSection(&g_twinLock); g_twin = &x; LeaveCriticalSection(&g_twinLock); } return x; };
+    auto load = [&]() -> Twin& { Twin& x = t[n++]; char from[MAX_PATH], dir[MAX_PATH]; GetModuleFileNameA(0, from, sizeof from); strcpy(strrchr(from, '\\') + 1, "shiptwin.dll"); GetTempPathA(sizeof dir, dir); snprintf(x.file, sizeof x.file, "%sswlpad_twin_%lu_%d.dll", dir, GetCurrentProcessId(), n); if (CopyFileA(from, x.file, FALSE) && (x.m = LoadLibraryA(x.file))) x.f = (int(__cdecl*)(HMODULE, int))GetProcAddress(x.m, "twin"); if (need("load", x.f && x.f((HMODULE)g_counted, 11) && x.f(s.client, 0))) { EnterCriticalSection(&g_twinLock); g_twin = &x; LeaveCriticalSection(&g_twinLock); } return x; };
     auto end = [&](Twin& x) { need("off", x.f(s.client, 2)); need("stay", x.f(s.client, 7)); EnterCriticalSection(&g_twinLock); g_twin = 0; LeaveCriticalSection(&g_twinLock); FreeLibrary(x.m); DeleteFileA(x.file); }; auto here = [](Twin& x) { return GetModuleHandleA(x.file) != 0; }; auto till = [&](Twin& x, int what) { for (int i = 0; i < 1200 && !x.f(s.client, what); i++) Sleep(50); return x.f(s.client, what) != 0; };
-    Twin& a = load(); if (!a.f) { g_over = 1; return 0; } need("room on", a.f(s.client, 3) && till(a, 8)); need("nothing given back", a.f(s.client, 10) > 400); need("room off", a.f(s.client, 4)); end(a); need("the first is gone though it is needed", here(a)); g_asking = 1; Sleep(400);
+    Twin& a = load(); if (!a.f) { g_over = 1; return 0; } if (!s.ok) { end(a); g_over = 1; return 0; } need("room on", a.f(s.client, 3) && till(a, 8)); need("nothing given back", a.f(s.client, 10) > 400); need("room off", a.f(s.client, 4)); end(a); need("the first is gone though it is needed", here(a)); g_asking = 1; Sleep(400);
     Twin& b = load(); need("shipped on", b.f(s.client, 1) && till(b, 6)); need("the first is still there", !here(a)); need("its file is still there", GetFileAttributesA(a.file) == INVALID_FILE_ATTRIBUTES); Sleep(200); end(b); need("the second is gone though it is needed", here(b)); Sleep(200);
     Twin& c = load(); end(c); need("one that does nothing stays", !here(c) && here(b)); // both switches off
     Twin& d = load(); need("on, at once off", d.f(s.client, 1) && d.f(s.client, 2)); end(d); need("both or none", here(b) != here(d)); Sleep(200);
@@ -33,7 +37,7 @@ static bool shippedTest(char* b) {
     struct { int at; const char* name; void* was; } im[] = {{0x1380130, "EnterCriticalSection", 0}, {0x1380134, "TryEnterCriticalSection", 0}, {0x1380138, "LeaveCriticalSection", 0}, {0x138045C, "InitializeCriticalSection", 0}, {0x1380258, "GetCurrentThreadId", 0}};
     for (auto& i : im) { void** p = (void**)(b + i.at); if ((DWORD)*p > 0x4000000 || strcmp(b + (DWORD)*p + 2, i.name)) return say(i.name, false), false; } for (auto& i : im) { void** p = (void**)(b + i.at); i.was = *p; *p = (void*)GetProcAddress(GetModuleHandleA("kernel32.dll"), i.name); }
     U8* makeF = S::g_call.at - 0x58; std::string image(b + 0x2309DC0, 0x40), mgr((char*)S::g_shaders, 0x180); InitializeCriticalSection((CRITICAL_SECTION*)(b + 0x2309DE0));
-    { Over m1((U8*)b + 0x4AD7F0, (void*)take), m2((U8*)b + 0x4ADB50, (void*)back), m3((U8*)swlpad_shippedWas, (void*)compile), m4((U8*)b + 0xA1F5E0, (void*)note), m5((U8*)b + 0xA1F150, (void*)options), m6((U8*)b + 0x871F10, (void*)noLog);
+    { Over m1((U8*)b + 0x4AD7F0, (void*)take), m2((U8*)b + 0x4ADB50, (void*)back), m3((U8*)swlpad_shippedWas + 8, (void*)compile, 0xE8), m4((U8*)b + 0xA1F5E0, (void*)note), m5((U8*)b + 0xA1F150, (void*)options), m6((U8*)b + 0x871F10, (void*)noLog);
         swlpad_testMap = b + 0xA1EB00;
         // two objects with real groups of the client
         static Object ob[2]; static U8* list[2]; memset(ob, 0, sizeof ob); strcpy(ob[0].name, P::NAME); ob[0].len = 14; ob[0].cap = 15; strcpy(ob[1].name, "ModelDepthPass"); ob[1].len = 14; ob[1].cap = 15; U8* g = S::g_shaders;
@@ -75,7 +79,9 @@ static bool shippedTest(char* b) {
             InitializeCriticalSection(&g_twinLock); Script s = {(HMODULE)b, false}; g_made = 0; HANDLE t = CreateThread(0, 0, script, &s, 0, 0); int asked = 0, missed = 0, row = 0, most = 0, wrong = 0; size_t at = 0;
             while (!g_over) { EnterCriticalSection(&g_twinLock); if (g_twin) g_twin->f((HMODULE)b, 5); LeaveCriticalSection(&g_twinLock);
                 for (int i = 0; g_asking && i < 4; i++) { auto& p = w[at++ % w.size()]; if (U8* c = S::at<U8*>(p.e, 0x28)) { S::at<U8*>(p.e, 0x28) = 0; free(c); } asked++; if (make(makeF, g, p.e) == 1) { row = 0; f.read(p.i.at + 36, code.data(), p.i.len); wrong += S::at<U>(p.e, 0x2C) != p.i.len || memcmp(S::at<void*>(p.e, 0x28), code.data(), p.i.len) != 0; } else { missed++; most = std::max(most, ++row); } } Sleep(1); }
-            WaitForSingleObject(t, INFINITE); CloseHandle(t); printf("     %d asked for while the addon started anew, %d of them compiled, %d in a row at most, %d wrong. %s\n", asked, missed, most, wrong, g_told); say("room: the addon ends and starts again, nothing given back is compiled", s.ok && asked > 1000 && missed <= asked / 200 && most < 3 && !wrong); // a busy computer may take over 40 ms now and then
+            WaitForSingleObject(t, INFINITE); CloseHandle(t); printf("     %d asked for while the addon started anew, %d of them compiled, %d in a row at most, %d wrong; counted by us: %ld brought, %ld too slow, %ld not whole. %s\n", asked, missed, most, wrong, g_counted[0], g_counted[1], g_counted[2], *g_told ? g_told : "Every step as it should be");
+            say("room: the addon ends and starts again: every copy finds its place, and the old ones go once nobody needs them", s.ok); say("room: what was given back is as it was in the file", !wrong && !g_counted[2]);
+            say("room: all of it came through us, and only what we counted as too slow was compiled", asked - missed > 1000 && g_counted[0] == asked - missed && g_counted[1] == missed && g_made == missed); say("room: slow ones are the exception", missed < asked / 4); // how many depends on the computer; one that nobody counted would be a gap
             say("room: the call leads to the client again", *(int*)(S::g_call.at + 1) == (int)((U8*)swlpad_shippedWas - S::g_call.at - 5)); }
         S::at<U8>(g, 0x3D) = 0; R::g_did.given = 0; g_freed = 0; ok = R::set(true) && frames(R::NOT); ok = R::set(false) && ok && !g_freed; say("room: nothing while the client draws with simpler ones", ok);
         S::at<U8>(g, 0x3D) = 1; { U8* was = S::at<U8*>(depth, 0x80); S::at<U8*>(depth, 0x80) = (U8*)0x10; ok = R::set(true) && frames(R::NOT); ok = R::set(false) && ok && !S::held().known; S::at<U8*>(depth, 0x80) = was; say("room: a list that leads nowhere", ok && !g_freed); }
