@@ -18,7 +18,7 @@ static std::vector<std::string> g_said; static volatile LONG g_stop, g_frames; s
 static DWORD WINAPI lockFree(void* l) { auto c = (CRITICAL_SECTION*)l; if (!TryEnterCriticalSection(c)) return 0; LeaveCriticalSection(c); return 1; }
 static LONG g_ours, g_passed; static LONG CALLBACK behind(EXCEPTION_POINTERS* p) { if (!g_ours || p->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH; g_passed++; p->ContextRecord->Eip += 2; return EXCEPTION_CONTINUE_EXECUTION; } // stands behind ours: gets what ours lets pass. Goes on after the two bytes of the instruction below
 #include "findspread.h"
-struct HBlock; template <class F> static bool onceCounted(char* b, F fresh);
+struct HBlock; template <class F> static bool onceCounted(char* b, F fresh); template <class F> static bool onceKept(char* b, F fresh);
 #include "findkeep.h"
 #include "findtexkeep.h"
 static bool holesCounted(char* h, const std::vector<HBlock>& stay);

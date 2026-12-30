@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29, the old zone goes before the new one comes
+
+- **`store` let the files of the old zone go bit by bit while the new one was already loading**, so for a while both were in memory, and the game does not give such room back. That was a mistake of ours: the game tidies up in several rounds when a zone has gone, and stopped after the first because we did not tell it what we had let go of. Now all of it goes in the loading screen; 32 MB of what several zones use stay. While playing nothing changes. Coming back to a zone loads its files again. Tested on the game's own code outside the game, not yet in it
+
 ## 2026-12-29, nothing written down unless you want it
 
 - **Perf no longer records how the game runs unless you ask for it**: `Record`, "Write down how the game runs", under Measuring, off for everybody who has not set it. **If you have been recording, switch it on once.** With it off no tables are written and nothing is counted for them. `/perf`, `/perf show` and the comparisons work all the same: they count from the moment you ask
