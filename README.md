@@ -37,6 +37,8 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 | Work of the thread that holds the game back | | | -31% |
 | Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
+These numbers are from 29 December 2026, with `latent` on. That switch is no longer recommended, as it changes who can be targeted, so expect about 3.5% fewer frames than "On" says until it is measured anew.
+
 That is a place full of people, where the mod helps most. Running through a zone of the open world, one round each:
 
 | | Off | On | |
