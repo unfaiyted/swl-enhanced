@@ -70,6 +70,17 @@ The new setting in the camera section, once off and once on, turning evenly at t
 
 `groups` for half a minute each in Agartha, outdoors and indoors, with `instance` on. The line about the other half of the drawing thread's core comes with every `/perf`. `cold` and `starts` now and then, but not during `/perf ab`.
 
+## Our own interface (branch `lighter`)
+
+Built on 2026-12-30, not run in the game yet; what it does and what the tests say stands in [uicode.md](client/uicode.md), "Lighter". Best once with the version before and once with this one, in the same place. The command `/pad cost` is only in the new one, so the comparison goes by `perf.csv`.
+
+1. Record on (`perf.csv`). Stand still in a quiet place, no window open: 60 s as it is, `/setoption SwlPadBar false`, 60 s, `/setoption SwlPadBar true`, 60 s. Twice. Compare `main_ms`, `render_ms` and `c_flash_ms`, without the lines in which it changed. Before: 8.45, 8.79 and 1.83 with ours, 7.38, 7.83 and 0.43 without (one round).
+2. `/pad cost`, stand still until the answer comes.
+3. `/pad cost 60`, then fight for that minute. The answer says which part had the slowest step and how often the game's signals came.
+4. One teleport, then `swlpad.log`: "the interface was built in .. ms" (54 before) and "the parts of the windows took .. ms, longest .." (72 and 20 before).
+5. Open Settings and the hotbar window once each: does the first opening hitch? If it does, they can be made ahead again (`SwlPadLater.left`).
+6. By eye: shop, bank, a trade with another player, a prompt (reviving, leaving a dungeon), a keypad or computer, loot: does ours come as quickly as before?
+
 ## 7. The whole, anew
 
 `/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).

@@ -211,7 +211,7 @@ Both ours and the client's: PROVEN that ours is unloaded and built again at ever
 
 - **Repair of our interface:** `start()` in `ui/SwlPadBar.as` builds the bars and about 35 windows at once. Bars first, windows a few per frame, and at once when one is opened. Moves the time to frames that are short, does not save it.
 - **Risk:** low to middle: whatever talks to a window must cope with one not built yet. **First** measure it: a line in the log with the time `start()` took.
-- **Built:** the bars and all small parts as before; the parts of the eight largest windows that were still made at the start (main menu, settings, chat, shop, teleports, menu of the target, edit mode, claims) come one window a frame (`ui/SwlPadLater.as`). The windows themselves are there from the start and hear everything; if one is opened first, it makes its parts at once. `swlpad.log` says how long the start took, how long the rest, and the longest of them. The other large windows were made only when first opened already.
+- **Built:** the bars and all small parts as before; the parts of the eight largest windows that were still made at the start (main menu, settings, chat, shop, teleports, menu of the target, edit mode, claims) come one window a frame (`ui/SwlPadLater.as`). The windows themselves are there from the start and hear everything; if one is opened first, it makes its parts at once. `swlpad.log` says how long the start took, how long the rest, and the longest of them. The other large windows were made only when first opened already. Since 2026-12-30 only the main menu, the menu of the target and the keyboard are made ahead ([uicode.md](uicode.md), "Lighter").
 
 ### E. What the drawing thread did while the main thread waited
 

@@ -67,6 +67,92 @@ Calls to the client for one step, counted in the UI test while nothing happens (
 
 **U4 as it is now** (`SwlPadState`, `numbered()` in `src/settings.h`): the DLL writes a number in front (`s`) that goes up with every writing. While it stays the same, the UI only does what must go on in every step: mouse, typing, the waiting chat. A new number is taken in full three times, because a file can be read while it is being written, and twice a second everything is. A DLL without a number: as before. **A press takes as long as before:** the file is still loaded in every step, so it is seen at the next one, 0 to 17 ms after the DLL has written it. The client still parses the file in every step (about a quarter of the cost); that was not changed.
 
+## Lighter (2026-12-30)
+
+Measured in the game that day by the user, zone 3120, four slow cores, tests beside it, one round (`perf.csv`, 30 s each): our UI off 100.9 fps, `main_ms` 7.38, `render_ms` 7.83, `c_flash_ms` 0.43; on 95.1 fps, 8.45, 8.79, 1.83. That is ours against the game's own displays, which ours replace. **What follows was built after that and has not run in the game.** The numbers are from the UI tests, a step of the scripts each time.
+
+| | before | after | seen with |
+|---|---|---|---|
+| elements after the start | 6,542 | 1,401 | scene `elements` |
+| after eight windows were opened | 10,516 | 5,788 | scene `elements` |
+| calls of our functions, nothing happens | 187.7 | 87.7 | `WRITES=1 test/ui.sh work` |
+| the same in a fight | 202.9 | 101.1 | " |
+| places, colours and so on set, nothing happens | 4.21 | 0.27 | " |
+| the same in a fight | 10.68 | 6.17 | " |
+| texts set in a fight | 4.81 | 4.39 | " |
+| handlers set or deleted in 27 s of fight | 4 | 0 | " |
+
+A handler (`onEnterFrame`) that is set or deleted makes the client go through all its elements, 4 to 13 ms ([performance.md](../performance.md)). It happened at every goal of a quest, at loot, and when a window opened. In 26 long frames of fights that day 13% of the main thread's 106 samples were such a pass, ours and the client's together; 28% were not Flash at all.
+
+What was changed:
+
+1. **Settings, Controller and the hotbar window are made when they are opened**, not ahead after every load, and go again after five minutes (`SwlPadLater`, `SwlPadIdle`). They were 4,324 of the 6,542 elements.
+2. **No handler of its own** for the news of the quest list, the loot list and the fading in of windows; `SwlPadBar.frame` calls them while there is something to do.
+3. **The dark edge of a text is made with its first letter** (`SwlPadEdge`). It is eight more fields for each text, and most of these texts, like the seconds on 16 slots, are empty most of the time.
+4. **One handler for all clocks of closed windows**, with a turn for each (`SwlPadRota`), see below.
+5. Dodge bar and popups no longer set again what is already so.
+
+### How often what runs
+
+| tier | what | in a fight |
+|---|---|---|
+| **every step** (60 a second) | presses and `state.xml`, hotbar while something moves on it, held side, pages; casts; dodge bar; target and aiming; health, shields and effects (a signal only marks them, they are read once a step however many came); pointer, scrolling, tooltip; the open window; key pictures at the crosshair; loot window; map while it is open; rumble; hiding the game's displays; stage; fading of loot, quest news and windows while it goes on | the same |
+| **some times a second** | party 5 (16 when one of them is chosen); facts for addons 7; contents of the hotbar 4, and at once at a signal; quest list 3, and at once at a signal; effects' seconds 10; other prompts of the game 10; messages moved by the player every step, else 4; camera setting 1; experience and money for the loot list 6 | prompts 5 |
+| **asleep until called** (`SwlPadRota`) | bank, shop, crafting, auctions, claims, inspect, dressing room, cabal, daily, lore, talk, group finder and trade, a player's menu, things in the world (keypads, computers), moved messages | see below |
+| **not there** | every window until it is opened, except main menu, target menu and keyboard (about 520 elements, one a frame after the start); any window five minutes after it was closed, one minute when more than four are there | none is taken away in a fight |
+
+A clock that sleeps still looks 4 times a second, in a fight twice, each at a step of its own. It is woken for a second, together with the others, when the client loads a window (its count `SFClipLoader.m_NextClipID` or the length of its list), when one of eleven variables changes with which the game opens its windows, when a screen of ours comes or goes, and by the signals for shop, talk, questions, inspect and a player's menu. While it has something to do it looks in every step, as before. So a window of the game is seen in the step after its signal, as before. **What can be later than before:** a trade that another player begins, 0.25 s at most, 0.5 in a fight; the game's prompts, 0.1 and 0.2 s. If the client's list is not there, every third step instead.
+
+### The windows
+
+Made in the tests' player, before they show anything. The game itself: 72 ms for the ten windows made ahead until now, 20 the longest (`swlpad.log`), so about 15 ms for each thousand elements. That gives the last column, an estimate: what the frame in which it is opened for the first time is longer.
+
+| window | elements | made ahead | about, at the first opening |
+|---|---|---|---|
+| character | 1,213 | no | 18 ms |
+| hotbar window | 1,124 | no longer | 17 ms |
+| auctions | 878 | no | 13 ms |
+| settings | 824 | no longer | 12 ms |
+| controller | 824 | no longer | 12 ms |
+| bank | 692 | no | 10 ms |
+| cabal | 691 | no | 10 ms |
+| daily | 608 | no | 9 ms |
+| bags | 552 | no | 8 ms |
+| agents | 490 | no | 7 ms |
+| mounts and pets | 483 | no | 7 ms |
+| abilities | 461 | no | 7 ms |
+| lore | 405 | no | 6 ms |
+| quests | 400 | no | 6 ms |
+| group finder | 359 | no | 5 ms |
+| addons | 306 | no | 5 ms |
+| dressing room | 224 | no | 3 ms |
+| teleport | 206 | no | 3 ms |
+| shop | 146 | no | 2 ms |
+| claims | 115 | no | 2 ms |
+| keyboard, main menu, target menu | 236, 144, 143 | yes | 2 to 4 ms each |
+
+The large ones are opened a few times in an hour, so they are made at the opening and let go. The three that stay are opened in play with a press and are small. Making them ahead gains 2 to 3 ms at the first press each, no more. What a thousand elements take in memory is not known: Flash has no memory of its own in the client.
+
+### At a change of place
+
+`keepui` and `keepscene` of Perf keep windows alive ([loading.md](loading.md)); this is what it means for ours, from reading the code.
+
+- **Could stay as it is:** every clip and text, positions, settings, fonts, pictures, the hotbar's drawing, all windows, the chat's lines, the link to the DLL.
+- **Has to be read anew:** the character and its signals, bags and worn things, cooldowns, target, party, effects, the quest list (what counts in this zone), map and its marks, whether a daily window waits. `SwlPadRest.up` does this for a cutscene, without making anything.
+- **If it has to be made anew**, only this must stand in the first picture: hotbar (369 elements), health and target with casts and dodge (about 72), and the clocks. Quest list (158), minimap's marks and map (134), party and chat could follow one a frame, as the windows do. That would be about 440 instead of 800 elements in the longest frame. Not built: the start belongs to `keepscene` at the moment.
+
+### Can the client keep one of our parts as a picture?
+
+No. PROVEN in the machine code: `cacheAsBitmap` is number 0x18 of the names a clip knows; setting it (0x1351E10, table at 0x1352524) and reading it (0x137A000, table at 0x137A7D8) both end at "not known", so it is stored as any other variable and nothing is drawn differently. And `BitmapData.draw` is one of the functions the client says are not implemented. What helps the drawing is fewer things on the screen.
+
+**Worth a trial:** the engine can draw the edge of a text itself (`shadowStyle`, `shadowColor`; the names are in the client, and the game switches such extensions on). One field instead of nine for each text on the hotbar, the quest list, health and party, in every frame and for every change of a number. Whether it looks the same can only be seen in the game.
+
+Also left: a mask on each of the 16 slots (rounded corners), which probably costs the drawing thread several calls each, without them the look changes; the quest list, which is made anew as a whole when one goal moves (once a step at most).
+
+### Measuring in the game
+
+`/pad cost` in the chat measures each part for 30 seconds, `/pad cost 60` for 60 (`SwlPadMeter`). Until then nothing of it is there. A small function then stands before each part and is taken away at the end. The answer comes in the chat, the whole list in `swlpad.log` (lines with `cost:`): milliseconds a step for each part and its longest call, the slowest step and what it was, how often the game's signals came and how many in one step at most, and how many elements and texts there are and are seen. The clock knows only whole milliseconds, but over 1,800 steps the mean is good to about 0.01 ms. Not in it: what the client does by itself with our elements, and the drawing. For that compare `main_ms`, `render_ms` and `c_flash_ms` in `perf.csv` with `/setoption SwlPadBar false`, as above.
+
 ## U1: periodic work
 
 Cost of a step by what it does (10,168 steps):
