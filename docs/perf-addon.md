@@ -36,6 +36,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 |---|---|
 | `/perf` | frame rate, 1% low, longest frame, processor time of both threads, what is on, and how it was at the start. Then the memory: held, in use, empty and free, and what has changed since the last change of zone |
 | `/perf show` | the same as a small display. While `crowd` is on it also says how many other players are nearby (within 80 m) and how many of them are hidden; not where players may fight each other |
+| `/perf shaders clear`, `clear all`, `restore` | makes our shaders anew at the next start of the game, or takes that back. See [below](#making-the-shaders-anew) |
 | `/perf shaders` | which shaders the game had to make itself while you played with `shipped` or `ready` on, and how many are written down for us. Also without `Record`. See [below](#shaders-nobody-knew-of-missedtxt) |
 | `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
@@ -89,7 +90,41 @@ Only the Blue Mountain is a blind test: the lists were fixed first and counted o
 - **A second game** at the same time takes from both files what was in them when it started, makes nothing and writes nothing.
 - **Made anew** is what depends on it: with another anti-aliasing those for pixels that look at it, after a change of a source of the game those of that source.
 - **What is still missing** is learned, as below.
-- To begin again from nothing delete `variants.bin` in the addon's folder while the game is closed. `ONLY=variants LONGEST=3400 test/findchat.sh` makes them all on four processors and compares.
+- To begin again see [below](#making-the-shaders-anew). `ONLY=variants LONGEST=3400 test/findchat.sh` makes all lists on four processors and compares.
+
+## Making the shaders anew
+
+**When it is needed, and whether it happens by itself:**
+
+| What changes | Noticed | What is made anew | What the player sees |
+|---|---|---|---|
+| An update of the game with another shader source | yes, at the start: each shader carries a check value of its source with all it includes | only those of that source | "Preparing shaders" and the wait on the character list, until it is done |
+| An update that adds or moves options, or tells the compiler of others (`shaders.xml`) | yes, at the start and while the game runs: the places of the options, and which count, are kept with each shader | only the groups concerned. What was learned under keys that mean something else now cannot be used and is learned again | the same; new places can stop the game once for what is learned again |
+| Another list of ready-made ones from the game (`shader.cache.dx11`) | yes: it is read at each start | what is in none of the files | the same, mostly little |
+| Anti-aliasing in the game's settings | yes, within some seconds | those for pixels that look at it; the old ones stay and are used again when you go back | the rest is made at the next login or loading screen |
+| Other quality settings | yes: they are other options, so other shaders. Those are learned when the game first wants them | nothing that is there becomes wrong | a stop is possible the first time |
+| `instance` switched on or off | yes, at once | on: those for many things at once. Off: nothing, they wait | the same as anti-aliasing |
+| An update of ours with longer lists | yes: the lists are made at each start | only what is new | the same, short |
+| An update of ours that makes a shader in another way | **not until 2026-12-30**; now there is a number for it (`RECIPE` in `ready.h`), which we raise with such an update | all of ours, what was learned stays known | as after the installation |
+| A damaged file | yes: each shader is checked when it is made and when it is taken | only what is damaged | nothing, or one stop |
+| Another driver, graphics card, Windows or Proton | not needed: ours are in the form of DirectX, which is the same for all of them. The driver (and DXVK under Linux) makes its own from them, and keeps those itself | nothing of ours | after such an update short stops can come back the first time a thing is drawn. Not ours, and nothing here changes it |
+| Another `d3dcompiler_43.dll` | no, and not needed: what another version of Microsoft's made stays right. With Wine's own instead nothing is made | nothing | nothing |
+
+**By hand**, for a test or if something looks wrong, in Addons > Perf > Against stutter (each asks first), or in the chat:
+
+| | |
+|---|---|
+| `/perf shaders clear` | makes those for places nobody has been to anew (`variants.bin`, and `marks.bin`, a small note about the last starts): the way to see the wait on the character list. What was learned from your own playing stays |
+| `/perf shaders clear all` | also `shaders.bin`, so `ready` begins as for somebody new |
+| `/perf shaders restore` | before the next start: not after all. Later: at the start that follows, the old files change places with the new ones; once more brings the new ones back |
+
+- It happens at the next start of the game, before the files are opened, never while it runs. Switching `ready` or Perf off and on is no start. If a second game has the files open, the start after that tries again.
+- Nothing is deleted: the files are put aside as `.old`, in the place of those from the last time. So clearing twice leaves only what was there before the second time. A file with nothing in it does not replace an old one. They take their place on the disk until then, some 57 and 37 MB on the computer that has collected most.
+- `missed.txt` always stays.
+- **What such a test does not show.** Neither the game's own list nor the caches of the driver are ours, and we touch none of them:
+  - `shader.cache.dx11.local3` holds what the game has made itself on this computer. It loads all of it when it starts, so nothing in it is made again, not by us either, and it cannot hold up the picture. After `clear all` places visited before `ready` was there are therefore quicker than for somebody new.
+  - What the driver has made from a shader once (under Linux also what DXVK has) it finds again by its content, and ours come out the same to the byte. So the second half of the work, usually the shorter one, is not seen again in places you know (from general knowledge of both, not measured).
+  - What the test does show in full: how many are made, how long that takes, the wait and the count. For the hitches of somebody new take a place you have never been to.
 
 ## Shaders nobody knew of: `missed.txt`
 
@@ -152,6 +187,8 @@ Only with `Record`, but for the results of comparisons and for `frames.csv`, whi
 - `frames.csv`: only with `Watch`, what the game did in each long frame. See [below](#what-long-frames-are-made-of-watch). At 8 MB it becomes `frames.old.csv`.
 - `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`. With `store` on also what it keeps, a line for each kind of file, with the kind's number in place of the owner's ("kept by store": bytes, files).
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
+
+- Without `Record`, from `ready`: `shaders.bin`, `variants.bin`, `marks.bin`, `missed.txt`, and after a [clearing](#making-the-shaders-anew) the same as `.old`. `anew.bin` is there from the clearing until the next start.
 
 There are no names of people in them, no chat and nothing of the account; the zone is a number and the client's own name for it. A mark is what you type.
 

@@ -28,7 +28,7 @@ struct Way { Stage s; Mask count; U sharp = 0; Second second; Place gloss, light
     bool base(const U8* key, U8* k) const { if (get(key) & SHARP || made::bits(key, made::DEBUG, made::DEBUGS)) return false; memcpy(k, key, KEY); if (second.ok && gloss && second.on.get(k) && second.gloss.get(k)) { U p = made::bits(k, gloss.at, gloss.n); if (p < 15) second.place.put(k, p + 1); } U w = get(k) | sharp; memcpy(k, &w, 4); return true; }
     bool from(const U8* key, U8* out) const { U8 k[KEY]; return base(key, k) && made::many(s.name, s.options, k, count, out); } // for many at once
     bool lit(const U8* key, U8* out) const { if (!light || !base(key, out) || made::bits(out, light.at, light.n) == 1) return false; made::put(out, light.at, light.n, 1); return true; } // whether the file has that one is for others to say
-    U mark() const { U h = fnv(s.name.data(), s.name.size()); U v[4] = {(U)s.kind, s.layout, s.now, s.dx9}; return fnv(count, KEY, fnv(v, sizeof v, h)); } // what all of this group depends on
+    U mark(U recipe = made::RECIPE) const { U h = fnv(s.name.data(), s.name.size()); U v[4] = {(U)s.kind, s.layout, s.now, s.dx9}; h = fnv(count, KEY, fnv(v, sizeof v, h)); return recipe > 1 ? fnv(&recipe, sizeof recipe, h) : h; } // what all of this group depends on
 };
 // ---------- what the materials of the game ask for, whether anybody has met it or not ----------
 // MATERIALS (materials.h) has which options a material sets; here is what the scene adds. On first visits to new zones the shaders that made the drawing wait were of this kind: a material that the client's file does not have in any light. The first table is short and has most of them; the second is long and has a few more
