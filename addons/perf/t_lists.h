@@ -14,7 +14,7 @@ extern "C" { void *swlpad_listsSort, *swlpad_listsMore; __attribute__((used)) vo
 namespace tweak { namespace order { // the first half
 using patch::U8; struct List { char** at; int first, n, from, to; }; // the things lie one behind the other in **at, from `first` on, and each begins with its own length
 struct Entry { unsigned lo, hi; void* what; }; static_assert(sizeof(Entry) == 12, "as the client has it"); static inline unsigned long long key(const Entry& e) { return (unsigned long long)e.hi << 32 | e.lo; }
-enum { SHORT = 32 }; static patch::Call g_call[2]; static U8* g_take; static U8 **g_data; static volatile unsigned *g_len, *g_room; static volatile LONG g_n[4], g_then[4]; // lists and things sorted here, longer lists, bytes. g_take: for t_cold.h
+enum { SHORT = 32 }; static patch::Call g_call[2]; static U8 *g_take, *g_give; static U8 **g_data; static volatile unsigned *g_len, *g_room; static volatile LONG g_n[4], g_then[4]; // lists and things sorted here, longer lists, bytes. g_take, where the working area is taken: for t_cold.h; g_give, where it is given back and the table is finished: for t_groups.h
 static void sort(Entry* a, int n) { for (int i = 1; i < n; i++) { Entry x = a[i]; auto k = key(x); int j = i; for (; j && key(a[j - 1]) > k; j--) a[j] = a[j - 1]; if (j != i) a[j] = x; } }
 extern "C" {
 __attribute__((used, force_align_arg_pointer)) bool swlpad_listsSorting(Entry* a, int n) { if (n < 0 || n > SHORT) { g_n[2] = g_n[2] + 1; return false; } sort(a, n); g_n[0] = g_n[0] + 1; g_n[1] = g_n[1] + n; return true; }
@@ -30,7 +30,7 @@ static bool find() {
     if (!same(take, "55 8B EC 51 80 3D") || !same(give, "55 8B EC 83 EC 0C 56 8B F0 87 45 FC 85 F6") || !same(sort_, "55 8B EC 81 EC 08 04 00 00 53 56 8D 04 40 57 03 C0 33 FF 03 C0 8B F1") || !inside(sort_, 0x100) || !same(sort_ + 0x7F, "3D 00 01 00 00 72 EA") || !same(sort_ + 0x20, "68 00 04 00 00")) return false;
     if (!same(more, "55 8B EC 83 EC 08 53 56 57 8B F8 A1 ?? ?? ?? ?? 3B F8 0F 86 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8D 34 01 8B D9 89 75 FC 3B 3D") || !same(more + 0x1CC, "B0 01 5F 5E 5B 8B E5 5D C2 04 00")) return false;
     g_len = *(unsigned**)(more + 12); g_data = *(U8***)(more + 26); g_room = *(unsigned**)(more + 40); if (!inside((void*)g_len) || !inside(g_data) || !inside((void*)g_room) || *(void**)(p + 0x219) != (void*)g_data) return false;
-    swlpad_listsSort = sort_; swlpad_listsMore = more; g_take = p + 0x11; g_call[0] = {p + 0x139, (void*)onSort, sort_}; g_call[1] = {p + 0x20F, (void*)onMore, more}; return ok = true;
+    swlpad_listsSort = sort_; swlpad_listsMore = more; g_take = p + 0x11; g_give = p + 0x2AB; g_call[0] = {p + 0x139, (void*)onSort, sort_}; g_call[1] = {p + 0x20F, (void*)onMore, more}; return ok = true;
 }
 } // order
 namespace lists { // the second half, and the switch

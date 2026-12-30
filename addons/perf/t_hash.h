@@ -31,8 +31,8 @@ static bool can(char* why, int size) {
     snprintf(why, size, found ? "same values, kept for what comes again" : "this client is not as expected"); return found;
 }
 static bool set(bool on) {
-    if (!on) { for (auto& c : g_calls) patch::undo(c); bool ok = patch::quiet(); for (int i = 0; i < 200 && swlpad_hashIn; i++) Sleep(5); Sleep(20); /* counted out, it still has a jump of ours to do */ return ok && !swlpad_hashIn; }
-    swlpad_hashIn = 0; swlpad_hashOwner = (LONG)tweak::g_render; for (auto& c : g_calls) if (!patch::lead(c)) { for (auto& d : g_calls) patch::undo(d); return false; } return true;
+    if (!on) { for (auto& c : g_calls) patch::undo(c); bool ok = patch::quiet(); for (int i = 0; i < 200 && swlpad_hashIn; i++) Sleep(5); Sleep(20); /* counted out, it still has a jump of ours to do */ if (swlpad_hashIn) patch::g_stayed = true; return ok && !swlpad_hashIn; }
+    swlpad_hashIn = 0; swlpad_hashOwner = (LONG)tweak::g_render; for (auto& c : g_calls) if (!patch::lead(c)) { set(false); return false; } return true;
 }
 static int tell(char* o, int size) { auto& m = g_memory; const char* r = " (resting)"; return snprintf(o, size, "seen again: blocks %d%%%s, slots %d%%%s, tables %d%%%s %d%%%s %d%%%s", m.blocks.share, m.blocks.rest ? r : "", m.lists.j.share, m.lists.j.rest ? r : "", m.blend.j.share, m.blend.j.rest ? r : "", m.depth.j.share, m.depth.j.rest ? r : "", m.raster.j.share, m.raster.j.rest ? r : ""); }
 }
