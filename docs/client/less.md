@@ -19,7 +19,7 @@ The drawing thread takes 6.8 ms a frame in these samples. It limits the fps, so 
 | A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.39 ms, 4% | no | middle | built: `news`, `told` |
 | C | Skeletons inside effects are posed in every frame | 0xDEE651 | 0.33 | 0.12 to 0.17 ms, about 2%, only above 100 fps | LOOK in theory | **left out**: a growing marking could come late | |
 | D | Waiting for the graphics card's answer about water | 0xD57820 | 0.05 on average, up to 0.18 near water | up to 2 to 3% near water, else nothing | no, as built | low | built: `tide` |
-| B | The UI is drawn anew although it changes at most 60 times a second | 0xB09E93 | 0.44 | about 0.2 ms, 3% at 130 fps, nothing at 60 | rounding of colours | middle to high | days |
+| B | The UI is drawn anew although it changes at most 60 times a second | 0xB09E93 | 0.45 | 0.24 ms, 3% at 131 fps, 0.14 at 88, nothing at 60 | some glows too bright | middle to high | **not built**; days |
 
 All four are the client's own work and help under Windows as well. How large they are there was not measured. D and B may differ most, as they depend on the driver.
 
@@ -144,15 +144,42 @@ Water that goes out of view is drawn up to three frames longer, behind what hide
 
 ## B. Keep the picture of the UI
 
-**What happens (PROVEN).** 0xB09E93 calls 0xB16A40 in every frame. It fetches the newest state of each movie (0x125B520, 0.11 ms) and draws it (0x12B9040, 0.44 ms). The movies themselves move at most 60 times a second, so at 130 fps at least 54% of the frames draw exactly the same.
+**Not built. It can be done nearly right, not exactly, for 1 to 3% of the mean and nothing in slow frames.** Read and measured on 2026-12-29.
 
-**How to know surely.** The client has the question itself: 0x125AF10 finds whether a state holds changes. It must be asked for the state that is about to be shown (`[ctx+0x60]`), before 0x125B520 takes it. "There is a new state" alone is not enough, as the client also hands over states without changes.
+**What happens (PROVEN).** 0xB09E93 calls 0xB16A40 in every frame. It fetches the newest state of each movie (0x125B520, 0.13 ms) and draws it (0x12B9040, 0.45 ms). The movies move at most 60 times a second, so above 60 fps some frames draw the same again.
 
-**Repair.** Draw the UI into a clear picture of our own when something changed, else reuse it, and lay it over the game's picture with one draw. 0xB16A40 must still run in every frame, as the main thread waits for its mark `[mgr+0x80]`; only the drawing is left out. The usual blending (0x14A78F0) writes the alpha needed for this, so the result is equal up to rounding.
+**Do things fixed to the world move with the frame?** No, with the step of the UI already. PROVEN in the client's sources: name plates (`Nametag.onEnterFrame`, `GetNametagPosition`), damage numbers (`DamageInfo.onEnterFrame`) and signs on the screen (`ScreenWaypointRenderer.onEnterFrame`) all set their place in a step; crosshair and use bubble stand still. That the client itself moves clips from outside is not seen in the sources (LIKELY not). So keeping the picture adds no lag to them. Signals can change the UI between steps; the question for changes, 0x125AF10, catches these.
 
-**If it is wrong.** The UI shows something old, in the worst case a cast bar or a warning. Changes that come without a new state are icons that finish loading and figures drawn into windows. So: draw anew at least every fourth frame, and always if such a picture is shown.
+**The ways of blending.** Read from the table of the client (0x14A78F0), and counted in the 2,059 UI files on the disk:
 
-**Weak points.** Five ways of blending (multiply, lighten, darken, add, subtract) need the game's picture below and cannot be kept. Whether the client's own UI uses them all the time is OPEN; one permanent use would end this finding. The extra draw over the whole screen costs a little of the gain. It is the most work for a gain that is only there at high fps, so it comes last.
+| Way | What the client really does | Can it be kept? | Used by |
+|---|---|---|---|
+| normal, layer | over | yes | all |
+| overlay, hardlight, screen | **the same as normal** | yes | several |
+| add | adds | only nearly, with alpha left alone; see below | ability bar, both weapon displays, name plates, mission tracker: nearly always on the screen |
+| multiply | multiplies | no | only `SkillHive.swf`, a window |
+| lighten, darken, subtract | largest, smallest, take away | no | no file |
+
+No script sets one. If multiply is drawn, that frame would have to be drawn directly.
+
+**What is not exact.** "Add" is cut off at white. The client cuts after adding to the game's picture, and what lies over it then dims the result. A kept picture adds the game's picture last. Example: background 0.8, a glow of 0.8, black glass of 50% over it: the client gives 0.5, the kept picture 0.8. So glows under something half transparent get too bright over a bright background, such as sky or snow. No format of picture repairs this. Without something over the glow both are equal up to rounding.
+
+**What it costs to lay the picture over the game.** Measured with DXVK at 2880x1800 on an RTX 5070 Ti Mobile, outside the game: 0.15 ms on the card, under 0.001 ms on the calling thread (work of the driver's own thread not counted). The card has room; a slow or built-in one may not.
+
+**What it saves.** 0.45 ms in each frame without a change, if every step changes something:
+
+| fps | Frames without a change | Mean saved | Of the frame |
+|---|---|---|---|
+| 131 | 54% | 0.24 ms | 3.2% |
+| 100 | 40% | 0.18 ms | 1.8% |
+| 88 | 32% | 0.14 ms | 1.3% |
+| 60 and less | 0 | 0 | 0 |
+
+It takes nothing from the frames in which the UI changes, so the slow frames stay as slow, and fast and slow ones alternate a little more.
+
+**OPEN:** how often a step changes nothing at all (then more is saved); whether the client's target counts brightness in the way of sRGB, which the kept picture must copy; icons that finish loading and figures in windows, which change without a new state, so it would have to be drawn anew at least every fourth frame.
+
+**If it is wanted all the same,** first a counter that changes nothing: how many frames have no change, which ways of blending are drawn, and how often something half transparent is drawn over a glow.
 
 ## The six candidates
 
@@ -215,6 +242,6 @@ In the game: `/perf ab` in one place, camera at rest, for A, with its own clock 
 
 1. A: let `news` run in the game. If it stays at 0, try `told`; if not, A falls or waits for the missing writer.
 2. D: stand at water with `tide` on, `/perf`, and read its line in the log.
-3. B only if the client's own UI is shown to blend in the usual way.
+3. B: not built, see there. A counter first, if it is wanted.
 
 C is left out.
