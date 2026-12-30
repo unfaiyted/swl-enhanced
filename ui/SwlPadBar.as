@@ -85,7 +85,7 @@ class SwlPadBar {
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
     function stop():Void {
-        SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);

@@ -17,8 +17,8 @@ class SwlPadChat {
     function typed():Void {
         var n:Number = Number(number.GetValue()); if (!(n > 0)) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); SwlPadBar.say("chat: command " + n + (w == "" ? "" : ", " + w.length + " letters"));
         if (n >= 100) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "command " + seq + " " + n + " " + w); return; } // an addon's
-        if (n == 1 && w != "") { var a:Object = {settings:2, hud:3, addons:4, target:5, help:6, chat:7, mode:9, controller:-35, hotbar:-34}; n = a[w.toLowerCase()]; w = ""; if (n == undefined) { print("/pad knows: settings, controller, hotbar, hud, addons, target, chat, mode, help"); return; } }
-        if (n < 0) { host.request(-n); return; } if (n == 8) { host.log.echo(); return; }
+        if (n == 1 && w != "") { var a:Object = {settings:2, hud:3, addons:4, target:5, help:6, chat:7, mode:9, cost:10, controller:-35, hotbar:-34}; var p:Array = w.toLowerCase().split(" "); n = a[p[0]]; w = p[0] == "cost" && p.length > 1 ? p[1] : ""; if (n == undefined || (p.length > 1 && n != 10)) { print("/pad knows: settings, controller, hotbar, hud, addons, target, chat, mode, cost, help"); return; } }
+        if (n < 0) { host.request(-n); return; } if (n == 8) { host.log.echo(); return; } if (n == 10) { SwlPadMeter.start(host, Number(w)); return; }
         if (n == 9) SwlPadMode.choose(host, w); else if (n == 1) host.request(3); else if (n == 2) host.request(1); else if (n == 3) host.request(13); else if (n == 4) host.request(SwlPadAddons.ME);
         else if (n == 5) { var v:Boolean = SwlPadCfg.num("Settings.TabTarget") == 0; SwlPadCfg.change("Settings.TabTarget", v ? "1" : "0"); print("Tab targeting is " + (v ? "on" : "off")); }
         else if (n == 7) host.request(15);
