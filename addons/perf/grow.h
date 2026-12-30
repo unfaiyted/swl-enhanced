@@ -78,7 +78,7 @@ static int line(char* o, int size) {
         if (g_query) { add(",%.2f", s.gpu / s.n); add(",%.2f", s.rest / s.n); add(",%d", 100 * s.asked / s.n); } else { add(",,%.2f", s.rest / s.n); add("%s", ","); } if (g_particles && more < 0x80000000u) add(",%.0f", (double)more / s.n); else add("%s", ",");
         if (g_callCount) { add(",%ld", opened); add(",%.0f", s.ui); } else add("%s", ",,"); add(",%d", s.late); add(",%.0f", s.lost); for (int v : s.by) add(",%d", v);
         add(",%.0f", s.worst.total); add(",%s", s.late ? stutter::NAMES[stutter::cause(s.worst)] : ""); add(",%.0f", s.worst.main); add(",%.0f", s.worst.render); add(",%.0f", s.worst.load); add(",%.0f", s.worst.gpu); add(",%d", s.looks ? 100 * s.front / s.looks : 0); }
-    Load l = load(); add(",%.1f", l.others); if (g_server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
+    Load l = load(); add(",%.1f", l.others); if (g_server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::kept::g_on ? (int)(tweak::kept::g_bytes >> 20) : tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
 }
 static bool stop() { bool ok = unhook(); if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
 }

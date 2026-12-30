@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, the store counts what it really holds
+
+- **`store` held about ten times the memory it said**: 170 MB where it counted 16, and 4 to 5 MB more each minute in a busy place. The game's own numbers for the size of its files, which we trusted, are far too small for some kinds. Now it counts what they really take, main memory and graphics card, and no longer keeps textures that are only read to make something else, or lists that hold many other files. So `StoreMb` now means what it says
+- `StoreMb` is 128 for somebody new, instead of 256. **If you set more, set it to 128**: the same number now keeps less, but the old one was never meant to be this much
+- `/perf` and `memory.csv` say what kinds of files the store keeps
+
 ## Not released
 
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
