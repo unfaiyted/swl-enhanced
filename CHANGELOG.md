@@ -8,8 +8,11 @@
 
 ## Not released
 
+- Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
 - `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
+- `told` ("Groups of things say when they change"), off by default and not tried in the game yet: the game no longer asks thousands of groups in every frame whether anything is new with them. Leave `news` on for a long trip first; it should say "nobody told: 0"
+- `tide` ("No waiting to know if water is still in view"), off by default and not tried in the game yet: near water the game waits for the graphics card a little less
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames

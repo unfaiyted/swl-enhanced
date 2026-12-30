@@ -14,7 +14,7 @@ struct Cards {
     static bool same(const std::string& a, const char* b) { size_t i = 0; for (; i < a.size() && b[i]; i++) if (low(a[i]) != low(b[i])) return false; return i == a.size() && !b[i]; }
     static char low(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
 };
-enum { TEXT = 900, WORD = 40, GROUPS = 8, MOST = 128 }; // bytes of a text and of a name; how many groups, the rest goes to the last tab; how many settings
+enum { TEXT = 900, WORD = 40, GROUPS = 8, MOST = 256 }; // bytes of a text and of a name; how many groups, the rest goes to the last tab; how many settings
 inline std::string cut(const char* a, const char* b, size_t most) { // without the spaces around it, and never in the middle of a letter
     while (a < b && (unsigned char)*a <= 32) a++; while (b > a && (unsigned char)b[-1] <= 32) b--; std::string s(a, b - a); if (s.size() <= most) return s;
     size_t n = most; while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) n--; s.resize(n); return s;
