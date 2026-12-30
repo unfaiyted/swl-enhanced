@@ -70,7 +70,7 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 
 ## Only you tilt the camera
 
-`KeepTilt` in `swlpad.ini`, "Only you tilt the camera" under Controls > Camera, on by default, and only at work while a controller is connected. `src/tilt.h` (arithmetic, tested natively) and `src/level.h`. Not tried in the game yet.
+`KeepTilt` in `swlpad.ini`, "Only you tilt the camera" under Controls > Camera, on by default, and only at work while a controller is connected and `CameraFollow` is 0: who lets the game move the camera has asked for its levelling. `src/tilt.h` (arithmetic, tested natively) and `src/level.h`. Not tried in the game yet.
 
 **Who changes the tilt** (read in the program). The camera of the game (0x270C9B0) keeps it in one number, +0x58, between 80 degrees up and 80 down. The picture is placed by the direction of the character, the turn (+0x5C) and this number (0x4D70A0). These places write it, and no other was found:
 
