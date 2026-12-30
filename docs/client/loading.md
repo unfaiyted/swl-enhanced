@@ -137,7 +137,8 @@ There are 168 of these pictures, nearly all 2560 x 1440 or 1600. A smaller size 
 
 - **Repair:** ask for one size only, if the window is at least as large as the picture both ways; otherwise leave it. About 50 to 55 ms of 100 at every teleport and every change of zone: LIKELY.
 - **Another thread, later:** no. The next frame is the long one, so there would be black instead of the picture. **Earlier:** the choice is made by chance at that moment. **Risk:** low; to check: that the picture is never drawn smaller while it comes or goes.
-- **Built:** `splash` in Perf (`addons/perf/t_splash.h`), off by default. It looks at the width and height of what is drawn into; if the picture would be drawn smaller both ways, all is as ever.
+- **Built:** `splash` in Perf (`addons/perf/t_splash.h`), off by default. It looks at the width and height of what is drawn into and makes as many sizes as can be looked at.
+- **In the game on 2026-12-30 it made things worse:** the frame of the picture took 194, 201 and 198 ms instead of 135, 128 and 143. It asked d3dx11 how large the picture is, and Wine unpacks the whole picture for that answer (about 50 ms, seen in the samples). And the pictures of Kingsmouth are larger than this screen of 1800 x 1125, so they were made in all sizes as ever. Repaired the same day: the size is read from the first bytes, and a larger picture gets one or two copies instead of ten. Not tried again yet.
 
 ### B. Flash cleans up once for each closed window
 

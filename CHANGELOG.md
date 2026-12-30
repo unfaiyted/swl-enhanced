@@ -21,7 +21,7 @@
 - After a teleport or a loading screen our interface is there in smaller steps: first the bars, then the large windows, one a frame. A window you open before that is complete at once. `swlpad.log` says how long it took. Not tried in the game yet
 - `watch` of Perf also notes who has the game close and open all its windows, and under Linux why a thread stood still: no processor free, memory fetched from the disk, or waiting
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
-- `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default and not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
+- `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default; its first version made the stop 50 ms longer under Linux, this one is not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
 - `outside`, a switch of Perf ("Pictures unpacked before drawing is held up"), off by default and not tried in the game yet: while a zone loads, helpers no longer keep all drawing locked while they unpack
 - The tests end what Wine leaves behind. 63 such programs had filled 44 GB of swap on the computer they ran on, and the game stuttered while its memory came back from there
 - Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
