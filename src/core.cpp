@@ -207,7 +207,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (g_cfg.mode == pad::NATIVE && !pad::nativeLine(line)) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (g_cfg.mode == pad::NATIVE && !pad::nativeLine(line)) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line); to && (to == pad::SMALL) == (g_cfg.mode == pad::NATIVE)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
         if (!skip && menu.open && pad::parsePress(line, &b)) { g_press = b; g_pressing = true; menu.hide(); }
@@ -271,8 +271,8 @@ static void clicked(bool pointer, int& page) { // a click on the hotbar. With a 
 static volatile bool g_desk;
 static void desk(pad::Menu& menu, int& page, DWORD tick) {
     typing::g_pointer = cursor::shown(); pressed(); clicked(typing::g_pointer, page);
-    if (g_wantMenu) { menu.show(0, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s), for the mouse", menu.open, menu.light ? ", beside the game" : ""); }
-    static bool was; bool open = menu.open != 0; if (was && !open) logf_("menu closed%s", menu.why); was = open; g_desk = open && !menu.light && menu.open != pad::Menu::WRITING;
+    if (g_wantMenu) { menu.show(0, g_wantMenu); g_wantMenu = 0; logf_("menu opened (%d%s), for the mouse", menu.open, menu.light ? ", beside the game" : ""); } // a controller that comes while it is open takes part
+    static bool was; bool open = menu.open != 0; if (was && !open) logf_("menu closed%s", menu.why); was = open; g_desk = open && !menu.light && menu.open != pad::Menu::WRITING && menu.open != pad::SMALL; /* the small UI asks the client for its pointer */
     static DWORD next; if ((LONG)(tick - next) < 0) return; next = tick + 20; g_page = page; sendState(0, menu);
 }
 
@@ -302,8 +302,8 @@ static DWORD WINAPI padThread(void*) {
         }
         const bool native = g_cfg.mode == pad::NATIVE; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
-            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else nextScan = tick; sendState(0, menu); } }
-        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step((g_connected || g_desk) && !(g_cfg.frontEnd && g_front.on()), g_desk || g_cfg.freeMouse, g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, g_desk); }
+            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; menu.hide(", a controller plays"); } sendState(0, menu); } }
+        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on()), g_desk || g_cfg.freeMouse, g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, g_desk); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (!native) chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
@@ -312,11 +312,13 @@ static DWORD WINAPI padThread(void*) {
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
             static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); }
             static char made[48]; if (const char* v = early::shaders(tick); strcmp(v, made)) { snprintf(made, sizeof made, "%s", v); if (!g_connected || !g_focused) sendState(0, menu); } } // the clip on the character list waits by these numbers, also with the keyboard or while another window is in front
-        if (native) { // nothing below here: it reads the controller, or acts for it
+        if (!g_connected) menu.waitRelease = false; const bool small = native && (menu.open == pad::SMALL || g_wantMenu == pad::SMALL || menu.waitRelease); // a window of the small UI is open: a controller may choose in it. Until it is closed and all is let go, the game hears nothing of the buttons, and then the controller is closed again
+        if (native && !small) { // nothing below here: it reads the controller, or acts for it
+            if (hid.isOpen() || slot >= 0) { motors::quit(motor); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); logf_("the small window is closed: the controller is let go of"); }
             g_outAt = tick;
             motors::step(false, tick, logf_, motor); static DWORD next; if ((LONG)(tick - next) < 0) continue; next = tick + 100; sendState(0, menu); addons::g_mayNotice = g_cfg.notices != 0;
             static const BYTE keys[] = {1, 2, 4, 5, 6, 'W', 'A', 'S', 'D', 'Q', 'E', 'F', '1', '2', '3', '4', '5', VK_SPACE, VK_SHIFT, VK_CONTROL, VK_TAB, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT}; bool busy = !inWorld() || cursor::shown(); for (BYTE k : keys) busy |= GetAsyncKeyState(k) < 0;
-            static POINT at; POINT p = at; GetCursorPos(&p); busy |= p.x != at.x || p.y != at.y; at = p; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight); sweep::update(g_cfg.sweep != 0, !busy && strcmp(fight, "1")); continue; }
+            static POINT at; POINT p = at; GetCursorPos(&p); busy |= p.x != at.x || p.y != at.y; at = p; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight); sweep::update(g_cfg.sweep != 0, !busy && strcmp(fight, "1")); continue; } else if (small) g_outAt = tick;
         if (!g_connected && !hand::g_stage.live && !g_quit) {
             DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (p == GetCurrentProcessId() && inWorld()) desk(menu, mapper.page, tick);
             else { g_wantMenu = 0; g_pressing = g_desk = false; g_act = {}; if (menu.open && !inWorld()) { menu.hide(", not in the world"); sendState(0, menu); } } // nothing waits for later
@@ -366,6 +368,7 @@ static DWORD WINAPI padThread(void*) {
         btn = menu.share(btn, tick); bool quiet = !menu.light && menu.update(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, tick);
         { static unsigned seen; if (menu.count != seen) { seen = menu.count; if (menu.open == 14 && (menu.last[7] == 12 || menu.last[7] == pad::RT)) direct::earn(); } } // Cross or R2 on the on-screen keyboard
         if (was != (menu.open != 0)) logf_("menu closed%s", menu.why);
+        if (native) { if (g_wantMenu) { menu.show(btn, g_wantMenu); g_wantMenu = 0; } sendState(0, menu); continue; } // nothing of it is for the game
         if (quiet) { // our screens need no pointer, unless the real mouse moves: many small steps, as below
             if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; static POINT q; static DWORD at; static int steps, dist; POINT p; GetCursorPos(&p); int by = abs(p.x - q.x) + abs(p.y - q.y); q = p;
             if (tick - at > 200 || btn || tick - *g_host->lastRecentre <= 400) steps = dist = 0; if (by) { at = tick; steps++; dist += by; } if (steps >= 4 && dist > 12 && g_ptr == PTR_NONE) g_ptr = PTR_GAME;

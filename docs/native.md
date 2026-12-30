@@ -13,9 +13,10 @@ You switch in the menu (Controls), with `/padmode`, or in the file. It works at 
 
 ## The parts
 
-- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller and does not look for one. It takes only four kinds of lines from the UI: `set`, `command`, `data` and `front`. Everything that would press a key, move the mouse or open a window is refused.
+- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller and does not look for one. From the UI it takes only settings, chat commands, what addons want to know, where the game is, and questions about an addon. Everything that would press a key, move the mouse or open a window of the large UI is refused.
+- **One exception for the controller:** while a window of the small UI is open (`screen 33`), the DLL looks for a controller and hands its presses to that window. The game hears nothing of them. Once the window is closed and all is let go of, the controller is closed again.
 - **The large UI** (`SwlPadBar.swf`) is not loaded.
-- **The small UI** (`SwlPadSmall.swf`) is loaded in its place: chat commands, the lines addons write into the chat, what addons want to know about the game, and one page of settings for the mouse. It draws nothing unless that page is open.
+- **The small UI** (`SwlPadSmall.swf`) is loaded in its place: chat commands, the lines addons write into the chat, what addons want to know about the game, a small button for the mouse, and the settings it opens.
 
 Which of the two UIs is loaded is up to the game: `Modules.xml` asks for the variables `SwlPadBar` and `SwlPadSmall`. The game keeps those for each character, but `Mode` is for all. So each UI compares them when it starts and whenever the settings change, and hands over to the other if it is the wrong one. That is what makes a crash, a relog and another character come out right.
 
@@ -53,7 +54,9 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 
 ## What the small UI offers
 
-`/pad` (or `/padsettings`, `/padaddons`) opens its page: a click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the lines about updates, `SmoothUI`, and all addons with their options. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
+**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
+
+**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
 

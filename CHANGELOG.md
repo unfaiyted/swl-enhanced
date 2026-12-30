@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **A button for the mouse, with the game's own controls**: small and dark, under the game's bar. It opens the addons, the settings and the help, can be dragged elsewhere and switched off. Each addon has its page with groups, explanations and the recommended settings there too, and a controller works in these windows. Not tried in the game yet
 - **Our windows without a controller**: in controller mode `/pad` and the clicks in our windows and on the page marks work with the mouse alone too, for example while the controller is charging. While such a window is open the mouse neither turns the view nor attacks. Not tried in the game yet
 - **"Only you tilt the camera"**, a setting under Controls > Camera (`KeepTilt`), on by default: while you play with a controller, the game no longer changes how far the camera looks up or down. It still did so when you came out of deep water, even with "The game moves the camera too" off. `swlpad.log` says when something else tilts the view, and also when the right stick does it while hardly out of its dead zone: then raise `LookDeadzone`. Not tried in the game yet
 - Fixed: the line "the right stick rests at" could fill `swlpad.log` 20 times in one second
