@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."; T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; rm -rf "$T/Data"; mkdir -p "$U"; rm -f "$T/swlpad.log" "$T/press.txt" "$T/go.txt" "$T/closed.txt"; echo '<Chat><L n="900" w="Old" c="" f="" t="yesterday"/></Chat>' > "$U/chatall.xml"; cp test/test.ini "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll build/faultrep.dll "$T/"; sleep 1.1
 say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$@" >> "$T/ClientLog.txt"; }
 till() { local i=0; until eval "$1" 2>/dev/null || [ $i -ge 120 ]; do sleep .1; i=$((i+1)); done; [ $i -lt 120 ] || { echo "gave up waiting for: $1"; tail -5 "$T/swlpad.log"; kill $H; wait $H 2>/dev/null; exit 1; }; }; key() { echo "$1" > "$T/p.new"; mv "$T/p.new" "$T/press.txt"; }
-FAKE_DO=chat FAKE_MS=30000 ./test/headless.sh > /dev/null & H=$!
+FAKE_DO=chat FAKE_MS=36000 FAKE_MAX=55 ./test/headless.sh > /dev/null & H=$!
 Y="$U/typed.xml"; till 'grep -q "line 4" $U/chat.xml'; cp "$U/chat.xml" "$T/chat.first"; key 0D; sleep .5; none=$(grep -c 'v="1"' "$Y")
 say "front 0 0" "hidden 1 2"; till 'grep -q "w=\"[26]\"" $U/state.xml'; sleep .5; : > "$T/closed.txt"; key "0D 148 49 58 08"; till 'grep -q "v=\"1\".*a=\"Hi\" b=\"\"" $Y'; till 'grep -q "w=\"[37]\"" $U/state.xml'; key "25 41 09 0D"; till 'grep -q "v=\"0\" c=\"1\" s=\"1\" a=\"\" b=\"\" l=\"Hai\"" $Y'; till 'grep -q "w=\"[26]\"" $U/state.xml'
 say "enter 2 now"; sleep .4; key "BF 53 26 1B"; till 'grep -q "v=\"0\" c=\"1\" s=\"1\"" $Y && [ ! -e $T/press.txt ]'; sleep .7; key "47"; sleep .3
@@ -11,6 +11,10 @@ till 'grep -q "line 6" $U/chat.xml'; cp build/swlpad_core.dll "$T/c.new"; mv "$T
 # the keys that would bring up the game's own chat line, the mouse, and the controller in our window
 S="$U/state.xml"; on() { till "grep -q 'v=\"1\".*$1' \$Y"; }; shut() { till 'grep -q "v=\"0\"" $Y && [ ! -e $T/press.txt ]'; }
 say "chatfocus 5 2" "chatarea 6 0 0 5000 5000"; sleep .3; key 52; on 'o="r"'; key "48 75 7A 1B"; shut; key 454; on 'o="t"'; key 41; on 'a="a"'; say "type 7 /tell "; on 'a="/tell a"'; key 1B; shut; key 0D; on 'a=""'; key 41; on 'a="a"'; say "insert 7 [Old Lamp]"; on 'a="a \[Old Lamp\] "'; key 42; on 'a="a \[Old Lamp\] b"'; key 1B; shut; say "insert 8 [Old Lamp]"; on 'a="\[Old Lamp\] "'; key 1B; shut
+# the game's own links while its window is hidden, and once more when it is not
+link() { printf %s "$1" > "$T/l.new"; mv "$T/l.new" "$T/link.txt"; till '[ ! -e $T/link.txt ]'; sleep .2; }; R='7,8,9,20,1,1,1,2,3,4,10,11,12,13,4294967295,0,0,0'
+link i; on 'a="\[Old Lamp\] ".* m="\[Old Lamp\]" k="1;i,10,10,177919,'"$R"'"'; key 41; on 'Lamp\] a"'; link b; on 'a="\[Old Lamp\] a \[My set\] ".* m="\[My set\]" k="2;b,8,8,177919,My set/0aZ+="'; link x; key 1B; shut
+say "hidden 18 0"; till 'grep -q "w=\"[04]\"" $S'; sleep .3; link i; link b; say "hidden 19 2"; till 'grep -q "w=\"[26]\"" $S'; sleep .3
 say "chatfocus 8 3"; sleep .3; key "BF 4A"; sleep .5; field=$(grep -c 'v="1"' "$Y"); say "chatfocus 9 0"; sleep .3; key 52; sleep .4; say "chatfocus 10 open"; on 'a=""'; key 4B; on 'a="k"'; key "1032032 801 802"; sleep .6; inside=$(grep -c 'v="1"' "$Y"); key "11F412C 801 802"; shut; key 0D; on 'a="k"'; key 1B; shut
 say "screen 11 15"; till 'grep -q "m=\"15\"" $S'; key 47; on 'a="g"'; till 'grep -q "m=\"00\"" $S'; key 1B; shut; sleep .5; say "screen 12 15"; till 'grep -q "m=\"15\"" $S'; key "70 1B"; till 'grep -q "m=\"00\"" $S'; bar=$(grep -c 'v="1"' "$Y")
 # a line of ours while a screen is open: only where Enter cannot answer anything
@@ -37,5 +41,7 @@ M=$(tr -d "\r" < "$T/out.txt" | grep -E "^(click|middle)" | sed "s/ [0-9]*,/ /" 
 ck "a text field of the game keeps the keyboard" '[ $field = 0 ]'; ck "mouse: a click on our window leaves the bar open, one beside it closes it and keeps the line" '[ $inside = 1 ]'
 ck "mouse: the game gets every click, but not the middle button over our window ($M)" '[ "$M" = "click 50 click 300 middle 300 middle up 300" ]'
 ck "controller in the chat: Esc leaves it, without opening the bar" '[ $bar = 0 ]'
-ck "nothing typed is in the log" '! grep -q "Hai" $L'
-rm -rf "$T/Data" "$T/ClientLog.txt" "$T/chat.first" "$T/press.txt" "$T/go.txt" "$T/closed.txt"; [ $bad = 0 ] && echo "PASS chat" || { cat "$L"; tr -d '\r' < "$T/out.txt" | tail -20; exit 1; }
+X=$(tr -d "\r" < "$T/out.txt" | sed -n "s/^into the game's line: .*\[\(.*\)\].*/\1/p" | paste -sd,); ck "links of the game's own: into our bar while its window is hidden, into its line when it is not ($X)" '[ "$X" = "Old Lamp,My set" ] && ! grep -q "frame is broken" $T/out.txt'
+ck "links of the game's own: its function always cleans up and goes on" 'tr -d "\r" < $T/out.txt | grep -q "^link b: made 5, freed 5, after it 2"'
+ck "nothing typed is in the log" '! grep -q "Hai\|Lamp\|My set" $L'
+rm -rf "$T/Data" "$T/ClientLog.txt" "$T/chat.first" "$T/press.txt" "$T/go.txt" "$T/closed.txt" "$T/link.txt"; [ $bad = 0 ] && echo "PASS chat" || { cat "$L"; tr -d '\r' < "$T/out.txt" | tail -20; exit 1; }

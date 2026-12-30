@@ -6,6 +6,7 @@
 - Left goes to the name of who said it: Cross there offers to whisper, and the player menu
 - Shared builds are links as well. Cross asks and then puts the build with your sets, never over one of yours
 - Bags: Square > **Show in chat**, or Ctrl and the right mouse button, puts an item into your chat line. You write the rest and send it
+- Ctrl and the right mouse button in the game's own bags, and "share" in its window of saved sets, put the link into our chat line too. Before, it went into the game's hidden line, which then took what you typed
 - A new line no longer moves the one you are reading
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 

@@ -82,7 +82,7 @@ class SwlPadLog {
         if (isNaN(y) || y == rev) return; rev = y; var self:SwlPadLog = this; var x:XML = new XML(); x.onLoad = function(ok:Boolean) { if (ok) self.text(x.firstChild.attributes); }; x.load("SwlPad/typed.xml");
     }
     function text(a:Object):Void {
-        if (a.a == undefined) return; var c:Number = parseInt(a.c, 10); var n:Number = parseInt(a.s, 10); var now:Boolean = a.v == "1"; before = a.a; after = a.b; typing = now;
+        if (a.a == undefined) return; SwlPadLinks.given(a.k, a.m); var c:Number = parseInt(a.c, 10); var n:Number = parseInt(a.s, 10); var now:Boolean = a.v == "1"; before = a.a; after = a.b; typing = now;
         if (now && !writing) { if (a.o == "r" && host.write.possible(REPLY)) { home = host.write.way; host.write.way = REPLY; } else if (a.o == "r" || a.o == "t") { var to:String = a.o == "t" ? host.write.whom() : undefined; var cmd:String = SwlPadWrite.word(SwlPadWrite.WAYS[a.o == "t" ? WHISPER : REPLY][1]); line("type", "/" + (cmd == undefined ? a.o == "t" ? "tell" : "reply" : cmd) + " " + (to == undefined ? "" : to + " ")); } } // the name is written out, so a new target changes nothing
         if (tabbed != undefined && c > tabbed) channel(); tabbed = c; // Tab
         if (sent != undefined && n > sent) send(host.write.full(String(a.l))); sent = n; if (!now && home != undefined) { host.write.way = home; home = undefined; } writing = now; // answering is for one line

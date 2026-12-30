@@ -37,8 +37,12 @@ Written at 0xF66CF0, read at 0xF66F80. Six decimal numbers (item, glyph, signet,
 
 Ctrl and the right mouse button on an item (`ItemSlot.as`), or dragging it onto the chat. Both end in `InventoryBase.MakeItemLink` (0xB74F80), which writes the markup above **into the line of the game's own chat window**. Enter then hands over the line with the markup in it.
 
-**With the game's chat window hidden, `MakeItemLink` crashes the client** (read): it takes the window of the active tab and calls a function of it without looking whether there is one (0xB7501A). `GearManager.ShareBuild` does the same (0x102B96D).
-Our chat hides that window. So **we never call either**, and Ctrl with the right button in the game's own bags, or "share" in its window of saved sets, are to be avoided while our chat is on.
+**With the game's chat window hidden this goes wrong, but it does not crash** (read, not tried in the game; an earlier version of this page said it crashes). The option `chat_group_windows_force_off`, which our chat uses, only makes the window invisible (0xF6A1C0, 0xB36BE0): the window, its tabs and their views stay until the character leaves the world. So the pointer that `MakeItemLink` does not check (0xB7501A) is there.
+What is really missing is another question: `SetChatInput` (0x5ADF00) returns if the window is off, `MakeItemLink` and `GearManager.ShareBuild` (0x102B8C0) do not ask. They write the link into the unseen line and give that line the keyboard (0x5B5BB0, 0xF731E0, 0xB43090). What is typed next goes into it (0xB66D00 looks whether it may be edited, not whether it can be seen), and Enter sends it.
+Only these two places do this. In the Flash sources only `ItemSlot.as` and `GearManagerComponent.as` call them; the line is activated by nobody else (callers of 0x5B5BB0), and the windows of guild, trade, auction and inspection have no way of their own: their items are `ItemSlot`s too.
+
+**So `src/share.h` leads both calls to us while our chat has the game's window hidden.** Each asks for the tab in use (0xB74FE0, 0x102B95D) when the link is finished in its own frame and nothing of the chat has been touched yet. There we take the link, put its name into our typing bar as "Show in chat" does, and go on at the end of the game's function, which frees the text; `ShareBuild` still copies the build to the clipboard. What is not exactly one link is dropped.
+The bytes around both places are compared first, both or none. The calls are put back when the game's window is shown again, when our chat is off, and when the core stops.
 
 ## What ours does
 
@@ -52,6 +56,7 @@ Our chat hides that window. So **we never call either**, and Ctrl with the right
 ## To try in the game
 
 1. Somebody links an item in the chat: is it coloured, and does its tooltip show the right level and glyph?
-2. "Show in chat", then send it **to yourself or a friend as a whisper first**. Whether the client's reader of commands leaves the quotation marks of the link alone behind `/say` or `/tell` could not be read with certainty (0x9A6D30 gives them a meaning). If it does not, the others see broken text, and the link has to go another way.
+2. "Show in chat", then send it **to yourself or a friend as a whisper first**. Whether the client's reader of commands leaves the quotation marks of the link alone behind `/say` or `/tell` is not settled yet.
 3. The same with `DirectChat=1`, where the line does not pass the edit box.
 4. A click on an item with a pointer pins the tooltip, and its cross closes it.
+5. Ctrl and the right mouse button in the game's own bags, and "share" in its window of saved sets: does the name appear in our bar?

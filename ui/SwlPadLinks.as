@@ -3,7 +3,7 @@
 class SwlPadLinks {
     static var TONES:Array = [0xFFFFFF, 0xFFFFFF, 0x00FF16, 0x00FF16, 0x02B6FF, 0x02B6FF, 0xD565F8, 0xD565F8, 0xF29F05, 0xF29F05, 0xE62738, 0xEE6A76]; // the game's colours of quality and what we write them in: the red is too dark for our ground
     static var BUILD:Number = 0x8FE3DA; static var PLAIN:Number = 0xFFFFFF; static var WHO:Number = 99; static var REST:Number = 9; static var MOST:Number = 3; static var LONGEST:Number = 1000; // at: on the name; frames until the tooltip; items in a line we send, and its length then: src/direct.h takes 1200
-    static var real_:Object; static var known:Number = 0; static var shared:Array = []; // the quality the game itself told of an item, by its numbers; what was put into the typing bar: {name, code}
+    static var real_:Object; static var known:Number = 0; static var shared:Array = []; static var last:String; // the quality the game itself told of an item, by its numbers; what was put into the typing bar: {name, code}
     var log:SwlPadLog; var line:Object; var at:Number; var places:Array; var seen:Array; var target:Object; var still:Number; var tip:Object; var beside:Boolean; var flat:TextField; // line, at: the cursor, -1 on the line itself; places: of links in sight; target: {l, k} whose tooltip is wanted; beside: with what you wear
     function SwlPadLinks(l:SwlPadLog) { log = l; at = -1; places = []; seen = []; still = 0; beside = false; }
 
@@ -103,14 +103,22 @@ class SwlPadLinks {
     static function num(v:Object):String { var n:Number = Number(v); if (isNaN(n)) n = 0; if (n < 0) n += 4294967296; return String(n); }
     static function hex(v:Object):String { var n:Number = Number(num(v)); var s:String = ""; do { var d:Number = n % 16; s = "0123456789abcdef".charAt(d) + s; n = (n - d) / 16; } while (n > 0); return s; }
     static function key(a:Array):String { return hex(a[0]) + ":" + hex(a[1]) + ":" + hex(a[2]) + ":" + hex(a[3]); }
+    static function four(a:Array):Array { return [a[0], a[1], a[2], a[3]]; }
     static function clean(s:String):String { var o:String = ""; for (var i:Number = 0; i < s.length; i++) { var c:String = s.charAt(i); if (s.charCodeAt(i) >= 32 && "<>&\"".indexOf(c) < 0) o += c; } return o; }
     static function can(it:Object):Boolean { return it.m_ACGItem != undefined && Number(it.m_ACGItem.m_TemplateID0) > 0 && it.m_Name != undefined && clean(it.m_Name) != ""; }
-    static function code(it:Object):String { // what the game's MakeItemLink writes. We cannot call that: it puts the link into the line of the game's own chat window, and with that window hidden the client crashes
-        var a:Object = it.m_ACGItem; var n:Function = SwlPadLinks.num; var C = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return "<a style=\"text-decoration:none\" href=\"itemref://" + [n(a.m_TemplateID0), n(a.m_TemplateID1), n(a.m_TemplateID2), n(a.m_Level), n(a.m_PrefixLevel), n(a.m_SuffixLevel), key(a.m_DecryptionKey0), key(a.m_DecryptionKey1), key(a.m_DecryptionKey2)].join("/") + "\"><font color=#" + hex(isNaN(C) ? 0xFFFFFF : C) + ">[" + clean(it.m_Name) + "]</font></a>";
+    static function code(it:Object):String { // what the game's MakeItemLink writes. That one writes into the line of its own chat window and gives it the keyboard, so src/share.h catches it, and we write ours ourselves
+        var a:Object = it.m_ACGItem; var n:Function = SwlPadLinks.num; var C = _global.com.Utils.Colors.GetItemRarityColor(it.m_Rarity); return item([n(a.m_TemplateID0), n(a.m_TemplateID1), n(a.m_TemplateID2), n(a.m_Level), n(a.m_PrefixLevel), n(a.m_SuffixLevel)].concat(four(a.m_DecryptionKey0), four(a.m_DecryptionKey1), four(a.m_DecryptionKey2)), isNaN(C) ? 0xFFFFFF : C, clean(it.m_Name));
     }
+    static function item(v:Array, col:Number, name:String):String { return anchor("itemref://" + v.slice(0, 6).concat([key(v.slice(6, 10)), key(v.slice(10, 14)), key(v.slice(14, 18))]).join("/"), hex(col), name); }
+    static function anchor(href:String, col:String, name:String):String { return "<a style=\"text-decoration:none\" href=\"" + href + "\"><font color=#" + col + ">[" + name + "]</font></a>"; }
+    static function given(what:String, name:String):Void { // from the DLL, with the text of the bar: a link the game itself has made, by Ctrl + right button in its bags or "share" at its sets. "<which one>;<as in a line of the chat>"
+        if (what == undefined || what == last) return; last = what; var k:String = what.substr(what.indexOf(";") + 1); var l:Object = read(k, name)[0]; if (l == undefined || l.n != name.length || clean(l.name) != l.name) return;
+        remember(name, l.kind == "i" ? item(l.id.split(","), Number(k.split(",")[3]), l.name) : anchor("buildref://" + l.id, "FF0000", l.name));
+    }
+    static function remember(s:String, c:String):Void { for (var i:Number = 0; i < shared.length; i++) if (shared[i].name == s) shared.splice(i--, 1); shared.push({name:s, code:c}); if (shared.length > 12) shared.shift(); }
     static function share(host:SwlPadBar, it:Object):String { // "" or why not. Only the name goes into the bar; the player writes the rest and sends it
         if (!can(it)) return "The game has no link for this."; var s:String = "[" + clean(it.m_Name) + "]"; var keys:Boolean = host.hand && host.log.ours; var W:SwlPadWrite = host.write; if (!keys && W.text.length + s.length + 2 > SwlPadWrite.MAX) return "There is no room for it in your line.";
-        for (var i:Number = 0; i < shared.length; i++) if (shared[i].name == s) shared.splice(i--, 1); shared.push({name:s, code:code(it)}); if (shared.length > 12) shared.shift();
+        remember(s, code(it));
         if (keys) { SwlPadLog.line("insert", s); return ""; } W.type((W.text == "" || W.text.charAt(W.text.length - 1) == " " ? "" : " ") + s + " "); host.showScreen(14); return "";
     }
     static function expand(s:String):String { // a finished line: the names that came from the bags become links, all others stay what they are
