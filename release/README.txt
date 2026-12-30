@@ -11,6 +11,8 @@ WINDOWS 10 AND 11
   1. Install the game, start it once, and close it and its launcher again.
   2. Right-click the zip > "Extract All". Keep the folder that comes out: removing needs it.
   3. Double-click WINDOWS-install in it. It asks nothing unless it cannot find the game.
+     Windows may warn, because the zip came through a browser. Stopping is all right then. The way without that warning is
+     this line in a PowerShell window:  irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
   4. Start the game. The character list is used with the mouse the first time. Once you are in the world it asks how you want to play:
      with the game's own controls or with a controller, and whether the game shall run better.
 

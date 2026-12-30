@@ -73,6 +73,8 @@ jobs:
             build/release-test/Hotkeys.xml
             build/test/fakegame.exe
             build/test/consts.exe
+            build/test/update_standin.exe
+            build/test/fakeprogram.exe
           if-no-files-found: error
           retention-days: 5
 
@@ -118,6 +120,11 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: .\test\release\online.ps1 -Zip (Get-ChildItem package\*.zip | Select-Object -First 1).FullName -Made made\release-test
+      # "Update now": the program itself, built so that it can only ask that server
+      - name: The program that updates
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: python -I test\release\update.py (Get-ChildItem package\*.zip | Select-Object -First 1).FullName made\release-test made\test (Join-Path $env:RUNNER_TEMP updating)
       # What it saw is in the summary of the run
       - name: Our DLLs in a stand-in for the game
         if: ${{ !cancelled() }}

@@ -5,7 +5,7 @@ set -e; V="${1#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || {
 cd "$(dirname "$0")/.."; N="swl-enhanced-$V"; O=build/release; P="$O/$N"
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct); export SOURCE_DATE_EPOCH   # what the DLLs give as their time of building
 SWL_VERSION="$V" ./build.sh; rm -rf build/bare; ui/bare.sh build/bare; rm -rf "$O"; mkdir -p "$P/mod/ui" "$P/tools" "$P/licences"
-cp build/faultrep.dll build/swlpad_core.dll build/swlpad_launcher.dll build/swlpad.ini build/swlpad.version "$P/mod/"; cp -r build/bare "$P/mod/ui/SwlPad"
+cp build/faultrep.dll build/swlpad_core.dll build/swlpad_launcher.dll build/swlpad_update.exe build/swlpad.ini build/swlpad.version "$P/mod/"; cp -r build/bare "$P/mod/ui/SwlPad"
 mkdir "$P/mod/addons"; for a in addons/*/; do [ "$a" != addons/stage/ ] || continue; cp -r "build/addons/$(basename "$a")" "$P/mod/addons/"; done
 cp install.sh keys.sh where.sh release/directx.sh ui/addgame.sh ui/addgame.cs ui/addfonts.py ui/addicons.py ui/addmapicons.py ui/addmaps.py "$P/tools/"
 cp release/install.sh install.ps1 release/remove.ps1 release/WINDOWS-*.cmd CHANGELOG.md "$P/"; sed "s/@VERSION@/$V/" release/README.txt > "$P/README.txt"; cp build/swlpad.version "$P/VERSION"

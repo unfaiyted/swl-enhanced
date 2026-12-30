@@ -30,4 +30,10 @@ inline Note readNote(const char* s) { Note n; char v[TEXT] = ""; if (sscanf(s, "
 inline int writeNote(char* o, int cap, const Note& n) { return snprintf(o, cap, "%lld %s\n", n.at, *n.version ? n.version : "-"); }
 inline bool due(const Note& n, long long now) { return n.at > now || now - n.at >= DAY; } // a clock that was set back does not stop it for good
 inline bool worth(const Note& n, const char* mine, bool tests) { return *n.version && valid(mine) && (tests || !test(n.version)) && compare(n.version, mine) > 0; }
+// The program that updates (update.cpp) asks nobody but these: GitHub about this project's versions, their files, and the place GitHub sends a download on to (sentOn)
+inline bool mayAsk(const char* host, const char* path, bool sentOn) {
+    auto begins = [](const char* s, const char* b) { return !strncmp(s, b, strlen(b)); }; if (strstr(path, "..") || strchr(path, '\\')) return false;
+    if (!strcmp(host, "api.github.com")) return begins(path, "/repos/unfaiyted/swl-enhanced/releases"); if (!strcmp(host, "github.com")) return begins(path, "/unfaiyted/swl-enhanced/releases/download/v");
+    return sentOn && (!strcmp(host, "release-assets.githubusercontent.com") || !strcmp(host, "objects.githubusercontent.com"));
+}
 }
