@@ -107,6 +107,14 @@ With `ready` of Perf on, shaders are made at the login, on the character list an
 
 **Between zones: possible, not built.** Read in the client, not seen: after the server has sent everything about the new zone the client is in state 9 (WaitingToSendInPlay). Every fifth turn of its main loop 0x427c40 asks whether the zone is loaded and whether files are still being read (the call at 0x427df2), and tells the server only then that it is in play (state 10); the server answers (state 12). So the client has a place of its own for "not yet", and one more reason there would hold the picture before the server is told, while the loop and the connection go on. Against it: from the client nobody can see whether the character already stands there and can be attacked; the client has a time limit of its own (`FlowControl_PlayfieldLoadingTimeout`, its value is in the game's data) after which it goes in as it is; the server may have one too; a jump inside a zone (state 13) does not pass there; and a group would wait for the player.
 
+## Waiting for a file that was never asked for
+
+Read in the client and shown in a test; nobody has been seen to meet it. When a picture or font for the interface is opened (0xBC2280), whoever wants it sleeps until the file is there, without a limit (0xBC2470). But of all orders for files the client sends off only about 100 in one frame and parks the rest (0x950450), and only the main thread's own round (0x94A810) sends off what is parked. If the main thread itself is the one that sleeps, nobody does.
+
+`src/parked.h` puts a step before that sleep: parked orders are sent off first, in their order, with the client's own two functions. Nothing is loaded that was not ordered. `swlpad.log` says when it happened ("the game slept for a file while ..."). `test/findparked.sh` runs the client's own functions in a mapped copy: with more than 100 orders before it stands still, with ours it goes on.
+
+It is not the freeze at changing characters of 2026-12-30: there the main thread used no processor time at all, here it wakes up again and again.
+
 ## Aiming in character creation
 
 Creation runs with the client's login state 12 (in play). Seen live on 2026-12-28: half a second after it opened, and again after every closing of the game's menu, the client hid the pointer (`swlpad.log`: `pointer mode: off`), so nothing could be clicked. `SwlPadLogin.free()` calls `ExitReticuleMode` while the creation clip is there, as the game's barber shop does. `ClientLog.txt`: `login screens: the game was aiming in character creation, pointer asked for`, with `still aiming` if the client refuses. Why the client aims there is not known.

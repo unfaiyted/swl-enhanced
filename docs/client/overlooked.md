@@ -278,7 +278,7 @@ Hidden settings for sound and cloth exist as well (`AudioMaxChannels`, `AudioMax
 | `hash`, `box`, `math`, `distances`, `checks`, `views` | join as one, "quicker calculations" | estimated at 1 to 3.6% each, mostly too little for a short comparison, all without a change of the picture. Fewer lines for users, and one comparison that can show something |
 | `lists`, `bones` | into the same one after a test | same kind |
 | `gather` + `steps` | join, decide by one comparison | both are large pages; `steps` before, `gather` after |
-| `soundroom`, `jobstacks`, `symbols`, `texts` | join as "more room in memory" | no speed, all for the 4 GB |
+| `soundroom`, `jobstacks`, `texts` | join as "more room in memory" | no speed, all for the 4 GB |
 | `lookcrowd`, `lookpeople` | not under performance | they hide players. Not where players fight |
 | `latent` | see above | |
 

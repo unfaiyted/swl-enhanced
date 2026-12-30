@@ -8,6 +8,9 @@
 
 ## Not released
 
+- **The freeze when changing characters is repaired.** Its cause was our own switch "Names for crash reports only when needed" (`symbols`) in Perf: the game writes a small report of its own at the first change of character, needs these names for it, and got stuck. Found by trying the switches in groups; without this one two changes in a row went well with nearly everything else on. The switch is gone. If you had it on, nothing needs to be done, the old setting is ignored
+- **The game could refuse to close** if it ended in the very moment in which `Watch` was looking at it. Rare, but found in a test of its own and repaired
+- **A place where the game could stand still for good is repaired**: it could wait for a file that it had itself put aside and not asked for yet. Found by reading and shown in a test; whether anybody ever met it is not known, and it is not the freeze at changing characters
 - **Installing with one line**, for Windows (PowerShell) and Linux; the same line again updates and keeps your settings. It is in the README, with what it does and how to read it first. `-Pre` takes test versions, `-Version` goes to one by its number, `-Remove` takes all out again. Not tried on a real Windows computer yet
 - **The panel in the launcher says when there is a newer version.** It asks GitHub once a day for the list of versions, and sends nothing about you, the computer or the game. Its button opens the page of that version; nothing is installed by itself. Settings > General > "Look for a newer version once a day" switches it off (`Updates=0`), and "Test versions too" also counts those (`TestVersions=1`)
 - The version stands in the settings, in `swlpad.log`, in the launcher's panel and in the details of our DLLs

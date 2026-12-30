@@ -6,7 +6,7 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 
 | | what | MB | | repair |
 |---|---|---|---|---|
-| 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | built: `symbols` |
+| 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | cannot be let go of: a report on any thread needs them |
 | 2 | Wine gives each thread a third stack that nothing in a 32-bit game runs on | 88 of 94 | PROVEN, touched 4 KB each | give back the lower part |
 | 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | built: `soundroom` |
 | 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | built: `jobstacks` |
@@ -76,9 +76,9 @@ It is used only by the text of the call stack (0x468CC0) and the dump (0x468F50)
 
 **The lock does not help.** CORRECTED 2026-12-29: the client's lock (0x468C80, kept at [0x270CBE8]) is held only while the symbols are read. Both users work in the library without it, and it allows one thread at a time. So a clean-up under this lock alone can still pull the memory away from a thread that writes a call stack.
 
-**Repair, built as `symbols` (`addons/perf/t_symbols.h`):** the client has a clean-up, 0x468C00, called only at the end of the program (0x8AF6CE). We do its steps (`SymCleanup`, `FreeLibrary`, [0x25614F0] and [0x25614F4] to 0) ourselves instead of calling it, because it also deletes the lock and leaves [0x270CBEC] at 1, so that no new one is ever made. For some seconds all 20 calls of the two users go through us and are counted; the symbols go when nobody is inside, and who comes at that moment waits. On our own thread. Tested with the client's own code and Wine's library: 66 MB read, all returned in 3 to 4 ms, and read again for the next report in 120 to 270 ms.
+**Built as the switch `symbols`, and TAKEN OUT again on 2026-12-30.** It let go of the names once, some seconds after the start. That was wrong: a report is no rare thing and does not only come with a crash. The client writes one at the first change of character of each session, on its drawing thread, with the drawing lock held, and then has to read all names again there. Five of five first changes with the switch on stood still for good, five of five without it went well: [loading.md](loading.md), "The freeze at changing characters". The 100 MB stay taken. They would have come back at the first report in any case.
 
-**Tried to refute:** needed while playing? No other place reads the ten addresses. Does it only happen in a crash? No, the allocator's start calls it without a condition, and the game had not crashed. Does the memory lie elsewhere? The range was counted without the 7 stacks and four other blocks in it.
+**Tried to refute:** needed while playing? No other place reads the ten addresses. (This was the mistake: it asked only who reads the addresses, not how often a report is written.) Does it only happen in a crash? No, the allocator's start calls it without a condition, and the game had not crashed. Does the memory lie elsewhere? The range was counted without the 7 stacks and four other blocks in it.
 
 **What could go wrong:** a crash report must read the symbols again, needs about 100 MB for that, and takes longer; if the crash was for want of addresses, it may have no names of functions. Another program in the process that uses the library under the same handle (none known) would have to start it again. **On Windows** the library maps less, so the gain is not known there.
 
@@ -221,7 +221,7 @@ So 263 are the heap, 50 the pools, 158 something else of Windows' side, and 187 
 
 - `open_mb` says 183 less, really about 85 less are free. The rest lies in more holes between 0x9FB00000 and 0xAE9D0000, where blocks of the client, malloc and chunks of the driver alternate. The client's heap can use them all, the driver those of 1 MB and more.
 - **The 416 MB seen at 20:02 are not all memory shared with the card.** The name `nvidia` also matches the driver's own programs, 197 MB. Counted as before it is 202, 36 more than at 19:35: two more pieces of 16 MB and some small ones.
-- **The region below 0x68000000 is full.** Only Windows' side can use it, and it takes the lowest free place first. From now on each MB of heap comes out of the large hole. So what `symbols` and `stacks` free there counts in full.
+- **The region below 0x68000000 is full.** Only Windows' side can use it, and it takes the lowest free place first. From now on each MB of heap comes out of the large hole. So what `stacks` frees there counts in full.
 
 **DXVK does not keep what nobody uses. PROVEN in the source** of the version installed (3.2.1, commit 104cf5c, `dxvk_memory.cpp`):
 
@@ -246,7 +246,7 @@ So nothing to do at DXVK or the driver. What is left is on our side:
 
 1. **The heap, +263.** At the end it holds 815 and uses 493: 322 MB lie free inside it, and its own clean-up could return 28. That is the largest single item, see [memory.md](memory.md).
 2. **"Else", +158. Not known what it is: OPEN.** In four sessions followed from the start it was 263 to 297 at first and 428 to 496 at the end. In a fifth, longer one it rose more slowly, 361 to 448 in 97 minutes with six changes of zone. That looks more like filling up than like a steady leak, but no session was long enough to be sure. Candidates: the heaps of Windows' DLLs (DXVK keeps its shaders and objects there), PhysX, the browser, a sound heap that grows. **Next step:** a command `/perf heaps` that goes once through `GetProcessHeaps` with `HeapWalk` and writes size and use of each, at the start and after each trip. It holds the heaps up for a moment, so by command only.
-3. **Holes, about 100.** Count them: a column with the free addresses to 64 KB beside `open_mb`, and one with the largest hole. Otherwise a session looks worse than it is. After `symbols` and `stacks`: the client's single blocks to the lower end (section 6).
+3. **Holes, about 100.** Count them: a column with the free addresses to 64 KB beside `open_mb`, and one with the largest hole. Otherwise a session looks worse than it is. After `stacks`: the client's single blocks to the lower end (section 6).
 4. **Pools, +50**, never returned. First the column with their use (section 5).
 
 Not measured: a list of areas after each trip of the same session. With one at the start and one after each trip the 187 could be divided exactly.
@@ -339,7 +339,7 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 | | switch | MB | basis | risk | effort |
 |---|---|---|---|---|---|
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
-| 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
+| 1 | `symbols`: let go of them once after the start. Taken out on 2026-12-30, the game froze at changing characters | 0 | measured | too high | |
 | 2 | `stacks`, START, built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |

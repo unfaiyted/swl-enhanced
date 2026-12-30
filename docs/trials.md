@@ -12,7 +12,7 @@ Until 09:38 that day the computer was short of memory (left-over helpers of our 
 |---|---|---|
 | `ready` | 21,619 shaders in 76.7 s at the login. After that 1 shader held up the drawing in The Carpathian Fangs (19 ms), 2 in The Savage Coast, none in Kingsmouth Town and The Shadowy Forest | works; about 11,000 of 66,300 were still open |
 | `lists` | longest frame of the lists 11.5 ms instead of an estimated 91, and 24 instead of 106 | stays on |
-| `symbols` | 110 MB given back | stays on |
+| `symbols` | 110 MB given back, but the game froze at the first change of character, 5 of 5; without it 5 of 5 were good, and so were two changes with everything else on but `stacks` and `jobstacks` | taken out on 2026-12-30 |
 | `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
 | `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
 | `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
@@ -23,7 +23,7 @@ Until 09:38 that day the computer was short of memory (left-over helpers of our 
 | `splash` | the frame of the picture 50 to 60 ms longer, see [loading.md](client/loading.md) | repaired, try again |
 | `outside` | the drawing lock free for 222 ms more over four teleports and one change of zone | stays on |
 | `pointer`, repaired | 0.27 ms of the main thread for each frame | stays on |
-| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on |
+| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on; `stacks` rests since 2026-12-30 until it has had a session of its own with changes of character |
 | `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)
@@ -48,7 +48,8 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `lists` | on, one change of zone, `/perf` | its line shows time saved |
 | `downloads` | on, a zone whose files are not all there yet | files come sooner, no longer frames |
 | `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
-| `symbols`, `soundroom`, `jobstacks`, `texts`, `stacks` | on, start anew, play as usual, `/perf` after some zones | more free addresses; `stacks` is for Linux only |
+| `soundroom`, `texts` | on, start anew, play as usual, `/perf` after some zones | more free addresses |
+| `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
 | `keepui` | `watch` and `onesweep` on. Three teleports inside a zone without, three with it, `/perf` after each three. Once with the bags open. Then a jump pad to another zone, and a teleport with somebody chosen as target | the long frame shorter; the log says "a teleport within the zone" and names the windows that stayed, and "arrived somewhere else, the interface stayed"; `/perf` says 0 given up. Everything on the screen right afterwards: hotbar, cooldowns, energy, quests, group, target |
 | `arrive`, second version | with `reads` and `watch` on. In Agartha four jump pads without, the same four with it, `/perf` after each four. Then one arrival from another zone, and a run past many enemies | "the longest time for messages in a frame" at 40 ms or less, before it was 138; frames after a pad clearly under 100. Look at the kinds after "everybody at once for another message": there should be none. Enemies "later: ... by at most" about 250 ms; more is allowed if the processor is busy. On the screen: nobody missing, nobody without clothes, name or buffs, nobody standing where he has left |

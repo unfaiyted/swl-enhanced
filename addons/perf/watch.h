@@ -12,6 +12,7 @@
 #include <string.h>
 #include <algorithm>
 #include <string>
+#include "stand.h"
 namespace watch {
 enum { WAYS = 32, COPY = 24 << 10, ROWS = 250, OTHERS = 48, FROM = 25, LEAST = 33, LONGEST = 3000, MINUTE = 60 }; // calls of a way, bytes of stack, different ways of a thread in one frame; ms: from when we look, from when a frame is written, when we give up (no picture at all: minimised); frames a minute
 struct Code { DWORD base = 0, from = 0, to = 0; char name[16] = ""; HMODULE kept = 0; }; static Code g_code[5]; static int g_codes; static Code& g_client = g_code[0]; // code whose calls are followed: the client's, and what draws and compiles for it
@@ -30,8 +31,8 @@ static double ms(LONGLONG t) { return t * 1000. / g_freq; }
 
 static bool open(Thread& t, DWORD id) { // where its stack ends, read while it stands, so that it cannot end meanwhile
     struct { LONG status; DWORD teb, id[2], mask; LONG a, b; } i = {}; typedef LONG (WINAPI *Query)(HANDLE, int, void*, ULONG, ULONG*); auto q = (Query)(void*)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread"); t = Thread(); if (!id || id == GetCurrentThreadId() || !q) return false;
-    HANDLE h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, id); if (!h) return false; if (GetProcessIdOfThread(h) != GetCurrentProcessId() || q(h, 0, &i, sizeof i, 0) || !i.teb || SuspendThread(h) == (DWORD)-1) { CloseHandle(h); return false; }
-    g_ctx.ContextFlags = CONTEXT_CONTROL; bool ok = GetThreadContext(h, &g_ctx); LONGLONG stands = ticks(); DWORD top = ok ? *(volatile DWORD*)(i.teb + 4) : 0, low = ok ? *(volatile DWORD*)(i.teb + 8) : 0; ok = ok && g_ctx.Esp >= low && g_ctx.Esp < top; ResumeThread(h); g_stood = ms(ticks() - stands);
+    HANDLE h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, id); if (!h) return false; stand::Safe safe(20); if (!safe.ok || GetProcessIdOfThread(h) != GetCurrentProcessId() || q(h, 0, &i, sizeof i, 0) || !i.teb || SuspendThread(h) == (DWORD)-1) { CloseHandle(h); return false; }
+    g_ctx.ContextFlags = CONTEXT_CONTROL; bool ok = GetThreadContext(h, &g_ctx); LONGLONG stands = ticks(); DWORD top = ok ? *(volatile DWORD*)(i.teb + 4) : 0, low = ok ? *(volatile DWORD*)(i.teb + 8) : 0; ok = ok && g_ctx.Esp >= low && g_ctx.Esp < top; ResumeThread(h); safe.over(); g_stood = ms(ticks() - stands);
     if (!ok) { CloseHandle(h); return false; } t.id = id; t.h = h; t.teb = i.teb; t.top = top; return true;
 }
 static void close(Thread& t) { if (t.h) CloseHandle(t.h); t = Thread(); }
@@ -45,11 +46,11 @@ static bool called(DWORD a) { // is there a call right before it? Otherwise it i
     return (c[5] == 0xFF && (c[6] & 0x38) == 0x10) || (c[4] == 0xFF && (c[5] & 0xF8) == 0x50) || (c[1] == 0xFF && (c[2] & 0x38) == 0x10) || (c[3] == 0xFF && c[4] == 0x54);
 }
 static bool note(Thread& t, int who, float at, bool owns = false) { // owns: only if it still has the lock while it stands
-    if (!t.h) return false; DWORD n = 0, from = 0; LONGLONG a = ticks(); if (SuspendThread(t.h) == (DWORD)-1) return false; // it has ended
+    if (!t.h) return false; DWORD n = 0, from = 0; stand::Safe safe; if (!safe.ok) return false; /* a DLL is being loaded, or the game ends: this look is left out */ LONGLONG a = ticks(); if (SuspendThread(t.h) == (DWORD)-1) return false; // it has ended
     // ---- from here on it stands: nothing that could wait for it ----
     g_ctx.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER; bool ok = GetThreadContext(t.h, &g_ctx); LONGLONG stands = ticks(); ok = ok && (!owns || *g_lock == t.id); // it also waits until the thread really stands. One that is deep in Windows, at the disk or giving back memory, goes on with that and stops when it comes out: up to 0.3 s, which costs it nothing
     if (ok && g_ctx.Esp < t.top) { from = std::max((DWORD)g_ctx.Esp, (DWORD)*(volatile DWORD*)(t.teb + 8)) & ~3u; if (from < t.top) { n = std::min((DWORD)COPY, t.top - from) / 4; auto s = (volatile const DWORD*)from; for (DWORD i = 0; i < n; i++) g_copy[i] = s[i]; } } // never below what the stack has so far: there is the page that makes it grow
-    ResumeThread(t.h);
+    ResumeThread(t.h); safe.over();
     // ---- and now it runs again ----
     LONGLONG held = ticks() - stands, stop = stands - a; g_stood = ms(held); g_standing = std::max(g_standing, g_stood); g_stopMost = std::max(g_stopMost, stop); g_waited += ms(stop) > g_tooLong; g_held++; g_heldAll += held; g_heldMost = std::max(g_heldMost, held); if (!ok || !n) return false;
     Way w; w.leaf = g_ctx.Eip; w.n = 0; w.count = 1; w.first = w.last = at; w.stop = (float)ms(stop); for (DWORD i = 0; i < n && w.n < WAYS; i++) if (called(g_copy[i])) w.at[w.n++] = g_copy[i];
