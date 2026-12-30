@@ -112,8 +112,18 @@ try {
     Ok 'a part is missing: installed again' (Enter-Line $line) 0
     Ok 'and there again' (Test-Path -LiteralPath (Join-Path $game 'swlpad_launcher.dll')) $true
 
-    # what can go wrong
+    # copying fails half way: a folder is where the new core has to go for a moment. Another file, already copied by then, comes back too
     Publish '0.0.3' 'three'
+    $block = Join-Path $game 'swlpad_core.dll.new'
+    [void][IO.Directory]::CreateDirectory($block)
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad/addons/status/options.ini'), 'an older one')
+    $with = Get-State $game
+    Ok 'copying fails half way: ends' (Enter-Line $line) 1
+    Ok 'after it had begun, and says that all was put back' "$(Said 'installed: options.ini') $(Said 'everything was put back as it was')" 'True True'
+    Ok 'which is so' (Get-State $game) $with
+    [IO.Directory]::Delete($block)
+
+    # what can go wrong
     $with = Get-State $game
     $sum = Join-Path $at '0.0.3/SHA256SUMS'
     $right = [IO.File]::ReadAllText($sum)
