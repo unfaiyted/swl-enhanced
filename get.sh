@@ -45,7 +45,10 @@ P
     if [ "$newer" = 0 ]; then echo "That is the newest one. Nothing to do."; else echo "Version $v is the newest to be had, and yours is newer. It stays. To go back all the same: version $v"; fi
     channel "$said"; exit 0
   fi
-  running "$G" && { echo "The game or its launcher is running. Close both and start this again. Nothing was changed."; exit 1; }
+  if running "$G"; then
+    [ -t 1 ] || { echo "The game or its launcher is running. Close both and start this again. Nothing was changed."; exit 1; }
+    echo "The game or its launcher is running. Close both when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)"; while running "$G"; do sleep 2; done; sleep 2
+  fi
   [ -n "$zip" ] && [ -n "$sums" ] || { echo "Version $v has nothing to download yet. Try again in a few minutes. Nothing was changed."; exit 1; }
   echo "getting version $v ..."; local N="swl-enhanced-$v"
   curl -fsSL -A swl-enhanced --max-time 600 -o "$T/$N.zip" "$zip" && curl -fsSL -A swl-enhanced --max-time 60 -o "$T/SHA256SUMS" "$sums" || { echo "The download did not work. Nothing was changed."; exit 1; }
