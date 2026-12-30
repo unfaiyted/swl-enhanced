@@ -5,6 +5,20 @@ template <class Fresh> static bool onceCounted(char* b, Fresh fresh) { // each o
     fresh(300, [](int i, RThing& x) { x.child = i < 200 ? i + 100 : 0; if (i >= 100) x.refs = 2; }); rOnce(b + 0x6C71B0); auto o = tour::g_once; say("the client by itself: four rounds, everything gone", o.most == 4 && o.went == 300 && g_rWent == 300 && !g_rWrong && !patch::g_in);
     tour::g_once = {}; bool back = tour::unhook(); rOnce(b + 0x6C71B0); say("not counted any more, and the call is as before", back && !tour::g_once.most); *place = was; return all;
 }
+template <class Fresh> static bool onceKept(char* b, Fresh fresh) { // the same order with store on. The things of three zones, three deep
+    namespace K = tweak::kept; bool all = true; auto say = [&](const char* w, bool ok) { printf("%s store: %s\n", ok ? "ok  " : "FAIL", w); all &= ok; }; void** place = (void**)(b + 0x2161758); void* was = *place; *place = g_rm; auto old = K::g_zones; memset(&K::g_zones, 0, sizeof K::g_zones); K::g_most = 128; if (!K::set(true)) return say("switched on again", false), false;
+    auto left = [](int a, int z) { int n = 0; for (int i = a; i < z; i++) n += !g_rt[i].went; return n; }; auto sound = [&] { for (auto& x : g_rt) if (x.vt && (x.went ? x.refs != 0 || !x.dead : x.refs < 1 || x.dead)) return false; return !g_rWrong && !patch::g_in; };
+    auto chain = [](int i, RThing& x) { x.child = i < 200 ? i + 100 : 0; if (i >= 100) x.refs = 2; }; auto order = [&] { Sleep(2100); rOnce(b + 0x6C71B0); }; // 2.1 s: another order, not one more round of the last
+    fresh(300, chain); K::fresh(); order(); say("a zone has gone: all of it goes in the rounds at once, three deep", !left(0, 300) && sound() && K::g_rounds >= 3 && K::g_rounds <= 4 && !*(DWORD*)(g_rm + 0xA0));
+    fresh(300, chain); for (int i = 0; i < 4; i++) rCall(); say("in play the same things stay, up to the limit", left(0, 300) == 300 && sound());
+    fresh(1200, [](int, RThing&) {}); K::fresh(); order(); say("many of one zone: no eighth at a time, all at once", !left(0, 1200) && sound());
+    fresh(300, chain); *(DWORD*)(g_rm + 0x12C) = (DWORD)&g_rn[299]; g_rt[199].child = 0; g_rt[299].refs = 1; K::fresh(); order(); say("the order in the middle of a look round: it goes on after its end", !left(0, 300) && sound());
+    fresh(300, chain); g_rt[299].refs = 3; *(DWORD*)(g_rm + 0x12C) = (DWORD)&g_rn[299]; order(); say("nothing at all without a user in the look round under way: the client ends there, with or without store", left(0, 300) == 300 && sound());
+    auto& Z = K::g_zones; unsigned base = *(unsigned*)(g_rm + 0x90); memset(&Z, 0, sizeof Z); Z.moved(3030, base + ::store::Zones::LEAD); Z.moved(5060, base + 4500 + ::store::Zones::LEAD); K::g_moved = false;
+    fresh(300, [](int i, RThing& x) { x.last = 4000 + i; }); rCall(); fresh(300, [](int i, RThing& x) { x.last = i < 50 ? 4600 + i : 4000 + i; }); order();
+    say("what several zones used stays, 32 MB of it, the latest", left(0, 50) == K::ONCE && !left(0, 50 - K::ONCE) && !left(50, 300) && sound()); rCall(); say("and in play afterwards", left(0, 300) == K::ONCE && sound());
+    if (!K::set(false)) say("switched off again", false); K::g_zones = old; K::fresh(); *place = was; return all;
+}
 static bool holesCounted(char* h, const std::vector<HBlock>& stay) { // h: a heap of the client in which these blocks are in use
     namespace T = tweak::trimming; T::Holes r; LARGE_INTEGER f, t0, t1; QueryPerformanceFrequency(&f); if (!T::holes((T::U8*)h, &r, 1000)) return false; std::vector<std::pair<char*, char*>> used; for (auto& x : stay) used.push_back({x.p - 8, x.p + x.n}); std::sort(used.begin(), used.end());
     unsigned hand = 0; for (auto a = &T::at<T::Area>(h, 0x1BC); a; a = a->next) { char *p = (char*)a->at, *e = p + a->size; MEMORY_BASIC_INFORMATION m; while (p < e && VirtualQuery(p, &m, sizeof m)) { char* to = (char*)m.BaseAddress + m.RegionSize; auto i = std::upper_bound(used.begin(), used.end(), std::make_pair(to - 1, (char*)~0u)); if (i == used.begin() || (--i)->second <= p) hand += to - p; p = to; } }
