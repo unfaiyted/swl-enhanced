@@ -5,6 +5,7 @@
 New switches of Perf, off by default and not yet tried in the game ([docs/client/addresses.md](docs/client/addresses.md)):
 
 - `symbols` ("Names for crash reports only when needed"): the game reads the names of all its functions at the start and keeps them, about 100 MB. This lets go of them once; a crash report reads them again
+- `soundroom` ("Less memory set aside for sound"): the sound begins with 64 MB instead of 100 and takes more if it needs it. Counts from the next start of the game
 
 ## 2026-12-29, 46% more frames
 

@@ -8,7 +8,7 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 |---|---|---|---|---|
 | 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | built: `symbols` |
 | 2 | Wine gives each thread a third stack that nothing in a 32-bit game runs on | 88 of 94 | PROVEN, touched 4 KB each | give back the lower part |
-| 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | two numbers |
+| 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | built: `soundroom` |
 | 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | three numbers |
 | 5 | Threads of the graphics driver and of Steam: 8 MB of stack each | about 56 | LIKELY | a launch option, not a switch |
 
@@ -111,10 +111,11 @@ In Wine a thread of a 32-bit game gets (`init_thread_stack`):
 So 100 MB on every computer with 4 GB or more. From it the client makes a heap of its own, with the same allocator as its large one, and hands it to FMOD (0x9A3199).
 
 - **Which area:** one piece of 174 MB at 0xC4410000 holds 64 MB that were never touched, and no other area of the client has nearly as much. LIKELY, not proven: areas side by side appear as one.
-- **How much is needed:** about 36 MB after 45 minutes. The limit for loaded sounds is 90% of the size ([+0x194], looked at in 0x98997F), so it may become more in a long session.
-- **If it is too small** it grows: 0x8B6B80 goes to 0x8B5170, which takes more from Windows. So too small a number costs no sound.
+- **How much is needed:** about 36 MB after 45 minutes. The limit for loaded sounds is 90% of the size ([+0x194], looked at in 0x989940), so it may become more in a long session. Above it, sounds nobody plays are let go, the rest stay.
+- **A setting overrides the limit, not the size.** SETTLED 2026-12-29: the constructor offers the limit as the setting `AudioCacheSize` (0x97D4B9, value at 0x97D805) and has 0x988F60 called when it changes (0x97DB34): 10 to 200 MB. The settings saved on this computer hold 90, the client's own number for 100.
+- **If it is too small** it grows: 0x8B6B80 goes to 0x8B5170, which takes more from Windows. So too small a number costs no sound. Tested with the client's code: a heap of 64 MB took 150 and held 151.
 
-**Repair:** the two numbers 0x6400000 at 0x97D7B5 and 0x97D7BA. 0x3000000 (48 MB) saves 52, the limit for sounds becomes 43 MB; 0x4000000 (64) saves 36 with 57. I would begin with 64. **Risk:** more sounds are let go and read again, and 0x988F60 can set the limit from a setting; whether it is called was not followed (OPEN). It must be there before the sound starts, so a switch of the kind START.
+**Repair, built as `soundroom` (`addons/perf/t_soundroom.h`):** the two numbers 0x6400000 at 0x97D7B5 and 0x97D7BA become 0x4000000 (64 MB, saves 36, limit 57), and the upper end of the setting, 0xC800000 at 0x988F89 and 0x988F90, becomes 57 MB, or the saved 90 would let the heap grow back. **Risk:** more sounds are let go and read again. It must be there before the sound starts, so it is a switch of the kind START; the log of one start has our addon at 0 s and the client's "Audio" about 3 s later. [0x1B98E68] is the size it was really made with, so `tell` knows.
 
 It is a good place to save: at the upper end, where the driver gets its memory.
 
@@ -155,7 +156,7 @@ What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest fre
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
 | 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
 | 2 | `stacks`: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
-| 3 | `soundroom`, START: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
+| 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START: 2 to 1 MB | 23 | measured | small | small |
 | 5 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
 
@@ -168,6 +169,6 @@ What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest fre
 - What the 383 MB "everything else" consist of. The list of areas has no names for it; a count of Windows' own heaps from inside (`HeapWalk` holds them up, so once and not while playing) would tell.
 - How full the pools are.
 - Whether the client keeps files of finished textures.
-- Whether 0x988F60 sets the limit of the sounds, and how much sound a long session holds.
+- How much sound a long session holds.
 - How many workers have something to do at the same time.
 - How all this looks after several changes of zone: this was one snapshot in one zone.
