@@ -9,7 +9,7 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | | what | where | from | state | gain, estimate | risk |
 |---|---|---|---|---|---|---|
 | 1 | What is under the pointer is worked out three times a frame, and twice more for each message of the mouse, for the same place | 0xB1B0B7, 0xB1E317 | [mainthread](mainthread.md) 3, [housekeeping](housekeeping.md) 1 | PROVEN, **built: `pointer`** | 0.11 to 0.13 ms, main | low: the shape of the pointer one frame late |
-| 2 | Copying for the drawing thread lets go of all meshes of a model and takes the same ones again | 0xCBC08E, 0xCBC218 | mainthread 2 | PROVEN | about 0.02 ms, both | low, if the list is compared first |
+| 2 | Copying for the drawing thread lets go of all meshes of a model and takes the same ones again | 0xCBC08E, 0xCBC218 | mainthread 2 | PROVEN, **built: `held`** | about 0.02 ms, both | low, if the list is compared first |
 | 3 | A zero byte is looked for with the C library's slow way, for each state of drawing | 0xDC24D0 | [math](math.md) 7 | PROVEN | 0.010 to 0.015 ms, drawing | very low |
 | 4 | `nvapi.dll` is looked up by name at every call | 0x14F78F0 | housekeeping 3 | PROVEN | 0.008 ms, drawing; only with an NVIDIA card | very low |
 | 5 | Wine gives each thread a third stack of 1 MB that nothing runs on | our own `DLL_THREAD_ATTACH` | [addresses](addresses.md) 2 | PROVEN, design there | about 88 MB of addresses; nothing under Windows | middle: Wine's memory |
