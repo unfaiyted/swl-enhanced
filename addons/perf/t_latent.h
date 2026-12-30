@@ -2,6 +2,7 @@
 // The client has this mode itself and switches it on when it finds more than one graphics card. It is one bit of a word it reads anew for every frame; nothing of its code changes and no other thread is involved.
 // Questions still open at the end of a pass are carried into the next one, and the client works off that same list in either mode, so the bit may change between any two frames.
 // Something that has just come into view is drawn once its answer is there: a frame late in a fast turn, and after a cut of the camera things may be missing for a frame.
+// It breaks the rule about who is seen (docs/performance.md, test/findseen.h): the game's crosshair asks what this search found. One frame late into view, and longer seen behind a wall than in the client alone.
 #pragma once
 namespace tweak { namespace latent {
 enum { BIT = 0x400 }; static volatile LONG* g_word; static bool g_was;

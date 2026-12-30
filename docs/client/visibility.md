@@ -164,14 +164,19 @@ What else hangs on it:
 | place | in | |
 |---|---|---|
 | 0xAB1016 | 0xAB0880, the choice of the target under the reticule | what was not seen is passed over (its texts: "Hostile player", "ReticuleDegreesBeforeLoosingTarget") |
-| 0xB8BD79 | 0xB8BD30 | the same question about a figure, answers no if it was not seen. Used by whom is OPEN |
-| 0xB9401F, 0xA891C4, 0x8F97F2 | 0xB93B30, 0xA890E0, 0x8F9620 | the same question; what for is OPEN |
+| 0xB8BD79 | 0xB8BD30 | the script function `IsRendered` (registered at 0xB8A21A): no if it was not seen, else a ray against the world as well |
+| 0xB9401F | 0xB93B30, from 0xFF2AAC | places on the screen for Flash; for people "in view" is this number |
+| 0xA891C4 | 0xA890E0 | names over heads |
+| 0x8F97F2 | 0x8F9620 | movement of figures: who is not seen is not fully moved |
+| 0xDA9CB8 | 0xDA9C00 | the drawing side: keeps a thing up to date if it was seen within 1 frame |
+
+The client names 0x2564748 in 12 places, so the list is complete.
 
 The number reaches the game's side at 0xCBB41C, which copies +0x134 of the thing to +0x8C of what the game holds for it.
 
-Without questions everybody behind a wall in front of the camera would count as seen, and the reticule could choose him. That is an advantage in fights. Asking less about groups that were seen (finding 3) does the same for a moment: who has gone behind a wall would count as seen for 40 frames on average, not 20. The same argument in the other direction holds for `latent`: its one frame is within the 2 the game allows.
+Without questions everybody behind a wall in front of the camera would count as seen, and the reticule could choose him. That is an advantage in fights. Asking less about groups that were seen (finding 3) does the same for a moment: who has gone behind a wall would count as seen for 40 frames on average, not 20. **`latent` does break the rule**, against what stood here first ("its one frame is within the 2 the game allows", which was not tested): who comes into view is seen a frame late, and who is behind a wall counts as seen for longer. The test, the numbers and the rule: [performance.md](../performance.md).
 
-**Asking less about visible groups (finding 3).** `push 14h` at 0x14CA6DE: with 40 in the byte at 0x14CA6DF half as many of these questions are asked. Safe for the picture: a group that has become hidden is drawn for 40 frames on average, not 20. That is also its price. With `latent` on, which takes the waiting away, a few tenths of a percent are left at best.
+**Asking less about visible groups (finding 3).** `push 14h` at 0x14CA6DE: with 40 in the byte at 0x14CA6DF half as many of these questions are asked. Safe for the picture: a group that has become hidden is drawn for 40 frames on average, not 20. That is also its price. With `latent` on, which takes the waiting away (and breaks the rule itself), a few tenths of a percent are left at best.
 
 **Not to do:** asking less about hidden groups. That is where a thing would be missing from the picture.
 

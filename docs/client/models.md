@@ -102,7 +102,11 @@ No. The counter counts changes of step for each thing ([loading.md](loading.md),
 
 **A margin** (let go only 5% beyond the border): the ring at 150 m grows by 10% in area, so about 10% more meshes are held. Points and triangles were 101 MB in main memory and as much in buffers ([memory.md](memory.md)), so **about 10 MB in main memory and 10 MB in buffers**; how much of the buffers lies in the 4 GB of addresses depends on the driver. It saves at most 19 µs for each flip avoided, spread over many frames: work, not long frames. Later appearance is ruled out, as only letting go changes. LOOK: some things stay a little longer.
 **A larger store** (256 MB) is known and measured in [performance.md](../performance.md). It saves reading, which runs on the loaders, and costs its size in addresses.
-**Not to be built before the counter below.**
+**Built** as `margin` (LookMargin, 5% unless `MarginPercent` says otherwise), off, to be ready. **Not worth switching on before `lumps` has said that more than a fifth of all changes are "back within 10 s".** How it works: at 0xD99149, the place `lumps` uses too, the client's own function (0xD98E40) is asked first as ever. If the answer is less detail than the thing has, or none, it is asked again with the distance divided by 1.05 and the size on the screen enlarged to match. If that would still give at least what is there now, the thing stays. So all borders and settings of the client hold. Two limits:
+- Only what is in the picture is held. The test showed why: a change to less detail that is asked for later while a thing is still being read for the first time can start its reading again, and it would appear later than without us (3 cases among 2.8 million looks).
+- Under 256 MB of the largest free piece of addresses there is no margin, until it is over 384 again.
+
+In the test (the client's code, 4,000 things): swaying 3 m to and fro, 4,795 orders for meshes became 1,560; running straight on, 7,174 became 7,056, so nothing is gained there. Nothing had less detail than without it, or was missing, in any frame.
 
 ## 5. Buffers
 
@@ -122,7 +126,7 @@ In order of use. None changes what the client does.
 
 1. **A recording of the drawing thread and of one loader during a first visit**, with today's switches. It would explain the 260 long frames that count for the drawing thread. Nothing else in this study can. The catcher for long frames built elsewhere should note the drawing thread's stack too.
 2. **Waiting for 0x26C2408.** At 0xC60776 and 0xCDA820: time to get in, the longest in a frame, and the thread that held it before (0x256190C). In 0xCE7E90: time held, longest, number. This settles 2 and 3. Below 2 ms in all long frames: drop both.
-3. **Flips.** At 0xD98F80: changes back to a step the thing had less than 10 s before. A margin only if they are over a fifth of all.
+3. **Flips.** At 0xD98F80: changes back to a step the thing had less than 10 s before. `margin` is worth a try only if they are over a fifth of all.
 4. **The look at all things.** `lumps` noted 37.8 ms for one, usually it is 1 to 2. Needed with it: seconds since the change of zone, things that came in that frame, time waited for 0x26C4F70. Probably it is the arrival of a whole zone: at 3 µs each, 8,000 new things take 24 ms. LIKELY, not shown.
 5. **Use of the texture for light at points.** Meshes that pass 0xD8DE08 against meshes made at 0xCE9409.
 
@@ -134,6 +138,20 @@ In order of use. None changes what the client does.
 - Making buffers on the loaders instead of the drawing thread: the client does it already.
 - A limit on things that appear for the first time: things one can stand on, and enemies, must not come later, and nothing marks them ([loading.md](loading.md), 2).
 
+## Ground, grass and tessellation: no repair like `points`
+
+The repair in 2 works because a *loader* does long private work under the lock while the drawing thread wants it. All functions that enter the lock and have a loop inside were looked through for the same. None has it:
+
+| What | Where | Thread | Why not |
+|---|---|---|---|
+| a piece of ground, its buffers | 0xCCF5E0 | the one for drawing commands: the client itself checks for it ("isRightThread"); 0.5 ms in 170 s in the samples of the main thread | under the lock it only makes one buffer of points and two of indices; nothing is converted there |
+| heights of the ground | 0xCCE340 | the same check | the client already leaves the lock (0xCCE45F) for the conversion and enters it again (0xCCE59B). What is left under it is a copy of 16-bit numbers. Not in any sample |
+| a patch of grass | 0xDE8160, only from 0xDE74D0, only from 0xCB7CB0 | drawing, 6 ms in 170 s | a long loop over all blades is under the lock, but on the thread that holds it for the whole picture anyway (3). Nobody would wait less |
+| grass, near the camera | 0xC7C260 | not known, in no sample | a short loop |
+| lists for tessellation | 0xDF49A0, from the making of a mesh (0xCE89E0) | loader | the long part, finding neighbours (0xDF4FC0, 0xDF50B0), is before the lock. Under it: two buffers and one number written for each index |
+
+PROVEN for what is under the lock (read), LIKELY for the threads (one recording of 170 s, no first visit). Spreading the grass over frames would be the only thing left; 6 ms in 170 s, never more than one sample in a row, is not worth it. **Dropped.**
+
 ## Not reached
 
-Grass and ground pieces (0xCCF5E0), which make buffers under the same lock; meshes with tessellation; who fills the list 0x27082C8; the inside of DXVK.
+Who fills the list 0x27082C8; the inside of DXVK.

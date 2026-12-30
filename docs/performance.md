@@ -1,16 +1,77 @@
 # Performance: where the time goes, and what we could do
 
+## The rule about who is seen (read this before you build)
+
+**No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
+
+Why: the client writes the number of the frame into every thing its search for the visible finds. The game asks for that number and takes a thing for seen while it is no more than 2 frames old. **The choice of the target under the crosshair asks it.** Who counts as seen behind a wall can be chosen there, which is an advantage in fights; who does not, cannot be, which is a disadvantage. Whether the server refuses such a target is OPEN, so do not count on it.
+
+| Step | Address |
+|---|---|
+| the number of the frame, one up at the end of each frame | 0x2564748, raised in 0xDA4860 |
+| written into the thing, at +0x134 | 0xDCF2B4 (all that the main view's search found), 0xDA4030 (people and things being drawn) |
+| copied for the game's side, to +0x8C | 0xCBB41C |
+
+These are all who ask. The client names the number in 12 places, writers included (PROVEN by reading):
+
+| Who asks | Address | What for |
+|---|---|---|
+| **the crosshair** | 0xAB1016 | whom it may choose as target; not seen is passed over |
+| `IsRendered`, a function for scripts | 0xB8BD79 | "is this figure to be seen"; also sends a ray against the world |
+| places on the screen, for Flash | 0xB9401F | whether a person is in view |
+| names over heads | 0xA891C4 | whether the name is shown as for somebody in view |
+| movement of figures | 0x8F97F2 | who is not seen is not fully moved |
+| the drawing side | 0xDA9CB8 | whether a thing is kept up to date; within 1 frame |
+
+Casts and sound do not ask for it, as far as I found.
+
+What this forbids, though the picture would look right:
+
+- fewer questions about what is hidden, or answers taken later
+- drawing something "to be safe" by way of the client's search, so that it is marked although a wall hides it
+- leaving out a search, a frame of it, or the copy to the game's side
+
+**How to prove it:** `ONLY=seen test/wine.sh findchat` runs the client's own search with 60 people walking behind walls, and knows for each frame who is hidden. It also lists every switch that changes code between the search and those who ask. A new name in that list fails the test, on purpose: read this first, then show that the same people are seen in the same frames.
+
+### `latent` breaks this rule (tested 2026-12-30)
+
+The client's own code outside the game, four times 20 s for each line, the graphics card played by us. "In view, not seen" is always exactly one frame: 33 ms at 30 fps, 8 ms at 130. Real zones will give other numbers; the direction is what counts.
+
+| | came into view | not seen at first: client | with `latent` | behind a wall and seen, seconds of a person in each second: client | with `latent` | longest: client | with `latent` |
+|---|---|---|---|---|---|---|---|
+| 30 fps, turning | 413 times | 0 | 23 (6%) | 0.53 | 1.12 | 14 frames | 21 |
+| 130 fps, turning | 418 | 0 | 31 (7%) | 0.12 | 0.34 | 14 | 22 |
+| 30 fps, standing | 139 | 0 | 66 (47%) | 0.33 | 1.01 | 13 | 26 |
+| 130 fps, standing | 153 | 0 | 66 (43%) | 0.09 | 0.35 | 15 | 28 |
+
+- **In view, but not seen:** never in the client alone. With `latent` for one frame, never longer, also with a slow card: what is still open at the start of the next frame is waited for there.
+- **Behind a wall, but seen:** the client does that itself for a while, as it asks again about a group in view only with a chance of 1 in 20 a frame. With `latent` it is 2.1 to 3.7 times as much. A group of which one part becomes visible counts as visible whole until the answers are in, and one hidden answer is no longer enough.
+- **Nothing stays open for longer than one frame**, also when the card is slow or the switch goes on and off during play.
+
+The other switches in use:
+
+| Switch | Keeps the rule? | How known |
+|---|---|---|
+| `lumps`, `asked`, `onceonly`, `tide` | yes | none changes a byte between the search and those who ask, nor the word that says how the search asks (tested). What they do change was read, not run in this test |
+| `tree` | yes | it is part of the search, and the same people were seen, as far as two runs of the same agree (0.6% apart, with `latent` 5%) |
+| `told` | yes, **as long as no report is missed** | it tells when the bounds of a group are out of date. Its own test misses none. A missed one would last up to 16 frames, and `news` has to show in the game that there is none |
+| `checks`, `math`, `blocks`, `news`, `query` | yes, by their own tests of the same results | they change code on the way, so they are in the list of the test |
+
+There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3). An idea to get a part back, not studied: send the questions off earlier in the frame, so that the answers are there when the client wants them, in the same frame.
+
 ## The result (2026-12-29)
 
 `/perf ab off mine` in Agartha, standing still, 8 pairs of 20 s, computer otherwise quiet. Off: every switch off. Mine: `cores texlod views hash checks box walk distances math loadwait scratch spread store tree lumps unpack shipped consts instance shade twice sparks asked shaderroom first latent`.
 
 | | off | on | |
 |---|---|---|---|
-| frames per second | 92.6 | 135.2 | **+46.1%** (45.2 to 46.9) |
+| frames per second | 92.6 | 135.2 | **+46.1%** (45.2 to 46.9), measured with `latent` on |
 | 1% low | 46.5 | 63.7 | +37.9% (13.7 to 67.2) |
 | render thread, time a frame | | | -31.3% (30.7 to 31.8) |
 | main thread, time a frame | | | -17.7% (16.3 to 19.0) |
 | draw calls a frame | about 3,400 | about 1,500 | |
+
+`latent` was on in this. It is off for somebody new and no longer recommended since 2026-12-30, because it breaks the rule above, so expect about 3.5% less. Not measured without it.
 
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 
@@ -66,7 +127,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `instance` | the client's own drawing of equal things in one call, complete but switched off by its makers. Single until the shaders are ready | unknown, the largest lead: draws and uploads for models are 18.5% | twice |
 | `cores` | render thread on the fast cores (it spent 26% of its time on slow ones) | 9% of its time, only with two kinds of cores | yes |
 | `texlod` | textures of resting things are not sorted anew | 4 to 4.5% | yes |
-| `latent` | visibility answers a frame later | 4.4% | yes |
+| `latent` | visibility answers a frame later. **Breaks [the rule about who is seen](#the-rule-about-who-is-seen-read-this-before-you-build)** | 4.4% | yes, but this was found only later |
 | `views` | the check "is this texture being drawn into" keeps its answers | 3.6% | yes |
 | `hash` | quicker check values of render states, kept while they come again | 5% (its loops); less, by how much comes again | yes |
 | `checks` | no question which thread this is at every step of drawing; since then also none about the memory of the process, 0.013 to 0.017 ms a frame | 1.9% | yes; the second part tests only |
@@ -81,7 +142,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `tree` | new things are sorted into the visibility tree without walks that change nothing | against stutter: some 10 ms in single frames of the recording, 0.4% otherwise | game: 99.6% of the walks left out; longest frame 42 and 36 ms. Small, could be chance (2026-12-29, zone 3030) |
 | `lumps` | steps of detail change over several frames, only for what is in the picture already | against stutter, unknown: it depends on how many of a lump change and how many appear | game, zone 3030: 5,433 of 42,636 changes put off, longest frame 29 and 33 ms after 32 and 47; just after a restart, so not certain (2026-12-29) |
 | `asked` | "are all textures there?" is asked again only every 8th frame once the answer was yes | 1.2%, both threads stand meanwhile ([client/mainthread.md](client/mainthread.md)) | game, zone 5060: +3.0% (0.5 to 5.5), the hand-over 0.54 to 0.28 ms (2026-12-29) |
-| `copies` | what the client copies for its drawing thread is fetched from memory beforehand | under 1% (estimate) | game, zone 5060: no clear difference, 0.483 to 0.437 ms of its part. Off (2026-12-29) |
+| `copies` | what the client copies for its drawing thread is fetched from memory beforehand | 0 to 1% (estimate) | game, zone 5060, in place: no clear difference, 0.483 to 0.437 ms of its part (2026-12-29). Since then `CopiesEarly`, while the main thread waits: tests only: over cold memory both stand 0.02 to 0.03 instead of 0.12 to 0.16 ms, but the first way did as well there. A single round is worth nothing: what was asked for is lost again within one or two milliseconds |
 | `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `shipped` | shaders the client refuses though they are right come from its file instead of being made again | against stutter: 994 of the 1,559 shaders made on this computer, 11 to 142 ms each; only what was never seen before ([client/shaders.md](client/shaders.md)) | game, two zones, one of them new: 122 ready-made ones used, 0.49 ms on average, 4.9 at most, 1 not in the file, none too late or damaged; the client still made 15 others. 38,411 shaders held, 227 MB, 1,526 of them used. No comparison with it off (2026-12-29) |
 | `shaderroom` | shaders the client loads but never uses leave its memory | memory, not speed: about 200 MB inside its own heap (`shaders_mb` in `perf.csv`) | game, zone 5060 after a restart: 2,380 shaders and 13 MB held instead of about 38,000 and 226; `heap_mb` 537 instead of 929, `open_mb` 1,478 instead of 943, against another zone. When the addon started anew, 159 shaders were compiled within 30 s, the longest frame 1,102 ms; repaired since, the repair is not yet tried in the game (2026-12-29) |
@@ -117,6 +178,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `points` | a loader converts the points of a new mesh without holding the lock for drawing ([client/models.md](client/models.md), 2) | against stutter, small: 0.03 to 0.1 ms for a part of a mesh on average, 1.6 to 5 ms for the largest (measured in the test) | tests only: same texture to the byte |
+| `margin` | scenery keeps its detail 5% farther than it gets it, so it does not go to and fro at a border ([client/models.md](client/models.md), 4) | against needless loading: at most 19 µs for each change spared, over many frames; costs about 10% more meshes at the far side | tests only: swaying 3 m, 4,795 orders became 1,560; running, no gain. Not tried in the game |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |

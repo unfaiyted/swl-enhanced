@@ -8,9 +8,13 @@
 
 ## Not released
 
+- Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
+- Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
+- `/perf heaps` could crash or freeze the game if another part of it gave up a heap of Windows in the very moment we looked into it. Rare, and only in the moment of that command; none of the switches do this. Repaired
 - **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
+- **`latent` changes who can be targeted**, which we did not know: who comes into view is seen by the game one frame late, and who goes behind a wall counts as seen two to four times as long as without it, also for the crosshair. Found by a test with the game's own code. It is therefore off for somebody new and no longer recommended; **switch it off if you have it on**. It costs about 3.5% of the frames. The card in the settings says so, and the rule for all switches is in `docs/performance.md`
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
 - `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
@@ -20,6 +24,7 @@
 - `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms
+- `margin`, a switch of Perf ("Scenery stays a little longer"), off by default and not tried in the game yet: what is in the picture keeps its detail until it is 5% farther away, so a few steps to and fro no longer make it change each time. Nothing comes later. First see what `lumps` counts: it is only worth it where many things go to and fro
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
@@ -87,7 +92,7 @@ New switches of Perf, off by default and not yet tried in the game ([docs/client
 
 ## 2026-12-29, 46% more frames
 
-- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
+- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1%, with `latent` on ([docs/performance.md](docs/performance.md)). One place, one computer
 - **Perf is on for somebody new, with 26 switches**: those that were measured or looked at and found good, `store` with 256 MB. Your own settings stay as they are
 - The README has the numbers, also those for memory
 - The cards of `instance`, `shade`, `consts`, `twice`, `math`, `distances` and `shaderroom` say what was measured

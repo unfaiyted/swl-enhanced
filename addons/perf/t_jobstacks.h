@@ -14,7 +14,7 @@ static bool find() {
     g_mark = (DWORD)loop + 0x3A; return n == 3;
 }
 static bool found() { static bool looked, ok; if (!looked) { looked = true; ok = find(); } return ok; }
-static DWORD now() { U8* k = *g_market; return k ? *(DWORD*)(k + 0x10) : 0; }
+static DWORD now() { U8* k = *g_market; DWORD n = 0; SIZE_T got; return k && ReadProcessMemory(GetCurrentProcess(), k + 0x10, &n, 4, &got) ? n : 0; } // the object goes when the last thread that used it ends
 static bool can(char* why, int size) { if (!found()) { snprintf(why, size, "this client is not as expected"); return false; } if (DWORD n = now()) { snprintf(why, size, "the workers run already, with %lu KB each", n >> 10); return false; } snprintf(why, size, "the workers do not run yet"); return true; }
 static bool set(bool on) { bool ok = true; for (auto p : g_at) ok = byte(p, on ? 0x10 : 0x20) && ok; if (on && !ok) set(false); return ok; }
 struct Used { int workers, most, room; }; // KB
