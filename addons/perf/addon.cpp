@@ -85,10 +85,10 @@ static const char HEAD[] = "time,since_start_s,since_zone_s,since_ui_s,zone,figh
 static std::string names(tweak::Mask m, const char* between) { std::string s; for (int i = 0; i < tweak::COUNT; i++) if (m & tweak::bit(i)) { if (!s.empty()) s += between; s += tweak::g_all[i].name; } return s.empty() ? "none" : s; }
 static void clock(char* o, int size) { SYSTEMTIME t; GetLocalTime(&t); snprintf(o, size, "%04d-%02d-%02d %02d:%02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); }
 static bool g_mixed; // the switches changed during this stretch: a comparison runs
-static void room(const Size& z) { tweak::room(std::min(z.gap, z.open > 100 ? z.open - 100 : 0)); } // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
+static void room(const Size& z) { unsigned mb = std::min(z.gap, z.open > 100 ? z.open - 100 : 0); tweak::room(mb); tweak::steps::room(mb); } // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
 static DWORD g_roomAt; static unsigned g_roomFor; // when it was counted, and for how many seconds that will do
 static void addresses() { // without Record: only for the switches that must know when addresses get short, and only as often as they need it
-    static int who[3] = {-1}; if (who[0] < 0) { int i = 0; for (const char* n : {"store", "texkeep", "unpack"}) who[i++] = tweak::find(n); } bool any = false; for (int i : who) any |= i >= 0 && tweak::g_all[i].on; if (any) { Size z = measure(false); room(z); g_roomFor = store::Room::every(z.gap); } else g_roomFor = 5; g_roomAt = GetTickCount();
+    static int who[4] = {-1}; if (who[0] < 0) { int i = 0; for (const char* n : {"store", "texkeep", "unpack", "steps"}) who[i++] = tweak::find(n); } bool any = false; for (int i : who) any |= i >= 0 && tweak::g_all[i].on; if (any) { Size z = measure(false); room(z); g_roomFor = store::Room::every(z.gap); } else g_roomFor = 5; g_roomAt = GetTickCount();
 }
 static void line(const char* why = "time") { // why: which line this is, on time or because of a change of zone
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
