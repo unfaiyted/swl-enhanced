@@ -117,7 +117,7 @@ class SwlPadShop {
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;
-        var d:Object = tab == BUY ? T.TooltipDataProvider.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : T.TooltipDataProvider.GetInventoryItemTooltip(tab == SELL ? host.bag.GetInventoryID() : sold.GetInventoryID(), e.pos); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
+        var d:Object = tab == BUY ? T.TooltipDataProvider.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : T.TooltipDataProvider.GetInventoryItemTooltip(tab == SELL ? host.bag.GetInventoryID() : sold.GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

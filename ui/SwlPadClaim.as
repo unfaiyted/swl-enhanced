@@ -78,7 +78,7 @@ class SwlPadClaim {
     }
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = list.current().item; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return; hideTip();
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void { arrived(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } still++; if (still == 12 && !deep() && wait == undefined) showTip(); if (host.tick % 20 == 0) { var was:String = key(); redraw(); if (was != key()) { hideTip(); still = 0; } } }

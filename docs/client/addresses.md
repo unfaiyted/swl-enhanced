@@ -11,7 +11,7 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 | 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | built: `soundroom` |
 | 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | built: `jobstacks` |
 | 5 | Threads of the graphics driver and of Steam: 8 MB of stack each | about 56 | LIKELY | a launch option, not a switch |
-| 6 | Every text of the game is in memory twice, the second time cut into pieces for display (section 8) | about 71 | PROVEN, not built | cut a text only when it is first shown |
+| 6 | Every text of the game is in memory twice, the second time cut into pieces for display (section 8) | about 68 | PROVEN | built: `texts` |
 | 7 | 2,560 shaders `shaderroom` should give back and does not (section 10) | 25.6 | PROVEN, not built | a small correction in `shipped` |
 | 8 | Half-empty pools for small blocks (section 9) | about 40, a guess | the cause PROVEN | first look with `/perf heaps`, then smaller numbers in one table |
 
@@ -261,15 +261,35 @@ Not measured: a list of areas after each trip of the same session. With one at t
 - **"Init inplace" is the second copy.** While loading, 0x567F4F calls 0x5609A0 for each text. That cuts it into pieces for display (text, colour, link ...), 60 bytes each and a copy of the words. Nearly all of these texts are never shown in a session.
 - **Neither buffer can be released after loading:** the nodes point into the first, and the display reads the second.
 
-**Repair (a switch of the kind START, say `texts`):**
+**Repair, built as `texts` (`addons/perf/t_texts.h`, START, off by default):**
 
-1. The call at 0x567F4F is left out. (0x5609A0 cleans up 8 bytes of arguments itself.)
-2. All 15 places that want a text go through 0x568980. At its only good end, 0x568EAF, it calls 0x56B1C0, which makes texts ready that were encrypted: the client does "only when wanted" there already. We go in front of this call and cut the text if its list of pieces (+0x1C in the part for display, +8 in the node) is still empty. Once cut it is never empty, not even for an empty text.
-3. Under a lock of our own, as several threads may ask for the same text.
+1. The call at 0x567F4F marks the text instead of cutting it, in two bytes of its entry the client leaves unused (+0x7A). A text that is replaced later, or whose entry does not hold the same three values the cutter gets, is cut at once as before.
+2. All 15 places that want a text go through 0x568980. At its end, 0x568EAF, it calls 0x56B1C0, which makes texts ready that were encrypted: the client does "only when wanted" there already. Right after that a marked text is cut, by the client's cutter 0x5609A0.
+3. The mark is taken away last. Whoever sees none takes no lock.
 
-**Gain:** 59 MB, and about 12 for what a million places in pools cost besides: about 71 MB, less what is really shown. Also 2.26 million times taking memory less at the start; the time was not measured.
-**Risk:** middle. The second part must stay until the game ends, so "off" works only after a restart. If the texts are loaded before our addon is there, only part 2 is active and nothing is gained: to be checked in the game. Not checked either: whether somebody keeps a node from 0x568980 and reads its list on another thread at the same moment; the lock covers only the cutting.
-**A second step** would be loading rare categories only when wanted, at most the other 69 MB. The first look at an item would then read some 46,000 texts at once, a hitch. Not recommended.
+**Is our addon there before the texts? PROVEN for the start of 2026-12-29, 20:49, and by the order in the code.** Start of the program 0x41F120: it opens the game's files (0x41F8A5; the client's log says "RDB files in use" at :40 and "Unused space" at :41), then loads the texts (0x420010), then the tables (0x4200A4, "Reloading all" at :43). Our START switches were on at :39.88. So at least 1.1 s, at most about 4. It is no guarantee, as our core has a thread of its own. Too late is harmless: then nothing is changed and the log says so. Nothing is needed in the loader or the core.
+
+**One lock is enough.** It is held for one text at a time, 0.002 ms on average, and only the first time somebody asks for it. Which threads ask in the game cannot be read from the code; `/perf` counts them.
+
+**It must stay until the game ends:** texts that wait need the second place. So its code lies in a piece of memory of its own, 64 KB of addresses, not in our DLL. Perf can be switched off, replaced or loaded anew; the next copy finds it.
+
+**Tested outside the game** (test/findtexts.h) with the client's own functions and all 395,025 English texts of the installed game, 20,000 lines of made-up nonsense and texts of 1 MB:
+
+| | without | with |
+|---|---|---|
+| blocks | 1,039,161 | 3,086 |
+| MB asked for | 111.4 | 55.8 |
+| MB with what the blocks cost besides | 123.7 | 55.9 |
+| memory taken, times | 2,253,411 | 3,086 |
+| loading them | 0.41 s | 0.07 s |
+
+The left column fits the recording from the game (1,032,963 blocks of the second copy, taken 2,262,364 times). Eight threads asking for all of them at once, two and two in the same order, got the same as without, to the byte.
+
+**The first look** (the computer was busy, the test had the lowest priority): 0.002 ms on average, 0.095 for the longest text of the game (1,945 letters). A window with 1,000 ordinary new texts in one frame: 1.7 ms. The worst that can be made up from the game's files, the 1,000 longest in one frame: 20 to 31 ms, once; no window shows that.
+
+**Risk:** a text could be missing if some place read the entries past 0x568980; none was found. One way past it exists, for a tool of the makers that sends texts from a server ([+0x14C] of the object); it needs that server. Only the English texts were tried.
+
+**A second step** would be loading rare categories only when wanted, at most the other 56 MB. The first look at an item would then read some 46,000 texts at once, a hitch. Not recommended.
 
 ## 9. The pools again
 
@@ -319,7 +339,7 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
 | 5 | `shaderroom` corrected: a subfolder allowed in `hashOf` (section 10), not built | 25.6 | code, file and log | small: as `shaderroom` now | small |
-| 6 | `texts`, START, not built: cut a text only when it is shown (section 8) | about 71 | code, files and `memory.csv` | middle: a lock, and the right moment at the start | middle |
+| 6 | `texts`, START, built: cut a text only when it is shown (section 8) | about 68 | all English texts through the client's own code | small to middle: code that must stay until the game ends | middle |
 | 7 | smaller pools, START, not built (section 9): first `/perf heaps` | about 40 | a guess | small | small |
 | 8 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
 
@@ -331,7 +351,7 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 
 - What the 383 MB "everything else" consist of. `/perf heaps` (section 11) is there to tell, and has not run in the game yet.
 - Which sizes of pools are half empty: `/perf heaps`.
-- Whether our addon is there before the texts are loaded (section 8).
+- Which threads ask for texts in the game: `/perf` says it while `texts` is on.
 - Whether the client keeps files of finished textures.
 - How much sound a long session holds.
 - How many workers have something to do at the same time.

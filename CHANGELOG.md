@@ -1,11 +1,20 @@
 # Changelog
 
+## 2026-12-29, the store counts what it really holds
+
+- **`store` held about ten times the memory it said**: 170 MB where it counted 16, and 4 to 5 MB more each minute in a busy place. The game's own numbers for the size of its files, which we trusted, are far too small for some kinds. Now it counts what they really take, main memory and graphics card, and no longer keeps textures that are only read to make something else, or lists that hold many other files. So `StoreMb` now means what it says
+- `StoreMb` is 128 for somebody new, instead of 256. **If you set more, set it to 128**: the same number now keeps less, but the old one was never meant to be this much
+- `/perf` and `memory.csv` say what kinds of files the store keeps
+
 ## Not released
 
 - **`ready` makes every shader `instance` could ever ask for**, not only those somebody has met: 28,732, of which 13,925 differ and are made, once. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. at most 26 MB on disk in `variants.bin`, under 1 MB in the game's memory. Tested outside the game, not yet in it
+- `ready` knows 129 more shaders, from a first visit to Kaidan
+- Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
+- `texts` ("Texts prepared when they are shown"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
 
 ## 2026-12-29, items in the chat
 
@@ -18,8 +27,6 @@
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 
 - **`shipped` also brings most of the shaders that are not in the game's file**: they differ from one that is there in the place of one texture, so a few numbers are changed instead of compiling for 30 to 100 ms while you play. Of the 27 shaders that held up the drawing on a tour through five zones it would have brought 26
-
-- `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list of 2,145 keys that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
 - **`/perf shaders`** says which shaders the game had to make itself although `ready` was on. They are kept for the next start, and written into `missed.txt` in the addon's folder: send it to us, and the next version makes them beforehand for everybody
 - `shaderroom` also gives back the 2,560 shaders of the colour correction, 25.6 MB: it had refused their source because that includes a file from a subfolder
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list that comes with it; `/perf` and the log say how long the drawing thread stood for shaders

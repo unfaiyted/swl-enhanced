@@ -93,9 +93,9 @@ class SwlPadLinks {
     function show():Void { // the game's own, asked for only now
         hide(); var k:Object = target.l.links[target.i]; var T:Object = _global.com.GameInterface.Tooltip; if (k.kind != "i" || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; still = REST + 1; var it:Object = thing(k); var none; var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it, none); if (d == undefined) return;
         var yours:Array = []; if (beside) { var worn:Array = d.m_CurrentlyEquippedItems; for (var i:Number = 0; i < worn.length; i++) { var w:Object = T.TooltipDataProvider.GetInventoryItemTooltipCompareACGItem(new com.Utils.ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0), worn[i], it); if (w != undefined) { w.m_IsEquipped = true; yours.push(w); } } }
-        var M:Object = T.TooltipManager.GetInstance(); var side_:Number = T.TooltipInterface.e_OrientationHorizontal; tip = yours.length ? M.ShowTooltip(log.ground, side_, 0, d, yours) : M.ShowTooltip(log.ground, side_, 0, d); stay(tip); if (learn(k, Number(d.m_Color))) log.rows();
+        var M:Object = T.TooltipManager.GetInstance(); var side_:Number = T.TooltipInterface.e_OrientationHorizontal; tip = yours.length ? SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d, yours)) : SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d)); if (learn(k, Number(d.m_Color))) log.rows();
     }
-    static function stay(t:Object):Void { if (t["m_IsClosing"] === true) t["m_IsClosing"] = false; } // while aiming the game marks every tooltip as closed at birth, before its window is loaded (ProjectTooltipInterface). Our chat is used while aiming goes on
+    static function stay(t:Object):Object { if (t["m_IsClosing"] === true) t["m_IsClosing"] = false; return t; } // while aiming the game marks every tooltip as closed at birth, before its window is loaded (ProjectTooltipInterface). Our windows are used while aiming goes on, so every tooltip of ours is opened through this
     function hide():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function hover(z:Object):Void { if (z != undefined) want({l:z.l, i:z.i}); else want(at == -1 || at == WHO ? undefined : {l:line, i:at}); } // the mouse first, then the cursor
     function always():Void { if (target != undefined && still <= REST && ++still > REST) show(); }
