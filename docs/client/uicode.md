@@ -116,9 +116,9 @@ Our addon was found in the samples by laying the places hit over the code of the
 ## E1: catching up
 
 ```
+b1698f  mov eax,[edx+5C]  ; Advance
 b16992  push 1
 b16994  push 2            ; how many steps may be made up for
-b1698f  mov eax,[edx+5C]  ; Advance
 
 124b023 mov eax,[ebp+C]   ; that number
 124b028 dec eax
@@ -126,11 +126,15 @@ b1698f  mov eax,[edx+5C]  ; Advance
 124b030 fld [ebx+200]     ; time not played yet
 124b036 fld [ebx+204]     ; length of a step
 124b043 jnp 124ad30       ; another step
+
+124ad30 cmp byte [ebp+B],0 ; 1 if that number was not 0
+124ad3c fsub [ebx+204]    ; 1: one step less is owed, the rest stays owed
+124ad4a call 16b31da      ; 0: remainder (fprem), whole steps still owed are thrown away
 ```
 
 With 60 steps a second, every game frame longer than 16.7 ms owes more than one. 545 advances had eight or more samples of scripts, so 4 ms or more. A step can be 4.6 ms (U1), so three can be over 8 ms. **Helps long frames, not the mean.**
 
-**Repair.** `6A 02` at 0xB16994 becomes `6A 01`: at most two steps. **What could go wrong.** Below 30 fps everything that counts steps instead of time runs slower, also our own clocks (`tick`) and the client's animations. Time that is not played stays in +0x200 or is thrown away; which was not followed to the end, and it must be before this is built: if it stays, the steps only come later. **U1 first:** it makes the same steps cheaper without any such question.
+**Repair.** `6A 02` at 0xB16994 becomes `6A 01`: at most two steps in a frame. What is still owed stays in +0x200 and is played in the next frames, so nothing is lost; the work is spread out. **What could go wrong.** Below 30 fps for longer (now: below 20) more is owed than is ever played, and the UI falls behind. Whether the time handed in is limited before (0x124ACE1 chooses between two values) was not followed; it must be before this is built. `6A 00` would throw the rest away: then everything that counts steps, our `tick` and the client's animations, runs slower below 60 fps. Not recommended. **U1 first:** it makes the same steps cheaper without any such question.
 
 ## Looked at and dropped
 
