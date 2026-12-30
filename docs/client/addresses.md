@@ -97,6 +97,36 @@ In Wine a thread of a 32-bit game gets (`init_thread_stack`):
 - **Repair:** give back all but the upper 64 KB of the second. Its address is in the thread's 64-bit block (`DeallocationStack`), next to the 32-bit one. `NtFreeVirtualMemory` with a size, as Wine allows that at the start of a piece (`free_pages`), while `VirtualFree` refuses it. Then write the new start into `DeallocationStack`, or the 64 KB stay when the thread ends.
 - **Who does it:** each new thread for itself when it tells our DLL that it has begun (`DLL_THREAD_ATTACH`), so there is no race with its end. For those already there once, only for threads that live as long as the game.
 - **What could go wrong:** it is Wine's own memory, and another version may lay it out differently. So only if everything is as expected: running under Wine, 1 MB, second page a guard, everything below the last page still zero (reading them does not cost memory). Otherwise leave it alone. Valve may use this stack one day: then the check for zero says no.
+
+**Design for a switch `stacks` (HOLD, NOT built).** For one thread, from inside this thread:
+
+1. Running under Wine (`wine_get_version` in ntdll), and as a 32-bit program of the old kind (the thread has a 64-bit block: `WowTebOffset` in the 32-bit one is not 0). Otherwise nothing.
+2. In the 64-bit block: `DeallocationStack` D, below 4 GB and a multiple of 64 KB. `StackBase` is not the end of the piece here, but the record of step 4, just below it; the end is B = D + 1 MB. And neither the piece of our own `esp` nor `DeallocationStack` of the 32-bit block.
+3. `VirtualQuery(D)`: `AllocationBase` is D, and all pages belong to it up to exactly B. The first is without access, the second guarded, the rest committed.
+4. The record at the top is there: `TlsSlots[1]` of the 64-bit block points into the last 4 KB, `Machine` is 0x14C. Every page below the last one is zero, without the first two, which are not read.
+5. `NtFreeVirtualMemory(D, 960 KB, MEM_RELEASE)`. Only if it says yes: `DeallocationStack` = D + 960 KB, `StackLimit` = the same. In between nothing may fail or call out: this thread cannot end meanwhile, as it is the one running.
+6. The end of the thread: Wine frees `DeallocationStack` with size 0, which must be the exact start of the piece (`STATUS_FREE_VM_NOT_AT_BASE` otherwise). After 5 the piece begins there (`free_pages`, "shrink from the start"). If only 5's second half were left out, 64 KB would stay for each thread that ends.
+
+The guard page goes with the lower part, so this stack can no longer grow. It never does: nothing runs on it.
+
+**Who calls it:** the Perf DLL in `DLL_THREAD_ATTACH` (our loader switches these calls off for itself, `DisableThreadLibraryCalls`; Perf must not). That runs under the lock of the loader: no log, no waiting, about ten system calls. For threads that are there already: not from outside. Another thread could end between check and release, and its stack be somebody else's by then. An APC (`QueueUserAPC`) runs only if the thread waits alertably. So loaded early, as a START switch, it gets nearly all; count those it missed.
+
+**Tests before it goes into the game** (a small 32-bit program under the installed Proton):
+
+| what | expected |
+|---|---|
+| 100 threads begin, wait and end, ten rounds | addresses after each round as before the first, to 64 KB |
+| the same with half of them ended by `TerminateThread` and by `ExitThread` | the same |
+| exceptions caught in such a thread, also a stack that overflows on purpose with a handler | caught as without |
+| `GetThreadContext`, `SetThreadContext`, `SuspendThread` from another thread, also with SSE and AVX state | the same answers: this is what the record at the top is for |
+| `CreateRemoteThread`, `RtlCreateUserThread`, thread pool, fibers | begin and end |
+| something written into the lower part first | left alone, and counted |
+| 1 MB replaced by 256 KB (another Wine) | left alone |
+| native Windows | left alone, no error |
+| the game: `mapped_mb` at the login with and without | 1 MB less for each thread |
+
+**When to give up:** a different Wine or Proton build fails 2 to 4 by itself. The version is not compared; the shape is.
+
 - The first and third kind could be shortened in the same way, about 0.5 MB each. **Not recommended:** the driver may compile shaders on the first, and how deep that goes is not known.
 
 ## 3. The heap of the sound, 36 to 52 MB
@@ -155,13 +185,76 @@ It is a good place to save: at the upper end, where the driver gets its memory.
 
 What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest free place, so its next 190 MB no longer come out of the gap.
 
+## 7. Four trips from Agartha: where the addresses go
+
+Session of 2026-12-29 from 19:51, zones 3040, 3030, 3090, 3120, back in 5060 after each. From `perf.csv`; "else" is `mapped_mb` minus heap, pools, stacks and the fixed 379 (EXE, DLLs, symbols, sound, tables).
+
+| back in Agartha | `open_mb` | `mapped_mb` | heap | pools | else | `mapped` + `open` |
+|---|---|---|---|---|---|---|
+| start 19:53 | 1,398 | 1,725 | 552 | 232 | 280 | 3,123 |
+| trip 1, 19:55 | 1,001 | 1,980 | 726 | 252 | 338 | 2,981 |
+| trip 2, 19:57 | 960 | 2,071 | 786 | 258 | 366 | 3,031 |
+| trip 3, 20:00 | 756 | 2,187 | 823 | 281 | 422 | 2,943 |
+| trip 4, 20:02 | 740 | 2,196 | 815 | 282 | 438 | 2,936 |
+| **all four** | **-658** | **+471** | **+263** | **+50** | **+158** | **-187** |
+
+So 263 are the heap, 50 the pools, 158 something else of Windows' side, and 187 are not in `mapped_mb`.
+
+**The 187: mostly holes, not memory. LIKELY.** Two lists of areas, of two sessions, compared like with like (measured from outside, read only):
+
+| MB | 19:35, 44 min after the start | 20:02, 11 min and four trips |
+|---|---|---|
+| `open_mb` | 923 | 740 |
+| all of Linux' and Windows' areas together | 3,222 | 3,204 |
+| free above 0x68000000 | 874 | 892 |
+| ... of that in pieces `open_mb` counts (16 MB) | 784 | 704 |
+| ... in holes under 16 MB | 79 in 260 | 153 in 269 |
+| ... in holes from 1 to 16 MB | 45 | 105 |
+| largest hole | 611 | 493 |
+| free below 0x68000000 (worked out from `open_mb`) | about 140 | about 36 |
+| **shared with the graphics card** | **166** | **202** |
+| programs of the driver | 197 | 197 |
+| malloc's areas | 91 | 97 |
+
+- `open_mb` says 183 less, really about 85 less are free. The rest lies in more holes between 0x9FB00000 and 0xAE9D0000, where blocks of the client, malloc and chunks of the driver alternate. The client's heap can use them all, the driver those of 1 MB and more.
+- **The 416 MB seen at 20:02 are not all memory shared with the card.** The name `nvidia` also matches the driver's own programs, 197 MB. Counted as before it is 202, 36 more than at 19:35: two more pieces of 16 MB and some small ones.
+- **The region below 0x68000000 is full.** Only Windows' side can use it, and it takes the lowest free place first. From now on each MB of heap comes out of the large hole. So what `symbols` and `stacks` free there counts in full.
+
+**DXVK does not keep what nobody uses. PROVEN in the source** of the version installed (3.2.1, commit 104cf5c, `dxvk_memory.cpp`):
+
+- Memory of the card itself is not mapped and costs no addresses. Only what the program writes to is mapped.
+- On 32-bit those chunks are 4 to 16 MB (`determineMaxChunkSize`: 256 / 16), and for memory on the card that the program can write to up to 64 MB. The latter is one group of 67 MB here, the same in both lists.
+- Uploads of textures: 12 MB at a time, 48 on the way at most (`d3d11_initializer.h`), in chunks of 16 MB from the start. That is the loading of a zone.
+- An empty chunk goes after 20 seconds without use, one for each kind and time, so four take over a minute; up to 64 MB may be empty until then (`freeEmptyChunksInPool`). A chunk in which a single small thing lives stays: DXVK can move things only in memory that is not mapped.
+- It would fit that `mapped` + `open` was 142 lower a minute after trip 1, and 50 of that were back after trip 2. LIKELY, not followed.
+
+**Can it be lower?**
+
+| | gain | |
+|---|---|---|
+| `dxvk.conf`: size of the chunks | - | there is no such option |
+| `dxvk.maxMemoryBudget` | none | limits the memory of the card, whose addresses are not used; would make textures move out and in |
+| `d3d11.cachedDynamicResources` | none | moves buffers from the card to main memory; they stay mapped, and the drawing gets slower |
+| `dxvk.numCompilerThreads = 4` | 12 | section 4, more hitches. No |
+| a trim after a change of zone (`IDXGIDevice3::Trim`) | - | does nothing in DXVK ("Stub"), and it cleans up by itself |
+| a DXVK of our own with chunks of 4 MB | at most some 30 | to be rebuilt with each Proton. No |
+
+So nothing to do at DXVK or the driver. What is left is on our side:
+
+1. **The heap, +263.** At the end it holds 815 and uses 493: 322 MB lie free inside it, and its own clean-up could return 28. That is the largest single item, see [memory.md](memory.md).
+2. **"Else", +158. Not known what it is: OPEN.** In four sessions followed from the start it was 263 to 297 at first and 428 to 496 at the end. In a fifth, longer one it rose more slowly, 361 to 448 in 97 minutes with six changes of zone. That looks more like filling up than like a steady leak, but no session was long enough to be sure. Candidates: the heaps of Windows' DLLs (DXVK keeps its shaders and objects there), PhysX, the browser, a sound heap that grows. **Next step:** a command `/perf heaps` that goes once through `GetProcessHeaps` with `HeapWalk` and writes size and use of each, at the start and after each trip. It holds the heaps up for a moment, so by command only.
+3. **Holes, about 100.** Count them: a column with the free addresses to 64 KB beside `open_mb`, and one with the largest hole. Otherwise a session looks worse than it is. After `symbols` and `stacks`: the client's single blocks to the lower end (section 6).
+4. **Pools, +50**, never returned. First the column with their use (section 5).
+
+Not measured: a list of areas after each trip of the same session. With one at the start and one after each trip the 187 could be divided exactly.
+
 ## Recommended, in this order
 
 | | switch | MB | basis | risk | effort |
 |---|---|---|---|---|---|
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
 | 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
-| 2 | `stacks`: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
+| 2 | `stacks`, designed in section 2, not built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
 | 5 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
@@ -177,4 +270,4 @@ What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest fre
 - Whether the client keeps files of finished textures.
 - How much sound a long session holds.
 - How many workers have something to do at the same time.
-- How all this looks after several changes of zone: this was one snapshot in one zone.
+- What "else" in section 7 consists of.
