@@ -52,6 +52,7 @@ class SwlPadAddons {
         inside = false; var A:Array = all(); for (var i:Number = 0; i < A.length; i++) if (A[i].r == 3) { sel = i; break; } SwlPadArt.place(mc, W, H); redraw(); // one that is kept off is most likely what somebody comes for
     }
     function enter():Void { var a:Object = now(); if (a == undefined) return; inside = true; page = row = from = 0; kept = []; undo = undefined; said = ""; state = a.r; data.open(a.id); }
+    function peek(id:String):Void { var A:Array = all(); for (var i:Number = 0; i < A.length; i++) if (A[i].id == id) { sel = i; enter(); redraw(); return; } } // for SwlPadStage
     function leave():Void { inside = false; data.waits = false; undo = undefined; said = ""; sure.no(); }
     function deep():Boolean { return inside || sure.key != ""; }
     function back():Void { if (sure.key != "") sure.no(); else leave(); said = ""; redraw(); }

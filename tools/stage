@@ -1,6 +1,7 @@
 #!/bin/bash
 # Opens our own screens in the running game and takes pictures of them, through the addon "stage". docs/stage.md
 #   tools/stage start [names]     begins; names of people are replaced and the chat hidden, unless "names" is given
+#   tools/stage look              one step into the map, the list of addons or the Hotbar window, chooses nothing
 #   tools/stage open bags         press right [times]   close   hold l2 [ms] (goes on meanwhile)   wait ms   state   stop
 #   tools/stage shot NAME         the game's own picture, into build/showcase/NAME.png
 #   tools/stage clip NAME 8       records the game's screen for 8 seconds, no sound; thrown away if the game leaves the front or the stage ends
@@ -9,7 +10,7 @@
 # STAGE_DIR: the addon's folder. STAGE_OUT: where pictures go. STAGE_WAIT: seconds to wait until the game is in front and nobody touches it.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; D="${STAGE_DIR:-$HOME/.local/share/Steam/steamapps/common/Secret World Legends/swlpad/addons/stage}"; O="${STAGE_OUT:-$root/build/showcase}"; W="${STAGE_WAIT:-60}"; CLASS=steam_app_215280
 die() { echo "stage: $*" >&2; exit 1; }
-[ $# -gt 0 ] || { sed -n '2,10s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+[ $# -gt 0 ] || { sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 answer=""; get() { sed -n "s/^$1=//p" <<< "$answer" | head -1; }
 send() { # one command; false if the addon says no. Only one at a time, also from two terminals
     [ -e "$D/addon.dll" ] || die "the addon is not installed: ./install.sh stage, then switch it on in the settings under Addons"
@@ -31,7 +32,7 @@ window() { hyprctl activewindow -j 2>/dev/null | python3 -I -c 'import json,sys
 w = json.load(sys.stdin); print(w.get("class", ""), w.get("monitor", ""), int(bool(w.get("fullscreen", 0))), "%d,%d %dx%d" % (*w["at"], *w["size"]))' 2>/dev/null; } # the class, never the title or how it was started
 clip() { # only what shows the game alone: its output while it fills it, or else the place of its window
     good "$1"; local secs="${2:-8}" cls mon full place out rec w0 bad=""; [[ "$secs" =~ ^[0-9]+$ ]] && [ "$secs" -ge 1 ] && [ "$secs" -le 60 ] || die "1 to 60 seconds"; w0=$(window); read -r cls mon full place <<< "$w0"; [ "$cls" = "$CLASS" ] || { echo "stage: the game is not in front, no clip" >&2; return 1; }
-    send state; [ "$(get ready)" = 1 ] || { echo "stage: not ready, no clip: $(get why)" >&2; return 1; }; mkdir -p "$O"; out="$O/.$1.mp4"; rm -f "$out"
+    send state; [ "$(get shoot)" != 1 ] || { echo "stage: tools/shoot is filming, no clip" >&2; return 1; }; [ "$(get ready)" = 1 ] || { echo "stage: not ready, no clip: $(get why)" >&2; return 1; }; mkdir -p "$O"; out="$O/.$1.mp4"; rm -f "$out"
     mon=$(hyprctl monitors -j | python3 -I -c 'import json,sys; print(next(m["name"] for m in json.load(sys.stdin) if m["id"] == int(sys.argv[1])))' "$mon") || return 1
     if [ "$full" = 1 ] && gpu-screen-recorder --version > /dev/null 2>&1; then env --default-signal=INT gpu-screen-recorder -w "$mon" -f 60 -cursor no -o "$out" > /dev/null 2>&1 7>&- &
     elif [ "$full" = 1 ]; then env --default-signal=INT wf-recorder -o "$mon" -f "$out" > /dev/null 2>&1 7>&- & else env --default-signal=INT wf-recorder -g "$place" -f "$out" > /dev/null 2>&1 7>&- & fi; rec=$!
@@ -45,7 +46,7 @@ tour() { # a refused screen is left out with what follows it; the end of the sta
     local f="${1:-$root/tools/tours/all.txt}" skip="" line cmd a b job="" left=0; [ -r "$f" ] || die "no such list: $f"; on
     while IFS= read -r line <&9 || [ -n "$line" ]; do
         read -r cmd a b <<< "${line%%#*}"; [ -n "$cmd" ] || continue; case "$cmd" in open|close|hold) skip="";; esac; [ -z "$skip" ] || continue
-        case "$cmd" in wait) sleep "$(pause "$a")";; open|close|hold) send "$cmd" ${a:+"$a"} ${b:+"$b"};; press) press "$a" "$b";; shot) shot "$a";; clip) [ -z "$job" ] || wait "$job"; clip "$a" "$b" 9>&- & job=$!; sleep .4;; *) die "not for a tour: $cmd";; esac && continue
+        case "$cmd" in wait) sleep "$(pause "$a")";; open|close|hold) send "$cmd" ${a:+"$a"} ${b:+"$b"};; press) press "$a" "$b";; look) send press look;; shot) shot "$a";; clip) [ -z "$job" ] || wait "$job"; clip "$a" "$b" 9>&- & job=$!; sleep .4;; *) die "not for a tour: $cmd";; esac && continue
         echo "stage: $cmd $a: $(get text)" >&2; left=$((left+1)); send state; [ "$(get stage)" != off ] || { [ -z "$job" ] || wait "$job"; die "the tour ended: $(get why)"; }; [ "$cmd" != open ] || skip=1
     done 9< "$f"; [ -z "$job" ] || wait "$job"; send stop; echo "stage: done, $left steps left out. Look at every picture before you publish it: docs/stage.md says what is not hidden"
 }
@@ -54,6 +55,7 @@ case "$c" in
 start) begin "$@";;
 stop) send stop || die "$(get text)";;
 state) send state || die "$(get text)"; sed 1d <<< "$answer" | grep -v ^text=;;
+look) on; send press look || die "$(get text)";;
 open|close|hold) on; send "$c" "$@" || die "$(get text)";;
 wait) sleep "$(pause "$1")";;
 press) on; press "$@" || die "$(get text)";;
