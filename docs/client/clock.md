@@ -80,6 +80,7 @@ CALCULATED with 16,702 handovers of the old recording (170 s, 98 a second, befor
 - The wait jumps from frame to frame (a tenth under 0.9 ms, half under 3.3, a tenth over 6.4). The careful rule therefore sleeps almost never. The 2 to 4 ms hoped for cost 1 to 3% and more, and late frames are uneven ones.
 - Our switches have changed both threads since. A new recording could give other numbers, but server messages (up to 15 ms) and model jobs (11 ms) cannot be foreseen in any.
 - Messages of the server are handled (0x4210AE) before the clock and the input (0x8D91D0). A sleep before them would hold back warnings, so it could only stand between them and the input, and then the clock's step is older than the picture.
+- Found later: while aiming, the camera's turn is not read with the messages but near the end of the main thread's work (0xFC71D0, see [movement.md](../movement.md#even-turning)). So for looking around there is even less to win.
 - `limit` already gives less delay where the frame rate is capped.
 
 **Judgement: do not build.** It works against the goal of more frames a second.
@@ -95,6 +96,6 @@ PROVEN in our source: `src/core.cpp` turns the camera by mouse movements, sent f
 | 118 | 14% / 49% | 28% / 43% | 5% / 11% |
 | 144 | 31% / 43% | 35% / 59% | 6% / 13% |
 
-At a turn of 90 degrees a second and 118 fps, 14% is 0.1 degree, about 2 to 3 pixels from frame to frame over the whole picture. That is three to six times the clock's part, and in the thing one looks at all the time.
+At a turn of 90 degrees a second and 118 fps, 14% is 0.1 degree, about 2 to 3 pixels from frame to frame over the whole picture. That is three to six times the clock's part, and in the thing one looks at all the time. Measured since with a stand-in game under Wine (`test/look.sh`): the loop takes a little over 4 ms there, and at 118 fps the turn is off by 10%, in 1 frame of 100 by over 50%; with uneven frames by 23% and 64%. In the game itself it is not measured yet.
 
 **What became of it.** Built as `EvenCamera`, off by default, see [movement.md](../movement.md#even-turning). Reading the client showed that the turn is not taken with the messages at 0x8D91D0 but later in the frame, at 0xFC71D0; so that is where the stick's share goes in.
