@@ -294,3 +294,23 @@ Smaller, none of it gives a wrong shader:
 - **After 250 ms without a question:** pushes of the old way are dropped at the next question if the client has not taken them, and if it has, `SetCursorPos` has cleared them and begun the share anew. So neither twice nor a jump. In the test at most 14 steps in a frame at both changes, a pause of 246 ms.
 - **A frame longer than 250 ms:** the old way sets in and is dropped again; the limit of 50 ms holds.
 - **With the setting off** no question to Windows about the window any more. The one thing that differs from before is that an offered turn that is not taken goes back. That is meant, and said in movement.md.
+
+# Thirteenth round: `ready` tidies up its files (d0fdcc8)
+
+No way found in which a good shader that is needed today is lost, and nothing that must be repaired first. On copies only; not under Windows.
+
+Tried: the game's process ended by itself at 120 moments while 24.7 MB became 12.4 MB: each time the file was the old or the new one, whole to the byte. A copy of a real `shaders.bin` (56.7 MB, 10,742 records): all 9,242 shaders the same after copying; only 4.5 KB are of no use, so it would be left alone. 9,663 variants for depth: all the same after copying, also with one of the groups alone (9,573 rows), and with 40 damaged places nothing lost that was not broken before. `./build.sh test`, `faults`, `depths`, `shipped` pass.
+
+## Answers
+1. **Lost at a bad moment?**
+   - *Killed or no power:* the new file is flushed (`FlushFileBuffers`) before it takes the place of the old one, in one step. What is left of a stop is `.new`, deleted at the next start. No power was only read, not tried.
+   - *Disk full, swap refused:* the old file stays; tests for both are there.
+   - *A second game:* while copying we hold the only handle for writing. Between letting go and the swap another may take the file; then the swap is refused, as it is open.
+   - *A virus scanner:* holding either file it stops the swap, no harm. But a fresh file is what a scanner looks at, and we open it for writing right after the swap, once. If that is refused, the session goes on as if a second game had the file, and nothing is made until the next start. **Repair:** try again for a second or two when it is a sharing violation. The same for `variants.bin`.
+   - *Too large:* over 4 GB it is not opened, over 1 GB nothing is added. The lists take 24 bytes a row and more while they grow, in the game's memory; harmless at 66,000 rows, not at some millions. A limit of a million rows, above which nothing is tidied up, costs nothing.
+2. **Judged of no use although needed?**
+   - *shaders.bin:* no. One copy of each key stays, also of a group that is not known now; usable before others, the later before the earlier. Gone for good is only what has another layout.
+   - *variants.bin:* what a row needs is kept with it, also from a group that is gone, and gets its new place. Nothing is done unless all five groups are known. But then everything made with other options or another source goes at once. If the options are others for one session only (somebody tries another `shaders.xml`, an update that is taken back), all variants are gone and are made again: 22 minutes of one processor. Nothing wrong comes of it. A half-read list is not the danger: the client has read `shaders.xml` before it sets +0x3C (0xDBEEAA to 0xDC1637), and we wait for that, except when `ready` is switched on again later. If it is to be spared: tidy up only when the marks were the same at the start before.
+   - *Copying* `shaders.bin` does not look at the heads again, `variants.bin` does (`good`). If the file were another one than at the look, the copy would be rubbish of the right size. It takes a second game that comes and goes within microseconds. **Repair, one line:** `whole()` for each record before it is written.
+3. **When:** only at the first look into the files after a start, only without a world to look at. Asked at each record and once more before the swap; a stop leaves the old file, and that session does not try again. What cannot be stopped is the flush: on a slow disk it can take longer than the 7 s for which switching off waits, and then "it does not end" is said. Rare, and harmless.
+4. **`mend()` after a failed read** leaves the shader alone in both files, also when it is the one behind that cannot be read. **The count** is right: only what has no newer one, once, when it is put on the list.
