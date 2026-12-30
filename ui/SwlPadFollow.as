@@ -6,7 +6,7 @@ class SwlPadFollow {
     function SwlPadFollow(m:MovieClip, b:SwlPadBar) { mc = m; host = b; going = mc._visible = false; step = until = 0; said = ""; }
     static function ready():Boolean { return SwlPadCfg.num("Addons.follow") != 0; }
     static function may(who:ID32):Boolean { // the game lets you follow only members of your group or raid
-        if (!ready() || !SwlPadTarget.real(who) || !who.IsPlayer() || who.Equal(Character.GetClientCharID())) return false; var a:Array = SwlPadParty.order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(who)) return true; return false;
+        if (!ready() || !SwlPadTarget.real(who) || !who.IsPlayer() || who.Equal(Character.GetClientCharID())) return false; return SwlPadParty.belongs(who);
     }
     function no(why:String):Void { step = 0; SwlPadTarget.message(why); SwlPadBar.say("follow: no, " + why.toLowerCase()); }
     function start(who:ID32):Void { // who: from a menu, otherwise the one chosen
@@ -18,7 +18,8 @@ class SwlPadFollow {
     function chosen():Boolean { var me:Character = Character.GetClientCharacter(); var f:ID32 = me.GetDefensiveTarget(); return !SwlPadTarget.real(me.GetOffensiveTarget()) && SwlPadTarget.real(f) && f.Equal(wish); }
     static function heard(s:String):Boolean { if (s.substr(0, 9) != "[follow] ") return false; SwlPadBar.inst.trail.told(s.substr(9).split(" ")); return true; } // a line of the addon, not for the chat
     function told(a:Array):Void {
-        if (a[0] == "start") { start(); return; } step = 0; if (a[0] == "1") { going = true; id = new ID32(Number(a[1]), Number(a[2])); until = 0; words("Following " + name() + "     Circle: stop"); return; }
+        if (a[0] == "start") { start(a[2] > 0 ? new ID32(Number(a[1]), Number(a[2])) : undefined); return; } // /padfollow, or "Follow" in the menu for a player
+        step = 0; if (a[0] == "1") { going = true; id = new ID32(Number(a[1]), Number(a[2])); until = 0; words("Following " + name() + "     Circle: stop"); return; }
         if (!going) return; going = false; var why:String = a.slice(1).join(" "); if (why == "") { until = 0; mc._visible = false; } else { until = getTimer() + 4000; words("No longer following: " + why); }
     }
     function name():String { var s:String = SwlPadTarget.named(id); return s == undefined || s == "" ? "somebody" : s.length > 22 ? s.substr(0, 20) + "..." : s; }

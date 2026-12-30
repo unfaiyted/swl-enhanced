@@ -283,7 +283,7 @@ class SwlPadBar {
     }
     function useItem(id:Number):Void {
         if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
-        if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id <= 8) { target.use(id); return; } if (id == 9) { trail.start(); return; }
+        if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id == 9) { trail.start(); return; } if (id <= 11) { target.use(id); return; }
         scanBag(); var e:Object = items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         SwlPadOpened.begin(e.item, true); e.inv.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }

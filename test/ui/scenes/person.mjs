@@ -1,7 +1,7 @@
-// The game's own menu for a player, used with the controller.
+// The game's own menu for a player, used with the controller (OurPerson=0). Ours: people.mjs
 export default async ({ st, conf, logs, press, run, shot, check, saw, fire, double }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length;
-  await fire('hud'); await fire('chatwindow'); await fire('person', 700); check('person: asks for the pad', logs.some(l => /^screen \d+ 17$/.test(l)) && st.m === 17); await run(300); await shot('150-person');
+  conf.set('Settings.OurPerson', '0'); st.c++; await run(700); await fire('hud'); await fire('chatwindow'); await fire('person', 700); check('person: asks for the pad', logs.some(l => /^screen \d+ 17$/.test(l)) && st.m === 17); await run(300); await shot('150-person');
   await press('down', 'down', 'cross'); await run(300); check('person: does what a click does', last('CHOSE') === 'CHOSE Inspect' && st.m === 0 && !saw('RETICULE'));
   await fire('person', 800); await press('down', 'down', 'down', 'cross'); await run(300); check('person: past the line between groups', last('CHOSE') === 'CHOSE InviteToGroup');
   await fire('person', 800); await press('up'); await double('cross'); check('person: a double press removes nobody', count('CHOSE') === 2); await run(600); await shot('151-person-sure'); await fire('back'); check('person: Circle takes the question back', last('BACK') === 'BACK true'); await fire('back'); check('person: and then nothing more', last('BACK') === 'BACK false' && count('CHOSE') === 2); await press('cross'); await run(600); await press('cross'); await run(300); check('person: a second press does', last('CHOSE') === 'CHOSE RemoveFromGroup');
