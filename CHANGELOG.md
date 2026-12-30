@@ -8,6 +8,8 @@
 
 ## Not released
 
+- `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
+- `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
