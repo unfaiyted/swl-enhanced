@@ -327,7 +327,8 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 
 - **How to use it:** right after the login, and again at the same place after the trips. What grew is the difference.
 - **What it costs:** outside the game 160 to 250 ms on our own thread while the computer was busy. Others wait only while a heap is locked, at most about 25 ms for each heap, then it lets go and says so. So one short hitch is possible. Not measured in the game.
-- **What it cannot see:** Linux' side; under Wine the number of small blocks in a heap (it shows them in bundles). **Risk:** if another thread ends a heap of Windows in the very moment we go into it, the game could crash. Tried outside the game with a thread that makes and ends heaps all the time: nothing happened. That makes it unlikely, not impossible, so not in the middle of a fight.
+- **What it cannot see:** Linux' side; under Wine the number of small blocks in a heap (it shows them in bundles). On real Windows also what is inside the heaps other than the one of the process: `not looked into`.
+- **A heap that is taken away meanwhile** (`HeapDestroy` by another thread, between the list and our lock) made `/perf heaps` read memory that was gone, or wait for ever for a lock in it: a crash or a frozen game, rare but real, seen once in the test under load and at will with a pause put in between. Now we also hold the lock of the process's own heap. Wine's `HeapDestroy` needs it to take a heap out of the list, before it gives any memory back, so a heap that is still listed cannot go while we are in it. While we hold it, others also wait for the heap of the process. One small gap is left: just before that step `HeapDestroy` may already give back emptied parts of a heap without its lock. That was never seen, also not with four threads that fill and end heaps all the time
 
 ## Recommended, in this order
 

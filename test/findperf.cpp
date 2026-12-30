@@ -54,6 +54,12 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
 #include "findnews.h"
 #include "findtide.h"
 #include "findsteps.h"
+static DWORD g_mainThread;
+static LONG CALLBACK crashed(EXCEPTION_POINTERS* p) { // nobody wanted this one: says where, as the exit code alone says nothing. The last line before it names the part. The addresses of findperf.exe are found with llvm-symbolizer or nm
+    static LONG once; if (InterlockedIncrement(&once) > 1) return EXCEPTION_EXECUTE_HANDLER; auto r = p->ExceptionRecord; auto c = p->ContextRecord; char l[1400]; int n = 0; HMODULE me = GetModuleHandleA(0);
+    auto put = [&](DWORD a, bool all) { HMODULE m = 0; char f[MAX_PATH] = "?"; if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (char*)a, &m)) GetModuleFileNameA(m, f, sizeof f); else if (tweak::g_client && a - (DWORD)tweak::g_client < 0x3000000) { m = tweak::g_client; strcpy(f, "the client"); } if (!m && !all) return; char* e = strrchr(f, '\\'); n += snprintf(l + n, sizeof l - n, " %s+%lX", e ? e + 1 : f, a - (DWORD)m); };
+    n = snprintf(l, sizeof l, "FAIL findperf crashed: %08lX, %s %08lX, thread %lu%s, at", r->ExceptionCode, r->NumberParameters > 1 && r->ExceptionInformation[0] ? "writes" : "reads", r->NumberParameters > 1 ? (DWORD)r->ExceptionInformation[1] : 0, GetCurrentThreadId(), GetCurrentThreadId() == g_mainThread ? " (main)" : ""); put(c->Eip, true); n += snprintf(l + n, sizeof l - n, "; eax %08lX ebx %08lX ecx %08lX edx %08lX esi %08lX edi %08lX; on the stack", c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi);
+    DWORD s[1024]; SIZE_T got = 0; for (DWORD k = 1024; k && !ReadProcessMemory(GetCurrentProcess(), (void*)c->Esp, s, k * 4, &got); k /= 2) got = 0; auto t = IMAGE_FIRST_SECTION((IMAGE_NT_HEADERS*)((char*)me + ((IMAGE_DOS_HEADER*)me)->e_lfanew)); for (DWORD i = 0; i < got / 4 && n < 1000; i++) if (s[i] - (DWORD)me - t->VirtualAddress < t->Misc.VirtualSize) put(s[i], false); puts(l); return EXCEPTION_EXECUTE_HANDLER; }
 // A switch that fails while it goes on and has put its places back, with a client's thread still in its code: the DLL must not go
 static volatile LONG g_tuIn; static bool turnTest() {
     using namespace tweak; auto can = [](char*, int) { return true; }; bool had = g_stuck, all = true; auto say = [&](const char* w, bool ok) { printf("%s turn: %s\n", ok ? "ok  " : "FAIL", w); all &= ok; }; auto go = [&](bool (*set)(bool)) { Tweak t = {"none", "None", "", HOLD, can, set, 0, 0}; g_stuck = false; turn(t, true); return g_stuck; };
@@ -61,10 +67,10 @@ static volatile LONG g_tuIn; static bool turnTest() {
     g_tuIn = 1; a = go([](bool on) { patch::quiet(g_tuIn); return !on; }); g_tuIn = 0; say("the same with a count of its own", a); say("and afterwards free again", !go([](bool) { return false; })); g_stuck = had; return all;
 }
 int main(int c, char** v) {
+    g_mainThread = GetCurrentThreadId(); SetUnhandledExceptionFilter(crashed);
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
-    static char* base = b; SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* p) WINAPI -> LONG { auto x = p->ExceptionRecord; auto c = p->ContextRecord; printf("FAIL crashed: %08lx at %p, as the client counts %08lx; it wanted %08lx; eax %08lx ecx %08lx edx %08lx ebx %08lx esi %08lx edi %08lx\n", x->ExceptionCode, x->ExceptionAddress, (DWORD)x->ExceptionAddress - (DWORD)base + 0x400000, x->NumberParameters > 1 ? (DWORD)x->ExceptionInformation[1] : 0, c->Eax, c->Ecx, c->Edx, c->Ebx, c->Esi, c->Edi); TerminateProcess(GetCurrentProcess(), 1); return 0; }); // so that a crash says where
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; auto s = IMAGE_FIRST_SECTION(nt); // mapped this way its addresses are left as built, so adjust them here
     for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) VirtualProtect(b + s[i].VirtualAddress, s[i].Misc.VirtualSize, PAGE_EXECUTE_READWRITE, &o);
     for (char *p = b + d.VirtualAddress, *e = p + d.Size; p < e;) { auto r = (IMAGE_BASE_RELOCATION*)p; if (!r->SizeOfBlock) break; WORD* w = (WORD*)(r + 1); for (DWORD i = 0; i < (r->SizeOfBlock - 8) / 2; i++) if (w[i] >> 12 == IMAGE_REL_BASED_HIGHLOW) *(DWORD*)(b + r->VirtualAddress + (w[i] & 0xFFF)) += by; p += r->SizeOfBlock; }
@@ -92,6 +98,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "tide")) { char o_[96]; bool ok = tweak::tide::can(o_, sizeof o_) && tideTest(b); if (!same()) { puts("FAIL tide: the client is not as before"); ok = false; } puts(ok ? "PASS tide" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "steps")) { bool ok = stepsTest(b); if (!same()) { puts("FAIL steps: the client is not as before"); ok = false; } puts(ok ? "PASS steps" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "copies")) { char o_[96]; bool ok = tweak::copies::can(o_, sizeof o_) && copiesTest(); if (!same()) { puts("FAIL copies: the client is not as before"); ok = false; } puts(ok ? "PASS copies" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lists")) { bool ok = listsTest(b); if (!same()) { puts("FAIL lists: the client is not as before"); ok = false; } puts(ok ? "PASS lists" : "FAIL findperf"); return !ok; }
