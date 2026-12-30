@@ -8,7 +8,7 @@ Study of 2026-12-29, nothing built and nothing tried in the game. Addresses with
 
 | | What | Where | State | Costs in long frames | Gain | Risk |
 |---|---|---|---|---|---|---|
-| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock | 0xCE7E90 | mechanism PROVEN, cost estimated | below 1 ms for nearly every mesh, 3 to 5 ms for the largest | mostly under 1 ms a frame; no frame falls below 33 ms by it alone | low |
+| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock | 0xCE7E90 | mechanism PROVEN, cost estimated | below 1 ms for nearly every mesh, 1.6 to 5 ms for the largest | mostly under 1 ms a frame; no frame falls below 33 ms by it alone | low |
 | 2 | The drawing thread holds the same lock for the whole picture; loaders cannot make buffers meanwhile | 0xC60776 to 0xC607F0 | PROVEN; that it lengthens frames was NOT confirmed | at most 4 of 34 noted long frames | unknown, small | high |
 | 3 | "17,000 meshes" are changes of step; at most about one file is loaded for nine of them | 0xD1A60B | PROVEN for the counter, LIKELY for the share | see below | a margin saves work, not long frames | low |
 | 4 | One buffer for points and one for triangles for each part of a mesh, with a pool | 0xC44BA0, 0xC450E0 | PROVEN | about 0.1 ms a second on the drawing thread | none, dropped | |
@@ -61,15 +61,15 @@ ce82f8: push 26c2408 / call [LeaveCriticalSection]
 
 0x26C2408 is the lock of the whole drawing, named in 249 functions.
 
-**Size.** Of 37,327 meshes on the disk 4,000 were read: 1.95 parts a file; points in a part: median 348, mean 1,304, 95% below 4,990, 99% below 14,562, largest 63,283. The client's own function, run in the test of `points` on a busy computer, takes about 45 ns a point, and 80 for the largest mesh, where the order of the points has to be worked out too (a first estimate with a loop of our own said 10):
+**Size.** Of 37,327 meshes on the disk 4,000 were read: 1.95 parts a file; points in a part: median 348, mean 1,304, 95% below 4,990, 99% below 14,562, largest 63,283. The client's own function, run in the test of `points` on a busy computer, takes 25 to 80 ns a point in several runs, the first of a size longest, as the order of the points has to be worked out too (a first estimate with a loop of our own said 10):
 
 | Points | about |
 |---|---|
-| 1,304, mean | 0.06 ms |
-| 14,562, one in a hundred | 0.7 ms |
-| 63,283, largest | 3 to 5 ms |
+| 1,304, mean | 0.03 to 0.1 ms |
+| 14,562, one in a hundred | 0.4 to 1.2 ms |
+| 63,283, largest | 1.6 to 5 ms |
 
-The busiest half minute loaded about 2,300 files. Were they all meshes, the lock would be held for some 260 ms of 30,000, below 1%. **So this makes no frame of 33 ms.** Several loaders in a row at the lock could add up; by memory, Wine hands such a lock on in order and Windows lets a running thread go first, which was not checked.
+The busiest half minute loaded about 2,300 files. Were they all meshes, the lock would be held for 150 to 470 ms of 30,000, 0.5 to 1.6%. **So this makes no frame of 33 ms.** Several loaders in a row at the lock could add up; by memory, Wine hands such a lock on in order and Windows lets a running thread go first, which was not checked.
 
 **Repair.** Take the lock only for the device:
 
