@@ -8,6 +8,7 @@
 
 ## Not released
 
+- Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
