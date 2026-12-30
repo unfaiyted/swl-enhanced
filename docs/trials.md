@@ -73,3 +73,7 @@ The new setting in the camera section, once off and once on, turning evenly at t
 ## 7. The whole, anew
 
 `/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).
+
+## keepui, first try in the game (2026-12-30, about 12:03)
+
+Kingsmouth, teleports within the zone, the computer full of our own tests (load about 38). Longest frame of each: without 629 and 686 ms, with 494, 477 and 742. Eight windows stayed each time, none of the three was given up, hotbar and interface looked right afterwards. Too few and too noisy to say how much it saves. **To do again on a quiet computer: three without, three with, three without, `/perf` after each three.**
