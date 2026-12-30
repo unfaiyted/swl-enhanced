@@ -16,6 +16,10 @@ struct Known { int kind; const char* source; U file, now; }; static const char N
 static const Known KNOWN[] = {{VS, "colp_model.vsh", 0xFD8FD00B, 0xF10A3A05}, {HS, "colp_model.hsh", 0x6322399E, 0x6FA7D390}, {DS, "colp_model.dsh", 0x91F9160E, 0x9D7CFC00}};
 inline U get(const U8* p) { U v; memcpy(&v, p, 4); return v; }
 inline U fnv(const void* p, size_t n, U h = 0x811C9DC5) { for (auto b = (const U8*)p; n--; b++) h = h * 0x1000193 ^ *b; return h; }
+// Does this name of a source, or of what it includes, stay in the folder of the shaders? Subfolders are fine. Each part must be a plain name: nothing empty (so no slash in front either), no drive or stream, no dot or space at its end, which Windows would take off (so ".. " is a way up, too)
+inline bool below(const std::string& name) {
+    if (name.empty() || name.size() > 100) return false; for (size_t i = 0; i <= name.size();) { size_t e = name.find_first_of("/\\", i); if (e == name.npos) e = name.size(); if (e == i || name[e - 1] == '.' || name[e - 1] == ' ') return false; i = e + 1; } for (char c : name) if ((unsigned char)c < 32 || strchr(":*?\"<>|", c)) return false; return true;
+}
 // As the client does it: over the pieces between line ends and tabs, then the same of every file it includes
 template <class Read> bool source(const std::string& name, Read read, U& out, int deep = 0) { // read(name, text): false if there is no such file
     std::string t; if (deep > 8 || !read(name, t)) return false; if (size_t z = t.find('\0'); z != t.npos) t.resize(z); U h = 0xDEADF00D; auto cut = [](char c) { return c == '\r' || c == '\n' || c == '\t'; };
