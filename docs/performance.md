@@ -111,6 +111,8 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `twice` | large fixed models are drawn into the depth once; the client does it twice in a row | 2 to 3% | yes |
 | `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | below 1.4% in a busy place, 0.3% in a quiet one; part of it is exempt | tests only, see "Blocks built for nothing" |
 | `keepblocks` | these blocks stay from frame to frame while nothing they are made of changes | 1.5 to 2.5% in a busy place (estimate), next to nothing in a quiet one | tests only, see "Blocks built for nothing" |
+| `lists` | short lists sorted by hand, the three lists of all models searched eight entries at a time ([client/lists.md](client/lists.md), 1 and 2) | at most 0.8% (estimate); perhaps a long frame at a change of zone | tests only: a list of 4 things 2,360 to 870 ticks, a model out of three lists of 10,000 19,300 to 3,950 |
+| `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
