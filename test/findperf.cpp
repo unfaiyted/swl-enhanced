@@ -45,6 +45,7 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
 #include "finddownloads.h"
 #include "findpointer.h"
 #include "findheld.h"
+#include "findodds.h"
 #include "findrdb.h"
 #include "findbones.h"
 #include "findstarts.h"
@@ -72,6 +73,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "downloads")) { bool ok = downloadsTest(b); if (!same()) { puts("FAIL downloads: the client is not as before"); ok = false; } puts(ok ? "PASS downloads" : "FAIL findperf"); TerminateProcess(GetCurrentProcess(), !ok); } // the client's helpers sleep on
     if (c > 2 && !strcmp(v[2], "pointer")) { bool ok = pointerTest(b); if (!same()) { puts("FAIL pointer: the client is not as before"); ok = false; } puts(ok ? "PASS pointer" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "held")) { char o_[96]; bool ok = tweak::asked::can(o_, sizeof o_) && askedTest() && heldTest(b); if (!same()) { puts("FAIL held: the client is not as before"); ok = false; } puts(ok ? "PASS held" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "odds")) { bool ok = oddsTest(b); if (!same()) { puts("FAIL odds: the client is not as before"); ok = false; } puts(ok ? "PASS odds" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "bones")) { char o_[96]; bool ok = tweak::bones::can(o_, sizeof o_) && bonesTest(b, v[1]); if (!same()) { puts("FAIL bones: the client is not as before"); ok = false; } puts(ok ? "PASS bones" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "starts")) { char o_[96]; bool ok = tweak::starts::can(o_, sizeof o_) && startsTest(b); if (!same()) { puts("FAIL starts: the client is not as before"); ok = false; } puts(ok ? "PASS starts" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "news")) { char o_[96]; bool ok = tweak::telling::can(o_, sizeof o_) && newsTest(b); if (!same()) { puts("FAIL news: the client is not as before"); ok = false; } puts(ok ? "PASS news" : "FAIL findperf"); return !ok; }
@@ -104,7 +106,7 @@ int main(int c, char** v) {
         __m128 seven = _mm_set1_ps(7); __asm__ volatile("movaps %1,%%xmm7; pushl %3; call *%2; movaps %%xmm7,%0" : "=m"(seven) : "m"(seven), "r"((void*)ours), "r"(m), "d"(x) : "eax", "ecx", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "memory", "cc"); ok = _mm_cvtss_f32(seven) == 7; printf("%s box: the last register is left alone\n", ok ? "ok  " : "FAIL"); bad |= !ok; }
     if (DWORD* at = tweak::renderPlace()) printf("ok   the render thread's id: %08lx\n", 0x400000 + (unsigned long)((char*)at - b)); else { puts("FAIL the render thread's id: not found"); bad = 1; }
     { using namespace tweak; Mask m = 0; int n = 0; bool ok = !m; for (int i = 0; i < 128; i++) { ok &= !(m & bit(i)); m |= bit(i); ok &= (bool)(m & bit(i)) && (m ^ bit(i)) == (m & ~bit(i)); n += (bool)(~m & bit(i)); } ok &= !n && m == ~(Mask)0; printf("%s switches: 128 places in a set\n", ok ? "ok  " : "FAIL"); bad |= !ok; }
-    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b); bad |= !listsTest(b); bad |= !spaceTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !startsTest(b); bad |= !memoryTest(b); bad |= !newsTest(b); bad |= !gatherTest(b); bad |= !pointerTest(b); bad |= !heldTest(b);
+    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b); bad |= !listsTest(b); bad |= !spaceTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !startsTest(b); bad |= !memoryTest(b); bad |= !newsTest(b); bad |= !gatherTest(b); bad |= !pointerTest(b); bad |= !heldTest(b); bad |= !oddsTest(b);
     if (!same()) { puts("FAIL one of the switches from store on: the client is not as before"); bad = 1; }
     { // walk: the count and the switch share one place. The hint changes nothing in a list, and what one reading takes with it and without
         using namespace tweak; using patch::U8; auto lead = [&] { U8* at = flash::g_call.at; return at + 5 + *(int*)(at + 1); }; bool a = flash::start() && walk::set(true) && lead() == (U8*)flash::onWalk && flash::stop() && lead() == (U8*)flash::onWalk && walk::set(false) && same(), z = walk::set(true) && flash::start() && walk::set(false) && !same() && flash::stop() && same(); printf("%s walk and lists in one place\n", a && z ? "ok  " : "FAIL"); bad |= !(a && z);

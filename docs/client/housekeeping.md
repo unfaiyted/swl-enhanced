@@ -87,7 +87,7 @@ Each of the wrappers for NVIDIA's library first calls 0x14F7890, and that calls 
 
 **Tried to refute.** The lookup is deliberate: it notices when the library was unloaded and loaded anew. That does not happen here. Only computers on which `nvapi.dll` is there pay for it.
 
-**Smallest repair:** the import used at 0x14F78F0 through a function that keeps the first handle that is not zero. **Risk:** small. **Gain:** 0.11% at most, not measurable. Only worth adding to another change of these places.
+**Smallest repair:** the import used at 0x14F78F0 through a function that keeps the first handle that is not zero. **Risk:** small. **Gain:** 0.11% at most, not measurable. Only worth adding to another change of these places. **Built** together with the search of [math.md](math.md), 7, as `odds` (`addons/perf/t_odds.h`); not tried in the game yet.
 
 ## Looked at and fine, or fallen
 
