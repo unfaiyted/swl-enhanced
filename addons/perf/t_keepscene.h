@@ -1,13 +1,14 @@
 // keepscene: a cutscene. The client closes every window of the world when one begins and opens them all again at its end, some 50 in one frame, which is most of the second it stands still then (docs/client/loading.md). Here a few of them rest instead: closed for the client and hidden, but not thrown away.
 // The client can do that by itself: windows with one of two flags in Modules.xml (GMF_DONT_UNLOAD, GMF_PRELOAD) are only made invisible when they close, are told so (OnModuleDeactivated), and are shown again when they open (OnModuleActivated). 23 of its own windows always do. We lend that flag to the windows below for the one call that closes them at the start of a scene, and take it back at once. No answer of the client is changed: its windows are closed during the scene for everybody who asks, and it opens them itself at the end.
-// Only windows by name, each of them read: nothing they hear during a scene makes a sound, shows them, or sends anything. So not the weapons (their sounds), the ultimate (shows itself), the quests (sounds, and changes which quest is followed), nor the windows for shops, loot, trades and rewards (would open there).
+// Only windows by name, each of them read: nothing they hear during a scene makes a sound, shows them, or sends anything. So not the ultimate (shows itself), the quests (sounds, and changes which quest is followed), nor the windows for shops, loot, trades and rewards (would open there).
+// The gauges of the two weapons, by far the largest files among them, make a sound when a weapon is ready or empty. Our own UI turns that off while it rests (SwlPadRest.hush) and on again; without our UI at rest they are closed as ever.
 // If anything else than the end of the scene comes, they are thrown away as the client would have done at the start: another state (a teleport, a zone, logging out), before the client acts on it; another character or none; the character dies; addresses get short; the switch goes off. The same for a window that the client does not open again at the end.
 // Our own UI rests by itself meanwhile, see SwlPadRest. All of this runs on the client's main thread.
 #pragma once
 extern "C" { __attribute__((used)) volatile LONG swlpad_ksIn; __attribute__((used)) volatile int swlpad_ksHeld; __attribute__((used)) void *swlpad_ksMarks, *swlpad_ksGo, *swlpad_ksDrop, *swlpad_ksShow; } // somebody is in here; how many windows rest; functions of the client: its marks, what we stand before in a frame, let go of a thing, change a value of a window
 namespace tweak { namespace keepscene {
 using patch::U8; enum { MOST = 24, INPLAY = 1, SCENE = 0x10, OTHER = 0x1AC, KEEP = 0x20, KEPT = 0x60, NOBODY = 0x3BAA0C40 }; // OTHER: login, character creation, loading picture, dead, ghost. KEEP: the flag we lend, KEPT: it or the other one. NOBODY: a thing that counts its users in another way
-static const char* const REST[] = {"SwlPadBar", "SwlPadSmall", "AbilityBar", "LeftEnergy", "RightEnergy", "HUDXPBar", "Compass", "LatencyWindow", "DodgeBar", "AnimaWheelLink"};
+static const char* const REST[] = {"SwlPadBar", "SwlPadSmall", "AbilityBar", "LeftEnergy", "RightEnergy", "HUDXPBar", "Compass", "LatencyWindow", "DodgeBar", "AnimaWheelLink", "PlayerCastBar", "LeftWeaponStatus", "RightWeaponStatus"};
 typedef void (__stdcall *Close)(void*, int); typedef unsigned (__cdecl *Marks)(); typedef void* (__cdecl *Value)(const void*);
 static patch::Call g_call[3]; static volatile U8* g_world; static Value g_value; static const char* g_visible; static volatile bool g_want; static keepui::Who g_who; static U8* g_held[MOST]; // g_world: is the client in the world
 static volatile unsigned g_scenes, g_rested, g_back, g_other, g_gone, g_left; static int g_lines; static char g_shut[700]; static bool g_said; // since the last time: scenes, windows that rested and that came back; let go for another state, for the character or another reason, because the client did not open them. g_shut: names of those closed as ever
@@ -22,6 +23,9 @@ static bool off(const char* name) { // is this value of the client's settings th
 }
 static void away(U8* w) { if (*(LONG*)(w + 8) != 1 && !w[0x44] && clip(w)) ((Close)g_call[0].was)(w, 0); drop(w); } // without the flag the client throws it away. Only we still know it: then its interface is gone, and the file went with it
 static void letGo() { int n = swlpad_ksHeld; swlpad_ksHeld = 0; onesweep::Turn t; for (int i = 0; i < n; i++) away(g_held[i]); }
+static void quietly() { // the gauges of the weapons rest only with our UI, which keeps them silent
+    int n = swlpad_ksHeld, k = 0; for (int i = 0; i < n; i++) if (!strcmp(keepui::name(g_held[i]), "SwlPadBar")) return; onesweep::Turn t; for (int i = 0; i < n; i++) { U8* w = g_held[i]; if (strstr(keepui::name(w), "WeaponStatus")) { away(w); g_gone = g_gone + 1; } else g_held[k++] = w; } swlpad_ksHeld = k;
+}
 static bool still() { keepui::Who w; return keepui::who(w) && w.it == g_who.it && w.kind == g_who.kind && w.number == g_who.number; }
 struct In { In() { InterlockedIncrement(&swlpad_ksIn); } ~In() { InterlockedDecrement(&swlpad_ksIn); } };
 __attribute__((force_align_arg_pointer)) static void __stdcall onClose(U8* w, int how) { // the client closes one window
@@ -32,7 +36,7 @@ __attribute__((force_align_arg_pointer)) static void __stdcall onClose(U8* w, in
 }
 static void note(const char* what, int n) { if (!g_say || g_lines >= 40) return; g_lines++; char s[1000]; int l = snprintf(s, sizeof s, "keepscene: %s, %d windows", what, n); for (int i = 0; i < swlpad_ksHeld; i++) l += snprintf(s + l, sizeof s - l, " %.30s", keepui::name(g_held[i])); if (g_said) snprintf(s + l, sizeof s - l, "; closed as ever:%s", g_shut); g_say(s); }
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_ksFrame() { // once a frame, before the interface moves on
-    if (g_said) { note("a scene has begun, at rest", swlpad_ksHeld); g_said = false; } if (!swlpad_ksHeld) return; unsigned m = marks(); int n = swlpad_ksHeld;
+    if (g_said) { quietly(); note("a scene has begun, at rest", swlpad_ksHeld); g_said = false; } if (!swlpad_ksHeld) return; unsigned m = marks(); int n = swlpad_ksHeld;
     if (!(m & INPLAY) || (m & (SCENE | OTHER))) { if ((m & SCENE) && !(m & OTHER) && g_want && !g_short && still()) return; note("not the end of the scene, let go", n); g_gone = g_gone + n; letGo(); return; } // the scene goes on, or something else has come
     swlpad_ksHeld = 0; int back = 0; onesweep::Turn t; for (int i = 0; i < n; i++) { U8* w = g_held[i]; if (!w[0x44]) { away(w); continue; } back++; void* c = clip(w); static const bool no = false; if (c && !strcmp(keepui::name(w), "AbilityBar") && off("ability_bar_visibility")) show((U8*)c + 0x38, g_visible, &no); drop(w); } // the bar looks at this setting only when it is made, and the client shows whatever it opens
     g_back = g_back + back; g_left = g_left + (n - back); note("the scene is over, back", back);

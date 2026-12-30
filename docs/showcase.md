@@ -1,37 +1,65 @@
-# Showcase: the shoot, planned
+# Showcase: one evening of filming
 
-Pictures and clips for the README. The first ones are in `docs/pictures`: bags, character, abilities, menu, map. Nothing here is built yet except `tools/stage` ([stage.md](stage.md)); this is the plan for one evening of recording, about 30 minutes.
+`tools/shoot` is a director for the pictures and films of the README. It goes through a list of scenes with you: a card in the game says what to do, menus are gone through by themselves, and you only play what has to be played. It is for developers and not part of a normal install. Not yet tried in the real game, only with a stand-in for it.
 
-## Scenes
+```
+./install.sh stage        once, then start the game and switch it on: Main menu > Addons > Stage
+tools/shoot check         is everything there? Makes two seconds of film to see
+tools/shoot               begins, or goes on where it stopped. Now go to the game
+tools/shoot best          only the ten best, about 13 minutes instead of 28
+```
 
-| # | Scene | Who plays | Length | Shows |
-|---|---|---|---|---|
-| 1 | Walking up to a group of enemies, a fight, both sides of the hotbar used | you | 15 s | the hotbar answers every press |
-| 2 | Looting it by hand, then walking on over more | you | 10 s | the loot window without stopping, the list adding up things, money, XP |
-| 3 | Choosing an NPC with the D-pad, a conversation, a mission | you | 15 s | targets, conversation window, "New Mission" |
-| 4 | A mission handing itself in while you walk | you | 8 s | the reward on the list, no window |
-| 5 | Dodging: R1 twice, in two directions | you | 6 s | the dodge bar |
-| 6 | Paging the hotbar, putting an item on it | tool, then you | 8 s | four pages, the bag's menu |
-| 7 | Moving parts of the screen | you | 8 s | HUD layout |
-| 8 | Crafting, teleport, lore, agents, map (large), wardrobe | tool | pictures | the other windows |
-| 9 | Settings pages | tool | pictures | what can be changed |
+## In the game
 
-A place with few people and a small group of enemies: a corner of Kingsmouth, by daylight. The character sheet has to be taken again without the health bar behind it.
+A card at the top says which scene it is, what to do, how it stands (*Ready*, *Recording 6 of 15 s*, *Saved*) and which button comes next. It is in no picture and no film. It is only there while `tools/shoot` runs.
 
-## A director, to be built
+| Button | Typed | |
+|---|---|---|
+| Create + D-pad up | `/take`, `/done` | goes on: begin, done, next scene |
+| Create + D-pad down | `/again` | once more; the one before is kept in the folder `old` |
+| | `/skip` | another scene first |
+| | `/scenes`, `/scenes 22`, `/scenes fight` | the list in the chat; go to one |
+| | `/cut` | enough for today |
 
-So that nobody has to leave the game between scenes:
+The two buttons belong to the director only while it runs; otherwise nothing is on them, or what you put there. Commands cannot be put on a slot of the hotbar, so the buttons are the way for whoever holds a controller. It rumbles once when it begins to film and twice when it is done, if the controller can.
 
-- **A card** at the top of the screen: the number of the scene, what to do in one sentence, and the state: *ready*, *recording 6 of 15 s*, *saved*. The card is ours, so a clip starts only when it has gone, and it comes back at the end.
-- **Commands**, typed or on a hotbar slot: `/take` begins the scene on the card, or ends it early; `/again` throws the last one away and does it once more; `/skip` goes on; `/cut` stops everything. For play the hands stay on the controller, so a scene can also begin by itself:
-  - 1 arms on `/take` and records from the first moment of the fight, with the 3 seconds before it, until 2 seconds after it ends;
-  - 2 begins when a loot bag opens, 3 when a conversation begins, 4 when a mission is handed in.
-- **Seconds before the start** need a recorder that is always running and keeps the last ones (`gpu-screen-recorder` has a replay mode). To be tried first: the rest depends on it.
-- **Playing is allowed here.** The stage ends as soon as the controller is used, which is right for its tours. The director is another mode: it never opens a screen or presses anything, it only shows the card, hides names and records.
-- **Names** are replaced as on the stage, chat and name tags hidden. What the game itself draws has to be looked at afterwards.
-- **Afterwards**, `tools/stage cut <scene>`: trims, crops to what matters, makes the small moving picture for the README and keeps the full clip.
+**Scenes of the tool** (menus and windows) go by themselves, all that lie together after one confirmation. Hands off until the card rests at "Saved": any button, key or movement of the mouse ends the scene, and the card says so. These follow the rules of the [stage](stage.md): nothing is chosen, bought, sent, worn or used.
 
-## Before that
+**Your scenes**: the tool presses nothing at all. Some begin by themselves, at the first moment of a fight, of a loot window, of a conversation, or when a mission is handed in, and have the seconds before that in them too. Say that you are ready, then take your time.
 
-- `tools/stage shot`: pictures were 1800x1125 on a 2880x1800 screen, clips had the full size
-- tours: `clip` should hold the steps after it open until it has ended (the map closed two seconds early)
+You can stop at any moment, with `/cut`, Ctrl+C or by leaving the game. What is taken stays taken, and the next `tools/shoot` goes on with the rest. If the tool is killed, the addon puts everything back after six seconds.
+
+## Names
+
+While a scene is taken, names are hidden as on the stage: replaced in our windows; chat, name tags, team and the game's own target display gone. No picture is taken in a moment in which that is not certain: before it begins, while the chat is open for writing, and until the UI has said again that all is hidden. A film ended with a typed command ends where the typing began. **What the game itself draws is not covered**, see [stage.md](stage.md#names): subtitles, messages in the middle of the screen, people nobody knows in the group finder. Somebody standing near is seen too, without a name. So look at everything first.
+
+## Afterwards
+
+```
+tools/shoot sheet         one page with everything: ~/Videos/swl-showcase/sheet.png
+tools/shoot look fight    a picture of every second of a film, to look for names
+tools/shoot make          small moving pictures and pictures for the README, says how large they are
+tools/shoot make fight 3-9 w800 0.2,0.4,0.6,0.6     from second 3 to 9, 800 wide, and only that part of the picture (x, y, width, height)
+tools/shoot use fight loot                          puts them into docs/pictures, the README and the gallery
+tools/shoot forget fight  take it again next time
+```
+
+Only `use` changes anything in the repository, only for scenes that are named, and nothing is committed. The README has places for them (`<!-- shoot:... -->`), which stay empty until there is a picture; [gallery.md](gallery.md) shows all scenes and says which are still missing. `tools/shoot page` writes both anew.
+
+Films are 60 pictures a second in the game's own size, without sound, in `~/Videos/swl-showcase` (`SHOOT_OUT` changes that): a few MB a second. The small ones are WebP, as GitHub shows them in a README without a click: 640 or 800 wide, 15 pictures a second, 2.5 MB at most. Longer or finer ones are made coarser until they fit.
+
+The panel in the launcher comes before the game, so its picture is taken by hand: `tools/shoot add launcher <file>`.
+
+## The scenes
+
+`tools/scenes.txt`, with what each word means at its top. `tools/shoot list` shows them with length and place. They stand in the order in which they are taken, so that nobody travels much: first a quiet corner of Kingsmouth by daylight for all windows, then the same corner to play in, then enemies, then people. Settings that help: tab targeting (Controller > Targets), quests handed in by themselves (Settings > Quests), our chat window on (without it names cannot be hidden).
+
+## How it films
+
+Not from the screen. The addon copies the game's own picture on the graphics card, before the card, the pointer and other addons are drawn, and hands it over through a file in memory (`/dev/shm`, 50 MB, gone afterwards); `tools/shoot` gives it to `ffmpeg`, which uses the graphics card's encoder if there is one. So a notification or another window cannot be in a film, no recorder has to run, and the card can count while it films. The game's drawing thread never waits for any of this; if the computer cannot keep up, pictures are left out and the card says how many.
+
+For the seconds before a scene begins it films all the time while it waits, in pieces of a second, and throws the old ones away.
+
+Needed: `ffmpeg` with libwebp, ImageMagick, python3. While no shoot is on, all of it costs nothing: no picture is copied, no card drawn, no button looked at.
+
+Parts: `tools/shoot` (order of the scenes, films, pictures), `addons/stage/film.h` (camera), `card.h` (card), `src/stage.h` (what is allowed; the mode `play`, in which the stage can open and press nothing), `ui/SwlPadStagePlay.as` (tells what goes on, and whether names are hidden). `test/shoot.sh` goes through a whole evening with a stand-in game.

@@ -1,4 +1,4 @@
-SWL Controller @VERSION@
+SWL Enhanced @VERSION@
 Controller support for Secret World Legends: a cross hotbar, and menus made for a controller.
 
 Not made or supported by Funcom. It loads a DLL of its own into an online game; use it at your own risk.

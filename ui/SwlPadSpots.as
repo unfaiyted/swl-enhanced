@@ -2,7 +2,7 @@
 // A place: {key, box or rect, chosen: it is the chosen one, pick: choose it, left, first: choose it before left, right, wheel, drag}. Without left a click chooses, and is Cross on what is chosen already.
 class SwlPadSpots {
     static function on_(n:Number, h:SwlPadBar, s:Object, x:Number, y:Number):Object { // nothing else is open in the window
-        var F:Function = n == 1 || n > 33 ? SwlPadSpots3["s" + n] : n < 15 ? SwlPadSpots["s" + n] : SwlPadSpots2["s" + n]; return F == undefined ? undefined : F(h, s, x, y);
+        var F:Function = n == 1 || n == 34 || n == 35 ? SwlPadSpots3["s" + n] : n < 15 ? SwlPadSpots["s" + n] : SwlPadSpots2["s" + n]; return F == undefined ? undefined : F(h, s, x, y);
     }
     static function dead(n:Number, s:Object, o:Object):Boolean { return n == 7 && o == s.sets.parts || n == 24 && o == s.grid && s.form != undefined; } // only to be read, or not now
     static function redraw(n:Number, s:Object):Void { if (n == 27 && s.now != undefined) s.now.draw(); else if (n == 26) s.view.redraw(); else s.redraw(); }
