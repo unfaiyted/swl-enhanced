@@ -27,8 +27,8 @@ If something fails, correct it and run the job again; an existing draft gets the
 ## On your own computer
 
 ```sh
-release/package.sh 0.1.0-test                                  # build/release/swl-controller-0.1.0-test.zip
-test/release/linux.sh build/release/swl-controller-0.1.0-test  # installs into an invented game, updates, removes
+release/package.sh 0.1.0-test                                  # build/release/swl-enhanced-0.1.0-test.zip
+test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an invented game, updates, removes
 ```
 
 `test/release/windows.ps1 -Package <that folder> -Made build/release-test` then does the same for the Windows installer. With PowerShell 7 it runs on Linux too, without the registry and the rights of folders.

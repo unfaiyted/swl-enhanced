@@ -35,7 +35,7 @@ enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, T_NA
 #ifndef SWLPAD_VERSION
 #define SWLPAD_VERSION "built " __DATE__
 #endif
-static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit", "SWL Controller", SWLPAD_VERSION, "DualSense connected", "Controller connected", "No controller found, connect one at any time",
+static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit", "SWL Enhanced", SWLPAD_VERSION, "DualSense connected", "Controller connected", "No controller found, connect one at any time",
     "In the game, the controls of this mod are off", "DirectX 9 is chosen in the options, this mod needs 11", "swlpad.ini could not be changed", "Press a button on the controller to use it here", "Play with: controller", "Play with: the game's own controls"};
 inline int sizeOf(int w) { return w == T_NAME ? 18 : 14; }
 // What the panel says. The same again means the same picture, so it is only painted when something in here changes.

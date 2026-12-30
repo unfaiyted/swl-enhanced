@@ -328,9 +328,26 @@ So at least 94 ms, probably 150 to 165, in one round over the messages: about 35
 
 **The way of a message.** Once a frame `0x85BA70` goes through three connections with `0x8B8DF0`; `0x517930` takes a parcel apart and gives each message to `0x518080` (call at `0x517A16`), which has it done at once by `0x5189C0`, or puts it into a queue while `+0x3C` of the engine is set. All before the clock is read.
 
-**Built: `arrive`** (`addons/perf/t_arrive.h`), off by default, not tried in the game. It stands at that one call and puts aside full descriptions of characters that do not exist yet. 18 kinds of messages were read and concern only the one they are for, three of them a second one too: these wait behind him. Any other kind first makes everybody who waits. That the server sends no such other kind in the middle of an arrival is OPEN; if it does, the switch does little, and `/perf` names the kind. The limits are in [performance.md](../performance.md#the-rule-about-who-is-seen-read-this-before-you-build); they rest on an estimate of what one character takes, so they can be passed by a few ms. "In a fight" is asked five times a second.
+**Built: `arrive`** (`addons/perf/t_arrive.h`), off by default. It stands at that one call and puts aside full descriptions of characters that do not exist yet. 19 kinds of messages were read and concern only the one they are for, three of them a second one too: these wait behind him. Any other kind first makes everybody who waits. That the server sends no such other kind in the middle of an arrival is OPEN; if it does, the switch does little, and `/perf` names the kind. The limits are in [performance.md](../performance.md#the-rule-about-who-is-seen-read-this-before-you-build); they rest on an estimate of what one character takes, so they can be passed, by more if the processor is busy. "In a fight" is asked five times a second.
 
-**On a slow computer with possible enemies only** (30 of them, 6 ms each, 30 ms for the rest of a frame) 50 ms allow no second part: the test gives 178 ms instead of 184. With 100 ms allowed it is 61 ms. `SLIP` in `t_arrive.h`.
+**First try in the game** (2026-12-30, 14:11 to 14:13, Agartha, pads, processors 94% busy): nobody missing, but still frames of 164 and 170 ms. 166 people put off in 8 arrivals, the longest time for messages 138 ms of the 144 it would have been.
+
+- **What the two frames were:** almost only characters. Of the 5 samples of the first (74 to 134 ms) all lie in making them or in the scripts of their buffs and feats, of the 9 of the second (34 to 168 ms) 7, one is Flash and one a script. What came before the first sample is not known
+- **Why they were still made in one go:** the limit of 50 ms. With frames of 25 to 40 ms there was no room for a second part, so everything was made at once, as the test had foretold for a slow computer. Two of three people in Agartha count as possible enemies, as characters of the game do. One arrival was also ended by a message not read until then, `MoveTaskIIR_c` (`96C46740`)
+- **Why enemies came up to 162 ms later:** the time for one person and for the rest of a frame came from slow means, too small when the processor gets busy. This is likely, not proven
+
+Changed since: 250 ms for possible enemies and larger parts beyond that, both times learned quickly upwards. `MoveTaskIIR_c` (`0x83E8C0`) moves one character and carries one movement (+0x2C). A path, a place, a turn, a wait and "onto the ground" name nobody else and wait behind him; a jump, a throw, a dodge or an animation has him made at once, alone; only following, linking, formations and lists still make everybody. The other kinds that can come with an arrival (doors, loot, statues, shapes, spells) were not met in 8 arrivals; `/perf` names them if they come.
+
+### Characters taken away, and files read by the main thread
+
+All long frames recorded in a zone on 2026-12-30, from 15 s after arriving: 1,184 frames, 81.4 s.
+
+| | Time | Share | What could be done |
+|---|---|---|---|
+| taking a character away (`0x9BF690`, from many places that let go of the last use) | 0.6 s in 29 frames, up to 47 ms by few samples | 0.7% | put off the message that somebody leaves, a few a frame. He would then stand there some frames longer and could still be chosen as target, which the rule forbids today. `arrive` now counts how long it takes; not built |
+| files read by the main thread (`0x96916A`) | 0.9 s in 26 frames, most of them the first long one after an arrival | 1.1% | open: the stack of these samples does not show who asks. `reads` counts the kinds and whether it happens while somebody is made. If so, the files can be ordered from the loaders while he waits in `arrive`, as his description is there already |
+
+The 273 ms at 14:11:38 were 234 ms of such reading, by 5 of 7 samples; the 14% of the 184 ms frame were one or two samples.
 
 ### Other long frames, on four slow cores (12:38 to 12:49)
 
@@ -349,7 +366,7 @@ New characters explain the four longest in 5060 (145, 139, 125 and 108 ms: about
 
 - **Not a chain:** before the 123 ms frame the last long one had 38 ms. But the clock is read after the messages (`0x4210D7` after `0x4210AE`), so what they take counts for the same frame: 50 ms of new characters give a second step at once. `arrive` would take that away
 - **In the samples** it is one long sleep, up to 25 ms, in 21 of 370 long frames, 3% of their time in all. It comes together with new characters: of 14 frames over 50 ms in which some were made, 8 had it; of 49 others, 5. New bodies in the step, or more steps, would both explain that
-- **OPEN:** whether the step is slow or no processor is free for it. The threads seen during it were asleep, but `watch` looks at only one other thread at a time. `physics` counts it (`addons/perf/t_physics.h`)
+- **OPEN:** whether the step is slow or no processor is free for it. The threads seen during it were asleep, but `watch` looks at only one other thread at a time. `physics` counts it (`addons/perf/t_physics.h`). In Agartha it was no matter: 7,223 waits, 0.35 ms on average, 9.6 at most; 27 times more than one step. Fights in 3120 are still to be counted
 - If nobody is at work during most of it, the main thread could do the waiting pieces itself instead of sleeping. The step must not be moved or left out: the server is told what comes out of it
 
 ## First visits, the main thread's side

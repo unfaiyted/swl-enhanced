@@ -1,5 +1,5 @@
 <#
-SWL Controller for Windows: installs or updates the mod, or takes it out again.
+SWL Enhanced for Windows: installs or updates the mod, or takes it out again.
 
   Right-click this file > "Run with PowerShell", or in a PowerShell window:
     .\install.ps1                          installs or updates; your settings (swlpad.ini) are kept

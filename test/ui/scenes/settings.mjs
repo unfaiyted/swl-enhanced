@@ -1,6 +1,6 @@
-// The two menus for settings, "Settings" and "Controller": categories at the left, their rows at the right. That every setting has a place: scene hub.
+// The two menus for settings, "Settings" and "Controller": categories at the left, their rows at the right. That every setting has a place: scene hub. Their sizes: settings2.
 import pointer from '../pointer.mjs';
-export default async t => { const { st, conf, press, run, shot, check, menus, entry, setting, size, faults } = t;
+export default async t => { const { st, conf, press, run, shot, check, menus, entry, setting } = t;
   const now = () => menus('settings'), open = async n => { st.m = 0; await run(300); st.m = n; await run(600); }, name = async () => { const s = await now(); return s.pages[s.page].name; };
   // ---- the ways in and between ----
   await open(3); await entry('Settings', false); await shot('S00-menu'); await press('cross'); await run(500); check('menu: Settings', st.m === 1); await shot('S01-general');
@@ -29,8 +29,4 @@ export default async t => { const { st, conf, press, run, shot, check, menus, en
     for (const n of [1, 35]) { await open(n); const N = (await now()).pages.length; for (let c = 0; c < N; c++) { await press('r2', 'r1'); } } await setting('Buttons.L3'); await press('cross', 'r1', 'r2', 'l1', 'circle'); check('update: Circle in the list changes nothing', JSON.stringify([...conf]) === mine);
     await open(34); for (let p = 0; p < 4; p++) { for (const b of ['right', 'down', 'right', 'up']) { await press(b, 'cross'); await press('r1', 'down', 'circle'); } await press('square', 'right', 'circle', 'r2'); } await press('r1', 'down', 'l1'); await shot('S43-own'); st.m = 0; await run(900);
     check(`update: ${other} own values and assignments are the same after going through all three menus`, other > 120 && JSON.stringify([...conf]) === mine && sets() === n0); conf.clear(); for (const [k, v] of old) conf.set(k, v); st.c++; await t.reload(); }
-  // ---- sizes ----
-  for (const [menu, text, w, h] of [[70, 90, 1200, 750], [170, 125, 1200, 750], [100, 125, 1200, 750], [100, 100, 960, 600], [100, 100, 1920, 1080]]) { st.m = 0; await size(w, h); conf.set('HUD.MenuSize', String(menu)); conf.set('HUD.TextSize', String(text)); st.c++; await run(700);
-    for (const n of [1, 35]) { await open(n); s = await now(); let bad = 0, cut = ''; for (let i = 0; i < s.pages.length; i++) { const f = await faults(); if (f.faults.length) { bad++; console.log('     ' + (await name()) + ': ' + f.faults.slice(0, 4).join(' ; ')); } cut += (await now()).cut; await press('r1'); } check(`sizes: ${n} at ${menu} and ${text} on ${w} x ${h}`, !bad); if (cut) console.log('     cut there:', cut); await shot(`S5-${n}-${menu}-${text}-${h}`); } }
-  await size(1200, 750);
 };
