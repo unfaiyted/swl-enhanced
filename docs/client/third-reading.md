@@ -268,3 +268,49 @@ Nothing that must be repaired first. The test `lumps` passes on a copy; not trie
 - **Two turns old:** harmless for what is near now, as the client's own distance must be beyond the limit, too, and that is of this look.
 - **The leap:** in its first frame nothing near is put off, even if the leap is noticed a look late, by the same reason. But what was put off before the leap and is near after it has the old step until its meshes are read: in the test up to 13 frames, 222 of 259,249 looks (694 of 778,628 with the camera far out). Only with a leap within a few frames after a lump. It is said in performance.md, and it is still an exception to the rule "not by one frame". 30 looks are the one of the leap and 29 more; enough.
 - **Left over from `margin`:** `Past`, `g_past`, `remember()`, `g_back`, `g_again` in t_lumps.h: 256 KB (cleared when it is switched on) and a look into the table at each change, only to judge whether a margin would pay. models.md still names that as an open question, so either measure it once and take it out, or take it out now. Nothing else: the shared place 0x4D6192 has `lumps` as its only user, and an old `margin` in somebody's addon.ini is not read.
+
+# Twelfth round: the repairs of `ready` (f16172d) and of the even camera turn (a8db637)
+
+Nothing that must be repaired first in either. On copies only, not in the game.
+
+## `ready`
+The checks of the tenth round pass now: with the options set anew every 0.4 s (48 times, each time the old memory given back and filled with nonsense) `depths` makes 9,663 variants, all with the right mark, and the next start finds them all; a missing source after a refusal is not noted. `ready`, `shipped`, `second` pass.
+
+- **Copies:** `Way`, `Mask`, `Place` and `Adds` hold everything themselves. No pointer into a list that may move is left in them.
+- **One place:** `learn()` alone sets mask, number and "is it known", and only while `more` is not led to us. A survey with the same options touches nothing.
+- **The mask in the moment:** in `more` it is read from the entry's own group, under the lock. In `notes()` it is compared up to a third of a second and more after the client made the shader. If the client changes its options just in between, nothing wrong is kept: what is known is then the old, and the comparison fails.
+- **Without a number:** only the five groups of models, and only with the numbers of the known `shaders.xml`.
+
+Smaller, none of it gives a wrong shader:
+1. **A read that fails counts as a broken shader in `shaders.bin`.** `mend()` goes on only if the read worked and the shader is whole; otherwise it wipes the head, also of a good one. `broken()` for the other file makes the difference for the head of a row, not for what follows it (`fetch` says no to both). It costs making the shader again. Repair: leave it alone if it could not be read.
+2. **The number has another meaning than in 23cd95d** (names of the options instead of the bits). What a copy of that state has written is not taken but made again once.
+3. **The line "were made with other options ... and are made anew" comes at every start**, as the old records stay in the file and are counted again though newer ones are there. It also counts records without a number of all other groups, for which it is not true. Count only what is missing at the end.
+
+## The even camera turn
+`./build.sh test`, `look` (78 checks) and `mouse` pass on a copy of a8db637.
+
+- **Back to the old place:** what was offered is subtracted exactly, also at the edge of the window, as the movement that really came about is what is counted. `SetCursorPos` and every place set by somebody else clear it.
+- **Is there a turn without `SetCursorPos`, which would now be taken back?** Read in the client: 0x4A66E0 puts the pointer back only if the main mode says so (+0x3C). Yes for aiming, turning the camera and turning the figure. No for the usual mode, for the circle on the ground, and in the making of a character while nothing is dragged. The usual mode does nothing with the movement. The circle goes by the place of the pointer itself, so it would spring back if it were the main mode with a hidden pointer. But it is laid over aiming (+0x1C), and then aiming is asked, which says yes. And the way in of the usual mode and of the circle does not call what hides the pointer for the others, so the pointer is not ours there. To be tried in the game once: place a circle with the right stick.
+- **After 250 ms without a question:** pushes of the old way are dropped at the next question if the client has not taken them, and if it has, `SetCursorPos` has cleared them and begun the share anew. So neither twice nor a jump. In the test at most 14 steps in a frame at both changes, a pause of 246 ms.
+- **A frame longer than 250 ms:** the old way sets in and is dropped again; the limit of 50 ms holds.
+- **With the setting off** no question to Windows about the window any more. The one thing that differs from before is that an offered turn that is not taken goes back. That is meant, and said in movement.md.
+
+# Thirteenth round: `ready` tidies up its files (d0fdcc8)
+
+No way found in which a good shader that is needed today is lost, and nothing that must be repaired first. On copies only; not under Windows.
+
+Tried: the game's process ended by itself at 120 moments while 24.7 MB became 12.4 MB: each time the file was the old or the new one, whole to the byte. A copy of a real `shaders.bin` (56.7 MB, 10,742 records): all 9,242 shaders the same after copying; only 4.5 KB are of no use, so it would be left alone. 9,663 variants for depth: all the same after copying, also with one of the groups alone (9,573 rows), and with 40 damaged places nothing lost that was not broken before. `./build.sh test`, `faults`, `depths`, `shipped` pass.
+
+## Answers
+1. **Lost at a bad moment?**
+   - *Killed or no power:* the new file is flushed (`FlushFileBuffers`) before it takes the place of the old one, in one step. What is left of a stop is `.new`, deleted at the next start. No power was only read, not tried.
+   - *Disk full, swap refused:* the old file stays; tests for both are there.
+   - *A second game:* while copying we hold the only handle for writing. Between letting go and the swap another may take the file; then the swap is refused, as it is open.
+   - *A virus scanner:* holding either file it stops the swap, no harm. But a fresh file is what a scanner looks at, and we open it for writing right after the swap, once. If that is refused, the session goes on as if a second game had the file, and nothing is made until the next start. **Repair:** try again for a second or two when it is a sharing violation. The same for `variants.bin`.
+   - *Too large:* over 4 GB it is not opened, over 1 GB nothing is added. The lists take 24 bytes a row and more while they grow, in the game's memory; harmless at 66,000 rows, not at some millions. A limit of a million rows, above which nothing is tidied up, costs nothing.
+2. **Judged of no use although needed?**
+   - *shaders.bin:* no. One copy of each key stays, also of a group that is not known now; usable before others, the later before the earlier. Gone for good is only what has another layout.
+   - *variants.bin:* what a row needs is kept with it, also from a group that is gone, and gets its new place. Nothing is done unless all five groups are known. But then everything made with other options or another source goes at once. If the options are others for one session only (somebody tries another `shaders.xml`, an update that is taken back), all variants are gone and are made again: 22 minutes of one processor. Nothing wrong comes of it. A half-read list is not the danger: the client has read `shaders.xml` before it sets +0x3C (0xDBEEAA to 0xDC1637), and we wait for that, except when `ready` is switched on again later. If it is to be spared: tidy up only when the marks were the same at the start before.
+   - *Copying* `shaders.bin` does not look at the heads again, `variants.bin` does (`good`). If the file were another one than at the look, the copy would be rubbish of the right size. It takes a second game that comes and goes within microseconds. **Repair, one line:** `whole()` for each record before it is written.
+3. **When:** only at the first look into the files after a start, only without a world to look at. Asked at each record and once more before the swap; a stop leaves the old file, and that session does not try again. What cannot be stopped is the flush: on a slow disk it can take longer than the 7 s for which switching off waits, and then "it does not end" is said. Rare, and harmless.
+4. **`mend()` after a failed read** leaves the shader alone in both files, also when it is the one behind that cannot be read. **The count** is right: only what has no newer one, once, when it is put on the list.
