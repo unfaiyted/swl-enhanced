@@ -194,3 +194,46 @@ How much: the client changes a step only when a loader has brought the meshes, s
 - **`lockwait`:** its count is its own. The address lies on a border of 4 bytes inside the page, one write, so nobody sees half of it. With 0 there nobody is led to us, as no lock has that address.
 - **The circle, when somebody has put himself on top:** repaired. Gone through: he stays while it goes off and on; he goes while it is off, back to us or to Windows; somebody takes his place. In each either our bytes only lead on, or are armed again without taking him for the way on. One way is left: he goes away, `lockwait` goes off and gives Windows back, and he then comes again with the address he had kept from the first time instead of reading it anew. Then he leads to us and we would take him for the way on. No such program is known to me; not worth a change.
 - **`margin` holds steps only:** yes. `less` wants a step on both sides and `keep` a step at the nearer distance as well, `onOne` asks besides that something is in the picture. A thing that goes is passed on in the same look.
+
+# Even camera turn
+
+Read at 5d35146: `src/look.h`, `src/mouse.h`, `src/core.cpp`. The arithmetic was run by itself; the game was not.
+
+**Nothing to repair first. A camera that does not stop was looked for and not found.**
+
+## Does it stop?
+
+**There is a limit in time:** `flow` counts a speed for no longer than 50 ms (`MOST`) after the stick was last read. Run at 30, 60, 144, 240 and 500 frames a second with the reading thread dead while the stick is held: the last movement comes 50 to 67 ms later, 56 to 63 steps at a speed of 1,100 a second, then nothing. After letting go: no step.
+
+`settle()` stands in the third part of the `for`, so every `continue` passes it too, and only a round that called `turn()` with the pointer ours counts as spoken for. Gone through:
+
+| way out | what ends the turn |
+|---|---|
+| a window of ours opens (or one is asked for), zoom, a pointer is up | the round leaves or passes by before `turn()`, `settle` says 0, within 4 ms |
+| focus lost, and the 300 ms after it is back | the same |
+| controller unplugged | the same, and `step` takes the client's pointer away from us in the next round |
+| the game's own controls | the same |
+| HUD mode, a window of the game | `cursor::state()` is asked every 15 ms; then the pointer is no longer ours, `turn()` refuses, `settle` clears. `frame()` is not reached either |
+| login, loading screen | front: before `turn()`. Else see "Smaller", 1 |
+| switched off while the stick is held | the change clears, the old way goes on. `FreeMouse` off: refused and cleared |
+| core swapped | the last round may leave a speed: it ends by the 50 ms, and `stop()` puts the client's own function back |
+| the thread hangs or is slow | the 50 ms. If it hangs over 3 s at a swap the old core stays loaded; no turn from it |
+| controller asleep or out of reach, still open | **not ended, with the setting or without**: `HidPad::poll` hands out the last report for as long as Windows reports no error. As before; see 4 |
+
+## Smaller
+
+1. **Turning while the client does not take it.** 0xFC71D0 asks for the pointer in every frame, but 0x4A66E0 returns at once if +0x28 or +0x29 of the camera's object is 0, and then neither turns nor moves the pointer back. Both are switched by signals (0x4A66C0, 0x4A66D0, 0x4A6AD0, 0x4A6B20, connected at 0x4A56FF to 0x4A590E). PROVEN. When they come was not found; a cutscene is LIKELY. If the stick is held meanwhile, our share is added to a pointer nobody brings back, up to the edge of the window, and the first frame afterwards turns by all of it. The old way does the same, so nothing gets worse, but the promise that nothing whips the camera round does not hold there. Repair: keep the place from before our share; if no `SetCursorPos` has come by the next question, go back to that place before adding the new share.
+2. **`g_frames` stays 1 for good** once the client has asked. If another program later puts itself over the client's entry for `GetCursorPos`, the return address is its own, `frame()` is never reached again, and the stick no longer turns the camera at all until the setting is off. Repair: note the time of the last question and take the old way if it is more than 250 ms ago.
+3. **Off is not free.** `frame()` asks for the window's place (two calls of Windows) and takes the lock in every frame with the setting off as well, only for the counting. `room()` is needed only if there is something to add.
+4. A limit for a silent controller would be new for both ways: no report for 250 ms counts as let go. It needs to be known first whether every pad reports while nothing changes, so not now.
+5. After a long time without a question (asked by nobody for 15 s, stick held for 10, let go 5 s ago) the first frame still turned by 36 steps. At most 50 ms of turning, once.
+
+## Answers
+
+- **Who asks:** ours stands only in the client's own table of imports, so Steam's overlay and our DLLs ask Windows and get the true place. The client asks at four places (0xB1A0BC, 0xC5DEE9, 0xC96D5A, 0xFC7211). While aiming all four get the pretended place, as they did before this setting; only the return to 0xFC7215 adds a share. The pattern for that place fits once in the file.
+- **Shared memory:** speed, times, parts of steps and the pointer are written and read under one lock, by both threads, and the time is taken after the lock is held, so it cannot run backwards. `g_fed` belongs to one thread. No half speed.
+- **Off:** the same movements. `rate` gives the same numbers as the old line, by its test; `turn` says no and the old line goes on; `frame` adds nothing. What differs: the cost in 3, up to 60 lines in the log, and that a window whose place cannot be asked now moves the real pointer instead of taking 0,0.
+- **Two monitors, a window away from 0,0:** the pretended place and the borders are both on the whole desktop, also left of 0. Nothing found.
+- **Over 200 frames a second:** parts of a step are carried over, frames of no length divide by nothing. A slow turn gives frames with 0 and 1 steps; whole numbers allow no better.
+
+**Tests** on a copy: `mapper_test`, `look` and `mouse` pass. `look` lets go of the stick and has one frame of 200 ms; it does not try a hanging thread, nor a client that asks without taking the turn (1).
