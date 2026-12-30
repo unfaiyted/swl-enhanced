@@ -55,6 +55,8 @@ The forced call sets the flag every frame, so the check at 0xB1E276 never holds 
 
 **Smallest repair.** Lead the two calls at 0xB1B0B7 and 0xB1E317 through a function of ours that hands back the last answer for the same movie and the same position, if it was given in the same turn of the main loop. The first call at 0xB1B78E always asks and fills in the answers. The eight other callers of 0xB16900 and 0xB63B20 stay as they are.
 
+**Built** as `pointer` (`addons/perf/t_pointer.h`, `test/findpointer.h`); not tried in the game yet. In one turn of 32 everything is asked all the same, which says what it is worth and whether an answer would have been another one.
+
 **What could go wrong.** Between 1 and 3 other timers and handlers run, and can open or close a window: the pointer would have the wrong shape for one frame. If an answer were kept over a frame, clicks could go to the world instead of a window, so it must be dropped at the start of each turn, when a movie is added or removed, and on each button message. Movies advance before (0x4211CF), not between.
 
 **Not known yet:** whether a script reaches the UI between 1 and 3 in normal play. A first version should do both, ask and compare, and count the differences.
@@ -85,7 +87,7 @@ Each of the wrappers for NVIDIA's library first calls 0x14F7890, and that calls 
 
 **Tried to refute.** The lookup is deliberate: it notices when the library was unloaded and loaded anew. That does not happen here. Only computers on which `nvapi.dll` is there pay for it.
 
-**Smallest repair:** the import used at 0x14F78F0 through a function that keeps the first handle that is not zero. **Risk:** small. **Gain:** 0.11% at most, not measurable. Only worth adding to another change of these places.
+**Smallest repair:** the import used at 0x14F78F0 through a function that keeps the first handle that is not zero. **Risk:** small. **Gain:** 0.11% at most, not measurable. Only worth adding to another change of these places. **Built** together with the search of [math.md](math.md), 7, as `odds` (`addons/perf/t_odds.h`); not tried in the game yet.
 
 ## Looked at and fine, or fallen
 

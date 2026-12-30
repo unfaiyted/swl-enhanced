@@ -7,8 +7,8 @@ PROVEN: read in the code or counted. LIKELY: follows from it, not tested. OPEN: 
 **In short**
 
 - There is no second large thing lying around. The drawing thread limits about 92% of the frames, and each large part of it has a document already. What is left are single gains of 0.5 to 2%.
-- Best new find: **the client has a finished way to draw the depth of a whole model with one call, and ships it switched off** ("Merge DPP Meshes"). It costs memory and needs care with hidden parts.
-- Safest new find: **do the hint of `copies` earlier**, while the main thread waits anyway.
+- Best new find: **do the hint of `copies` earlier**, while the main thread waits anyway. Built.
+- The client has a finished way to draw the depth of a whole model with one call, and ships it switched off ("Merge DPP Meshes"). Read further, it is worth nearly nothing: the client itself forbids it where most depth is drawn. Dropped.
 - For how the game *feels*, not for its frame rate: **the clock of a frame counts whole milliseconds**. At 118 fps the world moves by 8 or 9 ms in turn. And the main thread reads the input half a frame earlier than it must.
 - `latent` breaks the rule by which other ideas were dropped. That is for the user to decide, see [below](#for-the-user-to-decide-latent).
 
@@ -38,7 +38,7 @@ Today, with all switches (medians of the tour):
 
 (Two figures: median of the zone lines alone, and of all lines.) The card is hardly waited for anywhere (0.03 to 0.23 ms). **The 1% low is a third of the mean**: long frames are the larger complaint in play, and there the work on loading counts more than anything here.
 
-`c_rest_ms` (about 1.4 ms) should not be read as time nobody uses. The averages of the other columns leave only about 0.55 ms. It is a mean of `max(0, total - max(main, drawing))` for each frame, so every unevenness between neighbouring frames adds to it. LIKELY; `grow.h` should take the two values of the same frame, or the document should say so.
+`c_rest_ms` was too high, 1.4 ms in the middle where the averages leave 0.6. PROVEN by arithmetic: for times of the same frame the mean of `total - max(main, drawing)` cannot be above the mean total less the greater mean, but it was in 283 of 312 lines. Frames below 0, which come from times that belong to the neighbour, had been counted as 0. Corrected in `grow.h`.
 
 ### Drawing thread, by subject
 
@@ -77,16 +77,16 @@ Nothing on the main thread's list raises the frame rate while the drawing thread
 
 | # | idea | evidence | gain | risk | work | Windows |
 |---|---|---|---|---|---|---|
-| 1 | `copies` earlier | LIKELY | 0.5 to 1% | small | hours | yes |
-| 2 | depth of a model in one call | code PROVEN, gain OPEN | 0.5 to 2% in busy places | middle: memory, hidden parts | 1 day for counting and a test, 3 in all | yes |
+| 1 | `copies` earlier | built, tests only | 0 to 1% | small | done | yes |
+| 2 | depth of a model in one call | DROPPED, see there | at most 0.7%, rather 0.1 to 0.3% | middle: memory, hidden parts | | |
 | 3 | exact clock of a frame | cause PROVEN, effect LIKELY | no fps, evener picture | small to middle | hours, a day with a test | yes |
 | 4 | main thread begins later | LIKELY | no fps, 2 to 4 ms less delay | middle | 1 to 2 days | yes |
-| 5 | things used together stored together | OPEN | 0 to 5% | middle to high | a day to measure, a week to build | yes |
+| 5 | things used together stored together | NOT BUILT: the client has pools for them, see there | at most 0.05 to 0.08 ms, below 1.2% of the drawing thread | middle | | |
 | 6 | drawing thread warms itself up while it stands | OPEN | 0 to 1% | middle | 1 to 2 days | yes |
 | 7 | the stages in the plain text scripts | OPEN | weak card only | the picture changes | hours | yes |
 | 8 | interval of lamp shadows | OPEN | below 1% | the picture may change | hours to look | yes |
 
-The percentages overlap and should not be added up with those of other documents. 1, 2 and 6 together: 1 to 3% if they hold, which only a comparison in the game shows.
+The percentages overlap and should not be added up with those of other documents. 1 and 6 together: 0 to 2% if they hold, which only a comparison in the game shows.
 
 ### 1. The hint of `copies` before the wait, not after it
 
@@ -98,7 +98,15 @@ The percentages overlap and should not be added up with those of other documents
 
 **What could go wrong.** The lock must not be held long: whoever adds a thing waits for it. Take it in pieces or measure how long. The hint must run only if the drawing thread is not done yet, else it delays the frame. The net against vanished places stays as in `t_copies.h`.
 
-**Proof.** Outside the game: the test that `copies` has, with the call before the wait. In the game: it writes both times to the log already, one frame in 16 without; then `/perf ab copies`. If it stays below 0.05 ms, remove the switch altogether.
+**Built** as `CopiesEarly`, on while `copies` is on. What came out while building:
+
+- **Asking once is worth nothing.** What was asked for is lost again within one to two milliseconds, whether the thread sleeps or goes round in a loop: 10,000 places over 64 MB, read one after the other, took 1.6 ms without, about 1.0 with a hint 0.3 ms before, and 1.6 again with one 3 ms before (busy computer, so rough). So it goes round and round from 0.7 ms before the wait usually ends until it does, at most 1.5 ms.
+- **`prefetcht1` does next to nothing** on this processor (Zen 5), `prefetcht0` works. Asked for too fast, much is dropped; a look at the semaphore after every 32 places gives it time.
+- The drawing thread is still at work, so no pointer may be followed. We ask for addresses noted down right after an earlier copying. That needs no lock and can touch nothing that is gone.
+- Tests, memory thrown out of all caches, 400 things: both threads stand 0.12 to 0.16 ms without and 0.02 to 0.03 with (the middle of 60, three runs). **This does not foretell the game.** The first way too takes a third of the time in the same test (0.114 to 0.037 ms) and won only a tenth in the game (0.483 to 0.437). Part of the stretch there is something else, and the drawing thread writes to some of the same places meanwhile, which no test here shows. So 0.05 ms is a fair guess, 0.1 the best case.
+- Price: the main thread keeps its processor busy up to 1.5 ms more in each frame. On four cores that may cost more than it brings.
+
+**Proof in the game.** The log line of `copies` has the time in which both stand, with and without, by chance one frame in four without. Two minutes in Agartha are about 2,500 frames without. If the mean with it is not at least 0.03 ms lower, the switch can go.
 
 ### 2. The depth of a whole model in one call ("Merge DPP Meshes")
 
@@ -112,17 +120,21 @@ So the client's makers did for depth what `instance` does for colour, and left i
 
 **Cost today.** Depth from inside Umbra: 0.91 ms a frame in a busy scene ([drawing.md](drawing.md)), 0.08 in a quiet one. `twice` has taken a part of it since.
 
-**Gain.** Only models with two or more simple parts win. [lists.md](lists.md) says that a thing seems to have few parts. If a fifth to a half of the calls went away: 0.05 to 0.2 ms.
+**Why it falls.** 0xDBA1A0 has three callers, and its last argument says "no merged mesh" (0xDBA356). PROVEN in the code, the shares from the old recording:
 
-**What could go wrong, and what must be solved first**
+| caller | argument | samples | for what |
+|---|---|---|---|
+| 0xDBAC39, by 0xDA0C35 | **1: forbidden** | 4,952 (87%) | depth and slopes of nearly everything in view |
+| 0xDBABC9 | 0 | 502 (9%) | shadows |
+| 0xDBAB59, by 0xDA0C4C | 0 | 256 (4%) | depth of what fails the look at 0xDA09E0 |
 
-1. **Hidden parts.** Taking a single part looks at its bit for "hidden" (+0xC, bit 0). The merged mesh does not ask. A part switched off later would still write depth and leave a hole in the picture. The repair is ours to add: with any marked part hidden, take the single ones, by leaving 0xDBA367 with 0.
-2. **Memory.** 0xDB8690 reads the points from a copy in memory (mesh +0x730 and +0x740, each +0x14). With the byte off the client frees these copies at 0xDB9526 to 0xDB9570. With it on that code is skipped, so they stay. Today's largest free piece was 430 to 820 MB. How much this is has to be counted; the client counts the merged buffers itself at 0x256479C and 0x25647A0.
-3. Only models loaded afterwards have it, so a comparison needs a change of zone for each side.
-4. `twice` and `instance` look at single parts. All three together are not read through.
-5. Old, unused code. It may simply be broken.
+LIKELY with a reason: with that argument the pass takes the material of some parts into account (0xDBA49F, 0xDBA58C), which a merged mesh does not have. So the byte would do nothing for the 0.91 ms of the busy scene but for a few hundredths.
 
-**Proof.** First only count, as in `calls`: how many depth calls belong to models whose every simple part is visible, and how many calls one mesh for each would leave. Below a third saved: drop it. Then the byte in a quiet place, and the picture compared.
+What is left are shadows. All of them are 4.3% of the drawing thread, the drawing calls in them 1.0%, collecting 0.2%. A mesh file has 1.95 parts on average ([models.md](models.md)). If every part were simple and none hidden, half of the calls would go: **at most 0.7% together with the third caller**, and rather 0.1 to 0.3%, as parts with cut-out textures stay single and `shade` has taken shadows since.
+
+**Price.** The copies in memory: about 28 KB for an average part (1,304 points of 16 bytes and 7 KB of triangles), so some 45 MB for the 1,700 parts that the 101 MB of points and triangles in [models.md](models.md) stand for, and the merged buffers on top. And a repair for hidden parts, which it does not look at.
+
+No counter was built: 0.02 ms a frame for 45 MB of addresses is no trade, whatever it would count. Not known are the share of models with two simple parts in view and how often one is hidden.
 
 ### 3. An exact clock for a frame
 
@@ -150,11 +162,52 @@ So the client's makers did for depth what `instance` does for colour, and left i
 
 **Proof.** Time from 0x8D91D0 to Present, counted by ourselves, beside the frame rate.
 
-### 5. Things used together stored together
+### 5. Things used together stored together: NOT BUILT, too little is left
 
-"Another allocator" is dropped in the documents because taking and giving back memory is only 0.2 to 0.7%. That is the wrong half of the question. [math.md](math.md) and [drawing.md](drawing.md) both end with "waiting for memory is what costs". *Where* things lie decides that, and nobody has looked. Mods for other old 32-bit games do replace the heap ([one for New Vegas](https://nexusmods.com/newvegas/mods/69779)); they promise fewer stutters and hardly any frame rate, so expect little.
+The question was whether what both threads walk through in every frame lies scattered, and whether places of its own at creation would bring it together. Worked out 2026-12-30 from the code and the recordings of 2026-12-29 (from before most switches); the game was not running. **The client has done the main part itself, and what is left is reckoned below 0.1 ms a frame.**
 
-Not a new heap for all. At most a pool of its own for the two or three classes that the drawing thread walks through each frame: parts, models, groups. OPEN: count first how the objects of one group lie to each other. `cold` can do that with one more column. If neighbours in the list already lie within the same 4 KB most of the time, drop it. `gather` and `steps` (large pages) take a part of the same gain with far less risk and should be decided first.
+**Who has a place of its own already** (PROVEN by reading; a pool is 0x8B1B60, given its size and how many a piece holds):
+
+| what | bytes | where from |
+|---|---|---|
+| groups of things to draw | 0x74 | pool 0x1BDF9B4, 16,384 a piece (0xDA4B48) |
+| nodes of their tree | 0x20 | one block of 1.5 MB of the tree's own, room for 48,000 (0xDA5EAF, 0xE609B0) |
+| models | 0x384 | pool 0x1BDFA80, 128 a piece (0xCBCE7A, 0xDB902C) |
+| the "things" whose distance is looked at | - | no block at all: they are the model from +0x200 on (0xCD88DE) |
+| parts | 0x804 | pool 0x1BD8E80, 1,024 a piece (0xCDAAA0) |
+| Umbra | - | 89 to 299 blocks for 4 to 14 MB (`memory.csv`), so large ones |
+| **rows of a model: its parts (+0x254), its distances (+0x240)** | 4 for each entry | **the pools by size, together with everybody's blocks of that size** (0xCDD0F7, 0x909977) |
+
+**What place is worth on this processor.** One read of each object, nanoseconds an object, about 8 of them for the work itself; 4 KB pages, 24 and 64 MB read in between, middle of 41 rounds, two runs, computer in use:
+
+| | all over 256 MB | own pool, any order | own pool, in the order of the walk |
+|---|---|---|---|
+| 400 models | 59 to 103 | 42 to 51 | 12 to 13 |
+| 1,300 parts | 39 to 90 | 47 to 54 | 10 to 11 |
+| 1,300 rows of 8 bytes | 63 to 74 | 16 to 19 | 8 to 12 |
+| 5,000 rows of 16 bytes | 37 to 61 | 21 to 26 | 8 to 12 |
+
+So an object of 64 bytes or more gains little from a pool, as it takes the same lines of cache wherever it lies, and these have their pool. Small rows do gain, as several share a line. The order of the walk would gain most, but cannot be had at creation, see below.
+
+**The reckoning.** 1% is 0.071 ms on the drawing thread and 0.040 on the main thread (samples of half a millisecond over 22,000 frames). A sample stands one instruction behind the read that waited.
+
+| read | waits | could be won at most |
+|---|---|---|
+| rows of parts, drawing (0xCD9C66, 0xDBAA49, 0xDB995C and smaller ones) | 0.77%, 0.054 ms | three quarters, 0.041 ms |
+| rows of distances, drawing (0xD98F69) | 0.51%, 0.036 ms | a good half, 0.020 ms. `distances` fetches them already |
+| rows of parts, main (0xCDB756) | 0.18%, 0.007 ms | 0.005 ms |
+| **rows together** | **0.10 ms** | **0.066 ms, 0.046 beside `distances`** |
+
+That assumes that they lie all over the memory today. They lie in pools by size, so the truth is less. Adding the table of shaders (0xE1F820, 0.64%, size of its entries not looked up) would give 0.034 more, so 0.080 beside `distances`: still below 0.1, for two patches in the making of blocks.
+
+**The order of the walk:**
+
+- **Distances:** 5,000 models a frame, three lines and a row each, about 20,000 lines. The three lines wait 2.3%, 0.17 ms or 33 ns a model, less than one read from far memory. So most of them are in the cache or in good order already (LIKELY). A pool gives the place freed last first, so the order suffers with each change of zone. Handing out places by address would help here by perhaps 0.1 ms, but `distances` fetches the same reads and changes nothing in the allocator.
+- **Parts and models while drawing:** the order is Umbra's and changes with the view. No order at creation fits.
+- **Groups:** walked by their key, not by age, so no order at creation fits either. `told` leaves the whole walk out.
+- **Flash and the keys of the animations** (the largest waits of the main thread): Flash has a heap of its own, and the keys are found by halving inside one row. Neither is a matter of the client's allocator.
+
+**What would reopen this:** a new recording, with today's switches on, in which the three reads of the rows together still stand above 2% of the drawing thread. Page lookups are another matter: `gather` and `steps`.
 
 ### 6. The drawing thread warms itself up
 
@@ -176,7 +229,7 @@ A whole menu for the renderer is still in the client (built at 0xC53F00 to 0xC5B
 
 | entry | state | use |
 |---|---|---|
-| Merge DPP Meshes 0x2564690 | off | idea 2 |
+| Merge DPP Meshes 0x2564690 | off | nearly nothing to win, idea 2 |
 | Use Fog Culling 0x1B70416 | **on** | nothing to win |
 | Occlusion test for local lights 0x1B964FC | **on** | nothing to win |
 | Enable DBT 0x1B973A2, Simple/Complex 0x1B97303 | on | nothing to win |
@@ -193,8 +246,8 @@ Hidden settings for sound and cloth exist as well (`AudioMaxChannels`, `AudioMax
 
 | what is said | verdict |
 |---|---|
-| "`copies` brings nothing" | proven only for its present place, see 1 |
-| "another allocator brings nothing" | proven for the time in it, never looked at for the place of things, see 5 |
+| "`copies` brings nothing" | proven only for its first place, see 1 |
+| "another allocator brings nothing" | right, now for the place of things too: the large ones have their pools, see 5 |
 | "the main thread does not matter" | right here. Wrong for the delay (4), and for a computer with a slow processor and few things in view |
 | "`limit` gives an even picture" | half. The wait is exact, the client's clock behind it is not (3) |
 | "DXVK's settings and builds bring nothing" | right for the frame rate. Version 3.2 has an exact show time, only with vsync and its own limit ([article](https://gamingonlinux.com/2026/11/dxvk-3-2-brings-improvements-for-frame-pacing-nvidia-reflex-vram-eviction-logic-and-more)). For evenness on a 60 or 120 Hz screen that is worth one try, beside section 5 of platform.md |
@@ -217,7 +270,7 @@ Hidden settings for sound and cloth exist as well (`AudioMaxChannels`, `AudioMax
 | `keepblocks` | one long comparison in a busy place, then keep or drop | estimated 1.5 to 2.5%, never measured in the game. `consts` and `instance` came since and may have taken the cheaper half of what a kept block saves |
 | `texkeep`, `trim`, `smallcache` | drop or leave without a card | `store` and `shaderroom` do the useful part; `smallcache` works against `store` |
 | `ahead` + `told` + `news` | one switch, or drop all | the same walk over the groups. One last comparison, then decide |
-| `copies` | move (idea 1), else drop | |
+| `copies` | moved (idea 1). Look at its line in the log, else drop | |
 | `hash`, `box`, `math`, `distances`, `checks`, `views` | join as one, "quicker calculations" | estimated at 1 to 3.6% each, mostly too little for a short comparison, all without a change of the picture. Fewer lines for users, and one comparison that can show something |
 | `lists`, `bones` | into the same one after a test | same kind |
 | `gather` + `steps` | join, decide by one comparison | both are large pages; `steps` before, `gather` after |
@@ -250,7 +303,7 @@ What would help most here: one table of "which kind of computer, which switches"
 | exact limit and exact clock | limit there, clock missing: 3 |
 | begin the frame later | missing: 4 |
 | known patches for Umbra 1.5, Scaleform, PhysX 2.8 | none found that would fit. PhysX is 5% of the main thread, so nothing to win |
-| several draws in one, equal things together | `instance`, and 2 |
+| several draws in one, equal things together | `instance` |
 
 ## Looked at and fell
 
@@ -265,7 +318,6 @@ What would help most here: one table of "which kind of computer, which switches"
 ## In which order
 
 1. The user decides about `latent`.
-2. Idea 1, with its present test. Hours, and it settles `copies` either way.
-3. Idea 2, counting only. Hours, and it says whether the rest is worth two days.
-4. The readers of 0x355D6B0 for idea 3.
-5. In the game, in quiet: `/perf ab long gather` before anything of idea 5; `/perf ab long ahead`; `/perf ab long keepblocks` in a busy place.
+2. Idea 1 is built: two minutes in Agartha with `copies`, then the log.
+3. The readers of 0x355D6B0 for idea 3.
+4. In the game, in quiet: `/perf ab long gather`; `/perf ab long ahead`; `/perf ab long keepblocks` in a busy place.
