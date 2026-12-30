@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **Enemies that you kill fall over when your blow lands**, not before: a new addon, Looks, with "Falls wait for your blow", both off at first. The game already waits like this with the damage numbers. Only the picture waits, 0.6 s at most; health, target, loot and experience are as quick as ever. Players, bosses and what others kill fall as before. `/looks` says how often and how long falls waited. Not tried in the game yet
 - **The challenges and the login rewards that the game opens after logging in come in our window.** Until now the challenges opened in the game's window, for the pointer only, and the login rewards in the game's with marks on it. R3 in our window still opens the game's
 - **The game's tooltips stand beside our windows**, upper edges level, instead of hanging down from the middle over the health bar and the cross hotbar. Where a window left too little room, as the abilities, the auction house and crafting did, the tooltip covered the middle of it; those windows now move a little to the left when they open
 - **The click felt for a button in our menus is firmer** (Rumble): 45 ms instead of 20, and stronger. One of 20 ms was sometimes over before the controller was told, or too weak to notice

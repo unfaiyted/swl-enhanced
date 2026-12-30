@@ -1,0 +1,13 @@
+#!/bin/sh
+# addons/looks: its places in the installed client, and what it does to the client's own round over a character's animations. No game. Then the addon in the real DLL: another client is left alone, and nothing is touched while its settings are off.
+cd "$(dirname "$0")/.." || exit 1; trap "\"$PWD/tools/winedone\"" EXIT; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; mkdir -p "$WINEPREFIX"
+toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wall -Wno-misleading-indentation -Isrc -o build/test/findlooks.exe test/findlooks.cpp || exit 1
+t=$(mktemp build/test/said.XXXXXX); env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout 120 "$W/wine" build/test/findlooks.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" > "$t"; r=$?; tr -d '\r' < "$t"; grep -q '^PASS' "$t" || { echo "FAIL findlooks: ended without a result"; r=1; }; rm -f "$t"; "$W/wineserver" -k
+# the addon in the real DLL, in a program that is not the client
+T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; A="$T/swlpad/addons"; L="$T/swlpad.log"; rm -rf "$T/swlpad" "$T/Data" "$T/Scripts"; mkdir -p "$U" "$A/looks" "$T/Scripts"; rm -f "$L"; cp build/addons/looks/* "$A/looks/"; { cat test/test.ini; printf '\n[Addons]\nlooks=1\n'; } > "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll "$T/"
+say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\n' "$1" >> "$T/ClientLog.txt"; }; till() { i=0; until eval "$1" 2> /dev/null || [ $i -ge 120 ]; do sleep .1; i=$((i+1)); done; }; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; r=1; fi; }
+FAKE_MS=9000 ./test/headless.sh > /dev/null & H=$!
+till 'grep -q "addon looks: started" $L'; till 'grep -q "game focus: 1" $L'; sleep .8; ck "as it comes: nothing is switched on" 'grep -q "\[looks\] nothing is switched on" $L'; id=$(sed -n "s/.*SwlPadCommand //p" "$T/Scripts/looks" | tr -d "\r"); say "command 4 $id"; till 'grep -q "Looks: nothing is switched on" $U/say.xml'; ck "/looks says so" 'grep -q "Looks: nothing is switched on" $U/say.xml'
+say "set 5 Addon.looks.Falls=1"; till 'grep -q "addon looks: refused" $L'; ck "switched on in another client: says so and does nothing" 'grep -q "\[looks\] this client is not as expected, nothing changed" $L && grep -q "addon looks: refused" $L'
+wait $H; ck "and the program goes on" 'grep -q "^frames" $T/out.txt && ! grep -q "reported a crash" $L'
+[ $r = 0 ] || cat "$L"; rm -rf "$T/swlpad" "$T/Data" "$T/ClientLog.txt" "$T/Scripts"; cp test/test.ini "$T/swlpad.ini"; [ $r = 0 ] && echo "PASS looks"; exit $r
