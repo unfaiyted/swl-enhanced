@@ -7,5 +7,7 @@ toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o build/test/findperf.
 toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -shared -Isrc -o build/test/shiptwin.dll test/shiptwin.cpp || exit 1 # for the part about shaders
 toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -mwindows -o build/test/swlpad_shaders.exe addons/perf/helper.cpp || exit 1
 r=0; [ -n "$ONLY" ] || env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout 300 "$W/wine" build/test/findchat.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" || r=$?
-env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout ${LONGEST:-300} "$W/wine" build/test/findperf.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" $ONLY || r=1
-[ -n "$ONLY" ] || for o in together backwards downloads; do env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout 120 "$W/wine" build/test/findperf.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" $o || r=1; done; "$W/wineserver" -k; exit $r
+# A run that was cut off (its Wine ended by somebody else) can answer 0: only one that says PASS at its end has passed.
+perf() { t=$(mktemp build/test/said.XXXXXX); env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout "$1" "$W/wine" build/test/findperf.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" $2 > "$t"; s=$?; cat "$t"; grep -q '^PASS' "$t" || { [ $s != 0 ] || echo "FAIL findperf $2: ended without a result"; s=1; }; rm -f "$t"; return $s; }
+perf ${LONGEST:-300} "$ONLY" || r=1
+[ -n "$ONLY" ] || for o in together backwards downloads; do perf 120 $o || r=1; done; "$W/wineserver" -k; exit $r
