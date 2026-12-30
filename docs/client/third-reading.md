@@ -122,3 +122,33 @@ Read at 1d3aabb (`starts`, `shipped`, `gather`, `turn()`) and 19f298b (`told`, `
 - **`groups`:** only reads. The list is where it says (`[ebp-0x30]`), also with `onceonly` on. No other switch uses that place. The looked-at frame, one in 16, is itself a little longer; `/perf` gives the average.
 - **Counters of the visible:** the places in the row agree with the client's own table of names (0x1B68180, 129 names): 11, 72, 74, 76, 77, 124, 125, 127 and 128 are what the code calls them. Reading only.
 - **`Watch`:** both points repaired. `list()` asks where a thread starts without stopping it, and stops only new ones of the client, once. The client makes its threads with its own `CreateThread`. A file with the old columns is put aside, `tools/frames` knows `stop_ms`. One rest: if our thread loses its processor before GetThreadContext comes back, the other stands already, but that counts as `stop_ms`. On a computer that is full the limit therefore sees less than there is.
+
+# `steps`, `margin`, `copies` early, the rule about who is seen, `ready`, and `stacks`, `held`, `pointer`, `odds`
+
+`creator` at a41033b, the last four at 429659a. Tests `steps`, `lumps`, `copies`, `ready`, `seen`, `held`, `pointer`, `odds` and `test/stacks.sh` run on copies: passed. Nothing of this in the game or under Windows.
+
+## To repair
+
+1. **`ready` can keep wrong shaders for good.** `groups()` empties `g_mask` and `g_same` before it fills them. If reading the client's list fails, or the list is empty, they stay empty until the next survey (2 to 15 s), and `tend()` goes on giving out work. The compiler is then told none of the options, and the result is kept under the right key. Shown in a test: before "A=1 B=1 DX10=1", after a failed `groups()` only "DX10=1". Not known: how often the list fails in the game. Repair: fill local lists and swap them in when all was read; an empty list counts as failed; `tend()` gives out nothing for a group whose `g_same` is 0.
+2. **`ready`: one wrong bit throws away the rest of the file.** `scan()` stops at the first record that is not whole and the file is cut there. 1000 records in `shaders.bin`, one bit wrong in the 11th: 92,000 bytes before, 920 after. `variants.bin` has the same code (read, not run). A read that fails for a moment does the same. Repair: never cut after a failed read; cut only if no whole record follows, else go on at the next whole one or put the file aside.
+3. **`stacks`: the order of two steps.** `give()` frees first and then writes the new start of the stack. A thread ended by another in between leaves the old start; Wine later frees whatever begins there, which may be somebody else's by then. Very rare. The other way round (write, free, write back if refused) only 1 MB would stay behind.
+
+## Smaller
+
+- **`ready`, a second game** does not use `variants.bin`: `maker()` leaves its loop's round at `!can` before `openEvery()`. `shaders.bin` is used.
+- **`ready`, `refuse()`** notes a shader as impossible until its source changes, whatever the reason: a source that could not be read, or no memory in the compiler, count too. Better only if the compiler itself said no.
+- **`ready`, disk:** the 2 GB are asked for only when the list is made, not while it is worked off.
+- **`stacks`:** a thread that begins and ends takes 261 microseconds instead of 141, under the lock of the loader. Proton has one 32-bit `ntdll.dll` for both of its ways to run 32-bit programs, so a check of that file cannot tell them apart. In the other one (`WINEARCH=wow64`) the second stack is in real use. There the switch refused, tried here; which of its checks did it was not looked at. These checks must stay beside the new one.
+- **`odds`:** hold the library for good (`GET_MODULE_HANDLE_EX_FLAG_PIN`) and leave out the 50 ms and `FreeLibrary`. Simpler, and nobody can be left with a handle that is gone. While it is on it is held anyway.
+- **`held`** says itself what it is worth in the test: 0.002 ms a frame with 120 models, all in the cache.
+
+## Answers
+
+- **`steps`:** the place behind the unused end, the one kept piece, short addresses and other heaps are right.
+- **`margin`:** the second question changes only HAD, and that is put right on every way out. Size is squared (0xD99138), distance is not, as the code has it. Counting the users works in every order. But it holds things that would go altogether, and treasures and other things to click on come this way. Whether such a thing counts as seen for longer was not tried. If the rule is to hold for things as well: hold only changes from one step to another, not to nothing.
+- **`copies` early:** each signal is taken once, by us or by the client. The client's wait (0xC5FB20) does nothing else once its semaphore is there. If the drawing thread never signals, the client waits as without us. Noted addresses are only asked for, never read; those that are read come from the client's list right after its own copying, under its lock.
+- **Who is seen:** all switches that could go on in the test were switched on one by one and every changed place of the client noted. None but the known ones changes the search, the number or those who ask. `tree` and `told` are in the list. `ahead` (0xC5FA58) and `asked` (0xCBC040) stand outside and do not touch the number. What the test does not look at: the call of `margin` and `lumps` (0xD99149), and the values for distances that `far`, `small`, `detail` and `range` change (0x1B96296, 0x1B964D2, 0x1B964DC). They decide whether a thing is there at all; they belong into the list.
+- **`ready`, order:** as described. A file cut off in the middle of a record is taken up again correctly.
+- **`stacks`:** by Valve's source of Wine (branch bleeding-edge, not surely the installed one) that stack is used in this way of running only for the record at its end, which stays, and for its start when the thread ends. Signals, exceptions and calls into Wine use other stacks.
+- **`held`:** no. The copy keeps its hold on each mesh, so none can go and another take its address.
+- **`pointer`:** clicks and drags go by the first question, asked anew for each message. Between the first and the second there is no call at all. The third sets only the shape. Our own mouse code asks none of the three.
