@@ -190,13 +190,28 @@ static void step() {
 }
 
 // ---------- configurations: named sets of switches ----------
+static bool settings(const perf::Keys& k) { // into addon.ini all at once: the core looks at the file twice a second and starts us anew when it has changed. One by one, that start could come in the middle, with half of the switches
+    char f[MAX_PATH + 32], n[MAX_PATH + 40]; snprintf(f, sizeof f, "%saddon.ini", g_host->dir); snprintf(n, sizeof n, "%s.new", f);
+    for (int i = 0; i < 20; i++, Sleep(25)) { // somebody else may have the file open for a moment
+        std::string t; HANDLE h = CreateFileA(f, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_NOT_FOUND) continue; // not to be read now: writing would lose what is in it
+        if (h != INVALID_HANDLE_VALUE) { char b[4096]; DWORD r = 0; bool ok; while ((ok = ReadFile(h, b, sizeof b, &r, 0)) && r) t.append(b, r); CloseHandle(h); if (!ok) continue; if (!t.compare(0, 2, "\xFF\xFE")) break; } // UTF-16: not ours to mix with
+        std::string o = perf::withKeys(t, "Settings", k); DWORD w = 0; h = CreateFileA(n, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) continue; bool ok = WriteFile(h, o.data(), (DWORD)o.size(), &w, 0) && w == o.size(); CloseHandle(h);
+        if (ok && MoveFileExA(n, f, MOVEFILE_REPLACE_EXISTING)) return true;
+    }
+    g_host->log(g_host, "addon.ini could not be written (%lu)", GetLastError()); DeleteFileA(n); return false;
+}
+static void loaded() { // "Loaded" came with the switches in one write, so it is there if they are. "Told" is the last one we spoke of
+    char b[60] = ""; g_host->setting(g_host, "Loaded", "", b, sizeof b); const char* n = strchr(b, ' '); if (!n || saved("Told") == b) return; g_host->save(g_host, "Told", b); tell("Perf: configuration %s: %s", n + 1, names(tweak::now(), ", ").c_str());
+}
 static void config(const std::vector<std::string>& w) {
     using namespace tweak; char n[25] = ""; if (w.size() > 1) perf::tidy(w[1].c_str(), n, sizeof n); std::string k = std::string("Config.") + n;
     if (w.size() < 2 || !*n) { std::string b = saved("Configs"); tell("Perf: on now: %s. Saved: %s. /perf config save <name>, load <name>", names(now(), ", ").c_str(), b.empty() ? "nothing" : b.c_str()); for (auto& r : g_ready) { Mask m; ready(r.name, &m); tell("  %s: %s (%s)", r.name, r.what, names(m, ", ").c_str()); } tell("  none: all off"); return; }
     if (w[0] == "save") { if (!strcmp(n, "none") || !strcmp(n, "now") || !strcmp(n, "all") || !strcmp(n, "each") || !strcmp(n, "go") || !strcmp(n, "long") || find(n) >= 0) { tell("Perf: %s means something else already, please take another name.", n); return; }
         if (g_run.on) { tell("Perf: not while a comparison runs."); return; } std::string s = names(g_wish | now(), "+"); g_host->save(g_host, k.c_str(), s.c_str()); std::string b = saved("Configs"); if ((" " + b + " ").find(std::string(" ") + n + " ") == std::string::npos) g_host->save(g_host, "Configs", (b + (b.empty() ? "" : " ") + n).c_str()); tell("Perf: %s saved: %s", n, s.c_str()); return; }
-    if (w[0] == "load") { Mask m; bool one; if (!set(n, &m, &one)) { tell("Perf: there is no configuration %s.", n); return; } if (g_run.on) finish(); g_host->save(g_host, "Loaded", n); // written where the settings menu writes too; the addon then starts anew with it
-        std::string all; for (int i = 0; i < COUNT; i++) { char f[MAX_PATH + 32]; snprintf(f, sizeof f, "%saddon.ini", g_host->dir); WritePrivateProfileStringA("Settings", g_all[i].key, m & bit(i) ? "1" : "0", f); } return; }
+    if (w[0] == "load") { Mask m; bool one; if (!set(n, &m, &one)) { tell("Perf: there is no configuration %s.", n); return; } if (g_run.on) finish();
+        bool same = g_wish == m; for (int i = 0; i < COUNT; i++) same &= (num(g_all[i].key, 0, 0, 1) != 0) == !!(m & bit(i)); if (same) { tell("Perf: configuration %s is set already: %s", n, names(now(), ", ").c_str()); return; } // nothing would be written, so nothing would start anew and nobody answer
+        perf::Keys k; for (int i = 0; i < COUNT; i++) k.push_back({g_all[i].key, m & bit(i) ? "1" : "0"}); FILETIME t; GetSystemTimeAsFileTime(&t); char id[60]; snprintf(id, sizeof id, "%lx%08lx %s", t.dwHighDateTime, t.dwLowDateTime, n); k.push_back({"Loaded", id});
+        if (!settings(k)) tell("Perf: %s could not be loaded, as addon.ini of Perf cannot be written.", n); return; } // written where the settings menu writes too; the addon then starts anew with it and says so, see loaded()
     tell("Perf: /perf config save <name>, load <name>");
 }
 
@@ -227,7 +242,7 @@ static void wish(bool early) { // the switches as the settings have them
 static DWORD WINAPI run(void*) {
     while (!g_window) if (WaitForSingleObject(g_end, 50) == WAIT_OBJECT_0) return 0; g_began = born(); DWORD shows = tweak::g_render; tweak::g_render = tweak::renderThread(); if (!tweak::g_render && shows != tweak::g_main) tweak::g_render = shows; g_host->log(g_host, "the client's render thread: %s", tweak::g_render ? "found" : "not found, so its numbers are 0"); g_host->log(g_host, "writing down how the game runs: %s", Record ? "on" : "off (Record)"); bool list = Record && num("Lists", 1, 0, 1) != 0 && flash::start(); if (Record) g_host->log(g_host, "the client's Flash lists: %s", list ? "counted" : "not counted");
     if (Watch) { if (!Record) grow::find(); g_host->log(g_host, "what the threads do in long frames: %s", watch::start(WATCHED, tweak::g_main, tweak::g_render, drawingLock()) ? "written into frames.csv" : "not to be seen"); }
-    if (Record) grow::start(g_end); if (Record) g_host->log(g_host, "tidying after a change of zone: %s", tour::hook() ? "counted" : "not counted"); if (Record) g_host->log(g_host, "requests for files on their way: %s", tweak::downloads::hook(tweak::downloads::COUNTS) ? "counted" : "not counted"); wish(false); { char b[32]; if (g_host->saved(g_host, "Loaded", "", b, sizeof b) > 0) { g_host->save(g_host, "Loaded", ""); tell("Perf: configuration %s: %s", b, names(tweak::now(), ", ").c_str()); } }
+    if (Record) grow::start(g_end); if (Record) g_host->log(g_host, "tidying after a change of zone: %s", tour::hook() ? "counted" : "not counted"); if (Record) g_host->log(g_host, "requests for files on their way: %s", tweak::downloads::hook(tweak::downloads::COUNTS) ? "counted" : "not counted"); wish(false); loaded();
     LONG at = g_head; DWORD shown = 0, looked = 0; bool lent = false; g_part.begin();
     while (WaitForSingleObject(g_end, g_count ? 20 : 250) == WAIT_TIMEOUT) {
         bool count = Record || Watch || Show || g_run.on || action::running() || g_askAt; if (count != g_count) { at = g_head; g_part.begin(); g_count = count; }
