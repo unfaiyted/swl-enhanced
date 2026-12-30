@@ -8,6 +8,8 @@
 
 ## Not released
 
+- `/perf heaps` could crash or freeze the game if another part of it gave up a heap of Windows in the very moment we looked into it. Rare, and only in the moment of that command; none of the switches do this. Repaired
+- **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
@@ -50,9 +52,7 @@
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 
 - **`shipped` also brings most of the shaders that are not in the game's file**: they differ from one that is there in the place of one texture, so a few numbers are changed instead of compiling for 30 to 100 ms while you play. Of the 27 shaders that held up the drawing on a tour through five zones it would have brought 26
-
-- `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list of 2,145 keys that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
-- **`/perf shaders`** says which shaders the game had to make itself although `ready` was on. They are kept for the next start, and written into `missed.txt` in the addon's folder: send it to us, and the next version makes them beforehand for everybody
+- **`/perf shaders`** says which shaders the game had to make itself although `shipped` or `ready` was on. With `ready` they are kept for the next start; in any case they are written into `missed.txt` in the addon's folder: send it to us, and the next version makes them beforehand for everybody
 - `shaderroom` also gives back the 2,560 shaders of the colour correction, 25.6 MB: it had refused their source because that includes a file from a subfolder
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
 

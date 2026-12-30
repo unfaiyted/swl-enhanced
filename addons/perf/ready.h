@@ -31,7 +31,7 @@ inline bool unpack(const Keys& k, std::vector<U8>& out) { // KEY bytes for each.
 }
 // ---------- our file: one record after the other, each written in one go. From KEY on a record is laid out as in the client's files, so the same reader reads both ----------
 struct Record { U magic, sum, source, layout; int kind; char name[36]; U8 key[KEY]; U len; }; // behind it len bytes of code. len 0: only a note that this one is used. source, layout: what it was made from. sum: over what stands behind it, up to the code; the code has its own
-static_assert(sizeof(Record) == 92 && offsetof(Record, len) == offsetof(Record, key) + KEY, "laid out without gaps"); enum : U { RECORD = 0x31525753, FULL = 192u << 20 };
+static_assert(sizeof(Record) == 92 && offsetof(Record, len) == offsetof(Record, key) + KEY, "laid out without gaps"); enum : U { RECORD = 0x31525753, FULL = 1u << 30 }; // FULL: only against a file that runs away. No list comes near it
 inline U sum(const Record& r) { return fnv((const char*)&r + 8, sizeof r - 8); }
 inline bool record(Record& r, const std::string& name, int kind, const U8* key, U source, U layout, U len) { r = {}; if (name.size() >= sizeof r.name || len > MOST) return false; r.magic = RECORD; r.source = source; r.layout = layout; r.kind = kind; memcpy(r.name, name.data(), name.size()); memcpy(r.key, key, KEY); r.len = len; r.sum = sum(r); return true; }
 template <class File, class F> U scan(File& f, F each) { // each(record, where it begins). Returns the end of the last whole one: what follows was cut off by a crash and is written over
