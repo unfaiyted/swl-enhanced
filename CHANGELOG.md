@@ -9,7 +9,7 @@
 ## Not released
 
 - **The project is called SWL Enhanced now**, as it does much more than controllers. Names inside the game's folder (`swlpad`) stay, so settings and installs carry on
-- **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory
+- **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory. It also notices when the thread that draws ends while the game goes on, and writes down its last errors
 - **The game could refuse to close** if it ended in the very moment in which `Watch` was looking at it. Rare, but found in a test of its own and repaired
 - **A place where the game could stand still for good is repaired**: it could wait for a file that it had itself put aside and not asked for yet. Found by reading and shown in a test; whether anybody ever met it is not known, and it is not the freeze at changing characters
 - **Settings and Controller are two menus now**, both in the main menu under System. "Settings" has what everybody needs: size and text, sounds, health, party, quests, chat, map, loot, whose windows you use, and what the game itself shows. "Controller" has the buttons, targets, camera, sticks and pointer. Both list their kinds at the left, L1 / R1 change them, and show only a short list at the right. Triangle twice puts one kind back to default, a third time undoes that. Create + Options opens Settings. Everything you set stays as it is. Not tried in the game yet
