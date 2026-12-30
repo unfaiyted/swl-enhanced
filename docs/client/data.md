@@ -61,9 +61,9 @@ Of all samples in `towupper` none comes from anywhere else. None of our switches
 | ground, layers (1066603) | 14,144 | PNG | d3dx11 | `unpack` |
 | particle effects (1010207) | 10,396, 21 MB | zlib, 3.5 times | 0xCA8E15 | loaders, the same way |
 | Flash (1000624) and `Data/Gui` | 14,340 files, 704 MB; 160 of 2,059 loose ones | mostly zlib | 0x12A335C, in bites of 4 KB | OPEN: no sample of it |
-| pictures of maps (1000636, 1010042, 1010008) | 1,418, 168, 1,161 | PNG, some JPEG | the client's libpng and libjpeg | not followed |
+| pictures, probably maps and icons (1000636, 1010042, 1010008) | 1,418, 168, 1,161 | PNG, some JPEG | the client's libpng and libjpeg | not followed |
 | textures, meshes, animations (1010004, 1010001, 1010003) | 21 GB of 35 | as they are used | - | - |
-| music and speech (1020002, 1020005) | 2.4 GB | Ogg Vorbis | FMOD, own thread | - |
+| music and speech (1020002, 1020005) | 2.4 GB | Ogg Vorbis | FMOD, which has threads of its own; not followed | - |
 
 LZMA (0x8871E0) and the two other zlib places (0x886E10) are for what comes over the network. LZ4 was not found in the client.
 
@@ -101,7 +101,7 @@ In the same turn at most 101 finished ones are handed on (0x94ABA3).
 
 **Why it could matter.** `things` in `perf.csv` rises by 1,700 to 2,700 at a change of zone, so 17 to 27 turns at least. The first turn of a new zone is the long one: 260 to 390 ms, in most of these changes. In it the loaders get 100 files, a few milliseconds of work for a dozen of them, and more only while the main thread itself waits for a file, as it then goes through 0x94A810 too.
 
-**Tried to refute it, in good part with success.** The limit has a sense: all wait in one queue, and a file the main thread waits for would stand behind 2,000 others, 50 to 100 ms by the numbers above. In the recorded scene one of 41 samples of starting files comes from the second queue, so in running it hardly ever counts. How much of the 260 to 390 ms is spent waiting anyway is in `c_load_ms`: 20 to 360 of them. So it may be that nothing is lost.
+**Tried to refute it, in good part with success.** The limit has a sense: all wait in one queue, and a file the main thread waits for would stand behind 2,000 others, 50 to 100 ms by the numbers above. In the recorded scene one of 41 samples of starting files comes from the second queue, so in running it hardly ever counts. How much of the 260 to 390 ms is spent waiting anyway is in `c_load_ms`: from less than 1 up to 396 ms in the lines with such a change. So it may be that nothing is lost.
 
 **First a counter, no repair:** the largest number started in a turn, how many went into the second queue, and the time from the first to the last. Places: 0x950510 (into it) and 0x94A9A8 (out of it). Only if thousands wait there for more than about 0.2 s is a change worth trying: more turns while the zone loads, better than a higher limit. As a number in the code the limit cannot go above 127.
 
@@ -115,7 +115,7 @@ The client's MD5 does 560 to 610 MB a second: 150 meshes, 26.8 MB, 44 to 48 ms (
 
 - **Index** (`le.idx`, 60 MB, 760,000 entries): in memory as a sorted list of kind and number (+0xCC), 28 bytes of place beside it (+0xDC). Search by halves, 20 steps (0x96E550), under a lock that many may hold for reading. 10 samples on both threads together in 170 s. A hash would save nothing.
 - **Reading** (0xF9A040): the whole file in one `ReadFile` at its place (0x8732A0), one open handle for each `.rdbdata`, no lock of the client's. On Windows a handle opened this way lets one reader through at a time; Wine reads side by side. OPEN, only for Windows.
-- **Loaders** (0x466760): half of what the job library takes as the number of threads, so 12 on this computer. Job 0x976B00, work 0x9763F0. What a kind does with its data runs there as well.
+- **Loaders** (0x466760): half of what the job library takes as the number of threads, so 12 on this computer if it sees all 24. Job 0x976B00, work 0x9763F0. What a kind does with its data runs there as well.
 - **Handing on** to the main thread: 0x94A810, 80 samples in 170 s.
 - **244,421 of the 760,000 entries are not on the disk** and come from the publisher when first needed, for example 15,000 of 37,000 textures and 32,000 of 69,000 meshes. Such a thing appears late, by as much as the network takes. How many of them the game still uses is not known.
 
@@ -123,7 +123,7 @@ The client's MD5 does 560 to 610 MB a second: 150 meshes, 26.8 MB, 44 to 48 ms (
 
 ## The frame of 40 ms with 33 on the main thread
 
-Not explained. In the samples no reading, unpacking or converting of files ever takes more than 1 ms on the main thread, so it is not that, unless it was a window being opened (43 ms for the skill window, thread not known). What does get long there in this recording:
+Not explained. In the samples no reading or unpacking of files is seen on the main thread at all, and its part in handing them on (0x94A810) never takes 2 ms in one go, so it is not that, unless it was a window being opened (43 ms for the skill window, thread not known). What does get long there in this recording:
 
 | | longest | where |
 |---|---|---|
