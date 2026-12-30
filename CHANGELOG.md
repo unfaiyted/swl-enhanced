@@ -6,6 +6,15 @@
 - **When its time is up the lines fade one after another**, from the top down, and the ground goes down with them. What is left never moves. If something new comes meanwhile, whatever is still there comes back and goes on adding up
 - **"Move the HUD" shows an example list**: invented things of several qualities, shards and XP, with as many lines and as wide as your settings allow. What you really get meanwhile waits and is shown afterwards, for its full time
 
+## 2026-12-29, the old zone goes before the new one comes
+
+- **`store` let the files of the old zone go bit by bit while the new one was already loading**, so for a while both were in memory, and the game does not give such room back. That was a mistake of ours: the game tidies up in several rounds when a zone has gone, and stopped after the first because we did not tell it what we had let go of. Now all of it goes in the loading screen; 32 MB of what several zones use stay. While playing nothing changes. Coming back to a zone loads its files again. Tested on the game's own code outside the game, not yet in it
+
+## 2026-12-29, nothing written down unless you want it
+
+- **Perf no longer records how the game runs unless you ask for it**: `Record`, "Write down how the game runs", under Measuring, off for everybody who has not set it. **If you have been recording, switch it on once.** With it off no tables are written and nothing is counted for them. `/perf`, `/perf show` and the comparisons work all the same: they count from the moment you ask
+- The free memory, which `store` needs to know, is counted at each change of zone and otherwise more seldom while there is plenty, if Record is off
+
 ## 2026-12-29, what a zone leaves in memory
 
 - `/perf` also says how much memory the game holds, how much of it is in use and how much is empty, what is still free, and what the last change of zone added
@@ -20,7 +29,6 @@ New switches of Perf, off by default and not yet tried in the game ([docs/client
 - `symbols` ("Names for crash reports only when needed"): the game reads the names of all its functions at the start and keeps them, about 100 MB. This lets go of them once; a crash report reads them again
 - `soundroom` ("Less memory set aside for sound"): the sound begins with 64 MB instead of 100 and takes more if it needs it. Counts from the next start of the game
 - `jobstacks` ("Less memory set aside for helpers"): the workers of the game's job system get 1 MB of stack each instead of 2. `/perf` says how much of it they used at most. Counts from the next start of the game
-
 
 ## 2026-12-29, 46% more frames
 

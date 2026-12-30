@@ -4,7 +4,11 @@
 //  - It sorts by last use, but the oldest first, and keeps until its limit is reached. So the oldest would stay and the newest go. Here the newest come first.
 // With that comes a limit of our own, as addresses are short: 128 MB unless set otherwise, not the 512 of the client. When addresses get short the limit goes down step by step, and up again when there is room (store.h), and what could not be loaded is not kept either, so it is tried again as now.
 // What goes, goes by the client's own function. Its lists, times and counts stay its own; after switching off its next round lets go of everything.
-// The client has an order to tidy at once, which goes on for up to 8 rounds while something goes. It does not count what we let go of, so it ends after one; the rest goes in the usual rounds.
+// When the old zone has been deleted the client orders to tidy at once: up to 8 rounds, one after another, while something goes. More than one, as a model uses its materials and those their textures: each is without a user only when the one above it is gone. So here:
+//  - What we let go of is added to the client's own count, else it would end after the first round (until 2026-12-29 it did, and the old zone went bit by bit while the new one was loading: its room came too late).
+//  - Nothing waits for a later round: this is in the loading screen, where a long frame does not matter, unlike in play (see slowly).
+//  - Only what several zones used stays, and ONCE MB of it at most. The new zone is made only when the server has named it, usually after this, so it finds the room.
+//  - The first of these rounds only ends the look round that was under way, and what it had passed already may be unused by now. So it counts as one that let go of something.
 #pragma once
 #include <algorithm>
 #include <unordered_map>
@@ -20,18 +24,19 @@ static unsigned g_other, g_since, g_things, g_back, g_full, g_old, g_rounds; sta
 static struct Tally { unsigned rounds, went; unsigned long long bytes; double ms; unsigned unused; } g_tally; // since the last line of perf.csv, under the lock
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return at<Size>(at<void*>(t, 0), 0x40)(t); } // as the client counts it
-enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
+enum { OWN = 0x3BAA0C40, ONCE = 32 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
 static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static ::store::Zones g_zones;
 static unsigned clock() { FILETIME f; GetSystemTimeAsFileTime(&f); return (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull); } // the seconds the client counts in
 static void zone(unsigned id) { if (g_locks) EnterCriticalSection(&g_lock); g_zones.moved(id, clock()); if (g_locks) LeaveCriticalSection(&g_lock); g_moved = true; } // the addon saw another zone. Its thread is also the one that makes the lock
 static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest limit since the last time it was told
 static unsigned limit(bool* hurry) { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); *hurry = ::store::Limit::hurry(gap, gap < ::store::Limit::GO ? g_inside() : -1); if (g_moved) { g_moved = false; g_limit.moved(gap, g_inside(), held); } if (g_limit.rest) *hurry = true; /* the new zone is loading and wants the room, and frames are long anyway */ return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
-extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
+extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m, int once, int* count) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since. once: by the order to tidy at once. count: how many the client let go of in this round, as it tells its caller
+    static DWORD onceAt; bool first = (once & 255) && (!onceAt || GetTickCount() - onceAt > 2000); if (once & 255) onceAt = GetTickCount() | 1;
     LARGE_INTEGER q0, q1, qf; QueryPerformanceCounter(&q0); unsigned went = 0; unsigned long long wentBytes = 0; std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; unsigned start = at<unsigned>(m, 0x90), now = clock() - start, full = 0;
     if (g_on) { EnterCriticalSection(&g_lock); std::stable_partition(a, z, [&](const Pair& p) { return g_zones.first(g_zones.see(at<unsigned>(p.thing, 0x60), at<unsigned>(p.thing, 0x64), p.last + start)); }); LeaveCriticalSection(&g_lock); } // what this zone or several used comes first, in each part the latest
     for (size_t i = 0; i < n; i++) t[i] = {a[i].last, at<WORD>(a[i].thing, 0x78), size(a[i].thing), at<int>(a[i].thing, 0x68) == 7};
-    bool hurry = true; unsigned most = g_on ? limit(&hurry) : 0; if (most < g_low) g_low = most;
+    bool hurry = true; unsigned most = 0; if (g_on && (once & 255)) { most = std::min<unsigned>(g_limit.now, ONCE); EnterCriticalSection(&g_lock); for (size_t i = 0; i < n; i++) if (!g_zones.see(at<unsigned>(a[i].thing, 0x60), at<unsigned>(a[i].thing, 0x64), a[i].last + start).many) t[i].failed = true; LeaveCriticalSection(&g_lock); } else if (g_on) { most = limit(&hurry); if (most < g_low) g_low = most; }
     unsigned long long bytes = ::store::choose(t, now, (unsigned long long)most << 20, keep, full); if (!hurry) ::store::slowly(t, keep, std::max<unsigned>(::store::PART, n / 8), bytes); std::unordered_map<U8*, Known> has; has.reserve(n); unsigned old = 0; EnterCriticalSection(&g_lock);
     for (size_t i = 0; i < n; i++) if (keep[i]) has[a[i].thing] = {t[i].bytes, at<unsigned>(a[i].thing, 0x64), g_zones.see(at<unsigned>(a[i].thing, 0x60), at<unsigned>(a[i].thing, 0x64), a[i].last + start).zone};
     std::unordered_map<U8*, char> here; for (Pair* p = a; p < z; p++) here[p->thing] = 1;
@@ -39,10 +44,11 @@ extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound
     for (size_t i = 0; i < n; i++) if (!keep[i] && g_had.count(a[i].thing)) old++; // was kept and goes now
     g_full += full; g_old += old; g_rounds++; g_things = (unsigned)has.size(); g_bytes = bytes; g_had.swap(has); LeaveCriticalSection(&g_lock);
     for (size_t i = 0; i < n; i++) if (!keep[i] && users(a[i].thing) == 2) { letGo(m, a[i].thing); went++; wentBytes += t[i].bytes; } // the client then passes over it, and counts what is left
+    if (g_on) *count += went ? (int)went : first;
     QueryPerformanceCounter(&q1); QueryPerformanceFrequency(&qf); double ms = (q1.QuadPart - q0.QuadPart) * 1e3 / qf.QuadPart; EnterCriticalSection(&g_lock); g_tally.rounds++; g_tally.went += went; g_tally.bytes += wentBytes; g_tally.ms = std::max(g_tally.ms, ms); g_tally.unused = (unsigned)n; LeaveCriticalSection(&g_lock);
 }
 static Tally tally() { Tally t = {}; if (!g_locks) return t; EnterCriticalSection(&g_lock); t = g_tally; g_tally = {}; g_tally.unused = t.unused; LeaveCriticalSection(&g_lock); return t; }
-__attribute__((naked)) static void onSort() { __asm__(PATCH_IN "pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); call *_swlpad_storeSort; addl $16,%esp; " PATCH_SAVE "pushl %esi; pushl 172(%esp); pushl 172(%esp); call _swlpad_storeRound; addl $12,%esp; " PATCH_LOAD PATCH_OUT "ret"); } // esi: the store
+__attribute__((naked)) static void onSort() { __asm__(PATCH_IN "pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); call *_swlpad_storeSort; addl $16,%esp; " PATCH_SAVE "leal 200(%esp),%eax; pushl %eax; pushl 8(%ebp); pushl %esi; pushl 180(%esp); pushl 180(%esp); call _swlpad_storeRound; addl $20,%esp; " PATCH_LOAD PATCH_OUT "ret"); } // esi: the store. 8(%ebp): the round's own argument, at once or not. 200: 160 saved, our return address, the four words for the sorting, and there 0x14: the round's count
 static U8* round() { return patch::only(client(), "55 8B EC 83 E4 F8 81 EC FC 00 00 00 53 56 33 DB 8B F0 57 8D BE 40 01 00 00"); } // the start of the client's round
 static bool find() {
     using namespace patch; HMODULE m = client(); U8* from = round();
