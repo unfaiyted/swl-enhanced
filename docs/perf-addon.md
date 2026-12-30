@@ -58,7 +58,7 @@ Loading a configuration sets the switches in the settings and starts the addon a
 - `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`.
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
 
-There are no names in them, no chat and nothing of the account; the zone is a number. A mark is what you type.
+There are no names of people in them, no chat and nothing of the account; the zone is a number and the client's own name for it. A mark is what you type.
 
 ## What the numbers mean
 
@@ -100,6 +100,7 @@ The client keeps statistics of every frame itself, for a display nobody sees. We
 | `pools_mb` | the client's pools for blocks up to 256 bytes, which come on top of `heap_mb` |
 | `shaders_held`, `shaders_mb`, `shaders_used` | ready-made shaders the client keeps in its memory, how much their code takes (a part of `heap_used_mb`), and how many shaders have been used since the start. Read once for each line on our own thread, without a lock and without changing anything; 11,000 took 1.4 ms in the test. Empty if the client's shaders were not found |
 | `why` | why this line was written: `time` as always, `zone` right after a change of zone, `zone15` and `zone60` that many seconds later, `perf` when you type `/perf`. Not during a comparison. A `zone` line covers the loading before it as well |
+| `zone_name` | the last column, also of `memory.csv` and `results.csv`: the client's name for the zone, without commas and quotes. Empty until the UI has sent it, a moment after the number |
 | `visit` | how many times you have been in this zone since the addon started |
 | `used_peak_mb`, `heap_peak_mb` | the highest `heap_used_mb` (without the buffers for files) and `heap_mb` since the last line, looked at four times a second. Whether the old and the new zone are in memory together shows here |
 | `heap_empty_mb` | what the client holds and does not use: `heap_mb` - `heap_used_mb` + `io_used_mb` - 32 bytes for each block outside the pools |
