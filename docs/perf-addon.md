@@ -46,6 +46,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 | `/perf try <switch>` | for switches that help single moments: you do the same thing once in each of twelve short rounds, for example open the map and close it, with the switch off and on in turns. It compares what the long frames of a round cost, in ms |
 | `/perf stop` | ends a comparison; the switches are as before |
 | `/perf config` | what is on, what is saved; `/perf config save <name>`, `/perf config load <name>` |
+| `/perf heaps` | writes into `heaps.csv` who holds the memory at this moment: the client, its pools by size, each heap of Windows, stacks, files, and what nobody claims. Also without Record. Only reads; there may be one short hitch |
 
 Four configurations are there from the start: `speed` (all that is faster and looks the same), `new` (that, with `shade`, `twice` and `consts`, which should look the same but nobody has looked at yet), `lean` (that, and a little less detail far away) and `faster` (clearly less detail, grass, smoke, lamps and mirrors). `none` is everything off. What this client does not allow is left out of them. One you save under the same name goes first. None of them hides people and enemies; `people` is a switch of its own.
 
@@ -61,12 +62,13 @@ What it costs, measured outside the game with 18,000 areas on a computer that wa
 
 ## Files, in `swlpad/addons/perf`
 
-Only with `Record`, but for the results of comparisons.
+Only with `Record`, but for the results of comparisons and for `heaps.csv`.
 
 
 - `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.
 - `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`.
+- `heaps.csv`: only from `/perf heaps`, one line for each owner. How to read it: docs/client/addresses.md, section 11. At 2 MB it becomes `heaps.old.csv`.
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
 
 There are no names of people in them, no chat and nothing of the account; the zone is a number and the client's own name for it. A mark is what you type.

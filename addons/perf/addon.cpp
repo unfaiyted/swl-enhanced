@@ -15,6 +15,7 @@
 #include "grow.h"
 #include "action.h"
 #include "tour.h"
+#include "heaps.h"
 
 static const AddonHost* g_host; static HANDLE g_end, g_thread; static LONGLONG g_freq; static int X, Y, Every, Block, Drop, Pairs, EachBlock, EachPairs, LimitFps; static volatile bool Show; static bool Record; static volatile bool g_count; static tweak::Mask g_wish; // g_wish: the switches as the settings have them. Record: write down how the game runs. g_count: are the frames counted just now? Always with Record, else only while somebody has asked for something
 static char g_csv[MAX_PATH + 32], g_csvOld[MAX_PATH + 32], g_spikes[MAX_PATH + 32], g_spikesOld[MAX_PATH + 32], g_kinds[MAX_PATH + 32], g_kindsOld[MAX_PATH + 32];
@@ -107,7 +108,7 @@ static void spikes() {
 }
 
 // ---------- with and without ----------
-enum { ASK_REPORT = 1, ASK_STOP = 2, ASK_WORDS = 4 }; static volatile LONG g_ask; static char g_words[160]; static char g_results[MAX_PATH + 32], g_readable[MAX_PATH + 32];
+enum { ASK_REPORT = 1, ASK_STOP = 2, ASK_WORDS = 4, ASK_HEAPS = 8 }; static volatile LONG g_ask; static char g_words[160]; static char g_results[MAX_PATH + 32], g_readable[MAX_PATH + 32];
 struct Item { std::string label; tweak::Mask off, on; }; // two sets of switches
 static struct Run { bool on = false, each = false; std::vector<Item> todo; size_t step = 0; tweak::Mask before = 0; int block = 0, pairs = 0, pair = 0, half = 0, tries = 0; bool with = false, settled = false; LONGLONG at = 0; unsigned moves = 0; Result half0 = {}; std::vector<double> d[5], rates; double sum[6] = {}; int longs[2] = {}; } g_run; // d: fps, 1% low, frames over 50 ms a minute, render, main. sum: fps, 1% low and spikes without and with
 static void left(size_t from); static void judge(bool stopped); static void finish();
@@ -185,6 +186,10 @@ static void config(const std::vector<std::string>& w) {
     tell("Perf: /perf config save <name>, load <name>");
 }
 
+static void whose() { // /perf heaps: who holds the memory. Reads only
+    if (g_run.on || action::running()) { tell("Perf: not while something is being compared. /perf stop ends it."); return; } char t[32], path[MAX_PATH + 32], old[MAX_PATH + 32]; clock(t, sizeof t); snprintf(path, sizeof path, "%sheaps.csv", g_host->dir); snprintf(old, sizeof old, "%sheaps.old.csv", g_host->dir);
+    heaps::Result r = heaps::look(); put(path, old, heaps::HEAD, heaps::text(r, t, g_zone, g_named.name).c_str(), 2 << 20); heaps::say(r, tell);
+}
 static LONGLONG g_askAt; enum { ASKED = 10 }; // when /perf was typed without Record: it then counts for so many seconds
 static void report() {
     if (!Record && !g_askAt && g_part.ms.size() < 200) { g_askAt = ticks(); g_part.begin(); tell("Perf: counting for %d seconds.", ASKED); return; } g_askAt = 0;
@@ -209,7 +214,7 @@ static DWORD WINAPI run(void*) {
         bool count = Record || Show || g_run.on || action::running() || g_askAt; if (count != g_count) { at = g_head; g_part.begin(); g_count = count; }
         LONG h = g_head; if (h - at > RING / 2) at = h - RING / 2; LONGLONG from = g_block.at; for (; at != h; at++) { const Frame& f = g_ring[at & (RING - 1)]; g_part.ms.push_back(f.ms); action::frame(f.ms); if (g_inBlock && f.at > from + (LONGLONG)(f.ms * g_freq / 1000)) g_block.ms.push_back(f.ms); } // only frames that began in the block
         DWORD t = GetTickCount(); if (Record) spikes(); if (t - looked >= (count ? 250 : 200)) { looked = t; where(); if (Record) tour::tick(); if (const char* w = tour::due(Record && (g_run.on || action::running()))) { if (Record) line(w); else addresses(); } if (!Record && t - g_roomAt >= g_roomFor * 1000) addresses(); DWORD front = 0; GetWindowThreadProcessId(GetForegroundWindow(), &front); bool away = front != GetCurrentProcessId(); for (Part* p : {&g_part, &g_block}) { p->polls++; p->fights += g_fight; p->away |= away; } for (auto& t : tweak::g_all) if (t.on && t.tick) t.tick(); }
-        LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
+        LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_HEAPS) whose(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
         step(); action::step(); if (action::running()) g_mixed = true; double gone = (double)(ticks() - g_part.at) / g_freq; if (g_askAt && gone >= ASKED) report(); if (gone >= Every && !g_inBlock && !g_askAt) { if (Record) line(); else { if (count) g_last = end(g_part); g_part.begin(); } }
         if (!Record && action::running() != lent) { lent = !lent; if (!lent) grow::unhook(); else if (grow::find()) grow::hook(); } // /perf try also says how many files the UI waited for
         if (Show && t - shown >= 500) { shown = t; display(); }
@@ -217,8 +222,8 @@ static DWORD WINAPI run(void*) {
     if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
-    if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6)) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
-    else if (!_strnicmp(w, "mark ", 5) && !Record) g_host->print(g_host, "Perf: there is no table to mark: Record is off, in the settings of Perf under Measuring."); else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf mark <word>, /perf ab <switch> (or all, each, go, two configurations; long before it: three times as long), /perf try <switch>, /perf stop, /perf config");
+    if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_stricmp(w, "heaps")) InterlockedOr(&g_ask, ASK_HEAPS); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6)) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
+    else if (!_strnicmp(w, "mark ", 5) && !Record) g_host->print(g_host, "Perf: there is no table to mark: Record is off, in the settings of Perf under Measuring."); else if (!_strnicmp(w, "mark ", 5)) { perf::tidy(w + 5, g_mark, sizeof g_mark); g_host->print(g_host, "Perf: marked, it will be in the next line of the table."); } else g_host->print(g_host, "/perf, /perf show, /perf mark <word>, /perf ab <switch> (or all, each, go, two configurations; long before it: three times as long), /perf try <switch>, /perf stop, /perf config, /perf heaps");
 }
 static bool stop() { SetEvent(g_end); if (WaitForSingleObject(g_thread, 8000) != WAIT_OBJECT_0) return false; bool ok = flash::stop(); ok = grow::stop() && ok; ok = tour::unhook() && ok && !tweak::g_stuck; CloseHandle(g_thread); CloseHandle(g_end); for (auto h : g_t) if (h) CloseHandle(h); if (g_card) g_card->Release(); return ok; }
 static const Addon g_addon = {ADDON_ABI, "Perf", frame, stop};
