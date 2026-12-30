@@ -1,4 +1,4 @@
-// The switch "consts" on a real Direct3D 11 (DXVK, as the game gets it): the same frames with and without it must give the same picture, and how long both take on this thread. Runs under test/consts.sh.
+// The switch "consts" on a real Direct3D 11 (DXVK, as the game gets it with Proton; Microsoft's in test/release/loader.ps1): the same frames with and without it must give the same picture, and how long both take on this thread. Runs under test/consts.sh.
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,8 +39,9 @@ static void scene(int n) { // like the client: for each thing a free buffer of t
     }
 }
 static std::vector<unsigned> picture() { c->CopyResource(g_read, g_tex); D3D11_MAPPED_SUBRESOURCE m; std::vector<unsigned> o; if (c->Map(g_read, 0, D3D11_MAP_READ, 0, &m) < 0) return o; for (int y = 0; y < H; y++) o.insert(o.end(), (unsigned*)((char*)m.pData + y * m.RowPitch), (unsigned*)((char*)m.pData + y * m.RowPitch) + W); c->Unmap(g_read, 0); return o; }
+static HRESULT device(ID3D11Device** d, Ctx** c) { D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0, got; HRESULT r = E_FAIL; for (auto t : {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP}) if ((r = D3D11CreateDevice(0, t, 0, 0, &fl, 1, D3D11_SDK_VERSION, d, &got, c)) >= 0) break; return r; } // WARP: Windows' own drawing without a graphics chip, for GitHub's computers
 int main() {
-    setvbuf(stdout, 0, _IONBF, 0); D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0, got; if (HRESULT r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, 0, &fl, 1, D3D11_SDK_VERSION, &d, &got, &c); r < 0) { printf("FAIL no device %08lx\n", r); return 1; }
+    setvbuf(stdout, 0, _IONBF, 0); D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0; if (HRESULT r = device(&d, &c); r < 0) { printf("FAIL no device %08lx\n", r); return 1; }
     c->QueryInterface(__uuidof(ID3D11DeviceContext1), (void**)&c1); ID3D11Device1* d1; d->QueryInterface(__uuidof(ID3D11Device1), (void**)&d1); d1->CreateDeviceContextState(0, &fl, 1, D3D11_SDK_VERSION, __uuidof(ID3D11Device1), 0, &own);
     ID3DBlob *vb = 0, *pb = 0, *e = 0; if (D3DCompile(SRC, sizeof SRC - 1, 0, 0, 0, "vs", "vs_5_0", 0, 0, &vb, &e) < 0 || D3DCompile(SRC, sizeof SRC - 1, 0, 0, 0, "ps", "ps_5_0", 0, 0, &pb, &e) < 0) { printf("FAIL shader: %s\n", e ? (char*)e->GetBufferPointer() : "?"); return 1; }
     d->CreateVertexShader(vb->GetBufferPointer(), vb->GetBufferSize(), 0, &vs); d->CreatePixelShader(pb->GetBufferPointer(), pb->GetBufferSize(), 0, &ps); c->VSSetShader(vs, 0, 0); c->PSSetShader(ps, 0, 0);
@@ -70,7 +71,7 @@ int main() {
         ck("off: everything back", off() && back()); diff = 0; for (int n = 1; n < 4; n++) { scene(n); diff += picture() != a[n]; } ck("the same pictures afterwards", !diff);
         // on and off in the middle of frames
         static volatile bool stop; stop = false; static int turns; turns = 0; HANDLE h = CreateThread(0, 0, [](void*) WINAPI -> DWORD { while (!stop) { if (!consts::set(true)) return 1; Sleep(rand() % 30); if (!consts::set(false)) return 2; turns++; } return 0; }, 0, 0, 0); diff = 0; int n = 0; for (; turns < 25 && n < 6000 && WaitForSingleObject(h, 0) == WAIT_TIMEOUT; n++) { int k = 1 + n % 11; scene(k); diff += picture() != a[k]; } stop = true; while (WaitForSingleObject(h, 0) == WAIT_TIMEOUT) { scene(1); c->Flush(); } DWORD r = 9; GetExitCodeThread(h, &r); printf("     %d times on and off in %d frames, %d differ\n", turns, n, diff); ck("on and off in the middle of frames", !r && !diff && turns >= 25 && back()); }
-    { ID3D11Device* d2 = 0; Ctx* c2 = 0; D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, 0, &fl, 1, D3D11_SDK_VERSION, &d2, &got, &c2); ck("on", consts::set(true)); scene(1); place = c2; Buf* b = 0; c2->VSGetConstantBuffers(0, 1, &b); c2->VSSetConstantBuffers(0, 1, &b); consts::tell(s, sizeof s); printf("     %s\n", s); ck("another device: it lets go", consts::g_state == consts::LOST && !consts::g_ones); ck("off after that", consts::set(false) && back()); place = c; c2->Release(); d2->Release(); }
+    { ID3D11Device* d2 = 0; Ctx* c2 = 0; device(&d2, &c2); ck("on", consts::set(true)); scene(1); place = c2; Buf* b = 0; c2->VSGetConstantBuffers(0, 1, &b); c2->VSSetConstantBuffers(0, 1, &b); consts::tell(s, sizeof s); printf("     %s\n", s); ck("another device: it lets go", consts::g_state == consts::LOST && !consts::g_ones); ck("off after that", consts::set(false) && back()); place = c; c2->Release(); d2->Release(); }
     ck("nothing is held on to", [&] { for (auto& p : g_pool) { p.b->AddRef(); if (p.b->Release() != 1) return false; } return true; }());
     // time on this thread, in turns
     g_odd = false; g_quick = true; for (int busy = 0; busy < 2; busy++) { g_busy = busy; std::vector<double> t[2]; for (int r = 0; r < 16; r++) { int on = (r + 1) / 2 % 2; if (on && !consts::set(true)) ck("on", false); for (int n = 0; n < 80; n++) { double a = ms(); scene(1 + n % 11); if (n >= 20) t[on].push_back(ms() - a); c->Flush(); Sleep(2); } if (on) off(); }

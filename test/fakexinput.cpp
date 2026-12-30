@@ -15,7 +15,7 @@ extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
             static char was[64]; if (HANDLE h = CreateFileA("pad.txt", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); h != INVALID_HANDLE_VALUE) { char b[64]; DWORD got = 0; if (ReadFile(h, b, 63, &got, 0) && got) { b[got] = 0; strcpy(was, b); } CloseHandle(h); }
             int k = 0, l = 0, r = 0, rt = 0, hang = 0, up = 0; sscanf(was, "%x %d %d %d %d %d", &k, &l, &r, &rt, &hang, &up); if (static bool hung; hang && !hung) { hung = true; Sleep(hang); } // look.sh: the thread that asks us hangs, once
             ZeroMemory(s, sizeof *s); s->Gamepad.wButtons = (WORD)k; s->Gamepad.sThumbLX = (SHORT)(l * 327); s->Gamepad.sThumbRX = (SHORT)(r * 327); s->Gamepad.sThumbRY = (SHORT)(up * 327); s->Gamepad.bRightTrigger = rt ? 255 : 0; return 0; }
-        if (*mode == '0') return ERROR_DEVICE_NOT_CONNECTED; // launchersheet.sh: nobody has a controller
+        if (*mode == 'n' || *mode == '0') return ERROR_DEVICE_NOT_CONNECTED; // desk.sh, launchersheet.sh: nobody has a controller
         if (!strcmp(mode, "unplug") && n >= 20) return ERROR_DEVICE_NOT_CONNECTED;
         if (*mode == 'p' || *mode == 'u') { ZeroMemory(s, sizeof *s); if (n >= 12 && n < 14) s->Gamepad.sThumbLX = 32767; return 0; } // pointer.sh: a short push to the right
         if (*mode == 'l') { ZeroMemory(s, sizeof *s); s->Gamepad.sThumbLY = 32767; const WORD A = XINPUT_GAMEPAD_A, B = XINPUT_GAMEPAD_B; s->Gamepad.bRightTrigger = n >= 22 && n < 25 ? 255 : 0; s->Gamepad.wButtons = n == 20 ? A : n == 23 ? XINPUT_GAMEPAD_X : n == 27 ? B : n == 29 ? A : n == 31 ? B : 0; return 0; } // light.sh: walks all the time

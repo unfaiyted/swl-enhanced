@@ -20,7 +20,7 @@ fresh; cp "$T/launcher_standin.dll" "$LD"; ms=9000 FAKE_WRONG=place run; ck "a b
 # --- the controller. pad.txt: buttons, left stick sideways, right stick sideways
 pad() { echo "$1 ${2:-0} 0" > "$T/pad.new"; mv "$T/pad.new" "$T/pad.txt"; }; tap() { pad "$1"; sleep .12; pad 0; sleep ${2:-.7}; }; sees() { for i in {1..60}; do grep -qE "$1" "$O" 2>/dev/null && return 0; sleep .1; done; return 1; }; logs() { for i in {1..60}; do grep -qE "$1" "$LL" 2>/dev/null && return 0; sleep .1; done; return 1; }
 clicks() { grep -oE "click .*|START.*|ACCEPTED|box: .*|MAIL.*|mail.*" "$O" | tr -d '\r' | paste -sd,; }; shot() { rm -f "$T/shot.bmp"; touch "$T/shot.txt"; for i in {1..30}; do [ -e "$T/shot.bmp" ] && break; sleep .1; done; [ ! -e "$T/shot.bmp" ] || mv "$T/shot.bmp" "$T/launcher-$1.bmp"; }
-begin() { fresh; cp "$T/launcher_standin.dll" "$LD"; [ -z "$1" ] || pad "$1"; FAKE_MS=${ms:-40000} FAKE_MAX=60 FAKE_PAD=f FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null & H=$!; sees "entries taken" && logs "as expected"; }
+begin() { fresh; [ -z "$FIRST" ] || sed -i 's/^Mode=.*//; s/^\[Settings\]/[Settings]\nMode=2\nSetup=1/' "$T/swlpad.ini"; cp "$T/launcher_standin.dll" "$LD"; [ -z "$1" ] || pad "$1"; FAKE_MS=${ms:-40000} FAKE_MAX=60 FAKE_PAD=f FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null & H=$!; sees "entries taken" && logs "as expected"; }
 placed() { sees "first frame"; }
 cases() {
 begin 1000; sleep 1.5; ck "Cross held since before: nothing is pressed" '[ -z "$(clicks)" ]'; ck "what is chosen can be seen, and our panel" 'sees "first frame" && grep -q "our panel is there" $O'; pad 0; sleep .5; shot start
@@ -40,5 +40,21 @@ begin; placed; sleep .8; tap 1000 1; wait $H; ck "Start: the game starts once" '
 }
 for m in "1 0 1 0" "1 0 1.025 0" "0.97 9 1.06 -11"; do echo "--- the Flash in the window: $m"; export FAKE_MAP=$m; cases; done
 FAKE_MAP="1 0 1.6 0" ms=16000 begin; for i in {1..14}; do tap 1000 .8; done; wait $H; ck "far too large: nothing is drawn or pressed, both entries are back, the log says why" '! grep -qE "click|something" $O && grep -q "cannot be told" $LL && grep -q "entries as before: yes" $O'; unset FAKE_MAP
+# a first installation: the game's own controls, and the question is still open. begin() makes the file anew, so it is changed between
+FIRST=1 ms=12000 begin; sleep .5; hand move 300 300; sleep 1; click 600 598 .8; ck "chosen in the launcher at a first installation: the controller, and the game does not ask any more" 'grep -q "^Mode=0" $T/swlpad.ini && grep -q "^Setup=0" $T/swlpad.ini && [ "$(grep -c "^Setup=" $T/swlpad.ini)" = 1 ]'; wait $H
+# is there a newer version? A server on this computer stands in for GitHub, see test/release/server.py
+N=$T/news; rm -rf "$N"; mkdir -p "$N/at/0.2.0" "$N/at/0.3.0-pre.1"; python3 -I test/release/server.py "$N/at" "$N/log" & SV=$!; for i in {1..50}; do [ -s "$N/log" ] && break; sleep .1; done; export FAKE_NEWS=$(head -1 "$N/log") FAKE_VERSION=0.1.0; asked() { grep -c '^/repos/' "$N/log"; } # others on this computer may look at a new port
+note() { cat "$T/swlpad/update.txt" 2> /dev/null; }
+ms=20000 begin; ck "asked once, and only for the newest finished version, under the name of the mod" 'logs "version 0.2.0 is there, this is 0.1.0" && [ "$(grep "^/repos/" "$N/log")" = "/repos/unfaiyted/swl-enhanced/releases/latest | swl-enhanced | " ]'; ck "noted" '[ "$(note | cut -d" " -f2)" = 0.2.0 ]'
+placed; sleep .8; shot news; tap 2 .3; tap 2 .3; tap 2 .3; ck "down three times: its button" 'sees "frame around the newer version"'; tap 1000 .8; ck "Cross: only the page of that version is opened" '[ "$(grep -o "would open .*" $LL | tr -d "\r")" = "would open https://github.com/unfaiyted/swl-enhanced/releases/tag/v0.2.0" ] && [ -z "$(clicks)" ] && ! grep -q "^Mode=" $T/swlpad.ini'; shot newsopened
+click 600 624 .8; ck "and the same with the mouse" '[ "$(grep -c "would open" $LL)" = 2 ] && ! grep -q "ADVERT" $O'; wait $H
+early() { fresh; mkdir -p "$T/swlpad"; echo "$1" > "$T/swlpad/update.txt"; [ -z "$2" ] || sed -i "s/^\[Settings\]/[Settings]\n$2/" "$T/swlpad.ini"; cp "$T/launcher_standin.dll" "$LD"; ms=${ms:-3500} run; }; n=$(asked)
+early "$(date +%s) 0.2.0"; ck "asked today already: said, and not asked" 'grep -q "version 0.2.0 is there" $LL && [ "$(asked)" = $n ]'
+early "$(date +%s) 0.1.0"; ck "nothing newer: nothing said" '! grep -q "is there, this" $LL && [ "$(asked)" = $n ]'
+early "5 0.2.0" Updates=0; ck "Updates=0: never asked, and nothing said" '! grep -q "is there, this" $LL && [ "$(asked)" = $n ] && [ "$(note)" = "5 0.2.0" ]'
+early "5 -" TestVersions=1; ck "with test versions the newest of all" 'grep -q "version 0.3.0-pre.1 is there" $LL && [ "$(grep "^/repos/" "$N/log" | tail -1 | cut -d" " -f1)" = "/repos/unfaiyted/swl-enhanced/releases?per_page=30" ]'
+early "$(date +%s) 0.3.0-pre.1"; ck "a test version is not offered to who does not want them" '! grep -q "is there, this" $LL'
+echo 8 > "$N/at/sleep"; ms=3000 early "5 -"; ck "a slow answer holds nobody up" 'grep -q "time is up" $O && grep -q "entries as before: yes, after a moment" $O && ! grep -q "is there, this" $LL'; rm "$N/at/sleep"
+kill $SV; wait $SV 2> /dev/null; ms=6000 early "5 -"; ck "no network: no word of it on the panel, and the next question is a day away" 'grep -q "our panel is there" $O && ! grep -q "is there, this" $LL && [ "$(note | cut -d" " -f1)" -gt 1000000 ]'; unset FAKE_NEWS FAKE_VERSION ms
 export FAKE_AD=1; ms=6000 begin; unset FAKE_AD; sleep 1.5; hand move 300 620; hand down 300 620; hand up 300 620; sleep .3; ck "an advertisement is there after all: it stays, and its link works" 'grep -q "there is an advertisement" $LL && grep -q "THE ADVERT" $O'; wait $H
 rm -rf "$T/ClientPatcher.exe" "$T/swlpad" "$T/marked" "$T/pad.txt" "$LD"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS launcher" || exit 1

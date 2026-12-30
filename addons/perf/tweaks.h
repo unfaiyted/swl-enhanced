@@ -113,11 +113,11 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_splash.h"
 #include "t_arrive.h"
 #include "t_physics.h"
+#include "t_reads.h"
 #include "t_outside.h"
 #include "t_shaderroom.h"
 #include "t_ready.h"
 #include "t_nofreeze.h"
-#include "t_symbols.h"
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
 #include "t_stacks.h"
@@ -207,7 +207,6 @@ static Tweak g_all[] = {
     {"shaderroom", "ShaderRoom", "the client's memory without the thousands of shaders it never uses; they come from the file if they are wanted", HOLD, shipping::can, shaderroom::set, 0, shaderroom::tell}, // by name until it has run in the game
     {"ready", "Ready", "shaders are made beforehand by a second process and kept, not made while you play", HOLD, forge::can, forge::set, 0, forge::tell}, // by name until it is measured
     {"nofreeze", "NoFreeze", "a shader nobody knew of does not stop the picture: another one stands in for it until it is made. Needs \"ready\"", HOLD, nofreeze::can, nofreeze::set, 0, nofreeze::tell}, // by name until somebody has looked at the picture
-    {"symbols", "Symbols", "the names of all functions, read for a crash report, are let go once after the start; a report reads them again", HOLD, symbols::can, symbols::set, symbols::tick, symbols::tell}, // by name until it has run in the game
     {"soundroom", "SoundRoom", "the sound begins with 64 MB of memory, not 100, and takes more if it needs it", START, soundroom::can, soundroom::set, 0, soundroom::tell},
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
     {"stacks", "Stacks", "the stack Wine sets aside for 64-bit code in each new thread is given back but for 64 KB", START, stacks::can, stacks::set, 0, stacks::tell},
@@ -232,6 +231,7 @@ static Tweak g_all[] = {
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
+    {"reads", "Reads", "only counts: which files the main thread reads from the disk itself, how long that takes, and how many of them while somebody is being made", HOLD, reads::can, reads::set, 0, reads::tell},
     {"physics", "Physics", "only counts: how long the main thread waits for the physics, in how many steps, and whether anybody was at work on it meanwhile", HOLD, physics::can, physics::set, 0, physics::tell},
     {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},

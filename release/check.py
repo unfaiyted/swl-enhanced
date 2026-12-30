@@ -1,9 +1,9 @@
 # Refuses a package with anything in it that does not belong there, above all files of the game or of Microsoft. usage: check.py <unpacked package>
 # The rule is a list of what may be there, not of what may not: a new kind of file has to be added here on purpose.
 import sys, os, re, zlib, struct
-MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|licences/(swlpad|lua|mingw-w64-runtime)\.txt
+MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|WINDOWS-(install|remove|report)\.cmd|licences/(swlpad|lua|mingw-w64-runtime)\.txt
 tools/(install|keys|where|addgame|directx)\.sh|tools/(addfonts|addicons|addmapicons|addmaps)\.py|tools/addgame\.cs
-mod/(faultrep|swlpad_core|swlpad_launcher)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|swlpad_shaders\.exe|\w+\.lua|(addon|options|cards)\.ini)'''.replace('\n', '|')
+mod/(faultrep|swlpad_core|swlpad_launcher)\.dll|mod/swlpad\.(ini|version)|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|swlpad_shaders\.exe|\w+\.lua|(addon|options|cards)\.ini)'''.replace('\n', '|')
 KINDS = {0: 'end', 1: 'frame', 9: 'background colour', 12: 'code', 39: 'empty clip that carries a class', 56: 'name of a class', 59: 'code of a class'}
 bad = []
 def swf(name, d):
@@ -20,7 +20,8 @@ def swf(name, d):
                 if not re.fullmatch(rb'__Packages\.SwlPad\w+', n): bad.append('%s: the foreign class or clip %r' % (name, n))
     print('  %s: %d classes of ours, no fonts, pictures, shapes or sounds' % (name, classes))
 def dll(name, d):
-    if struct.unpack_from('<H', d, struct.unpack_from('<I', d, 60)[0] + 4)[0] != 0x14C: bad.append(name + ': not a 32-bit DLL')
+    if struct.unpack_from('<H', d, struct.unpack_from('<I', d, 60)[0] + 4)[0] != 0x14C: bad.append(name + ': not a 32-bit program')
+    if 'SWL Enhanced'.encode('utf-16le') not in d: bad.append(name + ': does not say what it is (src/version.rc)')
     for word in (b'Microsoft Corporation', b'Funcom'):
         if word in d or word.decode().encode('utf-16le') in d: bad.append('%s: says %s' % (name, word.decode()))
 root, names = sys.argv[1], []
@@ -30,8 +31,14 @@ for at, _, files in os.walk(root):
         if not re.fullmatch(MAY, n): bad.append(n + ': is not on the list')
         if os.path.islink(p): bad.append(n + ': a link')
         if n.endswith('.swf'): swf(n, d)
-        if n.endswith('.dll'): dll(n, d)
+        if n.endswith(('.dll', '.exe')): dll(n, d)
+        if n.endswith('.cmd') and re.search(rb'(?<!\r)\n', d): bad.append(n + ': its lines must end as on Windows, or it runs wrong there')
+        if n.endswith(('.cmd', '.ps1', '.cs')) and re.search(rb'[^\0-\x7f]', d): bad.append(n + ': only plain letters, Windows PowerShell 5.1 reads others wrong')
         for h in {m for m in re.findall(rb'(?:/home/|/Users/|C:\\Users\\)[\w.-]+', d) if m != b'/home/runner'}: bad.append('%s: the folder of a person (%s)' % (n, h.decode()))
-for n in ('install.sh', 'install.ps1', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/swlpad_launcher.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'mod/ui/SwlPad/SwlPadSmall.swf', 'licences/lua.txt', 'licences/swlpad.txt'):
+for n in ('install.sh', 'install.ps1', 'WINDOWS-install.cmd', 'WINDOWS-remove.cmd', 'WINDOWS-report.cmd', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/swlpad_launcher.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'mod/ui/SwlPad/SwlPadSmall.swf', 'mod/swlpad.version', 'licences/lua.txt', 'licences/swlpad.txt'):
     if n not in names: bad.append(n + ' is missing')
+version = open(os.path.join(root, 'VERSION')).read().strip()
+if open(os.path.join(root, 'mod/swlpad.version')).read().strip() != version: bad.append('mod/swlpad.version is another version than VERSION')
+for n in ('swlpad_core', 'swlpad_launcher'):
+    if version.encode() not in open(os.path.join(root, 'mod/%s.dll' % n), 'rb').read(): bad.append(n + '.dll does not know its version')
 print('  %d files' % len(names)); print('\n'.join('BAD ' + b for b in bad)); sys.exit(bool(bad))

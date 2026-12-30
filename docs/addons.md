@@ -125,6 +125,8 @@ Forget=Forget all notes|c|notes clear ; does something: title, c, a chat command
 
 (Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
 
+A section `[Windows]` with lines like `X=0` names another default for real Windows, not Wine or Proton. For tests under Wine the variable `SWLPAD_LIKE_WINDOWS` has it read, too.
+
 A row with `c` is no setting: Cross asks first, then runs the command, as if it had been typed (up to 39 characters). The addon has to be running and to have registered the command. Nothing is written into `addon.ini`.
 
 ## What the menu says about them
