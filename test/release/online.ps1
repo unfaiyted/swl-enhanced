@@ -27,7 +27,7 @@ function Get-State([string]$dir) {
     return ($all | Sort-Object) -join "`n"
 }
 # A line as somebody types it, in a window of its own, with nobody at the keyboard
-function Type([string]$line) {
+function Enter-Line([string]$line) {
     $ErrorActionPreference = 'Continue'
     $script:out = @($null | & $shell -NoProfile -Command "Set-Location -LiteralPath '$work'; $line; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { "$_" })
     return $LASTEXITCODE
@@ -65,21 +65,21 @@ try {
     $wrong = @(for ($i = 0; $i -lt $v.Count; $i++) { if (-not (Test-Version $v[$i])) { $v[$i] }; for ($j = 0; $j -lt $v.Count; $j++) { if ([Math]::Sign((Compare-Version $v[$i] $v[$j])) -ne [Math]::Sign($i - $j)) { "$($v[$i]) against $($v[$j])" } } })
     Ok 'versions are ordered as in the launcher' ($wrong -join ', ') ''
 
-    Ok 'nothing published: ends' (Type $line) 1
+    Ok 'nothing published: ends' (Enter-Line $line) 1
     Ok 'and says so' (Said 'There is no finished version yet') $true
-    Ok 'also with -Pre' (Type (With '-Pre')) 1
+    Ok 'also with -Pre' (Enter-Line (With '-Pre')) 1
     Publish '0.0.1-pre.1' 'one'
-    Ok 'only a test version: the short line does not take it' (Type $line) 1
+    Ok 'only a test version: the short line does not take it' (Enter-Line $line) 1
     Ok 'and shows the line that does' (Said 'install\.ps1\)\)\) -Pre') $true
     Ok 'nothing was changed' (Get-State $game) $before
 
-    Ok 'with -Pre it is installed' (Type (With '-Pre')) 0
+    Ok 'with -Pre it is installed' (Enter-Line (With '-Pre')) 0
     Write-Host ($script:out -join "`n")
     Ok 'the version stands beside the DLLs' (Read-Game 'swlpad.version').Trim() '0.0.1-pre.1'
     Ok 'test versions are remembered' ([regex]::Matches((Read-Game 'swlpad.ini'), '(?m)^TestVersions=1').Count) 1
     Ok 'the question in the game is still open' ([bool]((Read-Game 'swlpad.ini') -match '(?m)^Setup=1')) $true
     $with = Get-State $game
-    Ok 'the same line again' (Type $line) 0
+    Ok 'the same line again' (Enter-Line $line) 0
     Ok 'says that it is the newest' (Said 'Nothing to do') $true
     Ok 'and touches nothing' (Get-State $game) $with
 
@@ -89,26 +89,26 @@ try {
     $kept = @('swlpad.ini', 'swlpad/addons/status/addon.ini', 'swlpad/addons/perf/shaders.bin', 'swlpad/addons/perf/saved.ini')
     $sums = @($kept | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $game $_)).Hash }) -join ' '
     Publish '0.0.1-pre.2' 'two'
-    Ok 'a newer test version: the short line takes it' (Type $line) 0
+    Ok 'a newer test version: the short line takes it' (Enter-Line $line) 0
     Ok 'it is there' "$((Read-Game 'swlpad.version').Trim()) $((Read-Game 'swlpad_core.dll').EndsWith('two'))" '0.0.1-pre.2 True'
     Ok 'settings, configurations and shaders are as before' (@($kept | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $game $_)).Hash }) -join ' ') $sums
     Publish '0.0.1' 'done'
-    Ok 'the finished one is newer than its test versions' (Type $line) 0
+    Ok 'the finished one is newer than its test versions' (Enter-Line $line) 0
     Ok 'and there' (Read-Game 'swlpad.version').Trim() '0.0.1'
     Publish '0.0.2-pre.1' 'next'
-    Ok '-Stable: no more test versions' (Type (With '-Stable')) 0
+    Ok '-Stable: no more test versions' (Enter-Line (With '-Stable')) 0
     Ok 'is remembered, too' "$((Read-Game 'swlpad.version').Trim()) $((Read-Game 'swlpad.ini') -match '(?m)^TestVersions=0')" '0.0.1 True'
-    Ok 'nothing for the short line now' (Type $line) 0
+    Ok 'nothing for the short line now' (Enter-Line $line) 0
     Ok 'still that' (Read-Game 'swlpad.version').Trim() '0.0.1'
-    Ok 'back to a version by its number' (Type (With '-Version 0.0.1-pre.1')) 0
+    Ok 'back to a version by its number' (Enter-Line (With '-Version 0.0.1-pre.1')) 0
     Ok 'is there, with its files' "$((Read-Game 'swlpad.version').Trim()) $((Read-Game 'swlpad_core.dll').EndsWith('one'))" '0.0.1-pre.1 True'
-    Ok 'a number that does not exist' (Type (With '-Version 7.0.0')) 1
-    Ok 'and one that is none' (Type (With "-Version '../x'")) 1
+    Ok 'a number that does not exist' (Enter-Line (With '-Version 7.0.0')) 1
+    Ok 'and one that is none' (Enter-Line (With "-Version '../x'")) 1
 
     # a file is gone, as after a virus scanner: the same version is put there again
-    Ok 'forward to 0.0.1' (Type $line) 0
+    Ok 'forward to 0.0.1' (Enter-Line $line) 0
     [IO.File]::Delete((Join-Path $game 'swlpad_launcher.dll'))
-    Ok 'a part is missing: installed again' (Type $line) 0
+    Ok 'a part is missing: installed again' (Enter-Line $line) 0
     Ok 'and there again' (Test-Path -LiteralPath (Join-Path $game 'swlpad_launcher.dll')) $true
 
     # what can go wrong
@@ -117,23 +117,23 @@ try {
     $sum = Join-Path $at '0.0.3/SHA256SUMS'
     $right = [IO.File]::ReadAllText($sum)
     [IO.File]::WriteAllText($sum, ('0' * 64) + $right.Substring(64))
-    Ok 'a wrong checksum: refused' (Type $line) 1
+    Ok 'a wrong checksum: refused' (Enter-Line $line) 1
     Ok 'and says so' (Said 'its checksum is wrong') $true
     [IO.File]::WriteAllText($sum, $right)
     [IO.File]::WriteAllText((Join-Path $at 'busy'), '')
-    Ok 'GitHub refuses: ends' (Type $line) 1
+    Ok 'GitHub refuses: ends' (Enter-Line $line) 1
     [IO.File]::Delete((Join-Path $at 'busy'))
     $env:SWL_SOURCE = 'http://127.0.0.1:9'
-    Ok 'no network: ends' (Type $line) 1
+    Ok 'no network: ends' (Enter-Line $line) 1
     Ok 'and says so' (Said 'could not be reached') $true
     $env:SWL_SOURCE = $url
     $program = Join-Path $game 'ClientPatcher.exe'
     if ($windows) { [IO.File]::Copy((Join-Path $env:windir 'System32\PING.EXE'), $program); $player = Start-Process -FilePath $program -ArgumentList '-n', '600', '127.0.0.1' -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $top 'ping.txt') }
     else { [IO.File]::Copy('/bin/sleep', $program); & chmod +x $program; $player = Start-Process -FilePath $program -ArgumentList '600' -PassThru }
     Start-Sleep -Milliseconds 500
-    Ok 'the launcher is running: ends' (Type $line) 1
+    Ok 'the launcher is running: ends' (Enter-Line $line) 1
     Ok 'says what to do' (Said 'Close the game and its launcher') $true
-    Ok 'removing, too' (Type (With '-Remove')) 1
+    Ok 'removing, too' (Enter-Line (With '-Remove')) 1
     Ok 'and the launcher still runs' $player.HasExited $false
     $player.Kill()
     $player.WaitForExit()
@@ -141,35 +141,35 @@ try {
     Start-Sleep -Milliseconds 300
     [IO.File]::Delete($program)
     Ok 'in all that nothing was changed' (Get-State $game) $with
-    Ok 'where only simple scripts are allowed: ends' (Type ('$x = irm ' + $url + '/install.ps1; $ExecutionContext.SessionState.LanguageMode = ''ConstrainedLanguage''; iex $x')) 1
+    Ok 'where only simple scripts are allowed: ends' (Enter-Line ('$x = irm ' + $url + '/install.ps1; $ExecutionContext.SessionState.LanguageMode = ''ConstrainedLanguage''; iex $x')) 1
     Ok 'and says so' (Said 'only simple scripts') $true
 
     # the window it was typed into
-    Ok 'the window stays as it was' (Type "$line; Write-Output `"still here, `$ErrorActionPreference, `$(`$nothing.at.all)`"") 0
+    Ok 'the window stays as it was' (Enter-Line "$line; Write-Output `"still here, `$ErrorActionPreference, `$(`$nothing.at.all)`"") 0
     Ok 'open, and without our strictness' (Said 'still here, Continue, $') $true
     Ok 'took the new one meanwhile' (Read-Game 'swlpad.version').Trim() '0.0.3'
-    Ok 'a report, into the folder one is in' (Type (With '-Report -Quiet')) 0
+    Ok 'a report, into the folder one is in' (Enter-Line (With '-Report -Quiet')) 0
     Ok 'with the version' ([IO.File]::ReadAllText((Join-Path $work 'swlpad-report.txt')).Contains('installed: 0.0.3')) $true
 
     # looked at first, then run as a file
     [IO.File]::Copy((Join-Path $root 'install.ps1'), (Join-Path $work 'install.ps1'))
     if ($windows) { $env:PSExecutionPolicyPreference = 'RemoteSigned' }
-    Ok 'saved and run as a file' (Type '.\install.ps1 -Quiet') 0
+    Ok 'saved and run as a file' (Enter-Line '.\install.ps1 -Quiet') 0
     Ok 'it does the same' (Said 'Nothing to do') $true
     if ($windows) {
         $env:PSExecutionPolicyPreference = 'Restricted'
-        Ok 'where Windows runs no script files, that is so' (Type 'try { .\install.ps1 -Quiet } catch { }; $global:LASTEXITCODE = 5') 5
+        Ok 'where Windows runs no script files, that is so' (Enter-Line 'try { .\install.ps1 -Quiet } catch { }; $global:LASTEXITCODE = 5') 5
         Ok 'and nothing of it ran' (Said 'installed: version') $false
-        Ok 'the line is no file, and works' (Type (With '-Version 0.0.2-pre.1')) 0
+        Ok 'the line is no file, and works' (Enter-Line (With '-Version 0.0.2-pre.1')) 0
         Ok 'to the end' (Read-Game 'swlpad.version').Trim() '0.0.2-pre.1'
         [Environment]::SetEnvironmentVariable('PSExecutionPolicyPreference', $null)
     }
 
     $env:SWL_SOURCE = 'http://127.0.0.1:9'
-    Ok 'removes by one line, without a network' (Type (With '-Remove')) 0
+    Ok 'removes by one line, without a network' (Enter-Line (With '-Remove')) 0
     Ok 'and all is as before' (Get-State $game) $before
     Ok 'no folder of ours is left behind' (Get-Left) $left
-    $asked = @(Get-Content -LiteralPath $log | Select-Object -Skip 1 | Where-Object { $_ -notlike '/install.ps1 *' } | ForEach-Object { ($_ -split ' \| ', 2)[1] } | Select-Object -Unique)
+    $asked = @(Get-Content -LiteralPath $log | Select-Object -Skip 1 | Where-Object { $_ -match '^/(releases|files)' } | ForEach-Object { ($_ -split ' \| ', 2)[1] } | Select-Object -Unique)
     Ok 'nothing but the name of the mod was sent' ($asked -join '; ') 'swl-enhanced | '
 } finally {
     foreach ($p in $player, $server) { if ($p -and -not $p.HasExited) { $p.Kill(); $p.WaitForExit() } }

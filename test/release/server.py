@@ -10,7 +10,7 @@ class H(http.server.BaseHTTPRequestHandler):
         p = urllib.parse.unquote(urllib.parse.urlparse(s.path).path).replace('/repos/unfaiyted/swl-enhanced', ''); here = 'http://127.0.0.1:%d/' % s.server.server_port
         rel = lambda v: dict(tag_name='v' + v, draft=False, prerelease='-' in v, body='what is new, "tag_name":"v9.9.9"', assets=[dict(name=f, browser_download_url=here + 'files/%s/%s' % (v, f)) for f in sorted(os.listdir(at + '/' + v))])
         all_ = sorted((v for v in os.listdir(at) if os.path.isdir(at + '/' + v)), key=num); done = [v for v in all_ if '-' not in v]; code, body = 200, None
-        if os.path.exists(at + '/busy'): code = 403
+        if os.path.exists(at + '/busy') and not p.endswith(('.sh', '.ps1')): code = 403
         elif p == '/releases': body = json.dumps([rel(v) for v in all_])
         elif p == '/releases/latest' and done: body = json.dumps(rel(done[-1]))
         elif p.startswith('/releases/tags/v') and p[16:] in all_: body = json.dumps(rel(p[16:]))

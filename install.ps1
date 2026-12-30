@@ -326,7 +326,7 @@ function Remove-Mod {
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
-    if (Test-Path -LiteralPath (Join-Path $mod 'addons')) { $names = @($names + @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { $_.Name }) | Select-Object -Unique) }
+    if ($mod -and (Test-Path -LiteralPath (Join-Path $mod 'addons'))) { $names = @($names + @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { $_.Name }) | Select-Object -Unique) }
     $addons = @($names | ForEach-Object { Join-Path $Game "swlpad/addons/$_" })
     $run = Join-Path $Game 'swlpad/run' # the copies that ran, see src/copies.h
     foreach ($a in $addons + $run) { if ([IO.Directory]::Exists($a)) { $files += [IO.Directory]::GetFiles($a) } }

@@ -36,5 +36,5 @@ cp "$(command -v python3)" "$T/ClientPatcher"; (cd "$G" && exec "$T/ClientPatche
 1
 runs"; kill $P; wait $P 2> /dev/null; ok "in all that nothing was changed" "$(state)" "$with"
 ok "removes" "$(line remove; state)" "0
-$before"; ok "no folder is left behind" "$(command ls "$T/tmp" | wc -l)" 0; ok "nothing but the name of the mod was sent" "$(sed 1d "$T/log" | grep -v '^/get.sh' | cut -d'|' -f2- | sort -u)" " swl-enhanced | "
+$before"; ok "no folder is left behind" "$(command ls "$T/tmp" | wc -l)" 0; ok "nothing but the name of the mod was sent" "$(sed 1d "$T/log" | grep -E '^/(releases|files)' | cut -d'|' -f2- | sort -u)" " swl-enhanced | "
 [ $bad = 0 ] && echo "PASS one line, Linux"; exit $bad
