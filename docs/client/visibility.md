@@ -4,7 +4,7 @@ Study of 2026-12-29, by reading the DX11 client and from one recording of the dr
 
 The recording: 170 s, 310,783 samples, about 21,000 frames, so 8.1 ms of the drawing thread a frame and 1% is 0.08 ms. It was taken with `latent`, `instance`, `consts`, `twice` and `ahead` off. Shares are of the drawing thread and include what a function calls, unless "own" is said.
 
-**What came of it.** The counters of finding 1 are in `/perf` and `perf.csv` (`vis_...`), without a switch. The counter for the groups is the switch `groups`. **Finding 2 is not built:** that the picture stays the same cannot be proven, see section 2.
+**What came of it.** The counters of finding 1 are in `/perf` and `perf.csv` (`vis_...`), without a switch. The counter for the groups is the switch `groups`. **Finding 2 is not built:** that the picture stays the same cannot be proven, see section 2. **Findings 3 and 4 are not built and must not be:** the client chooses targets by what was seen, see section 6.
 
 ## Findings
 
@@ -12,8 +12,8 @@ The recording: 170 s, 310,783 samples, about 21,000 frames, so 8.1 ms of the dra
 |---|---|---|---|---|---|
 | 1 | Umbra counts everything it does, and the counters run in the shipped client | 0x1EB6F40, names at 0x1B68180 | PROVEN | none | a counter, no gain of its own; it decides 2, 3 and the question of `latent` |
 | 2 | ordinary things are sorted by a mixed number, so neighbours share neither material nor shader | 0xD9D506, 0xE31560 | order PROVEN, gain OPEN | setting shaders in the colour pass 2.0%, plus a part of DXVK's 23% | 1 to 2% if many things share a material; else nothing |
-| 3 | visible groups are asked about again by a throw of dice, 1 in 20 each frame | 0x14CA6DE | PROVEN | a part of 1.3% (boxes, begin, end) and of the waiting | at most 0.5% |
-| 4 | the client can switch the questions off with one word that it reads each frame | 0x1B96488 | PROVEN | questions 1.3%, waiting 0.75% and more in the driver | probably a loss; pays only where fewer than about 40 to 140 draws a frame are hidden |
+| 3 | visible groups are asked about again by a throw of dice, 1 in 20 each frame | 0x14CA6DE | PROVEN | a part of 1.3% (boxes, begin, end) and of the waiting | **out** for the same reason; at most 0.5% |
+| 4 | the client can switch the questions off with one word that it reads each frame | 0x1B96488 | PROVEN | questions 1.3%, waiting 0.75% and more in the driver | **out**, changes what can be targeted; and probably a loss |
 | 5 | a limit by distance for each thing stands ready and unused | 0xDA09E0 | PROVEN | - | changes the picture; at most a few tenths of a percent beyond `looksmall` |
 
 There is no large lead here. The two blocks are large because of what they do, not because of one mistake. Finding 1 comes first, as it is only looking.
@@ -153,11 +153,23 @@ What is left for a limit of its own:
 
 It is a trade. Questions cost 1.3%, about 0.10 ms. With a third of Umbra's own time, a guess, it is 0.35 ms. A draw costs 2.2 to 2.6 us ([performance.md](../performance.md)). So it pays only if the questions hide **fewer than about 40 to 140 draws a frame**. Outdoors on open ground that is possible, in towns and indoors not. Finding 1 tells before anything is built.
 
-Before it may become a switch:
+What else hangs on it:
 
 - lamps go through the same test (0xDA0D40), so hidden lamps would be lit and given shadows as well
-- **whether names, marks or anything else of hidden players or enemies hang on "visible" must be checked in the code first.** If so it is out, as that would be an advantage
+- **what counts as seen decides about targets, see the next part. So it is out**
 - `latent` changes the same word; the two must not overwrite each other
+
+**Why both are out (read later the same evening, PROVEN).** The client writes the number of the frame (0x2564748) into each thing that was seen: 0xDCF2B4, 0xDA4079 and after, at +0x134. The game itself, on its main thread, asks for that number and takes a thing for seen if it is not more than 2 frames old:
+
+| place | in | |
+|---|---|---|
+| 0xAB1016 | 0xAB0880, the choice of the target under the reticule | what was not seen is passed over (its texts: "Hostile player", "ReticuleDegreesBeforeLoosingTarget") |
+| 0xB8BD79 | 0xB8BD30 | the same question about a figure, answers no if it was not seen. Used by whom is OPEN |
+| 0xB9401F, 0xA891C4, 0x8F97F2 | 0xB93B30, 0xA890E0, 0x8F9620 | the same question; what for is OPEN |
+
+The number reaches the game's side at 0xCBB41C, which copies +0x134 of the thing to +0x8C of what the game holds for it.
+
+Without questions everybody behind a wall in front of the camera would count as seen, and the reticule could choose him. That is an advantage in fights. Asking less about groups that were seen (finding 3) does the same for a moment: who has gone behind a wall would count as seen for 40 frames on average, not 20. The same argument in the other direction holds for `latent`: its one frame is within the 2 the game allows.
 
 **Asking less about visible groups (finding 3).** `push 14h` at 0x14CA6DE: with 40 in the byte at 0x14CA6DF half as many of these questions are asked. Safe for the picture: a group that has become hidden is drawn for 40 frames on average, not 20. That is also its price. With `latent` on, which takes the waiting away, a few tenths of a percent are left at best.
 
@@ -169,7 +181,7 @@ Before it may become a switch:
 2. The counter of groups and materials in section 3, same places.
 3. A new recording with all switches on. The shares above are older than most switches: `instance` and `consts` take a good part of section 3, `latent` the waiting, `tree` and `math` some of Umbra's own time.
 
-Findings 2 and 3 are below or at the noise of `/perf ab` (about 3%); the counters have to show them. Nothing here is special to Linux, except that DXVK's part of a change of state is the driver's on Windows.
+Nothing here is special to Linux, except that DXVK's part of a change of state is the driver's on Windows.
 
 ## Looked at and dropped
 
