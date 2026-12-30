@@ -8,6 +8,7 @@
 
 ## Not released
 
+- `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads

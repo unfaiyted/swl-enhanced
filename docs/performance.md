@@ -69,7 +69,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `latent` | visibility answers a frame later | 4.4% | yes |
 | `views` | the check "is this texture being drawn into" keeps its answers | 3.6% | yes |
 | `hash` | quicker check values of render states, kept while they come again | 5% (its loops); less, by how much comes again | yes |
-| `checks` | no question which thread this is at every step of drawing | 1.9% | yes |
+| `checks` | no question which thread this is at every step of drawing; since then also none about the memory of the process, 0.013 to 0.017 ms a frame | 1.9% | yes; the second part tests only |
 | `box` | where things lie on the screen, in a tenth of the time | 1.5% | yes |
 | `consts` | the numbers of each draw in one large buffer | 2 to 4%, estimated for roughly 3,500 writes a frame | yes, repaired since |
 | looks | hidden steps of the game's own detail settings, one switch each | unknown | yes |

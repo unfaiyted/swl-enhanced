@@ -131,7 +131,7 @@ static Tweak g_all[] = {
     {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
-    {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
+    {"checks", "Checks", "no question which thread this is at every step of drawing, nor how much memory the game uses in every frame", GAIN, checks::can, checks::set, 0, checks::tell},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
     {"walk", "Walk", "the list of all text fields is fetched from memory in one go", HOLD, walk::can, walk::set, 0, walk::tell},
     {"distances", "Distances", "what the look at all distances needs is fetched from memory beforehand", GAIN, distances::can, distances::set, 0, 0},
