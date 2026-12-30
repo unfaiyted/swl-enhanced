@@ -1,6 +1,6 @@
 # Funcom's launcher (ClientPatcher.exe)
 
-Study of 2026-12-30, by reading only: the launcher was not started, its logs were not opened. Program of 2021-02-01 (sha256 begins 1aea150f394134f3, time stamp 0x60184D21, size in memory 0x7FD000), addresses with base 0x400000. What was built from it stands below, under "The controller"; it has **not run in the real launcher yet**. The part about shaders is a proposal only.
+Study of 2026-12-30, by reading only: the launcher was not started, its logs were not opened. Program of 2021-02-01 (sha256 begins 1aea150f394134f3, time stamp 0x60184D21, size in memory 0x7FD000), addresses with base 0x400000. What was built from it stands below, under "The controller"; its first run in the real launcher is under "Tried in the real launcher". The part about shaders is a proposal only.
 
 PROVEN: read in the program or in the Flash sources Funcom ships with the game (`Data/Gui/Custom/Flash/Sources/GUI/Patcher`), or seen when `Patcher.swf` ran in Ruffle against stand-in answers. LIKELY: one step of it is a guess. OPEN: only the real launcher can tell.
 
@@ -10,6 +10,9 @@ PROVEN: read in the program or in the Flash sources Funcom ships with the game (
 - It is a layered window. Each round of the main loop draws Flash with Direct3D 9 into a picture in memory (0x463690), copies it into a bitmap (0x4635A0) and hands that to Windows with `UpdateLayeredWindow` (0x463790, the only call). Nothing is ever presented through Direct3D. So whoever draws into that bitmap just before the call is in the window, without any hook of Direct3D. PROVEN
 - Main loop at 0x404DB0: all messages with `PeekMessageW`, a picture, then `MsgWaitForMultipleObjects` for 10 ms at most. PROVEN
 - `GUIFramework.swf` is the root, `Patcher.swf` lies in it as `_root.patcher`. The object of the window is at [0xB793FC] (its HWND at +0x110, the bitmap's bits at +0x10C), the Scaleform movie of the root at [0xB84D94]. PROVEN
+
+- **The Flash is stretched in height, 1.025 times.** The program asks the framework for `Patcher.swf` to fill the window, and the framework (`GUIFramework/SFClipLoader`, `UpdateClipSize`) puts it at 0, 0 and sets its width and height to those of the window. But the width and height of a clip are those of what is painted in it, not of its stage: there are 675 of 692 lines painted, the last 17 are empty. So 675 become 692. Across nothing changes, as all 792 are painted. Start's middle is not at 474 but at 486, the lower buttons not at 526 but at 540. PROVEN: read in the sources; the same three lines done to the installed `Patcher.swf` in Ruffle give 102.55 %; and a picture of the real launcher, laid over that of Ruffle, fits best at 1.0006 across and 1.0250 in height with shifts under half a pixel
+- All `_x` and `_y` inside `_root.patcher` stay as they are, also what `_xmouse` and `_ymouse` say there, so nothing inside it tells that it is stretched. The framework does it again whenever the window's size changes, from what is painted then. PROVEN
 
 ## Mouse and keys
 
@@ -33,6 +36,14 @@ PROVEN: read in the program or in the Flash sources Funcom ships with the game (
 The Info window and the button of the item shop are left over: no code opens or shows them.
 
 **No login.** There is no field for a name or a password in `Patcher.swf` or in the program's dialogs; the account is entered in the game. The one thing personal is the e-mail address of the error reports, so we keep away from any dialog with a text field. But name, password or a key for the login **can be given to the launcher on its command line or in the variable `ACHAPATCHERCOMMANDLINE`** (0x401560); it keeps them in memory (0x9124D4 and behind) and hands them on, with a key of its own, to the game (0x401DA0). None of these is ever read by us, nor may it get into a log.
+
+## Tried in the real launcher
+
+2026-12-30, under Proton, with a DualSense by Bluetooth, by the first version, which took the stage for the window:
+
+- **PROVEN there:** the loader loads the DLL and the launcher runs as before; the version is recognised; the window and the values of the Flash are read ("the launcher is as expected"); the controller is found and let go at the end; the frame is drawn; the right stick scrolls the patch notes.
+- **It did not work:** the frame stood up to 14 pixels too high, and every press was dropped with "the launcher did not follow", because the pointer was not where it was believed to be. Nothing wrong was pressed. The reason is the stretching above; the stand-ins of the tests had none. The old code fails in them in the same way, with the same line, once they are stretched.
+- **OPEN:** the new version there: that the launcher says where the pointer is (only so can it be learned), choosing, pressing, lists, questions, the licence.
 
 ## The end
 
@@ -64,6 +75,12 @@ If the DirectX 11 program cannot be started, it tries the other one.
 2. `GetCursorPos`: answers as always, except once for each message we send ourselves. The pointer on the desktop does not move, and the mouse works as before.
 
 **What is shown is read, not guessed**, with the launcher's own function (0x515160): numbers and yes/no only. A text or an object that comes back is given back unread.
+
+**Where things are in the window is learned** (`Brain::learn`), 1.025 is written nowhere. When a controller is there, the pointer is moved to two bare places in the window, one picture later the launcher is asked where it is, and that gives scale and shift for both directions. A third place has to fit within one pixel. It takes about ten pictures; before that nothing is drawn, chosen or pressed. All places in `launch.h` are the Flash's own, and every one that goes out (pointer, presses, wheel, frame, hints) goes through this map.
+
+- Refused: a scale outside 0.8 to 1.25, any button outside the window, a pointer that does not move or cannot be read. After 20 tries (at least 10 s) nothing more is done and the controller is let go.
+- Looked at again: if the pointer is five times running not where it was sent, whatever was under way is dropped and the places are learned anew.
+- The log has the numbers once, "where things are: window x = ...", then the launcher's own `_xscale` and so on to compare. A dropped press says where the pointer was sent and where the launcher has it.
 
 **Before anything is done:** date and size of the program, the bytes of six pieces of code, the places of both entries, the size of the picture, and the places of all 21 controls and three panels have to be as expected. Otherwise nothing is hooked or drawn, or it is taken back, and the log says what differed. When the window is gone, both entries are put back and the controller is closed (in the test within 200 ms). It is also closed when the launcher has not been in front for two seconds.
 
@@ -112,6 +129,8 @@ The free place, 43 to 322 across and 516 to 537 down, is kept for this. Nothing 
 | Bytes, addresses, entries against the installed file, which is only read | `test/launcher_known.py`, with `build.sh test` |
 | The same rules against the installed `Patcher.swf`, offline in Ruffle: places, lists, slider, questions, licence | `test/launcherui.sh` |
 | Loader, broken DLLs, both entries, pressing, drawing, message boxes, the end, "not as expected" | `test/launcher.sh`, with a stand-in (`test/fakelauncher.cpp`) on an invisible screen |
-| **Not at all** | reading the Flash in the real program, whether the controller gets through under Steam, the DualSense by HID there, Windows |
+| **Not at all** | a press in the real program, message boxes there, Windows |
 
-So the first start of the real launcher is a trial. If it goes wrong: `Launcher=0` in `swlpad.ini`, or delete `swlpad_launcher.dll`. Of `swlpad_launcher.log` these lines are expected: "ready", "the launcher's window is there", "controller: DualSense", "the launcher is as expected", then one line for each press.
+The rules, the installed Flash and the stand-in are each run three times, with the Flash lying in the window as it was drawn, 1.025 times as high, and at x 0.97 + 9, y 1.06 - 11; in Ruffle the 1.025 come from the framework's own three lines (`Stand.lay`). In all of them the frame has to be around the chosen button as it lies in the window.
+
+If it goes wrong: `Launcher=0` in `swlpad.ini`, or delete `swlpad_launcher.dll`. Of `swlpad_launcher.log` these lines are expected: "ready", "the launcher's window is there", "controller: DualSense", "the launcher is as expected", "where things are", then one line for each press.

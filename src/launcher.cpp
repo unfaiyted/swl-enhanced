@@ -83,10 +83,11 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
         launch::Values v; for (int i = 0; i < launch::VALUES; i++) v.kind[i] = ask(m, g_names[i], &v.v[i]);
         launch::In in; in.now = GetTickCount(); in.front = GetForegroundWindow() == h && !IsIconic(h) && IsWindowEnabled(h); in.pad = pad != 0; in.held = (uint16_t)g_held; in.pressed = (uint16_t)pressed; in.lx = g_lx / 32767.f; in.ly = g_ly / 32767.f; in.ry = g_ry / 32767.f;
         static POINT last; static bool first = true; POINT p = last; oCursor(&p); in.mouse = (!first && (abs(p.x - last.x) > 3 || abs(p.y - last.y) > 3)) || GetAsyncKeyState(VK_LBUTTON) < 0; if (first || in.mouse) last = p; first = false;
-        g_brain.step(launch::look(v), in, o); if (*o.note) logf_("%s", o.note);
+        g_brain.step(launch::look(v), in, o); if (*o.note) { logf_("%s", o.note); if (!strncmp(o.note, "where things", 12)) { double n[4]; char k[4]; static const char* const of[4] = {"_x", "_y", "_xscale", "_yscale"}; for (int i = 0; i < 4; i++) { char s[launch::NAME]; snprintf(s, sizeof s, "_root.patcher.%s", of[i]); k[i] = ask(m, s, &n[i]); } logf_("the launcher's own numbers for it: at %.2f, %.2f, scale %.2f, %.2f%s", n[0], n[1], n[2], n[3], k[0] == 'n' && k[1] == 'n' && k[2] == 'n' && k[3] == 'n' ? "" : " (not all can be read)"); } }
+        if (o.refused) InterlockedExchange(&g_giveUp, 1);
     }
     BOOL r; bool drawn = false;
-    if ((o.show || o.hints) && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush(); if (o.show) launch::frame(g_px, o.frame); launch::hints(g_px, o.hints, pad == 1, g_mask); drawn = true; }
+    if ((o.show || o.hints) && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush(); if (o.show) launch::frame(g_px, o.frame); launch::hints(g_px, o.hints, pad == 1, g_mask, o.map); drawn = true; }
     r = oLayered(h, to, pos, size, drawn ? g_dc : from, src, key, blend, flags); // the launcher's own picture is never written to
     for (int i = 0; i < o.n; i++) { auto& a = o.acts[i]; switch (a.t) { case launch::Act::MOVE: say(WM_MOUSEMOVE, 0, a.x, a.y); break; case launch::Act::PRESS: say(WM_LBUTTONDOWN, MK_LBUTTON, a.x, a.y); break; case launch::Act::RELEASE: say(WM_LBUTTONUP, 0, a.x, a.y); break; case launch::Act::WHEEL: say(WM_MOUSEWHEEL, MAKEWPARAM(0, a.wheel), a.x, a.y); break; } }
     inside = false; return r;
