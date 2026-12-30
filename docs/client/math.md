@@ -95,6 +95,8 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 0x123F5F0 copies the matrix twice, inverts the copy (0x123DDE0) and puts one point through it, all in x87. 84% of it is the question what is under the mouse (below 0xB63B20). Finding 3 of [mainthread.md](mainthread.md) avoids whole questions, and is worth more than making each quicker.
 
+**Not built** (reckoned again on 2026-12-30): 3,940 samples, 0.089 ms a frame, 3,300 of them below the question about the mouse. With `pointer` on about half of those are left, so 0.052 ms in all; 1.8 times as fast saves 0.023 ms of the main thread.
+
 - **Same result:** 3,000,000 cases, a third of them small and many without an inverse. That needs the client's steps to be copied exactly: 53 bits in between, 24 bits where it stores. It holds only if the x87 word asks for 53 bits (0x27F, what Windows and Wine give a new thread). A switch has to check that.
 
 ### 6. A cube root by pow
