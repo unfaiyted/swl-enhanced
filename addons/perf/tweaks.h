@@ -107,7 +107,12 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_symbols.h"
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
+#include "t_downloads.h"
 #include "t_texts.h"
+#include "t_bones.h"
+#include "t_starts.h"
+#include "t_news.h"
+#include "t_gather.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -131,7 +136,7 @@ static Tweak g_all[] = {
     {"texlod", "TexLod", "textures are not sorted anew for what has hardly moved", GAIN, texlod::can, texlod::set, 0, texlod::tell},
     {"views", "Views", "the check whether a texture is being drawn into, with the answers kept", GAIN, views::can, views::set, 0, views::tell},
     {"hash", "Hash", "check values of render states worked out faster, and kept while they come again", GAIN, hash::can, hash::set, 0, hash::tell},
-    {"checks", "Checks", "no question which thread this is at every step of drawing", GAIN, checks::can, checks::set, 0, 0},
+    {"checks", "Checks", "no question which thread this is at every step of drawing, nor how much memory the game uses in every frame", GAIN, checks::can, checks::set, 0, checks::tell},
     {"box", "Box", "where things lie on the screen worked out faster", GAIN, box::can, box::set, 0, 0},
     {"walk", "Walk", "the list of all text fields is fetched from memory in one go", HOLD, walk::can, walk::set, 0, walk::tell},
     {"distances", "Distances", "what the look at all distances needs is fetched from memory beforehand", GAIN, distances::can, distances::set, 0, 0},
@@ -143,6 +148,7 @@ static Tweak g_all[] = {
     {"store", "Store", "the client's store of unused files keeps some, as it was meant to", ACTION, kept::can, kept::set, 0, kept::tell},
     {"texkeep", "TexKeep", "textures the client lets go of stay on the graphics card, in case they come back", ACTION, keeping::can, keeping::set, 0, keeping::tell},
     {"tree", "Tree", "what can be seen is sorted into its tree without walks that change nothing", ACTION, tree::can, tree::set, 0, tree::tell},
+    {"bones", "Bones", "names of bones without a mark for an effect are passed over at a glance", HOLD, bones::can, bones::set, 0, bones::tell}, // by name until it has run in the game
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, forge::ship, 0, shipping::tell},
@@ -158,8 +164,10 @@ static Tweak g_all[] = {
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
+    {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
+    {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured
     {"shaderroom", "ShaderRoom", "the client's memory without the thousands of shaders it never uses; they come from the file if they are wanted", HOLD, shipping::can, shaderroom::set, 0, shaderroom::tell}, // by name until it has run in the game
     {"ready", "Ready", "shaders are made beforehand by a second process and kept, not made while you play", HOLD, forge::can, forge::set, 0, forge::tell}, // by name until it is measured
     {"symbols", "Symbols", "the names of all functions, read for a crash report, are let go once after the start; a report reads them again", HOLD, symbols::can, symbols::set, symbols::tick, symbols::tell}, // by name until it has run in the game
@@ -183,6 +191,8 @@ static Tweak g_all[] = {
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
+    {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
+    {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
 enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 64, "a Mask has 64 places"); typedef unsigned long long Mask; static Mask bit(int i) { return (Mask)1 << i; }

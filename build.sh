@@ -15,6 +15,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shade_test test/shade_test.cpp; build/shade_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/sparks_test test/sparks_test.cpp; build/sparks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ahead_test test/ahead_test.cpp; build/ahead_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/news_test test/news_test.cpp; build/news_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/keep_test test/keep_test.cpp; build/keep_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/unpack_test test/unpack_test.cpp; build/unpack_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shipped_test test/shipped_test.cpp; build/shipped_test

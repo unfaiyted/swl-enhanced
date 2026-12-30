@@ -158,6 +158,6 @@ def main(folder, swf):
     for n, i in have.items(): out += tag(56, struct.pack('<HH', 1, i) + b'Swl_' + n.lstrip('_').encode('latin1') + b'\0')
     if first > 64000: raise ValueError('too many parts') # addmapicons.py goes on from there
     ver, b = load(swf); s = start(b); body = b[:s] + out + b[s:]
-    open(swf, 'wb').write(b'CWS' + bytes([ver]) + struct.pack('<I', len(body) + 8) + zlib.compress(body, 9))
+    open(swf, 'wb').write(b'FWS' + bytes([ver]) + struct.pack('<I', len(body) + 8) + body)
     print('%d icons of the game, %d parts, %d kB' % (len(have), first - 61000, len(out) // 1024) + ''.join('\n  left out ' + x for x in bad)); return sorted(have)
 if __name__ == '__main__': main(*sys.argv[1:3])
