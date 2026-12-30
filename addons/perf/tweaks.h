@@ -100,7 +100,6 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_texkeep.h"
 #include "t_tree.h"
 #include "t_lumps.h"
-#include "t_points.h"
 #include "t_lockwait.h"
 #include "t_distances.h"
 #include "t_once.h"
@@ -184,7 +183,6 @@ static Tweak g_all[] = {
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
-    {"points", "Points", "a new mesh has its points converted without holding the lock all drawing waits for", HOLD, points::can, points::set, 0, points::tell}, // by name until it has run in the game
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},

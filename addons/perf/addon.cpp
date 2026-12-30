@@ -166,7 +166,7 @@ static bool usable(tweak::Mask m, const char* label) { // everything in it can b
 }
 static void compare(std::vector<std::string> w) {
     using namespace tweak; if (g_run.on) { tell("Perf: a comparison is running already. /perf stop ends it."); return; } Run r; r.before = now(); r.block = Block; r.pairs = Pairs; Mask held = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].kind == START && g_all[i].on) held |= bit(i); // those cannot be taken out, so they are in both
-    if (w.size() == 1 && w[0] == "go") { std::string l = saved("Left"); if (l.empty()) { tell("Perf: nothing was left over."); return; } w = {"each"}; for (auto& n : perf::split(l, ' ')) w.push_back(n); }
+    if (w.size() == 1 && w[0] == "go") { std::string l = saved("Left"); if (l.empty()) { tell("Perf: nothing was left over."); return; } w = {"each"}; for (auto& n : perf::split(l, ' ')) { Mask m; bool one; if (set(n, &m, &one)) w.push_back(n); } if (w.size() == 1) { tell("Perf: nothing was left over."); return; } } // without a switch that is no more; "each" alone would mean all
     bool lengthy = !w.empty() && w[0] == "long"; if (lengthy) w.erase(w.begin());
     if (w.empty()) { tell("Perf: compare what? /perf ab all, each, or some of: %s. Two configurations: /perf ab <one> <other>", names(~(Mask)0, ", ").c_str()); return; }
     if (w[0] == "all" && w.size() == 1) { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].kind == GAIN && usable(bit(i), g_all[i].name)) m |= bit(i); if (m) r.todo.push_back({"all", held, m | held}); }
