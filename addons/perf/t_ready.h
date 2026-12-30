@@ -4,8 +4,8 @@
 //  - Kept where: in our own file, shaders.bin in the addon's folder (ready.h), one write for each, at once. Not in the client's, and it does not count them: it complains after 1000 new ones in one session. Each carries the check value of its source; if that changes, it is made again.
 //  - Used how: at the same place as the ready-made ones, read by the same thread, with the same check of key, length and content. Only then does it take memory in the client, as any shader in use.
 //  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing.
-//  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free; in a fight none.
-//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then the list that comes with us, of what others needed (keys.h), and what the client only has in its file; that last part never while playing. So somebody new has most of them before the first login.
+//  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free, and only for what has been wanted since the start; in a fight none.
+//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then the list that comes with us, of what others needed (keys.h), and what the client only has in its file; only the first of these while playing, also when all have to be made again because the anti-aliasing or a source has changed. So somebody new has most of them before the first login.
 //  - The player sees how far it is, while there is no world to look at and it is more than a few.
 // If the client wants one that is being made in this moment it makes it, too: nobody waits for us.
 #pragma once
@@ -31,7 +31,7 @@ static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } 
 static int stageOf(const char* name, int kind) { for (size_t i = 0; i < stages().size(); i++) if (stages()[i].kind == kind && stages()[i].name == name) return (int)i; return -1; }
 static bool given(int stage, U64 h) { auto i = g_index.find(h); return i && (i->fits || (g_uses & SHIPPED && ours(stages()[stage].name.c_str(), stages()[stage].kind))); } // it comes from the client's own file
 static bool joining() { return instance::g_slot[0] && *instance::g_slot[0] == instance::g_on[0]; }
-static bool nothing() { return g_queue[USED].empty() && g_queue[EARLIER].empty() && (g_calm != FREE || g_queue[REST].empty()); } // to do now
+static bool nothing() { return g_queue[USED].empty() && (g_calm != FREE || (g_queue[EARLIER].empty() && g_queue[REST].empty())); } // to do now. While somebody plays only what has been wanted since the start, or since the client started its shaders over
 static std::deque<Task>& first() { return g_queue[!g_queue[USED].empty() ? USED : !g_queue[EARLIER].empty() ? EARLIER : REST]; }
 static LONG waiting() { size_t n = 0; for (auto& q : g_queue) n += q.size(); return (LONG)n; }
 // ---------- on the thread that wants a shader, under g_slot.lock ----------
@@ -107,6 +107,7 @@ static bool openShop() {
 static void again(const Task& t, bool guilty) { if (guilty && ++g_tries[t.h] >= TRIES) { g_did.failed++; g_asked.erase(t.h); return; } g_queue[t.turn].push_front(t); }
 static bool tend() { // gives out work and takes back what is done. False: it cannot go on
     auto& s = g_shop; auto& r = *s.r; bool dead = s.process && WaitForSingleObject(s.process, 0) == WAIT_OBJECT_0; s.lived |= r.alive > 0; r.threads = workers(); r.low = g_calm != FREE; g_did.workers = r.threads; int flying = 0;
+    if (g_calm != FREE) for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i] && s.task[i].turn != USED && InterlockedCompareExchange(&r.slot[i].state, ::work::FREE, ::work::ASKED) == ::work::ASKED) { s.busy[i] = false; g_queue[s.task[i].turn].push_front(s.task[i]); } // the loading screen is over: what nobody has begun waits for the next one
     for (int i = 0; i < ::work::SLOTS; i++) { auto& o = r.slot[i]; if (!s.busy[i]) continue; LONG state = o.state; if (state != ::work::DONE && state != ::work::BAD) { flying++; continue; } Task t = s.task[i]; U len = o.len; std::vector<U8> code; if (state == ::work::DONE && len <= ::shipped::MOST) code.assign(o.code, o.code + len); s.busy[i] = false; g_did.ms += o.ms; g_did.quick += o.quick; InterlockedExchange(&o.state, ::work::FREE);
         if (code.empty() || !::shipped::whole(code.data(), len, stages()[t.stage].kind)) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; } if (g_have.count(t.h) || keep(t.stage, t.key, code.data(), len)) { g_did.made++; g_asked.erase(t.h); } else return false; }
     if (dead) { for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) { s.busy[i] = false; again(s.task[i], s.lived && r.slot[i].state == ::work::TAKEN); } bool lived = s.lived; closeShop(); if (!lived) { g_inside = 1; return true; } g_careful = true; return ++g_did.crashes < CRASHES; } // it never got to work: then in here. It crashed: never in here
