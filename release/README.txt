@@ -1,4 +1,4 @@
-SWL Controller @VERSION@
+SWL Enhanced @VERSION@
 Makes Secret World Legends run faster, and adds full controller support: a cross hotbar, and menus made for a controller.
 Both work on their own. With mouse and keyboard you get the first and none of the second.
 

@@ -12,13 +12,13 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "ProductName", "SWL Controller"
+      VALUE "ProductName", "SWL Enhanced"
       VALUE "ProductVersion", VERSION
       VALUE "FileVersion", VERSION
       VALUE "FileDescription", WHAT
       VALUE "OriginalFilename", NAME
       VALUE "InternalName", NAME
-      VALUE "CompanyName", "SWL Controller, a fan project"
+      VALUE "CompanyName", "SWL Enhanced, a fan project"
       VALUE "LegalCopyright", "MIT licence"
       VALUE "Comments", "Not made or supported by the makers of the game"
     END

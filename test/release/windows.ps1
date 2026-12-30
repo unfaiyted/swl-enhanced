@@ -186,7 +186,7 @@ try {
         Ok 'says how to reach the settings' ([bool]("$($script:out)" -match '/pad in the chat')) $true
         $marked = @(Get-ChildItem -LiteralPath $game -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue })
         Ok 'nothing in the game is marked as downloaded' $marked.Count 0
-        Ok 'our DLLs say what they are' ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName) 'SWL Controller'
+        Ok 'our DLLs say what they are' ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName) 'SWL Enhanced'
         Ok 'WINDOWS-report writes' (Run-Cmd (Join-Path $Package 'WINDOWS-report.cmd') "-Quiet -Game `"$game`"") 0
         Write-Host ([IO.File]::ReadAllText((Join-Path $Package 'swlpad-report.txt')))
         Ok 'WINDOWS-remove removes' (Run-Cmd (Join-Path $Package 'WINDOWS-remove.cmd') "-Quiet -Game `"$game`"") 0

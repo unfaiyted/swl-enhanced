@@ -37,6 +37,7 @@ class SwlPadHotbar {
         else if (b == M.TRIANGLE && carried < 0) standard();
         redraw();
     }
+    function peek():Void { said = ""; picking = true; picker.open_(key(), SwlPadCfg.def(SwlPadCfg.slotKey(at, shown))); redraw(); } // as Cross; for SwlPadStageLook
     function key():String { return SwlPadCfg.slot(at, shown); }
     function put(i:Number, p:Number, k:String):Void { SwlPadCfg.change(SwlPadCfg.slotKey(i, p), k); if (p == SwlPadCfg.page) host.assign(host.slots[i], k); }
     function drop():Void { // the two swap

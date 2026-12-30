@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds everything and makes the download for players: build/release/swl-controller-<version>.zip and SHA256SUMS. usage: release/package.sh <version, e.g. 0.1.0>
+# Builds everything and makes the download for players: build/release/swl-enhanced-<version>.zip and SHA256SUMS. usage: release/package.sh <version, e.g. 0.1.0>
 # Nothing of the game goes in, and the game need not be installed here; check.py refuses the package otherwise. See docs/release.md.
 set -e; V="${1#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { sed -n 2p "$0"; exit 1; }
-cd "$(dirname "$0")/.."; N="swl-controller-$V"; O=build/release; P="$O/$N"
+cd "$(dirname "$0")/.."; N="swl-enhanced-$V"; O=build/release; P="$O/$N"
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct); export SOURCE_DATE_EPOCH   # what the DLLs give as their time of building
 SWL_VERSION="$V" ./build.sh; rm -rf build/bare; ui/bare.sh build/bare; rm -rf "$O"; mkdir -p "$P/mod/ui" "$P/tools" "$P/licences"
 cp build/faultrep.dll build/swlpad_core.dll build/swlpad_launcher.dll build/swlpad.ini "$P/mod/"; cp -r build/bare "$P/mod/ui/SwlPad"

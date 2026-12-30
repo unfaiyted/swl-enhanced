@@ -1,5 +1,5 @@
 <#
-SWL Controller for Windows: installs or updates the mod, takes it out again, or writes a report for when something does not work.
+SWL Enhanced for Windows: installs or updates the mod, takes it out again, or writes a report for when something does not work.
 
   Double-click WINDOWS-install.cmd, or right-click this file > "Run with PowerShell", or in a PowerShell window:
     .\install.ps1                          installs or updates; your settings (swlpad.ini) are kept
@@ -313,7 +313,7 @@ function Write-Report {
     $script:text = New-Object System.Collections.Generic.List[string]
     function Add([string]$s) { $script:text.Add((Hide-Names $s)) }
     function Part([string]$title, [scriptblock]$what) { $script:text.Add(''); $script:text.Add("== $title"); try { & $what } catch { Add "not known: $($_.Exception.Message)" } }
-    Add 'SWL Controller, report. Made on this computer, sent nowhere. Names of people, computers and folders of users are taken out; read it before you pass it on.'
+    Add 'SWL Enhanced, report. Made on this computer, sent nowhere. Names of people, computers and folders of users are taken out; read it before you pass it on.'
     $version = Join-Path $here 'VERSION'
     if (Test-Path -LiteralPath $version) { Add "package $([IO.File]::ReadAllText($version).Trim())" }
     Add ([DateTime]::Now.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture))
@@ -367,7 +367,7 @@ function Write-Report {
             $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'swlpad|faultrep' } | Select-Object -First 5)
             foreach ($e in $ev) { Add "code integrity, event $($e.Id), $($e.TimeCreated.ToString('yyyy-MM-dd HH:mm'))" }
             $det = @()
-            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match 'swlpad|faultrep|swl-controller' }) }
+            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match 'swlpad|faultrep|swl-enhanced|swl-controller' }) }
             foreach ($d in $det) { Add "Defender, threat number $($d.ThreatID), $($d.InitialDetectionTime.ToString('yyyy-MM-dd HH:mm'))" }
             Add "$($ev.Count + $det.Count) found"
         }

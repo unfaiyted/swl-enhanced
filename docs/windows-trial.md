@@ -10,7 +10,7 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
 
 ## The trial
 
-1. **Download** `swl-controller-<version>.zip` from the page you were given. Right-click it > "Extract All".
+1. **Download** `swl-enhanced-<version>.zip` from the page you were given. Right-click it > "Extract All".
 2. **Install:** close the game and its launcher. Double-click `WINDOWS-install` in the folder. It asks nothing. Windows may ask first, because the files are not signed; `README.txt` says what that means. No administrator rights are asked for. If a virus scanner reports something, stop, note its exact words, and do not switch it off.
 3. **Start the game.** The launcher has a panel of ours where the advertisement was, with "Play with: the game's own controls"; leave it like that. Enter the world with a character. After some seconds, out of a fight, a window asks **"How do you want to play?"**
    - Choose **the game's own controls**, leave "make the game run better" on yes, and click Done. If it does not come within a minute, type `/padsetup` in the chat and note that.

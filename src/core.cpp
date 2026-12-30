@@ -308,7 +308,7 @@ static DWORD WINAPI padThread(void*) {
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (!native) chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
             if (typing::g_escape) { typing::g_escape = false; if (menu.closes()) { static int lines; if (lines++ < 40) logf_("Escape: closes ours (%d%s)", menu.open, menu.beside ? ", the map" : ""); menu.escape(); sendState(0, menu); } } typing::g_window = menu.open && !menu.light ? 2 : menu.closes(); typing::watch(g_wnd, logf_); // before the pad: typing must work without one
-            if (!g_connected && !hand::g_stage.live && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
+            if (!g_connected && !hand::g_stage.owns() && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
             static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); }
             static char made[48]; if (const char* v = early::shaders(tick); strcmp(v, made)) { snprintf(made, sizeof made, "%s", v); if (!g_connected || !g_focused) sendState(0, menu); } } // the clip on the character list waits by these numbers, also with the keyboard or while another window is in front
@@ -331,11 +331,11 @@ static DWORD WINAPI padThread(void*) {
             else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         motors::step(hid.isOpen() ? hid.canRumble() : slot >= 0 && set, tick, logf_, motor);
-        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.live; // the developer's stage, docs/stage.md
+        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.owns(); const int mode = st.live; // the developer's stage, docs/stage.md
             if (had) { if (typing::g_on) st.end("the player is writing", menu, tick); tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             bool on = hand::step(menu, s.Gamepad, tick, p == GetCurrentProcessId(), inWorld(), !typing::g_on && !g_pressing && !g_wantMenu, typing::g_hand, logf_); static bool hands;
             if (on && !had) { reset(); hands = typing::g_hand; typing::g_hand = false; if (g_ptr == PTR_OURS) g_ptr = PTR_NONE; } else if (!on && had && !typing::g_hand) typing::g_hand = hands;
-            if (on || had) { g_page = mapper.page; sendState(st.side, menu); } if (on) { g_wantMenu = 0; g_pressing = false; if (hid.isOpen() || slot >= 0 || (LONG)(tick - nextScan) < 0) continue; } } // a controller may still be plugged in
+            if (on || had || st.live != mode) { g_page = mapper.page; sendState(st.side, menu); } if (on) { g_wantMenu = 0; g_pressing = false; if (hid.isOpen() || slot >= 0 || (LONG)(tick - nextScan) < 0) continue; } } // a controller may still be plugged in
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
@@ -353,6 +353,7 @@ static DWORD WINAPI padThread(void*) {
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
+        btn = hand::g_stage.hands(btn);
         if (btn || abs(s.Gamepad.sThumbLX) > 8000 || abs(s.Gamepad.sThumbLY) > 8000 || abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) typing::g_hand = false;
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; touches(btn, x * x + y * y > g_cfg.moveDz * g_cfg.moveDz); }
         { static bool ends; bool b = btn >> 13 & 1; if (!b) ends = false; else if (addons::g_following && !menu.open) ends = true; if (ends) btn &= ~(1u << 13); } // Circle ends following (the addon has just counted it), and does nothing else

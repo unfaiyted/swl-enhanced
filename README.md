@@ -1,8 +1,10 @@
-# SWL Controller
+# SWL Enhanced
 
-Full controller support for **Secret World Legends**, modelled on Final Fantasy XIV: a cross hotbar, and menus made for a controller in the look of the game. The game has none of this itself.
+An unofficial mod for **Secret World Legends** that adds what the game never had:
 
-It also makes the game **faster: 46% more frames per second** where we measured it, with fewer hitches and more free memory ([below](#faster-and-smoother)).
+- **Full controller support,** modelled on Final Fantasy XIV: a cross hotbar, and menus made for a controller in the look of the game.
+- **A faster, smoother game: 46% more frames per second** where we measured it, with fewer hitches and more free memory ([below](#faster-and-smoother)).
+- **Addons** you switch on and off in the game, for performance, the look of things and more. They also work with mouse and keyboard and the game's own controls.
 
 A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
@@ -25,6 +27,14 @@ Taken in the running game. The character's name is replaced.
 | | |
 |:---:|:---:|
 | ![Moving through the main menu](docs/pictures/menu-clip.webp)<br>Moving through the menu | ![Markers and filters on the map](docs/pictures/map-clip.webp)<br>Markers and filters on the map |
+
+<!-- written by tools/shoot, from the pictures that are there -->
+<!-- shoot:play -->
+<!-- /shoot -->
+<!-- shoot:windows -->
+<!-- /shoot -->
+<!-- shoot:settings -->
+<!-- /shoot -->
 
 ## Faster and smoother
 
@@ -108,7 +118,7 @@ What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md
 There is no release yet. Until then, use the way [below](#building-it-yourself-linux).
 
 1. Install the game in Steam and start it once.
-2. Download `swl-controller-<version>.zip` from the project's Releases page and unpack it into a folder of its own.
+2. Download `swl-enhanced-<version>.zip` from the project's Releases page and unpack it into a folder of its own.
 3. Run the installer in it:
    - **Windows 10 and 11:** close the game, then double-click `WINDOWS-install`. Nothing else is needed. What Windows or a virus scanner may say about unsigned files is in the `README.txt` of the zip
    - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`

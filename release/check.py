@@ -21,7 +21,7 @@ def swf(name, d):
     print('  %s: %d classes of ours, no fonts, pictures, shapes or sounds' % (name, classes))
 def dll(name, d):
     if struct.unpack_from('<H', d, struct.unpack_from('<I', d, 60)[0] + 4)[0] != 0x14C: bad.append(name + ': not a 32-bit program')
-    if 'SWL Controller'.encode('utf-16le') not in d: bad.append(name + ': does not say what it is (src/version.rc)')
+    if 'SWL Enhanced'.encode('utf-16le') not in d: bad.append(name + ': does not say what it is (src/version.rc)')
     for word in (b'Microsoft Corporation', b'Funcom'):
         if word in d or word.decode().encode('utf-16le') in d: bad.append('%s: says %s' % (name, word.decode()))
 root, names = sys.argv[1], []

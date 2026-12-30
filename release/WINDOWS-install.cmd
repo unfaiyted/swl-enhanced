@@ -1,5 +1,5 @@
 @echo off
-rem Installs or updates SWL Controller: double-click this file.
+rem Installs or updates SWL Enhanced: double-click this file.
 rem It starts install.ps1 beside it, for this one time without the question whether scripts may run. No setting of Windows is changed.
 setlocal
 if not exist "%~dp0install.ps1" goto packed

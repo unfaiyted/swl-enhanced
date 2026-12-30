@@ -1,5 +1,5 @@
 #!/bin/bash
-# SWL Controller for Linux (Steam with Proton).
+# SWL Enhanced for Linux (Steam with Proton).
 #   ./install.sh            installs or updates; your settings (swlpad.ini) are kept
 #   ./install.sh native     the first time: the game's own controls, without the question in the game. /padmode switches (SWL_MODE=controller ./install.sh: the controller at once)
 #   ./install.sh directx    adds three shader DLLs of Microsoft that the game needs with Proton

@@ -41,7 +41,7 @@ struct Addon {
     bool (*stop)();                    // undo everything, end your threads; false = not safe to unload. May be null
 };
 // Opens our own screens and moves the marks in them, for pictures. The core decides what is allowed (src/stage.h) and stops by itself when the player touches anything.
-struct AddonStageState { int size; int live, screen, ready, front, held; char name[16], why[64]; }; // live: 1 on, 2 on and clean. screen, name: what is open, 0 nothing. ready: a picture may be taken. why: what ended it
+struct AddonStageState { int size; int live, screen, ready, front, held; char name[16], why[64]; int shooting, go, again, writing; unsigned flags, handed; }; // live: 1 on, 2 on and clean, 3 clean while the player plays. screen, name: what is open, 0 nothing. ready: a picture may be taken. why: what ended it. The rest is for the director, docs/showcase.md: it is there; presses of its two buttons; somebody types; what goes on (1 a fight, 2 a loot window, 4 a conversation); reports handed in
 struct AddonStage {
     int version;
     bool (*run)(const AddonHost*, const char* words, char* answer, int size); // one command, from a thread of yours: waits until it is done. False: the answer says why not

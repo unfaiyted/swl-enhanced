@@ -282,9 +282,9 @@ static void draw(ptr::Painter& paintr, IDXGISwapChain* sc, ID3D11Device* dev, ID
     auto put = [&](Canvas& v) { g_paints |= v.used > 0; for (int i = 0; rtv && i < v.used && i < 8; i++) { Panel& p = v.panels[i]; int w = (int)ceilf(p.w * k), h = (int)ceilf(p.h * k); if (w < 1 || h < 1 || w > 2048 || h > 2048) continue;
             if (!p.tex || w != p.tw || h != p.th || lin != p.linear || !(p.now == p.was)) { ptr::drop(p.tex); ptr::Image m; m.w = w; m.h = h; m.px.assign(w * h * 4, 0); for (auto& q : p.now) paint(m, q, k); ptr::texture(dev, m, lin, &p.tex); p.tw = w; p.th = h; p.linear = lin; p.was = p.now; }
             if (p.tex) paintr.quad(c, rtv, p.tex, (float)(int)(p.x * k + .5f), (float)(int)(p.y * k + .5f), (float)w, (float)h); } };
-    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; if (hand::g_live && strcmp(s->name, "stage")) continue; /* not in the pictures */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
+    for (auto s : g_slots) { if (!s->a && !s->lua) continue; s->frames++; const bool unseen = hand::g_live && strcmp(s->name, "stage"); if (unseen && hand::g_live != stage::PLAYING) continue; /* not in the pictures. While the player plays they go on, as the game may run better for them, but show nothing */ if (s->lua ? s->lua->dead : !s->a->frame) continue;
         Canvas& v = s->canvas; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.swapChain = sc; v.used = 0; LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0); if (s->lua) luaaddon::frame(s->lua, &v); else s->a->frame(&v); v.frame++;
-        put(v);
+        if (!unseen) put(v);
         QueryPerformanceCounter(&t1); if (s->slow >= 0) { s->slow = s->slow * .98 + (t1.QuadPart - t0.QuadPart) * 1000. / f.QuadPart * .02; if (s->frames > 300 && s->slow > 3) { say("addon %s: slow, %.1f ms a frame", s->name, s->slow); s->slow = -1; } } }
     if (g_noticed && !hand::g_live) { Canvas& v = g_board; v.k = k; v.width = d.Width / k; v.height = d.Height / k; v.used = 0; board(v); put(v); }
     ReleaseSRWLockExclusive(&g_lock); rest();
