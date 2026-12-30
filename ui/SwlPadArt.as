@@ -87,7 +87,7 @@ class SwlPadArt {
     static function appear(m:MovieClip):Void { // a quick fade in; the game's own windows are simply there, so this is short
         m._alpha = 25; var at:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) if (fades[i].m == m) fades.splice(i, 1); fades.push({m:m, at:at});
     }
-    static var fades:Array = []; static function fade_():Void { var n:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) { var f:Object = fades[i]; var a:Number = 25 + (n - f.at) * .7; if (f.m._parent != undefined) f.m._alpha = a < 100 ? a : 100; if (!(a < 100) || f.m._parent == undefined) fades.splice(i, 1); } } // from SwlPadBar.frame; a handler set and deleted would cost the client a look at everything there is
+    static var fades:Array = []; static function fade_():Void { var n:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) { var f:Object = fades[i]; var a:Number = 25 + (n - f.at) * .7; if (f.m._parent != undefined) f.m._alpha = a < 100 ? a : 100; if (!(a < 100) || f.m._parent == undefined) fades.splice(i, 1); } } // from the frame() of whichever is running: SwlPadBar, SwlPadSmall, SwlPadLogin; a handler set and deleted would cost the client a look at everything there is
 
     static function tab(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):MovieClip {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }

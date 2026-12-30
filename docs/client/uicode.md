@@ -75,19 +75,20 @@ Measured in the game that day by the user, zone 3120, four slow cores, tests bes
 |---|---|---|---|
 | elements after the start | 6,542 | 1,401 | scene `elements` |
 | after eight windows were opened | 10,516 | 5,788 | scene `elements` |
-| calls of our functions, nothing happens | 187.7 | 87.7 | `WRITES=1 test/ui.sh work` |
-| the same in a fight | 202.9 | 101.1 | " |
+| calls of our functions, nothing happens | 187.7 | 87.8 | `WRITES=1 test/ui.sh work` |
+| the same in a fight | 202.9 | 102.4 | " |
 | places, colours and so on set, nothing happens | 4.21 | 0.27 | " |
 | the same in a fight | 10.68 | 6.17 | " |
 | texts set in a fight | 4.81 | 4.39 | " |
 | handlers set or deleted in 27 s of fight | 4 | 0 | " |
+| steps until a press is seen (open, close, held side; 40 each) | 1, in 13 of 120 cases 2 | 1, in 2 of 120 cases 2 | a scene made for it, not kept |
 
 A handler (`onEnterFrame`) that is set or deleted makes the client go through all its elements, 4 to 13 ms ([performance.md](../performance.md)). It happened at every goal of a quest, at loot, and when a window opened. In 26 long frames of fights that day 13% of the main thread's 106 samples were such a pass, ours and the client's together; 28% were not Flash at all.
 
 What was changed:
 
 1. **Settings, Controller and the hotbar window are made when they are opened**, not ahead after every load, and go again after five minutes (`SwlPadLater`, `SwlPadIdle`). They were 4,324 of the 6,542 elements.
-2. **No handler of its own** for the news of the quest list, the loot list and the fading in of windows; `SwlPadBar.frame` calls them while there is something to do.
+2. **No handler of its own** for the news of the quest list, the loot list and the fading in of windows; `SwlPadBar.frame` calls them while there is something to do (the fading: also `SwlPadSmall` and `SwlPadLogin`, which run without it).
 3. **The dark edge of a text is made with its first letter** (`SwlPadEdge`). It is eight more fields for each text, and most of these texts, like the seconds on 16 slots, are empty most of the time.
 4. **One handler for all clocks of closed windows**, with a turn for each (`SwlPadRota`), see below.
 5. Dodge bar and popups no longer set again what is already so.
