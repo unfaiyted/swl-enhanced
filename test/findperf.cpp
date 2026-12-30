@@ -33,6 +33,7 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
     bool all = true; for (int how = from_; how < to; how++) { bool ok = f((HMODULE)b, 12 + how) != 0; printf("%s ready: %s\n", ok ? "ok  " : "FAIL", said()); all &= ok; } FreeLibrary(m); return all;
 }
 int main(int c, char** v) {
+    if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; auto s = IMAGE_FIRST_SECTION(nt); // mapped this way its addresses are left as built, so adjust them here
@@ -46,7 +47,7 @@ int main(int c, char** v) {
         for (auto t : all) { if (t->can(t->why, sizeof t->why) && t->set(true)) on.push_back(t); else { printf("FAIL %s, with those before it on: %s\n", t->name, t->why); bad = 1; } }
         for (size_t i = on.size(); i--;) if (!on[i]->set(false)) { printf("FAIL %s does not go off\n", on[i]->name); bad = 1; } if (!same()) { printf("FAIL %s: the client is not as before\n", v[2]); bad = 1; }
         printf("%s %s: %d switches on at the same time, and all put back\n", bad ? "FAIL" : "PASS", v[2], (int)on.size()); return bad; }
-    if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
+    if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!all) ok = readyTest(b, 8, 12) && ok; if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }

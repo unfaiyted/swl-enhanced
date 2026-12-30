@@ -4,7 +4,9 @@
 //  - Kept where: in our own file, shaders.bin in the addon's folder (ready.h), one write for each, at once. Not in the client's, and it does not count them: it complains after 1000 new ones in one session. Each carries the check value of its source; if that changes, it is made again.
 //  - Used how: at the same place as the ready-made ones, read by the same thread, with the same check of key, length and content. Only then does it take memory in the client, as any shader in use.
 //  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing.
-//  - When: before a zone is entered on nearly all processors; while playing one at a time, only with time nobody else wants; in a fight none.
+//  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free; in a fight none.
+//  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then what the client only has in its file; that last part never while playing.
+//  - The player sees how far it is, while there is no world to look at and it is more than a few.
 // If the client wants one that is being made in this moment it makes it, too: nobody waits for us.
 #pragma once
 #include <map>
@@ -20,16 +22,19 @@ static char g_exe[MAX_PATH]; // for the test; otherwise it lies in that folder
 static char g_home[MAX_PATH]; // the addon's folder, ends in a backslash. Empty: nothing is kept, so nothing is done
 enum { FIGHT, PLAY, FREE }; static volatile LONG g_calm = PLAY; // how much we may do. Set from outside
 static volatile LONG g_inside; // 1: threads in here, no process. Also for the test
-struct Task { int stage; U8 key[32]; U64 h; }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; };
+struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, REST, TURNS }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; };
 static HANDLE g_maker, g_write = INVALID_HANDLE_VALUE; static volatile LONG g_stop, g_state; enum { WAITS, WORKS, NOT, NOFILE, OTHER, BROKEN, DISK };
 static File g_store; static U g_end_at; static std::map<U64, ::shipped::Item> g_have; // have: under g_slot.lock, changed only by the maker
 static Note g_note_[NOTES]; static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
-static std::vector<Task> g_old; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue; // all of these only on the maker: used in earlier sessions; in the queue or being made; noted in the file; failed so often
-static struct { volatile LONG made, copied, client, failed, crashes, left, workers; double ms; } g_did;
+static std::vector<Task> g_old; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the queue or being made; noted in the file; failed so often
+static struct { volatile LONG made, copied, client, failed, crashes, left, workers, quick; double ms; } g_did; static struct { volatile LONG done, all; } g_show; // for the player: so many of so many. all 0: nothing to say
 static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } // stays as it is while we are on: the lister has finished
 static int stageOf(const char* name, int kind) { for (size_t i = 0; i < stages().size(); i++) if (stages()[i].kind == kind && stages()[i].name == name) return (int)i; return -1; }
 static bool given(int stage, U64 h) { auto i = g_index.find(h); return i && (i->fits || (g_uses & SHIPPED && ours(stages()[stage].name.c_str(), stages()[stage].kind))); } // it comes from the client's own file
 static bool joining() { return instance::g_slot[0] && *instance::g_slot[0] == instance::g_on[0]; }
+static bool nothing() { return g_queue[USED].empty() && g_queue[EARLIER].empty() && (g_calm != FREE || g_queue[REST].empty()); } // to do now
+static std::deque<Task>& first() { return g_queue[!g_queue[USED].empty() ? USED : !g_queue[EARLIER].empty() ? EARLIER : REST]; }
+static LONG waiting() { size_t n = 0; for (auto& q : g_queue) n += q.size(); return (LONG)n; }
 // ---------- on the thread that wants a shader, under g_slot.lock ----------
 static File* more(const char* name, int kind, const void* key, ::shipped::Item& item) { auto i = g_have.find(::shipped::id(name, kind, key)); if (i == g_have.end()) return 0; item = i->second; return &g_store; }
 static void missed(const char* name, int kind, U8* entry) {
@@ -43,11 +48,11 @@ static bool keep(int stage, const U8* key, const U8* code, U len) { // len 0: on
 }
 static bool load() {
     if (!*g_home) return false; std::string f = std::string(g_home) + "shaders.bin"; g_write = CreateFileA(f.c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0); if (g_write == INVALID_HANDLE_VALUE) g_state = OTHER; // a second game has it: we use what is there and add nothing
-    if (!g_store.open(f.c_str())) return false; g_end_at = ::made::scan(g_store, [](const ::made::Record& r, U at) { int s = stageOf(r.name, r.kind); if (s < 0 || stages()[s].layout != r.layout) return; Task t = {s, {}, ::shipped::id(r.name, r.kind, r.key)}; memcpy(t.key, r.key, 32); if (g_marked.insert(t.h).second) g_old.push_back(t); // with other options the key means nothing any more
+    if (!g_store.open(f.c_str())) return false; g_end_at = ::made::scan(g_store, [](const ::made::Record& r, U at) { int s = stageOf(r.name, r.kind); if (s < 0 || stages()[s].layout != r.layout) return; Task t = {s, {}, ::shipped::id(r.name, r.kind, r.key), EARLIER}; memcpy(t.key, r.key, 32); if (g_marked.insert(t.h).second) g_old.push_back(t); // with other options the key means nothing any more
         if (r.len && stages()[s].now && r.source == stages()[s].now) g_have[t.h] = {t.h, at + (U)offsetof(::made::Record, key), r.len, 1}; });
-    if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } return true;
+    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } return true;
 }
-static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); g_queue.clear(); }
+static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
 // ---------- what is wanted ----------
 struct Mask { U8 b[32]; }; static std::vector<Mask> g_mask; static std::vector<char> g_same; // for each stage: the options that count there, from the client; whether the file knows them all. Others are left alone
 static bool groups(Peek& peek) {
@@ -55,18 +60,19 @@ static bool groups(Peek& peek) {
     for (U o = 0; o < all.n; o++) { U8 *object, *maps[6], m[32]; char name[64]; if (!peek(object, all.list + o) || !peek(maps, object) || !text(peek, object + 0x18, name, sizeof name)) return false;
         for (int i = 0; i < 6; i++) { int s = maps[i] ? stageOf(name, KIND[i]) : -1; if (s < 0) continue; if (!peek(m, maps[i] + 0x38)) return false; memcpy(g_mask[s].b, m, 32); g_same[s] = ::made::covers(g_index.shared, stages()[s].options, m); } } return true;
 }
-static bool consider(int stage, const U8* key, const std::set<U64>& there, std::deque<Task>& to) {
-    auto& s = stages()[stage]; if (!g_same[stage] || ::made::bits(key, ::made::DEBUG, ::made::DEBUGS) || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key)}; memcpy(t.key, key, 32);
+static bool consider(int stage, const U8* key, int turn, const std::set<U64>& there, std::deque<Task>& to) {
+    auto& s = stages()[stage]; if (!g_same[stage] || ::made::bits(key, ::made::DEBUG, ::made::DEBUGS) || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key), turn}; memcpy(t.key, key, 32);
+    if (turn == USED && g_asked.count(t.h)) for (int i = EARLIER; i < TURNS; i++) for (auto k = g_queue[i].begin(); k != g_queue[i].end(); ++k) if (k->h == t.h) { g_queue[i].erase(k); g_queue[USED].push_back(t); return false; } // it has turned out to be wanted now
     if (there.count(t.h) || g_have.count(t.h) || g_asked.count(t.h) || given(stage, t.h)) return false; if (auto i = g_tries.find(t.h); i != g_tries.end() && i->second >= TRIES) return false; g_asked.insert(t.h); to.push_back(t); return true;
 }
 static bool survey() { // goes through all the client knows. False: it was just changing it, so once more later
-    std::set<U64> there; std::vector<Task> known = g_old; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;
+    std::set<U64> there; std::vector<Task> known, rest; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;
     bool ok = shipping::walk(peek, [&](U8* object, U8* m, Map& d, U8*, Entry& x) { if (g_stop) return false; if (m != last) { last = m; char name[64]; stage = text(peek, object + 0x18, name, sizeof name) ? stageOf(name, d.kind) : -1; } if (stage < 0) return true;
-        Task t = {stage, {}, ::shipped::id(stages()[stage].name.c_str(), d.kind, x.key)}; memcpy(t.key, x.key, 32); auto i = g_index.find(t.h); bool file = i && i->fits; if (!file && (x.code || x.object || x.queued)) there.insert(t.h); if (x.object || !file) known.push_back(t); return true; });
-    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining();
+        Task t = {stage, {}, ::shipped::id(stages()[stage].name.c_str(), d.kind, x.key), x.object ? USED : REST}; memcpy(t.key, x.key, 32); auto i = g_index.find(t.h); bool file = i && i->fits; if (!file && (x.code || x.object || x.queued)) there.insert(t.h); if (x.object) known.push_back(t); else if (!file) rest.push_back(t); return true; });
+    U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining(); known.insert(known.end(), g_old.begin(), g_old.end()); known.insert(known.end(), rest.begin(), rest.end());
     for (auto& t : known) { U8 k[2][32], m[32]; memcpy(k[0], t.key, 32); memcpy(k[1], t.key, 32); U mask = ::shipped::get(g_mask[t.stage].b) & SHARP, w = ::shipped::get(t.key); w = (w & ~mask) | (now & mask); memcpy(k[1], &w, 4); auto& s = stages()[t.stage];
-        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
-    for (auto* q : {&single, &many}) g_queue.insert(g_queue.end(), q->begin(), q->end()); return true;
+        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], t.turn, there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, t.turn, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
+    for (auto* q : {&single, &many}) for (auto& t : *q) g_queue[t.turn].push_back(t); return true;
 }
 static void notes(std::deque<Note>& open) { // what the client had to make itself: copied as soon as it is there
     for (; g_read != g_noted; InterlockedIncrement(&g_read)) open.push_back(g_note_[g_read % NOTES]); Peek peek;
@@ -75,11 +81,17 @@ static void notes(std::deque<Note>& open) { // what the client had to make itsel
         if (done || age > 15000) open.erase(open.begin() + i); else i++; }
 }
 // ---------- those who work ----------
-struct Shop { ::work::Room* r; HANDLE map, ask, done, process, job, thread[2]; DWORD since; bool lived; Task task[::work::SLOTS]; bool busy[::work::SLOTS]; }; static Shop g_shop; static ::work::Tools g_tools; static bool g_careful; // careful: after a crash only one at a time, so that we know which it was
-static int workers() { SYSTEM_INFO i; GetSystemInfo(&i); int n = (int)i.dwNumberOfProcessors - 2, most = g_inside ? 2 : (int)::work::THREADS; if (n < 1) n = 1; return g_calm == FIGHT ? 0 : g_calm == PLAY || g_careful ? 1 : n < most ? n : most; }
+struct Shop { ::work::Room* r; HANDLE map, ask, done, process, job, thread[2]; DWORD since; bool lived; Task task[::work::SLOTS]; bool busy[::work::SLOTS]; }; static Shop g_shop; static ::work::Tools g_tools; static bool g_careful; // so many there are at work: see workers(). careful: after a crash only one at a time, so that we know which it was
+static double g_others; // how many processors everybody but our second process keeps busy, the game included. Looked at every second
+static int workers() {
+    static int n, small; static ULONGLONG busy, own; static HANDLE whose; static DWORD at; DWORD t = GetTickCount(); if (!n) { SYSTEM_INFO i; GetSystemInfo(&i); n = (int)i.dwNumberOfProcessors; if (n < 1) n = 1; }
+    if (!at || t - at >= 1000 || whose != g_shop.process) { auto when = [](const FILETIME& f) { return (ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime; }; FILETIME a, b, idle, k, u; ULONGLONG all = 0, ours = 0; if (GetSystemTimes(&idle, &k, &u)) all = when(k) + when(u) - when(idle); if (g_shop.process && GetProcessTimes(g_shop.process, &a, &b, &k, &u)) ours = when(k) + when(u);
+        if (at && t != at && whose == g_shop.process && all >= busy) { double v = ((double)(all - busy) - (double)(ours - own)) / 1e4 / (t - at); g_others = v < 0 ? 0 : v; } busy = all; own = ours; whose = g_shop.process; at = t ? t : 1; SYSTEM_POWER_STATUS p; small = n <= 4 || (GetSystemPowerStatus(&p) && p.ACLineStatus == 0); }
+    int most = g_inside ? 2 : (int)::work::THREADS, spare = n - (int)(g_others + .99) - 1; if (small && most > (n + 1) / 2) most = (n + 1) / 2; if (g_calm == FIGHT || (g_calm == PLAY && spare < 1)) return 0; if (g_calm == PLAY || g_careful || spare < 1) return 1; return spare < most ? spare : most;
+}
 static bool closeShop() { // false: a thread in here is still at it, so everything has to stay
     auto& s = g_shop; if (!s.r) return true; InterlockedExchange(&s.r->stop, 1); ReleaseSemaphore(s.ask, ::work::THREADS, 0); if (s.process && WaitForSingleObject(s.process, 1500) != WAIT_OBJECT_0) { TerminateProcess(s.process, 1); WaitForSingleObject(s.process, 1000); } for (HANDLE t : s.thread) if (t && WaitForSingleObject(t, 3000) != WAIT_OBJECT_0) return false; // the process is the one we started
-    for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) g_queue.push_front(s.task[i]); UnmapViewOfFile(s.r); for (HANDLE h : {s.map, s.ask, s.done, s.process, s.job, s.thread[0], s.thread[1]}) if (h) CloseHandle(h); g_tools.close(); s = {}; g_did.workers = 0; return true;
+    for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) g_queue[s.task[i].turn].push_front(s.task[i]); UnmapViewOfFile(s.r); for (HANDLE h : {s.map, s.ask, s.done, s.process, s.job, s.thread[0], s.thread[1]}) if (h) CloseHandle(h); g_tools.close(); s = {}; g_did.workers = 0; return true;
 }
 static bool openShop() {
     static LONG count; auto& s = g_shop; s = {}; char tail[40], a[64], b[64], c[64]; snprintf(tail, sizeof tail, "%lu_%lx_%ld", GetCurrentProcessId(), GetTickCount(), ++count); ::work::names(tail, a, b, c);
@@ -89,24 +101,25 @@ static bool openShop() {
         STARTUPINFOA i = {}; i.cb = sizeof i; i.dwFlags = STARTF_USESHOWWINDOW; i.wShowWindow = SW_HIDE; PROCESS_INFORMATION p = {}; UINT mode = SetErrorMode(SEM_FAILCRITICALERRORS); SetErrorMode(mode | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); bool runs = CreateProcessA(exe.c_str(), &line[0], 0, 0, FALSE, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, 0, dir.empty() ? 0 : dir.c_str(), &i, &p); SetErrorMode(mode); if (runs) { CloseHandle(p.hThread); s.process = p.hProcess; s.job = CreateJobObjectA(0, 0); JOBOBJECT_EXTENDED_LIMIT_INFORMATION l = {}; l.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE; if (s.job && SetInformationJobObject(s.job, JobObjectExtendedLimitInformation, &l, sizeof l)) AssignProcessToJobObject(s.job, s.process); } } // it also ends by itself when the game is gone
     if (s.process) return true; g_inside = 1; r.threads = workers(); if (!g_tools.open(r)) { closeShop(); return false; } for (int i = 0; i < 2; i++) s.thread[i] = CreateThread(0, 1 << 20, ::work::hand, new ::work::Hand{s.r, &g_tools, s.ask, s.done, i}, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); if (s.thread[0]) return true; closeShop(); return false;
 }
-static void again(const Task& t, bool guilty) { if (guilty && ++g_tries[t.h] >= TRIES) { g_did.failed++; g_asked.erase(t.h); return; } g_queue.push_front(t); }
+static void again(const Task& t, bool guilty) { if (guilty && ++g_tries[t.h] >= TRIES) { g_did.failed++; g_asked.erase(t.h); return; } g_queue[t.turn].push_front(t); }
 static bool tend() { // gives out work and takes back what is done. False: it cannot go on
     auto& s = g_shop; auto& r = *s.r; bool dead = s.process && WaitForSingleObject(s.process, 0) == WAIT_OBJECT_0; s.lived |= r.alive > 0; r.threads = workers(); r.low = g_calm != FREE; g_did.workers = r.threads; int flying = 0;
-    for (int i = 0; i < ::work::SLOTS; i++) { auto& o = r.slot[i]; if (!s.busy[i]) continue; LONG state = o.state; if (state != ::work::DONE && state != ::work::BAD) { flying++; continue; } Task t = s.task[i]; U len = o.len; std::vector<U8> code; if (state == ::work::DONE && len <= ::shipped::MOST) code.assign(o.code, o.code + len); s.busy[i] = false; g_did.ms += o.ms; InterlockedExchange(&o.state, ::work::FREE);
+    for (int i = 0; i < ::work::SLOTS; i++) { auto& o = r.slot[i]; if (!s.busy[i]) continue; LONG state = o.state; if (state != ::work::DONE && state != ::work::BAD) { flying++; continue; } Task t = s.task[i]; U len = o.len; std::vector<U8> code; if (state == ::work::DONE && len <= ::shipped::MOST) code.assign(o.code, o.code + len); s.busy[i] = false; g_did.ms += o.ms; g_did.quick += o.quick; InterlockedExchange(&o.state, ::work::FREE);
         if (code.empty() || !::shipped::whole(code.data(), len, stages()[t.stage].kind)) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; } if (g_have.count(t.h) || keep(t.stage, t.key, code.data(), len)) { g_did.made++; g_asked.erase(t.h); } else return false; }
     if (dead) { for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) { s.busy[i] = false; again(s.task[i], s.lived && r.slot[i].state == ::work::TAKEN); } bool lived = s.lived; closeShop(); if (!lived) { g_inside = 1; return true; } g_careful = true; return ++g_did.crashes < CRASHES; } // it never got to work: then in here. It crashed: never in here
-    if (s.process && !s.lived && GetTickCount() - s.since > 30000) { if (!closeShop()) return false; g_inside = 1; return true; }
-    for (int i = 0; i < ::work::SLOTS && !g_queue.empty() && flying < 2 * r.threads; i++) { if (s.busy[i]) continue; Task t = g_queue.front(); g_queue.pop_front(); auto& g = stages()[t.stage]; auto& o = r.slot[i]; std::string d = ::made::told(g_index.shared, g.options, t.key, g_mask[t.stage].b, g.kind, g.dx9); if (g.source.size() >= sizeof o.source || d.size() >= sizeof o.text) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; }
+    if (s.process && !s.lived && GetTickCount() - s.since > 15000) { if (!closeShop()) return false; g_inside = 1; return true; }
+    for (int i = 0; i < ::work::SLOTS && !nothing() && flying < 2 * r.threads; i++) { if (s.busy[i]) continue; auto& q = first(); Task t = q.front(); q.pop_front(); auto& g = stages()[t.stage]; auto& o = r.slot[i]; std::string d = ::made::told(g_index.shared, g.options, t.key, g_mask[t.stage].b, g.kind, g.dx9); if (g.source.size() >= sizeof o.source || d.size() >= sizeof o.text) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; }
         strcpy(o.source, g.source.c_str()); strcpy(o.target, g.kind == ::shipped::PS ? "ps_5_0" : "vs_5_0"); strcpy(o.text, d.c_str()); o.flags = g.dx9 ? 0x9000 : 0x8800; o.id++; o.len = 0; s.task[i] = t; s.busy[i] = true; flying++; InterlockedExchange(&o.state, ::work::ASKED); ReleaseSemaphore(s.ask, 1, 0); } // the flags are those of the client
-    g_did.left = (LONG)g_queue.size() + flying; return true;
+    g_did.left = waiting() + flying; return true;
 }
 static bool foreign() { auto p = (const char*)GetModuleHandleA("d3dcompiler_43.dll"); return p && !memcmp(p + 0x40, "Wine builtin DLL", 16); } // not Microsoft's compiler but Wine's own, which cannot do all of them: nothing it makes is to be kept for good
 static DWORD WINAPI maker(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_stop && !g_full) Sleep(50); if (g_stop) return 0; U8* card = *g_level; if (g_full < 0 || !card || at<int>(card, 0x104) < 0xB000 || foreign()) { g_state = NOT; return 0; }
     g_state = WORKS; if (!load()) { g_state = NOFILE; unload(); return 0; } EnterCriticalSection(&g_slot.lock); g_more = more; g_missed = missed; LeaveCriticalSection(&g_slot.lock);
-    std::deque<Note> open; DWORD next = GetTickCount(), idle = next; bool can = g_write != INVALID_HANDLE_VALUE;
-    while (!g_stop) { if (g_shop.done) WaitForSingleObject(g_shop.done, 50); else Sleep(50); if (!can) { g_read = g_noted; continue; } DWORD t = GetTickCount(); notes(open); if (g_calm != FIGHT && (int)(t - next) >= 0) next = GetTickCount() + (survey() ? 15000 : 2000); g_did.left = (LONG)g_queue.size();
-        if (!g_queue.empty() || g_did.left || (g_shop.r && std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true))) { idle = t; if (!g_shop.r && g_calm != FIGHT && !openShop()) { g_state = BROKEN; can = false; } else if (g_shop.r && !tend()) { if (g_state == WORKS) g_state = BROKEN; can = false; } } else if (g_shop.r && t - idle > 5000) closeShop(); // nothing to do: its memory is free again
+    std::deque<Note> open; DWORD next = GetTickCount(), idle = next, since = 0; bool can = g_write != INVALID_HANDLE_VALUE; LONG calm = -1, made = 0, most = 0; double others = 0;
+    while (!g_stop) { if (g_shop.done) WaitForSingleObject(g_shop.done, 50); else Sleep(50); if (!can) { g_read = g_noted; continue; } DWORD t = GetTickCount(); notes(open); LONG now = g_calm; workers(); // so that it is known how busy the others are before there is work
+        if (now != calm) { if (calm == FREE && g_did.made > made && g_say) { char b[200]; snprintf(b, sizeof b, "shaders made beforehand, before the world or while a zone loaded: %ld in %.1f s, %ld at a time at most; everybody else kept up to %.1f processors busy; %ld still to make", g_did.made - made, (t - since) / 1000., most, others, g_did.left); g_say(b); } if (now == FREE) next = t; calm = now; since = t; made = g_did.made; most = 0; others = 0; g_show.all = 0; } if (g_did.workers > most) most = g_did.workers; if (g_others > others) others = g_others; if (g_calm != FIGHT && (int)(t - next) >= 0) next = GetTickCount() + (survey() ? 15000 : 2000); LONG left = waiting() + (g_shop.r ? (LONG)std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true) : 0); g_did.left = left; if (now != FREE || !left) g_show.all = 0; else { LONG all = g_show.all; if (all < left) all = left + (all ? g_show.done : 0); g_show.done = all - left; g_show.all = all; }
+        if (!nothing() || (g_shop.r && std::count(g_shop.busy, g_shop.busy + ::work::SLOTS, true))) { idle = t; if (!g_shop.r && workers() && !openShop()) { g_state = BROKEN; can = false; } else if (g_shop.r && !tend()) { if (g_state == WORKS) g_state = BROKEN; can = false; } } else if (g_shop.r && t - idle > 5000) closeShop(); // nothing to do: its memory is free again
         if (!can) closeShop(); }
     EnterCriticalSection(&g_slot.lock); g_more = 0; g_missed = 0; while (g_slot.state != IDLE) Sleep(1); LeaveCriticalSection(&g_slot.lock); // the reader may still be at one that took too long
     bool ok = closeShop(); unload(); return ok ? 0 : 1;

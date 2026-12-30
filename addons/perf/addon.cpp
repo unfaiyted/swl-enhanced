@@ -32,6 +32,7 @@ static void frame(const AddonCanvas* c) {
     static LONGLONG was, shown; static bool began; LONGLONG now = ticks(); if (!began) { began = true; first(c); }
     if (was) { LONG h = g_head; g_ring[h & (RING - 1)] = {now, (float)((now - was) * 1000. / g_freq)}; InterlockedExchange(&g_head, h + 1); } was = now;
     if (tweak::limit::g_on) { shown = perf::nextShow(shown, now, g_freq / LimitFps); if (shown > now) g_host->rest(g_host, shown); } else shown = 0;
+    if (LONG all = tweak::forge::g_show.all; all >= 20) { char s[80]; snprintf(s, sizeof s, "Preparing shaders: %ld of %ld", tweak::forge::g_show.done, all); float w = 300, x = (c->width - w) / 2; c->panel(c, x, 24, w, 44); c->box(c, 0, 0, w, 44, 8, 0x90101318); c->text(c, w / 2, 7, 14, 0xffe6edf7, s, 1); c->box(c, 12, 32, w - 24, 4, 2, 0xff2a3340); float part = (w - 24) * tweak::forge::g_show.done / all; if (part >= 4) c->box(c, 12, 32, part, 4, 2, 0xff9fb2cc); } // only before the world or while a zone loads
     if (!Show) return; auto& t = g_text[g_side]; if (!t.n) return; c->panel(c, (float)X, (float)Y, 330, 12 + t.n * 18.f); c->box(c, 0, 0, 330, 12 + t.n * 18.f, 8, 0x90101318); for (int i = 0; i < t.n; i++) c->text(c, 10, 5 + i * 18.f, 14, i ? 0xff9fb2cc : 0xffe6edf7, t.line[i], 0);
 }
 
@@ -64,7 +65,7 @@ static Size measure() { static unsigned hadOpen = 4096, hadGap = 4096, hadMapped
 static char g_zone[16], g_ui[24]; static DWORD g_began, g_zoneAt, g_uiAt; static bool g_fight; static unsigned g_moves; // moves: goes up when the zone or our UI changes
 static void where() { // the number of the zone, never its name
     char b[24]; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); tweak::kept::zone(atoi(b)); lstrcpynA(g_zone, b, sizeof g_zone); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
-    if (g_host->data(g_host, "uistart", b, sizeof b) > 0 && strcmp(b, g_ui)) { strcpy(g_ui, b); g_uiAt = GetTickCount(); g_moves++; } g_fight = g_host->data(g_host, "combat", b, sizeof b) > 0 && *b == '1'; tweak::forge::g_calm = g_fight ? tweak::forge::FIGHT : *g_zone ? tweak::forge::PLAY : tweak::forge::FREE; // no zone yet: before the login or at the choice of characters
+    if (g_host->data(g_host, "uistart", b, sizeof b) > 0 && strcmp(b, g_ui)) { strcpy(g_ui, b); g_uiAt = GetTickCount(); g_moves++; } g_fight = g_host->data(g_host, "combat", b, sizeof b) > 0 && *b == '1'; bool out = g_host->data(g_host, "world", b, sizeof b) > 0 ? *b == '0' : !*g_zone; tweak::forge::g_calm = out ? tweak::forge::FREE : g_fight ? tweak::forge::FIGHT : tweak::forge::PLAY; // out: login, choice of characters, or a zone loads
 }
 static DWORD born() { FILETIME a, b, c, d, n; GetSystemTimeAsFileTime(&n); if (!GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d)) return GetTickCount(); return GetTickCount() - (DWORD)(((((ULONGLONG)n.dwHighDateTime << 32) | n.dwLowDateTime) - (((ULONGLONG)a.dwHighDateTime << 32) | a.dwLowDateTime)) / 10000); } // when the game was started, not this addon
 static int since(DWORD t) { return t ? (int)((GetTickCount() - t) / 1000) : -1; }

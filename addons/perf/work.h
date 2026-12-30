@@ -6,9 +6,10 @@
 #include <string>
 #include <vector>
 #include <map>
+#include "quick.h"
 namespace work {
-enum { SLOTS = 32, TEXT = 6144, MOST = 0x8000, THREADS = 32 }; enum { FREE, ASKED, TAKEN, DONE, BAD }; enum : unsigned { MAGIC = 0x314B5753 };
-struct Slot { volatile LONG state; unsigned id, flags, len; float ms; char source[64], target[12], text[TEXT]; unsigned char code[MOST]; }; // text: "NAME=1\n" for each option
+enum { SLOTS = 32, TEXT = 6144, MOST = 0x8000, THREADS = 32 }; enum { FREE, ASKED, TAKEN, DONE, BAD }; enum : unsigned { MAGIC = 0x324B5753, SLOW = 0x80000000 }; // SLOW: in the id, only the client's way
+struct Slot { volatile LONG state; unsigned id, flags, len, quick; float ms; char source[64], target[12], text[TEXT]; unsigned char code[MOST]; }; // text: "NAME=1\n" for each option
 struct Room { unsigned magic; DWORD game; volatile LONG stop, alive, threads, low; char sources[MAX_PATH], compiler[MAX_PATH]; Slot slot[SLOTS]; }; // shared by both. alive: threads at work. threads: how many may work, may change at any time. low: only what nobody else wants
 struct Macro { const char *name, *value; }; struct Blob : IUnknown { virtual void* WINAPI GetBufferPointer() = 0; virtual SIZE_T WINAPI GetBufferSize() = 0; };
 struct Tools { typedef HRESULT(WINAPI* Prepare)(const void*, SIZE_T, const char*, const Macro*, void*, Blob**, Blob**); typedef HRESULT(WINAPI* Compile)(const void*, SIZE_T, const char*, const Macro*, void*, const char*, const char*, UINT, UINT, Blob**, Blob**);
@@ -21,6 +22,8 @@ struct Include { Tools* t; Include(Tools* t) : t(t) {} virtual HRESULT WINAPI Op
 static bool make(Tools& t, Slot& s) {
     std::vector<Macro> d; std::string text(s.text, strnlen(s.text, TEXT)); for (size_t at = 0; at < text.size();) { size_t e = text.find('\n', at), q = text.find('=', at); if (e == text.npos || q > e) return false; text[e] = text[q] = 0; d.push_back({&text[at], &text[q + 1]}); at = e + 1; } d.push_back({0, 0});
     auto src = t.file(s.source); if (!src) return false; Include in(&t); Blob *plain = 0, *code = 0, *said = 0; HRESULT h = t.prepare(src->data(), src->size(), s.source, d.data(), &in, &plain, &said); if (said) said->Release(); said = 0;
+    s.quick = 0; if (h >= 0 && plain && !(s.id & SLOW)) { std::string whole((const char*)plain->GetBufferPointer(), plain->GetBufferSize()), made[2], all; size_t from, to; unsigned n; if (brief::array(whole, from, to, n)) { bool ok = true; for (int i = 0; ok && i < 2; i++) { std::string few = brief::with(whole, from, to, brief::FEW + i); h = t.compile(few.data(), few.size(), 0, 0, 0, "main", s.target, s.flags, 0, &code, &said); ok = h >= 0 && code; if (ok) made[i].assign((const char*)code->GetBufferPointer(), code->GetBufferSize()); if (code) code->Release(); if (said) said->Release(); code = said = 0; }
+            h = 0; if (ok && brief::grow(made[0], made[1], n, all) && all.size() <= MOST) { plain->Release(); s.len = (unsigned)all.size(); memcpy(s.code, all.data(), s.len); s.quick = 1; return true; } } } // see quick.h; otherwise the client's way
     if (h >= 0 && plain) h = t.compile(plain->GetBufferPointer(), plain->GetBufferSize(), 0, 0, 0, "main", s.target, s.flags, 0, &code, &said); bool ok = h >= 0 && code && code->GetBufferSize() <= MOST; if (ok) { s.len = (unsigned)code->GetBufferSize(); memcpy(s.code, code->GetBufferPointer(), s.len); } for (Blob* b : {plain, code, said}) if (b) b->Release(); return ok;
 }
 struct Hand { Room* r; Tools* t; HANDLE ask, done; int n; };

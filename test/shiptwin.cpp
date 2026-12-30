@@ -5,5 +5,5 @@ static LONG* g_total; BOOL WINAPI DllMain(HINSTANCE, DWORD why, void* ends) { if
 extern "C" __declspec(dllexport) int __cdecl twin(HMODULE client, int what) {
     using namespace tweak; namespace S = shipping; namespace R = shaderroom; if (what == 11) { g_total = (LONG*)client; return 1; } g_client = client; char w[96];
     switch (what) { case 0: return S::can(w, sizeof w) && frame::find(); case 1: return S::set(true); case 2: return S::set(false); case 3: return R::set(true); case 4: return R::set(false); case 5: frame::swlpad_drawJobs(); return 1;
-        case 6: return S::g_ours && S::g_full == 1 && !S::g_keeper.retire; case 7: return S::stay(); case 8: return R::g_did.state == R::DONE; case 9: return S::stop(S::OWED); case 10: return R::g_did.given; } if (what >= 12 && what < 20) return readyMake(what - 12); return 0;
+        case 6: return S::g_ours && S::g_full == 1 && !S::g_keeper.retire; case 7: return S::stay(); case 8: return R::g_did.state == R::DONE; case 9: return S::stop(S::OWED); case 10: return R::g_did.given; } if (what >= 12 && what < 24) return readyMake(what - 12); return 0;
 }

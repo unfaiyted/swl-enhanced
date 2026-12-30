@@ -187,19 +187,22 @@ The thread that draws waits only microseconds; the time passes behind it, and th
 
 ### Making them outside the game: PROVEN for pixel and vertex shaders (2026-12-29)
 
-`ready` (`addons/perf/work.h`) makes them in a second process. All 380 variants for `instance` that this computer's client had made itself came out the same to the byte, with one thread at idle priority on a busy computer:
+`ready` (`addons/perf/work.h`) makes them in a second process. All 413 variants for `instance` that this computer's client had made itself came out the same to the byte, with one thread at idle priority:
 
-| Source | Shaders | ms each |
-|---|---|---|
-| `colp_model.vsh` | 118 | 2,066 |
-| `colp_model.psh` | 152 | 32 |
-| `smgen.vsh` | 68 | 1,360 |
-| `smgen.psh` | 38 | 19 |
-| `dpp.vsh` | 4 | 858 |
+| Source | Shaders | ms each, the client's way | ms each, with a small array |
+|---|---|---|---|
+| `colp_model.vsh` | 133 | 2,066 | 72 |
+| `smgen.vsh` | 80 | 1,360 | 46 |
+| `dpp.vsh` | 4 | 858 | 15 |
+| `colp_model.psh` | 158 | 32 | 38, nothing changed |
+| `smgen.psh` | 38 | 19 | 19, nothing changed |
 
-- **A vertex shader for many things at once takes one to two seconds**, the one for a single thing 19 ms (median). So the slow ones of `smgen` seen earlier were these.
+The two columns were measured one after the other on a computer in use, so only the large differences mean something.
+
+- **A vertex shader for many things at once takes the compiler one to two seconds because of one array**: `InstanceData[584]` (`Data[4096]` in `dpp.vsh`), the numbers of all things of a call. No setting of the compiler helps (five tried), nor does reading the array without a copy. With 2 elements instead it is 20 to 60 times quicker, and the result differs in five numbers, all of them the size of the array: three in the description of the constants (one of them twice), one in the code.
+- So `addons/perf/quick.h` makes it with 2 and with 3 elements, sees how each number grows, puts the real size in and works out the check value anew. If anything else differs it is made the client's way.
 - The client does not tell the compiler every option. `shaders.xml` and `shaders.dx11.xml` list for each stage the ones that count (`VSFlags`, `PSFlags`, with `#` or without); from that comes the mask at +0x38 of a group. An option outside it stays undefined (0xDBE980, 0xE21340). It matters: `dpp.inc` gives `VERTEXCOLOR` a value of its own if nobody else did. With a debug mode one more word is told (0xDBEA21).
-- Still to make here, if each known shader is to have its variant: at most 661 of `colp_model.vsh`, 581 of `colp_model.psh`, 10 of the others. By the times above 23 minutes for one thread. Many of them may never be wanted, as the client joins only two or more of a thing.
+- Still to make here, if each known shader is to have its variant: at most 661 of `colp_model.vsh`, 581 of `colp_model.psh`, 10 of the others. By the times above about 70 seconds for one thread, 23 minutes the client's way. Many of them may never be wanted, as the client joins only two or more of a thing.
 
 ## What the pixels cost
 
