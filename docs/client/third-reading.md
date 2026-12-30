@@ -314,3 +314,21 @@ Tried: the game's process ended by itself at 120 moments while 24.7 MB became 12
    - *Copying* `shaders.bin` does not look at the heads again, `variants.bin` does (`good`). If the file were another one than at the look, the copy would be rubbish of the right size. It takes a second game that comes and goes within microseconds. **Repair, one line:** `whole()` for each record before it is written.
 3. **When:** only at the first look into the files after a start, only without a world to look at. Asked at each record and once more before the swap; a stop leaves the old file, and that session does not try again. What cannot be stopped is the flush: on a slow disk it can take longer than the 7 s for which switching off waits, and then "it does not end" is said. Rare, and harmless.
 4. **`mend()` after a failed read** leaves the shader alone in both files, also when it is the one behind that cannot be read. **The count** is right: only what has no newer one, once, when it is put on the list.
+
+# Fourteenth round: `ready` (22cdcc7) and `/perf config load` (f92328f)
+
+One thing should be repaired first: (1) of `config load`. The native tests, `faults`, `ready` and `shipped` pass on a copy.
+
+## `ready`
+- **Opening again, `whole()`, the limit, the flush:** right. It waits only after a swap of ours, two seconds at most, and not when switched off. If the swap was refused because of a second game it waits those two seconds as well; nobody stands behind it. In pieces of 2 MB there is little left for the last flush, and between two pieces it is asked whether to stop.
+- **An old thread:** `set(true)` first ends the one before, as switching off does, and says no if that does not end. By reading only.
+- **Wrong layout given out?** No. Only what has the layout of today gets into `g_have` and into the list of what was used; the key with the layout in it is only for tidying up.
+- **Growing without end?** No. Going to and fro between two layouts keeps one copy of each key for each layout. Two starts in a row with the same ones drop all others. Only a new layout at every single start would go on growing, up to the 1 GB at which nothing is added.
+- **What is not covered by the rule:** other options with the same layout. As soon as a shader has been made anew with them, the old copy goes at the next tidying, also when `ready` is switched off and on in the same session. It costs making them again if the options go back; the variants are spared by `marks.bin`.
+
+## `/perf config load`
+1. **Settings can be lost if somebody is writing `addon.ini` in that moment.** `settings()` opens it with `FILE_SHARE_WRITE`, so it also reads a file that another program has just cut to nothing and is filling again. What it read then takes the place of the whole. With 35 of 55 bytes read `LimitFps` was gone, with none everything but the switches (tried with `withKeys`, not with two programs). A file that is not there for a moment, as some editors save, counts as an empty one, too. **Repair:** open without `FILE_SHARE_WRITE`, then somebody who writes is waited for like any other; and take "not found" as "not now". The addon cannot run without the file, so it was there.
+2. **No flush before the swap.** After a power failure the new file can be empty. `FlushFileBuffers`, as in `ready`.
+3. **Does the core hang?** No, but the picture can stand still: the command runs with `g_lock` held, which drawing takes in every frame, for up to 20 times 25 ms, half a second and a little, if the file is held all that time. It ends always, and says so. Shorter: 5 tries.
+4. `hSave`: 5 tries of 5 ms and a line in the log; Perf calls it only at commands, a comparison and a start. A click in the settings menu (`setOption`) is not tried again, and the log says it was set even if it was not.
+- Two of our own at once do not happen: commands and menu are read on the same thread, one after the other.
