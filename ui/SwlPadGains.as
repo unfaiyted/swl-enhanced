@@ -79,8 +79,8 @@ class SwlPadGains {
     }
 
     // ---- clearing ---- from the top down: the list stands on its lowest line, so whatever is left never has to move. Only while this goes on is anything done in every frame
-    function moving():Void { stepped = getTimer(); var self:SwlPadGains = this; mc.onEnterFrame = function() { self.step(); }; }
-    function still():Void { delete mc.onEnterFrame; }
+    function moving():Void { stepped = getTimer(); moves = true; }
+    function still():Void { moves = false; } var moves:Boolean; // see SwlPadTrack.animate: no handler of its own
     function leave():Void { if (!shown.length) { got = []; return; } leaving = true; began = getTimer(); moving(); }
     function forget(e:Object):Void { if (e.hides != undefined) { for (var j:Number = 0; j < e.hides.length; j++) forget(e.hides[j]); return; } for (var i:Number = 0; i < got.length; i++) if (got[i] == e) { got.splice(i, 1); return; } }
     function step():Void {
@@ -93,6 +93,7 @@ class SwlPadGains {
         var c:MovieClip = SwlPadArt.clip(m, "coin"); SwlPadArt.circle(c, 9, SwlPadArt.COIN, 30, 2, 100); c._x = c._y = 15;
     }
     function frame():Void {
+        if (moves) step();
         if (host.bag != undefined && host.bag != bags[0]) { unwire(); bags = [host.bag, host.gadgets]; wire(bags[0], true); wire(bags[1], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
         if (host.character != undefined && who != host.character) { if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = host.character; who.SignalTokenAmountChanged.Connect(onCoins, this); }
         if (host.tick % 30 == 11) { var here:Number = Character.GetClientCharacter().GetPlayfieldID(); if (here != pf) { pf = here; quiet = getTimer() + LOAD; } }

@@ -85,8 +85,9 @@ class SwlPadArt {
         if (c == undefined) { if (held++ > 600) { cuts = {}; held = 0; } c = s; while (t.textWidth > room && c.length > 1) { c = c.substr(0, c.length - 1); t.text = c + "..."; } while (c.charAt(c.length - 1) == " ") c = c.substr(0, c.length - 1); cuts[k] = c += "..."; } t.text = c; own.cut = c;
     }
     static function appear(m:MovieClip):Void { // a quick fade in; the game's own windows are simply there, so this is short
-        m._alpha = 25; var at:Number = getTimer(); var f:MovieClip = m.createEmptyMovieClip("fadein", -9); f.onEnterFrame = function() { var a:Number = 25 + (getTimer() - at) * .7; m._alpha = a < 100 ? a : 100; if (!(a < 100)) delete this.onEnterFrame; }; // depth below zero: getNextHighestDepth does not see it. Such a clip cannot be removed, so it stays, empty
+        m._alpha = 25; var at:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) if (fades[i].m == m) fades.splice(i, 1); fades.push({m:m, at:at});
     }
+    static var fades:Array = []; static function fade_():Void { var n:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) { var f:Object = fades[i]; var a:Number = 25 + (n - f.at) * .7; if (f.m._parent != undefined) f.m._alpha = a < 100 ? a : 100; if (!(a < 100) || f.m._parent == undefined) fades.splice(i, 1); } } // from SwlPadBar.frame; a handler set and deleted would cost the client a look at everything there is
 
     static function tab(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):MovieClip {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
@@ -118,8 +119,8 @@ class SwlPadArt {
         m.lineStyle(); m.beginGradientFill("radial", [0x05070B, 0x05070B, 0x05070B, 0x05070B], [78, 62, 22, 0], [0, 95, 175, 250], {matrixType:"box", x:-w / 2, y:-h / 2, w:w, h:h, r:0});
         m.moveTo(-w / 2, -h / 2); m.lineTo(w / 2, -h / 2); m.lineTo(w / 2, h / 2); m.lineTo(-w / 2, h / 2); m.lineTo(-w / 2, -h / 2); m.endFill();
     }
-    static function text(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, bold:Boolean, col:Number):TextField {
-        p.createTextField(n, p.getNextHighestDepth(), x, y, w, size * 1.6);
+    static function text(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, bold:Boolean, col:Number, depth:Number):TextField { // depth: only if it is not to be the next one
+        p.createTextField(n, depth == undefined ? p.getNextHighestDepth() : depth, x, y, w, size * 1.6);
         var t:TextField = p[n]; var f:TextFormat = new TextFormat(); f.size = size; f.color = tone(col); f.align = align;
         t.selectable = false; style(t, bold ? heavy : regular, f); if (p.sized == undefined) p.sized = {}; p.sized[n] = {size:size, now:size, y:y, at:y, high:size * 1.6}; if (grown != 1) resize(t, letters(size, growth(p))); return t;
     }

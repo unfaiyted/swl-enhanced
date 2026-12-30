@@ -11,13 +11,13 @@ class SwlPadTrack {
         var more:Array = [Q.SignalTaskAdded, Q.SignalGoalProgress, Q.SignalGoalFinished, Q.SignalGoalPhaseUpdated, Q.SignalGoalTimeLimitChanged, Q.SignalQuestEvent, Q.SignalQuestChanged, Q.SignalPlayerTiersChanged, Q.SignalTierCompleted, Q.SignalTierFailed, Q.SignalMissionCompleted, Q.SignalMissionFailed, Q.SignalMissionRemoved, Q.SignalCompletedQuestsChanged, Q.SignalQuestRewardMakeChoice, Q.SignalQuestRewardAcceptAcknowledged];
         for (var j:Number = 0; j < more.length; j++) if (more[j] != undefined) { more[j].Connect(onQuests, this); signals.push([more[j], onQuests]); }
     }
-    function stop():Void { SwlPadTurnIn.start(this, false); delete mc.onEnterFrame; for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
+    function stop():Void { SwlPadTurnIn.start(this, false); for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; }
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 
     // ---- news ----
     function learn():Void { var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) known["q" + a[i].id] = {tier:a[i].tier, name:a[i].name, area:a[i].area, pic:a[i].pic}; }
-    function wake():Void { was = ""; if (dirty) return; dirty = true; var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; }
+    function wake():Void { was = ""; dirty = true; }
     function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") != 0) note(s, colour, pic); }
     function note(s:String, colour:Number, pic:String, more:Array):Void { var t:Number = more.length > 0 ? NOTE + 4000 : NOTE; notes.push({text:s, colour:colour, pic:pic, more:more, at:getTimer(), until:getTimer() + t}); /* more: lines below it, {text, colour} */ if (notes.length > 3) notes.shift(); wake(); }
     function onTask(id:Number):Void { // also sent for quests you already had, for instance after entering the world
@@ -132,14 +132,14 @@ class SwlPadTrack {
         var l:Number = inset && y + size * 3 > barTop ? inset : 0; var h:SwlPadHint = new SwlPadHint(p, n, l, y, W - col - l - 3, size, "right", bold, tone); h.edge = true; h.text = s; broad = Math.max(broad, h.wide()); return y + h.high + 4;
     }
     static function shades(p:MovieClip, n:String):Array { var o:Array = [p[n]]; for (var i:Number = 0; i < SwlPadEdge.X.length; i++) o.push(p[n + "_" + i]); return o; }
-    function pulse(t:Object, tone:Number, at:Number):Void { if (getTimer() - at < 3000) { pulses.push({t:t, colour:tone, at:at}); if (mc.onEnterFrame == undefined) { var self:SwlPadTrack = this; mc.onEnterFrame = function() { self.animate(); }; } } }
-    function animate():Void { // news beats between its colour and white for three seconds
+    function pulse(t:Object, tone:Number, at:Number):Void { if (getTimer() - at < 3000) pulses.push({t:t, colour:tone, at:at}); }
+    function animate():Void { // from SwlPadBar.frame while there is something to do, not with a handler of its own: each time one is set or deleted the client goes through all its elements, 4 to 13 ms (docs/performance.md). News beats between its colour and white for three seconds
         if (dirty) { dirty = false; redraw(); } var busy:Boolean = false;
         for (var i:Number = 0; i < pulses.length; i++) {
             var p:Object = pulses[i]; var s:Number = getTimer() - p.at; if (s > 3000) { p.t.textColor = p.colour; continue; } busy = true; var w:Number = (1 + Math.cos(s / 1000 * Math.PI * 2.4)) / 2; var c:Number = p.colour;
             var r:Number = c >> 16 & 255; var g:Number = c >> 8 & 255; var b:Number = c & 255; p.t.textColor = Math.round(r + (255 - r) * w) << 16 | Math.round(g + (255 - g) * w) << 8 | Math.round(b + (255 - b) * w);
         }
-        if (!busy && !dirty) delete mc.onEnterFrame;
+        if (!busy) pulses = [];
     }
 
     var spans:Array; // where each quest stands, for the mouse
