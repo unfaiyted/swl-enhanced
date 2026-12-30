@@ -12,7 +12,7 @@ class SwlPadSmall {
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root; left = false; // the class may be the one of an earlier time: the game keeps them
         mc.onLoad = function() { SwlPadSmall.boot(mc); };
-        mc.onUnload = function() { SwlPadSmall.inst.stop(); SwlPadSmall.inst = undefined; }; hidden = was = false; mc.OnModuleDeactivated = function() { SwlPadSmall.hidden = true; }; mc.OnModuleActivated = function() { SwlPadSmall.hidden = false; }; // called by the client, see SwlPadRest
+        mc.onUnload = function() { SwlPadSmall.inst.stop(); SwlPadSmall.inst = undefined; }; hidden = was = false; mc.OnModuleDeactivated = function() { SwlPadSmall.hidden = true; }; mc.OnModuleActivated = function() { SwlPadSmall.hidden = false; }; // called by the client, as our large interface does
         mc.onEnterFrame = function() { if (SwlPadSmall.inst == undefined) SwlPadSmall.boot(mc); else SwlPadSmall.inst.frame(); };
     }
     static function boot(mc:MovieClip):Void { if (inst == undefined && !left) { inst = new SwlPadSmall(mc); inst.start(); } }
