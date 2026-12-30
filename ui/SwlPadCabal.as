@@ -91,7 +91,7 @@ class SwlPadCabal {
     function choose(b:Number):Void {
         if (pick.move(b)) { sure.no(); return; } if (b != SwlPadMenu.CROSS || pick.current() == undefined || getTimer() - slipAt < 350) return; var k:String = pick.current().id; var p:Object = menu.p;
         if (SwlPadCabalData.question(k, p) != "") { if (busy()) return; if (!still(k, p)) { menu = undefined; sure.no(); no("Something has changed in the meantime. Please look again."); return; } if (!sure.yes(key(k, p))) return; }
-        menu = undefined; if (k == "tell") { whisper(p.name); return; } act(k, p);
+        menu = undefined; if (k == "tell") { whisper(p.name); return; } if (k == "more") { host.screens[12].about(p.who, p.name, false); return; } act(k, p);
     }
     function act(k:String, p:Object):Void {
         SwlPadCabalData.act(k, p); if (k == "leave" || k == "promote" || k == "demote" || k == "remove") { wait = {k:k, id:p.id, rank:p.rank, name:p.name, at:getTimer()}; tell("Waiting for the game..."); } else { SwlPadSound.play("done"); tell(k == "invite" || k == "join" ? "Invitation sent." : k == "meet" ? "Asked the game to bring you together." : "Done."); } due = Math.min(due, getTimer() + 400);

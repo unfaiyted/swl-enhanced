@@ -26,6 +26,18 @@ Seen in the game on 2026-12-28, camera 14 m away:
 - What the reticle finds (0xAB0880) is measured along the view from where your character stands, so a camera far away does not shorten its reach. A first look for things in the way starts at the camera, though: a wall or a counter between camera and person can hide them.
 - Only somebody who never became the target is left out of the next presses, for 10 seconds.
 
+## Other players
+
+Until 2026-12-30 left / right passed over them on purpose: `around()` took only enemies and people of the game. The client announces players as it does everybody else (`VicinitySystem`), and nothing was found that keeps `SetTarget` from taking one; the list of the group and the mouse use the same call. Whether that holds for strangers in the open world only the game can show; one that never becomes the target is left out for 10 seconds, as always.
+
+- Outside a fight, with `TargetPlayers=1`: the eight nearest within 30 m that are drawn and on the screen, among the others in their order from left to right. So a full place stays usable: `crowd` in the log counts those left out. `TargetPlayers=2`: only while no enemy is in the list. The first press prefers whoever is no player.
+- In a fight, and in a PvP zone (`InPvPPlayfield`, `InMatchPlayfield`), everything is as before. A player who is an enemy was always an enemy like others, and still is.
+- `PLAYERPREV` / `PLAYERNEXT` go through players only, whatever the setting says, but not in a fight or PvP. On no button by default.
+- The client does not tell our UI whether a wall is between. Only who is not drawn at all is left out.
+- A player stays chosen like any friend: the reticle takes only enemies back. Cross opens their menu if nothing is under the reticle, but only for somebody chosen with left / right: who heals has a member of the group chosen all the time, and Cross must stay free for doors.
+- After our UI has started, name tags of players are switched on for a moment (15 frames) to hear who is there already, as for the people of the game.
+- The log says "a player", never a name.
+
 ## The circle of abilities placed on the ground (`src/place.h`, `src/circle.h`)
 Read from the installed client; not yet confirmed in the game.
 - The client has a controller of input modes. The usual mode stands at +0x18 (5: aiming), one laid over it at +0x1C; 4 there is `ActionModeGroundTargetting_c`, the circle.

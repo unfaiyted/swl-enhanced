@@ -118,6 +118,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::CHAT) g_wantMenu = 15; else if (vk == pad::MAPWINDOW) g_wantMenu = pad::Menu::MAP; else if (vk == pad::WRITE) { if (typing::g_ours && typing::g_ready) typing::open(L"", 0, "controller"); else tapKey(VK_RETURN); }
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk == pad::PETS) g_wantMenu = 22;
+    else if (vk == pad::PLAYERPREV || vk == pad::PLAYERNEXT) { g_useId = 10 + vk - pad::PLAYERPREV; g_uses++; } // SwlPadTarget.step, players only
     else if (vk == pad::FOLLOW) { if (!addons::g_following && GetTickCount() - addons::g_followEnd > 700) { g_useId = 9; g_uses++; } } // SwlPadFollow.start. While it goes on, any press ends it, so this one must not begin it anew
     else if (vk >= pad::TAG && vk < pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::TAG) + 0x40000000u; } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }

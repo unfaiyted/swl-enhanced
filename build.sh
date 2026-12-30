@@ -27,5 +27,5 @@ if [ "$1" = test ]; then
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
-  $CXX -shared -o build/test/testaddon.dll test/addon/addon.cpp -Isrc -luser32
+  $CXX -shared -o build/test/testaddon.dll test/addon/addon.cpp -Isrc -luser32; for v in 6 99; do $CXX -DBUILT_FOR=$v -shared -o build/test/testaddon$v.dll test/addon/addon.cpp -Isrc -luser32 2> /dev/null; done
 fi

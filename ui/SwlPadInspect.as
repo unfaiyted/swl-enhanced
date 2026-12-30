@@ -20,7 +20,7 @@ class SwlPadInspect {
 
     // ---- when it comes ----
     function onAsk(id:ID32, name:String):Void { // only noted here: the game's window may be made before or after this
-        if (mine || !SwlPadTarget.real(id) || SwlPadCfg.num("Settings.OurInspect") == 0) return; var menu:Boolean = host.shown == 17 || SwlPadPerson.menu() != undefined; if (!open) aimed = CharacterBase.IsInReticuleMode() || n - aimAt < 1500 || (menu && SwlPadPerson.game()["m_ReticuleMode"] == true); late = {id:id, name:name}; hide();
+        if (mine || !SwlPadTarget.real(id) || SwlPadCfg.num("Settings.OurInspect") == 0) return; var menu:Boolean = host.shown == 12 || host.shown == 17 || SwlPadPerson.menu() != undefined; if (!open) aimed = CharacterBase.IsInReticuleMode() || n - aimAt < 1500 || (menu && SwlPadPerson.game()["m_ReticuleMode"] == true); late = {id:id, name:name}; hide();
     }
     function tick():Void {
         n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (host.shown == 0 && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
@@ -108,8 +108,7 @@ class SwlPadInspect {
         var way:Number = b == SwlPadMenu.UP ? 0 : b == SwlPadMenu.DOWN ? 1 : b == SwlPadMenu.LEFT ? 2 : 3; for (var i:Number = 0; i < 12; i++) { sel = SwlPadInspectView.step(sel, way); if (sel > 9 || places[sel] != undefined) break; } moved = true; still = 0; redraw();
     }
     function people():Void { // whisper, invite, trade and so on: the game's menu for this player, or ours
-        var id:ID32 = who.id; var name:String = who.name; var was:Boolean = aimed; shut(); drop(); if (SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, name, false); if (SwlPadPerson.menu() != undefined) { if (was) SwlPadPerson.game()["m_ReticuleMode"] = true; host.showScreen(17); return; } } // that menu brings the aiming back when it closes
-        host.screens[12].whom = id; host.showScreen(12);
+        var id:ID32 = who.id; var name:String = who.name; var was:Boolean = aimed; shut(); drop(); host.screens[12].about(id, name, was); // that menu brings the aiming back when it closes
     }
     function deep():Boolean { return false; }
     function roll(d:Number):Boolean { return view.roll(d); }

@@ -77,6 +77,10 @@ static int lCommand(lua_State* L) {
     Script* s = me(L); const char* name = luaL_checkstring(L, 1); const char* help = luaL_checkstring(L, 2); luaL_checktype(L, 3, LUA_TFUNCTION); if (s->commands == CMDS) return luaL_error(L, "at most %d commands", (int)CMDS);
     lua_settop(L, 3); int fn = luaL_ref(L, LUA_REGISTRYINDEX), n = s->commands; g_run[s->slot][n] = {s, fn}; bool ok = s->host->command(s->host, name, help, pickTramp(s->slot * CMDS + n, Make<8 * CMDS>::T())); if (ok) s->commands++; lua_pushboolean(L, ok); return 1;
 }
+static int lPerson(lua_State* L) { // text, function, and for members of the group only: what the others are told
+    Script* s = me(L); const char* text = luaL_checkstring(L, 1); luaL_checktype(L, 2, LUA_TFUNCTION); const char* why = luaL_optstring(L, 3, 0); if (s->commands == CMDS) return luaL_error(L, "at most %d commands", (int)CMDS);
+    lua_pushvalue(L, 2); int fn = luaL_ref(L, LUA_REGISTRYINDEX), n = s->commands; g_run[s->slot][n] = {s, fn}; bool ok = s->host->person(s->host, text, why ? FOR_GROUP : FOR_ANYBODY, why, pickTramp(s->slot * CMDS + n, Make<8 * CMDS>::T())); if (ok) s->commands++; lua_pushboolean(L, ok); return 1;
+}
 static const AddonCanvas* paint(lua_State* L) { const AddonCanvas* c = me(L)->canvas; if (!c) luaL_error(L, "drawing works only inside swl.frame"); return c; }
 static float num(lua_State* L, int i) { return (float)luaL_checknumber(L, i); }
 static unsigned colour(lua_State* L, int i) { return (unsigned)(unsigned long long)luaL_checkinteger(L, i); }
@@ -111,7 +115,7 @@ static int setup(lua_State* L) {
     lua_getglobal(L, "string"); lua_pushnil(L); lua_setfield(L, -2, "dump"); lua_pop(L, 1);
     lua_getglobal(L, "os"); for (auto n : {"execute", "exit", "getenv", "remove", "rename", "setlocale", "tmpname"}) { lua_pushnil(L); lua_setfield(L, -2, n); } lua_pop(L, 1);
     for (auto n : {"frames", "timers", "watches", "stops", "files"}) { lua_newtable(L); lua_setfield(L, LUA_REGISTRYINDEX, n); }
-    static const luaL_Reg api[] = {{"log", lLog}, {"print", lPrint}, {"data", lData}, {"setting", lSetting}, {"saved", lSaved}, {"save", lSave}, {"command", lCommand}, {"frame", lFrame}, {"every", lEvery}, {"on", lOn}, {"stop", lStop}, {"clock", lClock}, {0, 0}};
+    static const luaL_Reg api[] = {{"log", lLog}, {"print", lPrint}, {"data", lData}, {"setting", lSetting}, {"saved", lSaved}, {"save", lSave}, {"command", lCommand}, {"person", lPerson}, {"frame", lFrame}, {"every", lEvery}, {"on", lOn}, {"stop", lStop}, {"clock", lClock}, {0, 0}};
     luaL_newlib(L, api); lua_setglobal(L, "swl"); lua_pushcfunction(L, lRequire); lua_setglobal(L, "require"); lua_pushcfunction(L, lPrint); lua_setglobal(L, "print");
     static const luaL_Reg draw[] = {{"panel", cPanel}, {"box", cBox}, {"text", cText}, {"textwidth", cWidth}, {0, 0}}; luaL_newlib(L, draw); lua_setfield(L, LUA_REGISTRYINDEX, "canvas"); return 0;
 }

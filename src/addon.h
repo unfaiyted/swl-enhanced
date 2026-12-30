@@ -1,7 +1,7 @@
 // Everything an addon needs: include this one file. See docs/addons.md.
 // Plain C layout, so any compiler that can make a 32-bit Windows DLL will do.
 #pragma once
-enum { ADDON_ABI = 6 };
+enum { ADDON_ABI = 7 }; // the host only ever grows at its end, so addons built for 6 go on working: the core tells from swlpad_abi, below, what an addon was built for
 
 struct AddonRumble { unsigned char low, high; unsigned short ms; }; // one step: low is the strong, slow motor on the left, high the light, quick one on the right, 0 to 255
 
@@ -20,7 +20,12 @@ struct AddonHost { // what we offer; pass the pointer itself as first argument. 
     void (*rest)(const AddonHost*, long long until);                                         // from frame() only: this frame is shown no sooner than at this QueryPerformanceCounter time, at most 100 ms later. The core waits, after all addons have drawn
     // Lets the controller rumble: up to 16 steps, 2 seconds at most. Several at once are mixed, the strongest wins. Null and 0 end what this addon has playing. False if no controller can.
     bool (*rumble)(const AddonHost*, const AddonRumble* steps, int count);
+    // An entry in our menu for another player. run gets "kind number group" when it is chosen: the two halves of the game's id for that player, and 1 if they are in the group or raid. Never at the same time as frame().
+    // who: FOR_ANYBODY or FOR_GROUP. otherwise: with FOR_GROUP, all others see the entry grey with these words; null leaves it out for them.
+    // The same run once more changes its entry, text null takes it away. Up to 4 for each addon; false if there is no room. Ends with the addon.
+    bool (*person)(const AddonHost*, const char* text, int who, const char* otherwise, void (*run)(const char* person));
 };
+enum { FOR_ANYBODY = 1, FOR_GROUP = 2 };
 // Drawing. Units: the screen is 900 high or more, whatever its resolution. Colours are 0xAARRGGBB. Text is UTF-8.
 struct AddonCanvas {
     int size; float width, height; unsigned frame;
@@ -43,4 +48,5 @@ struct AddonStage {
     void (*state)(const AddonHost*, AddonStageState*);                        // any thread; set size first
 };
 // The one export, called on a thread of ours. Return null to refuse.
-#define SWLPAD_ADDON extern "C" __declspec(dllexport) const Addon* swlpad_addon(const AddonHost* host)
+#define SWLPAD_ADDON extern "C" { extern __declspec(dllexport) const int swlpad_abi; const int swlpad_abi = ADDON_ABI; } \
+    extern "C" __declspec(dllexport) const Addon* swlpad_addon(const AddonHost* host)

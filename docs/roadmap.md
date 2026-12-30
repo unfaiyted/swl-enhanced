@@ -13,7 +13,8 @@
 - Writing with the controller: that one Enter sends the line
 - Target menu, minimap settings, HUD layout
 - Bank: moving in and out, the cabal bank, whether the server accepts merging
-- The game's player menu with the controller (`_root.friendlymenu`)
+- The menu for a player (`_root.friendlymenu`): ours with the game's entries, whether the game's ever flashes up, and the game's own after R3
+- Players with D-pad left / right: whether strangers can be targeted from there and stay chosen, and how it feels in Agartha
 - Hotkeys while typing
 - Typing bar: whether a line can be sent while the game's window is hidden (the first line finds out; the client log says "lines are sent without" or "through")
 - Questions marked on the game's own buttons, the smaller target menu
