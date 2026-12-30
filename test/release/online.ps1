@@ -128,7 +128,16 @@ try {
     Ok 'and says so' (Said 'could not be reached') $true
     $env:SWL_SOURCE = $url
     $program = Join-Path $game 'ClientPatcher.exe'
-    if ($windows) { [IO.File]::Copy((Join-Path $env:windir 'System32\PING.EXE'), $program); $player = Start-Process -FilePath $program -ArgumentList '-n', '600', '127.0.0.1' -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $top 'ping.txt') }
+    if ($windows) { # cmd.exe under that name, waiting for something to be typed
+        [IO.File]::Copy((Join-Path $env:windir 'System32\cmd.exe'), $program)
+        $i = New-Object System.Diagnostics.ProcessStartInfo
+        $i.FileName = $program
+        $i.Arguments = '/d /q /k'
+        $i.UseShellExecute = $false
+        $i.RedirectStandardInput = $true
+        $i.RedirectStandardOutput = $true
+        $player = [System.Diagnostics.Process]::Start($i)
+    }
     else { [IO.File]::Copy('/bin/sleep', $program); & chmod +x $program; $player = Start-Process -FilePath $program -ArgumentList '600' -PassThru }
     Start-Sleep -Milliseconds 500
     Ok 'the launcher is running: ends' (Enter-Line $line) 1
