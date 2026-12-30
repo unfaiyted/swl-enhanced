@@ -20,6 +20,7 @@
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
+- `points` and `lockwait` no longer keep other switches of Perf from going off while the game loads, and `lockwait` leaves no way into our DLL behind when it is off
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms
 - `margin`, a switch of Perf ("Scenery stays a little longer"), off by default and not tried in the game yet: what is in the picture keeps its detail until it is 5% farther away, so a few steps to and fro no longer make it change each time. Nothing comes later. First see what `lumps` counts: it is only worth it where many things go to and fro
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off

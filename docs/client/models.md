@@ -81,6 +81,8 @@ Who could change what it reads meanwhile, one by one: the part of the mesh is ma
 
 **Built: `points`.** Not with the jump: a thread between the two places at the moment of switching would leave a lock it never entered. Instead the address in the call at 0xCE7F01 is exchanged, ours notes for this thread that the entering was passed over, and the second place enters only then. Off is complete when nobody is between the two. In the test the client's own function makes the same texture to the byte, for 120 meshes, also when the lock is held already, when the texture is refused, and while four loaders run and it goes on and off. The log says how long the lock was not held.
 
+**Repaired after the third reading** ([third-reading.md](third-reading.md)): `points` and `lockwait` each count the threads inside them by themselves. Such a thread waits for the lock, up to a whole picture, and counted as inside for everybody it kept other switches from going off (8 of 8 times in a test with pictures of 12 ms). The second place of `points` also counts itself. When `lockwait` goes off, 0 is written over the lock's address in its page: the client keeps the address of that page in registers, and a late call now goes to Windows and never into a DLL that may be gone.
+
 **Making the texture only when needed** would save more. Its one user on the graphics card is 0xD8DD00, for at most 128 things a frame out of the list 0x27082C8. How many meshes ever get there is OPEN, and the texture would then have to be made on the drawing thread. Not advised without the counter.
 **Test.** Both places in the client's file; the client's function on a made-up mesh with and without, same bytes in the texture.
 **Windows.** The same code; the gain is probably smaller.
