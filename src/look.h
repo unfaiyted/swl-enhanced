@@ -17,6 +17,7 @@ struct Even {
     void flow(double t) { double e = t < fed + MOST ? t : fed + MOST; if (e > at) { x += vx * (e - at); y += vy * (e - at); } if (t > at) at = t; }
     void feed(float to, float up, double t) { flow(t); vx = to; vy = up; fed = t; }
     bool still() const { return !vx && !vy; }
+    void begin(double t) { flow(t); x = y = fx = fy = 0; last = t; } // the client has turned without us until now
     void clear() { vx = vy = 0; x = y = fx = fy = 0; }
     bool take(double t, int& ix, int& iy) {
         flow(t); double gap = t - last, k = gap > MOST ? MOST / gap : 1; last = t; fx += x * k; fy += y * k; x = y = 0;

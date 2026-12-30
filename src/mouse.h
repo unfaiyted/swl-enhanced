@@ -42,30 +42,38 @@ static void tell() { // one message on its way is enough: where the pointer is, 
 }
 // Even turning. The client takes the camera's turn once a frame, at one place: it asks where the pointer is, turns by how far that is from the middle, and moves the pointer back by as much (0xFC71D0, 0x4A66E0).
 // That question is answered here, so the share of a frame can be put in at the very moment it is asked for. g_look: where the answer returns to; 0: not found, then the stick moves the pointer about every 4 ms as before.
-static U8* g_look; static volatile LONG g_frames, g_full; static look::Even g_even; static look::Count g_count; static bool g_fed; static volatile bool g_isEven;
+static U8* g_look; static volatile LONG g_full; static look::Even g_even; static look::Count g_count; static bool g_fed;
+// g_want: the setting. g_live: and the client asks here. If it no longer does for longer than LATE (another program has put itself over its question), the stick moves the pointer as before until it asks again.
+static const double LATE = .25; static bool g_want, g_live; static double g_asked = -1;
+// Now and then the client asks but does not turn, nor put the pointer back (0x4A66E0, +0x28 and +0x29). Then what it was offered is taken away again at its next question, or it would all pile up and whip the camera round afterwards.
+static POINT g_since, g_offered; // how far we have moved the pointer since the last question, and what the client was offered with that one and has not taken yet
+static void put(int x, int y) { g_at.x = x; g_at.y = y; g_since = g_offered = {}; } // with the lock held: somebody else says where the pointer is
 static double seconds() { static LARGE_INTEGER f; LARGE_INTEGER t; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t); return (double)t.QuadPart / f.QuadPart; }
 static bool room(RECT& r) { POINT o = {}; if (!GetClientRect(g_wnd, &r) || !ClientToScreen(g_wnd, &o)) return false; OffsetRect(&r, o.x, o.y); return true; }
 static void shift(const RECT& r, int dx, int dy) { // with the lock held
-    g_at.x += dx; g_at.y += dy; if (g_at.x < r.left) g_at.x = r.left; if (g_at.y < r.top) g_at.y = r.top; if (g_at.x >= r.right) g_at.x = r.right - 1; if (g_at.y >= r.bottom) g_at.y = r.bottom - 1; g_count.moved(dx, dy);
+    POINT p = g_at; g_at.x += dx; g_at.y += dy; if (g_at.x < r.left) g_at.x = r.left; if (g_at.y < r.top) g_at.y = r.top; if (g_at.x >= r.right) g_at.x = r.right - 1; if (g_at.y >= r.bottom) g_at.y = r.bottom - 1; g_since.x += g_at.x - p.x; g_since.y += g_at.y - p.y; g_count.moved(dx, dy);
 }
 static bool push(int dx, int dy) { // the right stick. false: move the real one
     RECT r; if (!own() || !g_wnd || !room(r)) return false; AcquireSRWLockExclusive(&g_lock); shift(r, dx, dy); ReleaseSRWLockExclusive(&g_lock); tell(); return true;
 }
 static bool turn(float vx, float vy, bool even) { // from the pad's thread, while the right stick is out: so many steps a second. false: it has to push them itself
-    if (!g_look || !own() || !g_wnd) return false; even = even && g_frames; g_fed = true; AcquireSRWLockExclusive(&g_lock); double t = seconds(); g_count.held(vx, vy, t);
-    if (even != g_isEven) { g_isEven = even; g_even.clear(); } if (even) g_even.feed(vx, vy, t); ReleaseSRWLockExclusive(&g_lock); return even;
+    if (!g_look || !own() || !g_wnd) return false; g_fed = true; AcquireSRWLockExclusive(&g_lock); double t = seconds(); g_count.held(vx, vy, t);
+    if (even != g_want) { g_want = even; g_even.clear(); g_even.begin(t); } g_live = even && t - g_asked < LATE; if (even) g_even.feed(vx, vy, t); even = g_live; ReleaseSRWLockExclusive(&g_lock); return even;
 }
 static void settle() { // after each round of the pad's thread, whichever way it went: a stick that nobody spoke of stands still
     if (!g_fed) { AcquireSRWLockExclusive(&g_lock); double t = seconds(); if (!own()) g_even.clear(); else if (!g_even.still()) g_even.feed(0, 0, t); g_count.held(0, 0, t); ReleaseSRWLockExclusive(&g_lock); } g_fed = false;
-    if (g_full) { static int lines; char s[400]; AcquireSRWLockExclusive(&g_lock); g_count.say(s, sizeof s, g_isEven); g_full = 0; ReleaseSRWLockExclusive(&g_lock); if (lines++ < 60) g_log("%s", s); }
+    if (g_full) { static int lines; char s[400]; AcquireSRWLockExclusive(&g_lock); g_count.say(s, sizeof s, g_want); g_full = 0; ReleaseSRWLockExclusive(&g_lock); if (lines++ < 60) g_log("%s", s); }
 }
 static void frame() { // the client is about to turn the camera
-    RECT r; bool may = room(r); int x = 0, y = 0; AcquireSRWLockExclusive(&g_lock); double t = seconds(); g_frames = 1; if (g_isEven && g_even.take(t, x, y) && may) shift(r, x, y); if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (x || y) tell();
+    int x = 0, y = 0; RECT r; AcquireSRWLockExclusive(&g_lock); double t = seconds(); POINT was = g_at; g_asked = t; g_at.x -= g_offered.x; g_at.y -= g_offered.y; g_offered = {};
+    if (g_want) { g_at.x -= g_since.x; g_at.y -= g_since.y; g_since = {}; g_live = true; g_even.take(t, x, y); } // what the old way has pushed during a long frame is in the share already
+    if (x || y) { ReleaseSRWLockExclusive(&g_lock); bool may = room(r); AcquireSRWLockExclusive(&g_lock); if (may) shift(r, x, y); }
+    g_offered = g_since; g_since = {}; bool moved = g_at.x != was.x || g_at.y != was.y; if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (moved) tell();
 }
 static BOOL WINAPI hSet(int x, int y) {
     In in; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
     if (!own()) return oSet(x, y);
-    *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; g_at.x = x; g_at.y = y; ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
+    *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; put(x, y); if (g_want && !g_live) g_even.begin(seconds()); ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }
 static BOOL WINAPI hGet(LPPOINT p) { In in; U8* from = (U8*)__builtin_return_address(0); if (!own() || !p) return oGet(p); if (from == g_look) frame(); *p = at(); return TRUE; }
 static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
@@ -88,11 +96,11 @@ static const char* told(DWORD tick) { // f in state.xml: place in 1/10000, left 
 }
 // From the pad's thread. on: the setting, a controller, and the world. button: a real mouse button is down.
 static void step(bool on, bool free, bool still, HWND w, bool button, DWORD tick) {
-    if (!g_setAt) return; if (POINT p; w && g_wnd != w && oGet(&p)) { g_wnd = w; judge(p, 0, 0); if (RemovePropA(w, AWAY)) g_left = true; } g_wnd = w; g_still = still; if (free != (g_free != 0)) { POINT p; if (free && oGet(&p)) { AcquireSRWLockExclusive(&g_lock); g_at = p; ReleaseSRWLockExclusive(&g_lock); } g_free = free; g_log("mouse: the camera %s", free ? "listens to the controller only" : "listens to the mouse as well"); } static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
+    if (!g_setAt) return; if (POINT p; w && g_wnd != w && oGet(&p)) { g_wnd = w; judge(p, 0, 0); if (RemovePropA(w, AWAY)) g_left = true; } g_wnd = w; g_still = still; if (free != (g_free != 0)) { POINT p; if (free && oGet(&p)) { AcquireSRWLockExclusive(&g_lock); put(p.x, p.y); ReleaseSRWLockExclusive(&g_lock); } g_free = free; g_log("mouse: the camera %s", free ? "listens to the controller only" : "listens to the mouse as well"); } static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
     int now = cursor::state(); if (now < 0) return; bool shown = now; if (shown) drag = false; else if (!hidden) drag = button; hidden = !shown; // with a pointer up, holding a mouse button hides it as well: that is your hand
     if (shown) for (int k = 1; k < 7; k++) if (g_ate[k] && GetAsyncKeyState(k) >= 0) g_ate[k] = false; // its end was never seen
     bool aim = on && w && !shown && !drag; if (on && tick - g_entered < 200) aim = true; if (turned) { g_on = on; if (lines++ < 20) g_log("mouse: %s", on ? "a controller plays" : "as the game has it"); }
-    if (aim && !g_aim) { POINT p; if (oGet(&p)) { AcquireSRWLockExclusive(&g_lock); g_at = p; ReleaseSRWLockExclusive(&g_lock); } }
+    if (aim && !g_aim) { POINT p; if (oGet(&p)) { AcquireSRWLockExclusive(&g_lock); put(p.x, p.y); ReleaseSRWLockExclusive(&g_lock); } }
     if (aim != (g_aim != 0)) { g_aim = aim; if (!aim && g_dropped) { static int n; if (n++ < 10) g_log("mouse: %u real movements kept from the camera", g_dropped); g_dropped = 0; } }
 }
 static void start(void** (*slot)(const char*), void (*poke)(void**, void*), volatile DWORD* recentre, ULONG_PTR tag, void (*log)(const char*, ...)) {
