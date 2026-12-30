@@ -8,6 +8,7 @@
 
 ## Not released
 
+- `ready` knows 129 more shaders, from a first visit to Kaidan
 - Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
