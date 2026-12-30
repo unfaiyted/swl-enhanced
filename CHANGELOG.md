@@ -8,6 +8,7 @@
 
 ## Not released
 
+- `stacks`, a switch of Perf ("Less memory set aside for each thread (Linux)"), off by default and not tried in the game yet: about 88 MB more room for long sessions under Proton
 - `pointer`, a switch of Perf ("What is under the mouse asked once a frame"), off by default and not tried in the game yet: the game asked its windows three times a frame what is under the mouse, also when it rests
 - `held`, a switch of Perf ("Meshes of models not let go and taken again"), off by default and not tried in the game yet: the step in which both busy threads stand still gets a little shorter
 - `odds`, a switch of Perf ("Small things done in fewer steps"), off by default and not tried in the game yet

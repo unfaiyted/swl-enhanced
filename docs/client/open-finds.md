@@ -12,7 +12,7 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | 2 | Copying for the drawing thread lets go of all meshes of a model and takes the same ones again | 0xCBC08E, 0xCBC218 | mainthread 2 | PROVEN, **built: `held`** | about 0.02 ms, both | low, if the list is compared first |
 | 3 | A zero byte is looked for with the C library's slow way, for each state of drawing | 0xDC24D0 | [math](math.md) 7 | PROVEN, **built: `odds`** | 0.010 to 0.015 ms, drawing | very low |
 | 4 | `nvapi.dll` is looked up by name at every call | 0x14F78F0 | housekeeping 3 | PROVEN, **built: `odds`** | 0.008 ms, drawing; only with an NVIDIA card | very low |
-| 5 | Wine gives each thread a third stack of 1 MB that nothing runs on | our own `DLL_THREAD_ATTACH` | [addresses](addresses.md) 2 | PROVEN, design there | about 88 MB of addresses; nothing under Windows | middle: Wine's memory |
+| 5 | Wine gives each thread a third stack of 1 MB that nothing runs on | our own `DLL_THREAD_ATTACH` | [addresses](addresses.md) 2 | PROVEN, **built: `stacks`** | about 88 MB of addresses; nothing under Windows | middle: Wine's memory |
 | 6 | When memory runs out the client tidies Windows' heap, not its own | 0x403308 | [memory](memory.md) 4 | PROVEN | perhaps a crash less, no speed | low to middle: runs when things are bad already |
 | 7 | Pools for small blocks are made too large | table 0x191AE8C | addresses 9 | cause PROVEN, size a guess | about 40 MB | low, but `/perf heaps` has to say first which sizes |
 | 8 | Flash: a point through the inverse of a matrix | 0x123F5F0 | math 5 | PROVEN | 0.04 ms, main, less after 1 | low, same bits |
