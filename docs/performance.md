@@ -1,5 +1,64 @@
 # Performance: where the time goes, and what we could do
 
+## The rule about who is seen (read this before you build)
+
+**No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
+
+Why: the client writes the number of the frame into every thing its search for the visible finds. The game asks for that number and takes a thing for seen while it is no more than 2 frames old. **The choice of the target under the crosshair asks it.** Who counts as seen behind a wall can be chosen there, which is an advantage in fights; who does not, cannot be, which is a disadvantage. Whether the server refuses such a target is OPEN, so do not count on it.
+
+| Step | Address |
+|---|---|
+| the number of the frame, one up at the end of each frame | 0x2564748, raised in 0xDA4860 |
+| written into the thing, at +0x134 | 0xDCF2B4 (all that the main view's search found), 0xDA4030 (people and things being drawn) |
+| copied for the game's side, to +0x8C | 0xCBB41C |
+
+These are all who ask. The client names the number in 12 places, writers included (PROVEN by reading):
+
+| Who asks | Address | What for |
+|---|---|---|
+| **the crosshair** | 0xAB1016 | whom it may choose as target; not seen is passed over |
+| `IsRendered`, a function for scripts | 0xB8BD79 | "is this figure to be seen"; also sends a ray against the world |
+| places on the screen, for Flash | 0xB9401F | whether a person is in view |
+| names over heads | 0xA891C4 | whether the name is shown as for somebody in view |
+| movement of figures | 0x8F97F2 | who is not seen is not fully moved |
+| the drawing side | 0xDA9CB8 | whether a thing is kept up to date; within 1 frame |
+
+Casts and sound do not ask for it, as far as I found.
+
+What this forbids, though the picture would look right:
+
+- fewer questions about what is hidden, or answers taken later
+- drawing something "to be safe" by way of the client's search, so that it is marked although a wall hides it
+- leaving out a search, a frame of it, or the copy to the game's side
+
+**How to prove it:** `ONLY=seen test/wine.sh findchat` runs the client's own search with 60 people walking behind walls, and knows for each frame who is hidden. It also lists every switch that changes code between the search and those who ask. A new name in that list fails the test, on purpose: read this first, then show that the same people are seen in the same frames.
+
+### `latent` breaks this rule (tested 2026-12-30)
+
+The client's own code outside the game, four times 20 s for each line, the graphics card played by us. "In view, not seen" is always exactly one frame: 33 ms at 30 fps, 8 ms at 130. Real zones will give other numbers; the direction is what counts.
+
+| | came into view | not seen at first: client | with `latent` | behind a wall and seen, seconds of a person in each second: client | with `latent` | longest: client | with `latent` |
+|---|---|---|---|---|---|---|---|
+| 30 fps, turning | 413 times | 0 | 23 (6%) | 0.53 | 1.12 | 14 frames | 21 |
+| 130 fps, turning | 418 | 0 | 31 (7%) | 0.12 | 0.34 | 14 | 22 |
+| 30 fps, standing | 139 | 0 | 66 (47%) | 0.33 | 1.01 | 13 | 26 |
+| 130 fps, standing | 153 | 0 | 66 (43%) | 0.09 | 0.35 | 15 | 28 |
+
+- **In view, but not seen:** never in the client alone. With `latent` for one frame, never longer, also with a slow card: what is still open at the start of the next frame is waited for there.
+- **Behind a wall, but seen:** the client does that itself for a while, as it asks again about a group in view only with a chance of 1 in 20 a frame. With `latent` it is 2.1 to 3.7 times as much. A group of which one part becomes visible counts as visible whole until the answers are in, and one hidden answer is no longer enough.
+- **Nothing stays open for longer than one frame**, also when the card is slow or the switch goes on and off during play.
+
+The other switches in use:
+
+| Switch | Keeps the rule? | How known |
+|---|---|---|
+| `lumps`, `asked`, `onceonly`, `tide` | yes | none changes a byte between the search and those who ask, nor the word that says how the search asks (tested). What they do change was read, not run in this test |
+| `tree` | yes | it is part of the search, and the same people were seen, as far as two runs of the same agree (0.6% apart, with `latent` 5%) |
+| `told` | yes, **as long as no report is missed** | it tells when the bounds of a group are out of date. Its own test misses none. A missed one would last up to 16 frames, and `news` has to show in the game that there is none |
+| `checks`, `math`, `blocks`, `news`, `query` | yes, by their own tests of the same results | they change code on the way, so they are in the list of the test |
+
+There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3). An idea to get a part back, not studied: send the questions off earlier in the frame, so that the answers are there when the client wants them, in the same frame.
+
 ## The result (2026-12-29)
 
 `/perf ab off mine` in Agartha, standing still, 8 pairs of 20 s, computer otherwise quiet. Off: every switch off. Mine: `cores texlod views hash checks box walk distances math loadwait scratch spread store tree lumps unpack shipped consts instance shade twice sparks asked shaderroom first latent`.
@@ -66,7 +125,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `instance` | the client's own drawing of equal things in one call, complete but switched off by its makers. Single until the shaders are ready | unknown, the largest lead: draws and uploads for models are 18.5% | twice |
 | `cores` | render thread on the fast cores (it spent 26% of its time on slow ones) | 9% of its time, only with two kinds of cores | yes |
 | `texlod` | textures of resting things are not sorted anew | 4 to 4.5% | yes |
-| `latent` | visibility answers a frame later | 4.4% | yes |
+| `latent` | visibility answers a frame later. **Breaks [the rule about who is seen](#the-rule-about-who-is-seen-read-this-before-you-build)** | 4.4% | yes, but this was found only later |
 | `views` | the check "is this texture being drawn into" keeps its answers | 3.6% | yes |
 | `hash` | quicker check values of render states, kept while they come again | 5% (its loops); less, by how much comes again | yes |
 | `checks` | no question which thread this is at every step of drawing; since then also none about the memory of the process, 0.013 to 0.017 ms a frame | 1.9% | yes; the second part tests only |
