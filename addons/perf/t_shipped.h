@@ -81,9 +81,10 @@ enum { FIGHT, PLAY, FREE }; static volatile LONG g_calm = PLAY; // what the play
 struct Stood { volatile LONG n, us, most; void add(LONG t) { InterlockedIncrement(&n); InterlockedExchangeAdd(&us, t); for (LONG m = most; t > m;) { LONG was = InterlockedCompareExchange(&most, t, m); if (was == m) break; m = was; } } double ms() const { return us / 1e3; } };
 static Stood g_stood[2], g_fetched[2]; static volatile LONG g_elsewhere; // [1]: while there is a world. stood: the client compiled. fetched: it waited for our reader, in vain or not. elsewhere: compiled on other threads
 static bool draws() { DWORD t = GetCurrentThreadId(); return t == g_render || t == g_main; }
+static void (*g_timed)(U8* entry, LONG us, bool draws); // after each one the client has made (t_ready.h). Set once and left: it stays in this DLL
 static LONG since(LONGLONG from) { LARGE_INTEGER q, b; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&b); return (LONG)((b.QuadPart - from) * 1000000 / q.QuadPart); }
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_shippedFrom(LONGLONG* t) { LARGE_INTEGER a; QueryPerformanceCounter(&a); *t = a.QuadPart; }
-extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_shippedTo(LONGLONG* t) { if (draws()) g_stood[g_calm != FREE].add(since(*t)); else InterlockedIncrement(&g_elsewhere); }
+extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_shippedTo(LONGLONG* t) { LONG us = since(*t); bool d = draws(); if (d) g_stood[g_calm != FREE].add(us); else InterlockedIncrement(&g_elsewhere); if (g_timed) g_timed(((U8**)t)[4], us, d); } // behind the time on the stack: the way back, and the two arguments, the second is the entry
 static bool put(U8* entry, U8* code, U n) { __asm__ volatile("pushl %%ebx; pushl %0; call *_swlpad_shippedPut; popl %%ebx" : "+a"(code), "+D"(n), "+S"(entry) :: "ecx", "edx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); return at<void*>(entry, 0x28) != 0; } // the client's own: takes memory from its heap and copies
 static bool ours(const char* name, int kind) { for (auto& k : ::shipped::KNOWN) if (k.kind == kind) return !strcmp(name, ::shipped::NAME); return false; }
 static ::shipped::Item* beside(const char* name, int kind, const void* key, U8* its, int& was, int& to) { // the one it can be made from

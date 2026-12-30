@@ -3,7 +3,7 @@
 //  - Made by whom: a second process with several threads (work.h), so not in the 4 GB of the game. If none can be started, by one or two threads in here. Only pixel and vertex shaders: for these it was compared that the same bytes come out.
 //  - Kept where: in our own file, shaders.bin in the addon's folder (ready.h), one write for each, at once. Not in the client's, and it does not count them: it complains after 1000 new ones in one session. Each carries the check value of its source; if that changes, it is made again.
 //  - Used how: at the same place as the ready-made ones, read by the same thread, with the same check of key, length and content. Only then does it take memory in the client, as any shader in use.
-//  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing.
+//  - What the client still makes itself is copied from it into our file right after, so a crash loses nothing. It is also written into missed.txt (missed.h), once each, so that it can be sent to us and come with the next version. `/perf shaders` tells.
 //  - When: before the world and while a zone loads on all processors that nobody else needs then, looked at every second, less on a small computer or a battery; while playing one at a time, only if a processor is free, and only for what has been wanted since the start; in a fight none.
 //  - In what order: what has been used since the start, then what was used in earlier sessions, the newest first, then the list that comes with us, of what others needed (keys.h), and what the client only has in its file; only the first of these while playing, also when all have to be made again because the anti-aliasing or a source has changed. So somebody new has most of them before the first login.
 //  - The player sees how far it is, while there is no world to look at and it is more than a few.
@@ -12,7 +12,7 @@
 #include <map>
 #include <set>
 #include <deque>
-#include "ready.h"
+#include "missed.h"
 #include "work.h"
 #include "t_shaderroom.h"
 #include "t_instance.h"
@@ -21,10 +21,10 @@ using namespace shipping; typedef ::shipped::U64 U64; enum { NOTES = 64, TRIES =
 static char g_exe[MAX_PATH]; // for the test; otherwise it lies in that folder
 static char g_home[MAX_PATH]; // the addon's folder, ends in a backslash. Empty: nothing is kept, so nothing is done
 static volatile LONG g_inside; // 1: threads in here, no process. Also for the test
-struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, REST, TURNS }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; };
+struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, REST, TURNS }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; int zone; bool play, draws; volatile LONG us; U n; }; // us, draws: filled in when it is made. n: the how manyth
 static HANDLE g_maker, g_write = INVALID_HANDLE_VALUE; static volatile LONG g_stop, g_state; enum { WAITS, WORKS, NOT, NOFILE, OTHER, BROKEN, DISK };
 static File g_store; static U g_end_at; static std::map<U64, ::shipped::Item> g_have; // have: under g_slot.lock, changed only by the maker
-static Note g_note_[NOTES]; static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
+static Note g_note_[NOTES]; static volatile LONG g_zone; static std::set<U64> g_told; static int g_lines; static struct { volatile LONG n, known, drawing, us, written; } g_lack; static std::deque<std::string> g_last; static CRITICAL_SECTION g_say_; static bool g_saying; /* told: what missed.txt has. lack: this session, while somebody played. last: the last few, for the player */ static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
 static std::vector<Task> g_old, g_listed; static std::set<U64> g_asked, g_marked; static std::map<U64, int> g_tries; static std::deque<Task> g_queue[TURNS]; // all of these only on the maker: used in earlier sessions; in the list that comes with us; in the queue or being made; noted in the file; failed so often
 static struct { volatile LONG made, copied, client, failed, crashes, left, workers, quick; double ms; } g_did; static struct { volatile LONG done, all; } g_show; // for the player: so many of so many. all 0: nothing to say
 static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } // stays as it is while we are on: the lister has finished
@@ -37,8 +37,9 @@ static LONG waiting() { size_t n = 0; for (auto& q : g_queue) n += q.size(); ret
 // ---------- on the thread that wants a shader, under g_slot.lock ----------
 static File* more(const char* name, int kind, const void* key, ::shipped::Item& item) { auto i = g_have.find(::shipped::id(name, kind, key)); if (i == g_have.end()) return 0; item = i->second; return &g_store; }
 static void missed(const char* name, int kind, U8* entry) {
-    g_did.client++; LONG n = g_noted; if (n - g_read >= NOTES || strlen(name) >= sizeof g_note_[0].name) return; Note& o = g_note_[n % NOTES]; o.entry = entry; o.kind = kind; strcpy(o.name, name); memcpy(o.key, entry, 32); o.at = GetTickCount(); InterlockedExchange(&g_noted, n + 1);
+    g_did.client++; LONG n = g_noted; if (n - g_read >= NOTES || strlen(name) >= sizeof g_note_[0].name) return; Note& o = g_note_[n % NOTES]; o.entry = entry; o.kind = kind; strcpy(o.name, name); memcpy(o.key, entry, 32); o.at = GetTickCount(); o.zone = g_zone; o.play = g_calm != FREE; o.draws = false; o.us = 0; o.n = n; InterlockedExchange(&g_noted, n + 1);
 }
+static void timed(U8* entry, LONG us, bool draws) { LONG n = g_noted; for (LONG i = n - 1; i >= 0 && i >= n - 16; i--) { Note& o = g_note_[i % NOTES]; if (o.entry == entry && !o.us) { o.draws = draws; InterlockedExchange(&o.us, us > 0 ? us : 1); return; } } } // on the thread that made it
 // ---------- our file ----------
 static bool keep(int stage, const U8* key, const U8* code, U len) { // len 0: only that it is used
     auto& s = stages()[stage]; ::made::Record r; if (g_write == INVALID_HANDLE_VALUE || g_end_at > ::made::FULL || !::made::record(r, s.name, s.kind, key, s.now, s.layout, len)) return false;
@@ -48,13 +49,24 @@ static bool keep(int stage, const U8* key, const U8* code, U len) { // len 0: on
 static void listed() { // only for groups whose options are still the same and at the same places
     std::vector<U8> b; for (auto& k : ::made::KEYS) { int s = stageOf(k.name, k.kind); if (s < 0 || stages()[s].layout != k.layout || !::made::unpack(k, b)) continue; for (size_t i = 0; i < b.size(); i += 32) { Task t = {s, {}, ::shipped::id(k.name, k.kind, &b[i]), REST}; memcpy(t.key, &b[i], 32); g_listed.push_back(t); } }
 }
+static void lacked();
 static bool load() {
     if (!*g_home) return false; std::string f = std::string(g_home) + "shaders.bin"; g_write = CreateFileA(f.c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0); if (g_write == INVALID_HANDLE_VALUE) g_state = OTHER; // a second game has it: we use what is there and add nothing
     if (!g_store.open(f.c_str())) return false; g_end_at = ::made::scan(g_store, [](const ::made::Record& r, U at) { int s = stageOf(r.name, r.kind); if (s < 0 || stages()[s].layout != r.layout) return; Task t = {s, {}, ::shipped::id(r.name, r.kind, r.key), EARLIER}; memcpy(t.key, r.key, 32); if (g_marked.insert(t.h).second) g_old.push_back(t); // with other options the key means nothing any more
         if (r.len && stages()[s].now && r.source == stages()[s].now) g_have[t.h] = {t.h, at + (U)offsetof(::made::Record, key), r.len, 1}; });
-    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } listed(); return true;
+    std::reverse(g_old.begin(), g_old.end()); if (g_write != INVALID_HANDLE_VALUE && g_end_at < g_store.n) { SetFilePointer(g_write, (LONG)g_end_at, 0, FILE_BEGIN); SetEndOfFile(g_write); } listed(); lacked(); return true;
 }
 static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_listed.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); for (auto& q : g_queue) q.clear(); g_show.all = 0; }
+// ---------- missed.txt ----------
+static std::string lackFile() { return std::string(g_home) + "missed.txt"; }
+static void lacked() { // what is in it from earlier. If it is not to be read, nothing is known, and at most a line comes twice
+    g_told.clear(); g_lines = 0; File f; if (!f.open(lackFile().c_str())) return; if (f.n > 4 << 20) { g_lines = ::made::LINES; return; } std::string t(f.n, 0); if (f.n && f.read(0, &t[0], f.n)) g_lines = ::made::missed(t, [](U64 h) { g_told.insert(h); });
+}
+static void lack(const Note& o, int stage, bool known) {
+    ::made::Missed m; auto& s = stages()[stage]; m.name = s.name; m.kind = s.kind; m.layout = s.layout; memcpy(m.key, o.key, 32); m.zone = o.zone; m.us = (U)o.us; m.play = o.play; m.draws = o.draws; m.known = known; auto i = ::made::option(s.options, "USE_INSTANCING"); m.many = i && ::made::bits(o.key, ::made::SHARED + i->at, i->n); std::string l = ::made::line(m);
+    if (o.play) { g_lack.n++; g_lack.known += known; if (o.draws) { g_lack.drawing++; g_lack.us += o.us; } char b[160]; snprintf(b, sizeof b, "%.35s %s %s, zone %d, %.0f ms%s%s", m.name.c_str(), m.kind == ::shipped::PS ? "PS" : "VS", m.many ? "for many at once" : "single", m.zone, m.us / 1e3, m.draws ? ", the drawing waited" : "", known ? ", was on the list" : ""); EnterCriticalSection(&g_say_); g_last.push_back(b); if (g_last.size() > 3) g_last.pop_front(); LeaveCriticalSection(&g_say_); }
+    if (g_lines >= ::made::LINES || !g_told.insert(::shipped::id(s.name.c_str(), s.kind, o.key)).second) return; HANDLE h = CreateFileA(lackFile().c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return; DWORD n; if (!GetFileSize(h, 0)) { l = ::made::MISSED + l; g_lines = 3; } if (WriteFile(h, l.data(), (DWORD)l.size(), &n, 0)) { g_lines++; g_lack.written++; } CloseHandle(h);
+}
 // ---------- what is wanted ----------
 struct Mask { U8 b[32]; }; static std::vector<Mask> g_mask; static std::vector<char> g_same; // for each stage: the options that count there, from the client; whether the file knows them all. Others are left alone
 static bool groups(Peek& peek) {
@@ -79,9 +91,9 @@ static bool survey() { // goes through all the client knows. False: it was just 
 }
 static void notes(std::deque<Note>& open) { // what the client had to make itself: copied as soon as it is there
     for (; g_read != g_noted; InterlockedIncrement(&g_read)) open.push_back(g_note_[g_read % NOTES]); Peek peek;
-    for (size_t i = 0; i < open.size();) { Note& o = open[i]; DWORD age = GetTickCount() - o.at; if (age < 300) { i++; continue; } int s = stageOf(o.name, o.kind); Entry a, b; Map m; char name[64]; bool done = s < 0 || !stages()[s].now || !peek(a, o.entry) || memcmp(a.key, o.key, 32) || !peek(m, a.map) || m.kind != o.kind || !text(peek, m.object + 0x18, name, sizeof name) || strcmp(name, o.name);
+    for (size_t i = 0; i < open.size();) { Note& o = open[i]; DWORD age = GetTickCount() - o.at; if (age < 300) { i++; continue; } int s = stageOf(o.name, o.kind); { Note& w = g_note_[o.n % NOTES]; if (w.n == o.n && w.entry == o.entry && w.us) { o.us = w.us; o.draws = w.draws; } } Entry a, b; Map m; char name[64]; bool done = s < 0 || !stages()[s].now || !peek(a, o.entry) || memcmp(a.key, o.key, 32) || !peek(m, a.map) || m.kind != o.kind || !text(peek, m.object + 0x18, name, sizeof name) || strcmp(name, o.name);
         if (!done && a.code && a.len <= ::shipped::MOST) { std::vector<U8> c(a.len); done = true; U64 h = ::shipped::id(o.name, o.kind, o.key); if (!g_have.count(h) && a.len && swlpad_peek(c.data(), a.code, a.len) && peek(b, o.entry) && !memcmp(b.key, a.key, 32) && b.map == a.map && b.code == a.code && b.len == a.len && ::shipped::whole(c.data(), a.len, o.kind) && keep(s, o.key, c.data(), a.len)) g_did.copied++; }
-        if (done || age > 15000) open.erase(open.begin() + i); else i++; }
+        if (done || age > 15000) { if (s >= 0 && o.us && (o.kind == ::shipped::PS || o.kind == ::shipped::VS)) lack(o, s, g_asked.count(::shipped::id(o.name, o.kind, o.key)) != 0); open.erase(open.begin() + i); } else i++; }
 }
 // ---------- those who work ----------
 struct Shop { ::work::Room* r; HANDLE map, ask, done, process, job, thread[2]; DWORD since; bool lived; Task task[::work::SLOTS]; bool busy[::work::SLOTS]; }; static Shop g_shop; static ::work::Tools g_tools; static bool g_careful; // so many there are at work: see workers(). careful: after a crash only one at a time, so that we know which it was
@@ -133,8 +145,13 @@ static DWORD WINAPI maker(void*) {
 }
 static bool can(char* why, int size) { return shipping::can(why, size); }
 static bool set(bool on) {
-    if (on) { g_stop = 0; g_state = WAITS; if (!g_uses) forget(); memset((void*)&g_did, 0, sizeof g_did); g_read = g_noted; g_careful = false; if (!start(READY)) return false; g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); return false; }
+    if (on) { g_stop = 0; g_state = WAITS; if (!g_uses) forget(); memset((void*)&g_did, 0, sizeof g_did); memset((void*)&g_lack, 0, sizeof g_lack); if (!g_saying) { InitializeCriticalSection(&g_say_); g_saying = true; } g_last.clear(); g_timed = timed; g_read = g_noted; g_careful = false; if (!start(READY)) return false; g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); return false; }
     g_stop = 1; if (g_maker) { DWORD how = 1; if (WaitForSingleObject(g_maker, 7000) != WAIT_OBJECT_0 || !GetExitCodeThread(g_maker, &how) || how) return false; CloseHandle(g_maker); g_maker = 0; } return stop(READY);
+}
+static void shaders(void (*say)(const char*, ...)) { // /perf shaders
+    if (!g_maker || (g_state != WAITS && g_state != WORKS)) { say(g_maker ? "Perf: \"ready\" is on but cannot work, so nothing is collected. The reason is in the answer to /perf." : "Perf: \"ready\" is off, so nothing is collected."); return; }
+    say("Perf: while you played the game made %ld shader%s itself; %ld of them held up the drawing, %.0f ms in all. %ld were on our list, but not made yet.", g_lack.n, g_lack.n == 1 ? "" : "s", g_lack.drawing, g_lack.us / 1e3, g_lack.known); std::deque<std::string> l; EnterCriticalSection(&g_say_); l = g_last; LeaveCriticalSection(&g_say_); for (auto& x : l) say("  %s", x.c_str());
+    if (g_lines > 3) say("  %d are written down in swlpad/addons/perf/missed.txt, in the game's folder%s. Send us that file, and the next version can make them beforehand for everybody.", g_lines - 3, g_lines >= ::made::LINES ? "; it is full" : "");
 }
 static int tell(char* o, int size) {
     static const char* const S[] = {"waits for the list of the file", "at work", "nothing done: the client's shaders or the compiler are not as expected", "nothing done: its file cannot be opened", "another game is adding to the file, so this one only reads it", "stopped making them: it failed too often", "stopped making them: the disk cannot be written"}; LONG n = g_did.made; auto &p = g_stood[1], &e = g_stood[0], &w = g_fetched[1];
