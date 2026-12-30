@@ -56,7 +56,7 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
 enum : U { ROWS = 1000000 }; // more are not looked at for tidying up: what is remembered of each lies in the game's memory
 struct Wanted {
     struct One { U first, at, size; int rank; }; std::map<U64, One> all; U n = 0, most = ROWS;
-    void add(const Record& r, U at, bool usable) { if (n >= most) { n = ~0u; all.clear(); return; } One o = {n++, at, (U)sizeof r + r.len, usable ? 2 : r.len ? 1 : 0}; auto i = all.emplace(id(r.name, r.kind, r.key), o); if (i.second) return; auto& was = i.first->second; if (o.rank >= was.rank) { o.first = was.first; was = o; } }
+    void add(const Record& r, U at, bool usable) { if (n >= most) { n = ~0u; all.clear(); return; } One o = {n++, at, (U)sizeof r + r.len, usable ? 2 : r.len ? 1 : 0}; auto i = all.emplace(id(r.name, r.kind, r.key) ^ r.layout * 0x9E3779B97F4A7C15ull, o); /* with another layout the same bytes are another key */ if (i.second) return; auto& was = i.first->second; if (o.rank >= was.rank) { o.first = was.first; was = o; } }
     bool known() const { return n != ~0u; }
     U bytes() const { U b = 0; for (auto& x : all) b += x.second.size; return b; }
     std::vector<One> pieces() const { std::vector<One> v; for (auto& x : all) v.push_back(x.second); std::sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.first < b.first; }); return v; }
