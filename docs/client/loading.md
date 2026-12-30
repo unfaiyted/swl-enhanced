@@ -270,6 +270,45 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 `tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
 
+## Everybody around you is made in one frame
+
+2026-12-30, 12:31:48, zone 5060, a jump pad: one frame of 184 ms, 183 of them work of the main thread; 72 ms two seconds before. From the samples of `watch` (159 of the 184 ms were seen):
+
+| Part | Share of what was seen | How sure |
+|---|---|---|
+| making characters from the server's descriptions (`0x6CD150`): clothes, feats, buffs and their scripts | 58%, probably 65% | PROVEN by the callers, the 7% likely |
+| files read on the main thread | 14% | proven; that they belong to these characters is likely |
+| memory work without a caller to be seen | 14% | open |
+| an ordinary frame | 7% | |
+
+So at least 94 ms, probably 150 to 165, in one round over the messages: about 35 to 45 people of 4 to 5 ms each (estimate). No single place stands out, so there is no cheap repair.
+
+**The way of a message.** Once a frame `0x85BA70` goes through three connections with `0x8B8DF0`; `0x517930` takes a parcel apart and gives each message to `0x518080` (call at `0x517A16`), which has it done at once by `0x5189C0`, or puts it into a queue while `+0x3C` of the engine is set. All before the clock is read.
+
+**Built: `arrive`** (`addons/perf/t_arrive.h`), off by default, not tried in the game. It stands at that one call and puts aside full descriptions of characters that do not exist yet. 18 kinds of messages were read and concern only the one they are for, three of them a second one too: these wait behind him. Any other kind first makes everybody who waits. That the server sends no such other kind in the middle of an arrival is OPEN; if it does, the switch does little, and `/perf` names the kind. The limits are in [performance.md](../performance.md#the-rule-about-who-is-seen-read-this-before-you-build); they rest on an estimate of what one character takes, so they can be passed by a few ms. "In a fight" is asked five times a second.
+
+**On a slow computer with possible enemies only** (30 of them, 6 ms each, 30 ms for the rest of a frame) 50 ms allow no second part: the test gives 178 ms instead of 184. With 100 ms allowed it is 61 ms. `SLIP` in `t_arrive.h`.
+
+### Other long frames, on four slow cores (12:38 to 12:49)
+
+By the time over all long frames, main thread only:
+
+| Where | Flash | waits for the drawing thread | the physics | new characters | scripts of buffs and feats |
+|---|---|---|---|---|---|
+| 5060, walking, 15 frames, 1048 ms | 23% | - | 2% | 14 to 20% | 15% |
+| 3120, fights and a run past many enemies, 62 frames, 3195 ms | 39% | 20% | 5% | 2% | 2% |
+
+New characters explain the four longest in 5060 (145, 139, 125 and 108 ms: about 103, 126, 62 and 45 to 60 ms of them), not the two of about 70, for which there are too few samples. In 3120 they matter for single frames only: the 123 ms at 12:49:11 were about 40 ms of new characters, 20 of Flash, 25 of the physics, and small things. Taking characters away (`0x9BF690`) was about 49 ms in 5060 in all; `arrive` does not touch it.
+
+### The wait for the physics
+
+`0x526883` calls `0x8DF3F0` once a frame. It cuts the time of the frame into pieces of at most 50 ms, and for each it starts a step (PhysX) and sleeps at `0x8DF4CC` until it is done. So one step up to 50 ms, two above, three above 100. The work goes through `0x8DCDD0` to the threads for jobs, the same that unpack and animate; the main thread does not help.
+
+- **Not a chain:** before the 123 ms frame the last long one had 38 ms. But the clock is read after the messages (`0x4210D7` after `0x4210AE`), so what they take counts for the same frame: 50 ms of new characters give a second step at once. `arrive` would take that away
+- **In the samples** it is one long sleep, up to 25 ms, in 21 of 370 long frames, 3% of their time in all. It comes together with new characters: of 14 frames over 50 ms in which some were made, 8 had it; of 49 others, 5. New bodies in the step, or more steps, would both explain that
+- **OPEN:** whether the step is slow or no processor is free for it. The threads seen during it were asleep, but `watch` looks at only one other thread at a time. `physics` counts it (`addons/perf/t_physics.h`)
+- If nobody is at work during most of it, the main thread could do the waiting pieces itself instead of sleeping. The step must not be moved or left out: the server is told what comes out of it
+
 ## First visits, the main thread's side
 
 Study of the evening of 2026-12-29. Data: `perf.csv` and `spikes.csv` of first visits to 3090, 3150 and 3050, all switches of the user on, other tests running beside it; and the 170 s of samples of the main thread in zone 3030, which are older than most switches and hold no first visit.

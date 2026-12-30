@@ -28,6 +28,8 @@
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window
 - `keepui`, a switch of Perf ("Windows stay at a teleport within the zone"), off by default and not tried in the game yet: the hotbar and other windows that show only yourself are no longer closed and opened again
 - `unpack` and `outside` no longer have a picture unpacked just to learn how large it is
+- `arrive`, a switch of Perf ("People come into view over several frames"), off by default and not tried in the game yet: after a jump pad the people around you are made over several frames instead of all in one, possible enemies first. In a fight all is as before
+- `physics` of Perf counts how long the game waits for its physics, and whether anybody was at work on it
 - `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default; its first version made the stop 50 ms longer under Linux, this one is not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
 - `outside`, a switch of Perf ("Pictures unpacked before drawing is held up"), off by default and not tried in the game yet: while a zone loads, helpers no longer keep all drawing locked while they unpack
 - The tests end what Wine leaves behind. 63 such programs had filled 44 GB of swap on the computer they ran on, and the game stuttered while its memory came back from there
