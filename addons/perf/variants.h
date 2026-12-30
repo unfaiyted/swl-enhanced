@@ -94,6 +94,12 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
         if (!whole(r, at)) { U to = made::seek<Row>(f, at + 1, ROW, whole, read); if (!read) break; gaps.push_back({at, to}); at = to; continue; } if (r.at && gone(r.at)) lost.push_back(at); else each(r, at); end = at += (U)sizeof r + r.size; }
     if (sure) *sure = read; return read ? end : size;
 }
+// Of what a row needs, which one is broken? Asked when fetch() refused it. 0: none, or it cannot be read
+template <class File> bool fetch(File& f, U at, const U8* key, int kind, std::string& out);
+template <class File> U broken(File& f, U at, int kind) {
+    Row r; std::string s; if (!f.read(at, &r, sizeof r)) return 0; if (!good(r, at) || !r.len) return at; if (!r.size) { at = r.at; if (!f.read(at, &r, sizeof r)) return 0; if (!good(r, at) || !r.size) return at; }
+    if (r.at) { Row b; if (!f.read(r.at, &b, sizeof b)) return 0; if (!good(b, r.at) || !b.size || b.at || !fetch(f, r.at, b.key, kind, s)) return r.at; } return fetch(f, at, r.key, kind, s) ? 0 : at;
+}
 // The shader of the row at `at`, if that is the one for this key. False: not as expected
 template <class File> bool fetch(File& f, U at, const U8* key, int kind, std::string& out) {
     Row r; auto load = [&](U at, Row& r, std::string& packed) { if (!f.read(at, &r, sizeof r) || !good(r, at)) return false; packed.resize(r.size); return !r.size || f.read(at + sizeof r, &packed[0], r.size); }; std::string p, q, base;

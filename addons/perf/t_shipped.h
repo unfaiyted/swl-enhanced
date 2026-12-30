@@ -51,7 +51,7 @@ static bool fit(::shipped::Index& x) { // marks the shaders of the groups the cl
 // ---------- our thread that reads ----------
 enum { IDLE, ASKED, GOOD, BAD, LATE };
 // Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. A length of 0: packed, in the file of variants.h. missed: the client makes it itself now
-static File* (*g_more)(const char* name, int kind, const void* key, ::shipped::Item& item); static void (*g_missed)(const char* name, int kind, U8* entry);
+static File* (*g_more)(const char* name, int kind, const void* key, ::shipped::Item& item); static void (*g_missed)(const char* name, int kind, U8* entry), (*g_spoiled)(const char* name, int kind, U8* entry); // spoiled: what `more` found is no whole shader
 static struct { CRITICAL_SECTION lock; File* from; ::shipped::Item item; int kind, was, to; U8 key[::shipped::KEY], b[::shipped::KEY + 4 + ::shipped::MOST]; volatile LONG state; } g_slot; static ::shipped::Second g_second; /* was, to: if they differ, the place of the second gloss texture is to be changed */ static bool g_made;
 static ::shipped::Index g_index; static FILETIME g_time; static U g_size; static volatile LONG g_ready, g_full, g_end, g_halt, g_uses, g_ours; static HANDLE g_thread, g_lister, g_ask, g_done; static volatile LONG g_delay; // ready: 0 not yet, 1 the refused groups are listed, -1 not as expected. full: the same for all others. ours: the call leads to us. halt: for the lister, end: for the reader. delay: for the test
 static CRITICAL_SECTION g_turn; static struct { volatile LONG taken, late, wrong, missing, again, ahead, moved; double ms, most; } g_sum;
@@ -99,7 +99,7 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_shippedTake
     if (s.state != IDLE) InterlockedIncrement(&g_sum.late); // still at the one that took too long
     else { s.item = *i; s.from = from; s.kind = kind; s.was = was; s.to = to; memcpy(s.key, its, sizeof s.key); s.state = ASKED; SetEvent(g_ask); bool came = WaitForSingleObject(g_done, i->fits ? WAIT_GIVEN : WAIT) == WAIT_OBJECT_0;
         if (!came && InterlockedCompareExchange(&s.state, LATE, ASKED) != ASKED) came = WaitForSingleObject(g_done, INFINITE) == WAIT_OBJECT_0; // it was ready in this very moment
-        if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else InterlockedIncrement(&g_sum.wrong); s.state = IDLE; } }
+        if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else { InterlockedIncrement(&g_sum.wrong); if (from && g_spoiled) { g_spoiled(name, kind, e); if (g_missed) g_missed(name, kind, e); } } s.state = IDLE; } }
     if (draws()) g_fetched[g_calm != FREE].add(since(a.QuadPart)); if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(was != to ? &g_sum.moved : from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
 }
 // The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back it counts as inside
