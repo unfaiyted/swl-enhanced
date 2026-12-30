@@ -6,7 +6,7 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 
 | | what | MB | | repair |
 |---|---|---|---|---|
-| 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | the client's own clean-up, one call |
+| 1 | Reading symbols for crash reports: at its first allocation the client has Windows' debugging library read every DLL and keep them all | about 100 | PROVEN, held in the game | built: `symbols` |
 | 2 | Wine gives each thread a third stack that nothing in a 32-bit game runs on | 88 of 94 | PROVEN, touched 4 KB each | give back the lower part |
 | 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | two numbers |
 | 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | three numbers |
@@ -71,11 +71,13 @@ Wine's `dbghelp` maps the whole file of each DLL and makes a heap for it, reserv
 
 It is used only by the text of the call stack (0x468CC0) and the dump (0x468F50). **Both call 0x468990 first**, which does everything again if [0x25614F4] is 0.
 
-**Repair:** the client has the clean-up: 0x468C00, no arguments, takes the same lock, calls `SymCleanup`, lets go of the library and sets [0x25614F4] to 0. Its only caller is the end of the program (0x8AF6CE). Call it once some seconds after the start.
+**The lock does not help.** CORRECTED 2026-12-29: the client's lock (0x468C80, kept at [0x270CBE8]) is held only while the symbols are read. Both users work in the library without it, and it allows one thread at a time. So a clean-up under this lock alone can still pull the memory away from a thread that writes a call stack.
+
+**Repair, built as `symbols` (`addons/perf/t_symbols.h`):** the client has a clean-up, 0x468C00, called only at the end of the program (0x8AF6CE). We do its steps (`SymCleanup`, `FreeLibrary`, [0x25614F0] and [0x25614F4] to 0) ourselves instead of calling it, because it also deletes the lock and leaves [0x270CBEC] at 1, so that no new one is ever made. For some seconds all 20 calls of the two users go through us and are counted; the symbols go when nobody is inside, and who comes at that moment waits. On our own thread. Tested with the client's own code and Wine's library: 66 MB read, all returned in 3 to 4 ms, and read again for the next report in 120 to 270 ms.
 
 **Tried to refute:** needed while playing? No other place reads the ten addresses. Does it only happen in a crash? No, the allocator's start calls it without a condition, and the game had not crashed. Does the memory lie elsewhere? The range was counted without the 7 stacks and four other blocks in it.
 
-**What could go wrong:** 0x468C00 also deletes the lock itself (0x468C5C); a thread that writes a call stack at that very moment would use a deleted lock. That happens only at a failed assert or in a report of leaks. After it, a crash report must read the symbols again, needs about 100 MB for that, and takes longer; if the crash was for want of addresses, it may have no names of functions. **On Windows** the library maps less, so the gain is not known there.
+**What could go wrong:** a crash report must read the symbols again, needs about 100 MB for that, and takes longer; if the crash was for want of addresses, it may have no names of functions. Another program in the process that uses the library under the same handle (none known) would have to start it again. **On Windows** the library maps less, so the gain is not known there.
 
 **Not possible to leave out from the start?** Our DLLs are in the list, so in this start they were loaded before. That is a race and need not be so each time; the clean-up afterwards is safer and enough.
 
@@ -151,7 +153,7 @@ What 1 and 2 free lies below 2 GB. That is good: the client takes the lowest fre
 | | switch | MB | basis | risk | effort |
 |---|---|---|---|---|---|
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
-| 1 | `symbols`: call 0x468C00 once, about 30 s after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
+| 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
 | 2 | `stacks`: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START: 2 to 1 MB | 23 | measured | small | small |

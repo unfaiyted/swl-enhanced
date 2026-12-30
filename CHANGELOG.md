@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, more free addresses
+
+New switches of Perf, off by default and not yet tried in the game ([docs/client/addresses.md](docs/client/addresses.md)):
+
+- `symbols` ("Names for crash reports only when needed"): the game reads the names of all its functions at the start and keeps them, about 100 MB. This lets go of them once; a crash report reads them again
+
 ## 2026-12-29, 46% more frames
 
 - All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
