@@ -44,7 +44,7 @@ class SwlPadBar {
         Shortcut.SignalCooldownTime.Connect(onCooldown, this); Shortcut.SignalShortcutEnabled.Connect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Connect(onRange, this); Shortcut.SignalShortcutUsed.Connect(onUsed, this);
         SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
-        menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this);
+        menu = new SwlPadMenu(root.createEmptyMovieClip("menu", 20), this, 1);
         screens = [undefined, menu, new SwlPadBag(root.createEmptyMovieClip("bags", 21), this), new SwlPadHub(root.createEmptyMovieClip("hub", 22), this)];
         quests = new SwlPadQuests(root.createEmptyMovieClip("quests", 23), this); tracker = new SwlPadTrack(root.createEmptyMovieClip("tracker", 9), this);
         screens.push(quests, tracker, new SwlPadTravel(root.createEmptyMovieClip("travel", 24), this)); // 4, 5, 6; the order is shared with settings.h
@@ -66,7 +66,7 @@ class SwlPadBar {
         screens[30] = new SwlPadInspect(root.createEmptyMovieClip("inspect", 68), this);
         screens[31] = new SwlPadClaim(root.createEmptyMovieClip("claims", 44), this);
         screens[32] = new SwlPadAddons(root.createEmptyMovieClip("addons", 71), this);
-        screens[34] = new SwlPadHotbar(root.createEmptyMovieClip("hotbar", 51), this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
+        screens[35] = new SwlPadMenu(root.createEmptyMovieClip("padmenu", 53), this, 35); screens[34] = new SwlPadHotbar(root.createEmptyMovieClip("hotbar", 51), this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 14), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); trail = new SwlPadFollow(root.createEmptyMovieClip("follow", 72), this); root.placing.steady = true; readConfig();
         idle = new SwlPadIdle(this); var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
         later = new SwlPadLater(this, began);
@@ -149,7 +149,7 @@ class SwlPadBar {
             var show:Boolean = SwlPadCfg.num(row[1]) != 0; if (!show && row[5] != undefined) hide.push(row[5]);
             for (var d:Number = 0; d < row[4].length; d++) if (Boolean(DistributedValue.GetDValue(row[4][d])) != show) SwlPadKept.put(row[4][d], show);
         }
-        reticle(SwlPadCfg.num("HUD.Reticle") != 0); follow(); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); screens[34].fit(); screens[34].redraw(); screens[SwlPadAddons.ME].config(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); dodge.apply(); gains.apply(); map.apply(); party.apply(); frames.apply();
+        reticle(SwlPadCfg.num("HUD.Reticle") != 0); follow(); refresh(); if (SwlPadArt.grow(root, SwlPadCfg.num("HUD.TextSize") / 100)) screens[6].written = undefined; /* it remembers what it has cut to fit */ menu.fit(); menu.redraw(); screens[35].fit(); screens[35].redraw(); screens[34].fit(); screens[34].redraw(); screens[SwlPadAddons.ME].config(); tracker.apply(); tracker.redraw(); log.apply(); cast.apply(); dodge.apply(); gains.apply(); map.apply(); party.apply(); frames.apply();
     }
     // The game's own camera: 0 it follows, 1 it also levels itself, 2 neither. The client obeys at once. Looked at again now and then, as the settings of the character come after us and may bring the old value.
     static function follow():Void { var on_:Boolean = SwlPadCfg.num("Settings.CameraFollow") != 0; var v:Object = DistributedValue.GetDValue("CameraFollow"); if (v == undefined) return; if (!on_ && Number(v) != 2) { SwlPadKept.put("CameraFollow", 2); say("camera: the game does not move it any more, it was " + v); } else if (on_ && Number(v) == 2) DistributedValue.SetDValue("CameraFollow", Number(SwlPadKept.own("CameraFollow", 0)) == 2 ? 0 : SwlPadKept.own("CameraFollow", 0)); }

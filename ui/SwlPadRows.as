@@ -1,10 +1,10 @@
 // Rows of settings that can be changed, as a part of a window: sliders, switches, choices, buttons and links, with their defaults and what each does. The rows come from SwlPadMenuRows; the window has the headings around them and the two lines below, see foot().
 class SwlPadRows {
-    static var RH:Number = 29; static var SLIDE:Number = 146; // how wide a slider is
-    var mc:MovieClip; var host:SwlPadBar; var wide:Number; var R:Number; var rows:Number; var L:Array; var row:Number; var top:Number; var lines:Array; var bar:MovieClip; var where:String; var pick:Function; // R: where values end; where: what "Triangle again" puts back; pick(row): choose what a button does
+    static var RH:Number = 29; // of a line
+    var mc:MovieClip; var host:SwlPadBar; var wide:Number; var R:Number; var slide:Number; var rows:Number; var L:Array; var row:Number; var top:Number; var lines:Array; var bar:MovieClip; var where:String; var pick:Function; // R: where values end; slide: how wide a slider is; where: what "Triangle again" puts back; pick(row): choose what a button does
     var said:String; var undo:Object; var asked:Number; var many:Number; var was:Number; var wasAt:Number; var leaving:Number;
     function SwlPadRows(p:MovieClip, n:String, b:SwlPadBar, x:Number, y:Number, w:Number, count:Number) {
-        mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; host = b; wide = w; R = w - 12; rows = count; L = []; lines = []; row = top = 0; said = where = ""; asked = many = leaving = wasAt = 0; was = -1;
+        mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; host = b; wide = w; R = w - 12; slide = w < 600 ? 116 : 146; rows = count; L = []; lines = []; row = top = 0; said = where = ""; asked = many = leaving = wasAt = 0; was = -1;
         for (var r:Number = 0; r < rows; r++) lines.push(line(r)); bar = SwlPadArt.scroller(mc, "bar", w + 5, 0, rows * RH);
     }
     static function tri(m:MovieClip, x:Number, y:Number, d:Number):Void { m.lineStyle(); m.beginFill(SwlPadArt.LINE, 100); m.moveTo(x, y); m.lineTo(x - 7 * d, y - 5); m.lineTo(x - 7 * d, y + 5); m.lineTo(x, y); m.endFill(); }
@@ -13,7 +13,7 @@ class SwlPadRows {
         var head:MovieClip = SwlPadArt.clip(l, "head"); head._y = 3; var words_:TextField = SwlPadArt.heading(head, "h", 0, 0, wide, "");
         var star:MovieClip = SwlPadArt.clip(l, "star"); SwlPadArt.box(star, 8, y - 3, 6, 6, 3, SwlPadArt.COIN, 100); var art:MovieClip = SwlPadArt.clip(l, "art"); art._x = 90; art._y = 1; art._xscale = art._yscale = (RH - 4) / SwlPadBar.SIZE * 100;
         var arrows:MovieClip = SwlPadArt.clip(l, "arrows");
-        var s:MovieClip = SwlPadArt.clip(l, "slider"); s._x = R - 216; SwlPadArt.box(s, 0, y - 3, SLIDE, 6, 3, SwlPadArt.TRACK, 100); var fill:MovieClip = SwlPadArt.clip(s, "fill"); SwlPadArt.box(fill, 0, y - 3, 100, 6, 0, SwlPadArt.THUMB, 100); var tick:MovieClip = SwlPadArt.clip(s, "tick"); SwlPadArt.box(tick, -1, y - 7, 2, 14, 0, SwlPadArt.FAINT, 90); var knob:MovieClip = SwlPadArt.clip(s, "knob"); SwlPadArt.box(knob, -6, y - 6, 12, 12, 6, SwlPadArt.LINE, 100);
+        var s:MovieClip = SwlPadArt.clip(l, "slider"); s._x = R - slide - 70; SwlPadArt.box(s, 0, y - 3, slide, 6, 3, SwlPadArt.TRACK, 100); var fill:MovieClip = SwlPadArt.clip(s, "fill"); SwlPadArt.box(fill, 0, y - 3, 100, 6, 0, SwlPadArt.THUMB, 100); var tick:MovieClip = SwlPadArt.clip(s, "tick"); SwlPadArt.box(tick, -1, y - 7, 2, 14, 0, SwlPadArt.FAINT, 90); var knob:MovieClip = SwlPadArt.clip(s, "knob"); SwlPadArt.box(knob, -6, y - 6, 12, 12, 6, SwlPadArt.LINE, 100);
         var w:MovieClip = SwlPadArt.clip(l, "switch_"); w._x = R - 42; var off:MovieClip = SwlPadArt.clip(w, "off"); SwlPadArt.box(off, 0, y - 10, 42, 20, 10, SwlPadArt.TRACK, 100); var lit:MovieClip = SwlPadArt.clip(w, "lit"); SwlPadArt.box(lit, 0, y - 10, 42, 20, 10, SwlPadArt.TABON[0], 100); var dot:MovieClip = SwlPadArt.clip(w, "dot"); SwlPadArt.box(dot, 0, y - 8, 16, 16, 8, SwlPadArt.LINE, 100);
         return {mc:l, hot:hot, head:head, star:star, art:art, icon:undefined, path:"", arrows:arrows, slider:s, fill:fill, tick:tick, knob:knob, sw:w, lit:lit, dot:dot, key:new SwlPadHint(l, "k", 24, 4, 250, 14, "left", false, SwlPadArt.TEXT), name:SwlPadArt.text(l, "n", 22, 3, 390, 14, "left", false, SwlPadArt.TEXT), title:words_, val:SwlPadArt.text(l, "v", 0, 3, 10, 14, "right", false, SwlPadArt.COIN)};
     }
@@ -72,20 +72,20 @@ class SwlPadRows {
     }
     function one(l:Object, e:Object, on_:Boolean):Void {
         var head:Boolean = e.head != undefined; l.hot._visible = on_; l.head._visible = head; l.title._visible = head; l.star._visible = false; l.name._visible = !head; l.key.visible = false; l.arrows._visible = l.slider._visible = l.sw._visible = l.art._visible = l.val._visible = false; if (head) { l.title.text = e.head; return; }
-        var k:String = kind(e); var pic:Boolean = k == "k" && SwlPadHint.known(e.name); l.key.visible = pic; l.name._visible = !pic; if (pic) l.key.text = e.name; else { l.name._width = R - 22 - (k == "@" ? 20 : k == "b" || k == "h" ? 106 : k == "k" ? R - 122 : 226); SwlPadArt.short(l.name, e.name); } l.star._visible = changed(e); var v:Number = k == "@" || k == "k" ? 0 : get_(e);
+        var k:String = kind(e); var pic:Boolean = k == "k" && SwlPadHint.known(e.name); l.key.visible = pic; l.name._visible = !pic; if (pic) l.key.text = e.name; else { l.name._width = R - 22 - (k == "@" ? 20 : k == "b" || k == "h" ? 106 : k == "k" ? R - 122 : slide + 80); SwlPadArt.short(l.name, e.name); } l.star._visible = changed(e); var v:Number = k == "@" || k == "k" ? 0 : get_(e);
         if (k == "@") { l.arrows._visible = true; ends(l.arrows, false, on_); return; }
         l.val._visible = true; l.val.textColor = k == "b" || k == "h" ? SwlPadArt.FAINT : SwlPadArt.COIN;
-        if (k == "n") { var r:Array = e.r; var f:Number = (v - r[4]) / (r[5] - r[4]); if (!(f >= 0)) f = 0; if (f > 1) f = 1; var d:Number = (Number(SwlPadMenuRows.def(r)) - r[4]) / (r[5] - r[4]); l.slider._visible = true; l.fill._xscale = SLIDE * f; l.knob._x = SLIDE * f; l.tick._x = SLIDE * d; place(l.val, R - 62, 64); l.val.text = words(e, String(v)); }
+        if (k == "n") { var r:Array = e.r; var f:Number = (v - r[4]) / (r[5] - r[4]); if (!(f >= 0)) f = 0; if (f > 1) f = 1; var d:Number = (Number(SwlPadMenuRows.def(r)) - r[4]) / (r[5] - r[4]); l.slider._visible = true; l.fill._xscale = slide * f; l.knob._x = slide * f; l.tick._x = slide * d; place(l.val, R - 62, 64); l.val.text = words(e, String(v)); }
         else if (k == "b" || k == "h") { l.sw._visible = true; l.lit._visible = v != 0; l.dot._x = v != 0 ? 24 : 2; place(l.val, R - 206, 156); l.val.text = words(e, String(v)); }
-        else if (k == "e") { l.arrows._visible = true; ends(l.arrows, true, on_); place(l.val, R - 200, 190); SwlPadArt.short(l.val, words(e, String(v))); var w:Number = l.val.textWidth; l.val._x = R - 108 + w / 2 - 188; }
+        else if (k == "e") { l.arrows._visible = true; ends(l.arrows, true, on_); place(l.val, R - 200, 190); SwlPadArt.short(l.val, words(e, String(v))); var w:Number = l.val.textWidth; l.val._x = R - 35 - slide / 2 + w / 2 - 188; }
         else { var i:String = SwlPadBar.path(host.look(host.describe(SwlPadCfg.str(e.key).toUpperCase())).icon); place(l.val, 128, R - 128); SwlPadArt.short(l.val, words(e, SwlPadCfg.str(e.key))); l.val._x = 124 + l.val.textWidth - l.val._width; host.setIcon(l, i); l.art._visible = i != ""; }
     }
     static function place(t:TextField, x:Number, w:Number):Void { t._x = x; t._width = w; }
-    function ends(a:MovieClip, both:Boolean, on_:Boolean):Void { SwlPadArt.wipe(a); if (both) tri(a, R - 216, (RH - 2) / 2, -1); tri(a, R, (RH - 2) / 2, 1); a._alpha = on_ ? 100 : 35; }
+    function ends(a:MovieClip, both:Boolean, on_:Boolean):Void { SwlPadArt.wipe(a); if (both) tri(a, R - slide - 70, (RH - 2) / 2, -1); tri(a, R, (RH - 2) / 2, 1); a._alpha = on_ ? 100 : 35; }
     // The two lines below the rows: what the chosen one does, or what has just happened; and a question, in its golden bar.
     function foot(about:SwlPadHint, sure:SwlPadSure):Void {
         var c:Object = L[row]; var k:String = kind(c); var s:String = c == undefined ? "" : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on." : c.about;
-        if (k == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Our window is made for the controller. The game's own is used with the pointer."; if (k == "k" && s == "") s = "What this button does while no trigger is held."; if (changed(c)) s += (s == "" ? "" : s.length > 90 ? "   " : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r));
+        if (k == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Ours works with the controller and with the mouse. The game's own only with the pointer."; if (k == "k" && s == "") s = "What this button does while no trigger is held."; if (changed(c)) s += (s == "" ? "" : s.length > 90 ? "   " : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r));
         var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : c.link == -2 || c.link == -3 || SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
     }
     function helps():Array { // for the line of help: what the buttons do with this row

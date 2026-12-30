@@ -82,7 +82,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result.
-enum { LIGHT = 0x100, SCREENS = 34 }; // SCREENS: the highest number there is
+enum { LIGHT = 0x100, SCREENS = 35 }; // SCREENS: the highest number there is
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS ? n + light : 0;
@@ -140,7 +140,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily, 34 the hotbar (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily, 34 the hotbar, 35 the controller (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false, walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want), for others only the right one: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }

@@ -1,6 +1,7 @@
 // What the settings and the Hotbar window have for the mouse; see SwlPadSpots.
 class SwlPadSpots3 {
-    static function s1(h:SwlPadBar, s:Object, x:Number, y:Number):Object { return s.picking != undefined ? picker(h, s, x, y) : rows(h, s, s.rows, x, y); }
+    static function s1(h:SwlPadBar, s:Object, x:Number, y:Number):Object { if (s.picking != undefined) return picker(h, s, x, y); var z:Object = groups(h, s.side, x, y, function(g:Number) { s.turn(g); }); return z != undefined ? z : rows(h, s, s.rows, x, y); }
+    static function s35(h:SwlPadBar, s:Object, x:Number, y:Number):Object { return s1(h, s, x, y); }
     static function s34(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the hotbar
         if (s.picking) return picker(h, s, x, y); if (s.page) return rows(h, s, s.look, x, y); var c:SwlPadCross = s.cross;
         for (var i:Number = 0; i < 16; i++) if (SwlPadSpot.hit(c.slots[i].back, x, y)) { var k:Number = i; return {key:"h" + i, box:c.slots[i].back, chosen:s.at == i, pick:function() { s.said = ""; s.undo = undefined; s.at = k; s.redraw(); }, wheel:SwlPadSpots.steps(h, SwlPadMenu.L2, SwlPadMenu.R2)}; }
@@ -20,9 +21,9 @@ class SwlPadSpots3 {
             var l:Object = o.lines[r]; if (!l.mc._visible || !SwlPadSpot.hit(l.hot, x, y)) continue; var i:Number = o.top + r; var e:Object = o.L[i]; if (e.head != undefined) return {key:"", wheel:w};
             var z:Object = {key:"m" + i + "/" + r, box:l.hot, chosen:o.row == i, wheel:w, pick:function() { o.calm(); o.row = i; s.redraw(); }};
             var k:String = SwlPadRows.kind(e); var p:Number = SwlPadSpot.local(l.mc, x, y).x; var R:Number = o.R; if (k == "b" || k == "h") { if (p > R - 50) { z.first = true; z.left = function() { h.press(12); }; } }
-            else if (k == "e" && p > R - 226) { var b:Number = p < R - 108 ? M.LEFT : M.RIGHT; z.key += b; z.rect = SwlPadSpot.area(l.mc, b == M.LEFT ? R - 226 : R - 108, 0, 118, SwlPadRows.RH - 2); z.first = true; z.left = function() { h.press(b); }; }
-            else if (k == "n" && p > R - 226 && p < R - 60) { // the knob goes where the mouse is. How wide it is drawn is kept from the start, as "Size of all menus" changes just that
-                var a:Object = SwlPadSpot.area(l.mc, R - 216, 0, SwlPadRows.SLIDE, SwlPadRows.RH - 2); z.rect = SwlPadSpot.area(l.mc, R - 226, 0, SwlPadRows.SLIDE + 20, SwlPadRows.RH - 2); z.key += "s"; z.first = true; var q:Array = e.r; z.drag = function(px:Number, py:Number) { var v:Number = q[4] + Math.max(0, Math.min(1, (px - a.xMin) / (a.xMax - a.xMin))) * (q[5] - q[4]); v = Math.round((q[4] + Math.round((v - q[4]) / q[6]) * q[6]) * 100) / 100; v = Math.min(q[5], v); if (v == o.get_(e)) return; o.set(e, String(v)); h.applyConfig(); s.redraw(); }; z.left = function() { z.drag(x, y); }; }
+            else if (k == "e" && p > R - o.slide - 80) { var b:Number = p < R - 35 - o.slide / 2 ? M.LEFT : M.RIGHT; z.key += b; z.rect = SwlPadSpot.area(l.mc, b == M.LEFT ? R - o.slide - 80 : R - 35 - o.slide / 2, 0, o.slide / 2 + 45, SwlPadRows.RH - 2); z.first = true; z.left = function() { h.press(b); }; }
+            else if (k == "n" && p > R - o.slide - 80 && p < R - 60) { // the knob goes where the mouse is. How wide it is drawn is kept from the start, as "Size of all menus" changes just that
+                var a:Object = SwlPadSpot.area(l.mc, R - o.slide - 70, 0, o.slide, SwlPadRows.RH - 2); z.rect = SwlPadSpot.area(l.mc, R - o.slide - 80, 0, o.slide + 20, SwlPadRows.RH - 2); z.key += "s"; z.first = true; var q:Array = e.r; z.drag = function(px:Number, py:Number) { var v:Number = q[4] + Math.max(0, Math.min(1, (px - a.xMin) / (a.xMax - a.xMin))) * (q[5] - q[4]); v = Math.round((q[4] + Math.round((v - q[4]) / q[6]) * q[6]) * 100) / 100; v = Math.min(q[5], v); if (v == o.get_(e)) return; o.set(e, String(v)); h.applyConfig(); s.redraw(); }; z.left = function() { z.drag(x, y); }; }
             return z;
         }
         return undefined;

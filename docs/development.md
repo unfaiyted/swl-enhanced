@@ -48,7 +48,7 @@ The page of the UI tests has its own clock: time passes only in `run(ms)`, frame
 
 ## Adding things
 
-- **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as` and its place in `SwlPadMenuRows.PAGES` (without one it is under "More"), a default in `src/swlpad.ini`.
+- **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as` and its place in `SwlPadMenuRows` (`SETTINGS`, `CONTROLLER` or `LOOK`, see [menus.md](menus.md)) (without one it is under "More"), a default in `src/swlpad.ini`.
 - **An action for slots and buttons:** a row in `SwlPadCfg.ACTIONS`.
 - **An action for a slot or button:** its key in `mapper.h`, key, name and short word in `SwlPadCfg.ACTIONS`, group and sentence in `SwlPadActions` (without them it is under "More", with no sentence).
 - **A main menu entry:** a row in `SwlPadHub.ITEMS`, its picture and sentence in `ABOUT`; see [menus.md](menus.md).

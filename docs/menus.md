@@ -1,4 +1,4 @@
-# Main menu and settings
+# Main menu, hotbar and settings
 
 ## Main menu (`ui/SwlPadHub.as`)
 
@@ -11,25 +11,31 @@
 
 ## Hotbar (`ui/SwlPadHotbar.as`, screen 34)
 
-On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; the settings only have an entry that leads to it.
+On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; Settings and Controller only have an entry that leads to it.
 
 - **Assign:** a drawing of the bar (`SwlPadCross`) made of the same slots as the real one: `SwlPadBar.bind()` and `face()` put key, picture, number and word into both, so a slot cannot look different in the two. The D-pad moves the yellow frame, L2 / R2 turn the page. The card below says which buttons, what is there, and what that does.
 - The real bar is not marked: one place to look at. It shows every change at once if it has that page. Putting something on the bar from the bags, mounts, pets and emotes still works on the real bar, as those windows need their room.
 - Cross chooses what goes there, Square picks up and Cross puts down (the two swap, also from page to page). Triangle: this slot as it comes with the mod, again: this page, again: undo.
 - **Look:** `SwlPadMenuRows.LOOK`, drawn by the same `SwlPadRows` as the settings.
-- **What goes there** (`SwlPadPicker`): the groups at the left (`SwlPadSide`, L1 / R1), what is in one of them at the right, bag items as pictures. The buttons in the settings use the same one. It opens the group with what is there now, otherwise the one that was open last. At the right of a row: where on the bar it already is. L2 / R2 go a screen further in long lists.
+- **What goes there** (`SwlPadPicker`): the groups at the left (`SwlPadSide`, L1 / R1), what is in one of them at the right, bag items as pictures. The buttons in the Controller menu use the same one. It opens the group with what is there now, otherwise the one that was open last. At the right of a row: where on the bar it already is. L2 / R2 go a screen further in long lists.
 - `SwlPadActions` holds the groups and a sentence for every action. The keys and their names are in `SwlPadCfg.ACTIONS`; one that is in no group turns up under "More". Bags, mission items, mounts, pets and emotes are looked up when the list opens. Commands and addons cannot be put on a slot: a binding in `swlpad.ini` can only be a key, an action of ours, an item or a mount, pet or emote.
 - An empty quick item says so, and how it is filled: bags, Square on an item, "Quick item...".
 
-## Settings (`ui/SwlPadMenu.as`, `ui/SwlPadMenuRows.as`)
+## Settings and Controller (`ui/SwlPadMenu.as`, `ui/SwlPadMenuRows.as`)
 
-- `SwlPadCfg` still says what a setting is: name in `swlpad.ini`, kind, default, limits. `SwlPadMenuRows.PAGES` only says where it is shown, under which label and with which sentence.
-- A setting that `PAGES` does not mention appears on a tab "More", which exists only then. The scene `hub` fails if one cannot be reached or is there twice.
+One class, two windows: "Settings" is screen 1, "Controller" screen 35. Categories at the left (`SwlPadSide`, L1 / R1), the rows of one of them at the right (`SwlPadRows`), as in the list of what goes on the hotbar.
+
+- Where a setting belongs: if somebody with mouse and keyboard would want it too, it is in `SwlPadMenuRows.SETTINGS`; if only the controller needs it, in `CONTROLLER`; how the hotbar looks is in `LOOK`. The camera is all in `CONTROLLER`, so that nobody has to look for it in two places.
+- The most wanted category comes first, and in it the most wanted setting. No category is longer than two screens (22 rows), and all of them fit in the column (13, with "More"). The scene `settings` checks both, and that no name is cut.
+- Create + Options, `/padsettings` and `/pad settings` open Settings; it has a category "Controller" that leads to the other two, and those lead back. `/pad controller` and `/pad hotbar` go there at once.
+
+- `SwlPadCfg` still says what a setting is: name in `swlpad.ini`, kind, default, limits. `SwlPadMenuRows` only says where it is shown, under which label and with which sentence.
+- A setting that is in none of the three tables appears in the settings under "More", which exists only then. The scene `hub` fails if one cannot be reached or is there twice.
 - Addons are not here but in a window of their own (`ui/SwlPadAddons.as`, screen 32), which the main menu opens. All its texts and groups come from the files of the addon, see [addons.md](addons.md); a new addon or setting needs no change of the UI.
 - Left / right and up / down positions (`X`, `Y`) of parts that `SwlPadLayout` moves are left out on purpose.
 - `DEFAULTS` holds the values of `swlpad.ini` where `SwlPadCfg` notes how the game is without the file. The scene checks that a fresh file shows no changed value.
 - `"@13"` in place of a setting is a link to that screen; `"@-1"` leaves the mark for the debug log, `"@-2"` lets the button tips start again.
-- `SwlPadRows` draws and changes the rows, with defaults, undo and the two lines below them. A window only gives it the rows: the settings and the tab "Look" of the Hotbar window share it.
+- `SwlPadRows` draws and changes the rows, with defaults, undo and the two lines below them. A window only gives it the rows: the two menus and the tab "Look" of the Hotbar window share it.
 - A setting with names in the fourth column is shown as a choice: `OURS` gives "The game's" / "Ours".
 
 ## Button tips (`ui/SwlPadTip.as`)
@@ -42,7 +48,7 @@ On the first page of the main menu. Everything about the cross hotbar is here an
 
 ## Scenes
 
-`entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting (of the window that is open) or an action (in the open groups) by name, with real presses. Use them instead of counting.
+`entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting (of the window that is open; from Settings it goes over to Controller by itself, and back) or an action (in the open groups) by name, with real presses. Use them instead of counting.
 
 **Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then leaves the list of actions. In the Hotbar window it also puts down a slot that is being moved.
 
