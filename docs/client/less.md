@@ -2,7 +2,7 @@
 
 Study of 2026-12-29. Question: what does the client work out anew in every frame although the answer could be kept, or worked out less often?
 
-Later on the same day `ahead` was run in the game to check A, and the counter `news` was built; both are worked in below.
+Later on the same day `ahead` was run in the game to check A, and the counter `news` and the switches `told` (A) and `tide` (D) were built; all are worked in below.
 
 Basis: 170 seconds of samples of both main threads (310,784 of the drawing thread, about 22,000 frames, 122 fps on average) and the machine code. All gains are estimates. Addresses are for base 0x400000. Costs are ms a frame, with everything called from there, and include waiting for memory. The samples are older than most switches; the table under "To measure" says what to look at again.
 
@@ -16,9 +16,9 @@ The drawing thread takes 6.8 ms a frame in these samples. It limits the fps, so 
 
 | | What | Where | Cost | Estimated gain | Seen? | Risk | Work |
 |---|---|---|---|---|---|---|---|
-| A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.39 ms, 4% | no | middle | counter built, switch 2 to 3 days |
+| A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.39 ms, 4% | no | middle | built: `news`, `told` |
 | C | Skeletons inside effects are posed in every frame | 0xDEE651 | 0.33 | 0.12 to 0.17 ms, about 2%, only above 100 fps | LOOK in theory | **left out**: a growing marking could come late | |
-| D | Waiting for the graphics card's answer about water | 0xD57820 | 0.05 on average, up to 0.18 near water | 2 to 3% near water, else nothing | LOOK: mirror one frame late | low | hours; described only, not to be built now |
+| D | Waiting for the graphics card's answer about water | 0xD57820 | 0.05 on average, up to 0.18 near water | up to 2 to 3% near water, else nothing | no, as built | low | built: `tide` |
 | B | The UI is drawn anew although it changes at most 60 times a second | 0xB09E93 | 0.44 | about 0.2 ms, 3% at 130 fps, nothing at 60 | rounding of colours | middle to high | days |
 
 All four are the client's own work and help under Windows as well. How large they are there was not measured. D and B may differ most, as they depend on the driver.
@@ -79,28 +79,27 @@ Built (`addons/perf/news.h`, `t_news.h`), off by default, under Measuring. It ch
 
 Tested outside the game with the client's own functions for all six writers and for the walk: 3 threads, 4,000 frames, every report counted once and by the right thread; the groups, their order and the list of 0x1BDF9D4 the same with and without; marks set behind its back are found, each kind; switched on and off while three threads are inside. Not yet run in the game, nor together with all other switches.
 
-### The switch, if the counter allows it
+### The switch: `told`
 
-Not built. A name of its own, or as a second step of `ahead`, as both stand at 0xC5FA57 and only one can be on.
+Built (`addons/perf/t_told.h`), off by default, before the counter has run in the game. **`news` must have said "nobody told: 0" over a long trip first.** It uses the places and the table of `news`.
 
-**The list.** Each place puts its group into a list, if it is not in it already (the table of `news` answers that). It is written under the client's lock 0x2708358 on whatever thread, so it needs no lock of its own. Groups are given free at one place only, 0xDA5214 inside the walk. So a group in the list is alive as long as the list is emptied, under the lock, whenever the client's walk runs.
+**In a frame.** At the point where the client's walk holds both locks (0xDA51B9):
 
-**In a frame.** Take the locks 0x270852C and 0x2708358, in this order, as the client does. Then:
+1. First frame, or more news than the table holds: all are looked through and the client walks.
+2. Every 64th frame, the net: the same, and it is compared with the list. This look is timed; it is the measure for what the walk costs.
+3. Else the list is sorted by the group's own key, `[g+4]` first, then `[g]`, without sign: the order of the tree (0xDA5F50). That matters, as 0xDA55E0 changes the list 0x1BDF9D4 and others read that in its order. Then for each the client's three questions and its own functions. After that the client goes on at 0xDA5344, where it gives back the locks. It jumps there itself if there is no group at all (0xDA51C5).
 
-1. Let the client walk all, and empty the list, if this is the first frame, the list is over full, a group in it is empty, or it is the turn of the net (4.).
-2. Else sort the list by the group's own key, `[g+4]` first, then `[g]`, both without sign. That is the order of the tree (0xDA5F50), so the client's functions are called in the order the client has. It matters: 0xDA55E0 adds to and takes from the list 0x1BDF9D4, and others read that list in its order.
-3. For each: `[g+0x55]` set, then 0xDA55E0 (group in esi); `[g+0x56]` set, then 0xE18130 (group on the stack), then clear it. The same order as in the walk. What is reported meanwhile by these functions themselves: a group further on is done in the same frame, one before it in the next, as in the walk. (Whether they ever do is not read.)
-4. **The net:** every 64th frame look through all as the counter does, then let the client walk.
+**Empty groups** are taken out singly, by the client's steps: 0xDA4F60, 0x8B1C00, the count 0x2708514, 0x1119DB0 for the tree, the node to the free ones at 0x2708518. In the test they came in nine of ten frames, so leaving these frames to the client would have won nothing. Afterwards the tree has the same shape and colours as the client's.
 
-**Empty groups** may not wait for the net. Three places for lamps go through the tree by key (0xDA48C0, 0xDA4950, 0xDA4A60, called from 0xE163AC to 0xE17685) and would meet them. If the counter says that they are too frequent for the full walk, take them out singly with the client's own steps: 0xDA4F60, 0x8B1C00, the count 0x2708514, 0x1119DB0 for the tree, the node to the free ones at 0x2708518. That is a day more, and the riskiest part.
+**PROVEN by reading:** the functions that do the work (0xDA55E0, 0xE18130) set no marks themselves. Groups are given free only at 0xDA5214, inside the walk, so all in the list are alive.
 
-**A missed report** stays as a mark in the group, so the next full walk heals it: after 64 frames at the latest, 0.7 s at 88 fps. Until then a thing at the edge of the picture may be missing or a lamp's shadow old. That could be an enemy, so it is not a price to pay but an error. If the net finds one, the switch goes back to the client's walk for good until the next start, and says so in the log.
+**A missed report** stays as a mark in the group and is put right within 64 frames, 0.7 s at 88 fps. Until then a thing at the edge of the picture may be missing or a lamp's shadow old. That could be an enemy, so it is an error, not a price. At the first one the switch stops until the game is started again, also if the addon is loaded anew, and the log says so.
 
-**Taking it out during play.** Put back 0xC5FA57 first, then the six places, take and give back the lock once (0xDA4E49 keeps the address in a register while it holds the lock), then wait until nobody is inside. Nothing has to be handed over: the marks stand in the groups, and the client's next walk finds them.
+**Switching off:** nothing is handed over. The marks stand in the groups, and the client's next walk finds them.
 
-**Test:** the test of `news`, with the switch in place of the counter: same groups, same order in 0x1BDF9D4, every frame, against the client's walk. Then a lost report on purpose: healed after 64 frames, switched off, said once.
+**Tested outside the game** with the client's own functions: 1,500 frames with the same groups, order, list and tree as by its own way; three threads, 4,000 frames, nothing missed; on and off under load, with and without `news`; too many at once; one report lost on purpose. Not tested: the client's real lamps (0xE18130 is a stand-in there).
 
-**Gain:** at most 0.39 ms less what the list costs (a few hundredths, by the number of news). In Agartha 3 to 4% of the drawing thread, 2% over `ahead`. This is at the edge of what `/perf ab` can see, so it needs a clock of its own, as `ahead` has.
+**Gain:** at most 0.39 ms less the list. In Agartha 3 to 4% of the drawing thread, 2% over `ahead`. This is at the edge of what `/perf ab` can see, so `/perf` writes its own clock into the log. OPEN: whether later steps then wait for the memory the walk had warmed. That the clock cannot see.
 
 ## C. Skeletons inside effects at 60 a second
 
@@ -124,15 +123,24 @@ Not built. A name of its own, or as a second step of `ahead`, as both stand at 0
 
 ## D. The question about water
 
-Described only, not to be built now.
+**What happens (PROVEN).** The client asks the card whether any water was visible: Begin at 0xD57522, End at 0xD57540, "asked" in `[q+0x12C]` at 0xD5754D. Later in the same frame 0xD24F7D calls 0xD57820, which asks for the answer again and again until it is there or time is up. The answer is kept in `[q+0x12D]`. It happens in 9% of the frames, near water, where it took 0.64 ms in the frames in which it was seen at all (samples, so too high for the average frame there). `latent` does not cover this place.
 
-**What happens (PROVEN).** The client asks the card whether any water was visible: Begin at 0xD57522, End at 0xD57540, "asked" in `[q+0x12C]` at 0xD5754D. Later in the same frame 0xD24F7D calls 0xD57820, which asks for the answer again and again until it is there or time is up. The answer is kept in `[q+0x12D]`. It happens in 9% of the frames, near water, and costs up to 0.18 ms a frame there. `latent` does not cover this place.
+**What this page had wrong.** Not only the mirror goes by the answer. The same function is asked at 0xD276F2, 0xD27914, 0xD30C4D, 0xD3130F and 0xD31C25, and each leaves out what it draws for this water if the answer is no. So with an old "no" the **water itself** would be missing for one to three frames.
 
-**Repair.** At 0xD24F7D give back `[q+0x12D]` at once. Fetch the answer of the last frame shortly before the new Begin, where it has long been there.
+**Built as `tide`** (`addons/perf/t_tide.h`), so that this cannot happen:
 
-**If it is wrong.** Water that has just come into view has no mirror for one or two frames. After a zone change or a jump of the camera the old answer is wrong for one frame; after a new `q` the answer must count as "visible". LOOK. No warnings are involved.
+| Last answer | What it does |
+|---|---|
+| in view | takes the new answer if it is there, else goes on with "in view" |
+| not in view, or never asked | waits, as the client does |
 
-**Tried to refute.** The card is only 12 to 27% busy, so the wait is for the pipeline, not for work. Perhaps the wait hands work to the driver that is then done elsewhere: the gain may be smaller than the wait. OPEN.
+Water that goes out of view is drawn up to three frames longer, behind what hides it. A question still open is not put again; after two frames the client waits for it. An answer from an earlier frame never stands in for the new one.
+
+**Gain:** only while water is in view. How the samples divide into in view and not is not known, so 0.05 ms on average and 0.18 near water are upper limits. `/perf` counts both. If most of the waiting is out of view, `tide` is worth little, and only the form with missing water would help, which we do not want.
+
+**OPEN:** the card is only 12 to 27% busy, so the wait is for the pipeline. Perhaps it hands work to the driver that is then done elsewhere, and the gain is smaller than the wait.
+
+**Tested outside the game** with the client's two rounds and its own waiting, a card of ours that answers after 0 to 4 frames, three waters, 3,000 frames each: water in view was drawn in every one.
 
 ## B. Keep the picture of the UI
 
@@ -179,8 +187,10 @@ Described only, not to be built now.
 | Switch | Left over |
 |---|---|
 | `shade` | takes most of what could be won at lamp shadows |
+| `told` | A, built |
+| `tide` | D, built |
 | `latent` | does not cover 0xD57820 (D) |
-| `ahead` | same place as A; saves 0.18 of A's 0.39 ms; must be off when A is on |
+| `ahead` | same place as A; saves 0.18 of A's 0.39 ms; does nothing while `told` is on |
 | `asked`, `onceonly`, `twice`, `keepblocks` | work inside one frame; nothing here overlaps |
 | `news` | the counter for A; changes nothing |
 | `math`, `distances` | make C and the detail steps cheaper, so the gain there is smaller than the old samples say |
@@ -203,8 +213,8 @@ In the game: `/perf ab` in one place, camera at rest, for A, with its own clock 
 
 ## Order
 
-1. A: let `news` run in the game. If it stays at 0, build the switch as described; if not, A falls or waits for the missing writer.
-2. D together with the next change to `latent`, if at all.
+1. A: let `news` run in the game. If it stays at 0, try `told`; if not, A falls or waits for the missing writer.
+2. D: stand at water with `tide` on, `/perf`, and read its line in the log.
 3. B only if the client's own UI is shown to blend in the usual way.
 
 C is left out.

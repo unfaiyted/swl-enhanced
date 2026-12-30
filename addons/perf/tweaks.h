@@ -114,6 +114,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_bones.h"
 #include "t_starts.h"
 #include "t_news.h"
+#include "t_told.h"
 #include "t_gather.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -164,6 +165,7 @@ static Tweak g_all[] = {
     {"blocks", "Blocks", "only counts: which of these numbers are put together anew though nothing has changed. Costs time", HOLD, once::can, blocks::set, 0, blocks::tell},
     {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, sparks::tick, sparks::tell}, // by name until it is measured in the game
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
+    {"told", "Told", "groups of things to draw tell when something is new with them, and are not asked in every frame", HOLD, listed::can, listed::set, listed::tick, listed::tell}, // by name until news has counted for long that nobody is missed
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
