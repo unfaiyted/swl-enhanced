@@ -116,9 +116,9 @@ Together 1,386 samples, 0.45% of the drawing thread and more than half of all it
 
 **What goes stands near the end.** The first list is closed up after a removal by moving everything behind the gap, one entry at a time (0xD88880 to 0xD88909), and a step of that is no cheaper than one of the search. In the samples the search has 494, the moving 15. So on average a few hundredths of the list lie behind what goes. It fits: what comes and goes is what was made last (effects, what is held, passers-by), while the scenery stays. In the second the moving (0xDA9AF0 to 0xDA9B02) has none.
 
-**How long the lists are is OPEN.** One full search of the first costs 1.7 µs at 5,000 entries, 3.4 at 10,000 and 6.8 at 20,000. The time in the samples would be about 80,000 models destroyed in 170 seconds with 10,000 in the list. The numbers to read: 0x1BDF944, `[0x21554CC]`+0x18, and 0x27086E4 less 0x27086E0 divided by 8; and calls to 0xD87760 a frame.
+**How long the lists are is OPEN.** One full search of the first costs 1.7 µs at 5,000 entries, 3.4 at 10,000 and 6.8 at 20,000. The time in the samples would be about 90,000 models destroyed in 170 seconds with 10,000 in the list. The numbers to read: 0x1BDF944, `[0x21554CC]`+0x18, and 0x27086E4 less 0x27086E0 divided by 8; and calls to 0xD87760 a frame.
 
-**Long frames.** In this recording never more than 1 ms for one search in a frame. But the cost is number that go times number that are there. Clearing a zone of 10,000 models takes between next to nothing and some 85 ms (three lists, about half full on average, 0.34 ns an entry), depending on whether they go last or first. 20,000 would be four times that. Whether it happens so is OPEN: no recording covers a change of zone. It is one candidate for the 12 frames of 74 to 133 ms of the drawing thread alone in [loading.md](loading.md). The searches also hold the lock of all models (0x26C2408), except for the third list.
+**Long frames.** In this recording never more than 1 ms for one search in a frame. But the cost is number that go times number that are there. Clearing a zone of 10,000 models would take some 50 ms by arithmetic (three lists, half full on average, 0.34 ns an entry), 20,000 four times that. If the last made go first, it is the search; if the first go first, the search is short and the moving in the first two lists costs instead, which the repair below does not touch (one `memmove` would). Whether it happens so is OPEN: no recording covers a change of zone. It is one candidate for the 12 frames of 74 to 133 ms of the drawing thread alone in [loading.md](loading.md). The searches also hold the lock of all models (0x26C2408), except for the third list.
 
 **Measured outside the game** (ticks of 0.5 ns, median of 201; the client's 0x61DF40, and with the locks and `free` taken out the whole of 0xDA9A70 and 0xD87760, median of 101):
 
@@ -140,7 +140,7 @@ All searches found the same place.
 
 ## 3. Fetching the parts of a draw list beforehand
 
-Open since finding 3 of [drawing.md](drawing.md); this narrows it to the one place where it is easy. When 0xD9D670 begins, all entries of the list lie one behind the other (`[list]`, first at +4, each begins with its own length), and each names its part at +0x88 (+0x84 behind the length, read at 0xE31571). The loop at 0xD9D732 then goes to one part after the other, and at each reads places that are not in the cache:
+Open since finding 3 of [drawing.md](drawing.md); this narrows it to the one place where it is easy. When 0xD9D670 begins, all entries of the list lie one behind the other (buffer at `[[list]]`, first entry at offset `[list+4]`, number in `[list+8]`; each begins with its own length), and each names its part at +0x88 (+0x84 behind the length, read at 0xE31571). The loop at 0xD9D732 then goes to one part after the other, and at each reads places that are not in the cache:
 
 | instruction behind the read | place in the part | samples |
 |---|---|---|
