@@ -83,10 +83,14 @@ static_assert(sizeof(Row) == 72, "laid out without gaps"); enum : U { ROW = 0x31
 inline U sum(const Row& r) { return fnv(&r.mark, sizeof r - 8); }
 inline Row row(U mark, const U8* key, const Text& text, U len, U size, U at) { Row r = {ROW, 0, mark, {}, text, len, size, at}; memcpy(r.key, key, KEY); r.sum = sum(r); return r; }
 inline bool good(const Row& r, U at) { return r.magic == ROW && r.sum == sum(r) && r.len <= MOST && r.size <= MOST + MOST / 128 + 16 && r.at < at && (r.len ? r.size || r.at : !r.size && !r.at); }
-// each(row, where). Returns the end of the last whole one, 0 if this is no such file: then it is begun anew
-template <class File, class F> U scan(File& f, F each) {
-    const U size = f.size(); std::string b; U from = 0; char h[FIRST]; if (size < FIRST || !f.read(0, h, FIRST) || memcmp(h, HEAD, FIRST)) return 0; U at = FIRST;
-    while (at <= size && size - at >= sizeof(Row)) { if (at < from || at + sizeof(Row) > from + b.size()) { b.resize(std::min<U>(1 << 16, size - at)); from = at; if (!f.read(at, &b[0], (U)b.size())) break; } Row r; memcpy(&r, &b[at - from], sizeof r); if (!good(r, at) || r.size > size - at - sizeof r) break; each(r, at); at += sizeof r + r.size; } return at;
+// each(row, where). Returns the end of the last whole one, 0 if there is none: then it is begun anew. What is damaged is skipped, and with it the rows that need it; a file that cannot be read keeps all it has (sure: false), as in ready.h
+template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
+    const U size = f.size(); std::string b; U from = 0, at = FIRST, end = 0; bool read = true; std::vector<std::pair<U, U>> gaps; std::vector<U> lost; auto whole = [&](const Row& r, U at) { return good(r, at) && r.size <= size - at - sizeof r; };
+    auto gone = [&](U at) { if (gaps.empty() && lost.empty()) return false; for (auto& g : gaps) if (at >= g.first && at < g.second) return true; return std::binary_search(lost.begin(), lost.end(), at); };
+    char h[FIRST]; if (size >= FIRST) { read = f.read(0, h, FIRST); if (read && !memcmp(h, HEAD, FIRST)) end = FIRST; }
+    while (read && at < size && size - at >= sizeof(Row)) { if (at < from || at + sizeof(Row) > from + b.size()) { b.resize(std::min<U>(1 << 16, size - at)); from = at; if (!f.read(at, &b[0], (U)b.size())) { read = false; break; } } Row r; memcpy(&r, &b[at - from], sizeof r);
+        if (!whole(r, at)) { U to = made::seek<Row>(f, at + 1, ROW, whole, read); if (!read) break; gaps.push_back({at, to}); at = to; continue; } if (r.at && gone(r.at)) lost.push_back(at); else each(r, at); end = at += (U)sizeof r + r.size; }
+    if (sure) *sure = read; return read ? end : size;
 }
 // The shader of the row at `at`, if that is the one for this key. False: not as expected
 template <class File> bool fetch(File& f, U at, const U8* key, int kind, std::string& out) {
