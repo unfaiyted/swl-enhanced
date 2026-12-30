@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, a softer loot list
+
+- The dark ground behind the list of what you got fades out to the right instead of ending at an edge, and is one piece for all lines
+- **When its time is up the lines fade one after another**, from the top down, and the ground goes down with them. What is left never moves. If something new comes meanwhile, whatever is still there comes back and goes on adding up
+- **"Move the HUD" shows an example list**: invented things of several qualities, shards and XP, with as many lines and as wide as your settings allow. What you really get meanwhile waits and is shown afterwards, for its full time
+
 ## 2026-12-29, 46% more frames
 
 - All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
