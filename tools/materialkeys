@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# Makes addons/perf/materials.h: which options the materials of the game set, for the shaders that `ready` makes before anybody has met them (addons/perf/variants.h).
+# usage: tools/materialkeys <game folder> [--look]        half a minute; reads some 340 MB of the game's database and changes nothing in the game
+#   --look   says what would come out and writes nothing
+#
+# Where they come from: every model in the game's database (RDB/le.idx, kind 1010030) says in plain text which textures its materials have, where each lies, which coordinates it uses, how the second one is blended with the first, and so on. The client makes the key of a shader from that and adds what the scene wants: which light, bones, fading. How it does so is not read from its code: the rules below were found by comparing the 116,000 materials with the keys that computers have wanted so far (keys.h), and with the options in the client's own file of shaders.
+# What is kept: 32 bytes for each kind of shader, which say which options of the source are set, as in keys.h. Nothing else: no name, no number and no value of a material, not which model or zone has it, not even how many do; no code and no source. They are sorted.
+# What the scene adds is left empty here. variants.h puts it in.
+import importlib.machinery, importlib.util, mmap, os, re, struct, sys
+sys.dont_write_bytecode = True; HERE = os.path.dirname(os.path.realpath(__file__)); loader = importlib.machinery.SourceFileLoader("shaderkeys", HERE + "/shaderkeys"); T = importlib.util.module_from_spec(importlib.util.spec_from_loader("shaderkeys", loader)); loader.exec_module(T)
+OUT, MODEL, INDEX = os.path.join(HERE, "..", "addons", "perf", "materials.h"), 1010030, 28 # INDEX: length of the head of le.idx
+HEAD = "// Made by tools/materialkeys, which says what this is and where it comes from. Not to be changed by hand.\n#pragma once\n#include \"keys.h\"\nnamespace made {\nstatic const Keys MATERIALS[] = {"
+NO = 15 # this texture is not there
+# ---------- the materials ----------
+def models(game):
+    d = os.path.join(game, "RDB", ""); files = {}
+    with open(d + "le.idx", "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        n, = struct.unpack_from("<I", m, 24); at = INDEX + 8 * n; all_ = []
+        for i in range(n):
+            if struct.unpack_from("<I", m, INDEX + 8 * i)[0] == MODEL: file, _, _, off, size = struct.unpack_from("<BBHII", m, at + 28 * i); all_.append((file, off, size))
+    for file, off, size in sorted(all_):
+        if file == 255: continue # not on this computer
+        if file not in files: files[file] = open(d + "%02d.rdbdata" % file, "rb")
+        files[file].seek(off); yield files[file].read(size)
+    for f in files.values(): f.close()
+def number(v): # '1.0f' and '1' are the same; None: something else
+    try: return float(v.rstrip("f"))
+    except ValueError: return None
+def materials(text): # of one model: name -> value, without the names somebody gave them
+    for m in re.finditer(rb"<Parameters>([^<]*)</Parameters>", text): yield {k.decode(): v.decode("latin1") for k, v in re.findall(rb"g_(\w+)=(&quot;.*?&quot;|\S+)", m[1]) if k != b"Name"}
+class Material:
+    def __init__(self, m): self.m = m
+    def on(self, k): return self.m.get("b" + k) == "true"
+    def int(self, k, other):
+        try: return int(self.m.get(k, other))
+        except ValueError: return other
+    def sampler(self, k, other=1): return self.int("n%sSampler" % k, other) # counted from 1; the key counts from 0
+    def channel(self, i): return max(0, self.int("nSmp%dChannel" % i, i) - 1) & 3
+    def moved(self, n, what): return int(any(number(self.m.get("Smp%d%s%s" % (i, a, w), str(d))) != d for i in range(1, n + 1) for a in "UV" for w, d in what))
+    def nought(self, k): return not re.search("[1-9]", self.m.get(k, ""))
+SHIFTED, RUNNING = (("Offs", 0.0), ("Tile", 1.0)), (("Speed", 0.0),)
+#        option in the key, its texture there, switch in the material, its texture there, its coordinates
+TEXTURE = [("DIFFUSEMAP", "DIFFUSE", "DiffuseMap", "DiffuseTex", "Diffuse"), ("DIFFUSEMAP2", "DIFFUSE2", "Diffuse2Map", "Diffuse2Tex", "Diffuse2"), ("SPECULAR2", "SPECULAR2", "Specular2Map", "Specular2Tex", "Specular2"), ("DETAILMAP", "DETAILMAP", "DetailMap", "DetailTex", None), ("SELFILLUM", "SELFILLUM", "SelfIllum", "SelfIllumTex", "SelfIllum"), ("MASK2", "MASK2", "Mask2Map", "Mask2Tex", "Mask2"), ("PARALLAX", "PARALLAX", "Parallax", "ParallaxTex", "Parallax"), ("SPECULAR", "SPECULAR", "SpecularMap", "SpecularTex", "Specular"), ("NORMALMAP", "NORMAL", "NormalMap", "NormalTex", "Normal"), ("ENVMAP", "ENVMAP", "EnvMap", "EnvTex", None), ("TINTMAP", "TINTMASK", "Tintmap", "TintmapTex", "TintMask"), ("LIGHTMAP", "LIGHTMAP", "Lightmap", "LightmapTex", "Lightmap")]
+def coordinates(m): return max([m.sampler(s, 2 if s == "Lightmap" else 1) for _, _, on, _, s in TEXTURE if s and m.on(on)] + [1])
+# ---------- the rules, one for each group. Each gives keys as option -> value; what is not named is 0 ----------
+def color_ps(m):
+    k = {"GAMMA_CORRECTION": 1, "NUMSAMPLERS": coordinates(m), "RIMLIGHTMAPSTAGE": NO, "TINTMAPDIFFUSE2": m.on("Tint2ndMat"), "SELFILLUM_ADDITIVE": m.on("SelfIllumAdditive"), "ALPHATESTED": m.on("AlphaTested"), "ALPHASAFE": m.on("AlphaSafe"), "BLEND2MODE": m.int("nBlendingMode2", 1), "TINTMASKEXT": m.on("TintExt"), "ALPHABLENDED": m.on("Transparency"), "DISABLE_LIGHTING": m.m.get("bLighting", "true") == "false", "ENV_HDR_IN_ALPHA": m.on("EnvHDRInAlpha"), "DISABLE_FOG": m.m.get("bEnableFog") == "false"}
+    for option, stage, on, tex, s in TEXTURE:
+        k[option], k[stage + "STAGE"] = int(m.on(on)), m.int(tex, -1) & 15 if m.on(on) else NO
+        if s: k[stage + "SAMPLER"] = max(0, m.sampler(s, 2 if s == "Lightmap" else 1) - 1) & 3 # also for a texture that is not there
+    free = max([m.int(t, -1) for t in m.m if t.endswith("Tex")] + [-1]) + 1 # the gloss shares its place with the normals and gets one of its own, behind all others; a second gloss comes right behind it
+    if k["SPECULAR"] and k["SPECULARSTAGE"] == k["NORMALSTAGE"]: k["SPECULARSTAGE"] = free
+    if k["SPECULAR2"] and k["SPECULARSTAGE"] < NO: k["SPECULAR2STAGE"] = k["SPECULARSTAGE"] + 1
+    k["SPECULAR"] = 2 if k["SPECULAR"] else int(number(m.m.get("SpecularAmt", "0")) != 0) # 2: from a texture, 1: one colour
+    k["SELFILLUM"] = 2 if k["SELFILLUM"] else int(not m.nought("SelfIllumColor") and number(m.m.get("SelfIllumAmt", "0")) != 0); yield k
+def color_vs(m):
+    n = coordinates(m); k = {"INPUT_GAMMA2LINEAR": 1, "NUMSAMPLERS": n, "PARALLAX": m.on("Parallax"), "DETAILMAP": m.on("DetailMap"), "SAMPLERS_TRANSFORM": m.moved(n, SHIFTED), "SAMPLERS_SCROLLING": m.moved(n, RUNNING), "NUM_UVS": max(m.channel(i) for i in range(1, min(n, 4) + 1)) + 1, **{"SMP%dCHANNEL" % i: m.channel(i) for i in range(1, 5)}}
+    for c in {m.on("VertexColor"), m.on("VertexColor") or m.on("VertexAlpha")}: yield {**k, "VERTEXCOLOR": c} # the model decides, too
+def depth(m, ps):
+    two, mask = m.on("Normal2Map"), "Mask2" if m.on("Mask2Map") else "Diffuse2"; blend = two and (m.on("Mask2Map") or m.on("Diffuse2Map")); test = m.on("AlphaTested") and m.on("DiffuseMap"); used = [0]
+    k = {"NORMAL_MAP": m.on("NormalMap"), "SECOND_NORMALMAP": two, "DETAILNORMAL": m.on("DetailNormal"), "PARALLAX": m.on("Parallax"), "BUMPSCALE": number(m.m.get("BumpAmt", "1")) != 1, "DIFFUSEMAP": test}
+    for option, s, on in (("NORMALSAMPLER", "Normal", m.on("NormalMap")), ("NORMAL2SAMPLER", "Normal2", two), ("PARALLAXSAMPLER", "Parallax", m.on("Parallax")), ("BLENDFSAMPLER", mask, blend), ("DIFFUSESAMPLER", "Diffuse", test)):
+        if on: used.append(m.sampler(s))
+        if ps: k[option] = max(0, m.sampler(s) - 1) & 3 if on or option == "DIFFUSESAMPLER" else 0
+    n = k["NUMSAMPLERS"] = max(used)
+    if ps: k.update(ALPHATESTED=m.on("AlphaTested"), BLENDFACTOR_MAP=blend, WRAP_LIGHTING=1)
+    else: c = coordinates(m); k.update({"SMP%dCHANNEL" % i: m.channel(i) for i in range(1, 5)}, SAMPLERS_TRANSFORM=m.moved(c, SHIFTED), SAMPLERS_SCROLLING=m.moved(c, RUNNING), NUM_UVS=max([m.channel(i) + 1 for i in range(1, min(n, 4) + 1)] + [0]))
+    for a in {False, m.on("VertexAlpha")}: yield {**k, "VERTEXALPHA_BLENDFACTOR": a} # not found out when it counts
+RULES = {("ModelDepthPass", "VS"): lambda m: depth(m, False), ("ModelDepthPass", "PS"): lambda m: depth(m, True), ("ModelColorPass", "VS"): color_vs, ("ModelColorPass", "PS"): color_ps}
+def packed(options, k): # as the client keeps it: 32 bytes, the options of the group from bit 32 on. None: a value that does not fit
+    v = 0
+    for name, x in k.items():
+        at, n = options[name]
+        if not 0 <= int(x) < 1 << n: return None
+        v |= int(x) << 32 + at
+    return v.to_bytes(32, "little")
+def main(args):
+    look = "--look" in args; args = [a for a in args if a != "--look"]
+    if len(args) != 1 or args[0].startswith("-"): sys.exit("usage: tools/materialkeys <game folder> [--look]")
+    names = {}
+    with open(os.path.join(args[0], "shader.cache.dx11"), "rb") as f: known = T.groups(f.read(), False, names)
+    seen, out, n, odd = set(), {g: set() for g in RULES}, 0, 0
+    for text in models(args[0]):
+        for m in materials(text):
+            n += 1; t = tuple(sorted(m.items()))
+            if t in seen: continue
+            seen.add(t); m = Material(m)
+            for g, rule in RULES.items():
+                for k in rule(m):
+                    b = packed(names[g], k)
+                    if b is None: odd += 1
+                    else: out[g].add(b)
+    print("%d materials, %d kinds of shader%s" % (n, sum(map(len, out.values())), ", %d with a value that does not fit left out" % odd if odd else "")); have = {g: (known[g][0], k) for g, k in out.items() if k}
+    for (name, stage), (_, k) in have.items(): print("    %d %s %s" % (len(k), name, stage))
+    text = T.write(have, HEAD); print("%d KB" % (len(text) >> 10))
+    if not look:
+        with open(OUT + ".new", "w") as f: f.write(text)
+        os.replace(OUT + ".new", OUT)
+if __name__ == "__main__": main(sys.argv[1:])

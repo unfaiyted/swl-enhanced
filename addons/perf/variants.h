@@ -25,6 +25,22 @@ struct Way { const Stage* s = 0; const U8* count = 0; U sharp = 0; Second second
     bool lit(const U8* key, U8* out) const { if (!light || !base(key, out) || made::bits(out, made::SHARED + light->at, light->n) == 1) return false; made::put(out, made::SHARED + light->at, light->n, 1); return true; } // whether the file has that one is for others to say
     U mark() const { U h = fnv(s->name.data(), s->name.size()); U v[4] = {(U)s->kind, s->layout, s->now, s->dx9}; return fnv(count, KEY, fnv(v, sizeof v, h)); } // what all of this group depends on
 };
+// ---------- what the materials of the game ask for, whether anybody has met it or not ----------
+// MATERIALS (materials.h) has which options a material sets; here is what the scene adds. On first visits to new zones the shaders that made the drawing wait were of this kind: a material that the client's file does not have in any light. The first table is short and has most of them; the second is long and has a few more
+struct Scene { const char* name; int kind; const char *when, *set; int uv; }; // when: only for materials with that. uv: so many sets of coordinates more than the material uses, as the model has them
+static const Scene SCENES[] = {
+    {"ModelColorPass", PS, "ALPHABLENDED=0", "", 0}, {"ModelColorPass", PS, "ALPHABLENDED=1", "VERTEX_LIGHTING=1", 0},
+    {"ModelColorPass", VS, "", "", 0}, {"ModelColorPass", VS, "", "SKIN=1", 0}, {"ModelColorPass", VS, "", "USE_FAOGEN=1", 0}, {"ModelColorPass", VS, "", "ALPHABLENDED=1 VERTEX_LIGHTING=1", 0},
+    {"ModelDepthPass", PS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1", 0}, {"ModelDepthPass", PS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1", 0},
+    {"ModelDepthPass", VS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1", 0}, {"ModelDepthPass", VS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1 SKIN=1", 0},
+};
+static const Scene FAR_SCENES[] = { // the same for `instance`; light from the corners, a rim of light, moved towards the camera, fading in and out
+    {"ModelColorPass", VS, "", "USE_INSTANCING=1", 0}, {"ModelColorPass", VS, "", "USE_INSTANCING=1 USE_FAOGEN=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "USE_INSTANCING=1", 0}, {"ModelDepthPass", VS, "", "USE_INSTANCING=1 DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1", 0}, {"ModelDepthPass", PS, "", "USE_INSTANCING=1 DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1", 0},
+    {"ModelColorPass", VS, "", "VERTEX_LIGHTING=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "VERTEX_LIGHTING=1", 0},
+    {"ModelColorPass", VS, "", "ALPHABLENDED=1 VERTEX_LIGHTING=1 ZSHIFT=1", 0}, {"ModelColorPass", VS, "", "ZSHIFT=1", 0}, {"ModelColorPass", VS, "", "SKIN=1 ZSHIFT=1", 0}, {"ModelColorPass", VS, "", "SKIN=1 VERTEX_LIGHTING=1", 0}, {"ModelColorPass", VS, "", "", 1}, {"ModelColorPass", VS, "", "ALPHABLENDED=1 VERTEX_LIGHTING=1", 1},
+    {"ModelDepthPass", PS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1 DITHER=1", 0}, {"ModelDepthPass", PS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1 DITHER=1", 0}, {"ModelDepthPass", VS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1 ZSHIFT=1", 0}, {"ModelDepthPass", VS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1 SKIN=1 ZSHIFT=1", 0},
+    {"ModelColorPass", PS, "ALPHABLENDED=1", "VERTEX_LIGHTING=1 ZSHIFT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "RIMLIGHT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ZSHIFT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ALPHABLENDED=1 VERTEX_LIGHTING=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ALPHABLENDED=1 VERTEX_LIGHTING=1 ZSHIFT=1", 0},
+};
 // ---------- in which order ----------
 // How usual are the settings of a key among those this computer has used? Tried on the visit above with what was known before: the first tenth held a third of the shaders for pixels and most of those for corners that were wanted, the first half three quarters and more
 struct Likely { const Stage* s; std::vector<std::map<U, U>> n; U all = 0; Likely(const Stage& s) : s(&s), n(s.options.size()) {}
