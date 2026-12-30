@@ -212,4 +212,6 @@ inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, u
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
+// The number of the writing in front, so that the UI, which reads in every step, sees without looking further that nothing is new.
+inline int numbered(char* o, int cap, const char* state, unsigned serial) { return snprintf(o, cap, "<S s=\"%010u\"%s", serial, state + 2); }
 }
