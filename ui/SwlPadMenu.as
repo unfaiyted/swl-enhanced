@@ -8,8 +8,10 @@ class SwlPadMenu {
     var arranging:Boolean; var picking:String; var choices:Array; var from_:Number; var kept:Array; var was:Number; var wasAt:Number; var many:Number; var asked:Number; var undo:Object; var said:String; var leaving:Number;
 
     function SwlPadMenu(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; page = row = top = 0; mc._visible = false; lines = []; picking = ""; said = ""; leaving = 0; arranging = true; kept = []; was = -1; many = 0; asked = 0; pages = SwlPadMenuRows.build(); SwlPadArt.panel(mc, W, H, "Controller settings");
-        var names:Array = []; for (var i:Number = 0; i < pages.length; i++) { names.push(pages[i].name); kept.push(0); } tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 44, W - 40, 5, names); title = new SwlPadHint(mc, "title", 32, 47, W - 60, 15, "left", true, SwlPadArt.TEXT);
+        mc = m; host = b; open = false; page = row = top = 0; mc._visible = false; lines = []; picking = ""; said = ""; leaving = 0; arranging = true; kept = []; was = -1; many = 0; asked = 0; pages = SwlPadMenuRows.build(); for (var i:Number = 0; i < pages.length; i++) kept.push(0);
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; SwlPadArt.panel(mc, W, H, "Controller settings"); var names:Array = []; for (var i:Number = 0; i < pages.length; i++) names.push(pages[i].name); tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 44, W - 40, 5, names); title = new SwlPadHint(mc, "title", 32, 47, W - 60, 15, "left", true, SwlPadArt.TEXT);
         for (var r:Number = 0; r < ROWS; r++) lines.push(line(r));
         card = SwlPadArt.clip(mc, "card"); card._x = 20; card._y = TOP; SwlPadArt.plate(card, 0, 0, W - 40, CARD * RH - 10, 3, 60); var hot:MovieClip = SwlPadArt.clip(card, "hot"); SwlPadArt.chosen(hot, 0, 0, W - 40, CARD * RH - 10, 60);
         var art:MovieClip = SwlPadArt.clip(card, "art"); art._x = 18; art._y = 19; art._xscale = art._yscale = 7000 / SwlPadBar.SIZE; SwlPadArt.box(art, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 5, SwlPadArt.CELL, 100); SwlPadArt.ring(art, 0, 0, SwlPadBar.SIZE, SwlPadBar.SIZE, 5, 1, SwlPadArt.LINE, 30);
@@ -30,7 +32,7 @@ class SwlPadMenu {
         return {mc:l, hot:hot, head:head, star:star, art:art, icon:undefined, path:"", arrows:arrows, slider:s, fill:fill, tick:tick, knob:knob, sw:w, lit:lit, dot:dot, key:new SwlPadHint(l, "k", 24, 4, 250, 14, "left", false, SwlPadArt.TEXT), name:SwlPadArt.text(l, "n", 22, 3, 390, 14, "left", false, SwlPadArt.TEXT), title:words_, val:SwlPadArt.text(l, "v", 0, 3, 10, 14, "right", false, SwlPadArt.COIN)};
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; picking = ""; undo = undefined; said = "";
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; picking = ""; undo = undefined; said = "";
         if (v) { SwlPadArt.place(mc, W, H); arranging = true; go(page); } else { kept[page] = row; SwlPadCfg.flush(); host.edit(false); }
     }
     function fit():Void { if (open) SwlPadArt.fit(mc, W, H); } // while its own size is being changed
@@ -99,6 +101,7 @@ class SwlPadMenu {
 
     // ---- drawing ----
     function redraw():Void {
+        if (!made) return;
         if (!open) return; var L:Array = list(); var n:Number = L.length; var from:Number = page == HOT && picking == "" ? CARD : 0; var rows:Number = ROWS - from; var here:Boolean = !slots();
         if (!(row >= 0 && row < n)) row = 0; if (L[row].head != undefined && row + 1 < n) row++; if (row < top) top = row; if (row == top && row > 0 && L[row - 1].head != undefined) top = row - 1; if (row >= top + rows - 1) top = row - rows + 2; if (top > n - rows) top = n - rows; if (!(top >= 0)) top = 0;
         tabRow._visible = picking == ""; title.visible = picking != ""; for (var t:Number = 0; t < tabs.length; t++) SwlPadArt.lit(tabs[t], t == page);

@@ -14,7 +14,7 @@ import com.Utils.ID32;
 class SwlPadBar {
     static var SIZE:Number = 42; static var STEP:Number = 45; static var SPREAD:Number = 72; static var HALF:Number = 146; static var WIDE:Number = 568; static var TALL:Number = 88; /* the whole hotbar */ static var POTION:Number = 9269472;
     static var inst:SwlPadBar; static var RING:Array = [5, 76, 75, 15, 11]; static var TOUCH:Number = 11; // screens the touchpad goes through; its button number
-    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var idle:SwlPadIdle; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var log:SwlPadLog; var cast:SwlPadCast; var dodge:SwlPadDodge; var gains:SwlPadGains; var mouse:SwlPadMouse; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
+    var root:MovieClip; var bar:MovieClip; var halves:Array; var slots:Array; var energy:Array; var side:Number; var tick:Number; var menu:SwlPadMenu; var screens:Array; var shown:Number; var next:Number; var asked:Number; var quests:SwlPadQuests; var idle:SwlPadIdle; var tracker:SwlPadTrack; var target:SwlPadTarget; var chat:SwlPadChat; var write:SwlPadWrite; var later:SwlPadLater; var log:SwlPadLog; var cast:SwlPadCast; var dodge:SwlPadDodge; var gains:SwlPadGains; var mouse:SwlPadMouse; var map:SwlPadMapWin; var sticks:String; var party:SwlPadParty; var frames:SwlPadFrames; var moved:SwlPadMoved; var hand:Boolean; var keys:SwlPadKeys; var tip:SwlPadTip; // hand: the keyboard or mouse was used last
     var placing:SwlPadPlace; var trail:SwlPadFollow; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
     var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
@@ -32,7 +32,8 @@ class SwlPadBar {
     function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; cds = {}; items = {}; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = bagNews = true; hide = []; signals = []; }
     var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
-    function start():Void {
+    function start():Void { // when the game opens its windows, at each teleport too, all of this is in one frame. So the parts of the large windows come later, see SwlPadLater
+        var began:Number = getTimer();
         front(0); spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
         loader = new MovieClipLoader(); SwlPadArt.base = root; belongings(true);
@@ -68,6 +69,7 @@ class SwlPadBar {
         screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 14), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); trail = new SwlPadFollow(root.createEmptyMovieClip("follow", 72), this); root.placing.steady = true; readConfig();
         idle = new SwlPadIdle(this); var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
+        later = new SwlPadLater(this, began);
     }
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
         var q:Number; if (!v) {
@@ -349,7 +351,7 @@ class SwlPadBar {
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
         goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
-        tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
+        tick++; if (later.left.length > 0) later.frame(); SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
         target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }

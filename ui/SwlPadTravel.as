@@ -8,7 +8,10 @@ class SwlPadTravel {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var list:Array; var groups:Array; var areas:SwlPadList; var spots:SwlPadList; var money:SwlPadHint; var frameOf:MovieClip; var pic:MovieClip; var picId:Number; var noPic:Object; var loader:MovieClipLoader; var none:TextField;
     var name:TextField; var cost:SwlPadHint; var note:SwlPadHint; var text:TextField; var help:SwlPadHint; var sure:SwlPadSure; var why:Boolean; var written:String; var told:Boolean; var prices:Object; var aim:Number;
     function SwlPadTravel(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; sel = 0; list = []; groups = []; why = false; noPic = {}; prices = {}; aim = 0; told = false; mc._visible = false; SwlPadArt.panel(mc, W, H, "Teleport"); money = new SwlPadHint(mc, "money", 260, 13, W - 282, 15, "right", false, SwlPadArt.COIN);
+        mc = m; host = b; open = false; sel = 0; list = []; groups = []; why = false; noPic = {}; prices = {}; aim = 0; told = false; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Teleport"); money = new SwlPadHint(mc, "money", 260, 13, W - 282, 15, "right", false, SwlPadArt.COIN);
         SwlPadArt.key(mc, "from", 116, 50, "L1"); areas = new SwlPadList(mc, "areas", b, 20, 74, 222, 7, 36, 0, 16); SwlPadArt.key(mc, "to", 116, 332, "R1"); for (var i:Number = 0; i < areas.lines.length; i++) areas.lines[i].hot._alpha = 55; // the brighter bar is where you are choosing
         var rules:MovieClip = SwlPadArt.clip(mc, "rules"); SwlPadArt.rule(rules, 252, 52, 1, 304, 55); SwlPadArt.group(rules, 14, LOW - 6, W - 28, PH + 20); spots = new SwlPadList(mc, "spots", b, SX, 54, W - SX - 28, 9, 34, 140, 16); none = SwlPadArt.text(mc, "none", 24, 200, W - 48, 16, "center", false, SwlPadArt.FAINT); none.multiline = true; none._height = 60;
         frameOf = SwlPadArt.clip(mc, "pic"); frameOf._x = 24; frameOf._y = LOW + 4; SwlPadArt.box(frameOf, 0, 0, PW, PH, 6, SwlPadArt.CELL, 80); var hold:MovieClip = SwlPadArt.clip(frameOf, "hold"); var mask:MovieClip = SwlPadArt.clip(frameOf, "mask"); SwlPadArt.box(mask, 0, 0, PW, PH, 6, 0xFFFFFF, 100); hold.setMask(mask); SwlPadArt.ring(SwlPadArt.clip(frameOf, "edge"), 0, 0, PW, PH, 6, 1, SwlPadArt.LINE, 40);
@@ -62,7 +65,7 @@ class SwlPadTravel {
     }
 
     // ---- the picture, which the game has for every place ----
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; sure.no(); why = false; if (v) { prices = {}; SwlPadArt.place(mc, W, H); load(); redraw(); } else picture(0); }
+    function show(v:Boolean):Void { if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; sure.no(); why = false; if (v) { prices = {}; SwlPadArt.place(mc, W, H); load(); redraw(); } else picture(0); }
     function load():Void {
         var was:Number = aim > 0 ? aim : list[sel].id; aim = 0; list = places(); groups = []; for (var i:Number = 0; i < list.length; i++) { var g:Object = groups[groups.length - 1]; if (g == undefined || g.id != list[i].group) groups.push(g = {id:list[i].group, name:list[i].region, from:i, n:0}); g.n++; list[i].at = groups.length - 1; if (list[i].id == was) sel = i; } if (sel >= list.length) sel = 0;
     }

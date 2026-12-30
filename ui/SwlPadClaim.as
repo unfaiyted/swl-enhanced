@@ -6,9 +6,12 @@ class SwlPadClaim {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var given:Boolean; var kind:Number; var now:MovieClip; var foundAt:Number; // kind: which of the two is there, -1 none; now: the game's window
     var list:SwlPadList; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var none:TextField; var count:TextField; var said:String; var bad:Boolean; var calm:Boolean; var wait:Object; var tip:Object; var still:Number; var shownAt:Number;
     function SwlPadClaim(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = given = bad = calm = false; kind = -1; n = at = getTimer(); tries = still = foundAt = shownAt = 0; said = ""; mc._visible = false; SwlPadArt.panel(mc, W, H, HEADS[0]); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT);
-        list = new SwlPadList(mc, "list", b, 20, 50, W - 48, ROWS, 33, 120, 15); none = SwlPadArt.text(mc, "none", 20, 160, W - 40, 15, "center", false, SwlPadArt.SOFT); none.text = "Nothing is waiting for you."; detail = new SwlPadDetail(mc, "detail", b, 14, 324, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
+        mc = m; host = b; open = given = bad = calm = false; kind = -1; n = at = getTimer(); tries = still = foundAt = shownAt = 0; said = ""; mc._visible = false;
         var self:SwlPadClaim = this; clock = b.root.createEmptyMovieClip("claimclock", 45); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, HEADS[0]); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT);
+        list = new SwlPadList(mc, "list", b, 20, 50, W - 48, ROWS, 33, 120, 15); none = SwlPadArt.text(mc, "none", 20, 160, W - 40, 15, "center", false, SwlPadArt.SOFT); none.text = "Nothing is waiting for you."; detail = new SwlPadDetail(mc, "detail", b, 14, 324, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     function stop():Void { hideTip(); clock.removeMovieClip(); if (now._parent != undefined) now._visible = true; }
 
@@ -24,7 +27,7 @@ class SwlPadClaim {
         if (tries < 3 && (tries == 0 || n - at > 2999)) { tries++; at = n; host.request(ME); } // again if the DLL missed it; after that the game's window stays
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && kind < 0) { host.showScreen(0); SwlPadCfg.tap("NONE"); return; } open = v; mc._visible = v; ask.no(); wait = undefined; say(""); hideTip();
+        if (v == open) return; if (v && kind < 0) { host.showScreen(0); SwlPadCfg.tap("NONE"); return; } if (v && !made) make(); open = v; mc._visible = v; ask.no(); wait = undefined; say(""); hideTip();
         if (v) { SwlPadArt.place(mc, W, H); SwlPadArt.label(mc["head"], HEADS[kind]); still = 0; shownAt = n; list.items = []; list.sel = list.top = 0; ask.touch(); redraw(); return; }
         if (now._parent == undefined) return; now._visible = true; if (!given) DistributedValue.SetDValue(VARS[kind], false);
     }

@@ -7,14 +7,17 @@ class SwlPadLayout {
     static var GROUPS:Array = ["Displays", "Messages"]; // the second: what the game shows now and then, see SwlPadMoved. All of it is always listed, with an example in its place
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var parts:Array; var group:Number; var kept:Number; var tab:TextField; var example:MovieClip; var frame_:MovieClip; var box:MovieClip; var head:TextField; var sub:SwlPadHint;
     function SwlPadLayout(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; sel = group = kept = 0; example = SwlPadArt.clip(mc, "example"); mc._visible = false; frame_ = SwlPadArt.clip(mc, "frame"); box = SwlPadArt.clip(mc, "box"); SwlPadArt.glass(box, 0, 0, 470, 116, 6, SwlPadArt.CLEAR);
+        mc = m; host = b; open = false; sel = group = kept = 0; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; example = SwlPadArt.clip(mc, "example"); frame_ = SwlPadArt.clip(mc, "frame"); box = SwlPadArt.clip(mc, "box"); SwlPadArt.glass(box, 0, 0, 470, 116, 6, SwlPadArt.CLEAR);
         head = SwlPadArt.text(box, "head", 10, 32, 450, 18, "center", false, SwlPadArt.TEXT); SwlPadArt.key(box, "from", 14, 31, "L1"); SwlPadArt.key(box, "next", 427, 31, "R1"); tab = SwlPadArt.text(box, "tab", 60, 8, 350, 14, "center", true, SwlPadArt.GOLD); SwlPadArt.key(box, "less", 14, 7, "L2"); SwlPadArt.key(box, "more", 427, 7, "R2"); sub = new SwlPadHint(box, "sub", 10, 62, 450, 13, "center", false, SwlPadArt.SOFT);
     }
     static function num(k:String, other:Number):Number { var n:Number = Number(DistributedValue.GetDValue(k)); return isNaN(n) ? other : n; }
     static function module(n:String):MovieClip { return n == "" ? undefined : _global.com.Utils.HUDController.GetModule(n); }
     static function mode(v:Boolean):Void { _global.com.Utils.GlobalSignal.SignalSetGUIEditMode.Emit(v); } // empty displays show a placeholder then
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; mode(v); host.cast.preview(v); host.dodge.preview(v); host.gains.preview(v); host.party.preview(v); host.frames.preview(v); if (!v) { SwlPadCfg.flush(); return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; mode(v); host.cast.preview(v); host.dodge.preview(v); host.gains.preview(v); host.party.preview(v); host.frames.preview(v); if (!v) { SwlPadCfg.flush(); return; }
         list();
         if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(470, 116); box._xscale = box._yscale = k * 100; box._x = s.x + (s.width - 470 * k) / 2; box._y = s.y + s.height * .4; redraw();
     }

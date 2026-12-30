@@ -4,13 +4,16 @@ class SwlPadTargetMenu {
     static var W:Number = 250; static var RH:Number = 25; static var TOP:Number = 32; // about the size of the game's own menu for a person
     var mc:MovieClip; var ground:MovieClip; var host:SwlPadBar; var open:Boolean; var id:ID32; var who:String; var list:SwlPadList; var head:TextField; var help:SwlPadHint; var sure:SwlPadSure; var whom:ID32; var other:Boolean; // whom: somebody other than the target, set before the screen is shown
     function SwlPadTargetMenu(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; mc._visible = false; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
+        mc = m; host = b; open = false; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; var b:SwlPadBar = host; ground = SwlPadArt.clip(mc, "ground"); head = SwlPadArt.text(mc, "head", 12, 5, W - 24, 14, "left", true, SwlPadArt.TEXT); list = new SwlPadList(mc, "list", b, 5, TOP, W - 10, 12, RH, 4); help = new SwlPadHint(mc, "help", 12, 0, W - 24, 13, "left", false, SwlPadArt.SOFT); sure = new SwlPadSure(mc, "sure", 5, 0, W - 10);
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (!v) { open = false; mc._visible = false; return; }
         other = whom != undefined; id = other ? whom : host.target.current(); whom = undefined; if (!SwlPadTarget.real(id)) { SwlPadMapWin.start(); return; }
         if (id.IsPlayer() && !id.Equal(Character.GetClientCharID()) && SwlPadPerson.ready()) { _global.com.Utils.GlobalSignal.SignalShowFriendlyMenu.Emit(id, SwlPadTarget.named(id), false); if (SwlPadPerson.menu() != undefined) { host.showScreen(17); return; } } // the game's own menu, see SwlPadPerson
-        open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); beside(); mc._visible = true; redraw();
+        if (!made) make(); open = true; sure.no(); who = SwlPadTarget.named(id); SwlPadArt.short(head, who); list.sel = 0; list.set(entries()); beside(); mc._visible = true; redraw();
     }
     function beside():Void { // beside the target if it is on the screen, else beside the middle
         var h:Number = TOP + list.items.length * RH + 34; sure.mc._y = h - 32; var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(W, h + 32); mc._xscale = mc._yscale = k * 100; var p:Object = Character.GetCharacter(id).GetScreenPosition(); var x:Number = v.x + v.width / 2 + 70; var y:Number = v.y + v.height * .35;

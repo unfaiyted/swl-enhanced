@@ -9,11 +9,14 @@ class SwlPadShop {
     var tab:Number; var tabs:Array; var list:SwlPadList; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false; SwlPadArt.panel(mc, W, H, "Shop"); money = new SwlPadHint(mc, "money", 110, 13, W - 134, 14, "right", false, SwlPadArt.COIN);
-        tabs = SwlPadArt.strip(mc, "tab", 24, 44, 360, 5, TABS); note = SwlPadArt.text(mc, "note", 390, 48, W - 414, 13, "right", false, SwlPadArt.FAINT);
-        list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); detail = new SwlPadDetail(mc, "detail", b, 14, 355, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
+        mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false;
         back_(); ShopInterface.SignalOpenShop.Connect(onOpen, this);
         var self:SwlPadShop = this; clock = b.root.createEmptyMovieClip("shopclock", 41); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Shop"); money = new SwlPadHint(mc, "money", 110, 13, W - 134, 14, "right", false, SwlPadArt.COIN);
+        tabs = SwlPadArt.strip(mc, "tab", 24, 44, 360, 5, TABS); note = SwlPadArt.text(mc, "note", 390, 48, W - 414, 13, "right", false, SwlPadArt.FAINT);
+        list = new SwlPadList(mc, "list", b, 22, 78, W - 48, 9, 30, 210, 14); detail = new SwlPadDetail(mc, "detail", b, 14, 355, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
 
     // ---- following the game's shop ----
@@ -42,7 +45,7 @@ class SwlPadShop {
         var c:MovieClip = _root["shopcontroller"]; if (w != undefined && c["SlotCloseShop"] != undefined) c["SlotCloseShop"](); if (win() != undefined || w == undefined) s.CloseShop();
     }
     function show(v:Boolean):Void {
-        if (v == open) return; open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
         if (v) { parked = false; SwlPadArt.place(mc, W, H); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
     }
     function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); clock.removeMovieClip(); }

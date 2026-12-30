@@ -7,7 +7,10 @@ class SwlPadWrite {
     static var PHRASES:Array = ["Hello!", "Thank you!", "Ready!", "One moment, please.", "Can we group up?", "Well done!", "Sorry!", "Goodbye!"]; static var MAX:Number = 200;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var text:String; var way:Number; var row:Number; var col:Number; var upper:Boolean; var signs:Boolean; var phrase:Number; var added:String; var keys:Array; var low:Array; var line:TextField; var to:TextField; var help:SwlPadHint; var help2:SwlPadHint; var goal:Object; var kept:String; // goal: another window asks for a few words instead of a chat line
     function SwlPadWrite(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Chat"); SwlPadArt.key(mc, "from", 205, 11, "L1"); SwlPadArt.key(mc, "next", W - 51, 11, "R1"); to = SwlPadArt.text(mc, "to", 238, 14, W - 290, 14, "center", true, SwlPadArt.TEXT);
+        mc = m; host = b; open = false; text = ""; way = 0; row = 1; col = 0; upper = false; signs = false; phrase = -1; keys = []; low = []; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; SwlPadArt.panel(mc, W, H, "Chat"); SwlPadArt.key(mc, "from", 205, 11, "L1"); SwlPadArt.key(mc, "next", W - 51, 11, "R1"); to = SwlPadArt.text(mc, "to", 238, 14, W - 290, 14, "center", true, SwlPadArt.TEXT);
         SwlPadArt.box(mc, 40, 46, W - 84, 30, 3, SwlPadArt.GROUND, 60); SwlPadArt.ring(mc, 40.5, 46.5, W - 85, 29, 3, 1, SwlPadArt.LINE, 26); line = SwlPadArt.text(mc, "line", 46, 50, W - 92, 14, "left", false, SwlPadArt.TEXT);
         for (var r:Number = 0; r < 4; r++) for (var c:Number = 0; c < COLS; c++) keys.push(key("k" + r + "_" + c, 40 + c * K, 86 + r * 40, K - 4));
         for (var i:Number = 0; i < LAST.length; i++) low.push(key("low" + i, 40 + i * 2 * K, 86 + 160, K * 2 - 4)); help = new SwlPadHint(mc, "help", 10, H - 48, W - 20, 13, "center", false, SwlPadArt.SOFT); help2 = new SwlPadHint(mc, "help2", 10, H - 28, W - 20, 13, "center", false, SwlPadArt.SOFT);
@@ -15,7 +18,7 @@ class SwlPadWrite {
     function key(n:String, x:Number, y:Number, w:Number):Object { var m:MovieClip = SwlPadArt.clip(mc, n); m._x = x; m._y = y; SwlPadArt.plate(m, 0, 0, w, 36, 3, 100); var hot:MovieClip = SwlPadArt.clip(m, "hot"); SwlPadArt.chosen(hot, 0, 0, w, 36, 100); return {hot:hot, t:SwlPadArt.text(m, "t", 0, 7, w, 14, "center", true, SwlPadArt.TEXT)}; }
     function ask(title:String, verb:String, start:String, most:Number, back:Number, done:Function, me:Object):Void { kept = text; text = start; goal = {title:title, verb:verb, most:most, back:back, done:done, me:me}; if (start != "" && !isNaN(Number(start))) row = col = 0; host.showScreen(14); } // Circle leaves without an answer
     function drop():Void { if (goal != undefined) { text = kept; goal = undefined; } } // kept while the game asks something in between
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; if (!v && host.next != 10) drop(); if (v) { added = undefined; SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
+    function show(v:Boolean):Void { if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; if (!v && host.next != 10) drop(); if (v) { added = undefined; SwlPadArt.place(mc, W, H); redraw(); } } // an unfinished line stays for next time
     static function word(token:String):String { var s = _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", token); return s == undefined || s == "" || String(s).indexOf(" ") >= 0 ? undefined : String(s); }
     function whom():String { var t = host.target.current(); return SwlPadTarget.real(t) && t.IsPlayer() && !t.Equal(host.me) ? SwlPadTarget.named(t) : undefined; }
     function possible(i:Number):Boolean { return WAYS[i][1] == "" || (word(WAYS[i][1]) != undefined && (WAYS[i][0] != "Whisper" || whom() != undefined)); }

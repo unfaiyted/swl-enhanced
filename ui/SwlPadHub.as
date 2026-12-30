@@ -63,7 +63,10 @@ class SwlPadHub {
     static var told:Object = {}; static var points:Array = [0, 0]; static var most:Array = [0, 0]; // what other screens said with tell(); ability and passive points that can be spent, counted when the menu opens; how many the game lets you keep, 0: not known
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var sel:Number; var top:Number; var kept:Array; var tiles:Array; var tabs:Array; var says:SwlPadHint; var sure:SwlPadSure; var help:SwlPadHint; var bar:MovieClip; var last:Array; var counted:Boolean; var tries:Number;
     function SwlPadHub(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; page = sel = top = 0; kept = [0, 0, 0, 0]; tiles = []; tabs = []; mc._visible = false; SwlPadArt.panel(mc, W, H, "Menu"); tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, PAGES);
+        mc = m; host = b; open = false; page = sel = top = 0; kept = [0, 0, 0, 0]; tiles = []; tabs = []; mc._visible = false;
+    }
+    var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
+        made = true; SwlPadArt.panel(mc, W, H, "Menu"); tabs = SwlPadArt.strip(mc, "tab", 20, 44, W - 40, 5, PAGES);
         for (var i:Number = 0; i < COLS * ROWS; i++) {
             var t:MovieClip = SwlPadArt.clip(mc, "t" + i); t._x = 20 + (i % COLS) * (TW + GAP); t._y = TOP + Math.floor(i / COLS) * (TH + GAP); SwlPadArt.plate(t, 0, 0, TW, TH, 3, 80);
             var hot:MovieClip = SwlPadArt.clip(t, "hot"); SwlPadArt.chosen(hot, 0, 0, TW, TH, 100); SwlPadArt.text(t, "t", 2, 47, TW - 4, 14, "center", false, SwlPadArt.TEXT); badge(t, TW - 5, 5); t.pts0 = t.pts1 = ""; t.pic = ""; tiles.push(t);
@@ -119,7 +122,7 @@ class SwlPadHub {
         var a:Array = about(e); var game:Boolean = a[3] != undefined ? SwlPadCfg.num(a[3]) == 0 : e[1] == "v" || (e[1] == "k" && e[2] != "CTRL+SHIFT+F1"); return a[2] + (game ? (a[2] == "" ? "" : " ") + "The game's window, with the pointer." : "");
     }
 
-    function show(v:Boolean):Void { if (v == open) return; open = v; mc._visible = v; sure.no(); if (!v) { kept[page] = sel; return; } SwlPadArt.place(mc, W, H); page = sel = top = tries = 0; count(); redraw(); }
+    function show(v:Boolean):Void { if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; sure.no(); if (!v) { kept[page] = sel; return; } SwlPadArt.place(mc, W, H); page = sel = top = tries = 0; count(); redraw(); }
     function press(b:Number):Void {
         if (b != SwlPadMenu.CROSS) sure.no(); var n:Number = ITEMS[page].length; var row:Number = Math.floor(sel / COLS); var end:Number = Math.floor((n - 1) / COLS); var c:Number = sel % COLS; var wide:Number = Math.min(COLS, n - row * COLS);
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { kept[page] = sel; page = (page + (b == SwlPadMenu.L1 ? PAGES.length - 1 : 1)) % PAGES.length; sel = kept[page]; top = 0; }
