@@ -8,6 +8,7 @@
 
 ## Not released
 
+- Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
 - Chat: links that players keep in script files, with single quotation marks or with the brackets around the link, are links now too. If a name in brackets is none, `swlpad.log` says how it was written, never what was said
 - Fixed: `/perf config load` could stay without an answer. If the configuration is set already it says so at once, and all switches are written in one go, so Perf cannot start with half of them
 - Changing settings waits while another program writes `addon.ini`, and nothing of that file can get lost. If a click in the settings menu cannot be written, the log says so. Before the first change since the start of the game the file is kept as `addon.ini.bak`
@@ -34,7 +35,7 @@
 - `told` ("Groups of things say when they change"), off by default and not tried in the game yet: the game no longer asks thousands of groups in every frame whether anything is new with them. Leave `news` on for a long trip first; it should say "nobody told: 0"
 - `tide` ("No waiting to know if water is still in view"), off by default and not tried in the game yet: near water the game waits for the graphics card a little less
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
-- `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
+- `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. **Tried since: no gain.** The files of the game bring the finished result for nearly every mesh, so there was nothing to convert
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
 - `points` and `lockwait` no longer keep other switches of Perf from going off while the game loads, and `lockwait` leaves no way into our DLL behind when it is off
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms

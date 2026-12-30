@@ -8,7 +8,7 @@ Study of 2026-12-29, nothing built and nothing tried in the game. Addresses with
 
 | | What | Where | State | Costs in long frames | Gain | Risk |
 |---|---|---|---|---|---|---|
-| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock | 0xCE7E90 | mechanism PROVEN, cost estimated | below 1 ms for nearly every mesh, 1.6 to 5 ms for the largest | mostly under 1 ms a frame; no frame falls below 33 ms by it alone | low |
+| 1 | A loader holds the client's one drawing lock while it converts all points of a mesh, which needs no lock. **But it hardly ever does: the file brings the finished picture** (see 2) | 0xCE7E90 | PROVEN by the game and the files | none | none | |
 | 2 | The drawing thread holds the same lock for the whole picture; loaders cannot make buffers meanwhile | 0xC60776 to 0xC607F0 | PROVEN; that it lengthens frames was NOT confirmed | at most 4 of 34 noted long frames | unknown, small | high |
 | 3 | "17,000 meshes" are changes of step; at most about one file is loaded for nine of them | 0xD1A60B | PROVEN for the counter, LIKELY for the share | see below | a margin saves work, not long frames | low |
 | 4 | One buffer for points and one for triangles for each part of a mesh, with a pool | 0xC44BA0, 0xC450E0 | PROVEN | about 0.1 ms a second on the drawing thread | none, dropped | |
@@ -47,6 +47,22 @@ First visits, from 22:42:40 on, without the lines at a change of zone (`perf.csv
 **First appearance on the drawing thread.** The client uses the freedom of D3D11: buffers and textures of models are made by the loaders. In 170 s and some 35,000 changes of step there is one sample of a buffer being created on the drawing thread, and next to none of state objects (0xD41940) or shaders. Input layouts (0xDE4C60) belong to the setting up of shaders, not to the mesh. What is left there is known: putting textures in (`spread`, `unpack`), the visibility tree (`tree`), shaders at first use (`ready`). Taking old parts away costs 264 ms in 170 s (0xCDB200 from 0xD99338), well spread. The scene was not a first visit, so new combinations of shaders and states are missing from it. OPEN: what DXVK does at the first use of a buffer or pipeline. That happens inside the driver and was not looked at.
 
 ## 2. The lock that a loader holds for nothing
+
+**Corrected on 2026-12-30: this happens to next to no mesh, so there is nothing to gain.** In the game `points` counted 0 parts, in 3 minutes of zone 3030 and on the first visit to zone 3130, with 16,995 things coming into the picture. The study had read the function and its cost, but not whether it is reached. It is asked for at 0xCE9409 only if all of this holds:
+
+- The mesh has no such picture yet (+0x734, asked at 0xCE93BD). **Nearly every one has:** the file brings it. The part `INF0` of a mesh (read by 0xCEB4E0), from its version 3 on, holds the picture finished, 16 bytes a point. If its length is what the client expects (width x height x 16), the texture is made straight from it at 0xCEB5F9, and the lock is held for that alone, as `points` wanted it.
+- It is not part of a tree: the four flags +0x48C to +0x48F are `g_bLeafBillboard`, `g_bFrond`, `g_bLeafMesh` and `g_bBranch` of the material (0xD1B597 to 0xD1B60C), not settings of the player.
+- Its material is neither `river` nor `lava` (+0x62C, 0x1A and 0x1B).
+
+No setting of the player stands in the way: PROVEN for this function.
+
+| 4,899 parts in 2,500 files picked at random | |
+|---|---|
+| the picture is in the file, with exactly the length the client expects | 4,769 |
+| length 0: 112 parts of trees and 15 rivers, for which the client wants none | 127 |
+| older `INF0` (version 2), would be converted | 3 |
+
+Our way in is right: the only call of 0xCE7E90 is the one at 0xCE9409, and the test runs the client's own function through both places and counts every mesh. What follows was written before and is kept for the mechanism.
 
 0xCE7E90 is called for each part of a mesh (0xCE9409), unless a flag (+0x48C to +0x48F) or the kind of material (0x1A, 0x1B) rules it out. It fills a texture with 16 bytes for each point:
 
