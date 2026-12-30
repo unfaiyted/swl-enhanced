@@ -25,7 +25,7 @@ static bool names(void** to) { DWORD o; if (!VirtualProtect((void*)g_name, 4, PA
 static bool set(bool on) {
     using namespace patch; if (on) {
         if (!g_page) { g_page = (U8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); if (!g_page) return false; g_d = (decltype(g_d))(g_page + DATA); g_d->find = (void*)g_was; g_d->place = g_page + NAME; g_our = (Find)(void*)g_page; write(g_page + NAME, swlpad_oddName, swlpad_oddNameEnd, {(void*)&g_d->lib, (void*)&g_d->names, &g_d->name}); write(g_page, swlpad_oddFind, swlpad_oddFindEnd, {(void*)&g_d->finds, &g_d->find}); FlushInstructionCache(GetCurrentProcess(), g_page, DATA); }
-        g_d->name = *g_import; g_d->finds = g_d->names = 0; bool ok = true; // the page stays from last time: the address anew for (auto& c : g_call) { c.to = g_page; ok &= lead(c); } if (ok && names((void**)&g_d->place)) { g_on = true; tick(); return true; }
+        g_d->name = *g_import; g_d->finds = g_d->names = 0; bool ok = true; /* the page stays from last time: the address anew */ for (auto& c : g_call) { c.to = g_page; ok &= lead(c); } if (ok && names((void**)&g_d->place)) { g_on = true; tick(); return true; }
     }
     bool ok = names(g_import); for (auto& c : g_call) if (c.to) ok &= undo(c); g_on = false; if (g_held) { g_d->lib = 0; Sleep(50); FreeLibrary(g_held); g_held = 0; } return ok && !on; // whoever has just been told the handle asks the library itself within a few instructions
 }
