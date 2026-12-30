@@ -22,7 +22,7 @@ If something fails, correct it and run the job again; an existing draft gets the
 `.github/workflows/release.yml`. Only the draft job may write to the repository. The actions are pinned to commit hashes. What `setup.sh` downloads is cached, and checked by hash again each time.
 
 - **Build and package** (Linux): `setup.sh build`, `build.sh test`, `release/package.sh`, then `test/release/linux.sh`.
-- **Windows**: `test/release/windows.ps1` in Windows PowerShell 5.1 and in PowerShell 7, then `test/release/loader.ps1`. That last one asks whether Windows loads our `faultrep.dll` or its own; the answer is in the summary of the run, and it does not stop a release. Once it is known, remove `continue-on-error`.
+- **Windows**: `test/release/windows.ps1` in Windows PowerShell 5.1 and in PowerShell 7, then `test/release/loader.ps1`. That last one looks whether Windows loads our `faultrep.dll` or its own; the answer is in the summary of the run, and since a run on 2026-12-28 answered it (ours), a wrong answer stops a release. It also starts the core and Perf in a stand-in for the game, set up for mouse and keyboard, looks that nothing of ours starts in the launcher, and lets `test/consts.cpp` draw with Microsoft's Direct3D, which is only for information.
 
 ## On your own computer
 
@@ -38,6 +38,7 @@ test/release/linux.sh build/release/swl-controller-0.1.0-test  # installs into a
 | | |
 |---|---|
 | `install.sh`, `install.ps1`, `remove.ps1`, `README.txt` | for the player |
+| `WINDOWS-install.cmd`, `WINDOWS-remove.cmd`, `WINDOWS-report.cmd` | to double-click; each only starts `install.ps1` |
 | `mod/` | our DLLs, the default `swlpad.ini`, the addons, and the UI as `ui/bare.sh` compiles it |
 | `tools/` | the steps the installers use. `addgame.sh` with the four `.py` files, and `addgame.cs`, which does the same on Windows |
 | `licences/` | our own (MIT), Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
@@ -54,4 +55,14 @@ Windows has no Python, so the four scripts exist a second time in C#, which Powe
 
 ## Windows: what the installer does not do
 
-It changes no settings of Windows, not even the rule for scripts: a right-click > "Run with PowerShell" works with the usual one. It downloads nothing, and needs administrator rights only if the game's folder cannot be written otherwise. If the game is running and one of the files to be replaced is in use, it stops before changing anything.
+It changes no settings of Windows, not even the rule for scripts: the `.cmd` files ask PowerShell to pass over it for that one start. It downloads nothing and never asks for administrator rights: the mod writes its settings into the game's folder while you play, so a folder the player may not write to would not do anyway, and the installer says what to do then. If the game is running and one of the files to be replaced is in use, it stops before changing anything.
+
+It does not get around Smart App Control: where that is on, unsigned DLLs do not load, and as the game imports `faultrep.dll` it would not start. The installer stops there. The file names of the package are compared with `SHA256SUMS` first; that finds damage and missing files, not a forged zip, for the sums lie in the same one.
+
+`swlpad_shaders.exe` is in the package but only installed with `-Helper`: it is needed by `ready` alone, which is off, and an extra program is one more thing for a scanner to ask about.
+
+## Virus scanners
+
+What we do to look like what we are: nothing is packed or hidden, each DLL has its name and version (`src/version.rc`), the copies we run lie in `<game>/swlpad/run` and not in the folder for temporary files, and the sums are published. What we cannot change: the files are unsigned and hook functions. A signature costs money each year; it would help against SmartScreen and is what Smart App Control asks for. A false find can be reported to the maker of the scanner, for Defender at Microsoft's page for submitting files; whoever publishes the release does that. Never tell players to switch their scanner off.
+
+The first trial on a real Windows: [windows-trial.md](windows-trial.md).

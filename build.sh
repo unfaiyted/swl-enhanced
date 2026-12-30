@@ -1,11 +1,14 @@
 #!/bin/sh
 set -e; cd "$(dirname "$0")"; mkdir -p build/test
 CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestamp -Wall -Wno-misleading-indentation"
-$CXX -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def -luser32
+# res <file> <name of the DLL> <what it is> [version]: its details in Explorer. A release sets SWL_VERSION. The loader has a number of its own, for with each new one the game has to be started anew
+V="${SWL_VERSION:-0.0.0}"; res() { rv="${4:-$V}"; rn="${rv%%-*}"; toolchain/bin/i686-w64-mingw32-windres -O coff -DNUMBER="$(echo "$rn" | tr . ,),0" -DVERSION="\\\"$rv\\\"" -DNAME="\\\"$2\\\"" -DWHAT="\\\"$3\\\"" src/version.rc "$1"; }
+mkdir -p build/res; res build/res/loader.o faultrep.dll "SWL Controller: loads the mod into Secret World Legends" 1.1.0; res build/res/core.o swlpad_core.dll "SWL Controller: core"; res build/res/helper.o swlpad_shaders.exe "SWL Controller: makes shaders for the game beforehand"
+$CXX -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def build/res/loader.o -luser32
 [ -f build/liblua.a ] || { mkdir -p build/lua; ls third_party/lua/*.c | xargs -P 4 -I{} sh -c 'toolchain/bin/i686-w64-mingw32-clang -O2 -c {} -o build/lua/$(basename {} .c).o'; toolchain/bin/i686-w64-mingw32-ar rcs build/liblua.a build/lua/*.o; }
-$CXX -shared -o build/swlpad_core.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi
+$CXX -shared -o build/swlpad_core.dll src/core.cpp build/res/core.o build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi
 cp src/swlpad.ini build/
-for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then $CXX -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
+for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Controller: addon $n"; $CXX -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
 if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; build/mapper_test src/swlpad.ini
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; build/perf_test

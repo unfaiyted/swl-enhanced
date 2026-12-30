@@ -99,6 +99,8 @@ X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, st
 
 (Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
 
+A section `[Windows]` with lines like `X=0` names another default for real Windows, not Wine or Proton. For tests under Wine the variable `SWLPAD_LIKE_WINDOWS` has it read, too.
+
 ## What the menu says about them
 
 `cards.ini` beside it holds the texts, in UTF-8. All of it is optional, unknown lines are passed over, and an addon without the file works as before: one page without tabs, with titles and defaults.

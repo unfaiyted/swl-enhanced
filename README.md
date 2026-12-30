@@ -109,15 +109,15 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
 1. Install the game in Steam and start it once.
 2. Download `swl-controller-<version>.zip` from the project's Releases page and unpack it into a folder of its own.
 3. Run the installer in it:
-   - **Windows 10 and 11:** right-click `install.ps1` > "Run with PowerShell". Nothing else is needed.
+   - **Windows 10 and 11:** close the game, then double-click `WINDOWS-install`. Nothing else is needed. What Windows or a virus scanner may say about unsigned files is in the `README.txt` of the zip
    - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`
 
-   The first time it asks whether you play with a controller. Without one you get only the addons, and the game keeps its own controls.
+   The first time it asks how you play. With mouse and keyboard you get only the addons, and the game keeps its own controls: type `/pad` in its chat for the settings and `/perf` for the frame rate.
 
    It takes the fonts, icons and maps from your own game, which is why the download has none.
-4. In Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.
+4. With a controller: in Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.
 
-**Update:** the same with the new zip; your settings are kept. **Remove:** `remove.ps1` on Windows, `./install.sh remove` on Linux. More is in the `README.txt` of the zip.
+**Update:** the same with the new zip; your settings are kept. **Remove:** `WINDOWS-remove` on Windows, `./install.sh remove` on Linux. More is in the `README.txt` of the zip.
 
 ### Building it yourself (Linux)
 

@@ -1,0 +1,47 @@
+# First trial on Windows
+
+For the first person who runs the mod in the game on a real Windows, with mouse and keyboard and without a controller. About half an hour. Nobody has done this before: something may not work. If the game does not start any more, step 6 puts everything back.
+
+## Before
+
+- Windows 10 or 11, the game installed, started once, and **DirectX 11** chosen in the options of its launcher (the usual setting).
+- **Smart App Control** must be off already. Look under Windows Security > App & browser control > Smart App Control settings. If it is on, stop here: it blocks our files, and we do not ask anybody to switch protection off. The installer looks, too.
+- Note the frame rate without the mod: in the game stand still in Agartha, wait a minute, and read it from Steam's own counter (Steam > Settings > In Game). Write down the number and where you stood.
+
+## The trial
+
+1. **Download** `swl-controller-<version>.zip` from the page you were given. Right-click it > "Extract All".
+2. **Install:** close the game and its launcher. Double-click `WINDOWS-install` in the folder, and type 1 for mouse and keyboard. Windows may ask first, because the files are not signed; `README.txt` says what that means. No administrator rights are asked for. If a virus scanner reports something, stop, note its exact words, and do not switch it off.
+3. **Start the game.** It must look and play as before: same bars, same keys, same mouse. No cross hotbar, no new windows.
+4. **Five things to try**
+   1. Press Enter, type `/pad`, press Enter: a page with settings opens. Click a switch on and off, close it with the mouse, open it again.
+   2. Type `/perf`: a few lines in the chat, among them the frame rate and which switches are on.
+   3. Go back to the place from before, stand still for a minute, and write down the frame rate again.
+   4. Play for 15 minutes: a fight, a teleport, a change of zone, a shop, the bags. Look for flicker, missing things, wrong colours, stutter.
+   5. Leave the game the usual way, start it again, and look whether your settings from 1 are still there.
+5. **Report:** double-click `WINDOWS-report`. It writes `swlpad-report.txt` beside itself and shows it. Read it, then send it back, also if all went well.
+6. **Remove:** close the game, double-click `WINDOWS-remove`, start the game once more: all as before.
+
+## What to send back
+
+- `swlpad-report.txt`
+- the two frame rates and the place
+- for each of the five things: worked, or what happened instead
+- every message of Windows or a virus scanner, word by word or as a picture
+
+The report holds our own log (only kinds of lines we know), Windows version, processor, graphics card and driver, name of the virus scanner, our settings, and crashes of the game that Windows noted. It leaves out names of people and computers, addresses, chat, and everything the game itself writes.
+
+## What only a real computer can tell
+
+| | Why the test on GitHub cannot |
+|---|---|
+| Does the game itself start with our DLL and find its places in it? | There is no game there, only a stand-in |
+| Is it faster, and by how much? | Everything was measured under Linux with DXVK. Windows uses Microsoft's Direct3D, where drawing costs something else |
+| Do AMD, Intel and NVIDIA drivers draw the same with our switches? | There is no graphics card there |
+| Do overlays (Steam, NVIDIA, Discord) get along with us? They change the same functions | None runs there |
+| What do SmartScreen, Defender and other scanners say about a file few people have? | The computers there are set up differently |
+| A game under `Program Files`, or Funcom's own installation | Only copied in part |
+
+## Which switches of Perf a stranger gets
+
+The defaults of `addons/perf/options.ini`, except `consts`: its reason is the way DXVK hands out memory, and it has never been measured with Microsoft's Direct3D, so on real Windows it is off (`[Windows]` in that file). `latent`, `lumps` and `ready` are off everywhere. What needs Wine or Linux (`gather`, `stacks`) says so and does nothing. If the picture is wrong, switch Perf off on the `/pad` page and see whether it is right again; that alone is a good answer.

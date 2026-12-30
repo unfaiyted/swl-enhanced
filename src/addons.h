@@ -16,6 +16,7 @@
 #include "stagehand.h"
 #include "motors.h"
 #include "cards.h"
+#include "copies.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -34,9 +35,11 @@ static int hData(const AddonHost*, const char* k, char* o, int n) {
 }
 static void hLog(const AddonHost* h, const char* f, ...) { char b[512]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); say("[%s] %s", h->name, b); }
 static int ini(const AddonHost* h, const char* file, const char* sec, const char* k, const char* d, char* o, int n) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s%s", h->dir, file); return (int)GetPrivateProfileStringA(sec, k, d, o, n, p); }
+static bool onWindows() { static const bool is = getenv("SWLPAD_LIKE_WINDOWS") || !GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version"); return is; } // Microsoft's own, not Wine. The variable is for tests
+static bool otherDefault(const char* file, const char* key, char* o, int n) { return onWindows() && GetPrivateProfileStringA("Windows", key, "", o, n, file) > 0; } // options.ini may name another default for real Windows, in [Windows]: Key=default
 static int hSetting(const AddonHost* h, const char* k, const char* d, char* o, int n) { // what addon.ini does not name is as options.ini has it, so that a default has one place
     int l = ini(h, "addon.ini", "Settings", k, "\x01", o, n); if (l != 1 || *o != 1) return l;
-    char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; lstrcpynA(o, d, n); return (int)strlen(o);
+    char b[160], v[16]; if (ini(h, "options.ini", "Options", k, "", b, sizeof b) > 0 && sscanf(b, "%*63[^|]|%*c|%15[^|]", v) == 1) d = v; char p[MAX_PATH + 80], w[16]; snprintf(p, sizeof p, "%soptions.ini", h->dir); if (otherDefault(p, k, w, sizeof w)) d = w; lstrcpynA(o, d, n); return (int)strlen(o);
 }
 static int hSaved(const AddonHost* h, const char* k, const char* d, char* o, int n) { return ini(h, "saved.ini", "Saved", k, d, o, n); }
 static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%ssaved.ini", h->dir);
@@ -103,7 +106,7 @@ static void board(Canvas& v) { // drawing thread
 
 // ---------- the addons ----------
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
-struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 80] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
+struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 128] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false; volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
 static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
@@ -138,17 +141,17 @@ static void unload(Slot& s) {
     s.mod = 0; if (!strcmp(s.name, "follow")) following(false); if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
 }
 static void load(Slot& s) {
-    s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], tmp[MAX_PATH]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
+    s.tried = true; char src[MAX_PATH + 80], mark[MAX_PATH + 80], name[80], game[MAX_PATH + 32]; snprintf(src, sizeof src, "%saddon.dll", s.dir); snprintf(mark, sizeof mark, "%sstarting", s.dir);
     // The marker holds how many starts in a row did not get as far as 120 frames. One may be a game that was closed at once, so only the second keeps the addon off.
     FILETIME m; int unfinished = 0; if (stamp(mark, &m) && CompareFileTime(&s.dll, &m) <= 0) { if (FILE* f = fopen(mark, "rb")) { if (fscanf(f, "%d", &unfinished) != 1 || unfinished < 1) unfinished = 1; fclose(f); } else unfinished = 1; }
     if (unfinished > 1) { say("addon %s: the game did not survive its last two starts, so it stays off. Switch it off and on, or replace it, to try again", s.name); s.kept = true; return; }
     if (unfinished) say("addon %s: its last start was cut short, trying once more", s.name);
     if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
-    static unsigned n; GetTempPathA(sizeof tmp, tmp); snprintf(s.file, sizeof s.file, "%sswlpad_%s_%lu_%lx_%u.dll", tmp, s.name, GetCurrentProcessId(), GetTickCount(), n++); // a copy, so the original can be replaced
+    static unsigned n; snprintf(name, sizeof name, "swlpad_%s_%lu_%lx_%u.dll", s.name, GetCurrentProcessId(), GetTickCount(), n++); snprintf(game, sizeof game, "%.*s", (int)(strlen(g_root) - strlen("swlpad\\addons\\")), g_root); // the game's folder
     s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer}; s.frames = 0; s.slow = 0;
     if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
-    if (CopyFileA(src, s.file, FALSE) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
+    if (copies::make(game, src, name, s.file, sizeof s.file) && (s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError();
     if (go) a = go(&s.host);
     if (!a || a->abi != ADDON_ABI) { if (a && a->stop) a->stop(); say(!go ? "addon %s: cannot load it (%lu)" : a ? "addon %s: made for another version" : "addon %s: refused to start", s.name, e); if (s.mod) FreeLibrary(s.mod); s.mod = 0; DeleteFileA(s.file); unload(s); return; }
     AcquireSRWLockExclusive(&g_lock); s.a = a; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, %s", s.name, a->title ? a->title : "");
@@ -168,7 +171,7 @@ static std::vector<Option> options(const char* addon) {
     std::vector<Option> o; char f[MAX_PATH + 80]; static thread_local char b[16384]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
     for (char* l = b; *l && o.size() < cards::MOST; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
-        int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n';
+        int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n'; if (char w[16]; n >= 3 && otherDefault(f, q.key, w, sizeof w)) memcpy(q.def, w, sizeof w);
         if (good && ((t == 'b' && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);
     }
     return o;

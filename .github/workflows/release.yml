@@ -50,6 +50,8 @@ jobs:
           cp build/notes.md build/release/
       - name: Linux installer
         run: test/release/linux.sh "build/release/swl-controller-$VERSION"
+      - name: A program for the Windows test
+        run: toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o build/test/consts.exe test/consts.cpp -ld3d11 -ld3dcompiler_47
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
@@ -68,6 +70,7 @@ jobs:
             build/release-test/ui
             build/release-test/Hotkeys.xml
             build/test/fakegame.exe
+            build/test/consts.exe
           if-no-files-found: error
           retention-days: 5
 
@@ -104,12 +107,11 @@ jobs:
       - name: Installer, PowerShell 7
         shell: pwsh
         run: .\test\release\windows.ps1 -Package $env:UNPACKED -Made made\release-test
-      # A question, not a condition, until it has been answered once (docs/release.md); the answer is in the summary of the run
-      - name: Does Windows load our DLL?
+      # What it saw is in the summary of the run
+      - name: Our DLLs in a stand-in for the game
         if: ${{ !cancelled() }}
-        continue-on-error: true
         shell: powershell
-        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe
+        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe -Consts made\test\consts.exe
 
   draft:
     name: Draft release

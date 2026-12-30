@@ -8,6 +8,10 @@
 
 ## Not released
 
+- Windows: double-click `WINDOWS-install`, `WINDOWS-remove` or `WINDOWS-report`. The installer asks whether you play with mouse and keyboard or a controller, also finds the game without Steam or lets you drag its folder in, checks that the download is whole, and says clearly why if something stops it. The report is a text file for us, without names. Still not tried in the game on Windows
+- On real Windows `consts` of Perf is off by default: it was only measured with DXVK under Linux
+- The copies of our DLLs that run while you play lie in the game's folder (`swlpad/run`) instead of the one for temporary files, and are cleared away at the next start
+- Removing also takes away the chat commands we wrote into `Scripts` and the notes of Perf. Your own scripts and addons stay
 - After a teleport or a loading screen our interface is there in smaller steps: first the bars, then the large windows, one a frame. A window you open before that is complete at once. `swlpad.log` says how long it took. Not tried in the game yet
 - `watch` of Perf also notes who has the game close and open all its windows, and under Linux why a thread stood still: no processor free, memory fetched from the disk, or waiting
 - `onesweep`, a switch of Perf ("One clean-up when many windows close"), off by default and not tried in the game yet: at a teleport Flash looks through its memory once and not after each window

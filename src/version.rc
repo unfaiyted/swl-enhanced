@@ -1,0 +1,30 @@
+// What Explorer shows under Properties > Details of our DLLs and the helper. build.sh gives the names: a file that says what it is and where it comes from is easier to trust, for people and for virus scanners.
+#include <winver.h>
+1 VERSIONINFO
+FILEVERSION NUMBER
+PRODUCTVERSION NUMBER
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_UNKNOWN
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "ProductName", "SWL Controller"
+      VALUE "ProductVersion", VERSION
+      VALUE "FileVersion", VERSION
+      VALUE "FileDescription", WHAT
+      VALUE "OriginalFilename", NAME
+      VALUE "InternalName", NAME
+      VALUE "CompanyName", "SWL Controller, a fan project"
+      VALUE "LegalCopyright", "MIT licence"
+      VALUE "Comments", "Not made or supported by the makers of the game"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

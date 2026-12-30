@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include "host.h"
+#include "copies.h"
 
 static char g_dir[MAX_PATH];
 static FILE* g_log;
@@ -89,13 +90,12 @@ extern "C" DWORD WINAPI ReportFault(void*, DWORD) { logf_("client reported a cra
 
 // ---------- live reload ----------
 static bool swapCore(int n) {
-    char src[MAX_PATH + 32], tmp[MAX_PATH], live[MAX_PATH + 48];
-    snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); GetTempPathA(sizeof tmp, tmp);
-    snprintf(live, sizeof live, "%sswlpad_%lu_%d.dll", tmp, GetCurrentProcessId(), n); // run a copy, so the original can be replaced
-    if (!CopyFileA(src, live, FALSE)) { logf_("core: copy failed (%lu)", GetLastError()); return false; }
+    char src[MAX_PATH + 32], name[48], live[MAX_PATH + 80];
+    snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); snprintf(name, sizeof name, "swlpad_%lu_%d.dll", GetCurrentProcessId(), n);
+    if (!copies::make(g_dir, src, name, live, sizeof live)) { logf_("core: copy failed (%lu)", GetLastError()); return false; } // a copy runs, so the original can be replaced
     HMODULE m = LoadLibraryA(live); StartFn start = m ? (StartFn)GetProcAddress(m, "swlpad_start") : 0;
     if (!start) { logf_("core: new build won't load (%lu), keeping the current one", GetLastError()); if (m) FreeLibrary(m); DeleteFileA(live); return false; }
-    static HMODULE curMod; static char curFile[MAX_PATH + 48];
+    static HMODULE curMod; static char curFile[MAX_PATH + 80];
     AcquireSRWLockExclusive(&g_lock); const Core* old = g_core; g_core = 0; ReleaseSRWLockExclusive(&g_lock);
     if (old) { if (old->stop()) { FreeLibrary(curMod); DeleteFileA(curFile); } else logf_("core: old thread stuck, leaving it loaded"); }
     static Host host = {SWLPAD_ABI, g_dir, logf_, &g_lastRecentre};
@@ -106,7 +106,8 @@ static bool swapCore(int n) {
     logf_("core: %s (built %s)", old ? "RELOADED" : "started", c->build); return true;
 }
 static DWORD WINAPI watchThread(void*) {
-    char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {};
+    copies::sweep(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {};
+    if (GetFileAttributesA(src) == INVALID_FILE_ATTRIBUTES) logf_("core: swlpad_core.dll is not there (%lu). A virus scanner may have taken it", GetLastError());
     for (int n = 0;; Sleep(500)) {
         WIN32_FILE_ATTRIBUTE_DATA a;
         if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a) || !CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
@@ -114,14 +115,19 @@ static DWORD WINAPI watchThread(void*) {
     }
 }
 
+static void about() { // for whoever reads the log
+    HMODULE n = GetModuleHandleA("ntdll.dll"); if (auto wine = (const char*(__cdecl*)())GetProcAddress(n, "wine_get_version")) { logf_("Wine %s", wine()); return; }
+    OSVERSIONINFOW v = {}; v.dwOSVersionInfoSize = sizeof v; if (auto f = (LONG(WINAPI*)(OSVERSIONINFOW*))GetProcAddress(n, "RtlGetVersion"); f && !f(&v)) logf_("Windows %lu.%lu.%lu", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber);
+}
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) {
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) return TRUE; // Funcom's launcher asks for this DLL too. Nothing of ours belongs there: it would start the addons, read the controller and end without a picture, which looked like a start that failed
-    GetModuleFileNameA(h, g_dir, MAX_PATH); if (char* s = strrchr(g_dir, '\\')) s[1] = 0;
+    copies::folder(h, g_dir);
     char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
-    logf_("swlpad loaded in %s", exe);
+    logf_("swlpad loaded in %s", exe); about();
+    if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
     oAsync = (KeyFn)hookImport("USER32.dll", "GetAsyncKeyState", (void*)hAsync);

@@ -11,7 +11,7 @@ G="$T/Secret World [Legends] ü"; cp -r "$T/game" "$G"; before=$(state "$G"); U=
 ok "installs" "$(run)" 0; ok "the core is there" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""; ok "the keys are there" "$(grep -c 'SLASH\|F6\|F7\|made by' "$G/Data/Gui/Custom/Hotkeys.xml")" 4
 ok "fonts, icons and maps were added" "$(( $(stat -c %s "$U/SwlPadBar.swf") > $(stat -c %s "$P/mod/ui/SwlPad/SwlPadBar.swf") )) $(grep -c '<M ' "$U/maps/maps.xml")" "1 3"
 cp -r "$U" "$T/ui"; cp "$G/Data/Gui/Custom/Hotkeys.xml" "$T/"
-echo "; mine" >> "$G/swlpad.ini"; echo "; mine" >> "$G/swlpad/addons/status/addon.ini"; echo old > "$G/swlpad_core.dll"; mkdir "$G/swlpad/addons/mine"; echo x > "$G/swlpad/addons/mine/main.lua"
+echo "; mine" >> "$G/swlpad.ini"; echo "; mine" >> "$G/swlpad/addons/status/addon.ini"; echo old > "$G/swlpad_core.dll"; mkdir -p "$G/swlpad/addons/mine" "$G/swlpad/run" "$G/Scripts"; echo x > "$G/swlpad/run/swlpad_12_0.dll"; printf "/setoption SwlPadArgs \"%%1\"\n" > "$G/Scripts/pad"; echo x > "$G/swlpad/addons/perf/results.csv"; echo x > "$G/swlpad/addons/mine/main.lua"
 ok "updates" "$(run)" 0; ok "settings are kept" "$(tail -qn1 "$G/swlpad.ini" "$G/swlpad/addons/status/addon.ini" | sort -u)" "; mine"; ok "the core is new again" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""
 ok "removes" "$(run remove)" 0; ok "an addon of the player stays" "$(cat "$G/swlpad/addons/mine/main.lua")" x; rm -r "$G/swlpad"; ok "nothing else is left" "$(state "$G")" "$before"
 
