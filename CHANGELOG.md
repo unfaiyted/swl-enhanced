@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **`lumps` and `margin` leave alone what is near**: with another step of detail a thing has a slightly other outline, and the crosshair and the game's search for what is in view go by it, so both could shift a little what can be aimed at. Now both only touch what is farther away than anybody can be aimed at, 65 m and more, and farther when you zoom out. What is left over is in `docs/performance.md`: after a leap of the camera something near may be some frames late. `lumps` may do a little less now; not measured in the game since
 - `/perf heaps` (who holds the memory) is a tool for developers now and off: it could crash or freeze the game, rarely and only in the moment of that command. What we found is repaired, but it still makes the game stand for moments. None of the switches do this
 - Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
 - Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
