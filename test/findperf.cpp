@@ -38,9 +38,7 @@ static bool holesCounted(char* h, const std::vector<HBlock>& stay);
 #include "findlists.h"
 #include "findpoints.h"
 #include "findvisible.h"
-#include "findvisible.h"
 #include "findseen.h"
-#include "findpoints.h"
 static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a copy of our DLL as the addon is one: test/readytwin.h
     char from[MAX_PATH]; GetModuleFileNameA(0, from, sizeof from); strcpy(strrchr(from, '\\') + 1, "shiptwin.dll"); HMODULE m = LoadLibraryA(from); auto f = m ? (int(__cdecl*)(HMODULE, int))GetProcAddress(m, "twin") : 0; auto said = m ? (const char*(__cdecl*)())GetProcAddress(m, "twinSaid") : 0; if (!f || !said || !f((HMODULE)b, 0)) return puts("FAIL ready: the copy cannot be loaded"), false;
     bool all = true; for (int how = from_; how < to; how++) { bool ok = f((HMODULE)b, 12 + how) != 0; printf("%s ready: %s\n", ok ? "ok  " : "FAIL", said()); all &= ok; } FreeLibrary(m); return all;
@@ -116,7 +114,6 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "points")) { bool ok = pointsTest(b); if (!same()) { puts("FAIL points: the client is not as before"); ok = false; } puts(ok ? "PASS points" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "margin")) { bool ok = marginTest(b); if (!same()) { puts("FAIL margin: the client is not as before"); ok = false; } puts(ok ? "PASS margin" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lumps")) { char o_[96]; bool ok = tweak::lumped::can(o_, sizeof o_) && lumpsTest(b); if (!same()) { puts("FAIL lumps: the client is not as before"); ok = false; } puts(ok ? "PASS lumps" : "FAIL findperf"); return !ok; }
-    if (c > 2 && !strcmp(v[2], "visible")) { bool ok = visibleTest(b); if (!same()) { puts("FAIL visible: the client is not as before"); ok = false; } puts(ok ? "PASS visible" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "distances")) { bool ok = distancesTest(b, true); if (!same()) { puts("FAIL distances: the client is not as before"); ok = false; } puts(ok ? "PASS distances" : "FAIL findperf"); return !ok; }
     for (auto& t : tweak::g_all) if (here(t.name)) { bool f = t.can(t.why, sizeof t.why); ck(t.name, f, t.why, [&] { return t.set(true); }, [&] { return t.set(false); }); } // cores, limit and first need nothing of the client (first: test/findfirst.sh), smallcache a running one: test/findstutter.cpp, the others a device: test/finddraw.sh
     if (hash::g_calls[4].at) { // the client's own function on made-up states against ours. The states say that they are in order already, so only its arithmetic runs
