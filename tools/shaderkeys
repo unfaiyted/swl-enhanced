@@ -13,15 +13,15 @@ class Bad(Exception): pass
 def fnv(b, h=0x811C9DC5):
     for c in b: h = (h * 0x1000193 & 0xFFFFFFFF) ^ c
     return h
-def groups(m, keys=True): # of a file of shaders of the client, as shipped.h reads it: (object, stage) -> (layout: a value for the names and places of its options, the bits they take, keys)
-    at, out = 0, {}
+def groups(m, keys=True, names=None): # names: a place for the options of each group, name -> (first bit, bits). Of a file of shaders of the client, as shipped.h reads it: (object, stage) -> (layout: a value for the names and places of its options, the bits they take, keys)
+    at, out, last = 0, {}, {}
     def word():
         nonlocal at; at += 4; return struct.unpack_from("<I", m, at - 4)[0]
     def text():
         nonlocal at; n = word(); at += n; return m[at - n:at]
     def options(h):
-        nonlocal at; n, = struct.unpack_from("<H", m, at); at += 2; bits = 0
-        for _ in range(n): b = text() + m[at:at + 2]; at += 2; h = fnv(b, (h * 31 + len(b) - 2) & 0xFFFFFFFF); bits |= ((1 << b[-1]) - 1) << b[-2]
+        nonlocal at; n, = struct.unpack_from("<H", m, at); at += 2; bits = 0; last.clear()
+        for _ in range(n): b = text() + m[at:at + 2]; at += 2; last[b[:-2].decode()] = b[-2], b[-1]; h = fnv(b, (h * 31 + len(b) - 2) & 0xFFFFFFFF); bits |= ((1 << b[-1]) - 1) << b[-2]
         return h, bits
     word()
     if word() != 0x41434853 or word() != 0x21: raise Bad("another kind of file")
@@ -31,6 +31,7 @@ def groups(m, keys=True): # of a file of shaders of the client, as shipped.h rea
         for stage in STAGES:
             if not word(): continue
             (layout, own), k = options(shared), []
+            if names is not None: names[name, stage] = dict(last)
             for _ in range(word()):
                 if keys: k.append(bytes(m[at:at + 32]))
                 at += 32; n = word(); at += n
@@ -83,8 +84,9 @@ def missed(raw, known): # a file from somebody: [(object, stage, key)]
         try: out.append((m[1], m[2], plain(bytes.fromhex(m[4]), g[1])))
         except Bad as e: raise Bad("line %d: %s" % (i, e))
     return out
-def write(have):
-    s = ["// Made by tools/shaderkeys, which says what this is. Not to be changed by hand.\n#pragma once\nnamespace made {\nstruct Keys { const char* name; int kind; unsigned layout, count, sum; const char* text; }; // sum: over all keys as they are unpacked\nstatic const Keys KEYS[] = {"]
+HEAD = "// Made by tools/shaderkeys, which says what this is. Not to be changed by hand.\n#pragma once\nnamespace made {\nstruct Keys { const char* name; int kind; unsigned layout, count, sum; const char* text; }; // sum: over all keys as they are unpacked\nstatic const Keys KEYS[] = {"
+def write(have, head=HEAD):
+    s = [head]
     for (name, stage), (layout, keys) in have.items():
         k = sorted(keys, key=lambda k: k[::-1]); t = base64.b64encode(pack(k)).decode()
         s.append('    {"%s", %d, 0x%08X, %d, 0x%08X, // %s' % (name, KIND[stage], layout, len(k), fnv(b"".join(k)), stage)); s.append("\n".join('        "%s"' % t[i:i + 160] for i in range(0, len(t), 160)) + "},")
