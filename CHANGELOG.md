@@ -3,6 +3,7 @@
 ## Not released
 
 - **`shipped` also brings most of the shaders that are not in the game's file**: they differ from one that is there in the place of one texture, so a few numbers are changed instead of compiling for 30 to 100 ms while you play. Of the 27 shaders that held up the drawing on a tour through five zones it would have brought 26
+- `shaderroom` also gives back the 2,560 shaders of the colour correction, 25.6 MB: it had refused their source because that includes a file from a subfolder
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list of 2,145 keys that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
 
 ## 2026-12-29, a softer loot list
