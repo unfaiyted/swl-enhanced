@@ -34,8 +34,8 @@ inline void word(uint32_t* px, const Mask& m, int x0, int y0) { for (int y = 0; 
 // The words, and the line they make: in the grey strip under the field for the news, from the left
 enum Word { T_CHOOSE, T_NO, T_CLOSE, T_OPTIONS, T_SCROLL, T_ADJUST, T_QUIT, WORDS };
 static const char* const words[WORDS] = {"Choose", "No", "Close", "Options", "Scroll", "Change", "Quit"};
-inline void hints(uint32_t* px, int h, bool shapes, const Mask* m) {
-    int x = 36; auto put = [&](Sign s, Word w) { sign(px, s, x + 9.f, 664); word(px, m[w], x + 23, 664 - m[w].h / 2); x += 23 + m[w].w + 18; };
+inline void hints(uint32_t* px, int h, bool shapes, const Mask* m, const Map& at) {
+    int x = (int)roundf(at.x(36)); const int mid = (int)roundf(at.y(664)); auto put = [&](Sign s, Word w) { sign(px, s, x + 9.f, (float)mid); word(px, m[w], x + 23, mid - m[w].h / 2); x += 23 + m[w].w + 18; };
     if (h & H_PICK) put(S_SIDE, T_CHOOSE); if (h & H_CHOOSE) put(shapes ? S_CROSS : S_A, T_CHOOSE); if (h & H_ADJUST) put(S_SIDE, T_ADJUST); if (h & H_NO) put(shapes ? S_CIRCLE : S_B, T_NO); if (h & H_BACK) put(shapes ? S_CIRCLE : S_B, T_CLOSE); if (h & H_OPTIONS) put(shapes ? S_SQUARE : S_X, T_OPTIONS); if (h & H_SCROLL) put(S_STICK, T_SCROLL); if (h & H_QUIT) put(shapes ? S_CIRCLE : S_B, T_QUIT);
 }
 }
