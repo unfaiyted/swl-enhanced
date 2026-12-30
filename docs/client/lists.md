@@ -1,6 +1,8 @@
 # Lists, trees and sorting in the client
 
-Study of 2026-12-29: containers, searching and sorting on the drawing and the main thread. From the client's machine code (base 0x400000), 170 seconds of samples of both threads (310,784 of the drawing thread, 173,952 of the main thread) and two small programs outside the game. **Nothing is built, nothing was tried in the game.** The recording is older than most switches; at each finding stands which of them touches it.
+Study of 2026-12-29: containers, searching and sorting on the drawing and the main thread. From the client's machine code (base 0x400000), 170 seconds of samples of both threads (310,784 of the drawing thread, 173,952 of the main thread) and two small programs outside the game. Nothing was tried in the game. The recording is older than most switches; at each finding stands which of them touches it.
+
+**What came of it (2026-12-29), after a second reading ([second-reading.md](second-reading.md)).** 1 and 2 are one switch of Perf, `lists`, by name only: the sort only up to 32 entries, longer lists stay with the client; no work area of our own, as a thing without a material leaves its key as it was in the client's; the searches all from the front, not from the end as proposed below, since nothing proves that an entry is never there twice. 3 is not built: the samples speak for the caches and against the main memory. The switch `cold` counts it. 4 is dropped: every entry of the shaders is freed at 0xDC1B50, and a table by address could then hand out a layout that is gone, for at most 0.02 ms.
 
 PROVEN: read in the code, seen in the samples, and for a gain also measured outside the game. LIKELY: one named doubt is left. OPEN: not settled.
 

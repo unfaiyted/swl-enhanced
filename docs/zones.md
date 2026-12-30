@@ -9,7 +9,10 @@
 | 3090 | The Scorched Desert | in the game |
 | 3120 | The Besieged Farmlands | in the game |
 | 5060 | Agartha | in the game |
-| 3070 | Kaidan (Tokyo) | from memory, to be confirmed by a visit |
+| 3070 | Kaidan (Tokyo) | in the game |
+| 1200 | Seoul | in the game |
+| 3050 | The Blue Mountain | in the game |
+| 3150 | New Dawn | in the game |
 | 3100 | City of the Sun God | from memory, to be confirmed by a visit |
 
 Dungeons and scenarios have numbers and names in `Data/Gui/Default/Playfields/LFGPlayfields.xml` of the game.

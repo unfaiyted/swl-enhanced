@@ -187,7 +187,7 @@ class SwlPadAgents {
     }
 
     // ---- the game's own tooltip for a piece of gear ----
-    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d); }
+    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)); }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
         still++; if (still == 12) showTip(); if (host.tick % 12 == 0) redraw(); if (tab != NEW || mode != "" || host.tick % 3 || !SwlPadAgentsData.open()) return;

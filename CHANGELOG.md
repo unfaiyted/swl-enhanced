@@ -8,8 +8,22 @@
 
 ## Not released
 
+- `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
+- `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
+- `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
+- `checks` also leaves out a question to Windows about the memory of the game, once in every frame
+- `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
+- `ready` knows 428 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
+- Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
+- `views` waits less for memory: the compiler had joined four numbers in a way that made the processor wait. Same answers
+- `ready` knows 283 more shaders, from first visits to Kaidan and Seoul
+- Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
+- `starts`, a counter of Perf ("Count files that wait for their turn"), under Measuring: whether the game holds back files while the helpers that load them have nothing to do. It changes nothing
+- `news`, a counter of Perf ("Count groups of things with news"), under Measuring: whether the game could be told what is new instead of asking thousands of groups in every frame. It changes nothing
+- Our own UI files are stored unpacked, so the game has 4 to 6 ms less to do when it loads them. They take about 1 MB more on the disk
+- `bones` ("Names of bones looked at quicker"), off by default and not tried in the game yet: the moment in which many people or monsters appear at once may be up to 4 ms shorter
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
 - `texts` ("Texts prepared when they are shown"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
 
