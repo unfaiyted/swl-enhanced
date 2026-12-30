@@ -17,8 +17,8 @@ typedef U(__fastcall* One)(const U*, void*);
 static bool one(const U* place, void* movie) { return ((One)swlpad_ptOne)(place, movie) & 0xFF; }
 static bool mine() { return GetCurrentThreadId() == g_main; }
 static bool still(const U* place) { return g_at.there && g_at.turn == *g_turn && g_at.x == place[0] && g_at.y == place[1]; }
-template <class F> static bool known(bool yes, F ask) { // we know the answer: give it, or check it
-    if (*g_turn % CHECK) { g_sum.spared++; return yes; } long long t = clock(); bool now = ask(); g_sum.ticks += clock() - t; g_sum.checked++; g_sum.other += now != yes; return now;
+template <class F> static bool known(bool yes, F ask) { // we know the answer: give it, or check it every so often. By a count of our own: the client's number of the turn goes up by more than one, and was never a multiple of CHECK in 2 minutes of the game
+    if (g_sum.turns % CHECK) { g_sum.spared++; return yes; } long long t = clock(); bool now = ask(); g_sum.ticks += clock() - t; g_sum.checked++; g_sum.other += now != yes; return now;
 }
 extern "C" __attribute__((used, force_align_arg_pointer)) U swlpad_ptFirst(void* list, const U* place) {
     if (!mine()) return all(list, place); g_at.there = false; g_at.n = 0; g_at.x = place[0]; g_at.y = place[1]; g_at.list = list; g_at.turn = *g_turn; if (g_sum.last != g_at.turn) { g_sum.last = g_at.turn; g_sum.turns++; }
