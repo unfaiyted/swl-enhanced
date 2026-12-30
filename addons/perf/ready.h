@@ -1,5 +1,6 @@
 // Shaders made beforehand (t_ready.h): the file we keep them in, the options in a key, and which others a known one will need. No Windows and nothing of the client, so ./build.sh test can check it.
 #pragma once
+#include <map>
 #include "shipped.h"
 #include "keys.h"
 namespace made {
@@ -51,4 +52,13 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
     while (at < size && size - at >= sizeof(Record)) { Record r; if (!f.read(at, &r, sizeof r)) { read = false; break; } if (!good(r, at)) { at = seek<Record>(f, at + 1, RECORD, good, read); if (!read) break; continue; } each(r, at); end = at += (U)sizeof r + r.len; }
     if (sure) *sure = read; return read ? end : size;
 }
+// What of the file is still needed, for tidying up: of all records for one key only one. rank 2: can be used now; 1: has a shader, made from another source or with other options; 0: only a note. The best counts, of equal ones the last. In the order in which the keys came first, as that says what was used when
+struct Wanted {
+    struct One { U first, at, size; int rank; }; std::map<U64, One> all; U n = 0;
+    void add(const Record& r, U at, bool usable) { One o = {n++, at, (U)sizeof r + r.len, usable ? 2 : r.len ? 1 : 0}; auto i = all.emplace(id(r.name, r.kind, r.key), o); if (i.second) return; auto& was = i.first->second; if (o.rank >= was.rank) { o.first = was.first; was = o; } }
+    U bytes() const { U b = 0; for (auto& x : all) b += x.second.size; return b; }
+    std::vector<One> pieces() const { std::vector<One> v; for (auto& x : all) v.push_back(x.second); std::sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.first < b.first; }); return v; }
+};
+enum : U { SMALL = 1 << 16 }; inline bool untidy(U needed, U size) { return needed < size && size - needed > size / 10 && size - needed > SMALL; } // worth a new file: more than a tenth is of no use any more
+template <class File, class Out> bool copy(File& f, const Wanted& w, Out out) { std::string b; for (auto& x : w.pieces()) { b.resize(x.size); if (!f.read(x.at, &b[0], x.size) || !out(b.data(), x.size)) return false; } return true; }
 }

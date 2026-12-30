@@ -94,11 +94,24 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
         if (!whole(r, at)) { U to = made::seek<Row>(f, at + 1, ROW, whole, read); if (!read) break; gaps.push_back({at, to}); at = to; continue; } if (r.at && gone(r.at)) lost.push_back(at); else each(r, at); end = at += (U)sizeof r + r.size; }
     if (sure) *sure = read; return read ? end : size;
 }
+// The same for this file: the last row for each key of a group that is there today (current), and what these rows need. Each gets its new place
+struct Moved { U at, to, size; };
+template <class File, class Current> bool needed(File& f, Current current, std::vector<Moved>& keep, U& total) {
+    struct Seen { U64 h; U at, from, size : 31, use : 1; }; /* 24 bytes: there can be 66,000 */ std::vector<Seen> v; bool sure = false; scan(f, [&](const Row& r, U at) { U64 h = r.mark; for (int i = 0; i < KEY; i++) h = (h ^ r.key[i]) * 0x100000001B3ull; v.push_back({h, at, r.at, r.size, current(r.mark) ? 1u : 0u}); }, &sure); if (!sure) return false;
+    std::vector<U> by(v.size()); for (U i = 0; i < by.size(); i++) by[i] = i; std::stable_sort(by.begin(), by.end(), [&](U a, U b) { return v[a].h < v[b].h; }); for (size_t i = 0; i + 1 < by.size(); i++) if (v[by[i]].h == v[by[i + 1]].h) v[by[i]].use = 0; std::vector<U>().swap(by); // one with the same number that is another key: made again
+    auto where = [&](U at) { return std::lower_bound(v.begin(), v.end(), at, [](const Seen& a, U at) { return a.at < at; }); }; for (size_t i = v.size(); i--;) if (v[i].use && v[i].from) { auto b = where(v[i].from); if (b == v.end() || b->at != v[i].from) v[i].use = 0; else b->use = 1; } // what a row needs stands before it
+    keep.clear(); total = FIRST; for (auto& x : v) if (x.use) { keep.push_back({x.at, total, x.size}); total += (U)sizeof(Row) + x.size; } return true;
+}
+template <class File, class Out> bool copy(File& f, const std::vector<Moved>& keep, Out out) {
+    if (!out(HEAD, (U)FIRST)) return false; std::string b; for (auto& x : keep) { b.resize(sizeof(Row) + x.size); if (!f.read(x.at, &b[0], (U)b.size())) return false; Row r; memcpy(&r, b.data(), sizeof r); if (!good(r, x.at)) return false;
+        if (r.at) { auto i = std::lower_bound(keep.begin(), keep.end(), r.at, [](const Moved& a, U at) { return a.at < at; }); if (i == keep.end() || i->at != r.at) return false; r.at = i->to; r.sum = sum(r); memcpy(&b[0], &r, sizeof r); } if (!out(b.data(), (U)b.size())) return false; } return true;
+}
 // Of what a row needs, which one is broken? Asked when fetch() refused it. 0: none, or it cannot be read
 template <class File> bool fetch(File& f, U at, const U8* key, int kind, std::string& out);
-template <class File> U broken(File& f, U at, int kind) {
-    Row r; std::string s; if (!f.read(at, &r, sizeof r)) return 0; if (!good(r, at) || !r.len) return at; if (!r.size) { at = r.at; if (!f.read(at, &r, sizeof r)) return 0; if (!good(r, at) || !r.size) return at; }
-    if (r.at) { Row b; if (!f.read(r.at, &b, sizeof b)) return 0; if (!good(b, r.at) || !b.size || b.at || !fetch(f, r.at, b.key, kind, s)) return r.at; } return fetch(f, at, r.key, kind, s) ? 0 : at;
+template <class File> struct Watched { File& f; bool failed = false; bool read(U at, void* p, U n) { bool ok = f.read(at, p, n); failed |= !ok; return ok; } }; // could all of it be read?
+template <class File> U broken(File& file, U at, int kind) {
+    Watched<File> f = {file}; Row r; std::string s; U is = [&] { if (!f.read(at, &r, sizeof r)) return 0u; if (!good(r, at) || !r.len) return at; if (!r.size) { at = r.at; if (!f.read(at, &r, sizeof r)) return 0u; if (!good(r, at) || !r.size) return at; }
+        if (r.at) { Row b; if (!f.read(r.at, &b, sizeof b)) return 0u; if (!good(b, r.at) || !b.size || b.at || !fetch(f, r.at, b.key, kind, s)) return r.at; } return fetch(f, at, r.key, kind, s) ? 0u : at; }(); return f.failed ? 0 : is;
 }
 // The shader of the row at `at`, if that is the one for this key. False: not as expected
 template <class File> bool fetch(File& f, U at, const U8* key, int kind, std::string& out) {
