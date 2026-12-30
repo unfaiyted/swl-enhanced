@@ -1,0 +1,210 @@
+# Work that is done again in every frame
+
+Study of 2026-12-29. Question: what does the client work out anew in every frame although the answer could be kept, or worked out less often?
+
+Later on the same day `ahead` was run in the game to check A, and the counter `news` was built; both are worked in below.
+
+Basis: 170 seconds of samples of both main threads (310,784 of the drawing thread, about 22,000 frames, 122 fps on average) and the machine code. All gains are estimates. Addresses are for base 0x400000. Costs are ms a frame, with everything called from there, and include waiting for memory. The samples are older than most switches; the table under "To measure" says what to look at again.
+
+PROVEN: read in the code or counted in the samples. LIKELY: fits everything seen, one step not read. OPEN: not known.
+
+**In short: the client already keeps more than expected.** The sun's shadow, the still part of lamp shadows and the poses of figures while drawing are kept. Four things are left. The largest is not drawing at all, but about 4% at most: the drawing thread asks thousands of groups in every frame whether they have news, and nearly all say no.
+
+## Findings, by gain for the risk
+
+The drawing thread takes 6.8 ms a frame in these samples. It limits the fps, so its share is the possible gain in mean fps.
+
+| | What | Where | Cost | Estimated gain | Seen? | Risk | Work |
+|---|---|---|---|---|---|---|---|
+| A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.39 ms, 4% | no | middle | counter built, switch 2 to 3 days |
+| C | Skeletons inside effects are posed in every frame | 0xDEE651 | 0.33 | 0.12 to 0.17 ms, about 2%, only above 100 fps | LOOK in theory | **left out**: a growing marking could come late | |
+| D | Waiting for the graphics card's answer about water | 0xD57820 | 0.05 on average, up to 0.18 near water | 2 to 3% near water, else nothing | LOOK: mirror one frame late | low | hours; described only, not to be built now |
+| B | The UI is drawn anew although it changes at most 60 times a second | 0xB09E93 | 0.44 | about 0.2 ms, 3% at 130 fps, nothing at 60 | rounding of colours | middle to high | days |
+
+All four are the client's own work and help under Windows as well. How large they are there was not measured. D and B may differ most, as they depend on the driver.
+
+A and D also help when the fps are low. B and C do nothing there: they only take away what is done more than 60 times a second.
+
+## A. Groups should tell, not be asked
+
+**What happens (PROVEN).** The client keeps what it can draw in groups of equal things, in a sorted tree (end 0x2708504, first 0x2708508, count 0x2708514). 0xDA5170, called only at 0xC5FA57, walks the whole tree in every frame, under the locks 0x270852C and 0x2708358. It asks each group three things:
+
+| Question | If yes |
+|---|---|
+| `[g+0xC]` is 0: the group is empty | 0xDA4F60, free it, take it out of the tree |
+| `[g+0x55]`: the bounds are out of date | 0xDA55E0 works them out |
+| `[g+0x56]`: a lamp's shadow is out of date | 0xE18130, then clear the mark |
+
+**What it costs.** Two numbers, and they do not agree:
+
+| | ms a frame | How |
+|---|---|---|
+| samples, 170 s, several places | 0.79 (0.76 to 1.03 for ten seconds each) | nearly all its own time, at the loads 0xDA5203, 0xDA52A8, 0xDA531A, 0xDA5311; the work it finds, 0xDA55E0, is 0.006 |
+| the clock, Agartha, a minute with `ahead` on | **0.385**, and 0.207 with `ahead` | one frame in 64 each, 3,486 groups, drawing thread 10.3 ms a frame, 88 fps |
+
+Both are the same function with all it calls, so nothing else of the 0.79 belongs to it. Why they differ is OPEN: another place with another number of groups, or the sampling itself, which stops the thread 2,000 times a second and so hits hardest what waits for memory. The clock measures directly, so it counts: **at most 0.39 ms, 4% of the drawing thread there.** The 10% this page said first was wrong.
+
+**Why this is not `ahead` again.** `ahead` fetches the memory earlier but still asks everyone, and as soon as one group says yes, the client walks as well. In that minute this was so in 4,268 of 4,268 frames (PROVEN). It saves 0.18 ms all the same, as the client then finds the memory warm. A list of news would save the walk itself: up to 0.39 ms, which is 0.2 ms or 2% more than `ahead`.
+
+**How to know surely.** The marks are written at few places. All were searched for in the whole code (PROVEN for direct writes; a write through a copied block of memory would not be found):
+
+| Place | Group in | What |
+|---|---|---|
+| 0xDA3CB2 | ebx | +0x55 = 1, a thing moved or changed size |
+| 0xDA4019 | esi | +0x55 = 1, a thing's kind changed |
+| 0xDA4E5D | esi | +0x55 = 1, a thing left the group |
+| 0xDA36D4, 0xDA3F31 | esi | +0x56 = 1 |
+| 0xDA4F42 | esi | new group: `mov WORD [esi+0x54],0x100`, so +0x55 = 1 |
+| 0xDA4E46 | esi | `dec [esi+0xC]`; if it is 0 now, the jump at 0xDA4E4F sets no mark: the group is empty |
+
+**The lock.** All of this happens under the lock 0x2708358, the count too (PROVEN): 0xDA4D40 takes it at 0xDA4DCA, before anything else, and gives it back at 0xDA4E68. Around the mark it is taken a second time, which is allowed on the same thread. A new group is made under it as well (0xDA4B21 to 0xDA4B7F). The doubt this page had here is gone.
+
+**Tried to refute.**
+- The walk may warm the memory for later steps. Then part of the wait only moves. OPEN; only the switch itself can show it.
+- If groups become empty in most frames, the client walks anyway. The counter says.
+- Somebody may set a mark in a way we did not find. The counter says.
+
+### The counter: `news`
+
+Built (`addons/perf/news.h`, `t_news.h`), off by default, under Measuring. It changes nothing in what the client does. It stands where the client gives back the lock after each of the six writers, and where the walk takes its two locks. There it goes through the groups itself, before the client, and compares. What `/perf` writes into the log:
+
+| Number | What it decides |
+|---|---|
+| nobody told | **must be 0**, over hours, zone changes, fights and crowds. One is enough to end A, until the writer is found. The log says so at once; `/perf` adds the kind of news and what the group is |
+| told outside the lock; came or went unseen | must be 0 (only shown if not): otherwise the client works in another way than we read |
+| news a frame, up to | how long the list is. Below some 200 on average it is worth it |
+| empty, in how many frames | if in fewer than a quarter: let the client walk in these. If in more: empty groups must be taken out singly, see below |
+| told, by writer and thread | which threads the list must serve |
+| made | how often a group is new, and with it the tree changes |
+
+Tested outside the game with the client's own functions for all six writers and for the walk: 3 threads, 4,000 frames, every report counted once and by the right thread; the groups, their order and the list of 0x1BDF9D4 the same with and without; marks set behind its back are found, each kind; switched on and off while three threads are inside. Not yet run in the game, nor together with all other switches.
+
+### The switch, if the counter allows it
+
+Not built. A name of its own, or as a second step of `ahead`, as both stand at 0xC5FA57 and only one can be on.
+
+**The list.** Each place puts its group into a list, if it is not in it already (the table of `news` answers that). It is written under the client's lock 0x2708358 on whatever thread, so it needs no lock of its own. Groups are given free at one place only, 0xDA5214 inside the walk. So a group in the list is alive as long as the list is emptied, under the lock, whenever the client's walk runs.
+
+**In a frame.** Take the locks 0x270852C and 0x2708358, in this order, as the client does. Then:
+
+1. Let the client walk all, and empty the list, if this is the first frame, the list is over full, a group in it is empty, or it is the turn of the net (4.).
+2. Else sort the list by the group's own key, `[g+4]` first, then `[g]`, both without sign. That is the order of the tree (0xDA5F50), so the client's functions are called in the order the client has. It matters: 0xDA55E0 adds to and takes from the list 0x1BDF9D4, and others read that list in its order.
+3. For each: `[g+0x55]` set, then 0xDA55E0 (group in esi); `[g+0x56]` set, then 0xE18130 (group on the stack), then clear it. The same order as in the walk. What is reported meanwhile by these functions themselves: a group further on is done in the same frame, one before it in the next, as in the walk. (Whether they ever do is not read.)
+4. **The net:** every 64th frame look through all as the counter does, then let the client walk.
+
+**Empty groups** may not wait for the net. Three places for lamps go through the tree by key (0xDA48C0, 0xDA4950, 0xDA4A60, called from 0xE163AC to 0xE17685) and would meet them. If the counter says that they are too frequent for the full walk, take them out singly with the client's own steps: 0xDA4F60, 0x8B1C00, the count 0x2708514, 0x1119DB0 for the tree, the node to the free ones at 0x2708518. That is a day more, and the riskiest part.
+
+**A missed report** stays as a mark in the group, so the next full walk heals it: after 64 frames at the latest, 0.7 s at 88 fps. Until then a thing at the edge of the picture may be missing or a lamp's shadow old. That could be an enemy, so it is not a price to pay but an error. If the net finds one, the switch goes back to the client's walk for good until the next start, and says so in the log.
+
+**Taking it out during play.** Put back 0xC5FA57 first, then the six places, take and give back the lock once (0xDA4E49 keeps the address in a register while it holds the lock), then wait until nobody is inside. Nothing has to be handed over: the marks stand in the groups, and the client's next walk finds them.
+
+**Test:** the test of `news`, with the switch in place of the counter: same groups, same order in 0x1BDF9D4, every frame, against the client's walk. Then a lost report on purpose: healed after 64 frames, switched off, said once.
+
+**Gain:** at most 0.39 ms less what the list costs (a few hundredths, by the number of news). In Agartha 3 to 4% of the drawing thread, 2% over `ahead`. This is at the edge of what `/perf ab` can see, so it needs a clock of its own, as `ahead` has.
+
+## C. Skeletons inside effects at 60 a second
+
+**Left out:** a marking on the ground that grows by its skeleton could be a frame late. Kept here as a description.
+
+**What happens (PROVEN).** 0xDEE070 runs once a frame for each model in an effect. At 0xDEE651 it does `mov byte [eax+0x50],0`: the pose of this skeleton is out of date. Then 0xCDCEB0 asks this byte at 0xCDCF0F and poses with 0xD04CB0. All others that pose ask the same byte (0xCE0C63, 0xCE1939, 0xD04CBD). 0xD04CB0 costs 0.33 ms a frame on this way, in all parts of the recording between 0.31 and 0.42. The byte is set to 1 at 0xD04D32.
+
+**Repair.** Leave the byte alone in some frames, so that each skeleton is posed at least 60 times a second. At 120 fps that is every second frame. Below 100 fps nothing changes. Spread the skeletons over the frames by their address.
+
+**Why this may be looked at again.** A lower rate for effects was dropped earlier, as it could delay ground markings. This does not touch that: place, size, colour, time, start and end of every effect stay exact in every frame. Only the bend of a skeleton inside a model is at most one frame old, about 8 ms. No list of "important" effects is needed.
+
+**If it is wrong.**
+- The first pose must never be left out. The constructor seems to write 0 at 0xD045E9 (LIKELY), and a byte that is 0 is posed by the client itself. We only leave out the clearing, so the first pose comes.
+- If the byte is 1 from long ago because the effect was out of sight, the first picture could show an old pose. So clear it always if this skeleton was not seen in the last frame.
+- If a marking on the ground is a model whose *skeleton* makes it grow, the growth is one frame late at most. It is never missing. If even that is unwanted, C falls.
+- Poses must not contain the place in the world. 0xD04CB0 is given no such matrix (LIKELY).
+
+**Gain.** Half of 0.33 ms at 120 fps. `math` made the same function faster, so perhaps only 0.12 is left. Too small for `/perf ab` in one run; use samples of 0xD04CB0 with and without.
+
+**Test outside the game:** run 0xD04CB0 on made-up skeletons as in the study of [arithmetic](math.md); check that a kept pose equals the last one exactly.
+
+## D. The question about water
+
+Described only, not to be built now.
+
+**What happens (PROVEN).** The client asks the card whether any water was visible: Begin at 0xD57522, End at 0xD57540, "asked" in `[q+0x12C]` at 0xD5754D. Later in the same frame 0xD24F7D calls 0xD57820, which asks for the answer again and again until it is there or time is up. The answer is kept in `[q+0x12D]`. It happens in 9% of the frames, near water, and costs up to 0.18 ms a frame there. `latent` does not cover this place.
+
+**Repair.** At 0xD24F7D give back `[q+0x12D]` at once. Fetch the answer of the last frame shortly before the new Begin, where it has long been there.
+
+**If it is wrong.** Water that has just come into view has no mirror for one or two frames. After a zone change or a jump of the camera the old answer is wrong for one frame; after a new `q` the answer must count as "visible". LOOK. No warnings are involved.
+
+**Tried to refute.** The card is only 12 to 27% busy, so the wait is for the pipeline, not for work. Perhaps the wait hands work to the driver that is then done elsewhere: the gain may be smaller than the wait. OPEN.
+
+## B. Keep the picture of the UI
+
+**What happens (PROVEN).** 0xB09E93 calls 0xB16A40 in every frame. It fetches the newest state of each movie (0x125B520, 0.11 ms) and draws it (0x12B9040, 0.44 ms). The movies themselves move at most 60 times a second, so at 130 fps at least 54% of the frames draw exactly the same.
+
+**How to know surely.** The client has the question itself: 0x125AF10 finds whether a state holds changes. It must be asked for the state that is about to be shown (`[ctx+0x60]`), before 0x125B520 takes it. "There is a new state" alone is not enough, as the client also hands over states without changes.
+
+**Repair.** Draw the UI into a clear picture of our own when something changed, else reuse it, and lay it over the game's picture with one draw. 0xB16A40 must still run in every frame, as the main thread waits for its mark `[mgr+0x80]`; only the drawing is left out. The usual blending (0x14A78F0) writes the alpha needed for this, so the result is equal up to rounding.
+
+**If it is wrong.** The UI shows something old, in the worst case a cast bar or a warning. Changes that come without a new state are icons that finish loading and figures drawn into windows. So: draw anew at least every fourth frame, and always if such a picture is shown.
+
+**Weak points.** Five ways of blending (multiply, lighten, darken, add, subtract) need the game's picture below and cannot be kept. Whether the client's own UI uses them all the time is OPEN; one permanent use would end this finding. The extra draw over the whole screen costs a little of the gain. It is the most work for a gain that is only there at high fps, so it comes last.
+
+## The six candidates
+
+| Candidate | Answer |
+|---|---|
+| 1. Shadows | Mostly done by the client. **Sun** (0xD765A0, 0.17 ms): the shadow is kept in tiles, 0xD76960 draws at most one a frame, and none in 87% of the frames. **Lamps** (0xE18220, 0.12 ms): the still part is kept, figures are drawn anew each frame; `shade` takes away the unseen ones |
+| 2. Movement of figures | Not on the drawing thread: figures come there posed. On the main thread 0.26 ms, which limits only about 8% of the frames; the unseen ones are in [mainthread](mainthread.md). Skeletons in effects: C, left out |
+| 3. Particles | 1.5 ms, the largest block. A lower rate for whole effects stays dropped: nothing in the data tells a warning from decoration surely. C would have needed no such decision, but could still show the growth of a marking a frame late |
+| 4. Water, sky, light, post-processing | Little processor time: post-processing 0.05, light 0.11, sky 0.03. New: the wait in D |
+| 5. Resting camera | A holds with any camera. Lists of what is visible: see below |
+| 6. Main thread | UI scripts already stop at 60 a second. The rest is in the studies of the main thread and the UI; nothing new with a gain in fps |
+
+## Small or doubtful
+
+| What | Why not now |
+|---|---|
+| Choice of the sun's tiles (0xD72E00) and its index picture (0xD73830, 0xD74A60) are redone each frame, 0.1 ms together | Could be kept only while the camera rests completely. LIKELY, under 1.5% |
+| Lamp shadows: 0xE185E8 clears one common picture of 1024 x 1024 each frame. "Lamps in turns" is not possible, as all share it; keeping the whole every second frame would be, if lamps and places are the same | After `shade` perhaps 0.03 ms is left, and shadows of people would lag |
+| Detail step of all fixed things, 0xD99160, 0.28 ms: a quarter of them each frame | `distances` has taken a part. New things must still be done at once, or they appear late. Worth a look only if a new recording still shows over 0.15 ms |
+| Take over the list of visible things while the camera rests (about 1.2 ms) | Things move while the camera rests: an enemy could appear a frame late, and things may have been deleted. Would help only when standing still |
+
+## Looked at and dropped
+
+- Colours of models in effects (0xCD9B30, 0.10 ms) mark every part as changed even if the colour is the same: `keepblocks` went after what follows from it and showed no gain.
+- Distant cascades of the sun every second frame: there are no cascades, the tiles are kept.
+- Half rate for post-processing, sky or light: too little processor time, and it would be seen.
+- Half rate for clothes and hair: no block of its own stood out in the samples. Their code was not searched for, so this is not proven.
+- Fewer questions about what the mouse points at: already in the other studies.
+
+## Switches that touch this
+
+| Switch | Left over |
+|---|---|
+| `shade` | takes most of what could be won at lamp shadows |
+| `latent` | does not cover 0xD57820 (D) |
+| `ahead` | same place as A; saves 0.18 of A's 0.39 ms; must be off when A is on |
+| `asked`, `onceonly`, `twice`, `keepblocks` | work inside one frame; nothing here overlaps |
+| `news` | the counter for A; changes nothing |
+| `math`, `distances` | make C and the detail steps cheaper, so the gain there is smaller than the old samples say |
+
+## To measure
+
+In a new recording with the usual switches on, compare these with the numbers above:
+
+| Address | Old ms a frame | For |
+|---|---|---|
+| 0xDA5170, 0xDA55E0 | 0.79 (0.385 by the clock), 0.006 | A |
+| 0xCDCEB0, 0xD04CB0 | 0.47, 0.41 | C |
+| 0xD57820 | 0.05; stand at water | D |
+| 0x12B9040, 0x125B520 | 0.44, 0.11 | B |
+| 0xD99160, 0xE18220 | 0.31, 0.13 | the small ones |
+
+For A: `ahead` was looked at, see there. Next, `ahead` off and `news` on for a long time: several zones, a dungeon, a fight, a crowd. `/perf` now and then writes its line into the log. "Nobody told" must stay 0.
+
+In the game: `/perf ab` in one place, camera at rest, for A, with its own clock beside it, as 4% is near the noise of 3%. For D the gain is below it; use samples, not fps. For B compare at over 120 fps only.
+
+## Order
+
+1. A: let `news` run in the game. If it stays at 0, build the switch as described; if not, A falls or waits for the missing writer.
+2. D together with the next change to `latent`, if at all.
+3. B only if the client's own UI is shown to blend in the usual way.
+
+C is left out.
