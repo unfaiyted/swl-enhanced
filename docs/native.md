@@ -61,7 +61,7 @@ The addon Follow is started by you with `/padfollow` and then walks for you as a
 
 ## Our windows with mouse and keyboard (not built)
 
-Mode 1 would be: our hotbar, windows, chat and quest list for somebody without a controller. Looked at on 2026-12-29.
+Mode 1 would be: our hotbar, windows, chat and quest list for somebody without a controller. Looked at on 2026-12-29. The plan since then, with a hotbar for keys and the game's own windows: [styles.md](styles.md).
 
 **Works today, with a controller connected:** clicks, wheel and Escape in all our windows, the typing bar, R and Ctrl+T for whispers, the quest list, the party list. The game's bar can be shown beside ours, or instead of it, with two settings: "Ability bar" (`HUD.AbilityBar`) and "Show the cross hotbar" (`Bar.Show`).
 
