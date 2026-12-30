@@ -23,8 +23,8 @@ class SwlPadBar {
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root; SwlPadMode.left = false;
         mc.onLoad = function() { SwlPadBar.boot(mc); };
-        mc.onUnload = function() { SwlPadBar.inst.stop(); SwlPadBar.inst = undefined; };
-        mc.onEnterFrame = function() { if (SwlPadBar.inst == undefined) SwlPadBar.boot(mc); else SwlPadBar.inst.frame(); };
+        mc.onUnload = function() { SwlPadBar.inst.stop(); SwlPadBar.inst = undefined; SwlPadRest.gone(); }; SwlPadRest.watch(mc);
+        mc.onEnterFrame = function() { if (SwlPadRest.hold(mc)) return; if (SwlPadBar.inst == undefined) SwlPadBar.boot(mc); else SwlPadBar.inst.frame(); };
     }
     static function boot(mc:MovieClip):Void { if (inst == undefined && !SwlPadMode.left) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }

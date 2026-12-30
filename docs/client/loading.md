@@ -183,7 +183,7 @@ Marks 4, 8 and 16 are not needed for any of this: 4 is only set in the states 0 
 
 The addresses 11be88b to b16f06 in the samples are not the layout of new windows but Flash cleaning up its memory (B).
 
-**Built: `keepui`** (`addons/perf/t_keepui.h`), off by default, not tried in the game yet. Not the mark is held back, as proposed first, but only the answer of single windows. The state, the marks, `guimode`, all messages and all who listen stay as they are. There is one place where the client asks a window's rule (`0x4CCBCC` in `0x4CCA30`). If the answer is no, the window is open, the state has just become 13, and the window is on a list, the answer is yes. When 12 is back the rule says yes by itself.
+**Built: `keepui`** (`addons/perf/t_keepui.h`), off by default. In the game on 2026-12-30: three teleports within Kingsmouth, 8 windows stayed each time, none given up; what it saves is not measured cleanly yet. Not the mark is held back, as proposed first, but only the answer of single windows. The state, the marks, `guimode`, all messages and all who listen stay as they are. There is one place where the client asks a window's rule (`0x4CCBCC` in `0x4CCA30`). If the answer is no, the window is open, the state has just become 13, and the window is on a list, the answer is yes. When 12 is back the rule says yes by itself.
 
 - **Never beyond the frame.** If the mark is not back when the interface moves on (`0x4211CA`), the client's own round (`0x4AB000`) closes what was held, before a picture shows it. The same at any other state, if the character is not the same one afterwards (address and number), and when the switch goes off. Only state 13. In state 14 the character and the zone are new, and it takes seconds.
 - **Everything not on the list goes the client's way,** at the same moment as today. So shop, bank, talk, crafting, claims, trade, loot, bags and the like close as ever, without us having to know them.
@@ -256,6 +256,40 @@ The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a compariso
 | 6 | F: more notes in `watch` | - | - | - | none | nothing | built |
 
 2, 3 and 4 together: the 124 ms frame becomes about 70, the 577 about 430 to 440. With 5 about 350 to 390. The hitch gets clearly shorter but stays one; only 1 could take away most of the rest. None of them touches who is seen or what can be targeted, nor what goes to the server. All are the client's own code or d3dx, so they should work on Windows too; that is not tested.
+
+## A cutscene
+
+Two scenes in zone 3120 on 2026-12-30, the game held to four cores of 3.3 GHz, `onesweep` on. A scene sets the mark 16 (`0xADFD67`, end `0xAE008C`), which takes `INPLAY` away as a teleport does. But here seconds lie between closing and opening. The kinds below are the main thread's samples, shared out over the frame; where there are only two or three samples they are rough.
+
+| Frame | What it is |
+|---|---|
+| first, start: 100, 94 ms | Flash closes the windows and cleans up |
+| 107, 116, 142, 113 ms | the main thread waits for the drawing thread, which draws the new view for the first time (2 or 3 samples each) |
+| end: 81 ms | the end of the scene itself, then Flash |
+| **213 ms** | the main thread waits for the drawing lock `0x26C2408` (`0xB87530`), all 12 samples. Pieces of the map are exchanged (`0xB9ADF0`, nine pictures; their callers are the map's), and giving back the old picture (`0xB98660`) needs the lock. The drawing thread has it during the whole frame. That it is the map is LIKELY: read from the callers, not seen by name |
+| **611 ms** | Flash builds 48 windows, ours among them: about 480 ms, its clean-up about 100, the last sample a piece of the map. The drawing thread has nothing to do |
+| 181, 73, 61 ms | mostly waiting for the drawing thread, which draws the new windows for the first time; 40 ms clean-up |
+| 169 ms | Flash fills the new windows |
+| second, start: 108, 87 ms | Flash closes the windows; more than half of the second frame is clean-up |
+| end: 92 ms | the same pieces of the map (2 samples) |
+| 435, 98, 176 ms | Flash builds and fills the windows, about 470 of 710 ms; clean-up about 150 |
+
+**Built: `keepscene`** (`addons/perf/t_keepscene.h`), off by default, not tried in the game yet. The client knows windows that it only hides when it closes them (flags `0x60` at `+0x40`; `HUDBackground` and `GetEffects` are such). For the windows on the list it is told so during this one closing (`0x4CCC88`). It signs them off, calls `OnModuleDeactivated`, and sets `_visible` to false; at the end it finds them alive, shows them and calls `OnModuleActivated`. A hidden clip gets no mouse, and signing off is the client's own.
+
+- **On the list:** ours, `AbilityBar`, `LeftEnergy`, `RightEnergy`, `HUDXPBar`, `Compass`, `LatencyWindow`, `DodgeBar`, `AnimaWheelLink`. Their scripts were read for sounds and for things sent to the game.
+- **Not on it:** `LeftWeaponStatus`, `RightWeaponStatus`, `MissionTracker`, `MainMenu` (play sounds when something happens), `UltimateAbility` (shows itself), `SignUpNotifications`, loot, trade, shop and rewards (would open on news), and as with `keepui` everything that shows others or places.
+- **Let go** before the client does anything else, by its own closing: any change of its state, another character or none, death, not in the world, few addresses left, the switch going off. Also a window it does not open again at the end.
+- **Our own interface** (`ui/SwlPadRest.as`) stops all its clocks, says "gone" to the DLL as before, ends its signals for quests, bags and gains, and ignores what the game says meanwhile. Back again it reads everything anew, as after a teleport to another place. If a window of ours, a talk, a shop, a trade or a question is open or put aside when the scene begins, it is thrown away and made anew at the end, as without the switch. Scenes often begin out of a talk, so this may be frequent; `swlpad.log` says which it was.
+- **One thing left:** a tooltip open over the ability bar at the moment the scene begins. Flash should close it when the clip is hidden; not checked.
+
+**What will remain,** and what could be done. Nothing of this is built.
+
+| | Size (first / second scene) | Idea | Risk |
+|---|---|---|---|
+| windows not on the list, about 38 of the 48 | the rest of 622 / 489 ms Flash | during the scene there is time: the client can load a window hidden (`0x4CE160`, `0x4CDB20`), one every few frames. But a window's script runs when it is loaded, so each one must be read for what it says, plays or asks. First look at which cost most: the log names them all | middle |
+| map pieces waiting for the lock | 213 / up to 92 ms | put the nine old pictures on a list and give them back when the drawing thread has let go of the lock. The memory stays a few frames longer | low to middle: who else holds the picture must be read first. The best next step, it needs no window |
+| waiting for the drawing thread at the start | about 365 ms / hardly any | the first drawing of a new view: steps of detail, shaders, textures. `ready`, `lists` and `unpack` already work on it. Nothing of its own proposed | - |
+| first drawing of new Flash shapes | about 100 to 200 ms / little | goes down with every window that stays, as its shapes are kept | none |
 
 ## The freeze after a jump pad in Agartha
 
