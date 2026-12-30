@@ -2,6 +2,7 @@
 //  - Each new thread does it for itself, when Windows tells our DLL that it has begun, so it cannot end meanwhile. Threads that were there before keep theirs. Nothing is put back when the switch goes off: only the next threads keep all of it again.
 //  - It is Wine's own memory, so it is only touched if everything looks exactly as in the Wine this was read in; anything else is left alone and counted. Under Windows itself there is no such stack, and the switch says so.
 //  - And only in a Wine that is in the list below. Which one it is says a sum over the machine code of its ntdll.so, where the stacks are made; a name or a version would not notice another build. After an update of Proton the switch stays off until test/stacks.sh has passed with it and its line is in the list.
+//  - And not where Proton runs 32-bit programs in its other way, see sixtyFour(). Each of these checks must hold: the way, the list, and the shape and emptiness of each single stack.
 //  - DLL_THREAD_ATTACH runs under the lock of the loader: no log, no memory taken, no waiting here.
 #pragma once
 namespace tweak { namespace stacks {
@@ -17,9 +18,9 @@ static U8* mine() { // the start of this thread's second stack, or 0 if anything
     if (VirtualQuery(a + WHOLE, &m, sizeof m) && m.AllocationBase == a) return 0; return ((WORD*)(DWORD)at(w, RECORD))[1] == 0x14C ? a : 0; // the record says: a 32-bit program
 }
 static bool unused(const U8* a) { for (auto p = (const DWORD*)(a + 2 * PAGE), e = (const DWORD*)(a + WHOLE - PAGE); p < e; p += 8) if (p[0] | p[1] | p[2] | p[3] | p[4] | p[5] | p[6] | p[7]) return false; return true; } // never written to: reading it costs no memory
-static int give() { // for the thread that calls
-    U8* a = mine(); if (!a) return OTHER; if (!unused(a)) return USED; void* from = a; SIZE_T size = WHOLE - KEEP; if (g_free(GetCurrentProcess(), &from, &size, MEM_RELEASE) < 0) return REFUSED;
-    U8* w = wide(); at(w, 0x1478) = at(w, 0x10) = (DWORD)a + WHOLE - KEEP; return DONE; // where Wine frees it when the thread ends: it has to be the start of what is left
+static int give() { // for the thread that calls. First the new start, then the memory: Wine frees what the start says when the thread ends. If somebody ends this thread in between, 1 MB stays behind; the other way round Wine would free what may be somebody else's by then
+    U8* a = mine(); if (!a) return OTHER; if (!unused(a)) return USED; U8* w = wide(); volatile U64 &start = at(w, 0x1478), &limit = at(w, 0x10); U64 was = start, end = limit; start = limit = (DWORD)a + WHOLE - KEEP;
+    void* from = a; SIZE_T size = WHOLE - KEEP; if (g_free(GetCurrentProcess(), &from, &size, MEM_RELEASE) >= 0) return DONE; limit = end; start = was; return REFUSED;
 }
 static volatile LONG g_live; // threads that live now and have given theirs back. One that others end is still counted
 static void begun() { if (!g_on) return; int r = give(); InterlockedIncrement(&g_count[r]); if (r == DONE) InterlockedIncrement(&g_live); }
@@ -38,10 +39,13 @@ static Known which() { // the Wine we run in; size 0 if its code was not found. 
     if (!code.size || code.size > 16 << 20 || (DWORD)*way - (DWORD)a - code.at >= code.size) return k; U64 sum = 0xCBF29CE484222325ull; for (DWORD o = 0; o < code.size;) { DWORD l = code.size - o < PAGE ? code.size - o : PAGE; if (!ReadProcessMemory(me, a + code.at + o, b, l, &got) || got != l) return k; for (DWORD j = 0; j < l; j++) sum = (sum ^ b[j]) * 0x100000001B3ull; o += l; }
     k.sum = sum; k.size = code.size; return k;
 }
+static bool sixtyFour() { // Proton can also run 32-bit programs with its 64-bit side alone (WINEARCH=wow64), with the same ntdll.dll. There this stack is in real use. Then calls into Wine go where Windows itself has its way over to 64 bit; else they go straight into ntdll.so. Not to be told: yes
+    HMODULE n = GetModuleHandleA("ntdll.dll"); auto call = (void**)GetProcAddress(n, "__wine_syscall_dispatcher"), over = (void**)GetProcAddress(n, "Wow64Transition"); return !call || !over || !*call || *call == *over;
+}
 static bool known(const Known& k) { if (k.size) for (auto& x : g_known) if (x.sum == k.sum && x.size == k.size) return true; return false; }
 static bool look(char* why, int size) {
     HMODULE n = GetModuleHandleA("ntdll.dll"); g_free = (Free)GetProcAddress(n, "NtFreeVirtualMemory"); if (!GetProcAddress(n, "wine_get_version") || !g_free) { snprintf(why, size, "it is for Linux: Windows has no such stacks"); return false; }
-    g_this = which(); if (!g_any && !known(g_this)) { snprintf(why, size, "this Proton is not known yet (%.40s)", g_this.name); return false; }
+    g_this = which(); if (!g_any && sixtyFour()) { snprintf(why, size, "this Proton runs the game in the 64-bit way, which needs these stacks"); return false; } if (!g_any && !known(g_this)) { snprintf(why, size, "this Proton is not known yet (%.40s)", g_this.name); return false; }
     bool ok = false; HANDLE t = CreateThread(0, 0, [](void* r) WINAPI -> DWORD { U8* a = mine(); *(bool*)r = a && unused(a); return 0; }, &ok, 0, 0); if (t) { WaitForSingleObject(t, INFINITE); CloseHandle(t); } snprintf(why, size, ok ? "this Proton is known" : "this Proton is known, but its threads are not as expected"); return ok; // looked at on a new thread
 }
 static bool can(char* why, int size) { static char said[96]; static bool looked, ok; if (!looked) { looked = true; ok = look(said, sizeof said); } snprintf(why, size, "%s", said); return ok; } // once: with the switch on a new thread no longer looks like this
