@@ -30,7 +30,7 @@ extern "C" void __cdecl swlpad_level(char* cam) { // the camera is about to be p
 static void __stdcall onTurn(char* cam, float v) { // the mouse turns the camera up or down
     patch::In in; auto go = (void (__stdcall*)(char*, float))g_turnWas; if (!g_on || cam != g_cam) { go(cam, v); return; }
     double t = mouse::seconds(); settle(cam, t); float s = *(float*)(cam + SPEED), was = *(float*)(cam + TILT); int y = 0; float loose = 0; bool ours = mouse::given(y, loose);
-    if (ours && s > 0) { float steps = v / s; if (fabsf(steps - y) > loose) { g_jump.add(steps - y, t); v = y * s; } } // the client's pointer is only a pair of numbers of ours, so what the stick did not put there is nobody's turn
+    if (ours && s > 0 && v) { float steps = v / s; if (fabsf(steps - y) > loose) { g_jump.add(steps - y, t); v = y * s; } } // the client's pointer is only a pair of numbers of ours, so what the stick did not put there is nobody's turn. A turn by nothing stays one: the client makes it when it begins to look round with a button held (0xAB6423), and the stick has had its turn already
     go(cam, v); float now = *(float*)(cam + TILT); g_keep.turned(now); if (ours) g_rest.add(now - was, g_out, t);
 }
 __attribute__((naked)) static void onPlace() { __asm__(PATCH_SAVE "pushl %edi; call _swlpad_level; leal 4(%esp),%esp; " PATCH_LOAD "jmp *_swlpad_levelWas"); }

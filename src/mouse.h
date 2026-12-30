@@ -71,9 +71,9 @@ static void frame() { // the client is about to turn the camera
     if (x || y) { ReleaseSRWLockExclusive(&g_lock); bool may = room(r); AcquireSRWLockExclusive(&g_lock); if (may) shift(r, x, y); }
     g_offered = g_since; g_since = {}; g_took = g_offered.y + g_late; g_loose = g_late || !g_want ? 3.5f : .5f; g_late = 0; g_ours = true; bool moved = g_at.x != was.x || g_at.y != was.y; if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (moved) tell();
 }
-static bool given(int& y, float& loose) { y = g_took; loose = g_loose; return g_ours; } // on the thread of the client, while it turns the camera: how far the stick has moved the pointer up or down. false: it was the real one
+static bool given(int& y, float& loose) { y = g_took; loose = g_loose; return g_ours; } // on the thread of the client, while it turns the camera: how far the stick has moved the pointer up or down. false: it was the real one, or the pointer has been put back since: that question is done with
 static BOOL WINAPI hSet(int x, int y) {
-    In in; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
+    In in; g_ours = false; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
     if (!own()) return oSet(x, y);
     *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; LONG late = from == g_entry[0] || from == g_entry[1] ? 0 : g_late + g_since.y; put(x, y); g_late = late; if (g_want && !g_live) g_even.begin(seconds()); ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }

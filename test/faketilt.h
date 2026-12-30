@@ -1,5 +1,5 @@
 // The camera of the client as src/level.h knows it, made of the client's own bytes at the places it looks at: where the tilt is used, turned by the mouse, levelled (0x4D5A50), set after deep water (0x4D68ED) and by the vanity camera (0x4A8AB9).
-// FAKE_TILT=1: while it aims, each of them does something once. Writes tilt.csv: ms, the tilt the camera was placed with, in thousandths of a degree.
+// FAKE_TILT=1: while it aims, each of them does something once. Writes tilt.csv: ms, the tilt the camera was placed with, in thousandths of a degree, and how often a turn by nothing has moved it.
 extern "C" { __attribute__((aligned(16))) char fk_cam[0x1B0] __attribute__((used)); char fk_body[0x100] __attribute__((used)); float fk_seen __attribute__((used)), fk_flat __attribute__((used)) = .08726646f, fk_pi __attribute__((used)) = 3.1415927f, fk_one __attribute__((used)) = 1, fk_dt __attribute__((used)) = .01f, fk_shake[32] __attribute__((used)), fk_sway[32] __attribute__((used));
     __attribute__((aligned(16))) unsigned fk_minus[4] __attribute__((used)) = {0x80000000, 0, 0, 0}; unsigned char fk_no __attribute__((used)), fk_did __attribute__((used)) = 1; void fk_place(); void fk_turn(); void fk_vanityCam(); void fk_shore(); }
 __asm__(".text\n.balign 16\n_fk_up: .byte 0x55,0x8B,0xEC,0x83,0xEC,0x0C,0x80,0x3D; .long _fk_no; .byte 0x00,0x53,0x8B,0x5D,0x08; pushl %esi; pushl %edi; movss _fk_one,%xmm0; jmp 1f; .org _fk_up+0x103,0xCC\n"
@@ -14,9 +14,12 @@ __asm__(".text\n.balign 16\n_fk_up: .byte 0x55,0x8B,0xEC,0x83,0xEC,0x0C,0x80,0x3
     ".balign 16\n.globl _fk_vanityCam\n_fk_vanityCam: pushl %esi; movss _fk_flat,%xmm0; movss %xmm0,_fk_cam+0x58; .byte 0xF3,0x0F,0x10,5; .long _fk_pi; .byte 0x51,0xBE; .long _fk_cam; .byte 0xF3,0x0F,0x11,4,0x24; call _fk_pan; .byte 0xF6,5; .long _fk_did; .byte 1; popl %esi; ret\n"
     ".balign 16\n.globl _fk_shore\n_fk_shore: pushl %edi; subl $0x20,%esp; movb $1,0x1B(%esp); movl $_fk_cam,%edi; .byte 0x80,0x7F,0x6B,0,0x75,0x14,0x80,0x7C,0x24,0x1B,0,0x74,0x0D,0xF3,0x0F,0x10,5; .long _fk_flat; .byte 0xF3,0x0F,0x11,0x47,0x58; addl $0x20,%esp; popl %edi; ret\n"
     ".balign 16\n_fk_effects: .byte 0xF3,0x0F,0x10,0x45,0x0C,0x8D,0x54,0x24,0x50,0x52,0x8B,0x15; .long _fk_shake; .byte 0x8D,0x44,0x24,0x44,0x50,0x8B,2,0x51,0xB9; .long _fk_shake; ret\n.byte 0xA1; .long _fk_sway; .byte 0xF3,0x0F,0x10,0x45,0x0C,0x8D,0x4C,0x24,0x50,0x51,0x8D,0x54,0x24,0x44,0x52,0x8B,0x10,0x51,0xB9; .long _fk_sway; ret; .skip 32,0x90\n");
+static int tiltMoved; static void tiltNothing() { // as when it begins to look round with a button held (0xAB6423): after the pointer was put back, or after a question that no turn followed. Twice: the first may put back what tiltFrame has just moved
+    auto turn = (void (__attribute__((thiscall))*)(void*, float, float))(void*)fk_turn; turn(fk_cam, 0, 0); float was = *(float*)(fk_cam + 0x58); turn(fk_cam, 0, 0); tiltMoved += *(float*)(fk_cam + 0x58) != was;
+}
 static void tiltFrame(DWORD n, float x, float y) { // the pointer was so far from the middle
     static FILE* o; auto at = [](int i) -> float& { return *(float*)(fk_cam + i); }; if (!o) { o = fopen("tilt.csv", "wb"); at(0x58) = .3f; at(0x70) = -1.396f; at(0x74) = 1.396f; at(0x1A0) = .002f; }
-    ((void (__attribute__((thiscall))*)(void*, float))(void*)fk_place)(fk_cam, .003f); fprintf(o, "%lu,%.0f\n", n, fk_seen * 57295.78); fflush(o); ((void (__attribute__((thiscall))*)(void*, float, float))(void*)fk_turn)(fk_cam, x, y);
+    ((void (__attribute__((thiscall))*)(void*, float))(void*)fk_place)(fk_cam, .003f); fprintf(o, "%lu,%.0f,%d\n", n, fk_seen * 57295.78, tiltMoved); fflush(o); ((void (__attribute__((thiscall))*)(void*, float, float))(void*)fk_turn)(fk_cam, x, y);
     static int step; auto due = [&](int i, DWORD ms) { if (step != i || n < ms) return false; step++; return true; };
     if (due(0, 3000)) at(0x58) += .02f; fk_cam[0x6A] = n > 4000 && n < 4500; if (due(1, 5000)) fk_cam[0x6B] = 1; if (due(2, 5500)) { fk_cam[0x6B] = 0; fk_shore(); } if (due(3, 8500)) fk_vanityCam(); if (due(4, 9200)) fk_shake[6] = 1;
 }

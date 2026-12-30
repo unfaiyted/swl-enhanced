@@ -16,6 +16,6 @@ static void lookFrame(HWND h, DWORD n) {
     LONGLONG left; while ((left = due - us()) > 0) if (left > 2500) Sleep(1); if (left < -50000) due = us();
     static const char* odd = getenv("FAKE_LOOK"); bool now = odd && n > 5000 && n < 6500, asks = now && *odd == 'a', hook = now && !strcmp(odd, "hook"); if (hook != !!lookNext) { if (hook) { lookNext = fk_getSlot; lookPoke(lookHook); } else { lookPoke(lookNext); lookNext = 0; } }
     static const bool tilts = getenv("FAKE_TILT"); static bool leapt; if (tilts && n > 6500 && !leapt) { leapt = true; POINT q; GetCursorPos(&q); SetCursorPos(q.x, q.y + 20); } // the pointer is somewhere else, and no stick did it
-    LONGLONG at = us(); POINT p; fk_lookPos(&p); int x = p.x - mid.x, y = p.y - mid.y; if (asks) { if (was) fprintf(o, "%lld,%lld,0,%d\n", at, at - was, x); was = at; fflush(o); return; }
-    if (x || y) { POINT q; GetCursorPos(&q); SetCursorPos(q.x - x, q.y - y); } if (tilts) tiltFrame(n, (float)x, (float)y); if (was) fprintf(o, "%lld,%lld,%d\n", at, at - was, x); was = at; fflush(o);
+    LONGLONG at = us(); POINT p; fk_lookPos(&p); int x = p.x - mid.x, y = p.y - mid.y; if (asks) { if (tilts) tiltNothing(); if (was) fprintf(o, "%lld,%lld,0,%d\n", at, at - was, x); was = at; fflush(o); return; }
+    if (tilts) tiltFrame(n, (float)x, (float)y); if (x || y) { POINT q; GetCursorPos(&q); SetCursorPos(q.x - x, q.y - y); } if (tilts) tiltNothing(); if (was) fprintf(o, "%lld,%lld,%d\n", at, at - was, x); was = at; fflush(o);
 }
