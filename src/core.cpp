@@ -160,11 +160,11 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[400]; char s[400]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live); if (!strcmp(s, was)) return;
+    static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount())); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
-    static unsigned serial = GetTickCount(); char all[440]; n = pad::numbered(all, sizeof all, s, ++serial); // not from 0: a new core must not begin where the UI has just been
+    static unsigned serial = GetTickCount(); char all[500]; n = pad::numbered(all, sizeof all, s, ++serial); // not from 0: a new core must not begin where the UI has just been
     DWORD w; if (n < (int)sizeof all && WriteFile(h, all, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
 }
 static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
@@ -290,7 +290,8 @@ static DWORD WINAPI padThread(void*) {
             if (typing::g_escape) { typing::g_escape = false; if (menu.closes()) { static int lines; if (lines++ < 40) logf_("Escape: closes ours (%d%s)", menu.open, menu.beside ? ", the map" : ""); menu.escape(); sendState(0, menu); } } typing::g_window = menu.open && !menu.light ? 2 : menu.closes(); typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && !hand::g_stage.live && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } g_wantMenu = 0; }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
-            static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); } }
+            static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); }
+            static char made[48]; if (const char* v = early::shaders(tick); strcmp(v, made)) { snprintf(made, sizeof made, "%s", v); if (!g_connected || !g_focused) sendState(0, menu); } } // the clip on the character list waits by these numbers, also with the keyboard or while another window is in front
         if (native) { // nothing below here: it reads the controller, or acts for it
             g_outAt = tick;
             motors::step(false, tick, logf_, motor); static DWORD next; if ((LONG)(tick - next) < 0) continue; next = tick + 100; sendState(0, menu); addons::g_mayNotice = g_cfg.notices != 0;

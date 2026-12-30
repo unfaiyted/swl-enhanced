@@ -60,7 +60,7 @@ When everything is made that somebody has needed before, `ready` goes on with wh
 2. **The likelier half of 10,412 others**: single forms that the file has, but not in the light that is stored in the corners of a thing (`VERTEX_LIGHTING` 1).
 3. **The likeliest fifth of 28,732 for `instance`**, while that is on: it draws equal things with one call and needs each shader once more for that. The drawing does not wait for these.
 4. The other half of 2, then the rest of 3.
-5. **A long list last**: the materials in scenes that are seldom (a rim of light, moved towards the camera, fading in and out) and for `instance`. The player is not told to wait for these.
+5. **A long list last**: the materials in scenes that are seldom (a rim of light, moved towards the camera, fading in and out) and for `instance`.
 
 **How much of a first visit is in these lists**, counted from what the game had to make itself:
 
@@ -72,6 +72,8 @@ When everything is made that somebody has needed before, `ready` goes on with wh
 
 Only the Blue Mountain is a blind test: the lists were fixed first and counted once. The rules for the materials were made with New Dawn in view, so its figures do not foretell the next zone. The Blue Mountain says nothing for list 1. More in [docs/client/shaders.md](client/shaders.md#can-they-all-be-known-without-playing-2026-12-29).
 
+- **How many are left** is one number over all lists, the same in the line at the top, on the character list, in the log and in `/perf shaders`: what is made since the switch was put on, of that and what is left. It goes on where it was in the next loading screen and never falls back; only new ones make the whole larger. The time comes from the speed of the last 15 seconds of work. Until 2026-12-30 list 5 was left out, so near the end there were always "30 to 32 still to make": just what was under way of it.
+- **On the character list the press on play waits** until all is made, if 20 or more are left. See [docs/login.md](login.md#shaders-that-are-still-being-made). Between zones nothing is held up.
 - **The likeliest first** are those whose settings are most like what this computer has used, so a part of it already helps. Where a material is used in the world cannot be seen from here, so the zones around are not looked at.
 - **Each different one once.** Of the 28,732 only 13,925 differ, because a shader does not look at every option. Two count as the same only if the text the compiler gets is the same to the letter, with the same target and flags. In the test 990 that were left out for this reason were made after all: all the same to the byte. What the compiler refuses is noted, so that not every start tries it again.
 - **How long it takes at the first start.** Work for one processor, measured outside the game on a computer with 24 threads that was busy with other things: `keys.h` some 110 s (reckoned: 2,441 at 45 ms), list 1 106 s, the first half of list 2 some 146 s (half of 291 s), list 3 with its rest 623 s. All lists together took 329 s on four processors, so 22 minutes of one. So what holds up the drawing is about 6 minutes of one processor, shared out. Reckoned from that, not measured: some 90 s with 8 threads, 40 s with 16 and 30 s with 24, and for everything 6, 3 and 2 minutes, all of it at the login or in loading screens; if these are shorter, it goes on in the next one.

@@ -30,6 +30,10 @@ static bool findSteam(HMODULE m) { // mov edi, function; call; push 13; push "Is
 static int state() { // -1: not known. 1 login, 6 character list, 2 to 5 and 7 on the way, 12 in play, which character creation counts as too
     char* s = g_session ? *(char* volatile*)g_session : 0; if (!s || IsBadReadPtr(s + STATE, 4)) return -1; int v = *(volatile int*)(s + STATE); return v >= 0 && v < STATES ? v : -1;
 }
+// How far Perf is with its shaders ("done all seconds"), as it says it in the environment of our own process; empty if nothing is left. Only on the character list, where the clip can wait for it. Digits and spaces only, as it goes into state.xml.
+static const char* shaders(DWORD tick) {
+    static char b[48]; static DWORD next; if ((LONG)(tick - next) < 0) return b; next = tick + 200; DWORD n = state() == 6 ? GetEnvironmentVariableA("SWLPAD_SHADERS", b, sizeof b) : 0; if (n >= sizeof b) n = 0; b[n] = 0; for (char* p = b; *p; p++) if (*p != ' ' && (*p < '0' || *p > '9')) { *b = 0; break; } return b;
+}
 static bool steam() { return !g_steam || *g_steam; }
 static void update(bool front, int clip) { // about once a second. The first time is seconds before the client reads its modules
     swlpad_clip = clip == 1 || clip == 2 ? clip : 0; bool on = front && swlpad_clip; if (front && !g_tried) { g_tried = true; HMODULE m = GetModuleHandleA(0); g_found = findGuard(m); if (!g_found) g_log("login way 1, our own clip: refused, the client's check of added clips is not as expected");

@@ -9,6 +9,8 @@
 ## Not released
 
 - Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
+- **"Preparing shaders" counts all that is left**, goes on where it was in the next loading screen instead of starting at 0 again, and says how long it will take. The same number is in the log and in `/perf shaders`. It counted only a part before, so near the end there always seemed to be about 32 left
+- **On the character list the game waits for the shaders** (with `ready` of Perf on): if some are left when you press play, a panel shows the progress, and you enter by yourself when they are done. Cross, or Enter on the keyboard, goes on without waiting, Circle goes back to the list. Not tried in the game yet
 - Chat: links that players keep in script files, with single quotation marks or with the brackets around the link, are links now too. If a name in brackets is none, `swlpad.log` says how it was written, never what was said
 - Fixed: `/perf config load` could stay without an answer. If the configuration is set already it says so at once, and all switches are written in one go, so Perf cannot start with half of them
 - Changing settings waits while another program writes `addon.ini`, and nothing of that file can get lost. If a click in the settings menu cannot be written, the log says so. Before the first change since the start of the game the file is kept as `addon.ini.bak`
