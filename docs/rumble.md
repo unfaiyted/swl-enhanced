@@ -91,12 +91,10 @@ Not the cause: the 3 seconds without a pause, the number of voices, the halved s
 
 | | |
 |---|---|
-| nothing more in that direction, **only in Settings and Controller so far** | a dull push once. From then on that direction is silent, held or pressed again, until something else is pressed |
-| it did something after all | the click comes late, that once |
 | refused | two pushes, after the click |
 | it worked (bought, saved, learnt) | a light and a firmer tap, after the click |
 
-Whether a direction led nowhere the UI sees by comparing the numbers of its screen before and after; in doubt it was something (`FEEL=1 test/ui.sh <scenes>` looks at the picture as well and names each push that was wrong). In other windows, lore, mail and the game's small ones among them, the picture moved in a test while the numbers did not, so there every press keeps its click until each window is checked. The first press at an end still clicks: that cannot be known in time. Other buttons are never silenced.
+Where a direction leads nowhere there is still a click, as before.
 
 ## How it is built
 
@@ -137,7 +135,7 @@ Big games do not make one feel for each ability either: they drive a few from va
 | | the same, held | 0/115 25 | fainter, 14 a second |
 | | a button | 70/230 40 | firm |
 | | back, closed | 60/100 35 | softer, deeper |
-| | nothing more there | 120/0 40 | dull |
+| | nothing more there (not used yet) | 120/0 40 | dull |
 | | refused | 150/0 45, pause 60, again | no |
 | | it worked | 0/120 30, pause 60, 60/200 45 | yes |
 | Hits | light, medium, heavy | 70/150 50, 170/150 80, 255/220 140, all fading | weight |
@@ -194,6 +192,10 @@ Things that would annoy are off: your own criticals, resources, menus, every hea
 5. Rumble for Lua addons (`swl.rumble`).
 6. Only if wanted: fine haptics by cable.
 
+## Later: a dull push where nothing more comes
+
+The DLL is ready for it (`click.h`: one push, then silence in that direction, tested). What is missing is a UI that knows when a press did nothing. Tried on 2026-12-30: comparing all numbers of a screen before and after the press. It was right for a slider in the settings, but in lore, mail and the game's small windows the picture moved while the numbers did not, and a wrong push also silences the direction. Each window would have to say it itself.
+
 ## Later: amBX
 
 The program contains the whole runtime of amBX (`amBXCreateInterface` is even exported) and a manager that starts named events, some of them **bound to sounds**, and reads them from `amBX/ambx.xml`. We found no such file in the installation. If the manager still runs, a list of our own could name sounds, and we could learn of explosions or monsters' roars without looking for them. Only names were read so far.
@@ -213,9 +215,9 @@ How it feels; Bluetooth; the DualSense Edge; Windows; whether Proton answers the
 
 By cable, the controller in your hands, in a safe place. One thing after the other.
 
-1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell a step, a button and the dull push apart?
+1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell a step and a button apart?
 2. In a long list: tap down quickly, twenty times. Then hold it. **No step may be missing.** If one is, was it at the beginning after a rest, or in the middle?
-3. A slider: hold right until its end. One dull push, then silence. Then left: clicks again.
+3. The map, the chat and the quest list, and closing a window: they click now, too.
 4. Only then "Shakes of the picture" on, and go where the game shakes. Does it begin with the picture? Too long?
 5. "Your blows" on, and fight something easy with a quick and with a heavy ability. Do you feel it when the number appears? Tiring after five minutes? Then lower "Your blows and casts".
 6. Alt+Tab while something plays: it stops at once. Lights and player lamps never change.

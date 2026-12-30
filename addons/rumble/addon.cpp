@@ -32,7 +32,7 @@ static void onShake(int power, float length, float fade, float far_) { // the cl
 static void onBlow(float amount, bool critical) { int percent; InterlockedIncrement(&g_hits); int k = g_blows.step(amount, critical, GetTickCount(), &percent); if (k >= 0 && !g_tests) play(k, percent); } // the same
 static void command(const char* words) {
     if (!_stricmp(words, "stop")) { g_tests = 0; g_host->rumble(g_host, 0, 0); return; }
-    if (!_strnicmp(words, "test", 4) && (!words[4] || words[4] == ' ')) { const char* w = words + 4; while (*w == ' ') w++; int n = 0; for (int i = 0; i < feel::PATTERNS; i++) if (!*w || !_stricmp(w, feel::TABLE[i].name) || !_stricmp(w, feel::GROUP[feel::TABLE[i].group])) g_test[n++] = i;
+    if (!_strnicmp(words, "test", 4) && (!words[4] || words[4] == ' ')) { const char* w = words + 4; while (*w == ' ') w++; int n = 0; for (int i = 0; i < feel::PATTERNS; i++) if ((!*w && i != feel::END) || !_stricmp(w, feel::TABLE[i].name) || i != feel::END && !_stricmp(w, feel::GROUP[feel::TABLE[i].group])) g_test[n++] = i;
         if (n) { g_tests = n; g_next = 0; g_say = true; g_at = GetTickCount(); return; } }
     char b[400]; int k = snprintf(b, sizeof b, "Rumble: %ld blows of yours and %ld shakes of the picture so far. /rumble test, /rumble stop, or /rumble test and one of", g_hits, g_shakes); for (auto t : feel::GROUP) k += snprintf(b + k, sizeof b - k, " %s", t); for (auto& t : feel::TABLE) k += snprintf(b + k, sizeof b - k, " %s", t.name); g_host->print(g_host, b);
 }

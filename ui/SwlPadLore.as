@@ -5,14 +5,14 @@ import com.GameInterface.Game.CharacterBase;
 class SwlPadLore {
     static var ME:Number = 20; static var L2:Number = 16; static var R2:Number = 17; static var VAR:String = "achievement_lore_window"; static var FOCUS:String = "achievement_window_focus"; static var CLIP:String = "achievement"; static var REST:Number = 280; static var PATIENCE:Number = 4000; // how long a choice must stay before pictures and voices are loaded; how long the game's window may take to come
     static var W:Number = 960; static var H:Number = 582; static var ROWS:Number = 13; static var RH:Number = 34; static var LW:Number = 384; static var VW:Number = 106; static var TOP:Number = 84;
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var page:Number; var tabs:Array; var strip:MovieClip; var shownTabs:String; var count:TextField; var whole:MovieClip; var list:SwlPadList; var icons:SwlPadLoreIcons; var signs:Array; var opened:Object; var kept:Array; var none:TextField;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var strip:MovieClip; var shownTabs:String; var count:TextField; var whole:MovieClip; var list:SwlPadList; var icons:SwlPadLoreIcons; var signs:Array; var opened:Object; var kept:Array; var none:TextField;
     var page_:SwlPadLoreView; var body:TextField; var help:SwlPadHint; var news:SwlPadHint; // page_: the right half; body: its long text
     var node:Object; var restAt:Number; var voice:String; var voiceAt:Number; var said:String; var saidAt:Number; var stamp:Number;
-    var seen:Boolean; var given:Number; var tries:Number; var at:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var called:Boolean; var used:Number; var lost:Boolean;
+    var seen:Boolean; var given:Number; var tries:Number; var at:Number; var shownAt:Number; var aimed:Boolean; var backAt:Number; var called:Boolean; var used:Number; var lost:Boolean;
 
     function SwlPadLore(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = seen = aimed = called = lost = false; page = SwlPadLoreData.LORE; opened = {}; kept = []; given = tries = at = shownAt = backAt = used = saidAt = stamp = restAt = voiceAt = 0; aimAt = -9999; said = voice = shownTabs = ""; mc._visible = false; SwlPadParty.BIG.push(ME);
-        var self:SwlPadLore = this; SwlPadLoreData.start(); SwlPadFound.start(); clock = b.root.createEmptyMovieClip("loreclock", 73); clock.onEnterFrame = function() { self.tick(); }; // runs while we are hidden too
+        mc = m; host = b; open = seen = aimed = called = lost = false; page = SwlPadLoreData.LORE; opened = {}; kept = []; given = tries = at = shownAt = backAt = used = saidAt = stamp = restAt = voiceAt = 0; said = voice = shownTabs = ""; mc._visible = false; SwlPadParty.BIG.push(ME);
+        var self:SwlPadLore = this; SwlPadLoreData.start(); SwlPadFound.start(); SwlPadRota.add(b, "loreclock", this, true);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; var i:Number; SwlPadArt.panel(mc, W, H, "Achievements and lore"); count = SwlPadArt.text(mc, "count", W - 324, 12, 300, 14, "right", false, SwlPadArt.SOFT); whole = SwlPadLoreMarks.meter(mc, "whole", 275, 18, 400, 8);
@@ -20,13 +20,14 @@ class SwlPadLore {
         none = SwlPadArt.text(mc, "none", 30, TOP + 8, LW - 20, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120;
         page_ = new SwlPadLoreView(mc, b, list); body = page_.body; help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, TOP + ROWS * RH, LW, 13, "left", false, SwlPadArt.TEXT);
     }
-    function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); clock.removeMovieClip(); }
+    function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); SwlPadRota.end(this); }
 
     // ---- the game's window ----
+    function rests():Boolean { return !open && !seen && !(given > 0) && !(backAt > 0); } // see SwlPadRota
     function tick():Void {
-        var n:Number = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
+        var n:Number = getTimer(); var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
-        if (!there) { if (seen || n - given > PATIENCE) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
+        if (!there) { if (seen || n - given > PATIENCE) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) leave(); return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || tries > 2 || (tries > 0 && n - at < 3000)) return; tries++; at = n; called = true; host.request(ME); // again if the DLL missed it
     }

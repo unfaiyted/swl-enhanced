@@ -3,13 +3,13 @@ import com.GameInterface.DistributedValue;
 class SwlPadGroup {
     static var W:Number = 640; static var H:Number = 482; static var ROWS:Number = 10; static var RH:Number = 27; static var TIMES:Number = 4; static var PW:Number = 222; static var PH:Number = 100; static var VAR:String = "groupFinder_window";
     static var TABS:Array = ["Dungeons", "Raids", "Scenarios", "PvP", "Timers"]; static var ICONS:Array = ["Dungeon", "Raid", "Scenario", "PvP"]; static var OWN:Number = 3; static var GO:Number = 4; // OWN, GO: places in the row at the bottom, after the three roles
-    var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var tab:Number; var parts:Array; var part:Array; var tabs:Array; var list:SwlPadList; var times:SwlPadList; var boxes:Array; var finder:MovieClip; var kinds:MovieClip; var kind:SwlPadHint; var state:TextField; var keys:SwlPadHint;
+    var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var parts:Array; var part:Array; var tabs:Array; var list:SwlPadList; var times:SwlPadList; var boxes:Array; var finder:MovieClip; var kinds:MovieClip; var kind:SwlPadHint; var state:TextField; var keys:SwlPadHint;
     var pic:MovieClip; var shown:Number; var loader:MovieClipLoader; var name:TextField; var stop_:TextField; var about:TextField; var opts:Array; var foot:Boolean; var opt:Number; var own:Boolean; var mine:Array; var chosen:Object; var told:SwlPadHint; var help:SwlPadHint; var said:String; var ask_:SwlPadSure; var fine:Boolean; var at:Number;
     var scene:SwlPadGroupGame; var swap:SwlPadSwap; var now:Object; var quiet:Boolean; var tries:Number; var triedAt:Number; // now: a window of the game that this screen drives instead of showing the finder
 
     function SwlPadGroup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = foot = own = false; tab = 0; part = [0, 0, 0, 0, 0]; parts = []; boxes = []; opts = []; chosen = {}; mine = [false, false, false]; opt = GO; said = ""; at = 0; mc._visible = false; body = SwlPadArt.clip(mc, "body"); SwlPadParty.BIG.push(27); // our party list makes room for it
-        var self:SwlPadGroup = this; quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); clock = b.root.createEmptyMovieClip("groupclock", 60); clock.onEnterFrame = function() { SwlPadGroupData.link(); self.look(); };
+        var self:SwlPadGroup = this; quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); SwlPadRota.add(b, "groupclock", this, true, "look");
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
@@ -22,10 +22,11 @@ class SwlPadGroup {
         var x:Number = 24; var L:Array = SwlPadGroupData.ROLE_NAMES.concat(["Own group only", ""]); var S:Array = [92, 92, 92, 142, 142]; for (var o:Number = 0; o < 5; o++) { opts.push(option(o, x, S[o], L[o])); x += S[o] + 8; }
         told = new SwlPadHint(body, "told", 24, 426, W - 48, 14, "center", false, SwlPadArt.SOFT); ask_ = new SwlPadSure(body, "ask", 24, 423, W - 48); help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    function stop():Void { clock.removeMovieClip(); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
+    function stop():Void { SwlPadRota.end(this); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
     static function ours():Boolean { return SwlPadCfg.num("Settings.OurGroups") != 0; }
-    function look():Void { // every frame: has the game opened a window for us?
-        var trade:Boolean = swap.find(); var setup:Boolean = scene.find(); if (trade) swap.watch_(); if (now != undefined && now.w == undefined) { now.end(false); now = undefined; if (open) away(); return; }
+    function rests():Boolean { return !open && now == undefined && swap.w == undefined && scene.w == undefined; }
+    function look():Void { // see SwlPadRota: has the game opened a window for us?
+        SwlPadGroupData.link(); var trade:Boolean = swap.find(); var setup:Boolean = scene.find(); if (trade) swap.watch_(); if (now != undefined && now.w == undefined) { now.end(false); now = undefined; if (open) away(); return; }
         var want:Object = trade && swap.wants() ? swap : setup && scene.wants() ? scene : undefined; if (want == undefined || !ours()) { tries = 0; return; } if (now != undefined) return;
         if (open) { if (!asking()) { body._visible = false; take(want); } return; } if (host.shown != 0 || asking() || tries > 2 || (tries > 0 && getTimer() - triedAt < 3000)) return; tries++; triedAt = getTimer(); host.request(27);
     }

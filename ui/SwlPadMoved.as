@@ -4,16 +4,17 @@ class SwlPadMoved {
     // key in [Moved], label, kind: "t" subtitles, "m" a module (its name for HUDController or _root), "p" start places inside GetEffectsController. Then an example.
     static var PARTS:Array = [["Subtitles", "Subtitles", "t", "What people say appears here."], ["Fifo", "Short messages", "m", "A short message of the game", "FIFO"], ["Mission", "Mission progress", "m", "Mission tier complete", "MissionTierTextEffect"],
         ["Hint", "Hints for new players", "p", "A hint for new players", ["m_TutorialStartPos"]], ["Reward", "Rewards, titles and levels", "p", "You receive something", ["m_GetEffectStartPos", "m_TitleEffectStartPos", "m_LevelEffectStartPos"]], ["Lore", "Achievements and lore", "p", "Lore found", ["m_AchievementStartPos", "m_LoreStartPos"]], ["Pointer", "Line shown with the pointer", "m", "Press a button to aim again", "MouseModeOverlay"]];
-    var host:SwlPadBar; var mc:MovieClip; var titles:Array; var tick:Number; var told:Object; var chosen:Array; // chosen: what the player chose for each, read now and then; asking for all of it in every frame costs more than the rest of the UI
-    function SwlPadMoved(b:SwlPadBar) { host = b; titles = []; chosen = []; tick = 0; told = {}; mc = b.root.createEmptyMovieClip("movedclock", 76); var self:SwlPadMoved = this; mc.onEnterFrame = function() { self.frame(); }; }
+    var host:SwlPadBar; var titles:Array; var tick:Number; var told:Object; var chosen:Array; // chosen: what the player chose for each, read now and then; asking for all of it in every frame costs more than the rest of the UI
+    function SwlPadMoved(b:SwlPadBar) { host = b; titles = []; chosen = []; tick = 0; told = {}; some = false; SwlPadRota.add(b, "movedclock", this, true, "frame"); } var some:Boolean; // is any of them moved?
+    function rests():Boolean { return !some && !host.screens[13].open; }
     static function get(id:String, what:String):Number { return SwlPadCfg.num("Moved." + id + what); }
     static function scales(p:Array):Boolean { return p[2] != "p"; } // the game draws those in one size for all
     static function part(n:String):MovieClip { var c:MovieClip = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
     static function module(p:Array):MovieClip { var c:MovieClip = p[4] == "FIFO" ? _global.com.Utils.HUDController.GetModule("FIFO") : part(p[4]); if (c == null) c = undefined; return p[0] == "Pointer" ? c.m_OverlayText : c; }
     static function unit():Number { var n:Number = Number(com.GameInterface.DistributedValue.GetDValue("GUIResolutionScale")); return n > 0 ? n : 1; }
 
-    function frame():Void { var open:Boolean = host.screens[13].open; if (open || tick % 10 == 0) read(open); tick++; apply(false); }
-    function read(open:Boolean):Void { for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; } } // on_: moved, now or before; the others are left alone altogether
+    function frame():Void { var open:Boolean = host.screens[13].open; if (open || !some || tick % 10 == 0) read(open); tick++; if (some) apply(false); }
+    function read(open:Boolean):Void { some = false; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; if (o.on_) some = true; } } // on_: moved, now or before; the others are left alone altogether
     function apply(home:Boolean):Void { // home: everything back to where the game had it
         for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
             if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y); } }
@@ -63,5 +64,5 @@ class SwlPadMoved {
         else if (p[0] == "Hint") { w = 380 * u; h = 110 * u; x += w / 2 - 715 * u; y = v.y + v.height - 350 * u + h / 2; } else if (p[0] == "Reward") { h = 90 * u; y = v.y + 200 * u; } else if (p[0] == "Lore") { h = 90 * u; y = v.y + v.height - 235 * u; } else { w *= k; h *= k; y = v.y + 75 + h / 2; }
         x += get(p[0], "X"); y += get(p[0], "Y"); return {xMin:x - w / 2, xMax:x + w / 2, yMin:y - h / 2, yMax:y + h / 2};
     }
-    function stop():Void { mc.removeMovieClip(); apply(true); }
+    function stop():Void { SwlPadRota.end(this); if (some) apply(true); }
 }

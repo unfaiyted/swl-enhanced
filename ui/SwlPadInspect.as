@@ -7,23 +7,24 @@ import com.GameInterface.Game.CharacterBase;
 import com.Utils.ID32;
 class SwlPadInspect {
     static var ME:Number = 30; static var CLIP:String = "inspectioncontroller"; static var PATIENCE:Number = 6000; static var AGAIN:Number = 700; static var FAR:Number = 1500; // how long to wait for anything to be there, between two looks for it, and without the player before they count as gone
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var view:SwlPadInspectView; var n:Number; var hears:Object; var mine:Boolean; var late:Object; // hears: the signal we listen to; mine: we send it ourselves; late: who was asked for since the last frame
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var view:SwlPadInspectView; var n:Number; var hears:Object; var mine:Boolean; var late:Object; // hears: the signal we listen to; mine: we send it ourselves; late: who was asked for since the last frame
     var who:Object; var places:Array; var items:Array; var sel:Number; var moved:Boolean; var gear:Inventory; var wear:Inventory; var gone_:Boolean; var left:Boolean; var farAt:Number; var since:Number; var madeAt:Number; var some:Boolean; var facts:Object; var owned:Object; var still:Number; // some: at least one thing has arrived
-    var want:Boolean; var parked:Boolean; var tries:Number; var askedAt:Number; var idleAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var said:String; var bad:Boolean;
+    var want:Boolean; var parked:Boolean; var tries:Number; var askedAt:Number; var idleAt:Number; var aimed:Boolean; var backAt:Number; var said:String; var bad:Boolean;
 
     function SwlPadInspect(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = mine = moved = gone_ = left = some = want = parked = aimed = bad = false; n = getTimer(); tries = askedAt = idleAt = backAt = farAt = since = madeAt = still = 0; aimAt = -9999; sel = 3; said = ""; places = []; items = []; facts = {}; mc._visible = false;
-        var self:SwlPadInspect = this; clock = b.root.createEmptyMovieClip("inspectclock", 70); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        mc = m; host = b; open = mine = moved = gone_ = left = some = want = parked = aimed = bad = false; n = getTimer(); tries = askedAt = idleAt = backAt = farAt = since = madeAt = still = 0; sel = 3; said = ""; places = []; items = []; facts = {}; mc._visible = false;
+        SwlPadRota.add(b, "inspectclock", this, false);
     }
     var made:Boolean; // the parts of the window come when it is opened for the first time: the client goes through all there are, also hidden ones
-    function stop():Void { clock.removeMovieClip(); hears.Disconnect(onAsk, this); hears = undefined; if (who != undefined) { shut(); drop(); } }
+    function stop():Void { SwlPadRota.end(this); hears.Disconnect(onAsk, this); hears = undefined; if (who != undefined) { shut(); drop(); } }
 
     // ---- when it comes ----
     function onAsk(id:ID32, name:String):Void { // only noted here: the game's window may be made before or after this
-        if (mine || !SwlPadTarget.real(id) || SwlPadCfg.num("Settings.OurInspect") == 0) return; var menu:Boolean = host.shown == 12 || host.shown == 17 || SwlPadPerson.menu() != undefined; if (!open) aimed = CharacterBase.IsInReticuleMode() || n - aimAt < 1500 || (menu && SwlPadPerson.game()["m_ReticuleMode"] == true); late = {id:id, name:name}; hide();
+        if (mine || !SwlPadTarget.real(id) || SwlPadCfg.num("Settings.OurInspect") == 0) return; var menu:Boolean = host.shown == 12 || host.shown == 17 || SwlPadPerson.menu() != undefined; if (!open) aimed = CharacterBase.IsInReticuleMode() || n - SwlPadRota.aimAt < 1500 || (menu && SwlPadPerson.game()["m_ReticuleMode"] == true); late = {id:id, name:name}; SwlPadRota.wake(); hide();
     }
+    function rests():Boolean { return !open && who == undefined && late == undefined && !(backAt > 0); } // see SwlPadRota
     function tick():Void {
-        n = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (host.shown == 0 && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        n = getTimer(); if (backAt > 0 && n > backAt) { backAt = 0; if (host.shown == 0 && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         var s:Object = _global.com.Utils.GlobalSignal.SignalShowInspectWindow; if (s != hears) { hears.Disconnect(onAsk, this); hears = s; s.Connect(onAsk, this); }
         if (late != undefined) { var l:Object = late; late = undefined; take(l.id, l.name); } if (who == undefined) return; hide(); if (open) return;
         if (parked) { if (host.shown != 0) idleAt = n; else if (n - idleAt > 1000) { shut(); drop(); } return; } // a question of the game stands over it; it comes back unless everything was closed

@@ -1,5 +1,5 @@
 // The click of a button in our own screens, given at the press and not when the UI has answered. Which presses count is known in Menu (settings.h); how it feels is the rumble addon's (host->feel). No Windows calls, tested in test/mapper_test.cpp.
-// The UI only corrects, with "felt <n> <what> <press>": nothing there to move to, refused, done. A direction it called empty makes no click any more until something else is pressed, another screen comes, or the UI says that it did something after all.
+// The UI only corrects, with "felt <n> <what> <press>": refused, done. "Nothing there to move to" is understood, but the UI does not say it yet. A direction it called empty makes no click any more until something else is pressed, another screen comes, or the UI says that it did something after all.
 #pragma once
 #include "settings.h"
 #include "addon.h"

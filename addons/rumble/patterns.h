@@ -27,7 +27,7 @@ static const Pattern TABLE[PATTERNS] = {
     {"held",    MENUS,  "each further one while it is held",    {{  0, 115, 25}}},
     {"press",   MENUS,  "a button in our menus",                {{ 70, 230, 40}}},
     {"back",    MENUS,  "back, or closed",                      {{ 60, 100, 35}}},
-    {"end",     MENUS,  "nothing more in that direction",       {{120,   0, 40}}},
+    {"end",     MENUS,  "nothing more in that direction (not used yet)",       {{120,   0, 40}}},
     {"refused", MENUS,  "not possible, in our menus",           {{150,   0, 45}, {  0,   0, 60}, {150,   0, 45}}},
     {"done",    MENUS,  "it worked",                            {{  0, 120, 30}, {  0,   0, 60}, { 60, 200, 45}}},
 };

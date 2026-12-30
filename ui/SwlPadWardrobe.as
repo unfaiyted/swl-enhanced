@@ -8,14 +8,14 @@ class SwlPadWardrobe {
     static var W:Number = 430; static var H:Number = 620; static var ROWS:Number = 10; static var RH:Number = 28; static var TOP:Number = 112; static var LOW:Number = 404; static var DOTS:Number = 24; static var LINE:Number = 12; static var DOT:Number = 26; static var STEP:Number = 32;
     static var SKINS:Number = 28101; static var BUNDLES:Number = 102; static var WINGS:Number = 12; static var WINGTAG:Number = 7783; // two groups hold named things instead of colours; the last one needs this tag
     static var AWAY:Array = ["bar", "chatlog", "cast", "party", "mapwindow", "tracker"]; // of our own displays, while you look at yourself
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var slots:Array; var tabs:Array; var strip:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var count:TextField; var list:SwlPadList; var none:TextField;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var slots:Array; var tabs:Array; var strip:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var count:TextField; var list:SwlPadList; var none:TextField;
     var name:TextField; var tone:TextField; var state:SwlPadHint; var dots:Array; var help:SwlPadHint; var news:SwlPadHint;
     var every:Boolean; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var ready:Boolean; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var bad:Boolean; var saidAt:Number;
-    var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
+    var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = every = whole = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; aimAt = -9999; said = ""; mc._visible = false;
-        var self:SwlPadWardrobe = this; clock = b.root.createEmptyMovieClip("dressclock", 74); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        mc = m; host = b; open = every = whole = ready = rested = seen = aimed = came = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; tried = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = 0; said = ""; mc._visible = false;
+        SwlPadRota.add(b, "dressclock", this, false);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; var i:Number; SwlPadArt.panel(mc, W, H, "Dressing room"); count = SwlPadArt.text(mc, "count", W - 224, 14, 200, 13, "right", false, SwlPadArt.FAINT); title = SwlPadArt.text(mc, "title", 22, 80, W - 44, 16, "left", true, SwlPadArt.TEXT); sides = SwlPadArt.clip(mc, "sides"); SwlPadArt.key(sides, "k", 22, 81, "Left / Right");
@@ -24,14 +24,15 @@ class SwlPadWardrobe {
         dots = []; for (i = 0; i < DOTS; i++) { var d:MovieClip = SwlPadArt.clip(mc, "dot" + i); d._x = 24 + (i % LINE) * STEP; d._y = LOW + 82 + Math.floor(i / LINE) * STEP; var pick:MovieClip = SwlPadArt.clip(d, "pick"); SwlPadArt.ring(pick, -3, -3, DOT + 6, DOT + 6, 6, 3, SwlPadArt.GOLD, 100); dots.push({mc:d, paint:SwlPadArt.clip(d, "paint"), on_:SwlPadDaily.tick_(d, "tick", DOT / 2, DOT / 2, 1.2), pick:pick, was:""}); }
         help = new SwlPadHint(mc, "help", 10, H - 46, W - 20, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, LOW + 152, W - 44, 13, "left", false, SwlPadArt.GOOD);
     }
-    function stop():Void { clock.removeMovieClip(); if (open) undress(); }
+    function stop():Void { SwlPadRota.end(this); if (open) undress(); }
 
     // ---- the game's window ----
     static function there():Boolean { return _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true; }
+    function rests():Boolean { return !open && !seen && !(given > 0) && !(backAt > 0); } // see SwlPadRota
     function tick():Void {
-        var n:Number = getTimer(); if (CharacterBase.IsInReticuleMode()) aimAt = n; if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        var n:Number = getTimer(); if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         if (!there()) { if (seen || n - given > PATIENCE) given = 0; if (seen && open && came) { came = false; leave(); } seen = false; return; } // closed with its key or Esc
-        if (!seen) { seen = true; tries = 0; aimed = n - aimAt < 1500; } if (open) { came = true; return; } if (given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == 14 || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
+        if (!seen) { seen = true; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (open) { came = true; return; } if (given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == 14 || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
         tries++; askedAt = n; host.request(ME); // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }

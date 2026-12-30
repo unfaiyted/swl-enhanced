@@ -168,6 +168,7 @@ class SwlPadLogin {
         freed = n; frees++; CB.ExitReticuleMode(); if (frees < 8) say("login screens: the game was aiming in character creation, pointer asked for" + (CB.IsInReticuleMode() == true ? ", still aiming" : ""));
     }
     function frame():Void {
+        if (SwlPadArt.fades.length > 0) SwlPadArt.fade_();
         tick++; watch(); var s:Object = look(); var n:Number = getTimer(); if (stage == undefined || s.name != stage.name) { stage = s; at = n; armed = ""; sel = s.first == undefined ? "" : s.first; } else { stage = s; if (s.list != undefined && target() == undefined) { sel = s.first; armed = ""; } }
         if (armed != "" && n - armedAt > 4000) armed = "";
         var what:String = s.window == undefined ? s.name : "question"; if (what != seen) { seen = what; say("login screens: sees " + what); }

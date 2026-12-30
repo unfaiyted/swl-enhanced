@@ -363,7 +363,7 @@ A switch looks for its places in the client by their exact bytes. If they are no
 
 ## Another switch
 
-A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, a part in `cards.ini`, and a row above. `test/wine.sh findchat` then checks by itself that it finds its places in the installed client and puts every byte back.
+A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, a part in `cards.ini`, and a row above. `test/wine.sh finds` then checks by itself that it finds its places in the installed client and puts every byte back.
 
 What is recommended stands in `cards.ini` (`State` and `Recommended`), what is on for somebody new in the third field of `options.ini`. `addon.ini` does not list the switches, so nobody's own choice is overwritten. After a measurement, change the card too: only what [performance.md](performance.md) says, with the place and the date. `./build.sh test` checks that every switch has a card and the right short name.
 

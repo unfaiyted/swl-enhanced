@@ -2,7 +2,7 @@
 // Not here: the group finder and the lore window, which keep track of things while they are closed, and the small windows.
 class SwlPadIdle {
     static var LONG:Number = 300000; static var SOON:Number = 60000; static var MANY:Number = 4; static var STEP:Number = 10000; // ms closed; ms closed while more than MANY are built; ms between two looks, each takes away one window at most
-    static var ALL:Array = [[2, "bags", 21], [4, "quests", 23], [7, "gear", 25], [8, "skills", 26], [16, "bankwindow", 33], [19, "agents", 65], [22, "petwindow", 36], [23, "daily", 37], [24, "tradewindow", 38], [25, "cabal", 39], [26, "craft", 40], [29, "wardrobe", 67], [30, "inspect", 68], [32, "addons", 71]]; // screen, clip, depth: as in SwlPadBar
+    static var ALL:Array = [[1, "menu", 20], [2, "bags", 21], [4, "quests", 23], [7, "gear", 25], [8, "skills", 26], [16, "bankwindow", 33], [19, "agents", 65], [22, "petwindow", 36], [23, "daily", 37], [24, "tradewindow", 38], [25, "cabal", 39], [26, "craft", 40], [29, "wardrobe", 67], [30, "inspect", 68], [32, "addons", 71], [34, "hotbar", 51], [35, "padmenu", 53]]; // screen, clip, depth: as in SwlPadBar
     var host:SwlPadBar; var at:Number; var used:Array;
     function SwlPadIdle(b:SwlPadBar) { host = b; at = getTimer(); used = []; }
     static function busy(s:Object):Boolean { return s.open == true || s.parked == true || s.given > 0 || s.seen == true || s.opening > 0 || s.emptying == true || s.wait != undefined || s.who != undefined; } // open, behind a question, or in the middle of something with the game
@@ -12,7 +12,7 @@ class SwlPadIdle {
         if (old == undefined || n - used[old[0]] < (built > MANY ? Math.min(SOON, LONG) : LONG) || host.shown != 0 || host.next != 0 || host.editing || SwlPadStage.live || host.character.IsInCombat() == true) return; renew(old);
     }
     function renew(w:Array):Void {
-        host.screens[w[0]].stop(); host.root[w[1]].removeMovieClip(); anew(w); SwlPadBar.say("window " + w[0] + " was closed for a while, its parts are gone");
+        var old:Object = host.screens[w[0]]; if (old.stop != undefined) old.stop(); host.root[w[1]].removeMovieClip(); anew(w); if (w[0] == 1 || w[0] == 35) { host.screens[w[0]].page = old.page; host.screens[w[0]].kept = old.kept; } /* where the player was in the settings */ SwlPadBar.say("window " + w[0] + " was closed for a while, its parts are gone");
     }
     function anew(w:Array):Void { // in place of one that was stopped and taken away
         var k:Number = w[0]; used[k] = undefined; host.mouse.taken[k] = false; var big:Number = SwlPadParty.BIG.length; var K:Function = kind(k); host.screens[k] = new K(host.root.createEmptyMovieClip(w[1], w[2]), host, k); if (k == 4) host.quests = host.screens[4]; if (k == 1) host.menu = host.screens[1]; SwlPadParty.BIG.length = big; // a window enters itself there each time

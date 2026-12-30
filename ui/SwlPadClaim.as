@@ -3,23 +3,24 @@
 import com.GameInterface.DistributedValue;
 class SwlPadClaim {
     static var ME:Number = 31; static var W:Number = 560; static var H:Number = 456; static var ROWS:Number = 8; static var PATIENCE:Number = 4000; static var VARS:Array = ["claim_window", "pvp_spoils_window"]; static var HEADS:Array = ["Delivered items", "Rewards from PvP"];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var given:Boolean; var kind:Number; var now:MovieClip; var foundAt:Number; // kind: which of the two is there, -1 none; now: the game's window
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var given:Boolean; var kind:Number; var now:MovieClip; var foundAt:Number; // kind: which of the two is there, -1 none; now: the game's window
     var list:SwlPadList; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var none:TextField; var count:TextField; var said:String; var bad:Boolean; var calm:Boolean; var wait:Object; var tip:Object; var still:Number; var shownAt:Number;
     function SwlPadClaim(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = given = bad = calm = false; kind = -1; n = at = getTimer(); tries = still = foundAt = shownAt = 0; said = ""; mc._visible = false;
-        var self:SwlPadClaim = this; clock = b.root.createEmptyMovieClip("claimclock", 45); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "claimclock", this, false);
     }
     var made:Boolean; function make():Void { // the parts of the window: one window a frame soon after the start, see SwlPadLater, or at once when it is opened before that
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, HEADS[0]); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT);
         list = new SwlPadList(mc, "list", b, 20, 50, W - 48, ROWS, 33, 120, 15); none = SwlPadArt.text(mc, "none", 20, 160, W - 40, 15, "center", false, SwlPadArt.SOFT); none.text = "Nothing is waiting for you."; detail = new SwlPadDetail(mc, "detail", b, 14, 324, W - 28); ask = detail.ask; help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    function stop():Void { hideTip(); clock.removeMovieClip(); if (now._parent != undefined) now._visible = true; }
+    function stop():Void { hideTip(); SwlPadRota.end(this); if (now._parent != undefined) now._visible = true; }
 
     // ---- following the game's window ----
     static function wanted(k:Number):Boolean { return DistributedValue.GetDValue(VARS[k], false) == true; }
     static function find(k:Number):MovieClip { // the client loads both, so they are known by their parts; only the first has the button for the old game
         for (var i:String in _root) { var w:MovieClip = _root[i]["m_Window"]; var c:MovieClip = w["m_Content"]; if (c["m_ClaimAllButton"] != undefined && c["m_ClaimList"] != undefined && (c["m_ClaimLinkButton"] != undefined) == (k == 0)) return w; } return undefined;
     }
+    function rests():Boolean { return !open && kind < 0; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); if (kind >= 0 && (!wanted(kind) || now._parent == undefined)) { kind = -1; now = undefined; given = false; if (open) { host.showScreen(0); SwlPadCfg.tap("NONE"); } }
         if (kind < 0) { if (n - foundAt < 150) return; foundAt = n; for (var k:Number = 0; k < 2 && kind < 0; k++) if (wanted(k)) { now = find(k); if (now != undefined) { kind = k; tries = 0; } } if (kind < 0) return; }

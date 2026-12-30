@@ -1,0 +1,10 @@
+// "/pad cost": measures our interface in the game part by part, and leaves nothing behind (ui/SwlPadMeter.as)
+export default async ({ st, logs, press, run, check, fire, js, reload }) => {
+  const said = s => logs.filter(l => l.startsWith('CHAT ') && l.includes(s)), parts = () => logs.filter(l => /^cost: /.test(l)), state = async () => { const r = await js(`p.swlcost('bar')`); return r === 'same'; };
+  await fire('hud'); await fire('chatwindow'); await run(600); await fire('frames:start', 900); await fire('chat:1:cost 6'); check('meter: says that it measures', said('Measuring for 6 seconds').length === 1); await fire('chat:1:cost'); check('meter: only once at a time', said('Still measuring').length === 1);
+  for (let i = 0; i < 8; i++) { await fire(`frames:set:77:hp=${7000 + i}`, 100); await fire(`frames:set:77:hp=${7100 + i}`, 100); } st.m = 2; await run(700); await press('down'); st.m = 0; await run(5500);
+  const a = parts(); console.log('     ' + a.slice(0, 60).join('\n     ')); check('meter: the sum comes in the chat', said('Our interface, 6 s').length === 1); for (const n of ['hotbar: drawing', 'casts', 'ALL CLOCKS', 'state.xml, reading', 'worldclock', 'health and effects']) check('meter: has ' + n, a.some(l => l.includes(n)));
+  check('meter: counts the signals of the game', a.some(l => /Signals of the game: .*life and values, yours \d+/.test(l))); check('meter: counts what there is', a.some(l => /Elements of ours: \d{4}, shown \d+; texts \d+/.test(l)));
+  const n = parts().length; await run(8000); check('meter: then it is gone', parts().length === n && await js(`p.swlcost('own')`) === ''); check('meter: the hotbar is as before', await state());
+  await fire('chat:1:cost 20'); await run(500); await reload(); await run(1500); check('meter: loading the UI again ends it', await js(`p.swlcost('own')`) === ''); await fire('hud'); await fire('chatwindow'); await run(600); await fire('chat:1:cost 5', 6500); check('meter: and it works again', said('Our interface, 5 s').length === 1);
+};

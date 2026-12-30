@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e; cd "$(dirname "$0")"; mkdir -p build/test
+exec 6> build/build.lock; flock 6 2> /dev/null || : # two builds in one copy would write into each other
 K=$(test/built.sh); rm -f build/made; [ "$1" != test ] || rm -f build/test/made # what this is made from: written down at the end, see test/built.sh
 CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestamp -Wall -Wno-misleading-indentation"
 # res <file> <name of the DLL> <what it is> [version]: its details in Explorer. A release sets SWL_VERSION. The loader has a number of its own, for with each new one the game has to be started anew

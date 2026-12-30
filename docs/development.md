@@ -38,8 +38,8 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/shoot.sh` | the director, `tools/shoot`, with the real ffmpeg: scenes of the tool and of the player, its buttons and commands, the seconds before a fight, no card in any film, nothing while names could be seen, and an end that leaves nothing behind. `SHEET=<folder>`: also pictures of the card in every state |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |
-| `test/findchat.sh` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
-| `test/unpack.sh` | `unpack` of `perf`: the client's own code makes the same textures with and without it, on a real Direct3D (DXVK). By hand, after a change to it or a game update; not part of `findchat` |
+| `test/wine.sh finds` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update. Each part is a test of its own, so that one that failed is repeated alone: `findchat` (`src/`), `findperf`, `findperf1` to `3`, `findtogether`, `findbackwards`, `finddownloads` (all `test/findperf.sh`), `findwatch`, `findini` |
+| `test/unpack.sh` | `unpack` of `perf`: the client's own code makes the same textures with and without it, on a real Direct3D (DXVK). By hand, after a change to it or a game update; not part of `finds` |
 | `test/stacks.sh` | `stacks` of `perf`: threads of every kind begin and end with it under the installed Proton. No game. By hand, after an update of Proton: `stacks` works only with those in its list, and this prints the line for a new one if all is well with it. `PROTON="<folder>" test/stacks.sh` takes another Proton |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
@@ -81,7 +81,7 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 | Changed | Runs again |
 |---|---|
 | texts | nothing |
-| an addon | the tests that use it; for `perf`: `perf` and `findchat` |
+| an addon | the tests that use it; for `perf`: `perf` and those that begin with `find` |
 | one scene or one test | that one |
 | the DLL (`src/`), the stand-in game | all tests of the DLL |
 | the UI | all scenes |

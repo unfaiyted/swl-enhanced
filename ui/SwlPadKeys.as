@@ -4,8 +4,8 @@ class SwlPadKeys {
     static var BAR:Array = [["m_HotkeyLabel0", "Q"], ["m_LMB_Hotkey", "MOUSE1"], ["m_HotkeyLabel2", "1"], ["m_RMB_Hotkey", "MOUSE2"], ["m_HotkeyLabel4", "2"], ["m_HotkeyLabel5", "E"], ["m_HotkeyLabel_Gadget", "C"], ["m_HotkeyLabel_Potion", "TAB"], ["m_HotkeyLabel_Sprint", "X"]]; // the ability bar's labels and the game's own keys for them
     static var S:Number = 14; // pictures are drawn at this text size and then scaled
     var host:SwlPadBar; var mc:MovieClip; var held:Array; var tick:Number; var ids:Number; var told:Object;
-    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = 0; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); var self:SwlPadKeys = this; mc.onEnterFrame = function() { self.frame(); }; }
-    function stop():Void { drop(undefined, 0); mc.removeMovieClip(); }
+    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = 0; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); SwlPadRota.add(b, "keys", this, true, "frame", true); }
+    function stop():Void { SwlPadRota.end(this); drop(undefined, 0); mc.removeMovieClip(); }
     function on_():Boolean { return host.linked && !host.hand && SwlPadCfg.num("Settings.ButtonHints") != 0; }
     function once(s:String):Void { if (told[s]) return; told[s] = true; SwlPadBar.say("keys: " + s); }
 
@@ -64,8 +64,8 @@ class SwlPadKeys {
     static function bare(s:String):String { var o:String = ""; var i:Number = 0; while (i < s.length) { var c:String = s.charAt(i); var e:Number = c == "<" ? s.indexOf(">", i) : -1; if (e > i) { i = e + 1; continue; } o += c; i++; } return o; }
 
     // ---- drawing ----
-    function frame():Void {
-        tick++; if (!on_()) { if (held.length > 0) drop(undefined, 0); return; }
+    var box:Object; function frame():Void { // in every step, as the key of a thing just looked at must not be seen first; that is one look while there is none
+        tick++; if (held.length == 0 && tick % 10 != 1) { if (box == undefined || box._parent == undefined) box = part("CrosshairController"); if (box["m_UseBox"]["UseBoxHotKey"] == undefined) return; } if (!on_()) { if (held.length > 0) drop(undefined, 0); return; }
         put(quick(), 1); if (tick % 10 == 1) put(rest(), 2); else for (var i:Number = 0; i < held.length; i++) if (held[i].set == 2) place(held[i]);
     }
     function put(a:Array, set:Number):Void {

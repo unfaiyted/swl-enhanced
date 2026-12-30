@@ -92,10 +92,21 @@ In this order, by cable. Details: [rumble.md, "The test"](rumble.md#the-test).
 
 | What | How | Good is |
 |---|---|---|
-| Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step, a button and the dull push at an end can be told apart |
+| Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step and a button can be told apart |
 | Shakes (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
 | Blows (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |
 | Casts (off) | last, a few long casts | helps, or annoys |
+
+## Our own interface (branch `lighter`)
+
+Built on 2026-12-30, not run in the game yet; what it does and what the tests say stands in [uicode.md](client/uicode.md), "Lighter". Best once with the version before and once with this one, in the same place. The command `/pad cost` is only in the new one, so the comparison goes by `perf.csv`.
+
+1. Record on (`perf.csv`). Stand still in a quiet place, no window open: 60 s as it is, `/setoption SwlPadBar false`, 60 s, `/setoption SwlPadBar true`, 60 s. Twice. Compare `main_ms`, `render_ms` and `c_flash_ms`, without the lines in which it changed. Before: 8.45, 8.79 and 1.83 with ours, 7.38, 7.83 and 0.43 without (one round).
+2. `/pad cost`, stand still until the answer comes.
+3. `/pad cost 60`, then fight for that minute. The answer says which part had the slowest step and how often the game's signals came.
+4. One teleport, then `swlpad.log`: "the interface was built in .. ms" (54 before) and "the parts of the windows took .. ms, longest .." (72 and 20 before).
+5. Open Settings and the hotbar window once each: does the first opening hitch? If it does, they can be made ahead again (`SwlPadLater.left`).
+6. By eye: shop, bank, a trade with another player, a prompt (reviving, leaving a dungeon), a keypad or computer, loot: does ours come as quickly as before?
 
 ## 7. The whole, anew
 
