@@ -53,6 +53,17 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `keepui` | `watch` and `onesweep` on. Three teleports inside a zone without, three with it, `/perf` after each three. Once with the bags open. Then a jump pad to another zone, and a teleport with somebody chosen as target | the long frame shorter; the log says "a teleport within the zone" and names the windows that stayed, and "arrived somewhere else, the interface stayed"; `/perf` says 0 given up. Everything on the screen right afterwards: hotbar, cooldowns, energy, quests, group, target |
 | `outside` | the same, and one change of zone, with `lockwait` on both times | shorter waits for the drawing lock. Also walk through a new zone for some minutes: "taken in on the spot ... to unpack" says whether the second way is worth building |
 
+### `nofreeze`: a shader nobody knew of
+
+It needs `ready`. To have shaders missing again, the ones made for places nobody has been to have to go first.
+
+1. `ready` and `nofreeze` on, then `/perf shaders clear`. Leave the game and start it anew.
+2. Do **not** wait at the login and on the character list: what `ready` makes there is no longer missing. Go into the game at once, to a zone with much to see, and walk about for some minutes, also through a fight. Loading screens make some of them, too; so rather one long walk than many teleports.
+3. Look at walls, floors and clothes that come into view: is anything black, wrong in colour, or flickering? A surface that gets its gloss a moment later is what is meant to happen.
+4. `/perf`. Its line says for how many the very same one was there, for how many a plainer one and how long it was in use, and for how many there was none. Then `/perf shaders`: "held up the drawing" counts only those for which nothing was there.
+
+Good is: few or none held up the drawing, the plainer ones in use for less than half a second, "took too long" 0, and nothing odd to be seen. If it says "should have been the same were not", switch it off and tell us. Afterwards wait once at the login until everything is made again, or take the old ones back with `/perf shaders restore`.
+
 ## 5. More frames, all small
 
 `/perf ab long <switch>` in Agartha, standing still, for the first group. The second group is too small for that: read its line after `/perf`.

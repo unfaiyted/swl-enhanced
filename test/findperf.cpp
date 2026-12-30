@@ -35,6 +35,7 @@ static bool holesCounted(char* h, const std::vector<HBlock>& stay);
 #include "findcopies.h"
 #include "findonce.h"
 #include "findshipped.h"
+#include "findfreeze.h"
 #include "findlists.h"
 #include "findlockwait.h"
 #include "findvisible.h"
@@ -103,6 +104,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "faults")) { bool ok = readyTest(b, 20, 21) && same(); puts(ok ? "PASS faults" : "FAIL findperf"); return !ok; }
     if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!all) ok = readyTest(b, 20, 21) && readyTest(b, 8, 12) && ok; if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "nofreeze")) { bool ok = freezeTest(b); if (!same()) { puts("FAIL nofreeze: the client is not as before"); ok = false; } puts(ok ? "PASS nofreeze" : "FAIL findperf"); return !ok; } // some seconds of compiling, so only by name
     if (c > 2 && !strcmp(v[2], "texts")) { bool ok = textsTest(b, v[1]); if (!same()) { puts("FAIL texts: the client is not as before"); ok = false; } puts(ok ? "PASS texts" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "downloads")) { bool ok = downloadsTest(b); if (!same()) { puts("FAIL downloads: the client is not as before"); ok = false; } puts(ok ? "PASS downloads" : "FAIL findperf"); TerminateProcess(GetCurrentProcess(), !ok); } // the client's helpers sleep on
     if (c > 2 && !strcmp(v[2], "pointer")) { bool ok = pointerTest(b); if (!same()) { puts("FAIL pointer: the client is not as before"); ok = false; } puts(ok ? "PASS pointer" : "FAIL findperf"); return !ok; }

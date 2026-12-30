@@ -23,6 +23,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ready_test test/ready_test.cpp; build/ready_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/quick_test test/quick_test.cpp; build/quick_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/variants_test test/variants_test.cpp; build/variants_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; build/standin_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"

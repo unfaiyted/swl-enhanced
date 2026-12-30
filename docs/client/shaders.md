@@ -238,6 +238,31 @@ Counted by scripts from the files alone. The second point is built since, as a p
 
 On a tour of five zones 138 new ones were identified: 111 variants, which `instance` has made on a thread of the client while the things are drawn singly, and 27 single forms, which hold up the drawing. 26 of the 27 are of the convertible kind.
 
+### One that stands in
+
+The question (2026-12-30): one shader was on no list, and the client made it on its drawing thread, 98 ms in a frame of 184 ms, with the game held to four slow cores. How can a shader nobody knows not stop the picture? Built as `nofreeze` (`addons/perf/standin.h`, `t_nofreeze.h`), not tried in the game.
+
+**Leaving the thing out until it is there: no.** Depth, normals and shadows are drawn before the colour, and the light is worked out from them. Without its colour the thing is a dark hole with a shadow, and it may be one that warns.
+
+**A quicker compile: not enough.** Forty keys of this computer with the game's compiler under Wine, on a busy computer: the levels of optimisation make no difference. Without optimisation it takes about half as long, 31 instead of 56 ms for the colour of models.
+
+**The same shader under another key.** A key also tells of options its source does not look at: the place of a texture that is switched off, a detail in a vertex shader that has none. `DEAD` in `standin.h` lists them for the four groups of models, read from the sources. Tried on 156,496 shaders of the client's file, its own file and `variants.bin`: any two that mean the same by these rules are the same to the byte, no exception. The rules only count for sources with exactly these check values.
+
+What this computer's client had made itself and that is neither in the client's file nor in `variants.bin` as it was that day. The place of the second gloss is what `second.h` does already:
+
+| Group | Not on a list, and not by the place of the second gloss | The same under another key | One with less in it | None |
+|---|---|---|---|---|
+| ModelColorPass PS | 100 | 63 | 11 | 26 |
+| ModelColorPass VS | 13 | 10 | - | 3 |
+| ModelDepthPass PS | 8 | 4 | - | 4 |
+| ModelDepthPass VS | 8 | 8 | - | 0 |
+
+Of the 68 single ones in `missed.txt` that had held up the drawing, 55 had the same one there, 6 a plainer one, 7 none. So most of what is still missing needs no compiler at all.
+
+**One with less in it**, only for the colour of models. Without detail, rain, depth by shifting, gloss, a rim of light, reflection, a second layer, tint or light map, the least missed first; never with something the wanted one lacks. Constants, textures and what comes from the vertex shader were compared for all that were found: nothing is read that the client does not set. What decides whether a pixel is drawn has to be the same. Things that are seen through, glow, fade or dissolve get only the very same. For vertex shaders and for depth, too: otherwise the colour would not lie on the depth.
+
+**Changing it.** The client's own function that puts code into an entry (0xE203B0) lets the old code go, and also the Direct3D object, if there is one; the next draw makes the object from the new code. We call it between two frames on the drawing thread, after the client's search has found the entry again. The object of before is kept for 300 frames, as the client compares what is set by its address.
+
 ### Could they be made before the game runs? (2026-12-30, an answer for the launcher, nothing built)
 
 **Yes.** Everything it needs lies on the disk, even before the game has been started for the first time. The proof is our own test: `ONLY=check` and `ONLY=variants` of `test/findchat.sh` make the shaders with the same code, without the client, only from its files, and compared 9,242 of this computer with what the game had made: all the same to the byte. Only the three groups for models (colour, depth, first depth; pixels and corners) were tried in this way, and no others are in the lists.
@@ -304,7 +329,7 @@ To change a shader means handing the client other code for each of its thousands
 ## What does not help
 
 - **Clearing `[0x2708F9D]`, so the client compiles in the background.** One byte, and it looks like the answer to finding 3. But the simpler shader drawn meanwhile is missing as well for 440 of the 496 pixel shaders and 787 of the 1,025 vertex shaders, and is made at once on the drawing thread. So most long frames stay and the work doubles. Repairing finding 1 does not change these numbers. The worker also holds 0x27090DC while it compiles, and the drawing thread needs that lock for the simpler one. And the picture changes: no gloss, wrong brightness for a moment.
-- **Leaving a thing out until its shader is ready.** Its depth is drawn already, so there would be a dark hole; and it could be something that warns of an attack.
+- **Leaving a thing out until its shader is ready.** Its depth is drawn already, so there would be a dark hole; and it could be something that warns of an attack. What is done instead: [One that stands in](#one-that-stands-in).
 - **Debug or unoptimised shaders:** there are none.
 - **One copy for equal shaders in memory:** saves 105 of the 216 MB, finding 2 saves nearly all.
 

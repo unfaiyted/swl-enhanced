@@ -37,8 +37,8 @@ static bool make(Tools& t, Slot& s, bool& same) {
 struct Hand { Room* r; Tools* t; HANDLE ask, done; int n; };
 static DWORD WINAPI hand(void* p) { // one thread
     Hand h = *(Hand*)p; delete (Hand*)p; Room& r = *h.r; InterlockedIncrement(&r.alive); LARGE_INTEGER q, a, b; QueryPerformanceFrequency(&q); int low = -1;
-    while (!r.stop) { if (h.n >= r.threads) { Sleep(50); continue; } if (low != r.low) { low = r.low; SetThreadPriority(GetCurrentThread(), low ? THREAD_PRIORITY_IDLE : THREAD_PRIORITY_BELOW_NORMAL); } WaitForSingleObject(h.ask, 200);
-        for (auto& s : r.slot) { if (r.stop || h.n >= r.threads) break; if (InterlockedCompareExchange(&s.state, TAKEN, ASKED) != ASKED) continue; QueryPerformanceCounter(&a); bool same, ok = make(*h.t, s, same); QueryPerformanceCounter(&b); s.ms = (float)((b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart); InterlockedExchange(&s.state, !ok ? BAD : same ? SAME : DONE); SetEvent(h.done); } }
+    while (!r.stop) { if (h.n >= r.threads) { Sleep(50); continue; } WaitForSingleObject(h.ask, 200);
+        for (auto& s : r.slot) { if (r.stop || h.n >= r.threads) break; if (InterlockedCompareExchange(&s.state, TAKEN, ASKED) != ASKED) continue; if (low != r.low) { low = r.low; SetThreadPriority(GetCurrentThread(), low ? THREAD_PRIORITY_IDLE : THREAD_PRIORITY_BELOW_NORMAL); } QueryPerformanceCounter(&a); bool same, ok = make(*h.t, s, same); QueryPerformanceCounter(&b); s.ms = (float)((b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart); InterlockedExchange(&s.state, !ok ? BAD : same ? SAME : DONE); SetEvent(h.done); } }
     InterlockedDecrement(&r.alive); return 0;
 }
 static void names(const char* tail, char* room, char* ask, char* done) { sprintf(room, "swlpad_work_%s", tail); sprintf(ask, "%s_a", room); sprintf(done, "%s_d", room); }
