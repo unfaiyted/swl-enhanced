@@ -50,6 +50,7 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
 | `symbols`, `soundroom`, `jobstacks`, `texts`, `stacks` | on, start anew, play as usual, `/perf` after some zones | more free addresses; `stacks` is for Linux only |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
+| `keepui` | `watch` and `onesweep` on. Three teleports inside a zone without, three with it, `/perf` after each three. Once with the bags open. Then a jump pad to another zone, and a teleport with somebody chosen as target | the long frame shorter; the log says "a teleport within the zone" and names the windows that stayed, and "arrived somewhere else, the interface stayed"; `/perf` says 0 given up. Everything on the screen right afterwards: hotbar, cooldowns, energy, quests, group, target |
 | `outside` | the same, and one change of zone, with `lockwait` on both times | shorter waits for the drawing lock. Also walk through a new zone for some minutes: "taken in on the spot ... to unpack" says whether the second way is worth building |
 
 ## 5. More frames, all small
@@ -72,3 +73,7 @@ The new setting in the camera section, once off and once on, turning evenly at t
 ## 7. The whole, anew
 
 `/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).
+
+## keepui, first try in the game (2026-12-30, about 12:03)
+
+Kingsmouth, teleports within the zone, the computer full of our own tests (load about 38). Longest frame of each: without 629 and 686 ms, with 494, 477 and 742. Eight windows stayed each time, none of the three was given up, hotbar and interface looked right afterwards. Too few and too noisy to say how much it saves. **To do again on a quiet computer: three without, three with, three without, `/perf` after each three.**

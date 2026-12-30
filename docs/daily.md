@@ -12,7 +12,8 @@ Learned from the UI sources in the game's `Data/Gui/Custom/Flash/Sources`. Not y
 ## Login rewards
 - `com.GameInterface.Claim`: `GetNumRewardTracks`, `GetRewardTrackLength`, `GetRewardTrackPos` (days collected), `GetReward(track, day)` (item templates: the reward, then the one for members), `RewardAvailable`, `ClaimReward`. The last track is shown first.
 - The game's window is the module `DailyLoginWindow`, opened by the variable `dailyLogin_window`. The live log shows it at `_root["dailylogin"].m_Window.m_Content` (clips carry the name of their file, `DailyLogin.swf`, not that of the module). It starts with a page of news (its button says "item shop" but leads to the rewards), then one page per track in `m_Skin`.
-- When it opens, also by itself, we keep it and mark its buttons (`SwlPadDailyGame.as`). The key in it opens the purchase of a membership; the controller never presses that.
+- **Both windows open by themselves after logging in**, by their variables `challengeJournal_window` and `dailyLogin_window`. `SwlPadDailyGame.called()` hears of it, sets them back and asks for our window, on the tab that has something to claim, else the one the game wanted. If another window of ours is open, after that. Not if the player asked for the game's (R3, the last page of the main menu) or `OurDaily=0`. `swlpad.log` says "daily: ours instead of". Not seen in the game yet; it happens once a day.
+- When the player opens the login window, we keep it and mark its buttons. The key in it opens the purchase of a membership; the controller never presses that.
 
 ## Agents: what a second step needs
 Everything is in `com.GameInterface.AgentSystem`; nothing of it is built.

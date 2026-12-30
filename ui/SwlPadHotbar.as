@@ -3,6 +3,8 @@ class SwlPadHotbar {
     static var SCREEN:Number = 34; static var W:Number = 760; static var H:Number = 496; static var MID:Number = 190; static var CARD:Number = 284; static var HIGH:Number = 112;
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var made:Boolean; var page:Number; var tabs:Array; var tabRow:MovieClip; var title:SwlPadHint; var board:MovieClip; var cross:SwlPadCross; var card:MovieClip; var slot:Object; var paged:SwlPadHint; var look:SwlPadRows; var picker:SwlPadPicker; var picking:Boolean; var about:SwlPadHint; var sure:SwlPadSure; var help:SwlPadHint;
     var at:Number; var shown:Number; var carried:Number; var from:Number; var said:String; var undo:Object; var asked:Number; // at: the slot; shown: its page; carried, from: the slot that is being moved, and its page
+    static function add(h:SwlPadBar):Void { var S:Array = h.screens; S[SCREEN] = new SwlPadHotbar(h.root.createEmptyMovieClip("hotbar", 51), h); S[35] = new SwlPadMenu(h.root.createEmptyMovieClip("padmenu", 53), h, 35); }
+    static function again(h:SwlPadBar):Void { for (var n:Number = SCREEN; n < 36; n++) { h.screens[n].fit(); h.screens[n].redraw(); } } // a setting has changed
     function SwlPadHotbar(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = made = picking = false; page = at = shown = asked = 0; carried = -1; said = ""; mc._visible = false; }
     function make():Void {
         made = true; SwlPadArt.panel(mc, W, H, "Hotbar"); tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 44, W - 40, 5, ["Assign", "Look"]); title = new SwlPadHint(mc, "title", 100, 12, W - 124, 15, "left", false, SwlPadArt.SOFT);

@@ -146,7 +146,7 @@ class SwlPadHub {
         if (e[1] == "w") { SwlPadMapWin.start(); return; }
         if (e[1] == "e") { host.screens[22].tab = e[2]; host.showScreen(22); return; }
         if (e[1] == "r" && SwlPadTravel.recall(host)) { host.showScreen(6); return; } if (e[2] == "H") host.screens[24].entry = e[3];
-        if (e[1] == "v") DistributedValue.SetDValue(e[2], true);
+        if (e[1] == "v") SwlPadDailyGame.theirs(e[2]); else if (e[2] == "SHIFT+J") SwlPadDailyGame.letIn("challengeJournal_window");
         host.showScreen(0); SwlPadCfg.tap(e[1] == "k" ? e[2] : "NONE");
     }
     function redraw():Void {

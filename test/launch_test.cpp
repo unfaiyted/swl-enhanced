@@ -2,15 +2,17 @@
 #include "launch/model.h"
 #include <set>
 using namespace launch; static int bad; static void ck(const char* n, bool ok) { printf("%s %s\n", ok ? "ok  " : "FAIL", n); bad += !ok; }
+static Map shape; // where the places are in the window, for everything below
 struct World : Model {
-    Brain b; In in; Out o; std::vector<std::string> log; int moves = 0;
-    World() { in.front = in.pad = true; in.now = 1000; }
-    void pic(int n = 1, int ms = 16) { for (; n > 0; n--) { in.now += ms; o = Out(); b.step(look(values()), in, o); in.pressed = 0; in.mouse = false; if (*o.note) log.push_back(o.note);
+    Brain b; In in; Out o; std::vector<std::string> log; int moves = 0, framed = 0, astray = 0;
+    World() { map = shape; in.front = in.pad = true; in.now = 1000; }
+    void pic(int n = 1, int ms = 16) { for (; n > 0; n--) { in.now += ms; o = Out(); b.step(look(values()), in, o); in.pressed = 0; in.mouse = false; if (*o.note) log.push_back(o.note); if (o.show) { framed++; Box w = {}; int c = b.chosen(); if (c < CTLS) w = map.box(ctls[c].at); else if (c == YES) w = map.box({221,401,single ? 571.f : 396.f,446}); else if (c == NO) w = map.box({396,401,571,446}); else w = {o.frame.x0, map.y(80.9f + ctls[lists[list < 0 ? 0 : list]].y + 21.25f + (c - ROW - scroll) * 18.8f), o.frame.x1, map.y(80.9f + ctls[lists[list < 0 ? 0 : list]].y + 21.25f + (c - ROW - scroll + 1) * 18.8f)};
+            if (fabsf(w.x0 - o.frame.x0) > 1 || fabsf(w.y0 - o.frame.y0) > 1 || fabsf(w.x1 - o.frame.x1) > 1 || fabsf(w.y1 - o.frame.y1) > 1) astray++; }
         for (int i = 0; i < o.n; i++) { Act a = o.acts[i]; if (a.t == Act::MOVE) { moves++; move(a.x, a.y); } if (a.t == Act::PRESS) down(a.x, a.y); if (a.t == Act::RELEASE) up(a.x, a.y); if (a.t == Act::WHEEL) wheel(a.wheel); } } }
     void tap(int k, int after = 40) { in.held |= k; in.pressed |= k; pic(3); in.held &= ~k; pic(after); }
     std::string all() { std::string s; for (auto& x : did) s += x + " "; did.clear(); return s; }
 };
-int main() {
+static void all() {
     { World w; w.pic(60); ck("nothing is pressed by itself", w.did.empty()); ck("Start is chosen first", w.b.chosen() == C_START && w.o.show); w.tap(A); ck("Cross presses Start once", w.all() == "m_StartButton "); }
     { World w; w.in.held = A; w.in.pressed = A; w.pic(200); ck("Cross still held from Steam does nothing", w.did.empty()); w.in.held = 0; w.pic(5); w.tap(A); ck("after letting go it does", w.all() == "m_StartButton "); }
     { World w; w.in.front = false; w.in.held = A; w.in.pressed = A; w.pic(50); w.in.front = true; w.pic(50); w.in.held = 0; w.pic(50); ck("pressed behind another window: nothing", w.did.empty()); }
@@ -34,6 +36,18 @@ int main() {
     { World w; w.pic(60); w.ask = 0; w.pic(60); w.in.ry = -1; w.pic(30); ck("over a question nothing scrolls, and no hint says so", w.did.empty() && !(w.o.hints & H_SCROLL) && w.o.hints & H_NO); }
     { World w; w.pic(60); w.dead = true; w.pic(10); w.tap(A); ck("nothing can be read: nothing is done", w.did.empty() && !w.o.show); w.dead = false; w.pic(3); w.tap(A, 3); ck("nor right after", w.did.empty()); }
     { World w; w.pic(60); w.in.held = w.in.pressed = A; w.pic(1, 3000); w.in.held = 0; w.pic(20); ck("a press while the launcher stood still does not count", w.did.empty()); }
+    { World w; w.pic(60); w.tap(X); w.tap(A); w.pic(40); w.tap(DOWN); w.tap(A); w.pic(40); for (int i = 0; i < 12; i++) w.tap(i & 1 ? DOWN : RIGHT, 5); w.ask = 1; w.pic(40); w.tap(LEFT); ck("the frame is always around what is chosen", w.framed > 300 && !w.astray); }
+    { World w; int n = 0; while (!w.b.placed() && n < 100) { w.pic(); n++; if (w.o.show || w.o.hints) n = 999; } ck("nothing is drawn before it is known where things are, and that takes a moment", n < 12); w.pic(); ck("then the frame is there at once, in its place", w.o.show && !w.astray); }
+    { World w; w.pic(2); w.in.held = w.in.pressed = A; w.pic(60); w.in.held = 0; w.pic(5); ck("a press before that does not count", w.did.empty()); w.tap(A); ck("one after it does", w.all() == "m_StartButton "); }
+    { World w; w.pic(2); w.in.mouse = true; w.pic(); int m = w.moves; w.pic(60); ck("the mouse is used before that: the pointer is left alone, nothing is drawn", w.moves == m && !w.framed && !w.b.placed()); w.tap(A); ck("Cross brings the frame and presses nothing", w.did.empty() && w.o.show && !w.astray); w.tap(A); ck("the next one presses", w.all() == "m_StartButton "); }
+    { World w; w.pic(60); w.map.sy *= .96f; w.map.ty += 9; w.pic(80); w.framed = w.astray = 0; w.pic(20); ck("the places change: it notices by itself", w.b.placed() && w.framed == 20 && !w.astray); w.tap(A); ck("and presses the right one", w.all() == "m_StartButton "); }
+    { World w; w.pic(60); w.in.held = w.in.pressed = A; for (int i = 0; i < 9 && w.downX < 0; i++) w.pic(); w.in.held = 0; w.map.ty += 9; w.pic(80); std::string s = w.all(); ck("they change between down and up: let go elsewhere", s == "let go elsewhere "); w.tap(A); ck("and later it goes on", w.all() == "m_StartButton "); }
+}
+static bool refused(void (*f)(World&), const char* n) { World w; f(w); w.in.held = 0; bool gone = false; for (int i = 0; i < 1500 && !gone; i++) { if (i % 40 == 0) w.in.pressed = A; w.pic(); gone = w.o.refused; } bool ok = gone && w.did.empty() && !w.framed && !w.b.placed() && w.log.size() == 2; ck(n, ok); if (!ok) for (auto& l : w.log) printf("     %s\n", l.c_str()); return ok; }
+int main() {
+    const Map shapes[] = {{1, 0, 1, 0}, {1, 0, 1.025f, 0}, {.97f, 9, 1.06f, -11}}; for (auto& m : shapes) { printf("--- x %.3f %+.0f, y %.3f %+.0f\n", m.sx, m.tx, m.sy, m.ty); shape = m; all(); }
+    shape = Map(); { World w; w.map = shapes[1]; w.pic(60); ck("the log says it once, in numbers", w.log.size() == 1 && w.log[0].find("y = 1.0250 y") != std::string::npos); printf("     %s\n", w.log[0].c_str()); }
+    refused([](World& w) { w.map.sy = 1.6f; }, "much too large: refused"); refused([](World& w) { w.map.sy = -1; w.map.ty = 692; }, "upside down: refused"); refused([](World& w) { w.map.ty = 160; }, "buttons outside the window: refused"); refused([](World& w) { w.map.sx = w.map.sy = 1e6f; }, "the pointer never moves: refused"); refused([](World& w) { w.mute = true; }, "the pointer cannot be read: refused");
     { char k[PLACES]; double v[PLACES]; int b; for (int i = 0; i < PLACES; i++) { char n[NAME]; float f; placeOf(i, n, sizeof n, &f); k[i] = 'n'; v[i] = f; } ck("the places fit", placesFit(k, v, &b) == 1); v[9] += 4; ck("one is elsewhere: another launcher", placesFit(k, v, &b) == -1 && b == 9); k[3] = 0; ck("one cannot be read yet: wait", placesFit(k, v, &b) == 0); }
     { std::set<std::string> n; char s[NAME]; size_t longest = 0; for (int i = 0; i < VALUES; i++) { nameOf(i, s, sizeof s); n.insert(s); longest = strlen(s) > longest ? strlen(s) : longest; } ck("every value has a name of its own", n.size() == VALUES && longest < NAME - 1); }
     puts(bad ? "FAIL launch_test" : "PASS launch_test"); return bad ? 1 : 0;
