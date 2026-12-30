@@ -34,7 +34,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 
 | | |
 |---|---|
-| `/perf` | frame rate, 1% low, longest frame, processor time of both threads, what is on, and how it was at the start |
+| `/perf` | frame rate, 1% low, longest frame, processor time of both threads, what is on, and how it was at the start. Then the memory: held, in use, empty and free, and what has changed since the last change of zone |
 | `/perf show` | the same as a small display. While `crowd` is on it also says how many other players are nearby (within 80 m) and how many of them are hidden; not where players may fight each other |
 | `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
@@ -55,9 +55,10 @@ Loading a configuration sets the switches in the settings and starts the addon a
 
 - `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.
+- `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`.
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
 
-There are no names in them, no chat and nothing of the account; the zone is a number. A mark is what you type.
+There are no names of people in them, no chat and nothing of the account; the zone is a number and the client's own name for it. A mark is what you type.
 
 ## What the numbers mean
 
@@ -94,10 +95,25 @@ The client keeps statistics of every frame itself, for a display nobody sees. We
 | `others_cores`, `wineserver_cores` | processors kept busy by all other programs, and by Wine's own server for the game |
 | `calc_us`, `calc_cpu` | the time a small calculation, always the same, takes on a processor the render thread may use, and which one it was. If it rises, the processor got slower |
 | `store_mb` | files the client keeps though nothing uses them: 0 unless `store` is on |
-| `heap_mb`, `heap_used_mb` | the client's own allocator: what it has from Windows, and what of that is in use. The difference is taken addresses that only the client itself can use again. The second is worked out from the client's own count, which is made without a lock: a few MB off at most, and it leaves out about 24 bytes for each block. Empty if something the addon does not know has taken over the counting |
+| `heap_mb`, `heap_used_mb` | the client's own allocator: what it has from Windows, with its single large blocks, without pools; and what the client has asked for, without what is in pools. The second is not exactly a part of the first: it contains the buffers for files (`io_used_mb`), which lie elsewhere, so it can be the larger one, and it lacks what each block costs besides (about 32 bytes). What is really empty is in `heap_empty_mb`. Empty if something the addon does not know has taken over the counting |
 | `heap_areas`, `heap_back_mb` | in how many areas it holds this, and how much its own clean-up would return at this moment: what `trim` can win. We go through the list of areas once for each line, under the client's lock, as the client itself does whenever it needs a new area. In the test at most 0.04 ms for 400 areas; the numbers before need no lock and cost nothing |
 | `pools_mb` | the client's pools for blocks up to 256 bytes, which come on top of `heap_mb` |
 | `shaders_held`, `shaders_mb`, `shaders_used` | ready-made shaders the client keeps in its memory, how much their code takes (a part of `heap_used_mb`), and how many shaders have been used since the start. Read once for each line on our own thread, without a lock and without changing anything; 11,000 took 1.4 ms in the test. Empty if the client's shaders were not found |
+| `why` | why this line was written: `time` as always, `zone` right after a change of zone, `zone15` and `zone60` that many seconds later, `perf` when you type `/perf`. Not during a comparison. A `zone` line covers the loading before it as well |
+| `zone_name` | the last column, also of `memory.csv` and `results.csv`: the client's name for the zone, without commas and quotes. Empty until the UI has sent it, a moment after the number |
+| `visit` | how many times you have been in this zone since the addon started |
+| `used_peak_mb`, `heap_peak_mb` | the highest `heap_used_mb` (without the buffers for files) and `heap_mb` since the last line, looked at four times a second. Whether the old and the new zone are in memory together shows here |
+| `heap_empty_mb` | what the client holds and does not use: `heap_mb` - `heap_used_mb` + `io_used_mb` - 32 bytes for each block outside the pools |
+| `blocks` | how many blocks of memory are in use |
+| `pools_used_mb`, `pools_empty` | what of `pools_mb` is in use, and how many pools have nothing in them |
+| `io_mb`, `io_used_mb` | buffers of 64 KB for reading files: held, in use |
+| `single_mb`, `top_mb` | parts of `heap_mb`: large blocks that go back to Windows by themselves; the end of the newest piece, the only place where the client looks whether something can go back |
+| `things`, `unused` | files the client has loaded; how many of them nothing used at the last round of `store` |
+| `rounds`, `round_ms`, `went`, `went_mb` | only while `store` is on: its rounds since the last line, the longest of them, and what it let go of, as the client counts it (what hangs on such a thing is not in it) |
+| `once`, `once_ms`, `once_went`, `once_mb` | when a zone is gone the client tidies at once, in up to 8 rounds. How many it made, how long they took together, how many things went (without those `store` let go of itself), and how much less memory was in use afterwards |
+| `hole_back_mb` | what could be given back if one cut empty areas out of the middle of the heap. Only in `zone`, `zone60` and `perf` lines, as this looks through the lists of free pieces |
+| `hole64_mb`, `hole1m_mb`, `hole_n` | free pieces from 64 KB and from 1 MB, and how many separate stretches `hole_back_mb` consists of |
+| `hole_held_us`, `hole_ms` | how long the client's memory was locked for that and how long it took altogether. After 1 ms under the lock it stops, and the numbers begin with `>` |
 
 How busy the graphics card is and how fast it runs cannot be seen from inside the game here. `c_gpuwait_ms` and `c_rest_ms` say whether it holds things up.
 

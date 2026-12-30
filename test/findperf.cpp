@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "../addons/perf/tweaks.h"
 #include "../addons/perf/flash.h"
+#include "../addons/perf/tour.h"
 typedef unsigned char B; extern "C" { void* g_f __asm__("_g_f"); B* g_s __asm__("_g_s"); }
 static unsigned ask(void* f, B* s) { g_f = f; g_s = s; __asm__ volatile("pushal; movl _g_s,%%esi; call *_g_f; popal" ::: "memory", "cc"); return *(unsigned*)(s + 0x34); } // as the client calls it: the state in esi
 extern "C" { void* g_ask[4] __asm__("_g_ask"); } __attribute__((naked)) static void noAnswer() { __asm__("ret $20"); } __attribute__((naked)) static void askCrowd() { __asm__("pushal; pushl $0; pushl $0; pushl $0xC350; pushl _g_ask+8; pushl _g_ask+4; movl _g_ask,%ecx; call *_g_ask+12; popal; ret"); } // the question as the client asks it, with the answer left as it is
@@ -17,9 +18,12 @@ static std::vector<std::string> g_said; static volatile LONG g_stop, g_frames; s
 static DWORD WINAPI lockFree(void* l) { auto c = (CRITICAL_SECTION*)l; if (!TryEnterCriticalSection(c)) return 0; LeaveCriticalSection(c); return 1; }
 static LONG g_ours, g_passed; static LONG CALLBACK behind(EXCEPTION_POINTERS* p) { if (!g_ours || p->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH; g_passed++; p->ContextRecord->Eip += 2; return EXCEPTION_CONTINUE_EXECUTION; } // stands behind ours: gets what ours lets pass. Goes on after the two bytes of the instruction below
 #include "findspread.h"
+struct HBlock; template <class F> static bool onceCounted(char* b, F fresh);
 #include "findkeep.h"
 #include "findtexkeep.h"
+static bool holesCounted(char* h, const std::vector<HBlock>& stay);
 #include "findtrim.h"
+#include "findtour.h"
 #include "findtree.h"
 #include "findlumps.h"
 #include "finddistances.h"
