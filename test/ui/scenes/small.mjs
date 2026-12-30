@@ -18,5 +18,6 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, ti
   await fire('mode:pointer:0', 60); // aiming
   // the keyboard's Escape, by way of the DLL, and the button switched off
   await fire('chat:1:%1', 900); check('small: /pad opens the settings', !(await page()).includes('shut') && st.m === 33); await press('down', 'down'); await press('left'); await run(300); check('small: the button can be switched off', conf.get('HUD.MouseButton') === '0'); st.m = 0; await run(400); check('small: and is gone', (await button()).includes('hidden')); check('small: closed by the DLL', (await page()).includes('shut'));
+  conf.set('About.version', '1.2.3-pre.4'); st.c++; await run(1500); await fire('chat:1:%1', 900); await shot('958-version'); await press('down', 'down', 'down', 'down', 'down'); await run(200); await shot('959-updates'); await press('left'); await run(300); check('small: looking for a newer version can be switched off', conf.get('Settings.Updates') === '0'); await press('down'); await press('right'); await run(300); check('small: and test versions on', conf.get('Settings.TestVersions') === '1'); st.m = 0; await run(400);
   check('small: and the buttons are let go of', /^press \d+ NONE$/.test(last('press ')));
 };
