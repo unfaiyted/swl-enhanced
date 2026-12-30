@@ -11,4 +11,4 @@ for t in headless menu steps light front login loginstd reload chat direct place
   names=$(grep -oE 'addons/[a-z]+|[a-z]+\.(sh|cpp)' "test/$t.sh" | sort -u); a=$(grep '^addons/' <<< "$names" | sed 's/$/\//' | paste -sd'|'); s=$(grep -v '^addons/' <<< "$names" | sed 's/^/test\//; s/\./\\./; s/$/$/' | paste -sd'|')
   [[ $t != launcher* ]] || a='test/launch/|ui/compile\.sh$'
   [ $t != shoot ] || a="$a|tools/(shoot|scenes\.txt)\$"
-  case $t in findchat) a='addons/follow/';; findwatch) a='addons/perf/watch\.h$';; findini) ;; find*) a='addons/|test/find[a-z]*\.(h|cpp)$|test/findperf\.sh$';; esac; echo "wine $t $({ echo "$W"; of "test/$t\.sh\$${a:+|$a}${s:+|$s}"; } | key)"; done
+  case $t in findchat) a='addons/follow/';; findwatch) a='addons/perf/[a-z]*\.h$';; findini) ;; find*) a='addons/|test/find[a-z]*\.(h|cpp)$|test/findperf\.sh$';; esac; echo "wine $t $({ echo "$W"; of "test/$t\.sh\$${a:+|$a}${s:+|$s}"; } | key)"; done
