@@ -62,6 +62,7 @@ The other switches in use:
 | Switch | Keeps the rule? | How known |
 |---|---|---|
 | `asked`, `onceonly`, `tide` | yes | none changes a byte between the search and those who ask, nor the word that says how the search asks (tested). What they do change was read, not run in this test |
+| `sunglow` | yes | one call it replaces (0xDCF69D) stands after the drawing of the main view, so the test finds it on the way. It only puts the question about the sun, or leaves it out as the client does where a sky has none; no mark, no question of the search and no number of the frame is touched (read, not run) |
 | `tree` | yes | it is part of the search, and the same people were seen, as far as two runs of the same agree (0.6% apart, with `latent` 5%) |
 | `told` | yes, **as long as no report is missed** | it tells when the bounds of a group are out of date. Its own test misses none. A missed one would last up to 16 frames, and `news` has to show in the game that there is none |
 | `lumps` | **as far as anybody can be aimed at, with one exception; beyond that not to the letter** | see "Steps of detail and the outline" below |
@@ -243,6 +244,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `lists` | short lists sorted by hand, the three lists of all models searched eight entries at a time ([client/lists.md](client/lists.md), 1 and 2) | at most 0.8% (estimate); perhaps a long frame at a change of zone | tests only: a list of 4 things 2,360 to 870 ticks, a model out of three lists of 10,000 19,300 to 3,950 |
 | `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.34 ms a frame, 3.3% of the drawing thread in Agartha at 88 fps, 0.26 ms at 30 fps; at most 1.6% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
+| `sunglow` | no waiting for the answer how much of the sun is in view ([perf-addon.md](perf-addon.md)) | in one hour of 2026-12-30 the wait was in 65 long frames, about 3.4 s of 140 s, the longest 0.25 s. Between them: not known | tests only: answers 0 to 5 frames late, or none |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
@@ -251,6 +253,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
 | `physics` | changes nothing, counts how long the main thread waits for the physics ([client/loading.md](client/loading.md#the-wait-for-the-physics)) | costs next to nothing | game: 0.33 to 0.36 ms on average, longest 9.6, so not worth work in Agartha |
+| `letgo` | changes nothing, counts the textures that the drawing thread gives back for the interface | costs next to nothing | not in the game yet |
 | `reads` | changes nothing, counts the files that the main thread reads from the disk itself | costs next to nothing | tests only |
 | `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
@@ -269,6 +272,8 @@ In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thr
 **Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
 
 **What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which `tide` was built for later. All of these are estimates from samples.
+
+**`latent` can move a wait instead of ending it.** The drawing thread waits for the card at 0xDA13D2, and right after that part of the frame at 0xC78FC0 for how much of the sun is in view, a question from the frame before. With the first wait the card has caught up, and the second answer should be there. Without it (`latent`) the second wait can show instead, up to 0.25 s. This order is read from the client. In the game all 65 long frames with the sun's wait had `latent` on, and two stretches without it had none, but other switches changed too, and nobody knows whether the sun was in view then. So this is likely, not shown. `sunglow` takes the second wait away as well; what the card is behind then shows in `c_rest_ms`, if anywhere.
 
 ## Would not help
 
