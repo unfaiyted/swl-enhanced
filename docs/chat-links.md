@@ -56,6 +56,8 @@ The bytes around both places are compared first, both or none. The calls are put
 
 ## To try in the game
 
+Seen in the game on 2026-12-29: an item put into the line with "Show in chat" and whispered arrives as a link, so the quotation marks stay; its tooltip shows in our chat. Still open is what stands below, apart from that.
+
 1. Somebody links an item in the chat: is it coloured, and does its tooltip show the right level and glyph?
 2. "Show in chat", then send it to yourself or a friend as a whisper first. That the quotation marks stay is read, see below, not yet seen.
 3. The same with `DirectChat=1`, where the line does not pass the edit box.
