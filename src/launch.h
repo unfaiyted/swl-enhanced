@@ -216,7 +216,7 @@ private:
         int c = -1;
         if (p & A) c = choice != C_SLIDER ? choice : -1; else if (p & B) c = v.screen == QUESTION ? (v.single ? -1 : NO) : v.screen == LIST ? lists[v.list] : v.screen == PANEL ? C_OPTIONS : v.screen == MAIN || v.screen == TERMS ? C_QUIT : -1; else c = v.screen == MAIN || v.screen == PANEL ? C_OPTIONS : -1;
         if (c < 0) return;
-        if (c == OURS || c == NEWS) { (c == OURS ? o.ours : o.news) = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
+        if (c == OURS || c == NEWS) { if (!can(v, c)) return; (c == OURS ? o.ours : o.news) = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
         if (c >= ROW && !rowSeen(v, c - ROW)) return;
         if (!(v.screen == LIST && c == lists[v.list]) && !can(v, c)) return; // the head of an open list closes it
         float x, y; aim(v, c, &x, &y); go(v, c, x, y, o);
