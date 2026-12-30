@@ -98,7 +98,7 @@ function Get-Keys([string]$own) {
 }
 
 function Install-Mod {
-    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
+    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
         if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here "$f is missing here. Unpack the whole zip into a folder first. If you did, a virus scanner may have taken it away." }
     }
     if (Test-OtherLoader) { Stop-Here "In the game's folder is a faultrep.dll that is not ours. It belongs to another mod, and only one can be there. Nothing was changed." }
@@ -137,7 +137,7 @@ function Install-Mod {
             if ($Native) { Write-Host "your settings are kept: type /padmode in the game's chat to switch" }
             $Native = [IO.File]::ReadAllText($own) -match '(?m)^Mode=2'
         }
-        foreach ($f in @('swlpad_core.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
+        foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
         $text = if ($Native) { $null } else { Get-Keys $keys } # with the game's own controls its keys stay as they are, too
@@ -181,7 +181,7 @@ function Install-Mod {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad.ini', 'swlpad.log' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $addons = @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { Join-Path $Game "swlpad/addons/$($_.Name)" })

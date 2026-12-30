@@ -114,12 +114,19 @@ static DWORD WINAPI watchThread(void*) {
     }
 }
 
+// Funcom's launcher: the controller there is a DLL of its own. Without it, with one that does not load, or with Launcher=0 nothing happens, and nobody is told.
+static DWORD WINAPI launcherThread(void*) {
+    char p[MAX_PATH + 32]; snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) return 0;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); snprintf(p, sizeof p, "%sswlpad_launcher.dll", g_dir); // no box from Windows about a broken file
+    HMODULE m = LoadLibraryA(p); auto run = m ? (void (*)(const char*))GetProcAddress(m, "swlpad_launcher") : 0; if (run) run(g_dir); return 0;
+}
+
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) {
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
-    if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) return TRUE; // Funcom's launcher asks for this DLL too. Nothing of ours belongs there: it would start the addons, read the controller and end without a picture, which looked like a start that failed
     GetModuleFileNameA(h, g_dir, MAX_PATH); if (char* s = strrchr(g_dir, '\\')) s[1] = 0;
+    if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
     char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
     logf_("swlpad loaded in %s", exe);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);

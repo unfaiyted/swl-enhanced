@@ -1,0 +1,182 @@
+// What the controller does in Funcom's launcher: which button is chosen, and when a press is given on to it. No Windows calls, so the same code runs in the program,
+// in test/launch_test.cpp and against the launcher's own Flash (test/launcherui.sh). Study: docs/client/launcher.md
+#pragma once
+#include <stdint.h>
+#include <string.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+namespace launch {
+enum { W = 792, H = 692, NAME = 160 }; // the stage of Patcher.swf, and the window
+enum { UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, START = 0x10, A = 0x1000, B = 0x2000, X = 0x4000, PRESSES = A | B | X | START };
+enum Place { ALWAYS, OPTIONS, LICENCE };
+enum Screen { NONE, MAIN, PANEL, LIST, TERMS, QUESTION };
+struct Box { float x0, y0, x1, y1; float cx() const { return (x0 + x1) / 2; } float cy() const { return (y0 + y1) / 2; } };
+// Under _root.patcher. Where it is on the stage, and the _x and _y it has in the version this was made for: another place means another launcher.
+struct Ctl { const char* name; Place place; Box at; float x, y; };
+enum { C_START, C_ACCOUNT, C_NOTES, C_OPTIONS, C_MIN, C_QUIT, C_REPAIR, C_LANG, C_AUDIO, C_RES, C_MODE, C_DX9, C_DX11, C_SOUND, C_MUSIC, C_FULL, C_SLIDER, C_RESET, C_APPLY, C_ACCEPT, C_DECLINE, CTLS, YES = 100, NO, ROW = 200 };
+static const Ctl ctls[CTLS] = {
+    {"m_StartButton", ALWAYS, {272,458,519,490}, 272, 458.15f}, {"m_AccountButton", ALWAYS, {327,516,464,537}, 326.95f, 516}, {"m_NotesButton", ALWAYS, {469,516,606,537}, 468.95f, 516},
+    {"m_OptionsButton", ALWAYS, {610,516,747,537}, 610.15f, 516}, {"i_MinimizePatcherButton", ALWAYS, {730,26,746,42}, 730, 25.85f}, {"i_ExitPatcherButton", ALWAYS, {750,26,766,42}, 750, 25.8f},
+    {"m_Options.m_RepairBrokenDataButton", OPTIONS, {65,157,268,179}, 21.5f, 75.9f}, {"m_Options.m_LanguageDropdown", OPTIONS, {63,225,269,245}, 20, 144}, {"m_Options.m_AudioLanguageDropdown", OPTIONS, {63,290,269,310}, 20, 209},
+    {"m_Options.m_ResolutionDropdown", OPTIONS, {292,181,498,201}, 249, 100}, {"m_Options.m_DisplayOptionDropdown", OPTIONS, {292,247,498,267}, 249, 166},
+    {"m_Options.m_DirectX9RdBtn", OPTIONS, {292,320,499,342}, 249, 239}, {"m_Options.m_DirectX11RdBtn", OPTIONS, {292,340,499,362}, 249, 259},
+    {"m_Options.m_SoundChkBox", OPTIONS, {519,156,728,177}, 476, 75}, {"m_Options.m_MusicChkBox", OPTIONS, {519,179,728,200}, 476, 98}, {"m_Options.m_FullClientCheckbox", OPTIONS, {519,275,728,296}, 476, 194},
+    {"m_Options.m_ThrottleSlider", OPTIONS, {525,334,720,349}, 482.3f, 254.35f}, {"m_Options.m_ResetButton", OPTIONS, {224,409,389,430}, 180.85f, 327.7f}, {"m_Options.m_ApplyButton", OPTIONS, {399,409,564,430}, 356.1f, 327.7f},
+    {"m_EULA.m_AcceptButton", LICENCE, {252,402,379,424}, 209.35f, 321.45f}, {"m_EULA.m_DeclineButton", LICENCE, {414,402,541,424}, 371.35f, 321.45f}};
+static const int lists[4] = {C_LANG, C_AUDIO, C_RES, C_MODE};
+static const char* const asks[4] = {"m_QuitPrompt", "m_Options.m_ResetPrefsPrompt", "m_Options.m_LanguageSelectionPrompt", "m_Options.m_BrokenDataPrompt"};
+static const Box askYes = {221,401,396,446}, askNo = {396,401,571,446}, notesText = {66,102,732,420};
+static const float panelX = 43.15f, panelY = 80.9f;
+static const float nowhereX = 180, nowhereY = 527; // the bare grey left of the buttons: where a press is let go that must not count
+
+// ---------- what is read ----------
+// Numbers and yes/no only, never a text: nothing that is written in the launcher is ever looked at.
+enum { V_SHOWN = CTLS * 2, L_OPEN = 0, L_X, L_Y, L_W, L_SEL, L_ROWS, L_ALL, L_SCROLL, L_R0, L_R1, L_N, Q_X = 0, Q_YES, Q_BUTTONS, Q_N, V_LIST = V_SHOWN, V_ASK = V_LIST + 4 * L_N, V_OPT = V_ASK + 4 * Q_N, V_NOTES, V_LIC, V_MX, V_MY, V_THUMB, VALUES };
+struct Values { char kind[VALUES] = {}; double v[VALUES] = {}; bool is(int i) const { return kind[i] == 'b' && v[i]; } bool num(int i) const { return kind[i] == 'n' && isfinite(v[i]); } };
+inline void nameOf(int i, char* out, size_t n) {
+    static const char* const l[] = {"isOpen", "_dropdown._x", "_dropdown._y", "_dropdown._width", "selectedIndex", "_dropdown.rowCount", "_dropdown.dataProvider.length", "_dropdown.scrollPosition", "_dropdown.renderers.0._y", "_dropdown.renderers.1._y"};
+    static const char* const q[] = {"_x", "promptButton.m_PositiveAnswer", "promptButton.m_NumButtons"};
+    static const char* const rest[] = {"m_Options._visible", "m_Notes._visible", "m_EULA._visible", "_xmouse", "_ymouse", "m_Options.m_ThrottleSlider.thumb._x"};
+    if (i < V_LIST) snprintf(out, n, "_root.patcher.%s.%s", ctls[i / 2].name, i & 1 ? "disabled" : "_visible");
+    else if (i < V_ASK) snprintf(out, n, "_root.patcher.%s.%s", ctls[lists[(i - V_LIST) / L_N]].name, l[(i - V_LIST) % L_N]);
+    else if (i < V_OPT) snprintf(out, n, "_root.patcher.%s.m_PromptContainer.%s", asks[(i - V_ASK) / Q_N], q[(i - V_ASK) % Q_N]);
+    else snprintf(out, n, "_root.patcher.%s", rest[i - V_OPT]);
+}
+// The places it was made for: CTLS * 2 numbers and 6 of the panels. 1: all as expected, 0: not there yet, -1: another launcher.
+enum { PLACES = CTLS * 2 + 6 };
+inline void placeOf(int i, char* out, size_t n, float* want) {
+    static const char* const p[] = {"m_Options", "m_Notes", "m_EULA"}; static const float at[] = {43.15f, 80.9f, 43.05f, 80.9f, 42.95f, 81.25f};
+    if (i < CTLS * 2) { snprintf(out, n, "_root.patcher.%s.%s", ctls[i / 2].name, i & 1 ? "_y" : "_x"); *want = i & 1 ? ctls[i / 2].y : ctls[i / 2].x; }
+    else { i -= CTLS * 2; snprintf(out, n, "_root.patcher.%s.%s", p[i / 2], i & 1 ? "_y" : "_x"); *want = at[i]; }
+}
+inline int placesFit(const char* kind, const double* v, int* bad) {
+    int there = 0; *bad = -1; for (int i = 0; i < PLACES; i++) { char n[NAME]; float want; placeOf(i, n, sizeof n, &want); if (kind[i] != 'n') continue; there++; if (!(fabs(v[i] - want) <= 1.5)) *bad = i; }
+    return there < PLACES ? 0 : *bad < 0 ? 1 : -1;
+}
+
+struct View { Screen screen = NONE; int ask = -1, list = -1, rows = 0, shownRows = 0, scroll = 0, picked = 0; bool on[CTLS] = {}, notes = false, single = false; int yes = -1; float listX = 0, listY = 0, pitch = 0, mx = -1, my = -1, thumb = -1; uint32_t sig = 0; };
+inline View look(const Values& v) {
+    View o; auto L = [&](int l, int k) { return V_LIST + l * L_N + k; }; auto Q = [&](int q, int k) { return V_ASK + q * Q_N + k; };
+    if (v.kind[V_OPT] != 'b' || v.kind[V_LIC] != 'b' || v.kind[V_NOTES] != 'b') return o;
+    if (v.num(V_MX) && v.num(V_MY)) { o.mx = (float)v.v[V_MX]; o.my = (float)v.v[V_MY]; } if (v.num(V_THUMB)) o.thumb = 532.5f + (float)v.v[V_THUMB];
+    const bool panel = v.is(V_OPT), terms = v.is(V_LIC); o.notes = v.is(V_NOTES) && !panel && !terms;
+    for (int i = 0; i < CTLS; i++) o.on[i] = v.is(i * 2) && v.kind[i * 2 + 1] == 'b' && !v.v[i * 2 + 1] && (ctls[i].place == ALWAYS || (ctls[i].place == OPTIONS ? panel : terms));
+    if (terms && panel) memset(o.on, 0, sizeof o.on); // two panels in one place: only while one fades out
+    o.screen = terms && panel ? NONE : terms ? TERMS : panel ? PANEL : MAIN;
+    if (panel && !terms) for (int l = 0; l < 4; l++) if (v.is(L(l, L_OPEN))) {
+        o.screen = LIST; o.list = l; for (int k = L_X; k < L_N; k++) if (!v.num(L(l, k)) && k != L_R1) { o.screen = NONE; break; }
+        if (o.screen == LIST) { auto n = [&](int k) { return v.v[L(l, k)]; }; o.rows = (int)n(L_ALL); o.shownRows = (int)n(L_ROWS); o.scroll = (int)n(L_SCROLL); o.picked = (int)n(L_SEL); o.pitch = v.num(L(l, L_R1)) ? (float)(n(L_R1) - n(L_R0)) : 18.8f;
+            o.listX = panelX + (float)(n(L_X) + n(L_W) / 2); o.listY = panelY + (float)(n(L_Y) + n(L_R0));
+            if (o.rows < 1 || o.rows > 500 || o.shownRows < 1 || o.scroll < 0 || o.pitch < 8 || o.pitch > 60 || o.listX < 0 || o.listX > W || o.listY < 0 || o.listY > H) o.screen = NONE; }
+        break; }
+    for (int q = 0; q < 4; q++) if (v.num(Q(q, Q_X))) { o.screen = QUESTION; o.ask = q; o.list = -1; o.yes = v.kind[Q(q, Q_YES)] == 'b' ? v.v[Q(q, Q_YES)] != 0 : -1; o.single = v.num(Q(q, Q_BUTTONS)) && v.v[Q(q, Q_BUTTONS)] < 2; break; }
+    uint32_t h = 2166136261u; auto add = [&](int x) { h = (h ^ (uint32_t)x) * 16777619u; }; add(o.screen); add(o.ask); add(o.list); add(o.rows); add(o.single); if (o.screen != QUESTION) for (int i = 0; i < CTLS; i++) add(o.on[i]);
+    o.sig = h; return o;
+}
+
+// ---------- what is done ----------
+struct In { uint32_t now = 0; bool front = false, pad = false, mouse = false; uint16_t held = 0, pressed = 0; float lx = 0, ly = 0, ry = 0; };
+struct Act { enum T { MOVE, PRESS, RELEASE, WHEEL } t; float x, y; int wheel; };
+enum { H_CHOOSE = 1, H_BACK = 2, H_OPTIONS = 4, H_SCROLL = 8, H_NO = 16, H_ADJUST = 32, H_PICK = 64, H_QUIT = 128 };
+struct Out { Act acts[6]; int n = 0; bool show = false; Box frame = {}; int hints = 0; char note[120] = ""; void add(Act::T t, float x, float y, int w = 0) { if (n < 6) acts[n++] = {t, x, y, w}; } };
+static const uint32_t SETTLE = 500, LOST = 400; // a new screen counts this long as not seen yet; a gap between two pictures as long as this one and presses of before are forgotten
+
+class Brain {
+    int choice = -1, saved = C_RES, mainChoice = C_START, phase = 0, target = -1, tries = 0, hover = 0, dir = 0, scrollTries = 0; bool armed = false, shown = true, moved = false, seen = false, scrolling = false;
+    Screen was = NONE; uint32_t sig = 0, since = 0, last = 0, nextDir = 0, nextWheel = 0, goSig = 0, nextHover = 0; float gx = 0, gy = 0;
+    static bool reads(const View& v) { return (v.screen == MAIN && v.notes) || v.screen == TERMS; } // a page with a long text
+    static bool rowSeen(const View& v, int i) { return i >= v.scroll && i < v.scroll + v.shownRows; }
+    static bool can(const View& v, int c) { if (c == YES) return v.screen == QUESTION; if (c == NO) return v.screen == QUESTION && !v.single; if (c >= ROW) return v.screen == LIST && c - ROW < v.rows; return c >= 0 && c < CTLS && v.on[c] && (v.screen == MAIN || v.screen == PANEL || v.screen == TERMS); }
+    static Box box(const View& v, int c) {
+        if (c == YES) { Box b = askYes; if (v.single) b.x1 = askNo.x1; return b; } if (c == NO) return askNo;
+        if (c >= ROW) { float y = v.listY + (c - ROW - v.scroll) * v.pitch; return {v.listX - 101, y, v.listX + 101, y + v.pitch}; }
+        return ctls[c].at;
+    }
+    int first(const View& v) const {
+        switch (v.screen) {
+        case QUESTION: return v.single ? YES : NO; // a question never begins on Yes
+        case LIST: return ROW + (v.picked < 0 || v.picked >= v.rows ? 0 : v.picked);
+        case TERMS: return -1; // the licence: nothing is chosen until the player chooses it
+        case PANEL: return can(v, saved) ? saved : can(v, C_RES) ? C_RES : C_OPTIONS;
+        case MAIN: return can(v, mainChoice) ? mainChoice : can(v, C_START) ? C_START : can(v, C_OPTIONS) ? C_OPTIONS : can(v, C_QUIT) ? C_QUIT : -1;
+        default: return -1; }
+    }
+public:
+    static int next(const View& v, int from, int d) { // the nearest one that way; one straight ahead before one to the side
+        Box a = box(v, from); float best = 1e9f; int found = -1; const bool side = d & (LEFT | RIGHT); const float sgn = d & (RIGHT | DOWN) ? 1.f : -1.f;
+        for (int i = 0; i < CTLS; i++) { if (i == from || !can(v, i)) continue; Box b = ctls[i].at;
+            float ahead = sgn * (side ? b.cx() - a.cx() : b.cy() - a.cy()); if (ahead < 5) continue;
+            float gap = side ? fmaxf(0, fmaxf(b.y0 - a.y1, a.y0 - b.y1)) : fmaxf(0, fmaxf(b.x0 - a.x1, a.x0 - b.x1)), off = side ? fabsf(b.cy() - a.cy()) : fabsf(b.cx() - a.cx());
+            if (side ? gap > 35 : ahead < 2 * gap) continue; // sideways means the same height, more or less
+            float cost = ahead + gap * 4 + off * .15f; if (cost < best) { best = cost; found = i; } }
+        return found;
+    }
+    int chosen() const { return choice; }
+    static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
+private:
+    void go(const View& v, int c, float x, float y, Out& o) { phase = 1; tries = 0; target = c; goSig = v.sig; gx = x; gy = y; o.add(Act::MOVE, x, y); }
+    void drop(Out& o, const char* why) { if (phase >= 3) { o.add(Act::MOVE, nowhereX, nowhereY); o.add(Act::RELEASE, nowhereX, nowhereY); } snprintf(o.note, sizeof o.note, "a press on %s was dropped: %s", label(target), why); phase = 0; armed = false; hover = 2; }
+    bool there(const View& v) const { return fabsf(v.mx - gx) <= 2 && fabsf(v.my - gy) <= 2 && (v.screen != QUESTION || v.single || v.yes == (target == YES)); } // Flash decides between yes and no by where the pointer was one move ago, so it is asked, not assumed
+    void press(const View& v, Out& o) { // move, look, down, look, up: every step a picture of its own, and each looks again
+        if (v.sig != goSig || !v.screen) return drop(o, "the screen changed");
+        if (!there(v)) { if (++tries > 20) return drop(o, "the launcher did not follow"); o.add(Act::MOVE, gx, gy); return; }
+        switch (phase) { case 1: phase = 2; break; case 2: o.add(Act::PRESS, gx, gy); phase = 3; break; case 3: phase = 4; break;
+        default: o.add(Act::RELEASE, gx, gy); phase = 0; armed = target == C_SLIDER; snprintf(o.note, sizeof o.note, "pressed: %s", label(target)); }
+    }
+public:
+    void step(const View& v, const In& in, Out& o) {
+        const bool gap = seen && in.now - last > LOST; last = in.now; seen = true;
+        if (!in.front || !in.pad || in.mouse || gap) { if (phase) drop(o, !in.front ? "another window came in front" : !in.pad ? "the controller went away" : in.mouse ? "the mouse was used" : "the launcher stood still"); armed = false; dir = 0; }
+        if (in.mouse) shown = false;
+        if (v.sig != sig || v.screen != was) { // something came, went or changed: what is pressed now was meant for what was there before
+            sig = v.sig; since = in.now; if (!phase) armed = false;
+            if (v.screen != was || !can(v, choice)) { const Screen old = was; was = v.screen; if (old == MAIN) mainChoice = choice >= 0 ? choice : mainChoice; if (v.screen == LIST) saved = lists[v.list]; choice = first(v); if (old == NONE && v.screen == MAIN) moved = false; }
+            hover = 2; scrollTries = 0; }
+        if (v.screen == MAIN && !moved && choice != C_START && can(v, C_START)) { choice = C_START; hover = 2; } // it has come while the player has not chosen anything
+        if (!in.front || !in.pad || !v.screen) return;
+        if (phase) press(v, o); else control(v, in, o);
+        if (!phase && v.screen == LIST && choice >= ROW && !rowSeen(v, choice - ROW)) { // a long list
+            if (scrollTries > 60) { choice = ROW + v.scroll; scrollTries = 0; } else if ((int32_t)(in.now - nextWheel) >= 0) { nextWheel = in.now + 60; scrollTries++; float y = v.listY + v.pitch * v.shownRows / 2; o.add(Act::MOVE, v.listX, y); o.add(Act::WHEEL, v.listX, y, choice - ROW < v.scroll ? 120 : -120); }
+        } else if (!phase && shown && !scrolling && choice >= 0) { // the launcher's own look of a button under the mouse
+            float x, y; aim(v, choice, &x, &y); const bool off = fabsf(v.mx - x) > 2 || fabsf(v.my - y) > 2 || (choice == YES && !v.yes) || (choice == NO && v.yes == 1);
+            if (hover > 0) { hover--; o.add(Act::MOVE, x, y); } else if (off && (int32_t)(in.now - nextHover) >= 0) { nextHover = in.now + 200; o.add(Act::MOVE, x, y); } }
+        o.show = shown && can(v, choice) && (choice < ROW || rowSeen(v, choice - ROW)); if (o.show) o.frame = box(v, choice);
+        const bool panel = v.screen == PANEL; if (!shown) return;
+        o.hints = (o.show ? H_CHOOSE : 0) | (v.screen == LIST || (panel && v.on[C_OPTIONS]) ? H_BACK : 0) | (v.screen == QUESTION && !v.single ? H_NO : 0) | (v.screen == MAIN && v.on[C_OPTIONS] ? H_OPTIONS : 0) | (reads(v) ? H_SCROLL : 0) | (choice < 0 && v.screen == TERMS ? H_PICK : 0) | ((v.screen == MAIN || v.screen == TERMS) && v.on[C_QUIT] ? H_QUIT : 0);
+        if (choice == C_SLIDER) o.hints = (o.hints & ~H_CHOOSE) | H_ADJUST;
+    }
+private:
+    static void aim(const View& v, int c, float* x, float* y) { Box b = box(v, c); *x = floorf(c == C_SLIDER && v.thumb > 0 ? v.thumb : b.cx()); *y = floorf(b.cy()); }
+    void control(const View& v, const In& in, Out& o) {
+        if (!(in.held & (PRESSES | UP | DOWN | LEFT | RIGHT)) && fabsf(in.lx) < .4f && fabsf(in.ly) < .4f) armed = true; // whatever was held when we came here has been let go
+        // direction, with the repeat of a held key
+        int d = in.held & UP ? UP : in.held & DOWN ? DOWN : in.held & LEFT ? LEFT : in.held & RIGHT ? RIGHT : 0; const float ax = fabsf(in.lx), ay = fabsf(in.ly), need = dir ? .4f : .6f;
+        if (!d && (ax > need || ay > need)) d = ax > ay ? (in.lx > 0 ? RIGHT : LEFT) : in.ly > 0 ? UP : DOWN;
+        if (!d) d = in.pressed & UP ? UP : in.pressed & DOWN ? DOWN : in.pressed & LEFT ? LEFT : in.pressed & RIGHT ? RIGHT : 0; // a tap between two pictures
+        bool step = false; if (d != dir) { step = d; nextDir = in.now + 400; } else if (d && (int32_t)(in.now - nextDir) >= 0) { step = true; nextDir = in.now + 110; } dir = d;
+        const bool settled = in.now - since >= SETTLE;
+        if (step && armed) { hover = 2; scrollTries = 0;
+            if (!shown) { shown = true; return; } // first show where it is
+            moved = true;
+            if (choice < 0) { if (v.screen == TERMS) choice = d == LEFT && can(v, C_ACCEPT) ? C_ACCEPT : can(v, C_DECLINE) ? C_DECLINE : -1; else choice = first(v); }
+            else if (v.screen == QUESTION) { if (!v.single && d & (LEFT | RIGHT)) choice = d == LEFT ? YES : NO; }
+            else if (v.screen == LIST) { int i = choice - ROW + (d == DOWN ? 1 : d == UP ? -1 : 0); if (i >= 0 && i < v.rows) choice = ROW + i; }
+            else if (choice == C_SLIDER && d & (LEFT | RIGHT)) { if (v.thumb > 0 && settled) { float x = v.thumb + (d == RIGHT ? 12 : -12); go(v, C_SLIDER, floorf(x < 526 ? 526 : x > 718 ? 718 : x), 341, o); } }
+            else if (int n = next(v, choice, d); n >= 0) choice = n;
+            if (v.screen == PANEL) saved = choice;
+            return; }
+        // the text of the news and of the licence
+        const bool text = reads(v); if (text && armed && fabsf(in.ry) > .35f) { shown = true; if ((int32_t)(in.now - nextWheel) >= 0) { nextWheel = in.now + (uint32_t)(150 - 100 * fabsf(in.ry)); o.add(Act::MOVE, notesText.cx(), 250); o.add(Act::WHEEL, notesText.cx(), 250, in.ry > 0 ? 120 : -120); } scrolling = true; } else if (scrolling) { scrolling = false; hover = 2; }
+        const uint16_t p = in.pressed & PRESSES; if (!p || !armed) return;
+        if (!shown) { shown = true; hover = 2; armed = false; return; } // after the mouse was used the first press only shows what is chosen
+        if (!settled) { armed = false; return; }                        // meant for what was here before
+        int c = -1;
+        if (p & A) c = choice != C_SLIDER ? choice : -1; else if (p & B) c = v.screen == QUESTION ? (v.single ? -1 : NO) : v.screen == LIST ? lists[v.list] : v.screen == PANEL ? C_OPTIONS : v.screen == MAIN || v.screen == TERMS ? C_QUIT : -1; else c = v.screen == MAIN || v.screen == PANEL ? C_OPTIONS : -1;
+        if (c < 0) return;
+        if (c >= ROW && !rowSeen(v, c - ROW)) return;
+        if (!(v.screen == LIST && c == lists[v.list]) && !can(v, c)) return; // the head of an open list closes it
+        float x, y; aim(v, c, &x, &y); go(v, c, x, y, o);
+    }
+};
+}

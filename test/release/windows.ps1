@@ -83,6 +83,8 @@ try {
     $hold.Close()
     Ok 'and changes nothing' (Get-State $game) $with
 
+    Ok 'the part for the launcher is there' (Get-FileHash -LiteralPath (Join-Path $game 'swlpad_launcher.dll')).Hash (Get-FileHash -LiteralPath (Join-Path $Package 'mod/swlpad_launcher.dll')).Hash
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), 'x')
     Ok 'removes' (Run 'remove.ps1' $at) 0
     Ok 'an addon of the player stays' (Read-Text 'swlpad/addons/mine/main.lua') 'x'
     Remove-Item -LiteralPath (Join-Path $game 'swlpad') -Recurse

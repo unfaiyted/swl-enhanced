@@ -13,7 +13,7 @@ ok "fonts, icons and maps were added" "$(( $(stat -c %s "$U/SwlPadBar.swf") > $(
 cp -r "$U" "$T/ui"; cp "$G/Data/Gui/Custom/Hotkeys.xml" "$T/"
 echo "; mine" >> "$G/swlpad.ini"; echo "; mine" >> "$G/swlpad/addons/status/addon.ini"; echo old > "$G/swlpad_core.dll"; mkdir "$G/swlpad/addons/mine"; echo x > "$G/swlpad/addons/mine/main.lua"
 ok "updates" "$(run)" 0; ok "settings are kept" "$(tail -qn1 "$G/swlpad.ini" "$G/swlpad/addons/status/addon.ini" | sort -u)" "; mine"; ok "the core is new again" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""
-ok "removes" "$(run remove)" 0; ok "an addon of the player stays" "$(cat "$G/swlpad/addons/mine/main.lua")" x; rm -r "$G/swlpad"; ok "nothing else is left" "$(state "$G")" "$before"
+touch "$G/swlpad.log" "$G/swlpad_launcher.log"; ok "the part for the launcher is there" "$(cmp "$P/mod/swlpad_launcher.dll" "$G/swlpad_launcher.dll" 2>&1)" ""; ok "removes" "$(run remove)" 0; ok "an addon of the player stays" "$(cat "$G/swlpad/addons/mine/main.lua")" x; rm -r "$G/swlpad"; ok "nothing else is left" "$(state "$G")" "$before"
 
 ok "installs for the game's own controls" "$(run native)" 0; ok "as the file says" "$(grep -c '^Mode=2' "$G/swlpad.ini")" 1; ok "the keys stay as they are" "$(ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" ""; ok "updates that" "$(run; grep -c '^Mode=2' "$G/swlpad.ini"; ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" "0
 1"; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"

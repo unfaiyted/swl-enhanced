@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "front.h"
 #include "hidpad.h"
+#include "xpad.h"
 #include "host.h"
 #include "pointer.h"
 #include "chat.h"
@@ -255,11 +256,8 @@ static void** importSlot(const char* name) { // where the client keeps the addre
 }
 
 // ---------- controller thread ----------
-typedef DWORD (WINAPI *XGetState)(DWORD, XINPUT_STATE*); typedef DWORD (WINAPI *XSetState)(DWORD, XINPUT_VIBRATION*);
 static DWORD WINAPI padThread(void*) {
-    XGetState get = 0; XSetState set = 0; const char* names[] = {"xinput1_4.dll","xinput1_3.dll","xinput9_1_0.dll"};
-    for (auto n : names) if (HMODULE m = LoadLibraryA(n)) if ((get = (XGetState)GetProcAddress(m, "XInputGetState"))) { set = (XSetState)GetProcAddress(m, "XInputSetState"); logf_("using %s", n); break; }
-    if (!get) logf_("no XInput available");
+    XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid;
     timeBeginPeriod(1);
     static pad::Mapper mapper(mapped); bool move[4] = {};

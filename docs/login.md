@@ -6,7 +6,7 @@ How the controller works from the first screen on, and what is known about those
 
 | Screen | What it is | Keyboard (read) | Controller |
 |---|---|---|---|
-| Launcher (`ClientPatcher.exe`) | a program of its own, started before the game | not looked at | **not covered**: it loads our DLL as well (its imports name `faultrep.dll`), which does nothing there |
+| Launcher (`ClientPatcher.exe`) | a program of its own, started before the game | layered window, Flash (`Patcher.swf`) | a DLL of its own, `swlpad_launcher.dll`, neither core nor addons; not tried in the real launcher yet, see [client/launcher.md](client/launcher.md) |
 | Splash picture, loading | native | nothing known | Cross, Circle, Options send Esc |
 | Films, media window | Flash or native | Esc closes the media window; the program has an Esc handler for cinematics | the same |
 | Login (`LoginCharacterSelection.swf`, `m_LoginWindow`) | Flash; with a Steam account Play, Settings, Credits, Link, Quit, otherwise two text fields and buttons | Enter and Tab, only in the text fields | marks |

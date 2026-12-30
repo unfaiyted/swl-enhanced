@@ -7,6 +7,7 @@ U=$(of 'ui/|test/ui\.sh$|src/(mapper|settings)\.h$|src/swlpad\.ini$'; of 'test/u
 for f in test/ui/scenes/*.mjs; do n=$(basename "$f" .mjs); more=$(grep -oE "from '\./[a-z0-9]+\.mjs'" "$f" | sed "s/.*\///; s/'//" | paste -sd'|'); echo "ui $n $({ echo "$U"; of "test/ui/scenes/($n\.mjs${more:+|$more})\$"; } | key)"; done
 # a test of the DLL: how it is built (build.sh without its lines for the unit tests, which end up in nothing), all sources, the stand-in game with all its parts, how it is built and started; of the addons and scripts those it names
 W=$(git show HEAD:build.sh | grep -v 'test/[a-z]*_test\.cpp' | sha1sum; of 'src/|third_party/|where\.sh$|test/(headless|wine)\.sh$|test/addon/'; of 'test/[^/]*$' | grep -vE '\.sh$|_test\.cpp$|	test/find|	test/unpack\.cpp$')
-for t in headless menu steps light front login loginstd reload chat direct place wells follow addons perf stage pointer mouse look tilt dodge autorun fresh escape rumble native launcher findchat; do
+for t in headless menu steps light front login loginstd reload chat direct place wells follow addons perf stage pointer mouse look tilt dodge autorun fresh escape rumble native launcher launcherui findchat; do
   names=$(grep -oE 'addons/[a-z]+|[a-z]+\.(sh|cpp)' "test/$t.sh" | sort -u); a=$(grep '^addons/' <<< "$names" | sed 's/$/\//' | paste -sd'|'); s=$(grep -v '^addons/' <<< "$names" | sed 's/^/test\//; s/\./\\./; s/$/$/' | paste -sd'|')
+  [[ $t != launcher* ]] || a='test/launch/|ui/compile\.sh$'
   [ $t != findchat ] || a='addons/|test/find'; echo "wine $t $({ echo "$W"; of "test/$t\.sh\$${a:+|$a}${s:+|$s}"; } | key)"; done
