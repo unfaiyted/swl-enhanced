@@ -89,7 +89,6 @@ All this is on when you say yes to Perf at the first start. Every part is a swit
 - The controller on the login screens and the character list
 - Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
 - Addons in Lua or as DLLs, which reload while the game runs, with a window of their own that explains every setting ([docs/addons.md](docs/addons.md))
-
 - Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons, with a small button that opens them ([docs/native.md](docs/native.md))
 - The controller in the game's launcher
 - Rumble in the menus (addon, off at first; [docs/rumble.md](docs/rumble.md))
@@ -99,7 +98,7 @@ All this is on when you say yes to Perf at the first start. Every part is a swit
 
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
-- Rumble in fights: hits, dodging, low health and finds
+- Rumble in fights: hits, dodging, low health and finds, and if you want your own blows and the shakes of the picture
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 

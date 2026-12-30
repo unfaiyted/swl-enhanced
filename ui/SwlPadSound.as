@@ -10,13 +10,13 @@ class SwlPadSound {
     static function menu(screen:Number):Boolean { if (!(screen > 0)) return false; for (var i:Number = 0; i < HUD.length; i++) if (HUD[i] == screen) return false; return true; }
     static function play(kind:String):Void {
         if (SwlPadRest.asked) return;
-        if (menu(SwlPadBar.inst.shown)) SwlPadFeel.menu(kind);
+        SwlPadTouch.says(kind);
         var on1:Number = SwlPadCfg.num("Settings.Sounds"); played = true; if (on1 == 0 || (on1 == 2 && kind == "move") || !menu(SwlPadBar.inst.shown)) return;
         var t:Number = getTimer(); if (t - last < (kind == "move" ? 90 : 30)) return; last = t; // a held direction must not rattle
         var c:Object = com.GameInterface.Game.Character.GetClientCharacter(); if (c != undefined) c.AddEffectPackage(name(kind));
     }
     static function game(who:Object, file:String):Void { played = true; who.AddEffectPackage("sound_fxpackage_GUI_" + file + ".xml"); } // a sound the game's own window makes here; our click would only double it
-    static function before():Void { played = false; busy = true; }
+    static function before():Void { played = false; busy = true; SwlPadTouch.before(); }
     static function after(b:Number):Void { busy = false; if (!played) play(b == SwlPadBar.CIRCLE ? "back" : b < 4 || b == SwlPadMenu.L1 || b == SwlPadMenu.R1 || b == 16 || b == 17 ? "move" : "confirm"); }
     static function closing():Void { if (!busy) play("back"); } // Circle: the DLL closes the screen, no press arrives
 }

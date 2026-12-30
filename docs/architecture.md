@@ -29,6 +29,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `cards.h` | reads what an addon says about its settings (`cards.ini`) |
 | `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
+| `click.h` | which presses in our screens are felt, and what the UI corrects about it |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends, and the mode in which the player plays and is filmed; its Windows side ([stage.md](stage.md)). The director's camera and card are in `addons/stage` ([showcase.md](showcase.md)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
@@ -115,6 +116,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadHint.as` | help lines with button pictures: write "Cross: open", get the picture |
 | `SwlPadEdge.as` | a text with a dark edge, for places without a ground of their own |
 | `SwlPadData.as`, `SwlPadFeel.as` | live game data for addons; hits and other events for the rumble addon |
+| `SwlPadTouch.as` | tells the core which presses in a menu led nowhere, were refused or worked, for how they feel |
 | `SwlPadArt.as` | shapes, text, font choice |
 | `bare.sh` | compiles the UI with nothing of the game in it, as a release has it |
 | `addgame.sh` | then adds fonts, icons, map signs and maps from the local install (`addfonts.py`, `addicons.py`, `addmapicons.py`, `addmaps.py`); `addgame.cs` is the same for Windows |

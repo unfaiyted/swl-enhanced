@@ -86,6 +86,17 @@ Good is: few or none held up the drawing, the plainer ones in use for less than 
 
 `groups` for half a minute each in Agartha, outdoors and indoors, with `instance` on. The line about the other half of the drawing thread's core comes with every `/perf`. `cold` and `starts` now and then, but not during `/perf ab`.
 
+## Rumble
+
+In this order, by cable. Details: [rumble.md, "The test"](rumble.md#the-test).
+
+| What | How | Good is |
+|---|---|---|
+| Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step and a button can be told apart |
+| Shakes (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
+| Blows (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |
+| Casts (off) | last, a few long casts | helps, or annoys |
+
 ## Our own interface (branch `lighter`)
 
 Built on 2026-12-30, not run in the game yet; what it does and what the tests say stands in [uicode.md](client/uicode.md), "Lighter". Best once with the version before and once with this one, in the same place. The command `/pad cost` is only in the new one, so the comparison goes by `perf.csv`.
