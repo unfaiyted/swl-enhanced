@@ -194,8 +194,8 @@ Pictures: `build/study/study-setup.png`, `study-questions.png`.
 **The installer asks nothing.** Today it asks "Do you play with a controller?". That question goes; `-Native` and `native` stay for scripts. An installation that is updated keeps its style and sees no window.
 
 1. The window comes **the first time a character is in the world**, a few seconds after the loading screen, out of a fight. Until then everything is the game's own
-2. Three cards, each with a drawn picture and one sentence. The controller is preselected if one is connected, otherwise the game's own controls
-3. A few questions, by style:
+2. A card for each style, with a drawn picture and one sentence. **Until our hotbar for the mouse exists, its card is left out:** a grey card would still be a promise. The game's own controls are preselected; the first press of a controller chooses the controller's card
+3. A few questions, by style. Only Perf is asked so far; the others come with what they are about (Tab and the clicks with the hotbar, picking up a controller with piece 10):
 
 | Question | Default | Controller | Game's own | Our hotbar |
 |---|---|---|---|---|
@@ -207,7 +207,7 @@ Pictures: `build/study/study-setup.png`, `study-questions.png`.
 
 4. Done. If a restart is needed for the keys, the window says so, once
 
-- Mouse, keyboard (arrows, Enter, Escape) and controller all work in it. No question is lost with "Decide later": that means the game's own controls, and the button stays
+- Mouse and controller work in it, and Escape. Arrows and Enter are left out: the game hears them too, and Enter opens its chat. No question is lost with "Decide later": that means the game's own controls, and the button stays
 - It belongs to the small UI, so it is there in every style and costs nothing once it is closed
 - **Why not in the character list:** our clip there has not been confirmed in the running game yet, and the settings a character keeps are probably not loaded there yet. It can move there later
 
@@ -231,7 +231,7 @@ Every piece can be installed alone and is of use alone.
 |---|---|---|---|---|---|
 | 1 | Core serves the UI without a controller (**built**, not tried in the game) | small | middle: the main loop | `core.cpp` | core tests without a controller; every line kind; controller unplugged while a window is open |
 | 2 | The button, and settings and addons for the mouse (**built** for the game's own controls, not tried in the game) | middle | low | `SwlPadSmall*` | a scene: click, drag, move, Escape |
-| 3 | First start and cards; installers ask nothing | middle | low | new `SwlPadSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
+| 3 | First start and cards; installers ask nothing (**built** with two cards, not tried in the game; `install.ps1` still asks) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
 | 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
 | 5 | Slots and cooldowns in a class of their own | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL | middle | middle | `typing.h`, new `keymap.h` | core tests: held, released, typing, focus lost |

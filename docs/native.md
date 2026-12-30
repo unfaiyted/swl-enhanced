@@ -9,6 +9,16 @@
 
 1 is kept free for "our windows with mouse and keyboard", see the end of this page.
 
+## The first start
+
+A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are two cards, the game's own controls and the controller, and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
+
+- **Whoever has a `swlpad.ini` already is not asked** and keeps how they play: a file without `Setup` counts as chosen. The installers never write into a file that is there.
+- "Done" and "Decide later" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
+- Mouse and controller both work in it. The first press of a controller chooses the controller's card. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
+- Until then no controller is read, so the character list has to be used with the mouse the first time.
+- `SWL_MODE=native` or `SWL_MODE=controller` before `./install.sh` choose at a first installation without the question.
+
 You switch in the menu (Controls), with `/padmode`, or in the file. It works at once, both ways, as often as you like.
 
 ## The parts
@@ -50,11 +60,11 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 - **Relog, another character:** if that character still has the other UI, it loads, sees `Mode`, and hands over. For a moment you may see it.
 - **New files, game not restarted:** the game does not know `SwlPadSmall` yet. The large UI then stays, says so in the chat and sets `Mode` back to 0.
 - **Removing the mod:** switch to the game's own controls first. That puts everything back.
-- **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them. `./keys.sh remove` takes them out. A first installation without a controller leaves them out; if you switch to the controller later, run the installer again.
+- **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them, and they are installed with the game's own controls, too: they take no key away, and a later change to the controller then needs no restart. `./keys.sh remove` takes them out.
 
 ## What the small UI offers
 
-**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
+**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
 
 **The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 

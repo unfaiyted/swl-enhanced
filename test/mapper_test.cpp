@@ -53,7 +53,7 @@ int main(int, char** a) {
     at(B("A"),4); m.reset(); eq("reset releases", "+20 -20 ");
     t = 0xFFFFFFF0u; m.update(C, B("X"), t); t += 320; m.update(C, B("X"), t); eq("tick wraparound", "+4B "); m.reset(); ev.clear();
     cfg("junk\n[Nope]\nA=Q\n[HoldFoo]\nA=Q\n[Buttons]\nQ=A\nA=WAT\nA.dbl=B\nB=N ; note\r\n[Settings]\nLookSpeedX=5\nWhat=1\n"); ok("bad lines logged", logs == 7); ok("good lines kept", C.layer[0].tap[13].vk == 'N' && C.lookX == 5);
-    static char f[32768]; FILE* h = fopen(a[1], "rb"); f[fread(f, 1, sizeof f - 1, h)] = 0; cfg(f); ok("shipped ini is clean", logs == 0 && C.layers == 9 && C.cursorLayer && C.tabLayer && !C.tabTarget && C.holdMs == 300 && C.layerKeys == (B("Back")|B("Start")|B("Touch")|B("LT")|B("RT")|B("RB")));
+    static char f[32768]; FILE* h = fopen(a[1], "rb"); f[fread(f, 1, sizeof f - 1, h)] = 0; { static Config first; std::string t = f; parseConfig(t.data(), &first, lg); char* m = strstr(f, "\nMode=2\n"); ok("a first installation: the game's own controls, and the game asks", first.mode == NATIVE && m && strstr(f, "\nSetup=1\n")); if (m) m[6] = '0'; } /* from here on as somebody with a controller has it */ cfg(f); ok("shipped ini is clean", logs == 0 && C.layers == 9 && C.cursorLayer && C.tabLayer && !C.tabTarget && C.holdMs == 300 && C.layerKeys == (B("Back")|B("Start")|B("Touch")|B("LT")|B("RT")|B("RB")));
     at(B("DpadLeft"),4); at(0,4); eq("d-pad without tab targeting", "+108 "); C.tabTarget = 1; at(B("DpadLeft"),4); at(0,4); at(B("DpadUp"),4); at(0,4); at(B("Y"),4); at(0,4); eq("tab targeting, others as before", "+10D +111 +20 -20 ");
     at(B("L3"),4); at(0,4); at(0,70); at(B("L3"),4); at(B("L3"),310); at(0,4); eq("tab targeting: tap and hold", "+58 -58 +4 -4 "); at(B("LT")|B("DpadDown"),4); at(0,4); eq("hotbar comes first", "+9 -9 "); m.cursor = true; at(B("X"),4); at(0,4); at(B("DpadRight"),4); at(0,4); eq("pointer comes first", "+2 -2 +10E "); m.cursor = false; C.tabTarget = 0; m.reset(); ev.clear();
     C.dodgeTwice = 0; at(B("RT"),4); eq("R2 alone does nothing", ""); at(B("RT")|B("X"),9); eq("R2+Square", "+1 "); at(B("RT")|B("X")|B("RB"),9); eq("dodge while R2 held", "+A0 "); m.reset(); ev.clear();
@@ -364,6 +364,6 @@ int main(int, char** a) {
           if (a == "perf") { size_t r = tweaks.find("\"" + key + "\", \""); if (r != std::string::npos && r > 3) { size_t s = tweaks.rfind("{\"", r); if (tweaks.substr(s + 2, tweaks.find('"', s + 2) - s - 2) != w->name) bad += " name:" + key; } else if (w->state != "" && key != "StoreMb") bad += " tweak:" + key; } }
         if (n != (int)all.all.size() || (grouped && grouped != (size_t)n)) bad += " count"; ok(("cards of " + a + ": every setting has one" + bad).c_str(), bad.empty()); } }
     { // players only, and the settings that are for the UI
-      cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[14].vk == PLAYERPREV && C.layer[0].tap[15].vk == PLAYERNEXT); }
+      cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[2].vk == PLAYERPREV && C.layer[0].tap[3].vk == PLAYERNEXT); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }
