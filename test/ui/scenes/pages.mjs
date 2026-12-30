@@ -4,14 +4,14 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menu
   // ---- pages ----
   const holds = () => [...conf].filter(([k]) => /^Hold/.test(k)), at = v => holds().filter(([, x]) => x === v).map(([k]) => k);
   await run(1200); await shot('800-page-1'); st.j = 1; await run(600); await shot('801-page-2'); st.t = 2; await run(500); await shot('802-page-2-held'); st.t = 0; st.j = 0; await run(400);
-  st.m = 1; await run(400); await press('r1'); await run(200); const first = holds().filter(([k]) => /^Hold(LT|RT)\./.test(k)).map(x => x.join('=')).join(' ');
-  await press('cross'); const key = (await menus('settings')).slots; check('arrange: the slots are open', key === true); await press('r2'); await run(300); await shot('803-carried-to-2'); await press('cross'); await run(700);
+  st.m = 34; await run(600); const first = holds().filter(([k]) => /^Hold(LT|RT)\./.test(k)).map(x => x.join('=')).join(' ');
+  await press('square'); const key = (await menus('settings')).carried; check('arrange: a slot is picked up', key >= 0); await press('r2'); await run(300); await shot('803-carried-to-2'); await press('cross'); await run(700);
   const two = holds().filter(([k, v]) => /^Hold(LT|RT)2\./.test(k) && v !== 'NONE'); check('arrange: a slot carried to page 2', two.length === 1); check('arrange: and gone from page 1', two.length === 1 && at(two[0][1]).length === 1); await shot('804-put-on-2');
-  await press('cross', 'l2', 'cross'); await run(700); check('arrange: and back', holds().filter(([k]) => /^Hold(LT|RT)\./.test(k)).map(x => x.join('=')).join(' ') === first && !holds().some(([k, v]) => /[234]\./.test(k) && v !== 'NONE'));
+  await press('square', 'l2', 'cross'); await run(700); check('arrange: and back', holds().filter(([k]) => /^Hold(LT|RT)\./.test(k)).map(x => x.join('=')).join(' ') === first && !holds().some(([k, v]) => /[234]\./.test(k) && v !== 'NONE'));
   await press('l2'); await run(200); await shot('805-page-4-empty'); await close(); await run(300); await shot('806-page-1-again');
   st.m = 2; await run(500); await press('right', 'right', 'square', 'cross'); await run(200); await press('r2', 'r2'); await shot('807-bags-page-3'); await press('cross'); await run(700); check('bags: an item on page 3', holds().some(([k, v]) => /^Hold(LT|RT)3\./.test(k) && /^ITEM/.test(v))); await close();
   st.j = 2; await run(600); await shot('808-page-3'); st.j = 0; await run(400);
-  st.m = 1; await run(400); await setting('Settings.BarPages'); await press('cross'); await run(700); check('pages: can be switched off', conf.get('Settings.BarPages') === '0'); await shot('809-off'); await press('cross'); await run(700); await close();
+  st.m = 34; await run(400); await setting('Settings.BarPages'); await press('cross'); await run(700); check('pages: can be switched off', conf.get('Settings.BarPages') === '0'); await shot('809-off'); await press('cross'); await run(700); await close();
   // ---- an ability that is placed on the ground ----
   st.a = 1; await run(500); await shot('830-place'); st.t = 2; await run(500); await shot('831-place-r2'); st.t = 0; st.m = 2; await run(500); await shot('832-place-bags'); st.m = 0; await run(400); st.a = 0; await run(400); await shot('833-placed');
   // ---- leaving ----

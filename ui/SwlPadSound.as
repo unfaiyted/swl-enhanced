@@ -9,6 +9,7 @@ class SwlPadSound {
     }
     static function menu(screen:Number):Boolean { if (!(screen > 0)) return false; for (var i:Number = 0; i < HUD.length; i++) if (HUD[i] == screen) return false; return true; }
     static function play(kind:String):Void {
+        if (SwlPadRest.asked) return;
         if (menu(SwlPadBar.inst.shown)) SwlPadFeel.menu(kind);
         var on1:Number = SwlPadCfg.num("Settings.Sounds"); played = true; if (on1 == 0 || (on1 == 2 && kind == "move") || !menu(SwlPadBar.inst.shown)) return;
         var t:Number = getTimer(); if (t - last < (kind == "move" ? 90 : 30)) return; last = t; // a held direction must not rattle

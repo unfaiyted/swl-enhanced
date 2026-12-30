@@ -1,6 +1,6 @@
 # Your health, your target, experience
 
-`ui/SwlPadFrames.as` draws them. Settings: `[Health]`, `[Target]` and `[Xp]` in `swlpad.ini`, page "Health" in the settings menu.
+`ui/SwlPadFrames.as` draws them. Settings: `[Health]`, `[Target]` and `[Xp]` in `swlpad.ini`, "Health and casts" in the settings.
 
 ## Where the numbers come from (read in the game's UI source, not yet confirmed in play)
 - Health, barrier and your AEGIS shield: the same stats as in the party list, see [party.md](party.md).
