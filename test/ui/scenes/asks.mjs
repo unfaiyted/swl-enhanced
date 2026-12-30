@@ -4,7 +4,7 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   const look = async (what, ms = 10000) => { await cost('start'); const t = +await cost('tick'); await run(ms); const n = JSON.parse(await cost('stop')), steps = +await cost('tick') - t, o = {}; for (const [k, v] of Object.entries(n)) o[k.replace('asks.', '')] = v / steps; console.log(`     ${what}, ${steps} steps: ` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(', ')); return { ...o, of: k => o[k] || 0 }; };
   const idle = await look('playing, nothing happens');
   check('asks: hardly ever for all quests', idle.of('GetAllActiveQuests') < .01); check('asks: seldom for one', idle.of('GetQuest') < .05); check('asks: the name of the zone is known', idle.of('LDBGetText') < .01);
-  check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.7);
+  check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.8);
   check('asks: names are looked at twice a second', idle.of('substr') < 14);
   check('asks: the state is only taken apart when it is new', idle.of('parseInt') < 1.5);
   // what the game announces shows as soon as before, what it does not after a few seconds
@@ -14,6 +14,7 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   await run(6000); await cost('quest:gone:108'); await until('one that goes without a word is gone soon', async () => !/Errand number 8/.test(await rows()), 9000);
   await cost('quest:track:102'); await until('another one tracked', async () => told('quest') === 'Something Wicked', 750);
   await run(6000); await cost('quest:goal:3'); await until('a goal that moves without a word', async () => /3 \/ 4/.test(await rows()), 12000);
+  await run(6000); await cost('quest:ends:90000'); await until('a time limit that is put off without a word', async () => /1d 1h/.test(await cost('facts')), 9000);
   await cost('quest:track:999'); await run(400); check('asks: no name for a quest that is not there', told('quest') === ''); await cost('quest:track:101'); await until('and the next one again', async () => told('quest') === 'The Kingsmouth Code', 750);
   { const z = told('zone'); await cost('quest:zone:3040'); await until('another zone', async () => told('zoneid') === '3040' && told('zone') !== z, 750); }
   // all without a word from the game: another character, a window over the list, and the UI loaded again

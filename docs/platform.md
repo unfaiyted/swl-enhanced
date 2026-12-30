@@ -1,6 +1,6 @@
 # The ground under the client: memory pages, swap, DXVK, frames, processors
 
-Study of 2026-12-29, no setting of the system changed. Proton Experimental 11.0-20261221, its DXVK 3.2.1-11-g104cf5c7, Linux 7.3.1, Hyprland 0.57. The game was only looked at from outside (`/proc`, and once its processor's counters, with the user's yes). Built from it: the switch `gather` (section 1). Programs are in [platform/](platform/). The computer was busy (load 7 to 67), so times scatter. Samples are the old recording `sr_now.txt`, from before most switches.
+Study of 2026-12-29, no setting of the system changed. Proton Experimental 11.0-20261221, its DXVK 3.2.1-11-g104cf5c7, Linux 7.3.1, Hyprland 0.57. The game was only looked at from outside (`/proc`, and once its processor's counters, with the user's yes). Built from it: the switches `gather` and `steps` (section 1). Programs are in [platform/](platform/). The computer was busy (load 7 to 67), so times scatter. Samples are the old recording `sr_now.txt`, from before most switches.
 
 ## In short
 
@@ -116,9 +116,23 @@ One look-up for 1,400 cycles. At 60 to 190 cycles each that is **4.3 to 13.5% of
 
 Any setting of Perf that is changed starts the addon anew; the pieces are split then, and wait for the next loading screen.
 
-### On paper: `steps`
+### Built: `steps`
 
-The heap grows by 2 MB at multiples of 2 MB, kind START. The four bytes at 0x8B51A5 (address of the step, read only for this) point to a number of ours, and the call at 0x8B51C4 goes to a function that finds an aligned place. The number at 0x2154B20 itself must stay: single blocks from 256 KB use it too (0x8B4B13) and would each be rounded up to 2 MB. Each piece stays a VirtualAlloc of its own, as 0x8B4930 gives them back singly. It would also reach what is taken while playing. Cost: up to 2 MB of addresses at the end, and trimming returns less.
+The other cure, kind START: the heap grows by 2 MB at multiples of 2 MB, so Linux can give a large page at the first touch, also while playing. Not run in the game yet. Two places of the client:
+
+| Place | What |
+|---|---|
+| 0x8B51C4, the call of VirtualAlloc when the heap grows | Leads to `steps`. The size is in `edi`, and the client goes on with whatever is in it afterwards, so it can be made larger there. The step at 0x2154B20 stays: single blocks from 256 KB on, new heaps and trimming use it too |
+| 0x8B567B, the call that gives back the unused end | The client counts the end in 64 KB and may only give back from the beginning of an allocation, so with pieces of 2 MB it would nearly always be refused. The part is made smaller until it begins where a piece does. `trim` and `heap_back_mb` know about it |
+
+- **Where:** first right after the last piece, else a place is found by reserving 2 MB more than needed. Each piece stays an allocation of its own.
+- **Which heap:** only the large one. The sound's heap uses the same function and keeps its steps.
+- **What it costs in the 4 GB:** up to 2 MB at the end of the heap; and up to 2 MB below each piece that did not fit after the last one, which others can use. `/perf` says both.
+- **When addresses get short:** the largest free piece under 256 MB: the client's own steps, until it is over 384. The addon counts it every 30 to 240 s, as for `store`. No place for a single piece: 64 KB, that one time. So nothing is refused that the client would have got.
+- **Not reached:** the first 100 MB, which the client takes at once, the pools for small blocks (175 to 280 MB) and single blocks. For the first two there is `gather`.
+- **Tested** with the client's own allocator (`test/findsteps.h`, on a computer busy with other tests): every block keeps its content, what trimming says it will return is what returns, also with both kinds of steps mixed and with three threads at work while it goes on and off 200 times. Of 50 pieces 6 came as large pages in one run and 30 in another: Linux needs whole free 2 MB for it, and a busy computer has few. `/perf` counts them by how long the first touch takes; that agreed with Linux's own number to 2 MB.
+- **What a piece costs when it is taken:** a large page is emptied at once, about 0.1 ms, longest 12 ms seen, on that busy computer.
+- **Windows:** gives no large pages for this. It is asked 32 times less often, nothing else changes.
 
 **Without us:** root can raise `khugepaged/pages_to_scan`. That is the player's system, so at most a line in the help.
 
@@ -239,7 +253,7 @@ Large pages by MEM_LARGE_PAGES (refused under Proton, needs a right on Windows);
 ## What to do, in order
 
 1. `gather` in the game: `/perf`, then `/perf ab long gather`.
-2. If it gains: `steps`, one day.
+2. If it gains: `steps` as well, from the next start of the game on. `/perf` says how many pieces came as large pages.
 3. `smt.py` in quiet; then perhaps `taskset`, 15 minutes.
 4. Variable refresh, five minutes of the user's eyes.
 
