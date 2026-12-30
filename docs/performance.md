@@ -117,6 +117,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `points` | a loader converts the points of a new mesh without holding the lock for drawing ([client/models.md](client/models.md), 2) | against stutter, small: 0.03 to 0.1 ms for a part of a mesh on average, 1.6 to 5 ms for the largest (measured in the test) | tests only: same texture to the byte |
+| `margin` | scenery keeps its detail 5% farther than it gets it, so it does not go to and fro at a border ([client/models.md](client/models.md), 4) | against needless loading: at most 19 µs for each change spared, over many frames; costs about 10% more meshes at the far side | tests only: swaying 3 m, 4,795 orders became 1,560; running, no gain. Not tried in the game |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
