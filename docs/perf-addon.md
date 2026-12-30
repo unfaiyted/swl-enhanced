@@ -51,7 +51,18 @@ Four configurations are there from the start: `speed` (all that is faster and lo
 
 Loading a configuration sets the switches in the settings and starts the addon anew.
 
+## Writing down how the game runs: `Record`
+
+Off for somebody new; under Measuring on the page of the addon, or `Record=1` in `addon.ini`. On, the tables below are written. Off, none of them, and nothing is counted for them: no frame times, no Flash lists, no owners of memory, no handles or areas, and the two hooks that only count (files opened for the UI, tidying after a change of zone) are not set. `/perf` then counts for 10 seconds from the moment you type it; `/perf show`, `/perf ab` and `/perf try` count while they run.
+
+What stays with it off: our thread wakes four times a second instead of fifty times, asks for the zone and lets the switches do their work. If `store`, `texkeep` or `unpack` is on, the free addresses are counted at a change of zone and 15 and 60 seconds after it, and else every 30 to 240 seconds: the more is free, the more seldom, so that it cannot fall under 256 MB unseen as fast as it ever fell while playing.
+
+What it costs, measured outside the game with 18,000 areas on a computer that was busy with other things: one count of the free addresses 9 to 16 ms, the threads 3 ms, all on our own thread. Another thread that asked Windows for memory meanwhile waited no longer than otherwise in the middle (4.0 against 3.9 microseconds for taking and giving back 64 KB), and in the slowest one of a hundred 34 instead of 16: the count goes area by area and lets others in between. The 256 KB for frame times are touched only while something is counted. The addon itself takes 3.4 MB of addresses, with or without `Record` (the file has 1.3 MB; most of the rest is room for the switches' own notes, which takes memory only once it is written to).
+
 ## Files, in `swlpad/addons/perf`
+
+Only with `Record`, but for the results of comparisons.
+
 
 - `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.

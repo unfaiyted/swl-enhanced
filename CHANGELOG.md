@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29, nothing written down unless you want it
+
+- **Perf no longer records how the game runs unless you ask for it**: `Record`, "Write down how the game runs", under Measuring, off for everybody who has not set it. **If you have been recording, switch it on once.** With it off no tables are written and nothing is counted for them. `/perf`, `/perf show` and the comparisons work all the same: they count from the moment you ask
+- The free memory, which `store` needs to know, is counted at each change of zone and otherwise more seldom while there is plenty, if Record is off
+
 ## 2026-12-29, what a zone leaves in memory
 
 - `/perf` also says how much memory the game holds, how much of it is in use and how much is empty, what is still free, and what the last change of zone added

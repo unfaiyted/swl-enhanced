@@ -23,6 +23,9 @@ static bool look(Now* n) { patch::U8* h = T::heap(); U b; if (!h || !T::given(&b
 static void tick() { Now n; if (look(&n)) { g_usedPeak = std::max(g_usedPeak, n.used); g_heapPeak = std::max(g_heapPeak, n.heap); } } // four times a second
 // ---------- a line ----------
 struct Snap { char zone[16]; bool ok; U used, heap, empty, back, open, gap, peak; }; static Snap g_snap, g_old; static U g_high; // now, and before the last change of zone; the highest since then
+static void now(const char* zone, U open, U gap) { // without a line, for /perf alone
+    Now w = {}; patch::U8* h = T::heap(); bool ok = h && look(&w); g_snap = {{}, ok, w.used, w.heap, ok ? T::inside_(w.heap, w.used + g_small.used + g_io.used, T::blocks(), g_small, g_io) : 0, 0, open, gap, 0}; lstrcpynA(g_snap.zone, zone, sizeof g_snap.zone);
+}
 static void line(char* o, int size, const char* why, const char* zone, U open, U gap) {
     int n = 0; auto add = [&](const char* f, auto... v) { if (n < size) n += snprintf(o + n, size - n, f, v...); }; auto none = [&](const char* f) { add("%s", f); }; auto mb = [](U b) { return b >> 20; }; add(",%s,%d", why, g_visit); tick(); Now w; patch::U8* h = T::heap(); bool ok = h && look(&w); int blocks = T::blocks(); T::Look l = {}; bool walked = h && T::lock(h); if (walked) { l = T::look(h); T::unlock(h); }
     U empty = ok ? T::inside_(w.heap, w.used + g_small.used + g_io.used, blocks, g_small, g_io) : 0;

@@ -40,6 +40,8 @@ struct Zones {
     bool first(const Seen& s) const { return s.many || s.zone == here(); } // to be kept before all others
 };
 struct Room { // may anything be kept? Not while the largest free piece of addresses (MB) is small, and not again before it is clearly larger
-    enum { STOP = 256, GO = 384 }; bool low = false; bool look(unsigned mb) { low = mb < (low ? (unsigned)GO : (unsigned)STOP); return !low; }
+    enum { STOP = 256, GO = 384 }; bool low = false; 
+    static unsigned every(unsigned mb) { unsigned s = mb > STOP ? (mb - STOP) / 3 : 0; return s < 30 ? 30 : s > 240 ? 240 : s; } // after how many seconds to count again: while playing at most 89 MB went in 30 s (2026-12-29), so 3 a second, and until then it cannot fall under STOP. A change of zone takes more, so there it is counted at once
+    bool look(unsigned mb) { low = mb < (low ? (unsigned)GO : (unsigned)STOP); return !low; }
 };
 }
