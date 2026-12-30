@@ -11,6 +11,9 @@ Study of 2026-12-29, nothing changed and nothing tried in the game. Basis: one s
 | 3 | The sound has a heap of 100 MB from the start, about 64 of it never used | 36 to 52 | size PROVEN, which area it is LIKELY | built: `soundroom` |
 | 4 | The stacks of the job workers are 2 MB, used up to 132 KB | 23 | PROVEN | built: `jobstacks` |
 | 5 | Threads of the graphics driver and of Steam: 8 MB of stack each | about 56 | LIKELY | a launch option, not a switch |
+| 6 | Every text of the game is in memory twice, the second time cut into pieces for display (section 8) | about 71 | PROVEN, not built | cut a text only when it is first shown |
+| 7 | 2,560 shaders `shaderroom` should give back and does not (section 10) | 25.6 | PROVEN, not built | a small correction in `shipped` |
+| 8 | Half-empty pools for small blocks (section 9) | about 40, a guess | the cause PROVEN | first look with `/perf heaps`, then smaller numbers in one table |
 
 1 to 4 together about 250 MB; two hours without `store` cost 293 of `open_mb` (memory.md).
 
@@ -248,6 +251,64 @@ So nothing to do at DXVK or the driver. What is left is on our side:
 
 Not measured: a list of areas after each trip of the same session. With one at the start and one after each trip the 187 could be divided exactly.
 
+## 8. The texts: 131 MB for 13 MB. PROVEN
+
+`memory.csv` of the tour, the same in every line: "LDB-Load buffer" 72.4 million bytes in 3,260 blocks, "LDB-Init inplace" 62.0 million in 1,032,963 blocks.
+
+- **Only one language is loaded**, the one that is set. The object is at [0x2561588], its language at +0x54. 0x56A980 loads *every* category of that language at once (0x5672C0 for each: one record of type 1030002, "TDC2", read by 0x5678C0). It is called when the language is set (0x56A720), or at the first text asked for.
+- **English:** 177 categories, 395,025 texts, 13.4 MB (French 16.9, German 16.4). The largest: descriptions of items 1.68 MB (50201), stock phrases 1.52 (50000), changing descriptions of items 1.42 (50202), names of items 1.17 (50200).
+- **"Load buffer"** is these 13.4 MB and, for each text, a node of 148 bytes in a tree (0x56CBE0, chunks of 128): 55.7 MB. Counted from the files this way: 72.5 million bytes in 3,264 blocks, against 72.4 and 3,260.
+- **"Init inplace" is the second copy.** While loading, 0x567F4F calls 0x5609A0 for each text. That cuts it into pieces for display (text, colour, link ...), 60 bytes each and a copy of the words. Nearly all of these texts are never shown in a session.
+- **Neither buffer can be released after loading:** the nodes point into the first, and the display reads the second.
+
+**Repair (a switch of the kind START, say `texts`):**
+
+1. The call at 0x567F4F is left out. (0x5609A0 cleans up 8 bytes of arguments itself.)
+2. All 15 places that want a text go through 0x568980. At its only good end, 0x568EAF, it calls 0x56B1C0, which makes texts ready that were encrypted: the client does "only when wanted" there already. We go in front of this call and cut the text if its list of pieces (+0x1C in the part for display, +8 in the node) is still empty. Once cut it is never empty, not even for an empty text.
+3. Under a lock of our own, as several threads may ask for the same text.
+
+**Gain:** 59 MB, and about 12 for what a million places in pools cost besides: about 71 MB, less what is really shown. Also 2.26 million times taking memory less at the start; the time was not measured.
+**Risk:** middle. The second part must stay until the game ends, so "off" works only after a restart. If the texts are loaded before our addon is there, only part 2 is active and nothing is gained: to be checked in the game. Not checked either: whether somebody keeps a node from 0x568980 and reads its list on another thread at the same moment; the lock covers only the cutting.
+**A second step** would be loading rare categories only when wanted, at most the other 69 MB. The first look at an item would then read some 46,000 texts at once, a hitch. Not recommended.
+
+## 9. The pools again
+
+From the tour: 228 MB held at the start, 245 to 250 later, 274 to 280 at the end; 118 to 150 in use.
+
+- **Returning empty pools brings nothing.** `pools_empty` was 0 or 1 nearly always, 5 at most. So the danger with the sorted table (memory.md, finding 3) need not be solved.
+- **Where the rest is:**
+  - Every place costs 12 bytes more than its size: 4 for the mark and 8 behind all places, where the client notes who took the block (written at 0x8B2380 and 0x8B238A, read at 0x8B2CC0 when it is given back). With about 2.95 million blocks that is some 34 MB. **It looks like a mistake in 0x8B1E70 and is not:** the places are laid out without the 8 bytes. Taking them out of the sum would make the client write behind its pool.
+  - Pools that are not full. 80 MB are free right after the start: the last pool of each of the 64 sizes. The largest have 65,536 places (156 bytes: 10.6 MB).
+- **Which sizes are empty** no recording says yet. `/perf heaps` writes it, a line for each size.
+- **Repair, if that confirms it:** smaller numbers in the table 0x191AE8C, a quarter for instance. It is read only when a pool is made (0x8AF88E), so it is data and works for all pools made later. Guess: 40 MB. More pools (some 165 now, then about 500) make the search in each free one or two steps longer. As a switch of the kind START.
+- Section 8 comes first: it takes a million blocks out of the pools, and the numbers change with it.
+
+## 10. "Cheetah-Shaders", 52 to 58 MB
+
+- **The records are only about 11 MB:** 188 bytes for each of 40,183 shaders (0xE20720, 0xE1EA50, 0xE1F630) are 7.2, the rest are tables. The other 40 to 46 MB are code.
+- **25.6 MB of it is a gap in our `shaderroom`.** All 2,560 pixel shaders of ColorControl are never given back. `hashOf` in `addons/perf/t_shipped.h` refuses names of included files with a `/`, and `colorcontrol.psh` includes `PostProcess/PPF_Common.fxh`. So it cannot tell that they fit, and leaves them alone, which is the safe side. The log agrees: 36,603 shaders, 33,931 given back, 57 left alone on purpose; 190.5 of 216 MB. With the folder allowed the sum over the source is 0xF42EB82, as in the client's file.
+  **Repair:** allow `/` inside a name, still not `\`, `:`, `..` or a `/` in front. **Risk:** as for the other 33,931: when one is needed it comes from the file. Seven more files of effects (hdr, lut, dof, camera blur ...) include the same way.
+- 13.8 MB are 2,283 shaders made on this computer. They stay because the client saves them. Those not used could come back from our own store, at most some 10 MB; not now.
+
+## 11. `/perf heaps`: what Windows' side holds
+
+Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a rest. Built (`addons/perf/heaps.h`), it only reads. It writes `heaps.csv`:
+
+| `what` | |
+|---|---|
+| `client` | the client's allocator, its single blocks, pools, buffers for files |
+| `pool` | a line for each size of the pools: how many, places in use and free, empty ones. These are parts of `client`, do not add them |
+| `heap` | each heap of Windows, with the module that holds its address: so the heap of DXVK, of a browser, of one of our addons can be told apart |
+| `stacks`, `files`, `reserved` | the own stack of each thread (the two that Wine adds, section 2, turn up as `unknown` with 1024 KB), programs and mapped files, not in use |
+| `unknown` | everything else, by size and kind, with a module that holds its address, if one does. Not proof, a hint |
+| `largest` | the 25 largest of these, with their first 16 bytes. Parts of `unknown` |
+
+`client`, `heap`, `stacks`, `files` and `unknown` together are `mapped_mb`.
+
+- **How to use it:** right after the login, and again at the same place after the trips. What grew is the difference.
+- **What it costs:** outside the game 160 to 250 ms on our own thread while the computer was busy. Others wait only while a heap is locked, at most about 25 ms for each heap, then it lets go and says so. So one short hitch is possible. Not measured in the game.
+- **What it cannot see:** Linux' side; under Wine the number of small blocks in a heap (it shows them in bundles). **Risk:** if another thread ends a heap of Windows in the very moment we go into it, the game could crash. Tried outside the game with a thread that makes and ends heaps all the time: nothing happened. That makes it unlikely, not impossible, so not in the middle of a fight.
+
 ## Recommended, in this order
 
 | | switch | MB | basis | risk | effort |
@@ -257,7 +318,10 @@ Not measured: a list of areas after each trip of the same session. With one at t
 | 2 | `stacks`, designed in section 2, not built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
-| 5 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
+| 5 | `shaderroom` corrected: a subfolder allowed in `hashOf` (section 10), not built | 25.6 | code, file and log | small: as `shaderroom` now | small |
+| 6 | `texts`, START, not built: cut a text only when it is shown (section 8) | about 71 | code, files and `memory.csv` | middle: a lock, and the right moment at the start | middle |
+| 7 | smaller pools, START, not built (section 9): first `/perf heaps` | about 40 | a guess | small | small |
+| 8 | launch option `ulimit` | 48 to 56 | Linux' rule, not tried | middle, but gone when the option is removed | none |
 
 **Outside the game:** 1: a small 32-bit program under the same Wine that loads 60 DLLs, calls `SymInitialize` with 1 and `SymCleanup`, and counts its addresses before and after. 2: the same with 100 threads that begin, wait and end, each checked; ending them all must leave no address behind, and exceptions and `GetThreadContext` must work as before. 3 and 4: that the bytes are found once each, as for the other switches.
 
@@ -265,9 +329,10 @@ Not measured: a list of areas after each trip of the same session. With one at t
 
 ## Not known
 
-- What the 383 MB "everything else" consist of. The list of areas has no names for it; a count of Windows' own heaps from inside (`HeapWalk` holds them up, so once and not while playing) would tell.
-- How full the pools are.
+- What the 383 MB "everything else" consist of. `/perf heaps` (section 11) is there to tell, and has not run in the game yet.
+- Which sizes of pools are half empty: `/perf heaps`.
+- Whether our addon is there before the texts are loaded (section 8).
 - Whether the client keeps files of finished textures.
 - How much sound a long session holds.
 - How many workers have something to do at the same time.
-- What "else" in section 7 consists of.
+- What "else" in section 7 consists of: `/perf heaps` before and after the trips.

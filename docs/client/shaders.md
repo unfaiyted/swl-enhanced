@@ -95,6 +95,8 @@ At the start 0xDC0F70 goes through the whole file, and for each shader that fits
 
 **Measuring.** `heap_mb` and `open_mb` at the same place after the same time, with and without; the used part of the heap falls at once.
 
+**A gap in `shaderroom`, found 2026-12-29:** the 2,560 of ColorControl, 25.6 MB, are never given back, because its source includes a file in a subfolder and `hashOf` refuses that. See [addresses.md](addresses.md), section 10.
+
 ## 3. Who compiles, and when: PROVEN
 
 `[0x2708F9D]` says "always at once". The object's constructor sets it: `dbe376 mov word [esi+3Ch],100h`. 0xDC17E8 reads it and goes straight to 0xDC19A0. The client's worker for shaders (0xDBE730) is therefore idle, apart from what `instance` gives it.
