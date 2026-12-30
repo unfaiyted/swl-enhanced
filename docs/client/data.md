@@ -111,6 +111,8 @@ In the same turn at most 101 finished ones are handed on (0x94ABA3).
 
 **First a counter, no repair:** the largest number started in a turn, how many went into the second queue, and the time from the first to the last. Places: 0x950510 (into it) and 0x94A9A8 (out of it). Only if thousands wait there for more than about 0.2 s is a change worth trying: more turns while the zone loads, better than a higher limit. As a number in the code the limit cannot go above 127.
 
+**Built: `starts`** (`addons/perf/t_starts.h`), only the counter: how many files went into the second queue, how often it filled, the most in it, how long some waited, how many loaders were at work meanwhile and for how long none was. The largest number started in one turn is left out: it is the limit whenever something waits. How many wait is read from the queue itself (tail less head, +0x80 and +0 of what +0xD4 points to). Tested outside with the client's own way into the queue and its loaders' job (`test/findstarts.h`), not in the game. **What to look for:** loaders without work for more than about 100 ms at a change of zone, while files wait. Otherwise this finding is closed.
+
 ## 4. The check of each file
 
 After reading, 0x96EB40 works out the MD5 of the file (0x8689C0) and compares it with the index. If it differs the file is fetched from the publisher again. Not for textures (type 0xF6954) and what is marked with 4 in the index. Of six kinds 30 files each were checked: all fit, but only 8 of 30 textures, so textures are left out for a reason.
