@@ -127,7 +127,7 @@ static void judge(bool stopped) { // one comparison is over: say it, keep it, an
     tell("Perf: %.60s, %d pairs of %d s%s. %.0f fps without, %.0f with.", r.label.c_str(), r.pairs, g_run.block, stopped ? ", stopped early" : "", r.fpsOff, r.fpsOn); tell("  %s", words("fps", r.fps, " %", true).c_str()); if (capped) tell("  But the rate was the same in every block: something holds it at %.0f, a limit or the screen, so no gain could show. Take that off and try again.", r.fpsOff); else if (r.pairs >= perf::LEAST && !r.fps.sign) tell("  A gain below about %.0f %% could not be seen here. For a longer look: /perf ab long %s", std::max(1., r.fps.high), r.label.c_str());
     tell("  For information only: 1%% low %.0f without, %.0f with.", r.lowOff, r.lowOn);
     g_host->log(g_host, "  For information only, each may look clear by chance:"); g_host->log(g_host, "  %s", words("1% low", r.low1, " %", true).c_str()); g_host->log(g_host, "  %s", words("frames over 50 ms", r.spikes, " a minute", false).c_str()); g_host->log(g_host, "  %s", words("render thread", r.render, " %", false).c_str()); g_host->log(g_host, "  %s", words("main thread", r.main, " %", false).c_str());
-    for (int k = 0; k < tweak::COUNT; k++) if (auto& q = tweak::g_all[k]; q.tell && i.on & tweak::bit(k)) { char b[300] = ""; q.tell(b, sizeof b); g_host->log(g_host, "  %s: %s", q.name, b); }
+    for (int k = 0; k < tweak::COUNT; k++) if (auto& q = tweak::g_all[k]; q.tell && i.on & tweak::bit(k)) { char b[900] = ""; q.tell(b, sizeof b); g_host->log(g_host, "  %s: %s", q.name, b); }
     if (r.pairs) put(g_results, g_results, (std::string(perf::ROW_HEAD) + "\r\n").c_str(), (perf::line(r) + "\r\n").c_str(), 0xFFFFFFF0); whole(g_readable, "The newest result of everything compared so far, for each zone: first what is clear, the largest gain on top. All of them: results.csv\r\n\r\n" + perf::table(perf::newest(results())));
 }
 static void left(size_t from) { std::string s; for (size_t i = from; i < g_run.todo.size(); i++) s += (s.empty() ? "" : " ") + g_run.todo[i].label; g_host->save(g_host, "Left", g_run.each ? s.c_str() : ""); } // for /perf ab go, also after a restart of the game
@@ -190,7 +190,7 @@ static void report() {
     if (!Record && !g_askAt && g_part.ms.size() < 200) { g_askAt = ticks(); g_part.begin(); tell("Perf: counting for %d seconds.", ASKED); return; } g_askAt = 0;
     Result n = end(g_part); if (n.s.n < 60) n = g_last; std::string sw = names(tweak::now(), ", "); if (!n.s.n) { tell("Perf: nothing measured yet."); return; }
     tell("Perf: %.0f fps, 1%% low %.0f, longest %.0f ms, zone %s%s%s. Processor time a frame: render thread %.1f ms, main thread %.1f ms. On: %s.", n.s.fps, n.s.low1, n.s.longest, g_zone, g_named.name.empty() ? "" : " ", g_named.name.c_str(), n.render, n.main, sw.c_str());
-    for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[300] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); }
+    for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[900] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); }
     if (g_lines > 2 && g_early.s.n) tell("  %d minutes ago: %.0f fps, %.1f and %.1f ms.", since(g_earlyAt) / 60, g_early.s.fps, g_early.render, g_early.main);
     if (!g_run.on && !action::running()) { if (Record) line("perf"); else { Size z = measure(false); room(z); tour::now(g_zone, z.open, z.gap); } tour::say(tell, [](const char* z) { auto& n = g_named.of(z); return std::string(z) + (n.empty() ? "" : " " + n); }); }
 }
