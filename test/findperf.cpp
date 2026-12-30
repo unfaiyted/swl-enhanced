@@ -48,7 +48,14 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
 #include "findstarts.h"
 #include "findnews.h"
 #include "findsteps.h"
+static DWORD g_mainThread;
+static LONG CALLBACK crashed(EXCEPTION_POINTERS* p) { // nobody wanted this one: says where, as the exit code alone says nothing. The last line before it names the part. The addresses of findperf.exe are found with llvm-symbolizer or nm
+    static LONG once; if (InterlockedIncrement(&once) > 1) return EXCEPTION_EXECUTE_HANDLER; auto r = p->ExceptionRecord; auto c = p->ContextRecord; char l[1400]; int n = 0; HMODULE me = GetModuleHandleA(0);
+    auto put = [&](DWORD a, bool all) { HMODULE m = 0; char f[MAX_PATH] = "?"; if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (char*)a, &m)) GetModuleFileNameA(m, f, sizeof f); else if (tweak::g_client && a - (DWORD)tweak::g_client < 0x3000000) { m = tweak::g_client; strcpy(f, "the client"); } if (!m && !all) return; char* e = strrchr(f, '\\'); n += snprintf(l + n, sizeof l - n, " %s+%lX", e ? e + 1 : f, a - (DWORD)m); };
+    n = snprintf(l, sizeof l, "FAIL findperf crashed: %08lX, %s %08lX, thread %lu%s, at", r->ExceptionCode, r->NumberParameters > 1 && r->ExceptionInformation[0] ? "writes" : "reads", r->NumberParameters > 1 ? (DWORD)r->ExceptionInformation[1] : 0, GetCurrentThreadId(), GetCurrentThreadId() == g_mainThread ? " (main)" : ""); put(c->Eip, true); n += snprintf(l + n, sizeof l - n, "; eax %08lX ebx %08lX ecx %08lX edx %08lX esi %08lX edi %08lX; on the stack", c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi);
+    DWORD s[1024]; SIZE_T got = 0; for (DWORD k = 1024; k && !ReadProcessMemory(GetCurrentProcess(), (void*)c->Esp, s, k * 4, &got); k /= 2) got = 0; auto t = IMAGE_FIRST_SECTION((IMAGE_NT_HEADERS*)((char*)me + ((IMAGE_DOS_HEADER*)me)->e_lfanew)); for (DWORD i = 0; i < got / 4 && n < 1000; i++) if (s[i] - (DWORD)me - t->VirtualAddress < t->Misc.VirtualSize) put(s[i], false); puts(l); return EXCEPTION_EXECUTE_HANDLER; }
 int main(int c, char** v) {
+    g_mainThread = GetCurrentThreadId(); SetUnhandledExceptionFilter(crashed);
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
