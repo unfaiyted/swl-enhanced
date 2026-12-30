@@ -12,10 +12,10 @@ struct Work { Work() { InterlockedIncrement(&g_work); } ~Work() { InterlockedDec
 static bool look(U8* m, DWORD index, U8* file, DWORD type, U::Want& w) { U8** all = U::at<U8**>(m, 0x18); return all && U::want(all[index], type, file, w); } // with the lock of the textures held
 static void most(volatile LONG& to, LONG us) { for (LONG l = to; us > l; l = to) if (InterlockedCompareExchange(&to, us, l) == l) break; }
 __attribute__((force_align_arg_pointer)) static void __stdcall onTake(U8* m, DWORD index, U8* file, DWORD type) {
-    Work in; Take was = (Take)g_call.was; if (!g_want || g_short || !*U::g_dev) { was(m, index, file, type); return; }
+    Work in; Take was = (Take)g_call.was; auto dev = (ID3D11Device*)*U::g_dev; if (!g_want || g_short || !dev) { was(m, index, file, type); return; }
     U::Job j = {}; auto second = (CRITICAL_SECTION*)(m + 0xAC); (*g_enter)(second); bool ours = look(m, index, file, type, j.want); (*g_leave)(second); if (!ours) { was(m, index, file, type); return; } // nearly all: in the client's own format, nothing to unpack
     bool turn = WaitForSingleObject(g_turns, LATE) == WAIT_OBJECT_0; if (turn) {
-        double t = U::now(); j.data = U::at<U8*>(file, 8); j.dev = (ID3D11Device*)*U::g_dev; j.dev->AddRef(); j.hr = U::work(j); ReleaseSemaphore(g_turns, 1, 0); if (j.hr < 0 && !j.no) InterlockedIncrement(&g_failed);
+        double t = U::now(); j.data = U::at<U8*>(file, 8); j.dev = dev; dev->AddRef(); j.hr = U::work(j); ReleaseSemaphore(g_turns, 1, 0); if (j.hr < 0 && !j.no) InterlockedIncrement(&g_failed);
         LONG us = (LONG)((U::now() - t) * 1e3); InterlockedIncrement(&g_done); InterlockedExchangeAdd(&g_us, us); most(g_longest, us);
     }
     (*g_enter)(g_lock); (*g_enter)(second); U::Want w; bool fits = turn && (j.hr >= 0 || j.no) && look(m, index, file, type, w) && U::fits(j, w); // the order in which the client takes them. It may take them again inside
@@ -35,8 +35,8 @@ static bool find() {
 }
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; ok = find(); } snprintf(why, size, "%s", ok ? "the places were found" : NOT_FOUND); return ok; }
 static bool set(bool on) {
-    using namespace patch; if (on) { if (!g_turns) g_turns = CreateSemaphoreA(0, AT_ONCE, AT_ONCE, 0); if (!g_turns) return false; g_done = g_used = g_other = g_failed = g_us = g_longest = g_sec = g_secUs = g_secLong = g_secPic = g_secPicUs = 0; bool ok = U::handing(true); g_want = true; if (ok && lead(g_call) && lead(g_second)) return true; }
-    g_want = false; bool ok = undo(g_call); ok = undo(g_second) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; if (ok) { CloseHandle(g_turns); g_turns = 0; } return U::handing(false) && quiet() && ok && !on; // first nobody hands over any more, then the places go
+    using namespace patch; static bool hands; if (on) { if (!g_turns) g_turns = CreateSemaphoreA(0, AT_ONCE, AT_ONCE, 0); if (!g_turns) return false; g_done = g_used = g_other = g_failed = g_us = g_longest = g_sec = g_secUs = g_secLong = g_secPic = g_secPicUs = 0; bool ok = hands || U::handing(true); hands = true; /* counted once, however often this is called */ g_want = true; if (ok && lead(g_call) && lead(g_second)) return true; }
+    g_want = false; bool ok = undo(g_call); ok = undo(g_second) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; if (ok) { CloseHandle(g_turns); g_turns = 0; } if (hands) { hands = false; ok = U::handing(false) && ok; } return quiet() && ok && !on; // first nobody hands over any more, then the places go
 }
 static int tell(char* o, int size) { // since the last time
     LONG n = InterlockedExchange(&g_done, 0), u = InterlockedExchange(&g_used, 0), k = InterlockedExchange(&g_other, 0), f = InterlockedExchange(&g_failed, 0), us = InterlockedExchange(&g_us, 0), l = InterlockedExchange(&g_longest, 0);
