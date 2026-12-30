@@ -50,6 +50,13 @@ function Stop-Here([string]$why) { throw (New-Object System.ApplicationException
 function Test-Ask { return -not $Quiet -and -not [Console]::IsInputRedirected }
 function Get-Line([string]$more) { return "& ([scriptblock]::Create((irm $address))) $more" }
 
+# Get-FileHash and Expand-Archive are scripts in Windows PowerShell and do not run where Windows allows none, which is usual. So neither is used here
+function Get-Sum([string]$file) {
+    $in = [IO.File]::OpenRead($file)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash($in)).Replace('-', '') } finally { $in.Close(); $sha.Dispose() }
+}
+
 function Test-Game([string]$dir) {
     if (-not $dir) { return $false }
     $exe = (Test-Path -LiteralPath (Join-Path $dir 'SecretWorldLegendsDX11.exe')) -or (Test-Path -LiteralPath (Join-Path $dir 'SecretWorldLegends.exe'))
@@ -168,14 +175,14 @@ function Assert-Package {
             if ($name -like '*.exe') { continue } # not needed, see -Helper
             Stop-Here ("$name is missing here. " + $lost)
         }
-        if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $sum) { Stop-Here "$name is damaged. Download the zip again and unpack it into a new folder." }
+        if ((Get-Sum $f) -ne $sum) { Stop-Here "$name is damaged. Download the zip again and unpack it into a new folder." }
     }
 }
 
 function Test-Same([string]$a, [string]$b) {
     if (-not (Test-Path -LiteralPath $b)) { return $false }
     if ((Get-Item -LiteralPath $a -Force).Length -ne (Get-Item -LiteralPath $b -Force).Length) { return $false }
-    return (Get-FileHash -LiteralPath $a -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $b -Algorithm SHA256).Hash
+    return (Get-Sum $a) -eq (Get-Sum $b)
 }
 
 # Before anything is changed: may we write here, and is one of the files in use?
@@ -243,7 +250,7 @@ function Install-Mod {
         $program = Join-Path $here 'tools/addgame.cs'
         try { Add-Type -Path $program -IgnoreWarnings }
         catch { Stop-Here "Windows did not let PowerShell compile tools\addgame.cs, which some company or school computers forbid.`n$($_.Exception.Message)" }
-        [SwlPadGame]::AddAll($Game, $made, (Get-FileHash -LiteralPath $program -Algorithm SHA256).Hash)
+        [SwlPadGame]::AddAll($Game, $made, (Get-Sum $program))
         foreach ($l in [SwlPadGame]::Said) { Write-Host "  $l" }
 
         # What has to be written: from, to. Settings that are there stay as they are.
@@ -461,10 +468,10 @@ function Install-Newest {
         $want = ''
         foreach ($l in [IO.File]::ReadAllLines($sums)) { if ($l -match '^([0-9a-fA-F]{64}) [ *](.+)$' -and $Matches[2] -eq $zip) { $want = $Matches[1] } }
         if (-not (Test-Path -LiteralPath $file)) { Stop-Here "$zip is gone again. $lost" }
-        if (-not $want -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $want) { Stop-Here 'What came is not what was published: its checksum is wrong. It may have been damaged on the way. Try again; if it stays like that, tell us. Nothing was changed.' }
+        if (-not $want -or (Get-Sum $file) -ne $want) { Stop-Here 'What came is not what was published: its checksum is wrong. It may have been damaged on the way. Try again; if it stays like that, tell us. Nothing was changed.' }
         $out = Join-Path $down 'unpacked'
-        $ProgressPreference = 'SilentlyContinue'
-        Expand-Archive -LiteralPath $file -DestinationPath $out
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($file, $out)
         $here = Join-Path $out "swl-enhanced-$new" # for all that is called from here on
         $mod = Join-Path $here 'mod'
         Install-Mod

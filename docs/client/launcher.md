@@ -115,6 +115,7 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 - **Without a controller** nothing is moved to learn where things are. The panel is painted by the launcher's own numbers (`_x`, `_y`, `_xscale`, `_yscale`), and the first move of the mouse has to agree with them before the button works. The launcher is then read ten times a second.
 - **An advertisement after all:** if most of the field is solid for a second, the panel leaves it free, with its link, and only the line with the hints stays.
 - **Its ground is 95 % black**, as the desktop behind may be bright or dark.
+- **A newer version:** a line "Update to 0.2.0 is there" and a second button, 614 to 635 down, reached like the first with D-pad or mouse. It opens the page of that version in the browser and does nothing else. The question to GitHub runs on a thread of its own, once a day at most (`swlpad/update.txt`), only in a version that was released, and not with `Updates=0`. More in [release.md](../release.md#the-version). Whether a browser opens from the real launcher under Proton has not been tried.
 - `Launcher=0`: no panel, no hook, nothing.
 
 **Left as they are:** the community links stand in one text with "Server Status", which the launcher loads from the web. They cannot be taken out without reading and changing that text, so nothing is done there.
@@ -127,7 +128,7 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 
 If it can:
 
-- Our panel, below its button, gets "Shaders: 3,000 of 66,317 left" and Triangle "Prepare". Nothing starts by itself. While it works: a bar, the number, Triangle "Stop".
+- Our panel, below its button (beside a newer version, whose button lies there now, if there is one), gets "Shaders: 3,000 of 66,317 left" and Triangle "Prepare". Nothing starts by itself. While it works: a bar, the number, Triangle "Stop".
 - The work is done by the second process, not in the launcher. It gets a mode `prepare` that finds what is missing, makes it and writes it. The launcher only starts it, reads three numbers and says "stop". If it crashes, the launcher does not notice.
 - **One at a time.** The addon already opens `shaders.bin` so that only one can write, and a half written entry at the end is overwritten. But if it finds the file taken, it adds nothing for the rest of that session. So:
   - Start (as soon as the window closes) says "stop". The shader in work is finished, which took up to 2 s for the slowest, then the file is closed.

@@ -1,6 +1,6 @@
 # First trial on Windows
 
-For the first person who runs the mod in the game on a real Windows, with mouse and keyboard and without a controller. About half an hour. Nobody has done this before: something may not work. If the game does not start any more, step 6 puts everything back.
+For the first person who runs the mod in the game on a real Windows, with mouse and keyboard and without a controller. About half an hour. Nobody has done this before: something may not work. If the game does not start any more, step 7 puts everything back.
 
 ## Before
 
@@ -10,8 +10,14 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
 
 ## The trial
 
-1. **Download** `swl-enhanced-<version>.zip` from the page you were given. Right-click it > "Extract All".
-2. **Install:** close the game and its launcher. Double-click `WINDOWS-install` in the folder. It asks nothing. Windows may ask first, because the files are not signed; `README.txt` says what that means. No administrator rights are asked for. If a virus scanner reports something, stop, note its exact words, and do not switch it off.
+1. Close the game and its launcher. Start > type "PowerShell" > Enter (not as administrator).
+2. **Install:** paste this line and press Enter. It takes the newest test version.
+
+   ```powershell
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
+   ```
+
+   It asks nothing unless it cannot find the game, and ends with "Version ... is installed". What it does, and how to read it first, is in the [README](../README.md#install). If Windows or a virus scanner reports something, stop, note its exact words, and do not switch it off.
 3. **Start the game.** The launcher has a panel of ours where the advertisement was, with "Play with: the game's own controls"; leave it like that. Enter the world with a character. After some seconds, out of a fight, a window asks **"How do you want to play?"**
    - Choose **the game's own controls**, leave "make the game run better" on yes, and click Done. If it does not come within a minute, type `/padsetup` in the chat and note that.
    - Then the game must look and play as before: same bars, same keys, same mouse, no cross hotbar. New is only a **small dark button under the game's bar at the top**.
@@ -22,8 +28,9 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
    3. Go back to the place from before, stand still for a minute, and write down the frame rate again.
    4. Play for 15 minutes: a fight, a teleport, a change of zone, a shop, the bags. Look for flicker, missing things, wrong colours, stutter.
    5. Leave the game the usual way, start it again, and look whether your settings and the button's new place are still there. It must not ask again how you want to play.
-5. **Report:** double-click `WINDOWS-report`. It writes `swlpad-report.txt` beside itself and shows it. Read it, then send it back, also if all went well.
-6. **Remove:** close the game, double-click `WINDOWS-remove`, start the game once more: all as before.
+5. **Report,** also if all went well: the same line with `-Report` instead of `-Pre`. It writes `swlpad-report.txt` into the folder the window is in (usually the one with your name) and shows it. Read it, then send it back.
+6. **Update,** when you are told that there is something new: `irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex`. It remembers that you take test versions. The launcher's panel says it as well, within a day.
+7. **Remove:** close the game, the line from step 2 with `-Remove` instead of `-Pre`, start the game once more: all as before.
 
 ## What to send back
 
@@ -42,7 +49,7 @@ The report holds our own log (only kinds of lines we know), Windows version, pro
 | Is it faster, and by how much? | Everything was measured under Linux with DXVK. Windows uses Microsoft's Direct3D, where drawing costs something else |
 | Do AMD, Intel and NVIDIA drivers draw the same with our switches? | There is no graphics card there |
 | Do overlays (Steam, NVIDIA, Discord) get along with us? They change the same functions | None runs there |
-| What do SmartScreen, Defender and other scanners say about a file few people have? | The computers there are set up differently |
+| What do Defender, SmartScreen and other scanners say about the line, and about files few people have? | The computers there are set up differently |
 | A game under `Program Files`, or Funcom's own installation | Only copied in part |
 
 ## Which switches of Perf a stranger gets

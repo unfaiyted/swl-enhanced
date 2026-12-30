@@ -8,6 +8,10 @@
 
 ## Not released
 
+- **Installing with one line**, for Windows (PowerShell) and Linux; the same line again updates and keeps your settings. It is in the README, with what it does and how to read it first. `-Pre` takes test versions, `-Version` goes to one by its number, `-Remove` takes all out again. Not tried on a real Windows computer yet
+- **The panel in the launcher says when there is a newer version.** It asks GitHub once a day for the list of versions, and sends nothing about you, the computer or the game. Its button opens the page of that version; nothing is installed by itself. Settings > General > "Look for a newer version once a day" switches it off (`Updates=0`), and "Test versions too" also counts those (`TestVersions=1`)
+- The version stands in the settings, in `swlpad.log`, in the launcher's panel and in the details of our DLLs
+- The installer for Windows waits until the game and its launcher are closed, also if only a part changes that could be replaced while they run
 - **The project is called SWL Enhanced now**, as it does much more than controllers. Names inside the game's folder (`swlpad`) stay, so settings and installs carry on
 - **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory
 - **A director for the README's pictures and films**, for developers: `tools/shoot`, with the addon `stage` ([docs/showcase.md](docs/showcase.md)). A card in the game says what to do, scene by scene; menus go by themselves, and what has to be played is played by you, with the tool pressing nothing. Create + D-pad up goes on, or `/take`, `/done`, `/again`, `/skip`, `/scenes` and `/cut`. A fight, loot, a conversation and a mission handed in are filmed from the first moment and the seconds before it. Names are hidden, the card is in no film, and nothing of the desktop can be. Not tried in the game yet

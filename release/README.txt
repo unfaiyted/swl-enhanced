@@ -9,7 +9,7 @@ So do not pass on the files it puts into the game's folder, only this zip.
 
 WINDOWS 10 AND 11
   1. Install the game, start it once, and close it and its launcher again.
-  2. Right-click the zip > "Extract All". Keep the folder that comes out: updating and removing need it.
+  2. Right-click the zip > "Extract All". Keep the folder that comes out: removing needs it.
   3. Double-click WINDOWS-install in it. It asks nothing unless it cannot find the game.
   4. Start the game. The character list is used with the mouse the first time. Once you are in the world it asks how you want to play:
      with the game's own controls or with a controller, and whether the game shall run better.
@@ -17,7 +17,9 @@ WINDOWS 10 AND 11
   With mouse and keyboard the game looks as before, but for a small dark button under the bar at the top. Hold Alt and click it: addons, settings, help.
   Typing /pad in the chat opens the settings, too, /padsetup asks again how you want to play, and /perf tells how fast the game runs. The launcher must be set to DirectX 11, which is usual.
 
-  Updating: extract the new zip and do the same with it. Your settings are kept.
+  Updating: extract the new zip and do the same with it, or use the one line from the project's page, which needs no download by hand. Your settings are kept.
+  Our panel in the game's launcher says when there is a newer version. For that it asks GitHub once a day for the list of versions and sends nothing about you;
+  "Look for a newer version once a day" in the settings switches it off.
   Removing: double-click WINDOWS-remove.
   Something does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
 
