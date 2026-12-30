@@ -24,7 +24,7 @@ static int give() { // for the thread that calls. First the new start, then the 
 }
 static volatile LONG g_live; // threads that live now and have given theirs back. One that others end is still counted
 static void begun() { if (!g_on) return; int r = give(); InterlockedIncrement(&g_count[r]); if (r == DONE) InterlockedIncrement(&g_live); }
-static void ended() { if (!g_count[DONE]) return; U8* w = wide(); if (w && at(w, 0x10) == at(w, 0x1478) && at(w, 0x10)) InterlockedDecrement(&g_live); } // Wine leaves two pages between the two, only we make them the same
+static void ended() { if (g_live <= 0) return; U8* w = wide(); if (w && at(w, 0x10) == at(w, 0x1478) && at(w, 0x10)) InterlockedDecrement(&g_live); } // Wine leaves two pages between the two, only we make them the same
 // ---------- which Wine ----------
 struct Known { U64 sum; unsigned size; const char* name; }; static const Known g_known[] = { // the machine code of ntdll.so (32 bit): test/stacks.sh prints the line for the installed one, once all its checks have passed
     {0xD45865DB41E2601Cull, 0x75EEC, "Proton Experimental 11.0-20261221"},
