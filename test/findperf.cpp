@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include "poison.h"
 #include "../addons/perf/tweaks.h"
 #include "../addons/perf/flash.h"
 #include "../addons/perf/tour.h"

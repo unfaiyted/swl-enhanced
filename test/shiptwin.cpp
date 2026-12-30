@@ -1,4 +1,5 @@
 // A copy of the addon's switches as a DLL of its own, so that test/findshipped.h can let one copy go and start the next, as it happens at each change of a setting
+#include "poison.h"
 #include "../addons/perf/tweaks.h"
 #include "readytwin.h"
 #include "everytwin.h"
