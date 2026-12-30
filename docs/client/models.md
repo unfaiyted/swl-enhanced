@@ -85,13 +85,13 @@ The busiest half minute loaded about 2,300 files. Were they all meshes, the lock
 
 0xC60720 enters at 0xC60776 and leaves at 0xC607F0; everything is drawn between. Meanwhile no loader can make a buffer and the main thread cannot put a model in.
 
-**Tried to refute that it matters, with success for the main thread.** It waited for this lock at 52 places while taking in models, 258 ms in 170 s, up to 12.3 ms at once, nearly always with the drawing thread at work. But in the 12 ms after such a wait the drawing thread paused for only 0.8 ms on average, against 0.6 ms at any other time. At most 43 ms of the 258 could have lengthened a picture. It is mostly time in which the main thread would have waited anyway. The loaders are not in the recording.
+**Tried to refute that it matters, with success for the main thread.** It waited for this lock 52 times while taking in models, 258 ms in 170 s, up to 12.3 ms at once, nearly always with the drawing thread at work. But in the 12 ms after such a wait the drawing thread paused for only 0.8 ms on average, against 0.6 ms at any other time. At most 43 ms of the 258 could have lengthened a picture. It is mostly time in which the main thread would have waited anyway. The loaders are not in the recording.
 
 **No repair advised.** The loaders fill buffers through the immediate context (`UpdateSubresource`, 0xD54F90, 0xD38B60), which only one thread may use at a time. The lock is needed for that. New buffers could be created with their contents instead, without the context and the lock; those from the pool could not.
 
 ## 4. Are 17,000 meshes real?
 
-No. The counter counts changes of step for each thing ([loading.md](loading.md), 2). New here is the share of files. In 18 half minutes of first visits, files loaded (change of `things`, plus `went` and `once_went`) come to 2 to 14% of `meshes`; over the evening 42,096 against 372,096, 11%. As files of all kinds are counted, **at most about one mesh file is loaded for nine changes**. The exceptions are lines at a change of zone.
+No. The counter counts changes of step for each thing ([loading.md](loading.md), 2). New here is the share of files. In 16 half minutes of first visits, files loaded (change of `things`, plus `went` and `once_went`) come to 2 to 14% of `meshes`; over the evening 42,096 against 372,096, 11%. As files of all kinds are counted, **at most about one mesh file is loaded for nine changes**. The exceptions are lines at a change of zone.
 
 - `lumps` in one visit: 8,038 things came, 37,124 changes from one step to another. That is 4.6 changes for each thing that came. Walking past a thing gives a few of these without anything flipping.
 - `store` in the same visit: 1,644 files came back out of it, 7,988 found no room at 128 MB.
