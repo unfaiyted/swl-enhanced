@@ -162,3 +162,35 @@ Read at 3b8cb5c, 8f2011e, 9ff4bbd and cbd8f84. Tests `space`, `odds`, `camera`, 
 - **`odds`:** settled.
 - **`camera`:** it does not touch the number of the frame nor who reads it. The answer only sets how far a character is faded out (+0x52C, written at 0x9C3628), and the choice of the target (0xAB0880 to 0xAB2420) does not name that place. What can differ: somebody whose upper part reaches the camera while the feet are more than 15 m away, a giant, fades up to 15 turns later. Not looked at: whether the client stops drawing somebody wholly faded. If it does, such a giant would count as seen for up to 15 turns longer, which the rule forbids. To be sure without an answer: ask in every turn whoever was found taller than some metres when last asked, or leave the switch by name.
 - **`halves.h`:** thread safe: the drawing thread alone writes the places, whole numbers of 32 bit, and all else is on our own thread. It changes nothing in the game. Its cost under the installed Proton, measured apart from the game: 90 ns a frame on the drawing thread for the number of the processor, and 0.09 ms a second on our own thread for the sums of 24 processors, once 0.7. While Record is on, the place between two frames is now always led through us. The numbers are an estimate, as it says; in the test the computer was 87 to 94% busy, so the test says little about how exact it is.
+
+# `lumps` and `margin` against the rule about who is seen; `points` and `lockwait` repaired
+
+Read at c72a52e. Addresses are from the client's file. Nothing of this was seen in the game.
+
+## To repair first
+
+**The outline by which a thing is found does change with its step of detail, and things to click on and to aim at come this way. So `lumps` and `margin` can shift who or what counts as seen, and also where the crosshair hits.**
+
+1. **The box is made of the meshes the thing holds at that moment. PROVEN.** 0xCDAA10 puts a mesh in and unites the box of the thing (+0x100) with that of the new mesh (mesh +0x7A4). 0xCDB200 takes the old meshes out, and 0xCDB3A0 works the box out anew from what is left. Both then call 0xD884F0 (at 0xCDAF42 and 0xCDB6EE), which makes a new box for Umbra (0x14B5A70) and gives it to the thing's object there (0x14B4B40). While one step fades into the next it is the box of both. How far the boxes of two steps of the same model lie apart is OPEN: not measured.
+2. **Who comes this way. PROVEN.** A thing of the game keeps a figure at +0xA0 and a `VisualMesh` at +0xAC (0x52D7D0). 0x52C360 hands out +0xAC first. The crosshair takes what it gets there (0xAB0FFC), calls its vtable +0x20, and asks the answer for its number (0xAB1016). `VisualMesh` has an answer of its own (0x9230F0), so the question works for such things too. `DestructibleManager` makes them as well (0x6603F8). Whether one that can be attacked is among them: LIKELY, not seen. Figures have nobody to order meshes from and are never held up; what they hold is asked for by nobody, as the figure answers for itself.
+3. **The crosshair's ray meets the same box. PROVEN.** 0x52CED0, 0x9207C0, 0xCBC850: the copy of +0x100 on the game's side, at +0x5C. So where such a thing is hit follows its step, whether or not it counts as seen.
+4. **Figures, by what stands before them.** Umbra compares with the depth that was drawn, so scenery hides by the shape of the step in the picture. Scenery that keeps its old step hides somebody behind it by the old shape. Leaving out the things of the game alone would not help here.
+
+How much: the client changes a step only when a loader has brought the meshes, so the frame is not fixed without us either, and the difference has no direction anybody could use. But the rule says not by one frame, and `lumps` adds some: 600 changes at once are spread over 4 frames, 5,000 over 9 (share 100, half as large again each time, a quarter kept for full detail), more if there are over 5,000 things, as each is then looked at only every few frames. `margin` has no end in time: who stands still keeps the other step.
+
+**Repair, for both:** leave alone whatever has its near edge within 60 m of the camera, by the client's own sum in 0xD98E40: distance less radius (+0x24) x scale (+0x20) x 0.5. The crosshair looks 20 m far (`TWK_Selection_Radius` in the game's data) and 5 m, plus a value of the character (0x5C0, its size is OPEN), plus how far the camera is behind (0xAB09B7 to 0xAB0A5A). What is farther away than a target can neither be it nor hide it. It costs little: the lumps are mostly far things. The quarter for full detail loses its use where full detail begins at 50 m or less, as such things then pass anyway.
+
+**What that leaves:** names (0xA891C4), `IsRendered` (0xB8BD79) and places for Flash (0xB9401F) have no such limit that I found. For them the rule is then still not kept to the letter, only for things over 60 m away. To keep it to the letter both switches have to stay off. No sure mark of plain scenery was found: the scenery of a playfield (0x736AB0) and the things of the game make the same object with the same values.
+
+**The tests do not see this.** `seen` lists switches that change code between the search and those who ask; these two change neither, they change what the search is given. `margin` and `lumps` compare which step a thing has, not its box. The sentence in t_lumps.h that nothing to click on may appear later is kept; that its box may differ is not said there.
+
+## Smaller
+
+- In the test of `margin` the runs with `lumps` too order exactly as much as `margin` alone (7,111 and 3,092), so the share was never reached there. The two together are tried only for order of switching, not for a lump while things are held.
+
+## Answers
+
+- **`points`:** its count is its own. One for the way, one for the second place itself, so the count is above 0 until the last step of ours; the wait at switching off asks only this count, and the way in is closed first. Nothing found.
+- **`lockwait`:** its count is its own. The address lies on a border of 4 bytes inside the page, one write, so nobody sees half of it. With 0 there nobody is led to us, as no lock has that address.
+- **The circle, when somebody has put himself on top:** repaired. Gone through: he stays while it goes off and on; he goes while it is off, back to us or to Windows; somebody takes his place. In each either our bytes only lead on, or are armed again without taking him for the way on. One way is left: he goes away, `lockwait` goes off and gives Windows back, and he then comes again with the address he had kept from the first time instead of reading it anew. Then he leads to us and we would take him for the way on. No such program is known to me; not worth a change.
+- **`margin` holds steps only:** yes. `less` wants a step on both sides and `keep` a step at the nearer distance as well, `onOne` asks besides that something is in the picture. A thing that goes is passed on in the same look.
