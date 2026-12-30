@@ -97,6 +97,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_texkeep.h"
 #include "t_tree.h"
 #include "t_lumps.h"
+#include "t_margin.h"
 #include "t_points.h"
 #include "t_lockwait.h"
 #include "t_distances.h"
@@ -109,7 +110,10 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_symbols.h"
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
+#include "t_stacks.h"
 #include "t_downloads.h"
+#include "t_pointer.h"
+#include "t_odds.h"
 #include "t_texts.h"
 #include "t_lists.h"
 #include "t_cold.h"
@@ -160,7 +164,7 @@ static Tweak g_all[] = {
     {"bones", "Bones", "names of bones without a mark for an effect are passed over at a glance", HOLD, bones::can, bones::set, 0, bones::tell}, // by name until it has run in the game
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
-    {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, shipping::set, 0, shipping::tell},
+    {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, forge::ship, 0, shipping::tell},
     // special cases
     {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
     {"instance", "Instance", "equal things drawn with one call; gains only after some minutes in an area, when its shaders are made", HOLD, instance::can, instance::set, 0, instance::tell, instance::soon}, // by name until somebody has looked at the picture
@@ -173,11 +177,14 @@ static Tweak g_all[] = {
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
     {"told", "Told", "groups of things to draw tell when something is new with them, and are not asked in every frame", HOLD, listed::can, listed::set, listed::tick, listed::tell}, // by name until news has counted for long that nobody is missed
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
+    {"held", "Held", "the meshes of a model are not let go and taken again in every frame if they are the same", HOLD, asked::canHold, asked::hold, 0, asked::tellHeld}, // by name until it is measured
+    {"odds", "Odds", "small things of the drawing thread done in fewer steps: a search for a byte, the name of a library", HOLD, odds::can, odds::set, odds::tick, odds::tell}, // by name until it has run in the game
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
     {"points", "Points", "a new mesh has its points converted without holding the lock all drawing waits for", HOLD, points::can, points::set, 0, points::tell}, // by name until it has run in the game
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
+    {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
     {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured
@@ -186,6 +193,7 @@ static Tweak g_all[] = {
     {"symbols", "Symbols", "the names of all functions, read for a crash report, are let go once after the start; a report reads them again", HOLD, symbols::can, symbols::set, symbols::tick, symbols::tell}, // by name until it has run in the game
     {"soundroom", "SoundRoom", "the sound begins with 64 MB of memory, not 100, and takes more if it needs it", START, soundroom::can, soundroom::set, 0, soundroom::tell},
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
+    {"stacks", "Stacks", "the stack Wine sets aside for 64-bit code in each new thread is given back but for 64 KB", START, stacks::can, stacks::set, 0, stacks::tell},
     {"texts", "Texts", "the texts of the game are cut into pieces when they are first shown, not all of them at the start", START, texts::can, texts::set, 0, texts::tell},
     {"steps", "Steps", "the client's heap grows by 2 MB, not 64 KB, so that Linux can put it into large pages", START, steps::can, steps::set, 0, steps::tell}, // by name until it is measured
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
@@ -201,6 +209,7 @@ static Tweak g_all[] = {
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
     {"tide", "LookTide", "water in view is drawn without waiting for the answer whether it still is; up to three frames longer than needed", LOOK, tide::can, tide::set, 0, tide::tell},
     {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
+    {"margin", "LookMargin", "scenery keeps its detail a few percent farther than it gets it, so it does not go to and fro at a border", LOOK, margin::can, margin::set, margin::tick, margin::tell},
     {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},

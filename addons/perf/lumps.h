@@ -12,4 +12,9 @@ struct Share {
     }
     void end() { if (left) { calm = 0; if (share < FULL) share += share / 2; } else if (++calm >= REST) { share = LEAST; calm = 0; } took = left = 0; }
 };
+// A margin between coming and going: what is there keeps its detail until it is `factor` times as far away as it would lose it at
+struct Margin {
+    static bool less(int step, int had) { return had >= 0 && (step < 0 || step > had); } // less detail than before, or gone. More detail, and what is not there yet, is never touched
+    static bool keep(int step, int had, int nearer) { return less(step, had) && nearer >= 0 && nearer <= had; } // nearer: what the client chooses for the same thing at 1 / factor of its distance
+};
 }

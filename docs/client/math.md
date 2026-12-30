@@ -105,7 +105,7 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 ### 7. A few bytes at a time
 
-- `memchr` (0x1195B00, 0.30%): 0xDC24D0 looks for a zero byte in 84, 56 and 40 bytes, for each state. SSE2 is 2 to 6 times faster.
+- `memchr` (0x1195B00, 0.30%): 0xDC24D0 looks for a zero byte in 84, 56 and 40 bytes, for each state. SSE2 is 2 to 6 times faster. Built as part of `odds` (`addons/perf/t_odds.h`), five of the six searches; not tried in the game yet.
 - `memset` (0x1197740, 0.27%) and `memcpy` (0x1196EA0, 0.25%): up to 127 and more bytes go through `rep stos` and `rep movs`, which need long to start. 32 to 100 bytes: 2 to 4 times faster with SSE2. From 200 bytes on the client's way is as good or better, so only small ones should change.
 - **OPEN:** which sizes the game asks for. That decides about the last two.
 

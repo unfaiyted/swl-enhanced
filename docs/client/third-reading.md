@@ -103,3 +103,52 @@ The limit cannot shorten a stop, it is looked at afterwards. If our thread loses
 Read at 1d3aabb (`starts`, `shipped`, `gather`, `turn()`) and 19f298b (`told`, `tide`). Tests `turn`, `starts`, `gather`, `shipped`, `news` and `tide` run again on copies: passed. All points above are settled, nothing new to repair.
 
 - **`gather`, a rest:** a page we added that the client uses later still counts as ours. The limit can still fill up over a long session, but slower, and it is safe.
+
+# `/perf heaps`, `points`, `lockwait`, `groups`, `Watch` again
+
+`creator` at f476769. Tests `points`, `visible`, `space` and `findwatch` run again on a copy: passed. Nothing of this in the game.
+
+## To repair
+
+1. **`/perf heaps`: everybody who wants memory of the process's heap stands for the whole round, not for one heap.** `take()` holds that heap's lock with each heap, gives it back and has it again within microseconds, so nobody who waits gets in between. Tried apart from the game, 20 heaps of 60,000 blocks: another thread stood for **78 ms**, though the longest single heap took 4.3. With a pause of 2 ms after each heap it was 4.1. `/perf` says the longest single one, so it says too little. By the code the worst is 25 ms for each heap, up to 512 of them. Cure: `Sleep(2)` after each heap, outside of both locks.
+2. **`/perf heaps`: a freeze for good cannot be ruled out, but needs a rare meeting.** We hold the heap of the process and wait for heap X. Whoever holds X by `HeapLock` and then wants the process's heap waits for us. The client has such a place: its memory report (0x8EA8B0) locks a heap at 0x8EB01E and writes to a stream while it holds it (0x8EB079 to 0x8EB0B7). It is called for a bug report or a failed check (0x41B2B9), for its own chat command that dumps memory (0xF63D91) and from 0x10DCFA6, not while playing. Whether the stream ever takes from the process's heap was not followed. The same happens if a thread was ended by force while it held X. `HeapLock` has no "only if free". **So: out for users**, only with a line in `addon.ini`.
+3. **`lockwait` and `points` count as inside (`patch::g_in`) while they wait for the drawing lock**, up to a whole picture. That is what `starts` was repaired for. Tried in the test of `points`, with pictures of 12 ms and four loaders without much pause: another switch's `quiet()` failed 8 of 8 times, after 1.5 to 2 s, with either of the two on. Then that switch counts as not put back and the DLL must stay. The game is calmer than this, but a loading screen comes near. Cure: a count of its own for each, as `starts` has now. In `points` also count the second place itself (`onMake`).
+4. **`lockwait`: its page still leads to us after it is off.** The page is never given back, as somebody may be on it, but its `je` goes into the DLL. The client keeps the address of EnterCriticalSection in a register at 47 places, at 17 of these for this very lock, once across much work (0xC703CB to 0xC704DF). Who took the address before and calls after the DLL has gone jumps into nothing. Only at a DLL swap with `lockwait` on. Cure: when it goes off, write 0 in the place of the lock's address in the page (4 bytes at +4, in one go), and the address again when it goes on.
+
+## Looked for and not found
+
+- **`points`:** the way in and out compared with 0xCE7E90: nothing between the two places leaves the function, no register is expected that we change, and the lock, its count and its owner are set as the client does. What it calls in between has a lock of its own (0x270928C) or works on its own data. 120 meshes the same to the byte.
+- **`lockwait`, the entry for the whole client:** all other locks cost three instructions more. The numbers are written with the lock held.
+- **`groups`:** only reads. The list is where it says (`[ebp-0x30]`), also with `onceonly` on. No other switch uses that place. The looked-at frame, one in 16, is itself a little longer; `/perf` gives the average.
+- **Counters of the visible:** the places in the row agree with the client's own table of names (0x1B68180, 129 names): 11, 72, 74, 76, 77, 124, 125, 127 and 128 are what the code calls them. Reading only.
+- **`Watch`:** both points repaired. `list()` asks where a thread starts without stopping it, and stops only new ones of the client, once. The client makes its threads with its own `CreateThread`. A file with the old columns is put aside, `tools/frames` knows `stop_ms`. One rest: if our thread loses its processor before GetThreadContext comes back, the other stands already, but that counts as `stop_ms`. On a computer that is full the limit therefore sees less than there is.
+
+# `steps`, `margin`, `copies` early, the rule about who is seen, `ready`, and `stacks`, `held`, `pointer`, `odds`
+
+`creator` at a41033b, the last four at 429659a. Tests `steps`, `lumps`, `copies`, `ready`, `seen`, `held`, `pointer`, `odds` and `test/stacks.sh` run on copies: passed. Nothing of this in the game or under Windows.
+
+## To repair
+
+1. **`ready` can keep wrong shaders for good.** `groups()` empties `g_mask` and `g_same` before it fills them. If reading the client's list fails, or the list is empty, they stay empty until the next survey (2 to 15 s), and `tend()` goes on giving out work. The compiler is then told none of the options, and the result is kept under the right key. Shown in a test: before "A=1 B=1 DX10=1", after a failed `groups()` only "DX10=1". Not known: how often the list fails in the game. Repair: fill local lists and swap them in when all was read; an empty list counts as failed; `tend()` gives out nothing for a group whose `g_same` is 0.
+2. **`ready`: one wrong bit throws away the rest of the file.** `scan()` stops at the first record that is not whole and the file is cut there. 1000 records in `shaders.bin`, one bit wrong in the 11th: 92,000 bytes before, 920 after. `variants.bin` has the same code (read, not run). A read that fails for a moment does the same. Repair: never cut after a failed read; cut only if no whole record follows, else go on at the next whole one or put the file aside.
+3. **`stacks`: the order of two steps.** `give()` frees first and then writes the new start of the stack. A thread ended by another in between leaves the old start; Wine later frees whatever begins there, which may be somebody else's by then. Very rare. The other way round (write, free, write back if refused) only 1 MB would stay behind.
+
+## Smaller
+
+- **`ready`, a second game** does not use `variants.bin`: `maker()` leaves its loop's round at `!can` before `openEvery()`. `shaders.bin` is used.
+- **`ready`, `refuse()`** notes a shader as impossible until its source changes, whatever the reason: a source that could not be read, or no memory in the compiler, count too. Better only if the compiler itself said no.
+- **`ready`, disk:** the 2 GB are asked for only when the list is made, not while it is worked off.
+- **`stacks`:** a thread that begins and ends takes 261 microseconds instead of 141, under the lock of the loader. Proton has one 32-bit `ntdll.dll` for both of its ways to run 32-bit programs, so a check of that file cannot tell them apart. In the other one (`WINEARCH=wow64`) the second stack is in real use. There the switch refused, tried here; which of its checks did it was not looked at. These checks must stay beside the new one.
+- **`odds`:** hold the library for good (`GET_MODULE_HANDLE_EX_FLAG_PIN`) and leave out the 50 ms and `FreeLibrary`. Simpler, and nobody can be left with a handle that is gone. While it is on it is held anyway.
+- **`held`** says itself what it is worth in the test: 0.002 ms a frame with 120 models, all in the cache.
+
+## Answers
+
+- **`steps`:** the place behind the unused end, the one kept piece, short addresses and other heaps are right.
+- **`margin`:** the second question changes only HAD, and that is put right on every way out. Size is squared (0xD99138), distance is not, as the code has it. Counting the users works in every order. But it holds things that would go altogether, and treasures and other things to click on come this way. Whether such a thing counts as seen for longer was not tried. If the rule is to hold for things as well: hold only changes from one step to another, not to nothing.
+- **`copies` early:** each signal is taken once, by us or by the client. The client's wait (0xC5FB20) does nothing else once its semaphore is there. If the drawing thread never signals, the client waits as without us. Noted addresses are only asked for, never read; those that are read come from the client's list right after its own copying, under its lock.
+- **Who is seen:** all switches that could go on in the test were switched on one by one and every changed place of the client noted. None but the known ones changes the search, the number or those who ask. `tree` and `told` are in the list. `ahead` (0xC5FA58) and `asked` (0xCBC040) stand outside and do not touch the number. What the test does not look at: the call of `margin` and `lumps` (0xD99149), and the values for distances that `far`, `small`, `detail` and `range` change (0x1B96296, 0x1B964D2, 0x1B964DC). They decide whether a thing is there at all; they belong into the list.
+- **`ready`, order:** as described. A file cut off in the middle of a record is taken up again correctly.
+- **`stacks`:** by Valve's source of Wine (branch bleeding-edge, not surely the installed one) that stack is used in this way of running only for the record at its end, which stays, and for its start when the thread ends. Signals, exceptions and calls into Wine use other stacks.
+- **`held`:** no. The copy keeps its hold on each mesh, so none can go and another take its address.
+- **`pointer`:** clicks and drags go by the first question, asked anew for each message. Between the first and the second there is no call at all. The third sets only the shape. Our own mouse code asks none of the three.
