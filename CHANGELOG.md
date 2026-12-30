@@ -4,6 +4,7 @@
 
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 - `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
+- `texts` ("Texts prepared when they are shown"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
 
 ## 2026-12-29, items in the chat
 
