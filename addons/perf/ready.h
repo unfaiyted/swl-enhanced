@@ -30,11 +30,21 @@ inline bool unpack(const Keys& k, std::vector<U8>& out) { // KEY bytes for each.
     U8 key[KEY] = {}; size_t at = 0; out.clear(); for (U i = 0; i < k.count; i++) { if (at >= b.size()) return false; size_t d = b[at++]; if (d > KEY || b.size() - at < d * 2) return false; for (; d--; at += 2) if (b[at] < KEY) key[b[at]] ^= b[at + 1]; else return false; out.insert(out.end(), key, key + KEY); } return at == b.size() && fnv(out.data(), out.size()) == k.sum;
 }
 // ---------- our file: one record after the other, each written in one go. From KEY on a record is laid out as in the client's files, so the same reader reads both ----------
-struct Record { U magic, sum, source, layout; int kind; char name[36]; U8 key[KEY]; U len; }; // behind it len bytes of code. len 0: only a note that this one is used. source, layout: what it was made from. sum: over what stands behind it, up to the code; the code has its own
+struct Record { U magic, sum, source, layout; int kind; char name[31]; U8 count[4]; char zero; U8 key[KEY]; U len; }; // behind it len bytes of code. len 0: only a note that this one is used. source, layout: what it was made from. count: which options the compiler was told of (counting), all 0 in files from before 2026-12-30. sum: over what stands behind it, up to the code; the code has its own
 static_assert(sizeof(Record) == 92 && offsetof(Record, len) == offsetof(Record, key) + KEY, "laid out without gaps"); enum : U { RECORD = 0x31525753, FULL = 1u << 30 }; // FULL: only against a file that runs away. No list comes near it
+inline U counting(const U8* count) { return fnv(count, KEY) | 1; } // the mask of options that count, as one number, never 0. With another mask another shader comes out for the same key
 inline U sum(const Record& r) { return fnv((const char*)&r + 8, sizeof r - 8); }
-inline bool record(Record& r, const std::string& name, int kind, const U8* key, U source, U layout, U len) { r = {}; if (name.size() >= sizeof r.name || len > MOST) return false; r.magic = RECORD; r.source = source; r.layout = layout; r.kind = kind; memcpy(r.name, name.data(), name.size()); memcpy(r.key, key, KEY); r.len = len; r.sum = sum(r); return true; }
-template <class File, class F> U scan(File& f, F each) { // each(record, where it begins). Returns the end of the last whole one: what follows was cut off by a crash and is written over
-    U at = 0, size = f.size(); Record r; while (at <= size && size - at >= sizeof r) { if (!f.read(at, &r, sizeof r) || r.magic != RECORD || r.sum != sum(r) || r.name[sizeof r.name - 1] || r.len > MOST || r.kind < 1 || r.kind > 6 || r.len > size - at - sizeof r) break; each(r, at); at += sizeof r + r.len; } return at;
+inline bool record(Record& r, const std::string& name, int kind, const U8* key, U source, U layout, U len, U count) { r = {}; if (name.size() >= sizeof r.name || len > MOST) return false; r.magic = RECORD; r.source = source; r.layout = layout; r.kind = kind; memcpy(r.name, name.data(), name.size()); memcpy(r.key, key, KEY); r.len = len; memcpy(r.count, &count, 4); r.sum = sum(r); return true; }
+inline bool whole(const Record& r, U left) { return r.magic == RECORD && r.sum == sum(r) && !r.name[sizeof r.name - 1] && !r.zero && r.len <= MOST && r.kind >= 1 && r.kind <= 6 && left >= sizeof r && r.len <= left - sizeof r; }
+// Where the next record begins that is whole, from `at` on; `size` if there is none. Head: Record, or Row in variants.h. sure: false if the file could not be read, then nothing is known about the rest
+template <class Head, class File, class Good> U seek(File& f, U at, U magic, Good good, bool& sure) {
+    const U size = f.size(); std::string b; while (at < size && size - at >= sizeof(Head)) { b.resize(std::min<U>(1 << 16, size - at)); if (!f.read(at, &b[0], (U)b.size())) { sure = false; return size; } U n = (U)(b.size() - sizeof(Head) + 1);
+        for (U i = 0; i < n; i++) { if (shipped::get((const U8*)&b[i]) != magic) continue; Head h; memcpy(&h, &b[i], sizeof h); if (good(h, at + i)) return at + i; } at += n; } return size;
+}
+// each(record, where it begins). Returns the end of the last whole one: what follows was cut off by a crash and may be written over. One that is damaged in between is skipped, the others stay. If the file cannot be read, sure is false and the end is that of the file: so nothing is cut or written over
+template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
+    U at = 0, end = 0; const U size = f.size(); bool read = true; auto good = [&](const Record& r, U at) { return whole(r, size - at); };
+    while (at < size && size - at >= sizeof(Record)) { Record r; if (!f.read(at, &r, sizeof r)) { read = false; break; } if (!good(r, at)) { at = seek<Record>(f, at + 1, RECORD, good, read); if (!read) break; continue; } each(r, at); end = at += (U)sizeof r + r.len; }
+    if (sure) *sure = read; return read ? end : size;
 }
 }
