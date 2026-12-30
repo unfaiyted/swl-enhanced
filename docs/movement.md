@@ -44,7 +44,7 @@ Changes: main menu > System > Controller, "Camera" for the free camera, "Targets
 7. Attack while the reticle is on somebody else: who loses health?
 8. Kill it: `target: let go of ..., dead`. If `keep: your target is gone or was changed by the game` appears earlier, tell us what you did just before.
 
-After a game update run `test/wine.sh findchat` first.
+After a game update run `test/wine.sh finds` first.
 
 ## The real mouse
 

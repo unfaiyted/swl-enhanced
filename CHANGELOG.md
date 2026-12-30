@@ -41,6 +41,7 @@
 - `splash`, a switch of Perf ("The picture of a teleport made quicker"), off by default; its first version made the stop 50 ms longer under Linux, this one is not tried in the game yet: the large picture is no longer also made in ten smaller sizes that nobody looks at
 - `outside`, a switch of Perf ("Pictures unpacked before drawing is held up"), off by default and not tried in the game yet: while a zone loads, helpers no longer keep all drawing locked while they unpack
 - For developers: `test/all.sh --near` and `NEAR=1 tools/ship` run only the tests a change can have touched, by what each scene of the UI really enters ([docs/development.md](docs/development.md#everything-before-an-install)). Two runs of a scene are now the same frame by frame, and `test/all.sh` draws no pictures any more, which was about half of its work
+- For developers: `findchat` is ten tests now (`test/wine.sh finds` runs them all) and the scene `settings` three, so a second try repeats only the part that failed
 - For developers: a test of the DLL can no longer pass with an older build: `test/all.sh` builds if `build/` is not from the sources as they are now, `test/wine.sh` refuses
 - The tests end what Wine leaves behind. 63 such programs had filled 44 GB of swap on the computer they ran on, and the game stuttered while its memory came back from there
 - Fixed: long lines of `/perf` in `swlpad.log`, such as those of `lockwait` and `lumps`, ended after 511 letters. What follows now stands in further lines that begin with the name and "more"
