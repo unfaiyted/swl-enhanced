@@ -2,7 +2,7 @@
 //  - Five places set one of the two marks, or take the last thing out of a group, and one makes a group. Each does it under one lock of the client, and we stand where it lets go of that lock: there the group is in a register, and no other thread is at the groups.
 //  - The client asks under the same lock (and another before it). We stand where it takes the two, so between our look and its own nothing can change.
 //  - Nothing of the client is written to but the address of what is called at these places. Each is put in one go, so a thread calls either Windows or us.
-// "told" (t_told.h) uses the same places and the same table, and does the client's work with it. With both on, news are counted only where the whole tree is looked through, every 64th frame.
+// "told" (t_told.h) uses the same places and the same table, and does the client's work with it. With both on, news are counted only where the whole tree is looked through, at least every 16th frame.
 // The first look only clears the table: what was told before we were there is not known. If "ahead" leaves out the client's look, ours is left out too, and what was told is kept for the next.
 #pragma once
 #include "news.h"
@@ -11,7 +11,7 @@ namespace tweak { namespace telling {
 using patch::U8; using namespace ::news; enum { THREADS = 3 }; // the one that draws, the main one, any other
 struct Sum { unsigned looks, busy, all, most, what[WHAT], empty, idle, unknown, told[WHO][THREADS]; }; // looks: frames. busy: with any news. all, most: groups with news. empty: frames with an empty group. unknown: frames without an answer
 static Told g_told; static volatile unsigned g_total; static Sum g_sum; static unsigned g_missed[WHAT], g_checked, g_outside, g_lost; static int g_groups; static unsigned g_run; static bool g_first; // g_missed to g_lost: since it was switched on. g_lost: groups that came or went and we did not see it
-static struct { int what, users, flags, frame; } g_example; static CRITICAL_SECTION* g_lock; static ahead::Node* g_tree; static U8* g_back; static int g_made, g_gone; static int (*g_work)(); // told's. 1: all is done, the client need not look
+static struct { int what, users, flags, frame; } g_example; static CRITICAL_SECTION* g_lock; static ahead::Node* g_tree; static U8* g_back; static int g_made, g_gone; static volatile bool g_sparse; /* told is at work: all are looked through only now and then */ static int (*g_work)(); // told's. 1: all is done, the client need not look
 static void note(char* group, int who) { // on any thread, in the client's lock
     DWORD me = GetCurrentThreadId(); if ((DWORD)(size_t)g_lock->OwningThread != me) { InterlockedIncrement((LONG*)&g_outside); return; } // then the table must not be touched, and the places are not what we took them for
     g_sum.told[who][me == g_render ? 0 : me == g_main ? 1 : 2]++; g_made += who == MADE; g_told.add((uintptr_t)group, who);
@@ -66,7 +66,7 @@ static void tick() { static unsigned said, run; unsigned n = g_total; if (run !=
 static int tell(char* o, int size) { // since the last time; what nobody told: since it is on
     static Sum was; static unsigned run; Sum a = g_sum; if (run != g_run) run = g_run, was = {}; Sum d = a; for (size_t i = 0; i < sizeof d / 4; i++) ((unsigned*)&d)[i] -= ((unsigned*)&was)[i]; was = a; d.most = a.most; static const char* const name[WHO] = {"moved", "other kind", "a thing left", "lamp", "lamp off", "made", "empty"};
     double f = d.looks ? d.looks : 1; int n = snprintf(o, size, "nobody told: %u (bounds %u, shadow %u, empty %u) in %u frames since it is on%s. %d groups, %u frames, with news in %u; news a frame %.1f groups, up to %u; bounds %.1f, shadow %.1f, empty %.2f, in %u frames; told but nothing to do %.1f; told (drawing/main/other thread):", (unsigned)g_total, g_missed[0], g_missed[1], g_missed[2], g_checked,
-        g_total ? "" : g_work ? ", as it should be (told is on, so only every 64th is looked at)" : ", as it should be", g_groups, d.looks, d.busy, d.all / f, d.most, d.what[0] / f, d.what[1] / f, d.what[2] / f, d.empty, d.idle / f);
+        g_total ? "" : g_sparse ? ", as it should be (told is on, so only some frames are looked at)" : ", as it should be", g_groups, d.looks, d.busy, d.all / f, d.most, d.what[0] / f, d.what[1] / f, d.what[2] / f, d.empty, d.idle / f);
     for (int i = 0; i < WHO && n < size; i++) n += snprintf(o + n, size - n, "%s %s %u/%u/%u", i ? "," : "", name[i], d.told[i][0], d.told[i][1], d.told[i][2]); if (n < size && (d.unknown || g_outside || g_lost)) n += snprintf(o + n, size - n, "; NOT RIGHT: too many at once in %u frames, told outside the lock %u, came or went unseen in %u frames", d.unknown, g_outside, g_lost);
     if (n < size && g_total) n += snprintf(o + n, size - n, "; the first nobody told: %s, things in it %d, flags %08x, frame %d", g_example.what == BOUNDS ? "bounds" : g_example.what == SHADOW ? "shadow" : "empty", g_example.users, g_example.flags, g_example.frame); return n;
 }

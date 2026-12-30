@@ -16,7 +16,7 @@ The drawing thread takes 6.8 ms a frame in these samples. It limits the fps, so 
 
 | | What | Where | Cost | Estimated gain | Seen? | Risk | Work |
 |---|---|---|---|---|---|---|---|
-| A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.39 ms, 4% | no | middle | built: `news`, `told` |
+| A | All groups are asked for news in every frame | 0xDA5170 | 0.39 by the clock in Agartha (0.79 in the samples) | at most 0.34 ms, 3.3% | no | middle | built: `news`, `told` |
 | C | Skeletons inside effects are posed in every frame | 0xDEE651 | 0.33 | 0.12 to 0.17 ms, about 2%, only above 100 fps | LOOK in theory | **left out**: a growing marking could come late | |
 | D | Waiting for the graphics card's answer about water | 0xD57820 | 0.05 on average, up to 0.18 near water | up to 2 to 3% near water, else nothing | no, as built | low | built: `tide` |
 | B | The UI is drawn anew although it changes at most 60 times a second | 0xB09E93 | 0.45 | 0.24 ms, 3% at 131 fps, 0.14 at 88, nothing at 60 | some glows too bright | middle to high | **not built**; days |
@@ -86,20 +86,20 @@ Built (`addons/perf/t_told.h`), off by default, before the counter has run in th
 **In a frame.** At the point where the client's walk holds both locks (0xDA51B9):
 
 1. First frame, or more news than the table holds: all are looked through and the client walks.
-2. Every 64th frame, the net: the same, and it is compared with the list. This look is timed; it is the measure for what the walk costs.
+2. The net, every 16th frame and at the latest 200 ms after the last time all were looked through (only a single frame that is longer can make it later): the same, and it is compared with the list. This look is timed; it is the measure for what the walk costs.
 3. Else the list is sorted by the group's own key, `[g+4]` first, then `[g]`, without sign: the order of the tree (0xDA5F50). That matters, as 0xDA55E0 changes the list 0x1BDF9D4 and others read that in its order. Then for each the client's three questions and its own functions. After that the client goes on at 0xDA5344, where it gives back the locks. It jumps there itself if there is no group at all (0xDA51C5).
 
 **Empty groups** are taken out singly, by the client's steps: 0xDA4F60, 0x8B1C00, the count 0x2708514, 0x1119DB0 for the tree, the node to the free ones at 0x2708518. In the test they came in nine of ten frames, so leaving these frames to the client would have won nothing. Afterwards the tree has the same shape and colours as the client's.
 
 **PROVEN by reading:** the functions that do the work (0xDA55E0, 0xE18130) set no marks themselves. Groups are given free only at 0xDA5214, inside the walk, so all in the list are alive.
 
-**A missed report** stays as a mark in the group and is put right within 64 frames, 0.7 s at 88 fps. Until then a thing at the edge of the picture may be missing or a lamp's shadow old. That could be an enemy, so it is an error, not a price. At the first one the switch stops until the game is started again, also if the addon is loaded anew, and the log says so.
+**A missed report** stays as a mark in the group and is put right within 16 frames or 200 ms. Until then a thing at the edge of the picture may be missing or a lamp's shadow old. That could be an enemy, so it is an error, not a price. At the first one the switch stops until the game is started again, also if the addon is loaded anew, and the log says so. `ahead` and `news` then work as if `told` were off.
 
 **Switching off:** nothing is handed over. The marks stand in the groups, and the client's next walk finds them.
 
 **Tested outside the game** with the client's own functions: 1,500 frames with the same groups, order, list and tree as by its own way; three threads, 4,000 frames, nothing missed; on and off under load, with and without `news`; too many at once; one report lost on purpose. Not tested: the client's real lamps (0xE18130 is a stand-in there).
 
-**Gain:** at most 0.39 ms less the list. In Agartha 3 to 4% of the drawing thread, 2% over `ahead`. This is at the edge of what `/perf ab` can see, so `/perf` writes its own clock into the log. OPEN: whether later steps then wait for the memory the walk had warmed. That the clock cannot see.
+**Gain:** in Agartha at 88 fps at most 0.34 ms, 3.3% of the drawing thread: 0.39 saved in 15 of 16 frames, and up to as much again spent in the 16th, where both we and the client go through all. At 30 fps every 6th frame is such a one, which leaves 0.26 ms. The list itself costs a few thousandths to hundredths. `ahead` saves 0.18, so at most 0.16 ms or 1.6% come on top of it. That is below what `/perf ab` can see, so `/perf` writes its own clock into the log, reckoned from the frames counted. OPEN: whether later steps then wait for the memory the walk had warmed. That the clock cannot see.
 
 ## C. Skeletons inside effects at 60 a second
 
@@ -136,7 +136,11 @@ Built (`addons/perf/t_told.h`), off by default, before the counter has run in th
 
 Water that goes out of view is drawn up to three frames longer, behind what hides it. A question still open is not put again; after two frames the client waits for it. An answer from an earlier frame never stands in for the new one.
 
-**Gain:** only while water is in view. How the samples divide into in view and not is not known, so 0.05 ms on average and 0.18 near water are upper limits. `/perf` counts both. If most of the waiting is out of view, `tide` is worth little, and only the form with missing water would help, which we do not want.
+**The other calls of these two functions** (PROVEN by reading): 0xC91982 puts the question, 0xC90DC6, 0xC91013 and 0xC91AA0 wait for it, and all take the surface from `[mirror+0x10]` of the client's named mirrors (tree at `[0x2564400]+0x14`). Such a surface is made at one place, 0xC91B4C, and written into its mirror only at 0xC91B97. The waters of `tide` come from 0xC50730: the list at 0x1BDF6DC, filled only at 0xCAEB6A with one just made at 0xCAEB0E, or the view's own at `[view+0x2F0]`, made at 0xD2458C, if the list is empty. So they never are the same surface, and `tide` need not know those calls.
+
+**A water that goes away for good** while its answer is open keeps one of 16 places. It is freed when nobody has asked about it for three seconds.
+
+**Gain:** only while water is in view, and hardly anything if the card answers three frames late or more, as the client then waits every third frame. How the samples divide into in view and not is not known, so 0.05 ms on average and 0.18 near water are upper limits. `/perf` counts both. If most of the waiting is out of view, `tide` is worth little, and only the form with missing water would help, which we do not want.
 
 **OPEN:** the card is only 12 to 27% busy, so the wait is for the pipeline. Perhaps it hands work to the driver that is then done elsewhere, and the gain is smaller than the wait.
 

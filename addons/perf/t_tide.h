@@ -3,16 +3,17 @@
 //  - So the only thing that comes late is that water is out of view: it is drawn up to three frames longer than needed, behind whatever hides it.
 //  - A question that is still open is not put a second time, or its answer would be lost. An answer from an earlier frame is only taken before a new question is put, never in place of the new answer. After two frames without one the client waits for it.
 //  - One frame in 64 is the client's alone, to have the time it waits.
-// Ours stand at two calls, both on the drawing thread: where the question is put, and where the answer is wanted first. The client's note "I am waiting for an answer" is taken back when we go on without one, so its later steps read `known` and do not wait either.
+// Ours stand at two calls, both on the drawing thread: where the question is put, and where the answer is wanted first. The client's note "I am waiting for an answer" is taken back when we go on without one, so its later steps read `known` and do not wait either. The client puts such questions and waits at four more calls (0xC91982; 0xC90DC6, 0xC91013, 0xC91AA0), but only for the surfaces of its named mirrors, which it makes and keeps apart: never one of these.
 #pragma once
 extern "C" { __attribute__((used)) void *swlpad_tideAsk, *swlpad_tideWait; }
 namespace tweak { namespace tide {
-using patch::U8; enum { QUERY = 0x128, OPEN = 0x12C, KNOWN = 0x12D, MOST = 16, PATIENCE = 2, OWN = 64 }; // of one surface: its question, whether an answer is still to come, the last answer
-struct Late { U8* who; void* query; int age; }; static Late g_late[MOST]; // answers we did not wait for. The client goes by "in view" meanwhile
+using patch::U8; enum { QUERY = 0x128, OPEN = 0x12C, KNOWN = 0x12D, MOST = 16, PATIENCE = 2, OWN = 64, FORGET = 3 }; // of one surface: its question, whether an answer is still to come, the last answer. FORGET: seconds
+struct Late { U8* who; void* query; int age; LONGLONG seen; }; static Late g_late[MOST]; // answers we did not wait for. The client goes by "in view" meanwhile
 static void*** g_context; static patch::Call g_call[2]; static unsigned g_turn; static bool g_alone; static U8* g_lead; static int g_since; // the surface with which a round begins
 static struct { volatile unsigned there, went, old, hidden, alone; volatile LONGLONG ours, dark, theirs; } g_did; // there: the answer had come. went: gone on without. old: too old, the client waited. hidden: not in view before, so waited too, and how long (dark)
 static LONGLONG now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
-static Late* late(U8* s, bool add) { Late* spare = 0; for (auto& l : g_late) { if (l.who == s) { if (l.query == *(void**)(s + QUERY)) return &l; l.who = 0; } if (!l.who && !spare) spare = &l; } if (!add || !spare) return 0; *spare = {s, *(void**)(s + QUERY), 0}; return spare; } // a new question in its place: the old one is gone
+static LONGLONG (*g_clock)(), g_long; // a clock of the test's; how long a place is kept
+static Late* late(U8* s, bool add) { Late* spare = 0; LONGLONG t = g_clock ? g_clock() : now(); for (auto& l : g_late) { if (l.who == s) { if (l.query == *(void**)(s + QUERY)) { l.seen = t; return &l; } l.who = 0; } else if (l.who && t - l.seen > g_long) l.who = 0; /* that water is gone for good */ if (!l.who && !spare) spare = &l; } if (!add || !spare) return 0; *spare = {s, *(void**)(s + QUERY), 0, t}; return spare; } // a new question in its place: the old one is gone
 static bool answer(U8* s) { // is it there? Then it is noted as the client does it. Never waits
     void* q = *(void**)(s + QUERY); if (!q) return true; unsigned long long n = 0; typedef HRESULT (__stdcall *Get)(void*, void*, void*, UINT, UINT); void** c = *g_context; HRESULT r = (*(Get**)c)[0x74 / 4](c, *(void**)((U8*)q + 8), &n, 8, 1); if (r == S_FALSE) return false; if (r >= 0) s[KNOWN] = n != 0; return true;
 }
@@ -38,7 +39,7 @@ static bool can(char* why, int size) {
     snprintf(why, size, found ? "changes how it looks" : NOT_FOUND); return found;
 }
 static bool set(bool on) {
-    using namespace patch; bool ok = true; if (on) { memset(g_late, 0, sizeof g_late); g_lead = 0; g_since = 0; g_alone = false; for (int i = 1; i >= 0; i--) ok = lead(g_call[i]) && ok; if (ok) return true; }
+    using namespace patch; bool ok = true; if (on) { LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_long = f.QuadPart * FORGET; memset(g_late, 0, sizeof g_late); g_lead = 0; g_since = 0; g_alone = false; for (int i = 1; i >= 0; i--) ok = lead(g_call[i]) && ok; if (ok) return true; }
     for (auto& c : g_call) ok = undo(c) && ok; return quiet() && ok && !on; // a question still open is simply put again by the client
 }
 static int tell(char* o, int size) { // since the last time
