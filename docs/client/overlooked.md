@@ -77,7 +77,7 @@ Nothing on the main thread's list raises the frame rate while the drawing thread
 
 | # | idea | evidence | gain | risk | work | Windows |
 |---|---|---|---|---|---|---|
-| 1 | `copies` earlier | built, tests only | 0.5 to 1% | small | done | yes |
+| 1 | `copies` earlier | built, tests only | 0 to 1% | small | done | yes |
 | 2 | depth of a model in one call | DROPPED, see there | at most 0.7%, rather 0.1 to 0.3% | middle: memory, hidden parts | | |
 | 3 | exact clock of a frame | cause PROVEN, effect LIKELY | no fps, evener picture | small to middle | hours, a day with a test | yes |
 | 4 | main thread begins later | LIKELY | no fps, 2 to 4 ms less delay | middle | 1 to 2 days | yes |
@@ -86,7 +86,7 @@ Nothing on the main thread's list raises the frame rate while the drawing thread
 | 7 | the stages in the plain text scripts | OPEN | weak card only | the picture changes | hours | yes |
 | 8 | interval of lamp shadows | OPEN | below 1% | the picture may change | hours to look | yes |
 
-The percentages overlap and should not be added up with those of other documents. 1 and 6 together: 0.5 to 2% if they hold, which only a comparison in the game shows.
+The percentages overlap and should not be added up with those of other documents. 1 and 6 together: 0 to 2% if they hold, which only a comparison in the game shows.
 
 ### 1. The hint of `copies` before the wait, not after it
 
@@ -103,7 +103,7 @@ The percentages overlap and should not be added up with those of other documents
 - **Asking once is worth nothing.** What was asked for is lost again within one to two milliseconds, whether the thread sleeps or goes round in a loop: 10,000 places over 64 MB, read one after the other, took 1.6 ms without, about 1.0 with a hint 0.3 ms before, and 1.6 again with one 3 ms before (busy computer, so rough). So it goes round and round from 0.7 ms before the wait usually ends until it does, at most 1.5 ms.
 - **`prefetcht1` does next to nothing** on this processor (Zen 5), `prefetcht0` works. Asked for too fast, much is dropped; a look at the semaphore after every 32 places gives it time.
 - The drawing thread is still at work, so no pointer may be followed. We ask for addresses noted down right after an earlier copying. That needs no lock and can touch nothing that is gone.
-- Tests, cold memory, 400 things: both threads stand 0.183 to 0.049 ms, and 0.211 to 0.079 in a second run (the middle of 60). In the game the drawing thread writes to some of the same places meanwhile, which no test here shows.
+- Tests, memory thrown out of all caches, 400 things: both threads stand 0.12 to 0.16 ms without and 0.02 to 0.03 with (the middle of 60, three runs). **This does not foretell the game.** The first way too takes a third of the time in the same test (0.114 to 0.037 ms) and won only a tenth in the game (0.483 to 0.437). Part of the stretch there is something else, and the drawing thread writes to some of the same places meanwhile, which no test here shows. So 0.05 ms is a fair guess, 0.1 the best case.
 - Price: the main thread keeps its processor busy up to 1.5 ms more in each frame. On four cores that may cost more than it brings.
 
 **Proof in the game.** The log line of `copies` has the time in which both stand, with and without, by chance one frame in four without. Two minutes in Agartha are about 2,500 frames without. If the mean with it is not at least 0.03 ms lower, the switch can go.
@@ -128,7 +128,7 @@ So the client's makers did for depth what `instance` does for colour, and left i
 | 0xDBABC9 | 0 | 502 (9%) | shadows |
 | 0xDBAB59, by 0xDA0C4C | 0 | 256 (4%) | depth of what fails the look at 0xDA09E0 |
 
-Forbidden with a reason: that pass asks the material of each part (0xDBA58C), which a merged mesh does not have. So the byte would do nothing for the 0.91 ms of the busy scene but for a few hundredths.
+LIKELY with a reason: with that argument the pass takes the material of some parts into account (0xDBA49F, 0xDBA58C), which a merged mesh does not have. So the byte would do nothing for the 0.91 ms of the busy scene but for a few hundredths.
 
 What is left are shadows. All of them are 4.3% of the drawing thread, the drawing calls in them 1.0%, collecting 0.2%. A mesh file has 1.95 parts on average ([models.md](models.md)). If every part were simple and none hidden, half of the calls would go: **at most 0.7% together with the third caller**, and rather 0.1 to 0.3%, as parts with cut-out textures stay single and `shade` has taken shadows since.
 
