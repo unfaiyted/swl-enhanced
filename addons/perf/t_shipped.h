@@ -10,8 +10,8 @@
 //  - The disk: a thread of ours reads. The client's waits for it 10 ms at most, less than any of them takes to make; then it makes the shader itself, as always. The same for everything else that is not as expected.
 // Counting for perf.csv (always, reads only): how many shaders the client holds in memory, how much their code takes, how many were ever used. On our own thread and without a lock: the client only ever adds to these lists, except when it starts them all over; a read that fails ends the count.
 #pragma once
-#include "second.h"
-extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads in the compiler, called by us
+#include "variants.h"
+extern "C" { void *swlpad_shippedWas, *swlpad_shippedOn, *swlpad_shippedPut; volatile LONG swlpad_making; } // making: threads that want a shader and are with us, in the wait for the file or in the compiler. A count of their own, as they are there for long
 namespace tweak { namespace shipping {
 typedef patch::U8 U8; typedef unsigned U; enum { SHIPPED = 1, ROOM = 2, OWED = 4, READY = 8, WAIT = 10, WAIT_GIVEN = 40 }; // who needs the way to the file. OWED: something was given back, so it must stay
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
@@ -50,7 +50,7 @@ static bool fit(::shipped::Index& x) { // marks the shaders of the groups the cl
 }
 // ---------- our thread that reads ----------
 enum { IDLE, ASKED, GOOD, BAD, LATE };
-// Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. missed: the client makes it itself now
+// Another place to look: the shaders made beforehand (t_ready.h). more: is it there? Under the lock below. A length of 0: packed, in the file of variants.h. missed: the client makes it itself now
 static File* (*g_more)(const char* name, int kind, const void* key, ::shipped::Item& item); static void (*g_missed)(const char* name, int kind, U8* entry);
 static struct { CRITICAL_SECTION lock; File* from; ::shipped::Item item; int kind, was, to; U8 key[::shipped::KEY], b[::shipped::KEY + 4 + ::shipped::MOST]; volatile LONG state; } g_slot; static ::shipped::Second g_second; /* was, to: if they differ, the place of the second gloss texture is to be changed */ static bool g_made;
 static ::shipped::Index g_index; static FILETIME g_time; static U g_size; static volatile LONG g_ready, g_full, g_end, g_halt, g_uses, g_ours; static HANDLE g_thread, g_lister, g_ask, g_done; static volatile LONG g_delay; // ready: 0 not yet, 1 the refused groups are listed, -1 not as expected. full: the same for all others. ours: the call leads to us. halt: for the lister, end: for the reader. delay: for the test
@@ -58,8 +58,9 @@ static CRITICAL_SECTION g_turn; static struct { volatile LONG taken, late, wrong
 static DWORD WINAPI reader(void*) {
     File f; f.open(g_file); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); // somebody waits for us
     while (!g_end) {
-        if (WaitForSingleObject(g_ask, 200) != WAIT_OBJECT_0) continue; auto& s = g_slot; if (g_delay) Sleep(g_delay); U n = ::shipped::KEY + 4 + s.item.len;
-        bool ok = (s.from ? *s.from : f).read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind) && (s.was == s.to || ::shipped::move(s.b + ::shipped::KEY + 4, s.item.len, s.was, s.to));
+        if (WaitForSingleObject(g_ask, 200) != WAIT_OBJECT_0) continue; auto& s = g_slot; if (g_delay) Sleep(g_delay); U n = ::shipped::KEY + 4 + s.item.len; bool ok;
+        if (s.from && !s.item.len) { std::string c; ok = ::every::fetch(*s.from, s.item.at, s.key, s.kind, c); if (ok) { memcpy(s.b + ::shipped::KEY + 4, c.data(), c.size()); s.item.len = (U)c.size(); } }
+        else ok = (s.from ? *s.from : f).read(s.item.at, s.b, n) && !memcmp(s.b, s.key, ::shipped::KEY) && ::shipped::get(s.b + ::shipped::KEY) == s.item.len && ::shipped::whole(s.b + ::shipped::KEY + 4, s.item.len, s.kind) && (s.was == s.to || ::shipped::move(s.b + ::shipped::KEY + 4, s.item.len, s.was, s.to));
         if (InterlockedCompareExchange(&s.state, ok ? GOOD : BAD, ASKED) == ASKED) SetEvent(g_done); else InterlockedExchange(&s.state, IDLE); }
     return 0;
 }
@@ -101,9 +102,9 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_shippedTake
         if (!came) InterlockedIncrement(&g_sum.late); else { if (s.state == GOOD) ok = put(e, s.b + ::shipped::KEY + 4, s.item.len); else InterlockedIncrement(&g_sum.wrong); s.state = IDLE; } }
     if (draws()) g_fetched[g_calm != FREE].add(since(a.QuadPart)); if (ok) { QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1e3 / q.QuadPart; g_sum.ms += ms; if (ms > g_sum.most) g_sum.most = ms; InterlockedIncrement(was != to ? &g_sum.moved : from ? &g_sum.ahead : !mine ? &g_sum.again : &g_sum.taken); } LeaveCriticalSection(&s.lock); return ok;
 }
-// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back we count as inside
-__attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " "lock; incl _swlpad_making; " PATCH_OUT "subl $8,%esp; " PATCH_SAVE "leal 160(%esp),%eax; pushl %eax; call _swlpad_shippedFrom; addl $4,%esp; " PATCH_LOAD "pushl 16(%esp); pushl 16(%esp); call *_swlpad_shippedWas; pushl %eax; leal 4(%esp),%ecx; pushl %ecx; call _swlpad_shippedTo; addl $4,%esp; popl %eax; addl $8,%esp; lock; decl _swlpad_making; ret $8; 1: leal 12(%esp),%esp; " PATCH_OUT "jmp *_swlpad_shippedOn"); }
-static bool empty() { for (int i = 0; i < 80 && swlpad_making; i++) Sleep(50); return patch::quiet() && patch::quiet(swlpad_making); } // nobody is in here any more. One shader can take the client 2 s
+// The client's function keeps its lock in edi and its entry in esi, and reads ebx anew; the compiler would take two arguments with it. If it has to compile it is called from here, with the registers and the two arguments it was given, so that the time can be taken; until it is back it counts as inside
+__attribute__((naked)) static void onMake() { __asm__("lock; incl _swlpad_making; " PATCH_SAVE "pushl 168(%esp); call _swlpad_shippedTake; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; subl $8,%esp; " PATCH_SAVE "leal 160(%esp),%eax; pushl %eax; call _swlpad_shippedFrom; addl $4,%esp; " PATCH_LOAD "pushl 16(%esp); pushl 16(%esp); call *_swlpad_shippedWas; pushl %eax; leal 4(%esp),%ecx; pushl %ecx; call _swlpad_shippedTo; addl $4,%esp; popl %eax; addl $8,%esp; lock; decl _swlpad_making; ret $8; 1: leal 12(%esp),%esp; lock; decl _swlpad_making; jmp *_swlpad_shippedOn"); }
+static bool empty() { for (int i = 0; i < 80 && swlpad_making; i++) Sleep(50); return patch::quiet(swlpad_making); } // nobody is in here any more. One shader can take the client 2 s
 static bool start(int use) {
     if (!g_made) { InitializeCriticalSection(&g_slot.lock); InitializeCriticalSection(&g_turn); g_made = true; } if (InterlockedOr(&g_uses, use)) return true;
     g_end = g_halt = g_ready = g_full = g_ours = 0; g_slot.state = IDLE; g_ask = CreateEventA(0, FALSE, FALSE, 0); g_done = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_ask && g_done ? CreateThread(0, 0, reader, 0, 0, 0) : 0; bool other = g_keeper.retire != 0;

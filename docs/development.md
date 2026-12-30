@@ -33,6 +33,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |
 | `test/findchat.sh` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update |
 | `test/unpack.sh` | `unpack` of `perf`: the client's own code makes the same textures with and without it, on a real Direct3D (DXVK). By hand, after a change to it or a game update; not part of `findchat` |
+| `test/stacks.sh` | `stacks` of `perf`: threads of every kind begin and end with it under the installed Proton. No game. By hand, after an update of Proton: `stacks` works only with those in its list, and this prints the line for a new one if all is well with it. `PROTON="<folder>" test/stacks.sh` takes another Proton |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
 The Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.

@@ -2,28 +2,33 @@
 // With this a frame has a share (lumps.h). What is over it keeps its step, and the client asks again at its next look by itself, as it still sees the difference. Nothing is remembered by us.
 // Only for what is in the picture already, with more or less detail. What is not there yet, and what is to go, passes at once: this way also carries treasures and other things to click on, what figures hold, and models of spells, and none of it may appear later than without us. Characters do not come here at all: they have nobody to order meshes from, and the client is then not even asked by us.
 // Ours stand at two calls: the look at all things, to know where a frame begins, and the look at one. For that one call we put ourselves in the place of the one who orders its meshes, so we hear the step the client has chosen; then we pass it on, or give the thing its old step back.
+// `margin` (t_margin.h) stands here too, as both need the same call. Each works without the other; our calls are there as long as one of them is on.
 #pragma once
 #include "lumps.h"
 namespace tweak { namespace lumped {
 using patch::U8; typedef __attribute__((stdcall, regparm(1))) void (*Look)(char* thing, float dist, float size); typedef __attribute__((thiscall)) bool (*Order)(void* who, int step); // the thing comes in eax
 enum { SHOWN = 0x29, HAD = 0x2A, WHO = 0x2C }; // of a thing: the step in the picture, the step asked for last, who orders its meshes
-static patch::Call g_call[2]; static Look g_look; static void (*g_all_)(); static ::lumps::Share g_s; static bool g_in; static int g_step; // the last three only on the thread that looks
+static patch::Call g_call[2]; static Look g_look; static void (*g_all_)(); static ::lumps::Share g_s; static bool g_in; static int g_step; static volatile bool g_spread, g_fresh; static int g_users; // the last three only on the thread that looks
 static volatile unsigned g_new, g_changed, g_gone, g_late, g_frames, g_most, g_lump, g_back, g_again; static volatile double g_long;
 // Two counts for docs/client/models.md. Does a thing go back to the step it had less than 10 s before? Then a margin between coming and going would spare both ways. And what are the rare long looks made of: how many things, what they asked for, and was a zone just arriving?
 struct Past { char* thing; void* model; int step; DWORD at; }; static Past g_past[1 << 14]; static DWORD g_tick; // the step before the last change. Two things at one place of the table: the later counts, so rather too few are found
 struct Looked { unsigned looked, came, changed, went; double ms, order; int zone; }; static Looked g_now, g_worst; static volatile unsigned g_slow; static long long g_order; static volatile DWORD g_zoneAt; static void zone() { g_zoneAt = GetTickCount() | 1; } // order: the time for ordering the meshes alone. zone: seconds since the addon saw another zone, -1: never. It looks every few seconds, so a frame can be a little before that
 static void remember(char* t, int step, int had) { auto& p = g_past[(unsigned)t / 16 * 2654435761u >> 18]; void* model = *(void**)t; if (p.thing == t && p.model == model && p.step == step && g_tick - p.at < 10000) { if (step >= 0 && had >= 0) g_back = g_back + 1; else g_again = g_again + 1; } p = {t, model, had, g_tick}; }
+// margin: factor on the distance, 1: off. What is held is marked by one bit in a small table: a few may share one, so the counts are not exact, but nothing depends on them
+static volatile float g_margin = 1; static float g_width = 1; static unsigned g_marks[2048]; static unsigned g_hold; static volatile unsigned g_kept, g_spared, g_let; // g_width: the factor in this look. g_hold: held in this look. g_kept: the most in one look; g_spared: were let be until the client wanted them as they are again; g_let: went or changed after all
+static bool mark(char* t, int set) { unsigned h = (unsigned)t / 16 * 2654435761u >> 16, &w = g_marks[h / 32], b = 1u << h % 32; bool was = w & b; if (set > 0) w |= b; else if (!set) w &= ~b; return was; }
 static __attribute__((thiscall)) bool hear(void*, int step) { g_step = step; return true; } static void* g_ears[] = {(void*)hear}; static void* g_we[] = {g_ears};
 static __attribute__((stdcall, regparm(1))) void onOne(char* t, float dist, float size) {
     void*& who = *(void**)(t + WHO); void* w = who; if (g_in) g_now.looked++; if (!g_in) { patch::In in; return g_look(t, dist, size); } if (!w) return g_look(t, dist, size); // the first: a look that began before we were there
-    int had = (signed char)t[HAD], shown = (signed char)t[SHOWN]; enum { NONE = 1000 }; g_step = NONE; who = g_we; g_look(t, dist, size); who = w; int step = g_step; if (step == NONE) return; // as before
-    if (!g_s.take(step, had, shown)) { t[HAD] = (char)had; return; }
+    int had = (signed char)t[HAD], shown = (signed char)t[SHOWN]; enum { NONE = 1000 }; g_step = NONE; who = g_we; g_look(t, dist, size); int step = g_step; if (step == NONE) { who = w; if (g_width > 1 && mark(t, -1)) { mark(t, 0); g_spared = g_spared + 1; } return; } // as before
+    if (g_width > 1 && shown >= 0 && ::lumps::Margin::less(step, had)) { t[HAD] = (char)had; g_step = NONE; g_look(t, dist / g_width, size * g_width * g_width); int nearer = g_step == NONE ? had : g_step; if (::lumps::Margin::keep(step, had, nearer)) { t[HAD] = (char)had; who = w; mark(t, 1); g_hold++; return; } t[HAD] = (char)step; } who = w; // the size is squared, as the client hands it over
+    if (g_width > 1 && mark(t, -1)) { mark(t, 0); g_let = g_let + 1; } if (g_spread && !g_s.take(step, had, shown)) { t[HAD] = (char)had; return; }
     if (step < 0) { g_gone = g_gone + 1; g_now.went++; } else if (::lumps::Share::free(step, had, shown)) { g_new = g_new + 1; g_now.came++; } else { g_changed = g_changed + 1; g_now.changed++; }
     remember(t, step, had); LARGE_INTEGER a, b; QueryPerformanceCounter(&a); (*(Order**)w)[0](w, step); QueryPerformanceCounter(&b); g_order += b.QuadPart - a.QuadPart;
 }
 static void onAll() {
-    patch::In in; LARGE_INTEGER a, b, f; QueryPerformanceCounter(&a); g_tick = GetTickCount(); g_now = {}; g_order = 0; g_in = true; g_all_(); g_in = false; QueryPerformanceCounter(&b); QueryPerformanceFrequency(&f); double ms = (b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; if (ms > g_long) g_long = ms;
-    if (ms > 5) { g_slow = g_slow + 1; if (ms > g_worst.ms) { g_now.ms = ms; g_now.order = g_order * 1e3 / f.QuadPart; DWORD z = g_zoneAt; g_now.zone = z ? (int)(g_tick - z) / 1000 : -1; g_worst = g_now; } }
+    patch::In in; LARGE_INTEGER a, b, f; QueryPerformanceCounter(&a); g_tick = GetTickCount(); g_now = {}; g_order = 0; g_hold = 0; if (g_fresh) { g_fresh = false; g_s = {}; } float m = g_margin; if (m <= 1 && g_width > 1) memset(g_marks, 0, sizeof g_marks); g_width = m; g_in = true; g_all_(); g_in = false; QueryPerformanceCounter(&b); QueryPerformanceFrequency(&f); double ms = (b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; if (ms > g_long) g_long = ms;
+    if (ms > 5) { g_slow = g_slow + 1; if (ms > g_worst.ms) { g_now.ms = ms; g_now.order = g_order * 1e3 / f.QuadPart; DWORD z = g_zoneAt; g_now.zone = z ? (int)(g_tick - z) / 1000 : -1; g_worst = g_now; } } if (g_hold > g_kept) g_kept = g_hold;
     unsigned left = g_s.left, took = g_s.took; if (left) { g_late = g_late + left; g_frames = g_frames + 1; if (left > g_most) g_most = left; } if (took > g_lump) g_lump = took; g_s.end();
 }
 static bool can(char* why, int size) {
@@ -36,9 +41,11 @@ static bool can(char* why, int size) {
         if (ok) { g_call[0] = {all + 6, (void*)onAll, g}; g_call[1] = {one + 17, (void*)onOne, f}; g_all_ = (void (*)())g; g_look = (Look)f; } }
     snprintf(why, size, ok ? "the look at all things was found" : "this client is not as expected"); return ok;
 }
+static bool hold() { using namespace patch; if (g_users) return g_users++, true; if (lead(g_call[0]) && lead(g_call[1])) return g_users = 1, true; undo(g_call[1]); undo(g_call[0]); quiet(); return false; }
+static bool drop() { using namespace patch; if (--g_users) return true; bool ok = undo(g_call[1]); ok = undo(g_call[0]) && ok; return quiet() && ok; }
 static bool set(bool on) {
-    using namespace patch; if (on) { g_s = {}; memset(g_past, 0, sizeof g_past); g_worst = {}; g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = g_back = g_again = g_slow = 0; g_long = 0; if (lead(g_call[0]) && lead(g_call[1])) return true; undo(g_call[1]); undo(g_call[0]); quiet(); return false; }
-    bool ok = undo(g_call[1]); ok = undo(g_call[0]) && ok; return quiet() && ok;
+    if (on) { g_fresh = true; memset(g_past, 0, sizeof g_past); g_worst = {}; g_new = g_changed = g_gone = g_late = g_frames = g_most = g_lump = g_back = g_again = g_slow = 0; g_long = 0; g_spread = true; if (hold()) return true; g_spread = false; return false; }
+    g_spread = false; return drop();
 }
 static int tell(char* o, int size) { // since the last time
     int n = snprintf(o, size, "%u things came into the picture, %u changed their step, %u let go; in %u frames %u put off, at most %u at once; most in one frame %u, longest look at all %.1f ms", g_new, g_changed, g_gone, g_frames, g_late, g_most, g_lump, g_long);

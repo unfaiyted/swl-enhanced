@@ -12,4 +12,9 @@ struct Share {
     }
     void end() { if (left) { calm = 0; if (share < FULL) share += share / 2; } else if (++calm >= REST) { share = LEAST; calm = 0; } took = left = 0; }
 };
+// A margin between two steps of detail: what is there keeps its step until it is `factor` times as far away as it would lose it at
+struct Margin {
+    static bool less(int step, int had) { return had >= 0 && step > had; } // a step with less detail than before. Never a thing that goes altogether (-1): whether it is there may decide whether it counts as seen, and no switch may change that (docs/performance.md, "The rule about who is seen"). More detail, and what is not there yet, is not touched either
+    static bool keep(int step, int had, int nearer) { return less(step, had) && nearer >= 0 && nearer <= had; } // nearer: what the client chooses for the same thing at 1 / factor of its distance
+};
 }

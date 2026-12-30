@@ -101,13 +101,13 @@ In Wine a thread of a 32-bit game gets (`init_thread_stack`):
 - **Who does it:** each new thread for itself when it tells our DLL that it has begun (`DLL_THREAD_ATTACH`), so there is no race with its end. For those already there once, only for threads that live as long as the game.
 - **What could go wrong:** it is Wine's own memory, and another version may lay it out differently. So only if everything is as expected: running under Wine, 1 MB, second page a guard, everything below the last page still zero (reading them does not cost memory). Otherwise leave it alone. Valve may use this stack one day: then the check for zero says no.
 
-**Design for a switch `stacks` (HOLD, NOT built).** For one thread, from inside this thread:
+**Built as `stacks` (START, `addons/perf/t_stacks.h`, `test/stacks.sh`), as designed here; not tried in the game yet.** For one thread, from inside this thread:
 
 1. Running under Wine (`wine_get_version` in ntdll), and as a 32-bit program of the old kind (the thread has a 64-bit block: `WowTebOffset` in the 32-bit one is not 0). Otherwise nothing.
 2. In the 64-bit block: `DeallocationStack` D, below 4 GB and a multiple of 64 KB. `StackBase` is not the end of the piece here, but the record of step 4, just below it; the end is B = D + 1 MB. And neither the piece of our own `esp` nor `DeallocationStack` of the 32-bit block.
 3. `VirtualQuery(D)`: `AllocationBase` is D, and all pages belong to it up to exactly B. The first is without access, the second guarded, the rest committed.
 4. The record at the top is there: `TlsSlots[1]` of the 64-bit block points into the last 4 KB, `Machine` is 0x14C. Every page below the last one is zero, without the first two, which are not read.
-5. `NtFreeVirtualMemory(D, 960 KB, MEM_RELEASE)`. Only if it says yes: `DeallocationStack` = D + 960 KB, `StackLimit` = the same. In between nothing may fail or call out: this thread cannot end meanwhile, as it is the one running.
+5. `DeallocationStack` = D + 960 KB, `StackLimit` = the same; then `NtFreeVirtualMemory(D, 960 KB, MEM_RELEASE)`, and both back if it says no. (First planned the other way round: a thread ended by somebody else in between would have left the old start, and Wine would later have freed what begins there.) In between nothing may fail or call out: this thread cannot end meanwhile, as it is the one running.
 6. The end of the thread: Wine frees `DeallocationStack` with size 0, which must be the exact start of the piece (`STATUS_FREE_VM_NOT_AT_BASE` otherwise). After 5 the piece begins there (`free_pages`, "shrink from the start"). If only 5's second half were left out, 64 KB would stay for each thread that ends.
 
 The guard page goes with the lower part, so this stack can no longer grow. It never does: nothing runs on it.
@@ -128,7 +128,7 @@ The guard page goes with the lower part, so this stack can no longer grow. It ne
 | native Windows | left alone, no error |
 | the game: `mapped_mb` at the login with and without | 1 MB less for each thread |
 
-**When to give up:** a different Wine or Proton build fails 2 to 4 by itself. The version is not compared; the shape is.
+**When to give up:** a different Wine or Proton build fails 2 to 4 by itself if it looks different; one that looks the same but uses this stack later would not. So the build is compared as well: FNV-1a (64 bit) over the executable part of the 32-bit `ntdll.so`, found in memory through `__wine_syscall_dispatcher`; the same sum comes out of the file. And Proton has a second way to run 32-bit programs, `WINEARCH=wow64`, with the same `ntdll.dll` but without the 32-bit `ntdll.so`; there this stack is in real use. It is told by `__wine_syscall_dispatcher` and `Wow64Transition` leading to the same place. The way, the list and the shape of each stack all have to be right; in that way each of the three refuses alone (tested). `test/stacks.sh` prints the line for a new one.
 
 - The first and third kind could be shortened in the same way, about 0.5 MB each. **Not recommended:** the driver may compile shaders on the first, and how deep that goes is not known.
 
@@ -326,8 +326,13 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 `client`, `heap`, `stacks`, `files` and `unknown` together are `mapped_mb`.
 
 - **How to use it:** right after the login, and again at the same place after the trips. What grew is the difference.
-- **What it costs:** outside the game 160 to 250 ms on our own thread while the computer was busy. Others wait only while a heap is locked, at most about 25 ms for each heap, then it lets go and says so. So one short hitch is possible. Not measured in the game.
-- **What it cannot see:** Linux' side; under Wine the number of small blocks in a heap (it shows them in bundles). **Risk:** if another thread ends a heap of Windows in the very moment we go into it, the game could crash. Tried outside the game with a thread that makes and ends heaps all the time: nothing happened. That makes it unlikely, not impossible, so not in the middle of a fight.
+- **Only for developers, and off:** it answers with one sentence unless `Heaps=1` stands under `[Settings]` in `addon.ini` of Perf. No card, setting or list of commands offers it. At 2 MB `heaps.csv` becomes `heaps.old.csv`. **The risk:** the game stands for moments, and what is left of the dangers is below. Not in the middle of a fight.
+- **What it costs:** outside the game 160 to 400 ms on our own thread while the computer was busy. While a heap is locked, whoever wants memory of it or of the heap of the process waits, about 25 ms at most, then we let go and say so. After each heap there is a rest of 2 ms without any lock: without it nobody who waited got a turn before the last heap (78 ms instead of 4.1 with 20 heaps, tried apart from the game). The answer in the chat says the longest that another thread can have stood, over several heaps if somebody still held or wanted the heap of the process after the rest, so rather too much than too little. Not measured in the game.
+- **What it cannot see:** Linux' side; under Wine the number of small blocks in a heap (it shows them in bundles). On real Windows also what is inside the heaps other than the one of the process: `not looked into`.
+- **A heap that is taken away meanwhile** (`HeapDestroy` by another thread, between the list and our lock) made `/perf heaps` read memory that was gone, or wait for ever for a lock in it: a crash or a frozen game, rare but real, seen once in the test under load and at will with a pause put in between. Now we also hold the lock of the process's own heap. Wine's `HeapDestroy` needs it to take a heap out of the list, before it gives any memory back, so a heap that is still listed cannot go while we are in it. While we hold it, others also wait for the heap of the process. One small gap is left: just before that step `HeapDestroy` may already give back emptied parts of a heap without its lock. That was never seen, also not with four threads that fill and end heaps all the time
+- **Two that wait for each other:** we held the heap of the process and waited for another heap; whoever holds that one and wants memory of the first would have stood for ever, and we too. `HeapLock` has no limit of time. Under Wine the lock is a CRITICAL_SECTION inside the heap; `lockAt` finds its place in the heap of the process while we hold it once and twice, and then we only try it. If it is taken we let go of everything, wait 1 ms and try again, 30 times, then the heap is left out (`somebody else held it all the time`). So we never wait for one while we hold another. If the place is not found, only the heap of the process is gone through. For that one `HeapLock` waits without limit, but we hold nothing then. Heaps made without a lock (HEAP_NO_SERIALIZE) are left out too, as their owner may change them while we read.
+- **The client's own memory report** (0x8EA8B0) could not have met ours in that way, by its code: it locks each heap twice, at 0x8EB565 to count (only HeapWalk is called there) and at 0x8EB01E to write each block. It writes through the table 0x19B6DD4 with 0x8757B0 and 0x873380, which call `WriteFile` directly, without a buffer and without taking memory. It is called from 0x41B2B9 (bug report, failed check), 0xF63D91 (chat command that dumps memory) and 0x10DCFA6, which belongs to the button `DumpAllocationsButton` of the client's debug window for memory (0x10DCF90, "Memory scan saved in: ").
+- **What cannot be ruled out:** a thread ended by force while it held the heap of the process; then the game stands anyway.
 
 ## Recommended, in this order
 
@@ -335,7 +340,7 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 |---|---|---|---|---|---|
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
 | 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
-| 2 | `stacks`, designed in section 2, not built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
+| 2 | `stacks`, START, built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
 | 5 | `shaderroom` corrected: a subfolder allowed in `hashOf` (section 10), not built | 25.6 | code, file and log | small: as `shaderroom` now | small |

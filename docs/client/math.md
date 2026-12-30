@@ -95,6 +95,8 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 0x123F5F0 copies the matrix twice, inverts the copy (0x123DDE0) and puts one point through it, all in x87. 84% of it is the question what is under the mouse (below 0xB63B20). Finding 3 of [mainthread.md](mainthread.md) avoids whole questions, and is worth more than making each quicker.
 
+**Not built** (reckoned again on 2026-12-30): 3,940 samples, 0.089 ms a frame, 3,300 of them below the question about the mouse. With `pointer` on about half of those are left, so 0.052 ms in all; 1.8 times as fast saves 0.023 ms of the main thread.
+
 - **Same result:** 3,000,000 cases, a third of them small and many without an inverse. That needs the client's steps to be copied exactly: 53 bits in between, 24 bits where it stores. It holds only if the x87 word asks for 53 bits (0x27F, what Windows and Wine give a new thread). A switch has to check that.
 
 ### 6. A cube root by pow
@@ -105,7 +107,7 @@ For every bone, 0xCE6F30 finds the key before the present time by halving (calle
 
 ### 7. A few bytes at a time
 
-- `memchr` (0x1195B00, 0.30%): 0xDC24D0 looks for a zero byte in 84, 56 and 40 bytes, for each state. SSE2 is 2 to 6 times faster.
+- `memchr` (0x1195B00, 0.30%): 0xDC24D0 looks for a zero byte in 84, 56 and 40 bytes, for each state. SSE2 is 2 to 6 times faster. Built as part of `odds` (`addons/perf/t_odds.h`), five of the six searches; not tried in the game yet.
 - `memset` (0x1197740, 0.27%) and `memcpy` (0x1196EA0, 0.25%): up to 127 and more bytes go through `rep stos` and `rep movs`, which need long to start. 32 to 100 bytes: 2 to 4 times faster with SSE2. From 200 bytes on the client's way is as good or better, so only small ones should change.
 - **OPEN:** which sizes the game asks for. That decides about the last two.
 

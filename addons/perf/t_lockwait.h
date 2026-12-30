@@ -1,5 +1,7 @@
 // lockwait: only counts. The client has one lock for all drawing. The thread that draws holds it for a whole picture, the main thread takes it to change anything that is drawn, and the loaders take it to make buffers and textures (docs/client/models.md). This says who waits for it, for whom, how long, and how much of it fell into long frames.
-//  - Every way into any lock goes through the client's table of imports. While this is on, its entry leads to a few bytes of ours that ask only: is it this lock? If not, on to Windows at once. These bytes are never given back (one page), as any thread may be on them at any time.
+//  - Every way into any lock goes through the client's table of imports. While this is on, its entry leads to a few bytes of ours that ask only: is it this lock? If not, on to Windows at once. These bytes are never given back (one page of its own, not of this DLL), as any thread may be on them at any time, and the client keeps their address in a register at 47 places, across work of its own. So when this goes off, 0 is written over the lock's address in them: from then on they lead everybody to Windows and nobody to us, whoever still comes.
+//  - That is one write of 4 bytes, inside one instruction and one aligned piece of 8: a processor that runs through it sees the old address or the new one.
+//  - Threads wait for the lock in here, up to a whole picture, so they have a count of their own: every other switch waits for patch::g_in when it goes off.
 //  - If the lock is free it is taken as ever. If not, the time until it is ours is measured. Everything is written while the lock is held, so by one thread at a time.
 //  - "For whom" is who held it when the wait began. If several stand in line, another may have come in between.
 //  - A frame is from one time the drawing thread takes the lock for a picture to the next. The main thread waiting while a picture is drawn is usual and need not make the frame longer; the drawing thread waiting always does.
@@ -10,7 +12,8 @@ using patch::U8; typedef long long L; enum { DRAWS, MAIN, OTHER, KINDS, PLACES =
 struct Wait { unsigned n; L ticks, longest; void add(L t) { n++; ticks += t; if (t > longest) longest = t; } };
 struct Place { U8 *who, *held; int kind; Wait w; }; // where the one who waited wanted in, and where the one he waited for had come in
 struct Seen { unsigned times, frames, longs, waited; Wait w[KINDS][KINDS]; Place at[PLACES]; L inLong, byOther, mainLong, mostLong; }; // waited: long frames in which the drawing thread waited more than 1 ms. inLong, byOther, mainLong: the drawing thread's waits in long frames, those for a loader, the main thread's
-static CRITICAL_SECTION* g_lock; static void** g_slot; static U8 *g_frame, *g_stub; static void* g_was; static Seen g_s, g_out; static U8* volatile g_site; static L g_last, g_f, g_now[3]; static volatile LONG g_want; // g_now: this frame's waits of the drawing thread, for loaders, and of the main thread
+static CRITICAL_SECTION* g_lock; static void** g_slot; static U8 *g_frame, *g_stub; static void* g_was; static Seen g_s, g_out; static U8* volatile g_site; static L g_last, g_f, g_now[3]; static bool g_over; static volatile LONG g_want, g_work; // g_now: this frame's waits of the drawing thread, for loaders, and of the main thread
+struct Work { Work() { InterlockedIncrement(&g_work); } ~Work() { InterlockedDecrement(&g_work); } }; static bool idle() { for (int i = 0; i < 80 && g_work; i++) Sleep(50); return patch::quiet(g_work); } // no new ones come in when this is asked
 static L now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
 static int kind(DWORD id) { return id && id == g_render ? DRAWS : id && id == g_main ? MAIN : OTHER; }
 static void note(L t, int me, int him, U8* at, U8* held) {
@@ -20,7 +23,7 @@ static void frame() {
     L t = now(), d = t - g_last; if (g_last && d < g_f * 2) { g_s.frames++; if (d * 1000 >= g_f * LONG_) { g_s.longs++; g_s.waited += g_now[0] * 1000 >= g_f; g_s.inLong += g_now[0]; g_s.byOther += g_now[1]; g_s.mainLong += g_now[2]; if (g_now[0] > g_s.mostLong) g_s.mostLong = g_now[0]; } }
     g_last = t; memset(g_now, 0, sizeof g_now); if (g_want) { g_out = g_s; g_s = {}; InterlockedExchange(&g_want, 0); } }
 __attribute__((force_align_arg_pointer)) static void WINAPI onLock(CRITICAL_SECTION* c) { // only for this lock
-    patch::In in; U8* at = (U8*)__builtin_return_address(0); if (!TryEnterCriticalSection(c)) { DWORD who = (DWORD)*(HANDLE volatile*)&c->OwningThread; U8* held = g_site; L t = now(); ((void (WINAPI*)(CRITICAL_SECTION*))g_was)(c); note(now() - t, kind(GetCurrentThreadId()), kind(who), at, held); }
+    Work in; U8* at = (U8*)__builtin_return_address(0); if (!TryEnterCriticalSection(c)) { DWORD who = (DWORD)*(HANDLE volatile*)&c->OwningThread; U8* held = g_site; L t = now(); ((void (WINAPI*)(CRITICAL_SECTION*))g_was)(c); note(now() - t, kind(GetCurrentThreadId()), kind(who), at, held); }
     if (c->RecursionCount != 1) return; g_s.times++; g_site = at; if (at == g_frame) frame();
 }
 static bool can(char* why, int size) {
@@ -29,11 +32,16 @@ static bool can(char* why, int size) {
     snprintf(why, size, "%s", ok ? "only counts" : NOT_FOUND); return ok;
 }
 static bool slot(void* to) { DWORD o; if (!VirtualProtect(g_slot, 4, PAGE_READWRITE, &o)) return false; InterlockedExchange((LONG*)g_slot, (LONG)to); VirtualProtect(g_slot, 4, o, &o); return true; }
+static void arm(void* lock) { InterlockedExchange((LONG*)(g_stub + 4), (LONG)lock); FlushInstructionCache(GetCurrentProcess(), g_stub, 64); } // whom the bytes send to us: this lock, or with 0 nobody
+static bool stub() { // cmp [esp+4], the lock; je ours; jmp [Windows]. Written once, while nobody can be on it
+    U8* s = (U8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); if (!s) return false; const U8 a[] = {0x81, 0x7C, 0x24, 0x04, 0, 0, 0, 0, 0x0F, 0x84}, c[] = {0xFF, 0x25};
+    memcpy(s, a, 10); *(int*)(s + 10) = (U8*)onLock - (s + 14); memcpy(s + 14, c, 2); *(void**)(s + 16) = s + 32; g_stub = s; return true;
+}
 static bool set(bool on) {
-    if (on) { LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_f = f.QuadPart; if (!g_stub && !(g_stub = (U8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE))) return false;
-        g_was = *g_slot; g_s = {}; g_last = 0; memset(g_now, 0, sizeof g_now); g_site = 0; g_want = 0; U8* s = g_stub; *(void**)(s + 32) = g_was; const U8 a[] = {0x81, 0x7C, 0x24, 0x04}, b[] = {0x0F, 0x84}, c[] = {0xFF, 0x25}; // cmp [esp+4], the lock; je ours; jmp [Windows]
-        memcpy(s, a, 4); *(void**)(s + 4) = g_lock; memcpy(s + 8, b, 2); *(int*)(s + 10) = (U8*)onLock - (s + 14); memcpy(s + 14, c, 2); *(void**)(s + 16) = s + 32; FlushInstructionCache(GetCurrentProcess(), s, 64); return slot(s); }
-    bool ok = *g_slot != g_stub || slot(g_was); if (!ok) patch::g_led = true; return patch::quiet() && ok; // somebody else may have put himself there since: then he leads to us still, and only our own page
+    if (on) { LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_f = f.QuadPart; if (!g_stub && !stub()) return false; g_s = {}; g_last = 0; memset(g_now, 0, sizeof g_now); g_site = 0; g_want = 0;
+        void* now_ = *g_slot; if (now_ == g_stub || (g_over && now_ != g_was)) { arm(g_lock); return true; } // our bytes are still there, or somebody stands on them who may lead to them: they know the way on, and he must not become it, or it would go in a circle
+        g_over = false; g_was = now_; InterlockedExchange((LONG*)(g_stub + 32), (LONG)g_was); arm(g_lock); if (slot(g_stub)) return true; arm(0); idle(); return false; }
+    void* now_ = *g_slot; g_over = now_ != g_stub; bool ok = g_over || slot(g_was); arm(0); return idle() && ok; // somebody else may have put himself there since: then he leads to our bytes still, and those only on to Windows
 }
 static unsigned where(U8* p) { return patch::inside(p) ? (unsigned)(p - patch::g_base) + 0x400000 : 0; }
 static int say(char* o, int size, const Seen& s, double f) { // f: ticks a millisecond

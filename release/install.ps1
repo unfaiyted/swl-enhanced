@@ -185,7 +185,7 @@ function Remove-Mod {
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $addons = @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { Join-Path $Game "swlpad/addons/$($_.Name)" })
-    foreach ($a in $addons) { foreach ($f in 'addon.dll', 'swlpad_shaders.exe', 'shaders.bin', 'missed.txt', 'main.lua', 'addon.ini', 'options.ini', 'cards.ini', 'saved.ini', 'starting', 'watch.log', 'watch.old.log') { $files += Join-Path $a $f } }
+    foreach ($a in $addons) { foreach ($f in 'addon.dll', 'swlpad_shaders.exe', 'shaders.bin', 'missed.txt', 'variants.bin', 'main.lua', 'addon.ini', 'options.ini', 'cards.ini', 'saved.ini', 'starting', 'watch.log', 'watch.old.log') { $files += Join-Path $a $f } }
     $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
     if ((Test-Path -LiteralPath $keys) -and [IO.File]::ReadAllText($keys).Contains($mark)) { $files += $keys }
     $files += @($files | ForEach-Object { "$_.new" }) # of an installation that was cut short

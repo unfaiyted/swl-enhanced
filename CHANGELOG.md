@@ -8,6 +8,17 @@
 
 ## Not released
 
+- `/perf heaps` (who holds the memory) is a tool for developers now and off: it could crash or freeze the game, rarely and only in the moment of that command. What we found is repaired, but it still makes the game stand for moments. None of the switches do this
+- Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
+- Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
+- `stacks`, a switch of Perf ("Less memory set aside for each thread (Linux)"), off by default and not tried in the game yet: about 88 MB more room for long sessions under Proton. Only with a Proton it was tested with; with another one it stays off and says so
+- `camera`, a switch of Perf ("Camera inside somebody: asked less often far away"), off by default and not tried in the game yet
+- `pointer`, a switch of Perf ("What is under the mouse asked once a frame"), off by default and not tried in the game yet: the game asked its windows three times a frame what is under the mouse, also when it rests
+- `held`, a switch of Perf ("Meshes of models not let go and taken again"), off by default and not tried in the game yet: the step in which both busy threads stand still gets a little shorter
+- `odds`, a switch of Perf ("Small things done in fewer steps"), off by default and not tried in the game yet
+- **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
+- Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
+- Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
 - **`latent` changes who can be targeted**, which we did not know: who comes into view is seen by the game one frame late, and who goes behind a wall counts as seen two to four times as long as without it, also for the crosshair. Found by a test with the game's own code. It is therefore off for somebody new and no longer recommended; **switch it off if you have it on**. It costs about 3.5% of the frames. The card in the settings says so, and the rule for all switches is in `docs/performance.md`
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
 - `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
@@ -17,10 +28,13 @@
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `points`, a switch of Perf ("New meshes prepared without the drawing lock"), off by default and not tried in the game yet: a loader no longer holds up all drawing while it converts the points of a new mesh. The gain is small, and the log says how large
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
+- `points` and `lockwait` no longer keep other switches of Perf from going off while the game loads, and `lockwait` leaves no way into our DLL behind when it is off
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms
+- `margin`, a switch of Perf ("Scenery keeps its detail a little farther"), off by default and not tried in the game yet: scenery keeps its detail until it is 5% farther away, so a few steps to and fro no longer make it change each time. Things come and go exactly when they do without it. First see what `lumps` counts: it is only worth it where many things go to and fro
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
+- `/perf` and the column `half_pct` say how much of the time the other half of the drawing thread's processor core is busy
 - `steps` ("Memory taken in large pieces"), off by default and not tried in the game yet: from the next start on, the game takes memory 2 MB at a time, so that Linux can use large pages at once. It rests by itself when addresses get short. Under Windows it only asks less often
 - `ready` knows 428 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
 - Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
@@ -35,7 +49,6 @@
 - `groups`, a counter of Perf ("Count what is drawn alone, and why"), under Measuring. It changes nothing
 - Our own UI files are stored unpacked, so the game has 4 to 6 ms less to do when it loads them. They take about 1 MB more on the disk
 - `bones` ("Names of bones looked at quicker"), off by default and not tried in the game yet: the moment in which many people or monsters appear at once may be up to 4 ms shorter
-- `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
 - `texts` ("Texts prepared when they are shown"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
 
 ## 2026-12-29, items in the chat
@@ -49,9 +62,7 @@
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 
 - **`shipped` also brings most of the shaders that are not in the game's file**: they differ from one that is there in the place of one texture, so a few numbers are changed instead of compiling for 30 to 100 ms while you play. Of the 27 shaders that held up the drawing on a tour through five zones it would have brought 26
-
-- `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list of 2,145 keys that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
-- **`/perf shaders`** says which shaders the game had to make itself although `ready` was on. They are kept for the next start, and written into `missed.txt` in the addon's folder: send it to us, and the next version makes them beforehand for everybody
+- **`/perf shaders`** says which shaders the game had to make itself although `shipped` or `ready` was on. With `ready` they are kept for the next start; in any case they are written into `missed.txt` in the addon's folder: send it to us, and the next version makes them beforehand for everybody
 - `shaderroom` also gives back the 2,560 shaders of the colour correction, 25.6 MB: it had refused their source because that includes a file from a subfolder
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk. Somebody new gets the shaders others needed made before the first login, from a list that comes with it; `/perf` and the log say how long the drawing thread stood for shaders
 
