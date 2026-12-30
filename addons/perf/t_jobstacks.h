@@ -18,13 +18,18 @@ static DWORD now() { U8* k = *g_market; return k ? *(DWORD*)(k + 0x10) : 0; }
 static bool can(char* why, int size) { if (!found()) { snprintf(why, size, "this client is not as expected"); return false; } if (DWORD n = now()) { snprintf(why, size, "the workers run already, with %lu KB each", n >> 10); return false; } snprintf(why, size, "the workers do not run yet"); return true; }
 static bool set(bool on) { bool ok = true; for (auto p : g_at) ok = byte(p, on ? 0x10 : 0x20) && ok; if (on && !ok) set(false); return ok; }
 struct Used { int workers, most, room; }; // KB
-static Used used() { // only reads, and with a function that fails instead of crashing when a thread ends meanwhile
-    Used r = {}; HANDLE me = GetCurrentProcess(), s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); auto ask = (LONG(WINAPI*)(HANDLE, int, void*, ULONG, ULONG*))GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread"); if (s == INVALID_HANDLE_VALUE || !ask) return r; std::vector<DWORD> b(16384); THREADENTRY32 t = {sizeof t}; SIZE_T got;
+template <class Each> static void each(Each f) { // f(id, from, to of its stack, what is read of it) for each worker. Only reads, and with a function that fails instead of crashing when a thread ends meanwhile
+    HANDLE me = GetCurrentProcess(), s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); auto ask = (LONG(WINAPI*)(HANDLE, int, void*, ULONG, ULONG*))GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread"); if (s == INVALID_HANDLE_VALUE || !ask) return; std::vector<DWORD> b(16384); THREADENTRY32 t = {sizeof t}; SIZE_T got;
     for (BOOL is = Thread32First(s, &t); is; is = Thread32Next(s, &t)) { if (t.th32OwnerProcessID != GetCurrentProcessId()) continue; HANDLE h = OpenThread(THREAD_QUERY_INFORMATION, FALSE, t.th32ThreadID); if (!h) continue; struct { LONG a; U8* teb; DWORD b[5]; } i = {}; U8 *top = 0, *low = 0; bool ok = ask(h, 0, &i, sizeof i, 0) >= 0 && i.teb && ReadProcessMemory(me, i.teb + 4, &top, 4, &got) && ReadProcessMemory(me, i.teb + 0xE0C, &low, 4, &got) && low < top; CloseHandle(h); if (!ok) continue;
-        U8* from = top - low > 0x12000 ? top - 0x12000 : low; bool worker = false; for (U8* p = from; p < top && !worker; p += 0x10000) { SIZE_T n = std::min<SIZE_T>(0x10000, top - p); if (!ReadProcessMemory(me, p, b.data(), n, &got)) break; for (SIZE_T k = 0; k < n / 4; k++) worker |= b[k] == g_mark; } if (!worker) continue;
+        U8* from = top - low > 0x12000 ? top - 0x12000 : low; bool worker = false; for (U8* p = from; p < top && !worker; p += 0x10000) { SIZE_T n = std::min<SIZE_T>(0x10000, top - p); if (!ReadProcessMemory(me, p, b.data(), n, &got)) break; for (SIZE_T k = 0; k < n / 4; k++) worker |= b[k] == g_mark; } if (worker) f(t.th32ThreadID, low, top, b); }
+    CloseHandle(s);
+}
+static std::vector<DWORD> workers() { std::vector<DWORD> v; each([&](DWORD id, U8*, U8*, std::vector<DWORD>&) { v.push_back(id); }); return v; }
+static Used used() {
+    Used r = {}; HANDLE me = GetCurrentProcess(); SIZE_T got; each([&](DWORD, U8* low, U8* top, std::vector<DWORD>& b) {
         r.workers++; r.room = std::max<int>(r.room, (top - low) >> 10); MEMORY_BASIC_INFORMATION q; U8* deep = 0; for (U8* p = low; p < top && !deep && VirtualQuery(p, &q, sizeof q); p = (U8*)q.BaseAddress + q.RegionSize) { if (q.State != MEM_COMMIT || q.Protect != PAGE_READWRITE) continue; U8* e = std::min(top, (U8*)q.BaseAddress + q.RegionSize); for (U8* a = p; a < e && !deep; a += 0x10000) { SIZE_T n = std::min<SIZE_T>(0x10000, e - a); if (!ReadProcessMemory(me, a, b.data(), n, &got)) break; for (SIZE_T k = 0; k < n / 4 && !deep; k++) if (b[k]) deep = a + k * 4; } } // never used is still 0
-        if (deep) r.most = std::max<int>(r.most, (top - deep + 1023) >> 10); }
-    CloseHandle(s); return r;
+        if (deep) r.most = std::max<int>(r.most, (top - deep + 1023) >> 10); });
+    return r;
 }
 static int tell(char* o, int size) {
     DWORD n = now(); if (!n) return snprintf(o, size, "the workers do not run yet"); if (n != 1 << 20) return snprintf(o, size, "came too late: the workers have %lu KB each", n >> 10);

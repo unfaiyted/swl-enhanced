@@ -40,6 +40,7 @@ static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a 
 #include "findspace.h"
 #include "findtexts.h"
 #include "findmemory.h"
+#include "finddownloads.h"
 int main(int c, char** v) {
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
@@ -59,6 +60,7 @@ int main(int c, char** v) {
     if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!all) ok = readyTest(b, 8, 12) && ok; if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "texts")) { bool ok = textsTest(b, v[1]); if (!same()) { puts("FAIL texts: the client is not as before"); ok = false; } puts(ok ? "PASS texts" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "downloads")) { bool ok = downloadsTest(b); if (!same()) { puts("FAIL downloads: the client is not as before"); ok = false; } puts(ok ? "PASS downloads" : "FAIL findperf"); TerminateProcess(GetCurrentProcess(), !ok); } // the client's helpers sleep on
     if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }

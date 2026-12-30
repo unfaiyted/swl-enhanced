@@ -107,6 +107,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_symbols.h"
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
+#include "t_downloads.h"
 #include "t_texts.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
@@ -158,6 +159,7 @@ static Tweak g_all[] = {
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
     {"copies", "Copies", "what the client copies for its drawing thread is fetched from memory beforehand", HOLD, copies::can, copies::set, copies::tick, copies::tell}, // by name until it is measured
+    {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
     {"shaderroom", "ShaderRoom", "the client's memory without the thousands of shaders it never uses; they come from the file if they are wanted", HOLD, shipping::can, shaderroom::set, 0, shaderroom::tell}, // by name until it has run in the game
