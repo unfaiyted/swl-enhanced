@@ -347,7 +347,7 @@ class SwlPadBar {
     function gone():Boolean { var now:Number = getTimer(); if (goneAt != undefined && now - goneAt < 8 && now >= goneAt) return goneSaid; goneSaid = left(); goneAt = now; return goneSaid; }
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
-        goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; say("a character is here, with bags of its own"); }
+        goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
         tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }

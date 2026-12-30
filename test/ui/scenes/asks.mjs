@@ -1,5 +1,5 @@
 // What our UI asks of the game while nothing happens, counted for each step: a list of quests that is asked for all the time costs the client more than everything we draw.
-export default async ({ st, conf, logs, run, check, js, fire, addons }) => {
+export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) => {
   const cost = w => js(`p.swlcost(${JSON.stringify(w)})`); await addons(); conf.set('Addons.follow', '1'); conf.set('Moved.SubtitlesY', '-80'); st.c++; await run(3000); await cost('game');
   const look = async (what, ms = 10000) => { await cost('start'); const t = +await cost('tick'); await run(ms); const n = JSON.parse(await cost('stop')), steps = +await cost('tick') - t, o = {}; for (const [k, v] of Object.entries(n)) o[k.replace('asks.', '')] = v / steps; console.log(`     ${what}, ${steps} steps: ` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(', ')); return { ...o, of: k => o[k] || 0 }; };
   const idle = await look('playing, nothing happens');
@@ -14,5 +14,9 @@ export default async ({ st, conf, logs, run, check, js, fire, addons }) => {
   await run(6000); await cost('quest:goal:3'); await until('a goal that moves without a word', async () => /3 \/ 4/.test(await rows()), 12000);
   await cost('quest:track:999'); await run(400); check('asks: no name for a quest that is not there', told('quest') === ''); await cost('quest:track:101'); await until('and the next one again', async () => told('quest') === 'The Kingsmouth Code', 750);
   { const z = told('zone'); await cost('quest:zone:3040'); await until('another zone', async () => told('zoneid') === '3040' && told('zone') !== z, 750); }
+  // all without a word from the game: another character, a window over the list, and the UI loaded again
+  await run(6000); await fire('gone:1', 0); await run(700); await cost('quest:new:109'); await fire('gone:0', 0); await until('the next character has a list of its own', async () => /Errand number 9/.test(await rows()), 750);
+  await run(6000); st.m = 2; await run(600); await cost('quest:gone:109'); st.m = 0; await until('right when the window over it goes', async () => !/Errand number 9/.test(await rows()), 750);
+  { const n = logs.length; await reload(); await until('there at once after the UI is loaded again', async () => (await rows()).length > 20 && logs.slice(n).some(l => l.startsWith('data ') && / quest=./.test(l)), 1000); await cost('game'); await fire('moved:start'); await run(4000); }
   const last = await look('after all that'); check('asks: quiet again', last.of('GetAllActiveQuests') < .01);
 };
