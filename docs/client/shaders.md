@@ -14,7 +14,7 @@ Study of 2026-12-29, by reading the DX11 client, the shader sources and the two 
 | 4 | the lookup for each batch goes through a hash table when the last answer does not fit | 0xE1EED0, 0xE1F820 | cost PROVEN, gain LIKELY | all of the lookup 0.34 ms of a busy frame, the table about 0.10 | 0.05 to 0.08 ms, under 1% |
 | 5 | the save of new shaders holds the lock that making one needs | 0xDC07B0, every 6 minutes | lock PROVEN, effect OPEN | not known | not known |
 
-How much shaders matter: in the two `perf.csv` files of the day 126 of about 15,000 long frames were put down to a shader, 1%. They come together, though, on the first visit to a zone: 10 to 28 shaders in 30 seconds, the worst frames 70 to 350 ms.
+How much shaders matter (counted anew in section 6): in the two `perf.csv` files of the day 126 of about 15,000 long frames were put down to a shader, 1%. They come together, though, on the first visit to a zone: 10 to 28 shaders in 30 seconds, the worst frames 70 to 350 ms.
 
 ## Where shaders come from
 
@@ -130,6 +130,44 @@ Five instructions carry 3,369 of the samples, each the first read of something: 
 0xDBF13E asks for 0xDC0C90 every 360,000 ms. If something was compiled since the last time, 0xDC07B0 writes all new ones to `.local3`, holding 0x27090DC. If the drawing thread needs a new shader just then it waits for the disk. The file was written at 16:03:16 on that day, and frames of 124, 91 and 169 ms fall into 16:03:16 and :17, but the zone changed in the same seconds, so this shows nothing. Finding 1 makes both the saves and the need for the lock rarer.
 
 So new shaders are also kept if the client crashes later. (Our notes said otherwise and are corrected.)
+
+## 6. Could all of them be ready beforehand?
+
+Study of 2026-12-29, after `shipped`. Nothing is built. Counted from `perf.csv`; a line there is about 30 seconds.
+
+**How much is left.**
+
+| lines of the day | long frames | put down to a shader | shaders made |
+|---|---|---|---|
+| computer otherwise quiet (`others_cores` up to 6), 152 minutes | 1,101 | 18 (1.6%) | 34 |
+| of these, from 30 s after a change of zone on | 974 | 13 | 19 |
+| for comparison, one line: arriving in zone 3070, `shipped` on, computer loaded by our tests (`others_cores` 19) | 135 | 23 | 96 |
+
+In places seen before there is next to nothing to gain. A first visit is another matter, and differs much: 96 shaders in one zone, 15 in another. The quiet lines hold only a few first visits, so 1.6% says little about those. A frame counts for a shader only if drawing was the larger part of it, so the number is a lower limit.
+
+**What is left.** The player's own file had 1,706 shaders at 18:07, of which 997 are in the shipped file under the same key. Of the other 709, 616 are pixel shaders for the colour of models, 42 vertex shaders for the same, 47 for depth, 4 single ones. 35 of the 709 were made for `instance`.
+
+- 424 of the 616 pixel shaders have a shipped neighbour of the same length whose key differs only in SPECULAR2STAGE, the place of the second gloss texture. In the four pairs looked at, that one register has another number and the list of registers is sorted anew. So most of what is still compiled might be made from the shipped file by changing a few numbers. NOT PROVEN: it has to give the client's own result byte for byte for all 424 before anybody relies on it.
+- Anti-aliasing is part of the key. The shipped file has a full set each for off, 2 and 4 samples; all shaders of this player are for "off". A list of keys from one computer is of use to another only with the same setting, unless that part is replaced.
+
+**Is a key enough?** Yes: with the name of the shader object and the stage, the order of the options and the player's own sources, a test program made the client's bytecode again byte for byte (80 of 80). A list of keys holds no code of the game. But it can only hold what somebody has seen, so one from this player brings him nothing for new zones, and it takes about 30 ms of a processor for each shader.
+
+**The second stage: DXVK and the driver.** Installed is DXVK 3.2.1. By its notes, shaders are compiled by its own threads as soon as the game creates them (since 2.0; the translation too since 3.0), its translation is kept on disk (3.0), the old state cache is gone (2.7), and for 32-bit programs it frees parts of pipelines early to save addresses (`trackPipelineLifetime`). The game creates a shader just before it draws with it, so that lead is lost. The driver keeps a file of its own as well.
+
+Measured with a small program, 450 of the player's pixel shaders, on the graphics card the game uses, at lowest priority and while the game was running, so the times are rough:
+
+| mean (longest) | nothing on disk | second start |
+|---|---|---|
+| creating the Direct3D object | 0.08 ms (1.5) | 0.14 ms (3.0) |
+| first drawing, right after it, until done | 27.6 ms (57) | 2.0 ms (17) |
+| first drawing, 6 s or more after creating | 22.4 ms (50) | 1.8 ms (11) |
+| drawing again | 0.3 ms | 0.2 ms |
+
+The thread that draws waits only microseconds; the time passes behind it, and the picture is late all the same. **One reservation:** the vertex shader of this program did not hand over what the pixel shaders expect. DXVK may then be unable to use what it compiled ahead, so the 22 ms may be too much. It has to be measured again with fitting pairs.
+
+**Creating the objects of earlier sessions while a zone loads** is not worth it: what was seen before costs about 2 ms, as the files on disk do the work already. And an object that was never drawn took about 0.05 to 0.1 MB of the 4 GB, so 80 to 140 MB for 1,500, and none of it was back a second after its release.
+
+**So:** no switch `ready`. The one lead left is to let `shipped` find the neighbours above.
 
 ## What the pixels cost
 
