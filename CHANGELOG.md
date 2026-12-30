@@ -8,7 +8,10 @@
 
 ## Not released
 
-- Windows: double-click `WINDOWS-install`, `WINDOWS-remove` or `WINDOWS-report`. The installer asks whether you play with mouse and keyboard or a controller, also finds the game without Steam or lets you drag its folder in, checks that the download is whole, and says clearly why if something stops it. The report is a text file for us, without names. Still not tried in the game on Windows
+- **A first installation asks in the game how you want to play**: the game's own controls or the controller, and whether Perf shall make the game run better. Whoever has the mod already is not asked and keeps everything. `/padsetup` asks again. The keys `/`, F6 and F7 are now installed with the game's own controls, too. Not tried in the game yet
+- **A button for the mouse, with the game's own controls**: small and dark, under the game's bar. It opens the addons, the settings and the help, can be dragged elsewhere and switched off. Each addon has its page with groups, explanations and the recommended settings there too, and a controller works in these windows. Not tried in the game yet
+- **Our windows without a controller**: in controller mode `/pad` and the clicks in our windows and on the page marks work with the mouse alone too, for example while the controller is charging. While such a window is open the mouse neither turns the view nor attacks. Not tried in the game yet
+- Windows: double-click `WINDOWS-install`, `WINDOWS-remove` or `WINDOWS-report`. The installer also finds the game without Steam or lets you drag its folder in, checks that the download is whole, and says clearly why if something stops it. The report is a text file for us, without names. Still not tried in the game on Windows
 - On real Windows `consts` of Perf is off by default: it was only measured with DXVK under Linux
 - The copies of our DLLs that run while you play lie in the game's folder (`swlpad/run`) instead of the one for temporary files, and are cleared away at the next start
 - Removing also takes away the chat commands we wrote into `Scripts` and the notes of Perf. Your own scripts and addons stay

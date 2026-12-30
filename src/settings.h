@@ -64,8 +64,6 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
-// With the game's own controls only these lines count: settings, chat commands, what addons want to know, and where the game is. All others press keys, move the mouse or open screens of ours.
-inline bool nativeLine(const char* s) { for (auto v : {"set", "command", "data", "front"}) if (uiCommand(s, v)) return true; return false; }
 // "wells <n> <place>": the UI wants wells.xml, with that n in it. "travel <n> <well>": the player chose that anima well on our map. See wells.h.
 inline bool parseWell(const char* s, const char* verb, unsigned* n, unsigned* v) {
     const char* r = uiCommand(s, verb); if (!r || *r < '0' || *r > '9') return false; const char* p = r - 1; while (p > s && p[-1] >= '0' && p[-1] <= '9') p--; char e; int k = sscanf(r, "%10u%c", v, &e); *n = (unsigned)strtoul(p, 0, 10); return *v > 0 && (k == 1 || (k == 2 && e == '\r'));
@@ -82,10 +80,14 @@ inline bool parsePress(const char* s, Bind* b) {
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result.
-enum { LIGHT = 0x100, SCREENS = 32 }; // SCREENS: the highest number there is
+enum { LIGHT = 0x100, SCREENS = 32, SMALL = 33 }; // SCREENS: the highest number there is. SMALL: the windows of the small UI, only with the game's own controls
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS ? n + light : 0;
+    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && (n <= SCREENS || (n == SMALL && !light)) ? n + light : 0;
+}
+// With the game's own controls only these lines count: settings, chat commands, what addons want to know or say of themselves, where the game is, and that a window of the small UI wants the buttons of a controller or lets go of them. All others press keys, move the mouse or open screens of ours.
+inline bool nativeLine(const char* s) {
+    for (auto v : {"set", "command", "data", "front", "addon", "deep", "back"}) if (uiCommand(s, v)) return true; Bind b; return parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {

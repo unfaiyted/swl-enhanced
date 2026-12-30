@@ -9,13 +9,24 @@
 
 1 is kept free for "our windows with mouse and keyboard", see the end of this page.
 
+## The first start
+
+A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are two cards, the game's own controls and the controller, and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
+
+- **Whoever has a `swlpad.ini` already is not asked** and keeps how they play: a file without `Setup` counts as chosen. The installers never write into a file that is there.
+- "Done" and "Decide later" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
+- Mouse and controller both work in it. The first press of a controller chooses the controller's card. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
+- Until then no controller is read, so the character list has to be used with the mouse the first time.
+- `SWL_MODE=native` or `SWL_MODE=controller` before `./install.sh` choose at a first installation without the question.
+
 You switch in the menu (Controls), with `/padmode`, or in the file. It works at once, both ways, as often as you like.
 
 ## The parts
 
-- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller and does not look for one. It takes only four kinds of lines from the UI: `set`, `command`, `data` and `front`. Everything that would press a key, move the mouse or open a window is refused.
+- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller and does not look for one. From the UI it takes only settings, chat commands, what addons want to know, where the game is, and questions about an addon. Everything that would press a key, move the mouse or open a window of the large UI is refused.
+- **One exception for the controller:** while a window of the small UI is open (`screen 33`), the DLL looks for a controller and hands its presses to that window. The game hears nothing of them. Once the window is closed and all is let go of, the controller is closed again.
 - **The large UI** (`SwlPadBar.swf`) is not loaded.
-- **The small UI** (`SwlPadSmall.swf`) is loaded in its place: chat commands, the lines addons write into the chat, what addons want to know about the game, and one page of settings for the mouse. It draws nothing unless that page is open.
+- **The small UI** (`SwlPadSmall.swf`) is loaded in its place: chat commands, the lines addons write into the chat, what addons want to know about the game, a small button for the mouse, and the settings it opens.
 
 Which of the two UIs is loaded is up to the game: `Modules.xml` asks for the variables `SwlPadBar` and `SwlPadSmall`. The game keeps those for each character, but `Mode` is for all. So each UI compares them when it starts and whenever the settings change, and hands over to the other if it is the wrong one. That is what makes a crash, a relog and another character come out right.
 
@@ -49,11 +60,13 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 - **Relog, another character:** if that character still has the other UI, it loads, sees `Mode`, and hands over. For a moment you may see it.
 - **New files, game not restarted:** the game does not know `SwlPadSmall` yet. The large UI then stays, says so in the chat and sets `Mode` back to 0.
 - **Removing the mod:** switch to the game's own controls first. That puts everything back.
-- **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them. `./keys.sh remove` takes them out. A first installation without a controller leaves them out; if you switch to the controller later, run the installer again.
+- **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them, and they are installed with the game's own controls, too: they take no key away, and a later change to the controller then needs no restart. `./keys.sh remove` takes them out.
 
 ## What the small UI offers
 
-`/pad` (or `/padsettings`, `/padaddons`) opens its page: a click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the lines about updates, `SmoothUI`, and all addons with their options. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
+**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
+
+**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
 
@@ -63,11 +76,11 @@ The addon Follow is started by you with `/padfollow` and then walks for you as a
 
 Mode 1 would be: our hotbar, windows, chat and quest list for somebody without a controller. Looked at on 2026-12-29. The plan since then, with a hotbar for keys and the game's own windows: [styles.md](styles.md).
 
-**Works today, with a controller connected:** clicks, wheel and Escape in all our windows, the typing bar, R and Ctrl+T for whispers, the quest list, the party list. The game's bar can be shown beside ours, or instead of it, with two settings: "Ability bar" (`HUD.AbilityBar`) and "Show the cross hotbar" (`Bar.Show`).
+**Works today:** clicks, wheel and Escape in all our windows, the typing bar, R and Ctrl+T for whispers, the quest list, the party list. The game's bar can be shown beside ours, or instead of it, with two settings: "Ability bar" (`HUD.AbilityBar`) and "Show the cross hotbar" (`Bar.Show`).
 
 **Missing:**
 
-- **The core opens and presses nothing for the UI while no controller is connected.** A window the UI asks for (`screen`), a click on the hotbar (`act`) and a key of a window (`press`) are carried out in the part of the loop that is only reached with one. So `/pad` and our hotbar are dead without a controller, even for the mouse. This has to come first
+- **The core without a controller: built on 2026-12-30, not yet tried in the game.** In controller mode the core now also opens our windows, taps the keys and carries out the clicks when no controller is connected (`desk` in `core.cpp`). While one of our windows is open the game does not hear the mouse, as beside a controller. What stays: the client uses abilities only while it aims, so a click on one of them needs the pretended pointer, and that is there only with a controller or with a window open. The keyboard works as ever
 - **Opening windows with the game's keys.** I, N, J, M and the others open the game's own windows. Ours would have to take their place, as they do now for vendors and the bank
 - **The hints** at the bottom of every window name buttons. They can be clicked, but a keyboard has no Triangle. Each needs a key, and a word for it
 - **The hotbar** is a cross with L2 and R2, one page at a time. For the keyboard it would need the key written on each slot, and a plain row is easier to read

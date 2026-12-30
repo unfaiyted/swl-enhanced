@@ -11,14 +11,17 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
 ## The trial
 
 1. **Download** `swl-controller-<version>.zip` from the page you were given. Right-click it > "Extract All".
-2. **Install:** close the game and its launcher. Double-click `WINDOWS-install` in the folder, and type 1 for mouse and keyboard. Windows may ask first, because the files are not signed; `README.txt` says what that means. No administrator rights are asked for. If a virus scanner reports something, stop, note its exact words, and do not switch it off.
-3. **Start the game.** It must look and play as before: same bars, same keys, same mouse. No cross hotbar, no new windows.
+2. **Install:** close the game and its launcher. Double-click `WINDOWS-install` in the folder. It asks nothing. Windows may ask first, because the files are not signed; `README.txt` says what that means. No administrator rights are asked for. If a virus scanner reports something, stop, note its exact words, and do not switch it off.
+3. **Start the game** and enter the world with a character. After some seconds, out of a fight, a window asks **"How do you want to play?"**
+   - Choose **the game's own controls**, leave "make the game run better" on yes, and click Done. If it does not come within a minute, type `/padsetup` in the chat and note that.
+   - Then the game must look and play as before: same bars, same keys, same mouse, no cross hotbar. New is only a **small dark button under the game's bar at the top**.
+   - Three keys are new in the game's list: `/` opens the chat, F6 and F7 choose enemies.
 4. **Five things to try**
-   1. Press Enter, type `/pad`, press Enter: a page with settings opens. Click a switch on and off, close it with the mouse, open it again.
+   1. Hold Alt and click the small button: a list opens with Addons, Settings, How do you want to play? and Help. Open Addons, then Perf, look at its groups, click a switch on and off, close with the mouse. Drag the button somewhere else. `/pad` in the chat (Enter, `/pad`, Enter) opens the settings as well.
    2. Type `/perf`: a few lines in the chat, among them the frame rate and which switches are on.
    3. Go back to the place from before, stand still for a minute, and write down the frame rate again.
    4. Play for 15 minutes: a fight, a teleport, a change of zone, a shop, the bags. Look for flicker, missing things, wrong colours, stutter.
-   5. Leave the game the usual way, start it again, and look whether your settings from 1 are still there.
+   5. Leave the game the usual way, start it again, and look whether your settings and the button's new place are still there. It must not ask again how you want to play.
 5. **Report:** double-click `WINDOWS-report`. It writes `swlpad-report.txt` beside itself and shows it. Read it, then send it back, also if all went well.
 6. **Remove:** close the game, double-click `WINDOWS-remove`, start the game once more: all as before.
 

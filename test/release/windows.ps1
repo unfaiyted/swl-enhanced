@@ -134,9 +134,14 @@ try {
 
     Ok 'installs for the game''s own controls' (Run 'install.ps1' ($at + '-Native')) 0
     Ok 'as the file says' ([bool]((Read-Text 'swlpad.ini') -match '(?m)^Mode=2')) $true
-    Ok 'the keys stay as they are' (Test-Path -LiteralPath $keys) $false
+    Ok 'and nobody is asked' ([bool]((Read-Text 'swlpad.ini') -match '(?m)^Setup=0')) $true
+    Ok 'the keys are there, too' (Read-Text 'Data/Gui/Custom/Hotkeys.xml') ([IO.File]::ReadAllText((Join-Path $Made 'Hotkeys.xml')))
     Ok 'removes that' (Run 'remove.ps1' $at) 0
     Ok 'nothing of it is left' (Get-State $game) $before
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.ini'), "[Settings]`nMode=0`n")
+    Ok 'installs over settings from before the question' (Run 'install.ps1' ($at + '-Native')) 0
+    Ok 'which stay to the letter, so nobody is asked' (Read-Text 'swlpad.ini') "[Settings]`nMode=0`n"
+    Ok 'removes them' (Run 'remove.ps1' $at) 0
 
     [IO.File]::WriteAllText($keys, '<Root/>')
     $with = Get-State $game
@@ -178,7 +183,7 @@ try {
         $rule = $env:PSExecutionPolicyPreference
         $env:PSExecutionPolicyPreference = 'Restricted'
         Ok 'WINDOWS-install installs, also without the helper' (Run-Cmd (Join-Path $Package 'WINDOWS-install.cmd') "-Quiet -Native -Game `"$game`"") 0
-        Ok 'says how to reach the settings' ([bool]("$($script:out)" -match 'type /pad')) $true
+        Ok 'says how to reach the settings' ([bool]("$($script:out)" -match '/pad in the chat')) $true
         $marked = @(Get-ChildItem -LiteralPath $game -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue })
         Ok 'nothing in the game is marked as downloaded' $marked.Count 0
         Ok 'our DLLs say what they are' ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName) 'SWL Controller'

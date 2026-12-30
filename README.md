@@ -112,7 +112,7 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
    - **Windows 10 and 11:** close the game, then double-click `WINDOWS-install`. Nothing else is needed. What Windows or a virus scanner may say about unsigned files is in the `README.txt` of the zip
    - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`
 
-   The first time it asks how you play. With mouse and keyboard you get only the addons, and the game keeps its own controls: type `/pad` in its chat for the settings and `/perf` for the frame rate.
+   The first time, once you are in the world, the game asks how you want to play: with its own controls or with a controller. `/padsetup` asks again.
 
    It takes the fonts, icons and maps from your own game, which is why the download has none.
 4. With a controller: in Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.

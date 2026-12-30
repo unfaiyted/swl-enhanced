@@ -15,8 +15,12 @@ echo "; mine" >> "$G/swlpad.ini"; echo "; mine" >> "$G/swlpad/addons/status/addo
 ok "updates" "$(run)" 0; ok "settings are kept" "$(tail -qn1 "$G/swlpad.ini" "$G/swlpad/addons/status/addon.ini" | sort -u)" "; mine"; ok "the core is new again" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""
 touch "$G/swlpad.log" "$G/swlpad_launcher.log"; ok "the part for the launcher is there" "$(cmp "$P/mod/swlpad_launcher.dll" "$G/swlpad_launcher.dll" 2>&1)" ""; ok "removes" "$(run remove)" 0; ok "an addon of the player stays" "$(cat "$G/swlpad/addons/mine/main.lua")" x; rm -r "$G/swlpad"; ok "nothing else is left" "$(state "$G")" "$before"
 
-ok "installs for the game's own controls" "$(run native)" 0; ok "as the file says" "$(grep -c '^Mode=2' "$G/swlpad.ini")" 1; ok "the keys stay as they are" "$(ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" ""; ok "updates that" "$(run; grep -c '^Mode=2' "$G/swlpad.ini"; ls "$G/Data/Gui/Custom/Hotkeys.xml" 2>/dev/null)" "0
-1"; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
+ok "installs for the game's own controls" "$(run native)" 0; ok "as the file says" "$(grep -c '^Mode=2' "$G/swlpad.ini")" 1; ok "and nobody is asked" "$(grep '^Setup=' "$G/swlpad.ini")" Setup=0; ok "the keys are there, too" "$(cmp "$T/Hotkeys.xml" "$G/Data/Gui/Custom/Hotkeys.xml" 2>&1)" ""; ok "updates that" "$(run; grep -E '^(Mode|Setup)=' "$G/swlpad.ini")" "0
+Mode=2
+Setup=0"; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
+export SWL_MODE=controller; ok "installs for the controller" "$(run)" 0; unset SWL_MODE; ok "as the file says, too" "$(grep -E '^(Mode|Setup)=' "$G/swlpad.ini")" "Mode=0
+Setup=0"; ok "removes" "$(run remove)" 0
+printf '[Settings]\nMode=0\n' > "$G/swlpad.ini"; cp "$G/swlpad.ini" "$T/chosen"; ok "installs over settings from before the question" "$(run native)" 0; ok "which stay to the letter, so nobody is asked" "$(cmp "$T/chosen" "$G/swlpad.ini" 2>&1)" ""; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
 
 echo "<Root/>" > "$G/Data/Gui/Custom/Hotkeys.xml"; with=$(state "$G"); ok "installs beside a Hotkeys.xml of somebody else" "$(run)" 0; ok "removes" "$(run remove)" 0; ok "which is untouched" "$(state "$G")" "$with"
 echo "another mod" > "$G/faultrep.dll"; with=$(state "$G"); ok "refuses with a loader of somebody else" "$(run)" 1; ok "and changes nothing" "$(state "$G")" "$with"; ok "removing leaves it" "$(run remove; state "$G")" "0

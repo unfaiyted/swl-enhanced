@@ -30,7 +30,7 @@ function New-Stand([string]$name) {
     [void][IO.Directory]::CreateDirectory((Join-Path $dir 'Data\Gui\Custom\Flash\SwlPad'))
     foreach ($n in 'SecretWorldLegendsDX11.exe', 'ClientPatcher.exe') { Copy-Item -LiteralPath $Program -Destination (Join-Path $dir $n) }
     foreach ($f in 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll') { Copy-Item -LiteralPath (Join-Path $Package "mod/$f") -Destination $dir }
-    [IO.File]::WriteAllText((Join-Path $dir 'swlpad.ini'), ([IO.File]::ReadAllText((Join-Path $Package 'mod/swlpad.ini')) -replace '(?m)^Mode=0', 'Mode=2'))
+    [IO.File]::WriteAllText((Join-Path $dir 'swlpad.ini'), ([IO.File]::ReadAllText((Join-Path $Package 'mod/swlpad.ini')) -replace '(?m)^Setup=1', 'Setup=0'))
     Copy-Item -LiteralPath (Join-Path $Package 'mod/addons/perf') -Destination (Join-Path $dir 'swlpad\addons') -Recurse
     return $dir
 }

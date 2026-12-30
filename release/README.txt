@@ -10,11 +10,12 @@ So do not pass on the files it puts into the game's folder, only this zip.
 WINDOWS 10 AND 11
   1. Install the game, start it once, and close it and its launcher again.
   2. Right-click the zip > "Extract All". Keep the folder that comes out: updating and removing need it.
-  3. Double-click WINDOWS-install in it. It asks how you play; type 1 for mouse and keyboard, or 2 for a controller.
-  4. Start the game as always.
+  3. Double-click WINDOWS-install in it. It asks nothing unless it cannot find the game.
+  4. Start the game. The character list is used with the mouse the first time. Once you are in the world it asks how you want to play:
+     with the game's own controls or with a controller, and whether the game shall run better.
 
-  With mouse and keyboard the game looks as before. To see that the mod is there, press Enter in the game, type /pad and press Enter again:
-  its settings open. /perf tells how fast the game runs. The launcher must be set to DirectX 11, which is usual.
+  With mouse and keyboard the game looks as before, but for a small dark button under the bar at the top. Hold Alt and click it: addons, settings, help.
+  Typing /pad in the chat opens the settings, too, /padsetup asks again how you want to play, and /perf tells how fast the game runs. The launcher must be set to DirectX 11, which is usual.
 
   Updating: extract the new zip and do the same with it. Your settings are kept.
   Removing: double-click WINDOWS-remove.
@@ -37,14 +38,15 @@ WINDOWS 10 AND 11
   In a PowerShell window instead:
       .\install.ps1
       .\install.ps1 -Game "D:\Games\Secret World Legends"      if it does not find the game
-      .\install.ps1 -Native                                    for mouse and keyboard, without the question
+      .\install.ps1 -Native                                    for mouse and keyboard, without the question in the game
       .\install.ps1 -Helper                                    also the small program that Perf's switch "ready" can use
 
 
 LINUX (Steam with Proton)
       ./install.sh
       SWL_DIR="/path/to/Secret World Legends" ./install.sh      if it does not find the game
-      ./install.sh native                                       for mouse and keyboard, without the controller parts
+      ./install.sh native                                       for mouse and keyboard, without the question in the game
+      SWL_MODE=controller ./install.sh                          for a controller, without the question in the game
       ./install.sh directx                                      if the game stutters badly: fetches Microsoft's shader compiler
       ./install.sh remove                                       takes it out again
   It needs python3.
@@ -57,8 +59,7 @@ WITH A CONTROLLER
 
 CHANGING YOUR MIND
   In the game, /padmode switches between the controller and the game's own controls.
-  If you began with mouse and keyboard and switch to the controller, run the installer once more: it then adds the keys / (chat) and F6 / F7 (enemies).
-  Run it again too when the game has downloaded new places, to get their maps.
+  Run the installer again when the game has downloaded new places, to get their maps.
 
 
 REMOVING

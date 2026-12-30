@@ -4,7 +4,7 @@ SWL Controller for Windows: installs or updates the mod, takes it out again, or 
   Double-click WINDOWS-install.cmd, or right-click this file > "Run with PowerShell", or in a PowerShell window:
     .\install.ps1                          installs or updates; your settings (swlpad.ini) are kept
     .\install.ps1 -Game "D:\Games\Secret World Legends"
-    .\install.ps1 -Native                  the first time: only the addons, for mouse and keyboard. In the game /padmode switches
+    .\install.ps1 -Native                  the first time: the game's own controls, without the question in the game. /padmode switches
     .\install.ps1 -Helper                  also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
     .\install.ps1 -Remove                  takes everything out again, your settings too (or WINDOWS-remove.cmd)
     .\install.ps1 -Report                  writes swlpad-report.txt beside this file, to send to us (or WINDOWS-report.cmd)
@@ -174,16 +174,6 @@ function Get-Keys([string]$own) {
     return $s
 }
 
-# The question of a first installation. It goes away once the game asks this itself: take out this function and the "if" around its only call. -Native stays.
-function Read-Native {
-    Write-Host ''
-    Write-Host 'How do you play?'
-    Write-Host '  1  Mouse and keyboard. The game keeps its own screen and controls, and you get the addons: above all Perf, which makes it run faster.'
-    Write-Host '  2  Controller. You also get the cross hotbar and the menus made for it.'
-    do { $how = (Read-Host 'Type 1 or 2 and press Enter (you can change it in the game later)').Trim() } until ($how -eq '1' -or $how -eq '2')
-    return $how -eq '1'
-}
-
 function Install-Mod {
     foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
         if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here "$f is missing here. Unpack the whole zip into a folder first. If you did, a virus scanner may have taken it away." }
@@ -217,10 +207,7 @@ function Install-Mod {
         $own = Join-Path $Game 'swlpad.ini'
         if (-not (Test-Path -LiteralPath $own)) {
             $text = [IO.File]::ReadAllText((Join-Path $mod 'swlpad.ini'))
-            if (-not $Native -and -not $Quiet -and -not [Console]::IsInputRedirected) {
-                $Native = Read-Native
-            }
-            if ($Native) { $text = $text -replace '(?m)^Mode=0', 'Mode=2' }
+            if ($Native) { $text = $text -replace '(?m)^Setup=1', 'Setup=0' } # else as it is, and the game asks: docs/native.md
             $first = Join-Path $work 'swlpad.ini'
             [IO.File]::WriteAllText($first, $text, (New-Object System.Text.UTF8Encoding $false))
             $todo += , @($first, $own)
@@ -231,7 +218,7 @@ function Install-Mod {
         foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
-        $text = if ($Native) { $null } else { Get-Keys $keys } # with the game's own controls its keys stay as they are, too
+        $text = Get-Keys $keys # also with the game's own controls: they take no key away, and a later change to the controller then needs no restart
         $check = @($todo | ForEach-Object { $_[1] })
         if ($text) { $check += $keys }
         Assert-Free $check
@@ -268,9 +255,12 @@ function Install-Mod {
     }
     Write-Host ''
     if ($control -eq 2) { Write-Host 'Note: Windows is still finding out whether to switch Smart App Control on. If it does, it will block this mod: run WINDOWS-remove.cmd if the game does not start any more one day.' }
-    if ($Native) {
-        Write-Host 'Done. Start the game as always. It looks as before; that is right.'
-        Write-Host 'To see that the mod works, and for its settings: in the game press Enter, type /pad and press Enter again. /perf tells how fast the game runs.'
+    if ([IO.File]::ReadAllText($own) -match '(?m)^Setup=1') {
+        Write-Host 'Done. Start the game. Once you are in the world it asks how you want to play.'
+        Write-Host 'If you choose the controller, turn Steam Input off for the game in Steam (Properties > Controller).'
+        Write-Host 'The launcher must be set to DirectX 11, which is usual: with DirectX 9, Perf can do nothing.'
+    } elseif ($Native) {
+        Write-Host 'Done. Start the game as always. It looks as before, but for a small button under the bar at the top: hold Alt and click it for the settings. Typing /pad in the chat does the same.'
         Write-Host 'The launcher must be set to DirectX 11, which is usual: with DirectX 9, Perf can do nothing.'
     } else { Write-Host 'Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it.' }
     if ($restart) { Write-Host 'If the game is running, restart it once.' } else { Write-Host 'If the game is running, type /reloadui in its chat.' }
