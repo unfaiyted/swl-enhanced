@@ -23,6 +23,7 @@ static char g_exe[MAX_PATH]; // for the test; otherwise it lies in that folder
 static char g_home[MAX_PATH]; // the addon's folder, ends in a backslash. Empty: nothing is kept, so nothing is done
 static volatile LONG g_inside; // 1: threads in here, no process. Also for the test
 struct Task { int stage; U8 key[32]; U64 h; int turn; }; enum { USED, EARLIER, REST, ALL, TURNS }; struct Note { U8* entry; int kind; char name[64]; U8 key[32]; DWORD at; int zone; bool play, draws; volatile LONG us; U n; }; // us, draws: filled in when it is made. n: the how manyth
+static HANDLE g_collector; static volatile LONG g_enough, g_collects; // without `ready`: only notes what the client makes, see below
 static HANDLE g_maker, g_write = INVALID_HANDLE_VALUE; static volatile LONG g_stop, g_state; enum { WAITS, WORKS, NOT, NOFILE, OTHER, BROKEN, DISK };
 static File g_store; static U g_end_at; static std::map<U64, ::shipped::Item> g_have; // have: under g_slot.lock, changed only by the maker
 static Note g_note_[NOTES]; static volatile LONG g_zone; static std::set<U64> g_told; static int g_lines; static struct { volatile LONG n, known, drawing, us, written; } g_lack; static std::deque<std::string> g_last; static CRITICAL_SECTION g_say_; static bool g_saying; /* told: what missed.txt has. lack: this session, while somebody played. last: the last few, for the player */ static volatile LONG g_noted, g_read; // left by whoever wanted a shader, fetched by the maker
@@ -190,14 +191,29 @@ static DWORD WINAPI maker(void*) {
     EnterCriticalSection(&g_slot.lock); g_more = 0; g_missed = 0; while (g_slot.state != IDLE) Sleep(1); LeaveCriticalSection(&g_slot.lock); // the reader may still be at one that took too long
     bool ok = closeShop(); unload(); return ok ? 0 : 1;
 }
+// ---------- `shipped` alone: nothing is made and nothing kept, but what the client has to make is written into missed.txt all the same ----------
+static DWORD WINAPI collector(void*) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_enough && !g_full) Sleep(50); if (g_enough || g_full < 0 || !*g_home) return 0;
+    listed(); lacked(); for (auto& t : g_listed) g_asked.insert(t.h); std::vector<Task>().swap(g_listed); g_read = g_noted; EnterCriticalSection(&g_slot.lock); g_missed = missed; LeaveCriticalSection(&g_slot.lock); g_collects = 1; std::deque<Note> open;
+    while (!g_enough) { Sleep(100); notes(open); } g_collects = 0; EnterCriticalSection(&g_slot.lock); g_missed = 0; LeaveCriticalSection(&g_slot.lock); g_asked.clear(); return 0;
+}
+static void begin() { if (!g_saying) { InitializeCriticalSection(&g_say_); g_saying = true; } g_timed = timed; }
+static bool collect(bool on) { // false: it does not end
+    if (on) { if (g_collector || g_maker || !(g_uses & SHIPPED)) return true; begin(); g_enough = 0; g_collector = CreateThread(0, 0, collector, 0, 0, 0); return true; }
+    g_enough = 1; if (g_collector) { if (WaitForSingleObject(g_collector, 7000) != WAIT_OBJECT_0) return false; CloseHandle(g_collector); g_collector = 0; } return true;
+}
+static bool ship(bool on) { // the switch `shipped`
+    if (!on && !collect(false)) return false; bool ok = shipping::set(on); collect(true); return ok;
+}
 static bool can(char* why, int size) { return shipping::can(why, size); }
 static bool set(bool on) {
-    if (on) { g_stop = 0; g_state = WAITS; if (!g_uses) forget(); memset((void*)&g_did, 0, sizeof g_did); memset((void*)&g_lack, 0, sizeof g_lack); if (!g_saying) { InitializeCriticalSection(&g_say_); g_saying = true; } g_last.clear(); g_timed = timed; g_read = g_noted; g_careful = false; if (!start(READY)) return false; g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); return false; }
-    g_stop = 1; if (g_maker) { DWORD how = 1; if (WaitForSingleObject(g_maker, 7000) != WAIT_OBJECT_0 || !GetExitCodeThread(g_maker, &how) || how) return false; CloseHandle(g_maker); g_maker = 0; } return stop(READY);
+    if (on) { if (!collect(false)) return false; g_stop = 0; g_state = WAITS; if (!g_uses) forget(); memset((void*)&g_did, 0, sizeof g_did); begin(); g_read = g_noted; g_careful = false; if (!start(READY)) { collect(true); return false; } g_maker = CreateThread(0, 0, maker, 0, 0, 0); if (g_maker) return true; stop(READY); collect(true); return false; }
+    g_stop = 1; if (g_maker) { DWORD how = 1; if (WaitForSingleObject(g_maker, 7000) != WAIT_OBJECT_0 || !GetExitCodeThread(g_maker, &how) || how) return false; CloseHandle(g_maker); g_maker = 0; } bool ok = stop(READY); collect(true); return ok;
 }
 static void shaders(void (*say)(const char*, ...)) { // /perf shaders
-    if (!g_maker || (g_state != WAITS && g_state != WORKS)) { say(g_maker ? "Perf: \"ready\" is on but cannot work, so nothing is collected. The reason is in the answer to /perf." : "Perf: \"ready\" is off, so nothing is collected."); return; }
-    say("Perf: while you played the game made %ld shader%s itself; %ld of them held up the drawing, %.0f ms in all. %ld were on our list, but not made yet.", g_lack.n, g_lack.n == 1 ? "" : "s", g_lack.drawing, g_lack.us / 1e3, g_lack.known); std::deque<std::string> l; EnterCriticalSection(&g_say_); l = g_last; LeaveCriticalSection(&g_say_); for (auto& x : l) say("  %s", x.c_str());
+    if (g_maker ? g_state != WAITS && g_state != WORKS : !g_collector) { say(g_maker ? "Perf: \"ready\" is on but cannot work, so nothing is collected. The reason is in the answer to /perf." : "Perf: \"shipped\" and \"ready\" are off, so nothing is collected."); return; }
+    if (!g_maker && !g_collects) { say("Perf: nothing is collected: the game's file of shaders is still being read, or is not as expected."); return; }
+    say("Perf: while you played the game made %ld shader%s itself; %ld of them held up the drawing, %.0f ms in all. %ld were on our list%s.", g_lack.n, g_lack.n == 1 ? "" : "s", g_lack.drawing, g_lack.us / 1e3, g_lack.known, g_maker ? ", but not made yet" : ": \"ready\" would make those beforehand, but it is off"); std::deque<std::string> l; EnterCriticalSection(&g_say_); l = g_last; LeaveCriticalSection(&g_say_); for (auto& x : l) say("  %s", x.c_str());
     if (size_t have = g_every.have.size(), left = remaining(); have || left) say("  For things drawn many at once: %u of %u are ready, %.1f MB on disk.%s", (U)have, (U)(have + left), g_every.end / 1048576., left ? " The others are made before the login, at the choice of characters and while zones load." : "");
     if (g_lines > 3) say("  %d are written down in swlpad/addons/perf/missed.txt, in the game's folder%s. Send us that file, and the next version can make them beforehand for everybody.", g_lines - 3, g_lines >= ::made::LINES ? "; it is full" : "");
 }

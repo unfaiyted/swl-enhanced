@@ -36,7 +36,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 |---|---|
 | `/perf` | frame rate, 1% low, longest frame, processor time of both threads, what is on, and how it was at the start. Then the memory: held, in use, empty and free, and what has changed since the last change of zone |
 | `/perf show` | the same as a small display. While `crowd` is on it also says how many other players are nearby (within 80 m) and how many of them are hidden; not where players may fight each other |
-| `/perf shaders` | which shaders the game had to make itself while you played with `ready` on, and how many are written down for us. Also without `Record`. See [below](#shaders-nobody-knew-of-missedtxt) |
+| `/perf shaders` | which shaders the game had to make itself while you played with `shipped` or `ready` on, and how many are written down for us. Also without `Record`. See [below](#shaders-nobody-knew-of-missedtxt) |
 | `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
 | `/perf ab all` | everything that makes the game faster and looks the same, together, against nothing |
@@ -66,9 +66,9 @@ Loading a configuration sets the switches in the settings and starts the addon a
 
 ## Shaders nobody knew of: `missed.txt`
 
-No list knows every shader: some options are set only where and when a thing is drawn. So with `ready` on the addon learns by itself, and you can pass it on.
+No list knows every shader: some options are set only where and when a thing is drawn. So the addon collects what was missing, with `shipped` or with `ready` on, and you can pass it on. With `ready` on it also learns by itself.
 
-- **For you:** what the game had to make itself is copied into our store at once. From then on it comes from there, also after a restart, and with it the variant `instance` needs. Nothing to do.
+- **For you, with `ready` on:** what the game had to make itself is copied into our store at once. From then on it comes from there, also after a restart, and with it the variant `instance` needs. Nothing to do.
 - **For everybody:** each of them is also written once into `missed.txt` in the addon's folder (`swlpad/addons/perf`), 4,000 lines at most. `/perf shaders` says how many there are. Send us that file, and the next version makes them beforehand for all. You may delete it at any time.
 - **What a line says:** the kind of shader, a value for its list of options, 64 digits that say which options are set, the number of the zone, how many milliseconds it took, whether you were playing or in a loading screen, whether the drawing waited, whether `ready` had it on its list already, and whether it is for one thing or for many at once. No names, no times, nothing of the game's files. It is plain text, so you can read it before you send it; the zones you were in can be seen.
 
