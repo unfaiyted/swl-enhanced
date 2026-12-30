@@ -30,7 +30,7 @@ class SwlPadQuests {
     function focus(id):Void { want = id; } // a quest, or "reports"
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; leave(); if (!v) { finish(); regions = undefined; return; }
-        SwlPadArt.place(mc, W, H); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
+        SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
     }
     function go(t:Number):Void {
         tab = (t + 4) % 4; list.items = []; list.sel = list.top = 0; shownText = undefined; regions = undefined; region = undefined; leave(); finish();
@@ -184,7 +184,7 @@ class SwlPadQuests {
     // The game's own tooltip for a reward, once the selection rests for a moment.
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = prizes[look]; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return;
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank); if (d == undefined) return; hideTip(); tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(cells[look].mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank); if (d == undefined) return; hideTip(); tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(cells[look].mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

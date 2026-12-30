@@ -70,7 +70,7 @@ class SwlPadSpots2 {
         if (!s.inside) { z = many("a", s.cards, s.top, SwlPadAddons.all().length, s.sel, x, y, function(i:Number) { s.said = ""; s.sel = i; s.redraw(); }); if (z == undefined) return undefined; z.wheel = w; if (SwlPadSpot.local(s.mc, x, y).x > A.X0 + A.R - 50) { z.first = true; z.left = function() { var r:Number = s.now().r; h.press(r == 0 || r == 3 ? M.RIGHT : M.LEFT); }; } return z; }
         var L:Array = s.rows(); z = many("s", s.lines, s.from, L.length, s.row, x, y, function(i:Number) { s.sure.no(); s.said = ""; s.row = i; s.redraw(); }); if (z == undefined) return undefined; z.wheel = w;
         for (var c:Number = 0; c < s.lines.length; c++) if (s.lines[c].hot == z.box) { var l:Object = s.lines[c]; var e:Object = L[s.from + c]; var p:Number = SwlPadSpot.local(l.mc, x, y).x;
-            if (e.kind != "n") { if (e.use || p > A.R - 50) { z.first = true; z.left = function() { h.press(M.CROSS); }; } }
+            if (e.kind != "n") { if (e.use || e.kind == "c" || p > A.R - 50) { z.first = true; z.left = function() { h.press(M.CROSS); }; } }
             else if (p > A.SX - 10 && p < A.SX + A.SW + 10) { var a:Object = SwlPadSpot.area(l.mc, A.SX, 0, A.SW, A.RH - 2); z.rect = SwlPadSpot.area(l.mc, A.SX - 10, 0, A.SW + 20, A.RH - 2); z.key += "s"; z.first = true; z.drag = function(px:Number, py:Number) { var v:Number = e.low + Math.max(0, Math.min(1, (px - a.xMin) / (a.xMax - a.xMin))) * (e.high - e.low); s.change(e, Math.min(e.high, Math.round((e.low + Math.round((v - e.low) / e.step) * e.step) * 100) / 100)); s.redraw(); }; z.left = function() { z.drag(x, y); }; }
             break; }
         return z;

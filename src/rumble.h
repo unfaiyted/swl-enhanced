@@ -3,12 +3,12 @@
 #include <stdint.h>
 namespace rumble {
 struct Step { uint8_t low, high; uint16_t ms; }; // low: the strong, slow motor on the left; high: the light, quick one on the right. The same layout as AddonRumble in addon.h
-enum { STEPS = 16, VOICES = 8, LONGEST = 2000, NONSTOP = 3000, PAUSE = 500 };
+enum { STEPS = 16, VOICES = 8, LONGEST = 2000, LATE = 60, NONSTOP = 3000, PAUSE = 500 };
 inline bool past(uint32_t now, uint32_t t) { return (int32_t)(now - t) >= 0; }
 
 // Everything that plays at the moment, each with its owner. The strongest wins, per motor. Nothing lasts longer than LONGEST, and after NONSTOP without a pause everything ends.
 class Mixer {
-    struct Voice { const void* owner; Step s[STEPS]; int n; uint32_t from, end; } v[VOICES] = {}; int count = 0; bool on = false, tired = false; uint32_t since = 0, rest = 0;
+    struct Voice { const void* owner; Step s[STEPS]; int n; uint32_t from, end; bool felt; } v[VOICES] = {}; int count = 0; bool on = false, tired = false; uint32_t since = 0, rest = 0;
     void remove(int i) { v[i] = v[--count]; }
 public:
     bool play(const void* owner, const Step* s, int n, uint32_t now) {
@@ -23,7 +23,8 @@ public:
     bool any() const { return count > 0; }
     void at(uint32_t now, uint8_t* low, uint8_t* high) {
         *low = *high = 0;
-        for (int i = count; i--;) { if (past(now, v[i].end)) { remove(i); continue; } uint32_t t = now - v[i].from; int k = 0; while (k < v[i].n - 1 && t >= v[i].s[k].ms) t -= v[i].s[k++].ms;
+        for (int i = count; i--;) { uint32_t late = now - v[i].from; if (!v[i].felt && late <= LATE) { v[i].from = now; v[i].end += late; } v[i].felt = true; // it begins when the controller is first told, or a short one would be over before that
+            if (past(now, v[i].end)) { remove(i); continue; } uint32_t t = now - v[i].from; int k = 0; while (k < v[i].n - 1 && t >= v[i].s[k].ms) t -= v[i].s[k++].ms;
             if (v[i].s[k].low > *low) *low = v[i].s[k].low; if (v[i].s[k].high > *high) *high = v[i].s[k].high; }
         if (!*low && !*high) { on = false; return; } if (!on) { on = true; since = now; }
         if (now - since >= NONSTOP) { clear(); *low = *high = 0; tired = true; rest = now + PAUSE; }

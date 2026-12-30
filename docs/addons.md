@@ -49,6 +49,7 @@ end)
 | `canvas:text(x, y, size, colour, text, "left" / "middle" / "right")` | |
 | `canvas:textwidth(size, text)` | |
 | `swl.command(name, help, f)` | `f(all, word1, word2, ...)`; an empty command gives `all == ""` and no words. False if the name is taken |
+| `swl.person(text, f, why)` | an entry in the menu for another player: `f(all, kind, number, group)`. With `why` only for members of your group; others see it grey with these words |
 | `swl.setting(key, default)` | from `[Settings]` |
 | `swl.save(key, value)`, `swl.saved(key, default)` | the addon's own memory; `save(key)` deletes |
 | `print(text)` | a line in the chat window, seen only by you |
@@ -65,13 +66,14 @@ A script can read, draw and answer. It cannot press buttons or use abilities, on
 
 Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every folder there and `./install.sh` installs them. An existing `addon.ini` in the game is kept. `src/addon.h` is the whole interface:
 
-- `swlpad_addon(host)` is called at the start and returns the addon: title, `frame` and `stop`. Addons made for an older interface are refused; build them again.
+- `swlpad_addon(host)` is called at the start and returns the addon: title, `frame` and `stop`. Addons built for interface 6 go on working with a newer core; older ones are refused, and so are those for an interface newer than the core. Build them again.
 - `frame(canvas)` runs every frame on the game's drawing thread, so no files, network or waiting there. Above 3 ms a frame the log says so. Call `panel` first, then `box` and `text` inside it. Panels are repainted only when their content changes, so keep them small.
 - `host->data(host, key, ...)` reads game data; `setting`, `save` and `saved` handle the addon's own values.
 - `host->print` writes a line to the chat window.
 - `host->stage` belongs to our developer's tool for taking pictures ([stage.md](stage.md)) and returns null for every other addon. It came with interface 4.
 - `host->rest(host, time)`, from `frame` only: this frame is shown no sooner than at that `QueryPerformanceCounter` time, at most 100 ms later. The core waits, after all addons have drawn. It came with interface 6.
 - `host->rumble(host, steps, count)` lets the controller rumble, for example `AddonRumble s[] = {{200, 80, 90}, {60, 0, 60}};`: strong motor, light motor, milliseconds. 2 seconds at most; several at once are mixed. It came with interface 6, see [rumble.md](rumble.md).
+- `host->person(host, text, who, otherwise, run)` puts an entry into the menu for another player, see [below](#entries-in-the-menu-for-a-player). It came with interface 7.
 - `stop` must end every thread and undo every hook the addon made.
 
 Positions are in units of a screen at least 900 high, so they fit every resolution.
@@ -87,6 +89,29 @@ Typing `/status reset` calls `command("reset")`, up to nine words. It never runs
 
 Under the hood the core writes a chat script to `<game>/Scripts/<name>`, which sets a variable the UI watches. Scripts of your own with the same name are never overwritten.
 
+## Entries in the menu for a player
+
+Our menu for another player (Square on a target, a name in the chat, a friend, the group list) shows what the game offers, and after its first group the entries of addons:
+
+```cpp
+#include <stdio.h>
+#include "addon.h"
+static const AddonHost* host;
+static void wave(const char* person) { // "50000 1234567 1": the two halves of the game's id for them, and 1 if they are in your group or raid
+    unsigned kind, number; int group; if (sscanf(person, "%u %u %d", &kind, &number, &group) == 3) host->print(host, group ? "You wave to a friend" : "You wave");
+}
+static const Addon addon = {ADDON_ABI, "Wave", 0, 0};
+SWLPAD_ADDON {
+    ::host = host; host->person(host, "Wave", FOR_ANYBODY, 0, wave); return &addon;
+}
+```
+
+- `FOR_GROUP` instead of `FOR_ANYBODY`: only for members of your group or raid. The fourth argument is what all others are told: they see the entry grey, with these words under it. Null leaves it out for them.
+- `run` is called once for each press, never at the same time as `frame`.
+- Calling `person` again with the same `run` changes the entry, with a text of null it goes away. Four for each addon, 40 letters each. They all go away with the addon.
+- The game's own menu (`OurPerson=0`, or R3) does not show them.
+- No names are passed on, and none should be written to a log. In Lua: `swl.person("Wave", function(all, kind, number, group) print("You wave") end)`; an entry counts as one of the 16 commands.
+
 ## Settings in the menu
 
 List them in `options.ini`, and they appear on the addon's page:
@@ -95,9 +120,12 @@ List them in `options.ini`, and they appear on the addon's page:
 [Options]
 Clock=Clock|b|1                     ; on / off: title, b, default
 X=Left / right|n|12|0|3000|10       ; number: title, n, default, least, most, step
+Forget=Forget all notes|c|notes clear ; does something: title, c, a chat command of this addon with its words, without the slash
 ```
 
 (Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
+
+A row with `c` is no setting: Cross asks first, then runs the command, as if it had been typed (up to 39 characters). The addon has to be running and to have registered the command. Nothing is written into `addon.ini`.
 
 ## What the menu says about them
 

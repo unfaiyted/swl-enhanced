@@ -137,7 +137,8 @@ There are 168 of these pictures, nearly all 2560 x 1440 or 1600. A smaller size 
 
 - **Repair:** ask for one size only, if the window is at least as large as the picture both ways; otherwise leave it. About 50 to 55 ms of 100 at every teleport and every change of zone: LIKELY.
 - **Another thread, later:** no. The next frame is the long one, so there would be black instead of the picture. **Earlier:** the choice is made by chance at that moment. **Risk:** low; to check: that the picture is never drawn smaller while it comes or goes.
-- **Built:** `splash` in Perf (`addons/perf/t_splash.h`), off by default. It looks at the width and height of what is drawn into; if the picture would be drawn smaller both ways, all is as ever.
+- **Built:** `splash` in Perf (`addons/perf/t_splash.h`), off by default. It looks at the width and height of what is drawn into and makes as many sizes as can be looked at.
+- **In the game on 2026-12-30 it made things worse:** the frame of the picture took 194, 201 and 198 ms instead of 135, 128 and 143. It asked d3dx11 how large the picture is, and Wine unpacks the whole picture for that answer (about 50 ms, seen in the samples). And the pictures of Kingsmouth are larger than this screen of 1800 x 1125, so they were made in all sizes as ever. Repaired the same day: the size is read from the first bytes, and a larger picture gets one or two copies instead of ten. Not tried again yet.
 
 ### B. Flash cleans up once for each closed window
 
@@ -168,16 +169,38 @@ Marks 4, 8 and 16 are not needed for any of this: 4 is only set in the states 0 
 
 **Who else listens to the beginning** (from the code; what each does was not read): `0x437100`, `0x533AB0`, `0xA85760`, `0xB3FFD0`, and places that sign up at `0x4A5869` (also for the end), `0x69AC23`, `0x9E5CB6`, `0xA8F7C4`. They hear the message or the state, not the marks, so holding back the marks alone would change nothing for them. Besides `0x4AA1A0` only the four checks of a window's rule read the mark (`0x4AA27C`, `0x4AA470`, `0x4AA5D6`, `0x4AA81A`).
 
-**Proposal, not built.** At `0xAC4254` only: if the new state is 13 or 14 and it was 12 before, do not take `INPLAY` away at once. Do it as the client would if the state is still not 12 after a short while (half a second, say), or at once if any other state comes. If 12 comes first, the windows were never closed. The state itself, all messages and all who listen stay as they are.
+**Measured on 2026-12-30** (zone 3030, three teleports within the zone; `watch` on). Both messages come in the same frame every time, and it is the long one: `INPLAY` goes, and 24, 23 and 24 ms after the windows have closed it is back. 19 files are let go, 48 windows opened. On a jump pad to another zone (state 14) 3 to 6 seconds and a loading picture lie between the two. What the long frames are made of, from the samples of the main thread, in ms:
 
-What has to be known before it may be built:
+| | without switches: 525 / 484 / 583 | with `onesweep`, `splash`, `outside`: 533 / 451 / 399 |
+|---|---|---|
+| not seen by the samples, at the start | about 25 | about 25 |
+| closing the windows | 97 / 110 / 174 | 40 / 40 / 42 |
+| moving to the new place | about 24 | about 20 to 40 |
+| marking 48 windows as open | about 15 | about 15 |
+| Flash loads and starts the new windows, with one or two clean-ups of 20 to 30 ms | 200 to 230 | 200 to 240 |
+| pieces of the map | about 30 | about 30 |
+| waiting for the drawing thread | 115 / 75 / 67 | the rest |
 
-- **In how many frames after the beginning does the end come?** If always at once, a wait of one frame is enough and no picture differs. If it takes longer, windows would stand over the teleport picture that are gone today, or, if they lie under it, stay as they were. Name plates and the target's window belong to the windows: with a wait nobody may be shown on them longer than today. So the wait must not go past the frame in which the client would have closed them, or those windows must be left out. This decides whether the proposal is any good.
-- **What counts on starting afresh.** The client's Flash windows give no hint by themselves; each of the about 100 may keep what belonged to the old place. Ours does: `stop()` lets go of the bags, the shop and the claims and `start()` asks anew; without that the check for a character who is gone (`gone()` in `SwlPadBar`) would have to do it alone.
-- **What the player would notice:** windows that a teleport closes today, such as the bags, would stay open.
+The addresses 11be88b to b16f06 in the samples are not the layout of new windows but Flash cleaning up its memory (B).
 
-First step, built: with `watch` on, the log says each time who changes the marks, from what to what, how long it took, and how many windows that opened and closed.
+**Built: `keepui`** (`addons/perf/t_keepui.h`), off by default, not tried in the game yet. Not the mark is held back, as proposed first, but only the answer of single windows. The state, the marks, `guimode`, all messages and all who listen stay as they are. There is one place where the client asks a window's rule (`0x4CCBCC` in `0x4CCA30`). If the answer is no, the window is open, the state has just become 13, and the window is on a list, the answer is yes. When 12 is back the rule says yes by itself.
 
+- **Never beyond the frame.** If the mark is not back when the interface moves on (`0x4211CA`), the client's own round (`0x4AB000`) closes what was held, before a picture shows it. The same at any other state, if the character is not the same one afterwards (address and number), and when the switch goes off. Only state 13. In state 14 the character and the zone are new, and it takes seconds.
+- **Everything not on the list goes the client's way,** at the same moment as today. So shop, bank, talk, crafting, claims, trade, loot, bags and the like close as ever, without us having to know them.
+
+| Window | | Why |
+|---|---|---|
+| ours (`SwlPadBar`, `SwlPadSmall`) | stays | `SwlPadArrive` does what counted on a new start |
+| `AbilityBar`, `UltimateAbility`, `LeftWeaponStatus`, `RightWeaponStatus`, `LeftEnergy`, `RightEnergy`, `DodgeBar`, `HUDXPBar`, `Compass`, `HUDBackground`, `LatencyWindow` | stay | show your own character, by news of the client |
+| `MissionTracker`, `GetEffects` | stay | quests and notices; both hear of the mark themselves |
+| `Nametags` | client's way | loaded anew it brings the names back one a frame. Kept, somebody would be seen sooner |
+| `TargetInfo`, `TargetCastBar`, `PlayerCastBar`, `DamageInfo`, `FriendlyMenu`, `TeamGUI`, `PlayerInfo`, `ScreenWaypoints` | client's way | show others, effects or places |
+| `SignUpNotifications` | client's way | asks the server something when it starts, and that has to stay |
+| `MainMenu`, `AnimaWheelLink`, `PassiveBar`, `FIFO` and all others | client's way | end a mode, forget signs or messages when they start, or were not read |
+
+**Our own interface.** It counted on a new start for: a window of ours that is open (closed now, and the DLL told), who is near (heard of anew, so nobody can be chosen sooner), whose effects and cast bar are followed, the potion, bags and quest list (read again). The map beside the game, the chat, the wells, signs, the group and the crosshair look for themselves all the time. It hears of the teleport by `guimode`, with a listener, as the mark is back before the next frame.
+
+**What will remain.** Moving, the map, the wait for the drawing thread and the start of the frame: about 150 to 215 ms stay whatever is kept. Of the 250 to 300 ms for closing and opening, only the share of the windows that stay is saved. How much that is, the samples cannot say, as all windows are one movie to them. The files suggest about half, so a long frame of 270 to 380 ms is a guess, not a measurement. The frame of the picture before it is not touched.
 
 - **If it were left out:** B in this frame, and most of the Flash time, up to about 300 ms of the 577. It is the largest piece by far.
 - **Risk:** middle to high. Windows may count on starting afresh after a teleport, and what hides them may be meant. Not for a change of zone, where they are closed for seconds.
@@ -204,6 +227,8 @@ The same lock is held in the same way while a zone loads: about 300 to 450 ms of
 - **Risk:** low to middle. The order in which textures arrive must stay. d3dx only makes a texture on the device there, which any thread may do (see `unpack` in performance.md).
 - **Built:** `outside` (`addons/perf/t_outside.h`), off by default. At most two at once, as each needs memory for a moment; when addresses are short it leaves everything to the client.
 
+**Asked what it is, unpacked for the answer.** The client asks d3dx11 about a picture at one place only (`0xE38EF7`, `D3DX11GetImageInfoFromMemory`): when it takes in the first file of a texture that is a PNG, on the thread that takes it in. All nine numbers of the answer are copied into the texture. Under Wine every PNG is unpacked for that answer and a second time to make it. With `unpack` and `outside` on neither happens under the lock any more: in the measurement of 2026-12-30 all 59 pictures went through them, and of the 28 taken in on the spot none had to be unpacked. But our own threads asked as well and so did the work twice. No switch of its own, then, but a part of those two: the size stands in the file, the other numbers are kept from the first picture of the same sort (depth, colours, the same parts in the same order). A file that is not whole, by its own check numbers, or a new sort is asked about as ever. The lines of `unpack` in `/perf` say how many were read and how many asked. How much sooner the pictures are ready is not measured.
+
 **A second way in.** `0xD69B80` takes the lock at `0xD69CAE` and calls `0xD6C280` at `0xD69FB7`, which `0xD6A950` calls too. It would be tempting to let go of the lock inside `0xD6C280` and so mend both. That is not safe: the one who called holds an entry, a request and a place in a queue in its hands, and without the lock another thread could take the same request or free all three. It could be done before the lock is taken, as in `outside`. But only pictures that must be unpacked gain by it, PNG and TGA, which are the ground and about a hundred others; the common kind (DDS) goes to the graphics card as it is. So `outside` counts first how often and how long this way is used, and how many of them had to be unpacked. `/perf` says so.
 
 ### F. The frame of 197 ms at 09:01:24
@@ -223,7 +248,7 @@ The drawing thread took 167 ms to be stopped, at `0xD69314`. That is a compariso
 
 | | What | Teleport | Change of zone | Another thread / earlier / spread / left out | Risk | What would be felt | Proposal |
 |---|---|---|---|---|---|---|---|
-| 1 | C: interface not closed for one frame | up to 300 ms, B and D included | - | left out | middle to high | the hitch about halved | found who does it; proposal only |
+| 1 | C: interface not closed for one frame | up to 300 ms, B and D included | - | left out for some windows | middle | the hitch shorter | built: `keepui` |
 | 2 | B: clean up once | about 80 ms | 50 to 100 ms | left out | low | long frame shorter | built: `onesweep` |
 | 3 | E: unpack outside the lock | 55 to 60 ms | perhaps 0.3 to 0.4 s of loading | on the loader, without the lock | low to middle | long frame shorter, loading shorter | built: `outside` |
 | 4 | A: picture in one size | 50 to 55 ms | 50 to 55 ms | left out | low | the stop before the picture halved | built: `splash` |

@@ -32,7 +32,7 @@ class SwlPadAgents {
     // ---- coming and going ----
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurAgents") == 0) { host.showScreen(0); SwlPadCfg.tap("P"); return; } if (v && !made) make(); open = v; mc._visible = v; hideTip(); asked = {}; said = ""; sure.no(); past = undefined; if (!v) return;
-        if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); redraw();
+        if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); redraw();
     }
     function original():Void { host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
     function sound(s:String):Void { SwlPadSound.game(host.character, "agent_system_" + s); }
@@ -187,7 +187,7 @@ class SwlPadAgents {
     }
 
     // ---- the game's own tooltip for a piece of gear ----
-    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)); }
+    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H); }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
         still++; if (still == 12) showTip(); if (host.tick % 12 == 0) redraw(); if (tab != NEW || mode != "" || host.tick % 3 || !SwlPadAgentsData.open()) return;

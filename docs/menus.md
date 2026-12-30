@@ -32,3 +32,14 @@
 `entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting or an action by name, with real presses. Use them instead of counting.
 
 **Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then puts down a slot that is being moved, then leaves the list of actions; Square leaves that list too.
+
+## Where the game's tooltip goes
+
+`SwlPadTipAt.beside()` (`ui/SwlPadTipAt.as`) gets every tooltip one of our windows opens. It takes the place of two functions of that one tooltip, so whenever the game lays it out, also after it grew, it ends where we want it:
+
+1. to the right of the window if there is room, else to the left; upper edges level, but never beyond the lower edge of the screen;
+2. if neither side has room, at the edge of the screen on the side with more of it.
+
+`SwlPadTipAt.room()` is called when a window opens. If less than one tooltip (290 wide; seen on the screen) fits beside it, the window moves to the left. The abilities at 1000 wide need that on most screens.
+
+Left alone, the game puts the upper edge at the middle of the window. Tooltips of the chat, of effects and of the game's own loot window still go where the game puts them. Test: scene `tipat`.

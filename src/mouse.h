@@ -47,7 +47,8 @@ static U8* g_look; static volatile LONG g_full; static look::Even g_even; static
 static const double LATE = .25; static bool g_want, g_live; static double g_asked = -1;
 // Now and then the client asks but does not turn, nor put the pointer back (0x4A66E0, +0x28 and +0x29). Then what it was offered is taken away again at its next question, or it would all pile up and whip the camera round afterwards.
 static POINT g_since, g_offered; // how far we have moved the pointer since the last question, and what the client was offered with that one and has not taken yet
-static void put(int x, int y) { g_at.x = x; g_at.y = y; g_since = g_offered = {}; } // with the lock held: somebody else says where the pointer is
+static LONG g_late, g_took; static float g_loose; static volatile bool g_ours; // up and down only: what the stick moved while the client was turning, what the client got with its last question, how exact that is, and whether the pointer was ours then
+static void put(int x, int y) { g_at.x = x; g_at.y = y; g_since = g_offered = {}; g_late = 0; } // with the lock held: somebody else says where the pointer is
 static double seconds() { static LARGE_INTEGER f; LARGE_INTEGER t; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t); return (double)t.QuadPart / f.QuadPart; }
 static bool room(RECT& r) { POINT o = {}; if (!GetClientRect(g_wnd, &r) || !ClientToScreen(g_wnd, &o)) return false; OffsetRect(&r, o.x, o.y); return true; }
 static void shift(const RECT& r, int dx, int dy) { // with the lock held
@@ -68,14 +69,15 @@ static void frame() { // the client is about to turn the camera
     int x = 0, y = 0; RECT r; AcquireSRWLockExclusive(&g_lock); double t = seconds(); POINT was = g_at; g_asked = t; g_at.x -= g_offered.x; g_at.y -= g_offered.y; g_offered = {};
     if (g_want) { g_at.x -= g_since.x; g_at.y -= g_since.y; g_since = {}; g_live = true; g_even.take(t, x, y); } // what the old way has pushed during a long frame is in the share already
     if (x || y) { ReleaseSRWLockExclusive(&g_lock); bool may = room(r); AcquireSRWLockExclusive(&g_lock); if (may) shift(r, x, y); }
-    g_offered = g_since; g_since = {}; bool moved = g_at.x != was.x || g_at.y != was.y; if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (moved) tell();
+    g_offered = g_since; g_since = {}; g_took = g_offered.y + g_late; g_loose = g_late || !g_want ? 3.5f : .5f; g_late = 0; g_ours = true; bool moved = g_at.x != was.x || g_at.y != was.y; if (g_count.frame(t)) g_full = 1; ReleaseSRWLockExclusive(&g_lock); if (moved) tell();
 }
+static bool given(int& y, float& loose) { y = g_took; loose = g_loose; return g_ours; } // on the thread of the client, while it turns the camera: how far the stick has moved the pointer up or down. false: it was the real one, or the pointer has been put back since: that question is done with
 static BOOL WINAPI hSet(int x, int y) {
-    In in; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
+    In in; g_ours = false; U8* from = (U8*)__builtin_return_address(0); if (g_on && (from == g_entry[0] || (from == g_entry[1] && g_aim))) { g_entered = GetTickCount(); g_aim = 1; } // it begins to aim: the pointer may still be shown, but not for long
     if (!own()) return oSet(x, y);
-    *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; put(x, y); if (g_want && !g_live) g_even.begin(seconds()); ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
+    *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; LONG late = from == g_entry[0] || from == g_entry[1] ? 0 : g_late + g_since.y; put(x, y); g_late = late; if (g_want && !g_live) g_even.begin(seconds()); ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }
-static BOOL WINAPI hGet(LPPOINT p) { In in; U8* from = (U8*)__builtin_return_address(0); if (!own() || !p) return oGet(p); if (from == g_look) frame(); *p = at(); return TRUE; }
+static BOOL WINAPI hGet(LPPOINT p) { In in; U8* from = (U8*)__builtin_return_address(0); if (!own() || !p) { if (from == g_look) g_ours = false; return oGet(p); } if (from == g_look) frame(); *p = at(); return TRUE; }
 static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
 static bool button(MSG* m, bool taken) { // a real mouse button or the wheel while you aim: not for the client. A press it did hear of gets its end
     UINT e = m->message; bool still = g_on && g_still && g_aim; if (e == WM_MOUSEMOVE || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return false; if (e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL) { if (still) { if (taken && own()) hand(m, e); m->message = WM_NULL; } return still; }

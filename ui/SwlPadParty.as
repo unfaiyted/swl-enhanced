@@ -19,6 +19,7 @@ class SwlPadParty {
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); mc._alpha = SwlPadCfg.num("Party.Opacity"); was = ""; changed(); }
 
     // ---- who ----
+    static function belongs(id:ID32):Boolean { var a:Array = order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(id)) return true; return false; } // you, your group or raid
     static function order():Array { // {id, el, away, lead, team}. el is what the game keeps about a member, also while they are not around
         var me:ID32 = Character.GetClientCharID(); var o:Array = [{id:me, me:true, away:false, lead:0, team:0}]; var T:Object = TeamInterface; var mine:Object = T.GetClientTeamInfo(); var raid:Object = T.GetClientRaidInfo(); if (mine != undefined) join(o, mine, raid, me, 0);
         if (raid != undefined) { // the leader's team first, then by number, as in the game's window

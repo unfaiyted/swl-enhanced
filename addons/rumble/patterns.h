@@ -14,7 +14,7 @@ static const Pattern TABLE[PATTERNS] = {
     {"dodge",   "you dodge",                            {{ 60, 150, 45}}},
     {"ready",   "the dodge is ready again",             {{  0, 110, 35}}},
     {"loot",    "something rare",                       {{  0, 120, 60}, {  0,   0, 70}, {  0, 170, 60}, {  0,   0, 60}, { 60, 220,140}}},
-    {"press",   "a button in our menus",                {{  0,  70, 20}}},
+    {"press",   "a button in our menus",                {{  0, 120, 45}}},
     {"refused", "not possible, in our menus",           {{ 90,   0, 40}, {  0,   0, 45}, { 90,   0, 40}}},
 };
 inline int steps(const Pattern& p) { int n = 0; while (n < 6 && p.step[n].ms) n++; return n; }

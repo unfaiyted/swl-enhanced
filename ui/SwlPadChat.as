@@ -1,7 +1,7 @@
 // Chat commands. Typing /name runs a small script the DLL wrote, which sets two variables of ours: the words after the command, then its number.
 import com.GameInterface.DistributedValue;
 class SwlPadChat {
-    static var LIST:Array = []; static var seq:Number = 0; // LIST from bar.xml: {name, help}
+    static var LIST:Array = []; static var PEOPLE:Array = []; static var seq:Number = 0; // from bar.xml. LIST: {name, help}; PEOPLE: entries of addons for the menu of a player, {id, name, group: only for members, why: what others are told, "" leaves it out}
     var host:SwlPadBar; var number:DistributedValue; var last:Number;
     function SwlPadChat(b:SwlPadBar) { host = b; number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); }
     function stop():Void { number.SignalChanged.Disconnect(typed, this); }

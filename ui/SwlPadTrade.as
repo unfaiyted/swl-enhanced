@@ -54,7 +54,7 @@ class SwlPadTrade {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
         if (v) {
             if (fresh) { fresh = false; if (entry > -1) { tab = entry; list.items = []; list.sel = list.top = 0; } form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
-            sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
+            sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 2); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
         }
         C.Disconnect(onNews, this); if ((host.next == ASK || host.next == WRITE) && w != undefined) { parked = true; return; } // comes back afterwards
         fresh = true; out = false; wait = undefined; if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
@@ -271,7 +271,7 @@ class SwlPadTrade {
         var G:Object = _global.com.GameInterface.Tooltip; var P:Object = G.TooltipDataProvider; if (G.TooltipManager == undefined || P == undefined || form != undefined || ask.open() || tab == MAIL) return; var e:Object = tab == SEARCH ? (inList ? found.current() : undefined) : list.current(); var v:Object = tab == SELL ? host.bag : tab == SALES ? sales : bought; var pos:Number = tab == SELL ? grid.pos() : e.pos;
         if (tab == SEARCH ? e == undefined : v.GetItemAt(pos) == undefined) return; var d:Object = tab == SEARCH ? P.GetACGItemTooltip(e.item.m_ACGItem, e.item.m_Rank) : P.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d == undefined) return;
         var other:Array = []; var worn:ID32 = new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0); for (var i:Number = 0; i < d.m_CurrentlyEquippedItems.length; i++) { var w:Object = tab == SEARCH ? P.GetInventoryItemTooltipCompareACGItem(worn, d.m_CurrentlyEquippedItems[i], e.item.m_ACGItem) : P.GetInventoryItemTooltipCompareInventoryItem(worn, d.m_CurrentlyEquippedItems[i], v.GetInventoryID(), pos); if (w != undefined) { w.m_IsEquipped = true; other.push(w); } }
-        tip = SwlPadLinks.stay(G.TooltipManager.GetInstance().ShowTooltip(mc, G.TooltipInterface.e_OrientationHorizontal, 0, d, other));
+        tip = SwlPadTipAt.beside(SwlPadLinks.stay(G.TooltipManager.GetInstance().ShowTooltip(mc, G.TooltipInterface.e_OrientationHorizontal, 0, d, other)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

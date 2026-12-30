@@ -26,7 +26,7 @@ Settings > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]
 | Button | Action |
 |---|---|
 | D-pad up / down | yourself, then the members of your group |
-| D-pad left / right | the next enemy to that side; outside a fight also people within 20 m |
+| D-pad left / right | the next enemy to that side; outside a fight also people within 20 m and the nearest players within 30 m |
 | Square | target menu; without a target, the map |
 | Circle | let go of the target |
 | L3 | sprint, held: autorun |
@@ -34,7 +34,7 @@ Settings > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]
 | Touchpad click while a notice says "to view" | what you just found: lore, achievement, pet, mount, emote or the teleport list; up to three seconds after it too |
 | Touchpad + D-pad up / down | zoom |
 
-Cross still interacts and Triangle still jumps. If nobody is under the reticle, Cross uses the person you have chosen, within 5 m: it opens the conversation, or turns the view to a vendor and presses the use key once. Never for enemies or players. See [targeting.md](targeting.md) for what is proven so far.
+Cross still interacts and Triangle still jumps. If nobody is under the reticle, Cross uses the person you have chosen, within 5 m: it opens the conversation, or turns the view to a vendor and presses the use key once. For a player chosen with left / right it opens their menu. Never for enemies. See [targeting.md](targeting.md) for what is proven so far.
 
 ## Cross hotbar
 
@@ -125,7 +125,7 @@ While the game shows a mouse pointer (its own windows, shops, dialogue), the lef
 - **Anima wells on the map:** Cross on one travels there; the game asks first, with its price. On the large map they are also in the list, alone with "Services" (R1 twice).
 - **The real mouse on the map**, also while you aim: drag moves the map, the wheel zooms at the pointer, a click is Cross at that place, a right click goes back to you. Rows, filter, small menu and the line of help can be clicked; the head moves the small map, its corner resizes it, the cross closes it. On the game's minimap: click for the large map, right click for its settings, wheel for its zoom, and its own small buttons.
 - **Daily rewards (main menu):** L1 / R1 challenges / login reward, D-pad choose, Cross claim, L2 / R2 other calendar, R3 the game's own window, Circle close. In the game's login window: Cross the marked button, L1 / R1 or left / right other page, Circle close.
-- **Target menu (Square with tab targeting):** whisper, inspect, trade, invite, friends and so on, as far as the game allows them for that target. Removing, leaving, ignoring and passing on the lead ask for a second press.
+- **Target menu (Square with tab targeting):** for a player [their menu](#the-menu-for-a-player); otherwise talk, bags, gear, the map. Removing, leaving, ignoring and passing on the lead ask for a second press.
 - **Minimap (touchpad, from the quest list), beside the minimap wherever it stands:** big map, size, opacity, markers.
 - **Move the HUD (main menu, or `/padhud`):** L2 / R2 changes between the displays and the game's messages (subtitles, hints, rewards ...), L1 / R1 choose a part, the D-pad moves it, Triangle / Cross resize it, Square puts it back. Works for our hotbar, quest list, chat and cast bars and for the game's displays.
 - **Settings (Create + Options):** L1 / R1 tabs, L2 / R2 next group, left / right change (hold for faster), Triangle default, again for the whole tab, again to undo. The mark for the debug log is the last entry of the Controls tab. In the Hotbar tab Cross moves, Square chooses, Triangle empties, and L2 / R2 switch between slots and look.
@@ -168,11 +168,11 @@ Opens with the game's bank window. Left / Right goes across the middle.
 
 ## Following
 
-Switch on the addon "Follow" first. Put "Follow somebody of your group" on the hotbar, or press Square in the menu for a player, or type `/padfollow`: you walk after that member of your group, and a sign above the hotbar says so. Circle ends it, as does walking or any other button; a fight, a window, a loading screen and a time limit end it too. Details: [follow.md](follow.md).
+Switch on the addon "Follow" first. Put "Follow somebody of your group" on the hotbar, or choose "Follow" in the menu for a player, or type `/padfollow`: you walk after that member of your group, and a sign above the hotbar says so. Circle ends it, as does walking or any other button; a fight, a window, a loading screen and a time limit end it too. Details: [follow.md](follow.md).
 
 ## The menu for a player
 
-The game's own menu, from interacting with a player or Square on one you have targeted. Up / Down chooses, Cross does it, Circle closes. Leaving, kicking, ignoring and the like need a second press.
+From interacting with a player, Square or Cross on one you have chosen, a name in the chat, the group list, or "The menu for this player" in the list of friends. It has what the game's own menu offers for them at that moment, and entries of addons such as "Follow". Up / Down chooses, Cross does it, R3 opens the game's own, Circle closes. A grey entry says why it cannot be used. Leaving, kicking, ignoring and the like need a second press. Settings > Windows > "Menu for a player" brings back the game's.
 
 ## Party list
 
@@ -185,6 +185,10 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 ## Even camera turn
 
 On by default (Controls > Camera). The right stick turns the camera by the same amount in every frame, as fast as before. It needs "Keep the mouse out of the camera". More in [movement.md](movement.md#even-turning).
+
+## Only you tilt the camera
+
+On by default (Controls > Camera). While you play with the controller, nothing but your stick or your mouse looks up or down; what the game changes is put back. Walls still bring the camera closer. If the view still wanders slowly, raise the dead zone of the right stick. More in [movement.md](movement.md#only-you-tilt-the-camera).
 
 ## Free camera and kept targets
 

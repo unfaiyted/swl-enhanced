@@ -13,7 +13,8 @@
 - Writing with the controller: that one Enter sends the line
 - Target menu, minimap settings, HUD layout
 - Bank: moving in and out, the cabal bank, whether the server accepts merging
-- The game's player menu with the controller (`_root.friendlymenu`)
+- The menu for a player (`_root.friendlymenu`): ours with the game's entries, whether the game's ever flashes up, and the game's own after R3
+- Players with D-pad left / right: whether strangers can be targeted from there and stay chosen, and how it feels in Agartha
 - Hotkeys while typing
 - Typing bar: whether a line can be sent while the game's window is hidden (the first line finds out; the client log says "lines are sent without" or "through")
 - Questions marked on the game's own buttons, the smaller target menu
@@ -34,7 +35,7 @@
 - **A map for the controller** (wanted), as a window like FFXIV's instead of the whole screen: movable and resizable (HUD layout, and with the mouse). Square opens it, or gives it the controller again if it is open without it; Circle closes it while it has the controller; with a target or another thing chosen, Square is that one's menu as now. With the controller: sticks move over the map, L1 + right stick zooms, a cursor shows what is under it; the mouse can hover too. It stays open while walking but turns see-through, and solid again when used. Known so far: the map is native (`RegionMapWindow`, variable `fullscreen_map`), its layout is `Views/MapGUI/RegionMapView.xml` and its place is kept in `RegionMapWindowConfig`. First try to make that window small and movable; a map drawn by us would need the map pictures
 - **Blend in with the game** (rule for everything here): where the game has a small window, keep it and mark the controller's choice on it, as with conversations and questions. Next candidates: the region teleport window, shops, loot, the group and trade windows
 - **Party list like FFXIV's** (wanted), instead of the game's team window: your number, level, name, health as bar and number, further bars where the game has them, buffs, role, who leads, who is away, dead or out of range. The member chosen with D-pad up / down is marked. Shown in a group, with a setting to show it always, also alone. Movable and resizable in the HUD layout; the game's own window hidden while ours is on
-- **Controller in Funcom's launcher** (wanted): start the game, and reach the launcher's other buttons, without a mouse. `ClientPatcher.exe` loads our `faultrep.dll` already, draws its window with Scaleform (class `PatcherScaleformGUI`) and reads messages with `PeekMessageW`. First step: a small part of its own in the loader, without core and addons, that reads the controller, marks the chosen button and clicks it with Cross. To find out: where the buttons are, when Start can be pressed, how its other dialogs (`DialogBoxParamW`) behave. Never press Start by itself
+- **Controller in Funcom's launcher**: built, waits for its first trial in the real launcher ([client/launcher.md](client/launcher.md)). Still wanted there: preparing shaders before the game starts, a proposal in the same file
 - **Controller from the first screen on** (wanted): choosing and entering with a character, dialogs, options, later character creation. These are Flash too (`LoginCharacterSelection`, `CharacterCreation`) and run under `GUIMODEFLAGS_LAUNCHER`, where our UI does not load yet; a small module of its own would. The pointer mode of the DLL should already work there, to be checked. Account name and password are never read or stored
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
@@ -60,7 +61,7 @@ Built, not yet tried in the game: [native.md](native.md).
 - **To confirm in the game:** that the two UIs load and unload by their variables while you play; the pointer and Escape on the small page; that ability bar, chat, reticle, camera, cast bars and team window come back; a relog, another character and a zone change in both modes; `/perf` without the large UI
 - **Then:** a fresh install without a controller, on a real Windows with a build from GitHub Actions; removing; a comparison with the game without any of our files. The steps under "Windows" above come after it
 - **Performance presets for other computers:** what was measured counts for one laptop under Linux. The switches must be measured on the other computer, too; `cores`, `first` and `query` depend on the system most
-- **Our windows with mouse and keyboard:** what is missing, and in which order, is at the end of native.md
+- **Three ways to play, with a classic hotbar for the keyboard:** planned with pictures, after the performance work: [styles.md](styles.md). First the core without a controller, a button for the mouse and a window at the first start
 
 ## Performance, next
 

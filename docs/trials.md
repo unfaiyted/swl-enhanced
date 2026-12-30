@@ -1,8 +1,30 @@
 # What waits for a trial in the game
 
-Everything here is built and tested outside the game, and nothing of it has a number from the game yet. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
+Everything here is built and tested outside the game. What has a number from the game stands under the next heading; the rest waits. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
 
 Before each block: no tests and no updates running, other programs quiet. `/perf` before anything is changed, because each change sets the counters back to 0.
+
+## Measured on 2026-12-30
+
+Until 09:38 that day the computer was short of memory (left-over helpers of our own tests had filled the swap), so single long frames from before may have come from that and not from the game.
+
+| Switch | In the game | So |
+|---|---|---|
+| `ready` | 21,619 shaders in 76.7 s at the login. After that 1 shader held up the drawing in The Carpathian Fangs (19 ms), 2 in The Savage Coast, none in Kingsmouth Town and The Shadowy Forest | works; about 11,000 of 66,300 were still open |
+| `lists` | longest frame of the lists 11.5 ms instead of an estimated 91, and 24 instead of 106 | stays on |
+| `symbols` | 110 MB given back | stays on |
+| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
+| `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
+| `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
+| `news` | "nobody told: 0" in 57,559 frames | `told` may be tried |
+| `gather` | large pages from 60 to 188 MB | frames not measured yet |
+| even camera | uneven share of the turning 19 to 43% with it, 55 to 153% without | on by default |
+| `onesweep` | teleports inside Kingsmouth Town: closing the windows 40, 40 and 42 ms instead of 97, 110 and 174; the long frame 533, 451 and 399 ms instead of 525, 484 and 583 | stays on |
+| `splash` | the frame of the picture 50 to 60 ms longer, see [loading.md](client/loading.md) | repaired, try again |
+| `outside` | the drawing lock free for 222 ms more over four teleports and one change of zone | stays on |
+| `pointer`, repaired | 0.27 ms of the main thread for each frame | stays on |
+| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on |
+| `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)
 
@@ -28,6 +50,7 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
 | `symbols`, `soundroom`, `jobstacks`, `texts`, `stacks` | on, start anew, play as usual, `/perf` after some zones | more free addresses; `stacks` is for Linux only |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
+| `keepui` | `watch` and `onesweep` on. Three teleports inside a zone without, three with it, `/perf` after each three. Once with the bags open. Then a jump pad to another zone, and a teleport with somebody chosen as target | the long frame shorter; the log says "a teleport within the zone" and names the windows that stayed, and "arrived somewhere else, the interface stayed"; `/perf` says 0 given up. Everything on the screen right afterwards: hotbar, cooldowns, energy, quests, group, target |
 | `outside` | the same, and one change of zone, with `lockwait` on both times | shorter waits for the drawing lock. Also walk through a new zone for some minutes: "taken in on the spot ... to unpack" says whether the second way is worth building |
 
 ## 5. More frames, all small
