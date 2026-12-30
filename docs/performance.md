@@ -59,7 +59,30 @@ The other switches in use:
 | `far`, `small`, `detail`, `range` | they show less, by the user's choice | they lower the client's own borders for size and distance, so things in the distance go sooner and nothing stays longer. The test knows the four by name and by place; anybody else who changes the look at a thing (0xD99149) or these borders fails it |
 | `checks`, `math`, `blocks`, `news`, `query` | yes, by their own tests of the same results | they change code on the way, so they are in the list of the test |
 
-There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3). An idea to get a part back, not studied: send the questions off earlier in the frame, so that the answers are there when the client wants them, in the same frame.
+There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3).
+
+### Could scenery alone be late? Reckoned, and not built (2026-12-30)
+
+The thought: wait as the client does for all that can count as seen, and take only the answers about pure scenery a frame late.
+
+**It does not keep the rule.** Whether a person is hidden is asked against the depth drawn so far, and the depth is drawn of what the same search has found visible: before each question the client has the waiting depth drawn (0x14CB105). A wall whose own answer comes a frame late is not in the depth yet, so who stands behind it is answered "visible" and marked. The people are asked about in time, and the answer is still another one. Besides, groups are asked again by one row of dice for all, so leaving out some questions changes the row for the rest. Equality to the frame with the client alone is out of reach. (PROVEN by reading; there was nothing to run, as it is not built.)
+
+**And little would be won.** The client does not wait for the oldest question once a frame. It waits in rounds: an answer opens a hidden group, its parts are asked, and it waits again. A round is saved only if no question in it is about people. Counted with the client's own search in the made-up world of the test, 2,500 things, 90 fps, with a card that answers in order (`ONLY=seen`, the lines "whom the client waits for"):
+
+| people around | questions about people | waits a frame | of them with a question about people | so at most saved |
+|---|---|---|---|---|
+| 3 | 0 to 4% | 1.7 to 2.1 | 11 to 53% | 47 to 89% |
+| 10 | 1 to 7% | 1.6 to 2.0 | 30 to 61% | 39 to 70% |
+| 30 | 2 to 17% | 1.3 to 2.0 | 51 to 89% | 11 to 49% |
+| 60 | 5 to 24% | 1.6 to 2.0 | 51 to 90% | 10 to 49% |
+
+The lower number counts questions about one person alone, the upper one also groups that have a person within their box; the truth lies between. So nearly all questions are about scenery, but they do not wait alone. In a round with people, 39 to 74% of the questions come after the last one about people, but those cost next to nothing: the wait is mostly the way to the card and back, not the number of questions (LIKELY).
+
+`latent` won 3.5% in Agartha, which is full of people. Of that 10 to 49% would be left, **0.4 to 1.7%**, less the work of knowing which groups hold people. The client's counters in `/perf` do not tell people from scenery, so there are no numbers for this from the real game.
+
+**The other way, late answers for drawing and the client's full rules for the marks,** needs the full search too, with its rounds and its waits, before the marks go to the game's side. A second search for that would cost more than the waiting: Umbra's own work is about 10% of the drawing thread, the waiting 3.5%.
+
+What would keep the rule, not studied: do other work of the drawing thread while it waits, instead of asking again and again.
 
 ## The result (2026-12-29)
 
