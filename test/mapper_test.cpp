@@ -364,6 +364,6 @@ int main(int, char** a) {
           if (a == "perf") { size_t r = tweaks.find("\"" + key + "\", \""); if (r != std::string::npos && r > 3) { size_t s = tweaks.rfind("{\"", r); if (tweaks.substr(s + 2, tweaks.find('"', s + 2) - s - 2) != w->name) bad += " name:" + key; } else if (w->state != "" && key != "StoreMb") bad += " tweak:" + key; } }
         if (n != (int)all.all.size() || (grouped && grouped != (size_t)n)) bad += " count"; ok(("cards of " + a + ": every setting has one" + bad).c_str(), bad.empty()); } }
     { // players only, and the settings that are for the UI
-      cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[14].vk == PLAYERPREV && C.layer[0].tap[15].vk == PLAYERNEXT); }
+      cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[2].vk == PLAYERPREV && C.layer[0].tap[3].vk == PLAYERNEXT); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }
