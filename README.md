@@ -113,22 +113,66 @@ What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md
 
 ## Install
 
-### The ready-made download (from the first release on)
+Install the game in Steam and start it once. Then close it and its launcher.
 
-There is no release yet. Until then, use the way [below](#building-it-yourself-linux).
+> There is no finished version yet. Until then the short lines say so and stop; the ones for [test versions](#test-versions) take what there is, and as long as there is none of those either, use the way [below](#building-it-yourself-linux).
 
-1. Install the game in Steam and start it once.
-2. Download `swl-enhanced-<version>.zip` from the project's Releases page and unpack it into a folder of its own.
-3. Run the installer in it:
-   - **Windows 10 and 11:** right-click `install.ps1` > "Run with PowerShell". Nothing else is needed.
-   - **Linux:** `./install.sh`. It needs `python3`. If the game stutters badly afterwards: `./install.sh directx`
+**Windows 10 and 11:** open PowerShell (Start, type "PowerShell", Enter; not as administrator) and paste this line:
 
-   The first time it asks whether you play with a controller. Without one you get only the addons, and the game keeps its own controls.
+```powershell
+irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
+```
 
-   It takes the fonts, icons and maps from your own game, which is why the download has none.
-4. In Steam, turn **Steam Input off** for the game (Properties > Controller), then start it.
+**Linux** (needs `curl` and `python3`):
 
-**Update:** the same with the new zip; your settings are kept. **Remove:** `remove.ps1` on Windows, `./install.sh remove` on Linux. More is in the `README.txt` of the zip.
+```sh
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash
+```
+
+Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
+
+**Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one.
+
+**Remove,** your settings included:
+
+| | |
+|---|---|
+| Windows | `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Remove` |
+| Linux | `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s -- remove` |
+
+### What the line does, and how to read it first
+
+It gets a script from this repository and runs it. A line like that is only as good as where it comes from, so look before you run it:
+
+```powershell
+irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 -OutFile install.ps1
+notepad install.ps1
+```
+
+The script finds the game (Steam, or Funcom's own installer; it asks only if it finds none or several), asks GitHub for the newest version, downloads its zip into a temporary folder, compares it with the published checksum, adds the fonts, icons and maps from your own copy of the game, copies the result into the game's folder, and clears up. If the game or its launcher runs, it waits until you have closed them.
+
+It needs no administrator, changes no setting of Windows, and sends nothing about you, the computer or the game. It does not switch off or go around Defender, SmartScreen, Smart App Control or the rule for scripts: if one of them stops it, it says so and ends. The files are not signed, so that can happen; [release/README.txt](release/README.txt) says what the messages mean. The checksum comes from the same place as the zip: it finds a damaged download, not a forged one.
+
+### Test versions
+
+For trying out what is not finished. The line remembers it, so later the short one is enough:
+
+| | Windows: behind `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1)))` | Linux: behind `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s --` |
+|---|---|---|
+| Test versions, too | `-Pre` | `pre` |
+| Only finished ones again | `-Stable` | `stable` |
+| One version by its number, also an older one | `-Version 0.1.0` | `version 0.1.0` |
+| Something does not work: a report for us, without names | `-Report` | |
+
+It never goes back to an older version by itself. After `-Version` the short line updates again.
+
+### By hand
+
+Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unfaiyted/swl-enhanced/releases) page, unpack it into a folder of its own, and double-click `WINDOWS-install` in it, or run `./install.sh`. More is in its `README.txt`. If the game stutters badly under Linux: `./install.sh directx`.
+
+### When it asks GitHub
+
+The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. GitHub sees your address on the internet, as with any page you open. The panel only says that there is a newer version, and its button opens that page in your browser; it never downloads or installs. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
 
 ### Building it yourself (Linux)
 

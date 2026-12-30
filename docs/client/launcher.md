@@ -59,7 +59,7 @@ If the DirectX 11 program cannot be started, it tries the other one.
 
 ## The controller, as built
 
-**A DLL of its own, `swlpad_launcher.dll`** (`src/launcher.cpp`). The loader's part: in a program named `ClientPatcher.exe` it starts a thread that reads `Launcher` in `swlpad.ini` (0 = off) and loads this DLL. No core, no addons, no live reload, no log of the loader. Missing, broken or something else under its name: nothing happens and Windows shows no error. With `Mode=2`, the game's own controls, no controller is read, but our panel is there, with the button to switch back.
+**A DLL of its own, `swlpad_launcher.dll`** (`src/launcher.cpp`). The loader's part: in a program named `ClientPatcher.exe` it starts a thread that reads `Launcher` in `swlpad.ini` (0 = off) and loads a copy of this DLL from `swlpad/run` (`src/copies.h`), so that an update can replace it while the launcher is open. No core, no addons, no live reload, no log of the loader. Missing, broken or something else under its name: nothing happens and Windows shows no error. With `Mode=2`, the game's own controls, no controller is read, but our panel is there, with the button to switch back.
 
 | File | Job |
 |---|---|
@@ -109,12 +109,13 @@ If Steam itself sends keys or clicks for the controller (Steam Input on), a pres
 The field below the launcher's box held an advertisement. Nothing comes any more, only a black veil is left (20 to 36 %), through which the desktop shows. Our panel lies there, 16 to 775 across and 549 to 675 down in places of the Flash. It is painted into the copy of the picture; Funcom's files and bitmap stay as they are.
 
 - **What it says:** name and version (in a release its number, otherwise the day it was built), which controller there is, and the hints. Instead of the controller, if it applies: that `swlpad.ini` could not be changed; that DirectX 9 is chosen in the options, with which this mod does not work (yes/no of the launcher's own button, read like all others); that this mod's controls are off in the game.
-- **One button:** "Play with: controller" or "the game's own controls". It changes `Mode` in `swlpad.ini`, only that line, as the game's menu does, and shows what the file then says. The controller in the launcher goes on until it is closed, so that it can be switched back at once; from the next start on `Mode=2` keeps the controller out here as well, and the button is for the mouse.
+- **One button:** "Play with: controller" or "the game's own controls". It changes `Mode` in `swlpad.ini`, only that line, as the game's menu does (and writes `Setup=0` if that was still 1: whoever chooses here has answered "How do you want to play?", so the game does not ask it), and shows what the file then says. The controller in the launcher goes on until it is closed, so that it can be switched back at once; from the next start on `Mode=2` keeps the controller out here as well, and the button is for the mouse.
 - **With the controller:** D-pad down from the lowest row. The same rules as for every other button: nothing by itself, only after letting go, half a second after any change. Not during a question or at the licence; then it is dark.
 - **With the mouse:** a hook for the messages of the launcher's own thread (`SetWindowsHookEx`, `WH_GETMESSAGE`) sees them before the launcher does. Presses and the wheel on the panel are taken out. For moves over it the launcher is told a bare place. So the link of the advertisement below cannot be opened by mistake. A press that began elsewhere, as when the window is pulled, goes on untouched. Without this hook there is no panel.
 - **Without a controller** nothing is moved to learn where things are. The panel is painted by the launcher's own numbers (`_x`, `_y`, `_xscale`, `_yscale`), and the first move of the mouse has to agree with them before the button works. The launcher is then read ten times a second.
 - **An advertisement after all:** if most of the field is solid for a second, the panel leaves it free, with its link, and only the line with the hints stays.
 - **Its ground is 95 % black**, as the desktop behind may be bright or dark.
+- **A newer version:** a line "Update to 0.2.0 is there" and a second button, 614 to 635 down, reached like the first with D-pad or mouse. It opens the page of that version in the browser and does nothing else. The question to GitHub runs on a thread of its own, once a day at most (`swlpad/update.txt`), only in a version that was released, and not with `Updates=0`. More in [release.md](../release.md#the-version). Whether a browser opens from the real launcher under Proton has not been tried.
 - `Launcher=0`: no panel, no hook, nothing.
 
 **Left as they are:** the community links stand in one text with "Server Status", which the launcher loads from the web. They cannot be taken out without reading and changing that text, so nothing is done there.
@@ -127,7 +128,7 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 
 If it can:
 
-- Our panel, below its button, gets "Shaders: 3,000 of 66,317 left" and Triangle "Prepare". Nothing starts by itself. While it works: a bar, the number, Triangle "Stop".
+- Our panel, below its button (beside a newer version, whose button lies there now, if there is one), gets "Shaders: 3,000 of 66,317 left" and Triangle "Prepare". Nothing starts by itself. While it works: a bar, the number, Triangle "Stop".
 - The work is done by the second process, not in the launcher. It gets a mode `prepare` that finds what is missing, makes it and writes it. The launcher only starts it, reads three numbers and says "stop". If it crashes, the launcher does not notice.
 - **One at a time.** The addon already opens `shaders.bin` so that only one can write, and a half written entry at the end is overwritten. But if it finds the file taken, it adds nothing for the rest of that session. So:
   - Start (as soon as the window closes) says "stop". The shader in work is finished, which took up to 2 s for the slowest, then the file is closed.

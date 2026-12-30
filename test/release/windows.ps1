@@ -28,6 +28,26 @@ function Run([string]$file, [string[]]$more) {
     $script:out = @(& $shell -NoProfile -File (Join-Path $Package $file) -Quiet @more 2>&1 | ForEach-Object { "$_" })
     return $LASTEXITCODE
 }
+# A .cmd as a double click starts it, but without anybody at the keyboard
+function Run-Cmd([string]$file, [string]$more) {
+    $i = New-Object System.Diagnostics.ProcessStartInfo
+    $i.FileName = Join-Path $env:windir 'System32\cmd.exe'
+    $i.Arguments = "/d /c `"`"$file`" $more`""
+    $i.UseShellExecute = $false
+    $i.RedirectStandardInput = $true
+    $i.RedirectStandardOutput = $true
+    $p = [System.Diagnostics.Process]::Start($i)
+    $p.StandardInput.Close()
+    $script:out = @($p.StandardOutput.ReadToEnd() -split "\r?\n")
+    $p.WaitForExit()
+    return $p.ExitCode
+}
+# The installer after a line of PowerShell of its own
+function Run-After([string]$first, [string]$more) {
+    $ErrorActionPreference = 'Continue'
+    $script:out = @(& $shell -NoProfile -Command "$first; & '$((Join-Path $Package 'install.ps1').Replace("'", "''"))' -Quiet $more; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { "$_" })
+    return $LASTEXITCODE
+}
 function Read-Text([string]$name) { return [IO.File]::ReadAllText((Join-Path $game $name)) }
 
 try {
@@ -71,6 +91,27 @@ try {
     Ok 'the core is new again' (Get-FileHash -LiteralPath $core).Hash (Get-FileHash -LiteralPath (Join-Path $Package 'mod/swlpad_core.dll')).Hash
     Ok 'only the core was written' (@($script:out | Where-Object { $_ -like 'installed: *' }) -join ',') 'installed: swlpad_core.dll'
 
+    Ok 'the helper is not installed unless asked for' (Test-Path -LiteralPath (Join-Path $game 'swlpad/addons/perf/swlpad_shaders.exe')) $false
+    Ok 'with -Helper it is' (Run 'install.ps1' ($at + '-Helper')) 0
+    Ok 'and there it is' (Test-Path -LiteralPath (Join-Path $game 'swlpad/addons/perf/swlpad_shaders.exe')) $true
+
+    # a report: what is ours is in it, names and chat are not
+    $me = [Environment]::UserName
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "10:00:00.000 swlpad loaded in C:\Users\Jane Doe\Games\x.exe`r`n10:00:01.000 core: started (built today)`r`n10:00:01.500 [perf] shared by $me and 10.1.2.3, jane.doe@example.org`r`n10:00:02.000 chat: Jane says hello`r`n10:00:03.000 [notes] buy milk`r`n")
+    Ok 'writes a report' (Run 'install.ps1' ($at + '-Report')) 0
+    $r = [IO.File]::ReadAllText((Join-Path $Package 'swlpad-report.txt'))
+    [IO.File]::Delete((Join-Path $Package 'swlpad-report.txt'))
+    Ok 'with our lines' ($r.Contains('core: started (built today)') -and $r.Contains('(2 lines of other kinds are left out)') -and $r.Contains('the one of this package')) $true
+    Ok 'without names, addresses and chat' ($r -match "Jane|Doe|example|10\.1\.2\.3|milk|shared by $([regex]::Escape($me)) ") $false
+    Ok 'every part about us worked' (($r -split '== Crashes')[0] -match 'not known: ') $false
+
+    # what the mod writes while the game runs
+    $scripts = Join-Path $game 'Scripts'
+    foreach ($d in $scripts, (Join-Path $game 'swlpad/run')) { [void][IO.Directory]::CreateDirectory($d) }
+    [IO.File]::WriteAllText((Join-Path $scripts 'pad'), "/setoption SwlPadArgs `"%1`"`n/setoption SwlPadCommand 1`n")
+    [IO.File]::WriteAllText((Join-Path $scripts 'mine'), '/say hello')
+    foreach ($f in 'swlpad/run/swlpad_12_0.dll', 'swlpad/addons/perf/results.csv', 'swlpad/addons/perf/shaders.bin', 'swlpad/addons/perf/addon.ini.bak') { [IO.File]::WriteAllText((Join-Path $game $f), 'x') }
+
     # the game is running: its loader is in use
     $loader = Join-Path $game 'faultrep.dll'
     [IO.File]::WriteAllText($loader, 'an older one, with swlpad_core.dll in it')
@@ -87,14 +128,20 @@ try {
     [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), 'x')
     Ok 'removes' (Run 'remove.ps1' $at) 0
     Ok 'an addon of the player stays' (Read-Text 'swlpad/addons/mine/main.lua') 'x'
-    Remove-Item -LiteralPath (Join-Path $game 'swlpad') -Recurse
+    Ok 'and a script of the player' (Read-Text 'Scripts/mine') '/say hello'
+    foreach ($d in 'swlpad', 'Scripts') { Remove-Item -LiteralPath (Join-Path $game $d) -Recurse }
     Ok 'nothing else is left' (Get-State $game) $before
 
     Ok 'installs for the game''s own controls' (Run 'install.ps1' ($at + '-Native')) 0
     Ok 'as the file says' ([bool]((Read-Text 'swlpad.ini') -match '(?m)^Mode=2')) $true
-    Ok 'the keys stay as they are' (Test-Path -LiteralPath $keys) $false
+    Ok 'and nobody is asked' ([bool]((Read-Text 'swlpad.ini') -match '(?m)^Setup=0')) $true
+    Ok 'the keys are there, too' (Read-Text 'Data/Gui/Custom/Hotkeys.xml') ([IO.File]::ReadAllText((Join-Path $Made 'Hotkeys.xml')))
     Ok 'removes that' (Run 'remove.ps1' $at) 0
     Ok 'nothing of it is left' (Get-State $game) $before
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.ini'), "[Settings]`nMode=0`n")
+    Ok 'installs over settings from before the question' (Run 'install.ps1' ($at + '-Native')) 0
+    Ok 'which stay to the letter, so nobody is asked' (Read-Text 'swlpad.ini') "[Settings]`nMode=0`n"
+    Ok 'removes them' (Run 'remove.ps1' $at) 0
 
     [IO.File]::WriteAllText($keys, '<Root/>')
     $with = Get-State $game
@@ -107,13 +154,67 @@ try {
     Ok 'removing leaves it' (Run 'remove.ps1' $at) 0
     Ok 'and nothing has changed' (Get-State $game) $with
     [IO.File]::Delete($loader)
+    # a computer that allows only simple scripts, and one that writes numbers and letters in its own way
+    Ok 'refuses where PowerShell is held short' (Run-After '$ExecutionContext.SessionState.LanguageMode = ''ConstrainedLanguage''' "-Game '$game'") 1
+    Ok 'and says so' ([bool]("$($script:out)" -match 'only simple scripts')) $true
+    Ok 'installs on a Turkish computer' (Run-After '[Threading.Thread]::CurrentThread.CurrentCulture = ''tr-TR''; [Threading.Thread]::CurrentThread.CurrentUICulture = ''tr-TR''' "-Game '$game'") 0
+    & $python.Source -I (Join-Path $PSScriptRoot 'same.py') (Join-Path $Made 'ui') $ui | Out-Host
+    Ok 'with the same result' $LASTEXITCODE 0
+    Ok 'removes that, too' (Run 'remove.ps1' $at) 0
+
+    # a zip that was damaged, or out of which a virus scanner took something
+    $whole = $Package
+    $Package = Join-Path $top ('My downloads (new) & more ' + [char]0xFC)
+    Copy-Item -LiteralPath $whole -Destination $Package -Recurse
+    $with = Get-State $game
+    $dll = Join-Path $Package 'mod/addons/perf/addon.dll'
+    [IO.File]::AppendAllText($dll, 'x')
+    Ok 'refuses a damaged package' (Run 'install.ps1' $at) 1
+    Ok 'and says that it is' ([bool]("$($script:out)" -match 'is damaged')) $true
+    [IO.File]::Delete($dll)
+    Ok 'refuses one with a file missing' (Run 'install.ps1' $at) 1
+    Ok 'and names the likely reason' ([bool]("$($script:out)" -match 'virus scanner')) $true
+    Ok 'and changes nothing at all' (Get-State $game) $with
+    [IO.File]::Copy((Join-Path $whole 'mod/addons/perf/addon.dll'), $dll)
+    [IO.File]::Delete((Join-Path $Package 'mod/addons/perf/swlpad_shaders.exe'))
+
+    if ($windows) { # a double click, on files marked as downloaded, with the rule for scripts that Windows comes with
+        Get-ChildItem -LiteralPath $Package -Recurse -File | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream 'Zone.Identifier' -Value "[ZoneTransfer]`r`nZoneId=3" }
+        $rule = $env:PSExecutionPolicyPreference
+        $env:PSExecutionPolicyPreference = 'Restricted'
+        Ok 'WINDOWS-install installs, also without the helper' (Run-Cmd (Join-Path $Package 'WINDOWS-install.cmd') "-Quiet -Native -Game `"$game`"") 0
+        Ok 'says how to reach the settings' ([bool]("$($script:out)" -match '/pad in the chat')) $true
+        $marked = @(Get-ChildItem -LiteralPath $game -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue })
+        Ok 'nothing in the game is marked as downloaded' $marked.Count 0
+        Ok 'our DLLs say what they are' ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName) 'SWL Enhanced'
+        Ok 'WINDOWS-report writes' (Run-Cmd (Join-Path $Package 'WINDOWS-report.cmd') "-Quiet -Game `"$game`"") 0
+        Write-Host ([IO.File]::ReadAllText((Join-Path $Package 'swlpad-report.txt')))
+        Ok 'WINDOWS-remove removes' (Run-Cmd (Join-Path $Package 'WINDOWS-remove.cmd') "-Quiet -Game `"$game`"") 0
+        Ok 'and all is as before' (Get-State $game) $with
+        Ok 'WINDOWS-install fails when that is not the game' (Run-Cmd (Join-Path $Package 'WINDOWS-install.cmd') "-Quiet -Game `"$top`"") 1
+        $env:PSExecutionPolicyPreference = $rule
+        $alone = Join-Path $top 'started inside the zip'
+        [void](New-Item -ItemType Directory -Path $alone)
+        [IO.File]::Copy((Join-Path $Package 'WINDOWS-install.cmd'), (Join-Path $alone 'WINDOWS-install.cmd'))
+        Ok 'WINDOWS-install alone, as from inside the zip' (Run-Cmd (Join-Path $alone 'WINDOWS-install.cmd') '') 1
+        Ok 'and says what to do' ([bool]("$($script:out)" -match 'Extract All')) $true
+    }
+    $Package = $whole
+
+    if ($windows -and $env:GITHUB_ACTIONS) { # without Steam: what the game's own launcher notes
+        [void](New-Item -Path 'HKCU:\Software\Funcom\the secret world' -Force)
+        Set-ItemProperty -Path 'HKCU:\Software\Funcom\the secret world' -Name LastInstalledClient -Value $game
+        Ok 'finds the game without Steam' (Run 'install.ps1' @()) 0
+        Ok 'and removes it there' (Run 'remove.ps1' @()) 0
+        Remove-Item -Path 'HKCU:\Software\Funcom' -Recurse
+    }
     Ok 'refuses a folder that is not the game' (Run 'install.ps1' @('-Game', $Made)) 1
 
     if ($windows) { # as under Program Files with strict rights
         $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
         & icacls.exe $game /deny "${me}:(WD,AD)" | Out-Null
         Ok 'refuses where it may not write' (Run 'install.ps1' $at) 1
-        Ok 'and says what to do' ([bool]($script:out -match 'Run as administrator')) $true
+        Ok 'and says what to do' ([bool]($script:out -match 'Move the game to another place')) $true
         & icacls.exe $game /remove:d $me | Out-Null
     }
 } finally { Remove-Item -LiteralPath $top -Recurse -Force -ErrorAction SilentlyContinue }

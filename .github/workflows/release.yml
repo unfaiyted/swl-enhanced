@@ -1,4 +1,4 @@
-# Makes a release from a version tag: builds, tests on Linux and Windows, and leaves a draft that somebody has to publish. See docs/release.md.
+# Makes a release from a version tag: builds, tests on Linux and Windows. A tag with a dash (v0.1.0-pre.1) is published at once as a pre-release, which nobody gets who does not ask for test versions; any other is left as a draft that somebody has to publish. See docs/release.md.
 # Started by hand it does the same without a release, to try the Windows scripts. Never runs on ordinary pushes or pull requests.
 name: Release
 on:
@@ -50,6 +50,10 @@ jobs:
           cp build/notes.md build/release/
       - name: Linux installer
         run: test/release/linux.sh "build/release/swl-enhanced-$VERSION"
+      - name: The one line for Linux
+        run: test/release/online.sh "build/release/swl-enhanced-$VERSION.zip"
+      - name: A program for the Windows test
+        run: toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Isrc -o build/test/consts.exe test/consts.cpp -ld3d11 -ld3dcompiler_47
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
@@ -68,6 +72,7 @@ jobs:
             build/release-test/ui
             build/release-test/Hotkeys.xml
             build/test/fakegame.exe
+            build/test/consts.exe
           if-no-files-found: error
           retention-days: 5
 
@@ -104,15 +109,23 @@ jobs:
       - name: Installer, PowerShell 7
         shell: pwsh
         run: .\test\release\windows.ps1 -Package $env:UNPACKED -Made made\release-test
-      # A question, not a condition, until it has been answered once (docs/release.md); the answer is in the summary of the run
-      - name: Does Windows load our DLL?
+      # A server on that computer stands in for GitHub's releases
+      - name: The one line, Windows PowerShell 5.1
         if: ${{ !cancelled() }}
-        continue-on-error: true
         shell: powershell
-        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe
+        run: .\test\release\online.ps1 -Zip (Get-ChildItem package\*.zip | Select-Object -First 1).FullName -Made made\release-test
+      - name: The one line, PowerShell 7
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: .\test\release\online.ps1 -Zip (Get-ChildItem package\*.zip | Select-Object -First 1).FullName -Made made\release-test
+      # What it saw is in the summary of the run
+      - name: Our DLLs in a stand-in for the game
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe -Consts made\test\consts.exe
 
-  draft:
-    name: Draft release
+  release:
+    name: Pre-release, or a draft
     needs: [build, windows]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
@@ -124,7 +137,8 @@ jobs:
         with:
           name: package
           path: package
-      - name: Make the draft
+      # First a draft with all files in it, then published if it is a test version: so nobody ever finds a release without its files
+      - name: Make it
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -138,3 +152,4 @@ jobs:
             true) gh release upload "$GITHUB_REF_NAME" --clobber ./*.zip SHA256SUMS ;;
             *) echo "::error::$GITHUB_REF_NAME is already published; its files are not replaced"; exit 1 ;;
           esac
+          case "$GITHUB_REF_NAME" in *-*) gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease;; esac

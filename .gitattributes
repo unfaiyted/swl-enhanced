@@ -1,0 +1,2 @@
+# cmd.exe reads them wrong with other line ends
+*.cmd -text
