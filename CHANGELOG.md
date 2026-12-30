@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **The freeze when changing characters is repaired.** Its cause was our own switch "Names for crash reports only when needed" (`symbols`) in Perf: the game writes a small report of its own at the first change of character, needs these names for it, and got stuck. Found by trying the switches in groups; without this one two changes in a row went well with nearly everything else on. The switch is gone. If you had it on, nothing needs to be done, the old setting is ignored
 - **The project is called SWL Enhanced now**, as it does much more than controllers. Names inside the game's folder (`swlpad`) stay, so settings and installs carry on
 - **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory. It also notices when the thread that draws ends while the game goes on, and writes down its last errors. How much of that thread's memory for calls was ever used is in the log at each change between login, characters and world
 - **The game could refuse to close** if it ended in the very moment in which `Watch` was looking at it. Rare, but found in a test of its own and repaired

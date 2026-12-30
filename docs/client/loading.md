@@ -313,6 +313,32 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 `tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
 
+## The freeze at changing characters (2026-12-30)
+
+From the world back to the list of characters, the list was reached (state 6) and then no picture came any more. Never at the first login. Cause: our switch `symbols`, which is taken out.
+
+**What was seen.** The main thread waits at 0xC5FB92 for the drawing thread to finish the picture. The drawing thread is no longer there: it ended while it held the drawing lock (0x26C2408), and Windows gives such a lock to nobody else.
+
+**What the drawing thread did.** At the first change of character of a session a check of the client's own fails in its shadows, `nTotalDSTs <= nMaxDSTs`, `ShadowmapsPool.cpp` line 386 (0xD804F0, on the way 0xC60DF0 > 0xC62D00 > 0xC626F0 > 0xD800B0, all under the drawing lock). It does so without us, too, and the client goes on. But it writes a report first (0x45ED20):
+
+1. Where are we? 0x468F50, at 0x45EDD6. It asks 0x468990 for the names of all functions, and that reads them if they are not there.
+2. Only then: was this place reported before (list at 0x25688BC)? If so, nothing more.
+3. What are the places called (0x468CC0), and into the log.
+
+Because 1 comes before 2, a second change also needs the names, though it writes nothing.
+
+**Counted**, from the client's logs of that day:
+
+| | Names there | Names let go by `symbols` |
+|---|---|---|
+| First change of character | 5 of 5 went well, each with the report | 5 of 5 froze, each without it |
+
+**How it was found.** All switches of Perf were tried in groups, each with two changes of character. The groups without `symbols` went well, those with it froze, and `store`, suspected first, was not needed for it. The client's own log then showed the difference: the report about the shadows stands in each good session and in no frozen one. The counter-check: everything on except `symbols`, `stacks` and `jobstacks`, two changes, both good. The same set with `symbols` and without `store` had frozen at the first.
+
+**Not known:** how exactly the thread ends while it reads the names. A program of its own, with 75 DLLs and 1 MB of stack, read them without trouble and used about 10 KB of stack (`test/findspace.h` does it as well). So there is no way known to be safe to let go of the names, and with the first report the memory would be taken again anyway.
+
+**What stays of the search:** `hang.txt` says when the drawing thread ends and how, and the log says how deep its stack was used. `test/charchange.sh` goes list, world, list, world with all switches on; the made-up client has no shadows, so it would not have found this one.
+
 ## Everybody around you is made in one frame
 
 2026-12-30, 12:31:48, zone 5060, a jump pad: one frame of 184 ms, 183 of them work of the main thread; 72 ms two seconds before. From the samples of `watch` (159 of the 184 ms were seen):
