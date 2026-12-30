@@ -4,14 +4,14 @@ import com.GameInterface.Inventory;
 import com.Utils.ID32;
 class SwlPadBank {
     static var W:Number = 640; static var H:Number = 540; static var X2:Number = 334; static var VAR:String = "bank_window"; static var LETTER:String = "This is part of a letter you are writing."; static var WAIT:String = "One moment, the game is still moving the last thing.";
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var looks:Number; var lookedAt:Number;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var looks:Number; var lookedAt:Number;
     var panes:Array; var side:Number; var tabs:Array; var alone:MovieClip; var rooms:Array; var cabal:Boolean; var own:Inventory; var shared:Inventory; // alone: the heading in place of the tabs, for somebody without a cabal
     var carry:Object; var about:Object; var wait:Object; var tidy:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; var shownAt:Number; // carry, about: {p, pos, kind} of what is carried, and of what the menu is about
     var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var pick:SwlPadPick; var split:SwlPadSplit; var more:SwlPadMore;
 
     function SwlPadBank(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = parked = given = seen = cabal = bad = false; n = at = getTimer(); tries = 0; side = 0; said = ""; still = 0; mc._visible = false; looks = lookedAt = 0; look();
-        var self:SwlPadBank = this; clock = b.root.createEmptyMovieClip("bankclock", 43); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "bankclock", this, false);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Bank");
@@ -28,6 +28,7 @@ class SwlPadBank {
     // ---- following the game's window ----
     static function win():MovieClip { return _root["bank"]["m_Window"]; }
     static function wanted():Boolean { return Boolean(DistributedValue.GetDValue(VAR, false)); }
+    function rests():Boolean { return !open && !seen && !parked; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); var w:MovieClip = win();
         if (w == undefined || !wanted()) { seen = given = parked = false; if (open) { host.showScreen(0); SwlPadCfg.tap("NONE"); } return; }
@@ -42,7 +43,7 @@ class SwlPadBank {
         var w:MovieClip = win(); if (host.next == 10 && w != undefined) { parked = true; return; }
         if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
     }
-    function stop():Void { hideTip(); clock.removeMovieClip(); if (win() != undefined) win()._visible = true; }
+    function stop():Void { hideTip(); SwlPadRota.end(this); if (win() != undefined) win()._visible = true; }
     function hasCabal():Boolean { return _global.com.GameInterface.Guild.GuildBase.HasGuild() == true && shared.IsInitialized(); } // as the game decides about its own tab
 
     // ---- items ----

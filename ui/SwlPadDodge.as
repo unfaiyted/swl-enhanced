@@ -16,6 +16,7 @@ class SwlPadDodge {
         var l:Number = LEFT - (name.text == "" ? 4 : B == "" ? 56 : n ? 90 : 40); var r:Number = LEFT + W + (t > 0 ? 54 : 4); var tall:Number = name.text == "" && !(t > 0) ? H + 8 : 22;
         SwlPadArt.wipe(back); SwlPadArt.box(back, l, -tall / 2, r - l, tall, Math.min(6, tall / 3), SwlPadArt.GROUND, 66); back._visible = SwlPadCfg.num("Dodge.Back") != 0; SwlPadArt.wipe(flash); SwlPadArt.ring(flash, l, -tall / 2, r - l, tall, Math.min(6, tall / 3), 2, READY, 100);
     }
+    var part:Number; var shining:Boolean; // as they were last set: also the same value costs the client
     function preview(v:Boolean):Void { trying = v; frame(); }
     // Seconds until the next dodge, 0 if it is ready.
     function left():Number {
@@ -32,7 +33,7 @@ class SwlPadDodge {
         var how:Number = SwlPadCfg.num("Dodge.Show"); var n:Number = left(); if (host.tick % 8 == 5) tidy(n == 0); var seen:Boolean = how > 0 && !host.frames.open && (trying || how == 1 || n > 0 || host.character.IsInCombat() == true || getTimer() - at < 900); if (mc._visible != seen) mc._visible = seen;
         var s:String = n > 0 ? (n < 10 ? String(Math.floor(n * 10) / 10) : String(Math.ceil(n))) : "Ready"; if (n > 0 && n < 10 && s.indexOf(".") < 0) s += ".0";
         if (s != state) { var was:String = state; if (was == "" || (was == "Ready") != (s == "Ready")) { paint(n == 0); name.textColor = n == 0 ? SwlPadArt.TEXT : SwlPadArt.FAINT; if (n == 0 && was != "") at = getTimer(); } state = s; SwlPadFrames.write(time, SwlPadCfg.num("Dodge.Time") > (s == "Ready" ? 1 : 0) ? s : ""); }
-        if (!seen) return; fill._xscale = n > 0 ? 100 * Math.max(0, Math.min(1, 1 - n / whole)) : 100;
-        var since:Number = getTimer() - at; flash._visible = n == 0 && since < 900 && SwlPadCfg.num("Dodge.Flash") != 0; if (flash._visible) flash._alpha = 100 * (1 - since / 900); // it catches the eye, once
+        if (!seen) return; var full:Number = n > 0 ? 100 * Math.max(0, Math.min(1, 1 - n / whole)) : 100; if (full != part) fill._xscale = part = full;
+        var since:Number = getTimer() - at; var lit:Boolean = n == 0 && since < 900 && SwlPadCfg.num("Dodge.Flash") != 0; if (lit != shining) flash._visible = shining = lit; if (lit) flash._alpha = 100 * (1 - since / 900); // it catches the eye, once
     }
 }

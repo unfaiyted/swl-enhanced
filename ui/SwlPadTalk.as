@@ -4,20 +4,21 @@ import com.GameInterface.QuestsBase;
 import com.GameInterface.Game.CharacterBase;
 import com.Utils.ID32;
 class SwlPadTalk {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var ask:SwlPadTalkAsk; var from:Number; var check:ID32; var npc:ID32; var at:Number; var tries:Number; var shownAt:Number;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var ask:SwlPadTalkAsk; var from:Number; var check:ID32; var npc:ID32; var at:Number; var tries:Number; var shownAt:Number;
     var tag:MovieClip; var plate:MovieClip; var label:TextField; var wide:Number; var cur:String; var lit:MovieClip; var setAt:Number; var sure:String; var sureAt:Number;
 
     function SwlPadTalk(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; n = getTimer(); from = 0; sure = ""; cur = ""; setAt = 0; mc._visible = false; tag = SwlPadArt.clip(mc, "tag"); plate = SwlPadArt.clip(tag, "plate"); var g:MovieClip = SwlPadArt.clip(tag, "g"); g._x = 13; g._y = 12; SwlPadArt.glyph(g, true, 2, 1.2);
         label = SwlPadArt.text(tag, "label", 24, 1, 300, 13, "left", true, SwlPadArt.TEXT); wide = 0; ask = new SwlPadTalkAsk(b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
-        var self:SwlPadTalk = this; clock = b.root.createEmptyMovieClip("talkclock", 42); clock.onEnterFrame = function() { self.tick(); };
+        SwlPadRota.add(b, "talkclock", this, true);
     }
-    function stop():Void { QuestsBase.SignalOpenMissionWindow.Disconnect(onUse, this); dark(); npc = undefined; ask.stop(); clock.removeMovieClip(); }
+    function stop():Void { QuestsBase.SignalOpenMissionWindow.Disconnect(onUse, this); dark(); npc = undefined; ask.stop(); SwlPadRota.end(this); }
 
     // ---- following the game's window. "Locked" is its word for being open in front of the player ----
     static function key(id:ID32):String { return id.GetType() + "_" + id.GetInstance(); }
     static function gameWin(id:ID32):MovieClip { return _root["dialoguecontroller"]["m_DialogueWindows"][String(id)]; }
-    function onUse(id:ID32):Void { check = id; } // the same signal opens and closes it, so tick() looks at what the game made of it
+    function onUse(id:ID32):Void { check = id; SwlPadRota.wake(); } // the same signal opens and closes it, so tick() looks at what the game made of it
+    function rests():Boolean { return !open && npc == undefined && check == undefined && !ask.wait.length; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); var w:MovieClip; // time, not frames: the frame rate varies a lot
         if (check != undefined) { var c:ID32 = check; check = undefined; w = gameWin(c); if (w == undefined) SwlPadBar.say("talk: the game's window was not found, leaving it alone"); else if (w["IsLocked"]() && (npc == undefined || key(npc) != key(c)) && SwlPadCfg.num("Settings.OurTalk") != 0) { dark(); npc = c; tries = 0; cur = sure = ""; shownAt = n; } }

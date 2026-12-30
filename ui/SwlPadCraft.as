@@ -6,7 +6,7 @@ import com.Utils.ID32;
 class SwlPadCraft {
     static var VAR:String = "ItemUpgradeWindow"; static var TARGET:Number = 0; static var SECOND:Number = 1; static var FEED:Number = 3; static var LAST:Number = 7; static var UPGRADE:Number = 0; static var FUSE:Number = 1; static var APART:Number = 2; static var FUSING:Number = 9452; // places of the game's bench (2 is only its preview); its lore tag that unlocks fusing
     static var inst:SwlPadCraft;
-    var host:SwlPadBar; var view:SwlPadCraftView; var mc:MovieClip; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var shownAt:Number; var still:Number; var voidAt:Number;
+    var host:SwlPadBar; var view:SwlPadCraftView; var mc:MovieClip; var open:Boolean; var n:Number; var at:Number; var tries:Number; var shownAt:Number; var still:Number; var voidAt:Number;
     var parked:Boolean; var given:Boolean; var seen:Boolean; var linked:Boolean; var opening:Number; var emptying:Boolean; var emptyAt:Number; var after:Number; var failed:Object; // the game's window
     var bench:Inventory; var benchAt:Number; var tab:Number; var side:Number; var spot:Number; var sel:Number; var top:Number; var list:Array;
     var want:Object; var wait:Object; var homes:Array; var worn:Object; var work:Object; var ask:Object; var done:Object; var res:Object; var fresh:Boolean; var said:String; var news:String; // said: refused; news: told
@@ -14,7 +14,7 @@ class SwlPadCraft {
     function SwlPadCraft(m:MovieClip, b:SwlPadBar) {
         inst = this; mc = m; host = b; open = parked = given = seen = linked = emptying = fresh = false; n = at = shownAt = emptyAt = after = getTimer(); tries = still = opening = tab = spot = sel = top = 0; side = 1; list = []; homes = []; worn = {}; failed = {}; res = {}; said = news = "";
         table();
-        var self:SwlPadCraft = this; clock = b.root.createEmptyMovieClip("craftclock", 54); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "craftclock", this, false);
     }
     var made:Boolean; // the parts of the window come when it is opened for the first time: the client goes through all there are, also hidden ones
     // From other screens: opens crafting with this item on the bench. inventory: host.bag, or host.gadgets for what is worn. Without arguments it only opens.
@@ -41,6 +41,7 @@ class SwlPadCraft {
     static function win():MovieClip { return _root["itemupgrade"]["m_Window"]; }
     function table():Void { benchAt = getTimer(); bench = SwlPadCells.store(bench, _global.Enums.InvType.e_Type_GC_CraftingInventory, host.me); }
     static function wanted():Boolean { return DistributedValue.GetDValue(VAR, false) == true; }
+    function rests():Boolean { return !open && !seen && !opening && !after && !emptying && want == undefined; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); var w:MovieClip = win();
         if (w == undefined || !wanted()) {
@@ -67,7 +68,7 @@ class SwlPadCraft {
         if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = false; side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } view.settle(); SwlPadArt.appear(mc); view.redraw(); return; }
         homes = []; if (given) return; if (win() == undefined || !wanted()) { opening = 0; want = undefined; DistributedValue.SetDValue(VAR, false); return; } if (host.next == 10) { parked = true; return; } want = undefined; emptying = true; emptyAt = n; failed = {};
     }
-    function stop():Void { view.hideTip(); view.buy.stop(); clock.removeMovieClip(); if (linked) CI().SignalCraftingResultFeedback.Disconnect(onResult, this); if (!given && ours() && seen) DistributedValue.SetDValue(VAR, false); inst = undefined; } // closing it is what brings the things back
+    function stop():Void { view.hideTip(); view.buy.stop(); SwlPadRota.end(this); if (linked) CI().SignalCraftingResultFeedback.Disconnect(onResult, this); if (!given && ours() && seen) DistributedValue.SetDValue(VAR, false); inst = undefined; } // closing it is what brings the things back
     // After our screen: one thing after the other goes back, then the game's window closes, which tries once more itself.
     function empty():Void {
         if ((wait != undefined || work != undefined) && n - emptyAt < 8000) return; if (n - emptyAt < 8000) for (var i:Number = 0; i <= LAST; i++) if (bench.GetItemAt(i) != undefined && !failed["p" + i]) { if (!home(i)) failed["p" + i] = true; return; }

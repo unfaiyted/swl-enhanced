@@ -85,8 +85,8 @@ class SwlPadBar {
     function potions(v:Boolean):Void { if (v) { character.SignalPotionCooldown.Connect(onPotionCd, this); character.SignalEndPotionCooldown.Connect(onPotionCdEnd, this); } else { character.SignalPotionCooldown.Disconnect(onPotionCd, this); character.SignalEndPotionCooldown.Disconnect(onPotionCdEnd, this); } }
     function alive():Void { potions(false); character = Character.GetClientCharacter(); potions(true); } // the game may have made a new one
     function stop():Void {
-        SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
-        SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop();
+        SwlPadMeter.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         Shortcut.SignalCooldownTime.Disconnect(onCooldown, this); Shortcut.SignalShortcutEnabled.Disconnect(onEnabled, this);
         Shortcut.SignalShortcutRangeEnabled.Disconnect(onRange, this); Shortcut.SignalShortcutUsed.Disconnect(onUsed, this);
         belongings(false);
@@ -162,8 +162,8 @@ class SwlPadBar {
         for (var h:Number = 0; h < hide.length; h++) { var c:MovieClip = _root[hide[h]]; if (c._visible) c._visible = false; }
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
-    function request(n:Number):Void { if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
-    function showScreen(n:Number):Void { next = n; if (n != shown) mouse.spots.came = getTimer(); if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
+    function request(n:Number):Void { SwlPadRota.wake(); if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
+    function showScreen(n:Number):Void { next = n; SwlPadRota.opens(screens[n]); if (n != shown) mouse.spots.came = getTimer(); if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
     // The DLL has to know which screen has the pad: chat, map and screens beside the game are treated differently there. It answers by setting m, which then changes nothing.
     function tell(n:Number, light:Boolean):Void { told = n; echoes.push(n); SwlPadCfg.steps("now", opening, light ? n + 256 : n); }
     function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game
@@ -346,7 +346,7 @@ class SwlPadBar {
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
         goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
-        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
+        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (tracker.dirty || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
         target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }

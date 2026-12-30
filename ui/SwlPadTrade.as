@@ -6,7 +6,7 @@ class SwlPadTrade {
     static var W:Number = 760; static var H:Number = 510; static var VAR:String = "tradepost_window"; static var ME:Number = 24; static var WRITE:Number = 14; static var ASK:Number = 10; // screens: this one, the keyboard, a question of the game
     static var SEARCH:Number = 0; static var SELL:Number = 1; static var SALES:Number = 2; static var BOUGHT:Number = 3; static var MAIL:Number = 4; static var TABS:Array = ["Search", "Sell", "Your sales", "Bought", "Mail"];
     static var PAGE:Number = 8; static var LABELS:Array = ["Category", "Kind", "Rarity", "Words", "Exact name", "Usable only", "Stack size", "Order"];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var clock:MovieClip; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var fresh:Boolean; var shownAt:Number;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var parked:Boolean; var given:Boolean; var seen:Boolean; var fresh:Boolean; var shownAt:Number;
     var entry:Number; var tab:Number; var tabs:Array; var pages:Array; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var verb:String; var help:SwlPadHint; var tip:Object; var still:Number;
     var wait:Object; var said:String; var bad:Boolean; var calm:Boolean; var actedAt:Number; // an answer of the server awaited, the last message
     var f:Object; var types:Array; var kinds:Array; var filters:SwlPadList; var found:SwlPadList; var all:Array; var inList:Boolean; var out:Boolean; var searchedAt:Number; var touched:Number; var count:TextField;
@@ -18,7 +18,7 @@ class SwlPadTrade {
         f = {type:0, kind:0, rare:0, words:"", exact:false, usable:false, stack:0, order:0};
         stores();
         var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Connect(onResults, this); T.SignalNewMail.Connect(onMail, this); T.SignalMailUpdated.Connect(onMail, this); T.SignalMailDeleted.Connect(onMailGone, this);
-        var self:SwlPadTrade = this; clock = b.root.createEmptyMovieClip("tradeclock", 50); clock.onEnterFrame = function() { if (!b.gone()) self.tick(); }; // runs while we are hidden too
+        SwlPadRota.add(b, "tradeclock", this, false);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Auction house"); money = new SwlPadHint(mc, "money", W - 324, 13, 300, 14, "right", false, SwlPadArt.COIN); tabs = SwlPadArt.strip(mc, "tab", 24, 44, 570, 5, TABS); note = SwlPadArt.text(mc, "note", 600, 48, W - 624, 13, "right", false, SwlPadArt.FAINT);
@@ -42,6 +42,7 @@ class SwlPadTrade {
     static function win():MovieClip { return _root["tradepost"]["m_Window"]; }
     static function wanted():Boolean { return Boolean(DistributedValue.GetDValue(VAR, false)); }
     function typing():Boolean { return (host.shown == WRITE || (host.shown == 10 && host.screens[10].from == WRITE)) && host.write.goal.back == ME; }
+    function rests():Boolean { return !open && !seen && !parked; } // see SwlPadRota
     function tick():Void {
         n = getTimer(); var w:MovieClip = win(); // time, not frames: the frame rate varies a lot
         if (w == undefined || !wanted()) { seen = given = parked = false; if (open || typing()) { host.showScreen(0); SwlPadCfg.tap("NONE"); } fresh = true; return; }
@@ -60,7 +61,7 @@ class SwlPadTrade {
         fresh = true; out = false; wait = undefined; if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
     }
     function stop():Void {
-        hideTip(); clock.removeMovieClip(); if (win() != undefined) win()._visible = true; if (open) _global.com.GameInterface.Chat.SignalShowFIFOMessage.Disconnect(onNews, this);
+        hideTip(); SwlPadRota.end(this); if (win() != undefined) win()._visible = true; if (open) _global.com.GameInterface.Chat.SignalShowFIFOMessage.Disconnect(onNews, this);
         var T:Object = SwlPadTradeData.api(); T.SignalSearchResult.Disconnect(onResults, this); T.SignalNewMail.Disconnect(onMail, this); T.SignalMailUpdated.Disconnect(onMail, this); T.SignalMailDeleted.Disconnect(onMailGone, this);
     }
 
