@@ -24,4 +24,4 @@ for c, d in tags(src):
     if c in (75, 73) and struct.unpack_from('<H', d)[0] in new: out += tag(c, struct.pack('<H', new[struct.unpack_from('<H', d)[0]]) + d[2:])
 for i, n in want.items(): out += tag(56, struct.pack('<HH', 1, new[i]) + n + b'\0')
 ver, b = load(sys.argv[2]); s = start(b); body = b[:s] + out + b[s:]
-open(sys.argv[2], 'wb').write(b'CWS' + bytes([ver]) + struct.pack('<I', len(body) + 8) + zlib.compress(body, 9))
+open(sys.argv[2], 'wb').write(b'FWS' + bytes([ver]) + struct.pack('<I', len(body) + 8) + body)
