@@ -1,6 +1,8 @@
 // Shaders nobody has met yet but somebody will (t_ready.h), worked out from those in the client's file. Which those are, what tells that two of them are the same, and the file they are kept in. No Windows and nothing of the client, so ./build.sh test can check it.
-//  - First about 10,400 single forms: those in the file, but lit by the light that is stored in the corners (VERTEX_LIGHTING 1), where the file does not have that. Without them the drawing stands still. On a first visit to a zone 13 of the 16 single forms that were missing were of this kind.
-//  - Then about 28,700 for `instance`: one for each single form in the file. 109 of 113 of that visit.
+//  - About 5,100 single forms of the materials of the game (materials.h) that the file does not have in any light. Without single forms the drawing stands still. On a first visit to New Dawn 31 of the 47 that were missing were of this kind, but the rules were made with that zone in view; on the next one, the Blue Mountain, none of 3.
+//  - About 10,400 single forms in the file, but lit by the light that is stored in the corners (VERTEX_LIGHTING 1), where the file does not have that. All 3 of the Blue Mountain, 13 of 16 of Kaidan, none of New Dawn. The likelier half comes before the next, the other half after its first fifth.
+//  - About 28,700 for `instance`: one for each single form in the file. All 27 of the Blue Mountain, 109 of 113 of Kaidan. The drawing does not wait for these.
+//  - Then, only as long as the file is small enough (ROOM), the materials in scenes that are seldom.
 //  - What is most like what this computer has used comes first (Likely).
 //  - Half of them come out alike, because a source does not look at every option. The proof is the text after the preprocessor, with target and flags: that is all the compiler gets to see. Its MD5 is the name under which the finished shader is kept, once.
 //  - The file: a row for each variant. Where its shader is new, that follows packed; otherwise the row says in which row it is. They are much alike, so most are packed as what differs from another one (`base`), which stands for itself.
@@ -9,6 +11,7 @@
 #include <map>
 #include <math.h>
 #include "ready.h"
+#include "materials.h"
 #include "second.h"
 namespace every {
 using namespace shipped;
@@ -41,13 +44,19 @@ static const Scene FAR_SCENES[] = { // the same for `instance`; light from the c
     {"ModelDepthPass", PS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1 DITHER=1", 0}, {"ModelDepthPass", PS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1 DITHER=1", 0}, {"ModelDepthPass", VS, "", "DEPTH_PASS=1 MRT_FNORMAL=1 WRITE_NORMAL=1 ZSHIFT=1", 0}, {"ModelDepthPass", VS, "", "MRT_FNORMAL=1 WRITE_NORMAL=1 SKIN=1 ZSHIFT=1", 0},
     {"ModelColorPass", PS, "ALPHABLENDED=1", "VERTEX_LIGHTING=1 ZSHIFT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "RIMLIGHT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ZSHIFT=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ALPHABLENDED=1 VERTEX_LIGHTING=1", 0}, {"ModelColorPass", PS, "ALPHABLENDED=0", "ALPHABLENDED=1 VERTEX_LIGHTING=1 ZSHIFT=1", 0},
 };
+// A scene for one group, with the places of its options looked up. ok: the client has them all
+struct Adds { struct Set { int at, n; U v; }; bool ok = false, many = false; std::vector<Set> when, put; const U8* count = 0; int uv = 0, more = 0; U sharp = 0;
+    Adds(const Scene& c, const Way& w) : count(w.count), more(c.uv), sharp(w.sharp) { auto read = [&](const char* t, std::vector<Set>& to) { std::string all = t; for (size_t i = 0; i < all.size();) { size_t e = all.find('=', i), z = std::min(all.find(' ', i), all.size()); if (e >= z) return false; auto o = made::option(w.s->options, all.substr(i, e - i).c_str()); if (!o) return false; if (o->name == "USE_INSTANCING") many = true; to.push_back({made::SHARED + o->at, o->n, (U)atoi(all.c_str() + e + 1)}); i = z + 1; } return true; };
+        ok = c.name == w.s->name && c.kind == w.s->kind && read(c.when, when) && read(c.set, put); if (more) { auto o = made::option(w.s->options, "NUM_UVS"); if (!o) ok = false; else uv = made::SHARED + o->at; } }
+    bool of(const U8* key, U8* out) const { for (auto& x : when) if (made::bits(key, x.at, x.n) != x.v) return false; memcpy(out, key, KEY); for (auto& x : put) made::put(out, x.at, x.n, x.v); if (more) { U n = made::bits(out, uv, 3) + more; if (n > 4) return false; made::put(out, uv, 3, n); } for (int i = 0; i < KEY; i++) out[i] &= count[i]; U w = get(out) | sharp; memcpy(out, &w, 4); return true; } // an option that does not count is not in the client's key either
+};
 // ---------- in which order ----------
 // How usual are the settings of a key among those this computer has used? Tried on the visit above with what was known before: the first tenth held a third of the shaders for pixels and most of those for corners that were wanted, the first half three quarters and more
 struct Likely { const Stage* s; std::vector<std::map<U, U>> n; U all = 0; Likely(const Stage& s) : s(&s), n(s.options.size()) {}
     static bool skip(const Option& o) { return o.name == "USE_INSTANCING"; }
     void add(const U8* k) { all++; for (size_t i = 0; i < n.size(); i++) n[i][made::bits(k, made::SHARED + s->options[i].at, s->options[i].n)]++; }
     float odds(const U8* k) const { float f = 0; if (all) for (size_t i = 0; i < n.size(); i++) if (!skip(s->options[i])) { auto x = n[i].find(made::bits(k, made::SHARED + s->options[i].at, s->options[i].n)); f += logf(((x == n[i].end() ? 0 : x->second) + .5f) / (all + 1)); } return f; } };
-struct One { U8 key[KEY]; U at; float odds; }; enum { BANDS = 5 }; static const float BAND[BANDS] = {.05f, .1f, .2f, .5f, 1};
+struct One { U8 key[KEY]; U at, scene; float odds; }; enum { BANDS = 5 }; static const float BAND[BANDS] = {.05f, .1f, .2f, .5f, 1};
 // Into bands, the likeliest first; within a band by key, as neighbours are much alike and pack well. The same key only once. from: where each band begins
 inline void order(std::vector<One>& v, size_t from[BANDS + 1]) {
     auto key = [](const One& a, const One& b) { return memcmp(a.key, b.key, KEY); }; std::sort(v.begin(), v.end(), [&](const One& a, const One& b) { return key(a, b) < 0; }); v.erase(std::unique(v.begin(), v.end(), [&](const One& a, const One& b) { return !key(a, b); }), v.end()); std::stable_sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.odds > b.odds; });
@@ -70,7 +79,7 @@ inline bool unpack(const std::string& base, const U8* p, U n, U len, std::string
 }
 // ---------- the file ----------
 struct Row { U magic, sum, mark; U8 key[KEY]; Text text; U len, size, at; }; // size: so many bytes follow; at: the row its base is in, or 0. size 0: `at` is the row that has the shader. sum: over what comes behind it in the row. The shader has its own check value inside
-static_assert(sizeof(Row) == 72, "laid out without gaps"); enum : U { ROW = 0x31565753, FULL = 96u << 20 }; static const char HEAD[17] = "swlpad variants1"; enum { FIRST = 16 };
+static_assert(sizeof(Row) == 72, "laid out without gaps"); enum : U { ROW = 0x31565753, FULL = 96u << 20, ROOM = 64u << 20 }; static const char HEAD[17] = "swlpad variants1"; enum { FIRST = 16 };
 inline U sum(const Row& r) { return fnv(&r.mark, sizeof r - 8); }
 inline Row row(U mark, const U8* key, const Text& text, U len, U size, U at) { Row r = {ROW, 0, mark, {}, text, len, size, at}; memcpy(r.key, key, KEY); r.sum = sum(r); return r; }
 inline bool good(const Row& r, U at) { return r.magic == ROW && r.sum == sum(r) && r.len && r.len <= MOST && r.size <= MOST + MOST / 128 + 16 && r.at < at && (r.size || r.at); }

@@ -69,7 +69,7 @@ int main(int c, char** v) {
         for (auto t : all) { if (t->can(t->why, sizeof t->why) && t->set(true)) on.push_back(t); else { printf("FAIL %s, with those before it on: %s\n", t->name, t->why); bad = 1; } }
         for (size_t i = on.size(); i--;) if (!on[i]->set(false)) { printf("FAIL %s does not go off\n", on[i]->name); bad = 1; } if (!same()) { printf("FAIL %s: the client is not as before\n", v[2]); bad = 1; }
         printf("%s %s: %d switches on at the same time, and all put back\n", bad ? "FAIL" : "PASS", v[2], (int)on.size()); return bad; }
-    if (c > 2 && (!strcmp(v[2], "variants") || !strcmp(v[2], "depths") || !strcmp(v[2], "lights"))) { int how = v[2][0] == 'v' ? 14 : v[2][0] == 'l' ? 15 : 13; bool ok = readyTest(b, how, how + 1) && same(); puts(ok ? "PASS variants" : "FAIL findperf"); return !ok; } // depths: some seconds. lights: about half a minute, variants: a quarter of an hour, LONGEST=3000
+    if (c > 2 && (!strcmp(v[2], "variants") || !strcmp(v[2], "depths") || !strcmp(v[2], "lights") || !strcmp(v[2], "materials"))) { int how = v[2][0] == 'v' ? 14 : v[2][0] == 'l' ? 15 : v[2][0] == 'm' ? 18 : 13; bool ok = readyTest(b, how, how + 1) && same(); puts(ok ? "PASS variants" : "FAIL findperf"); return !ok; } // depths: some seconds. lights, materials: some minutes, variants: a quarter of an hour, LONGEST=3000
     if (c > 3 && !strcmp(v[2], "game")) { readyTest(b, atoi(v[3]), atoi(v[3]) + 1); return 1; }
     if (c > 2 && !strcmp(v[2], "helper")) { bool ok = helperTest(v[0], v[1]); puts(ok ? "PASS helper" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "second")) { bool ok = readyTest(b, 12, 13) && same(); puts(ok ? "PASS second" : "FAIL findperf"); return !ok; } // half a minute, so only by name
