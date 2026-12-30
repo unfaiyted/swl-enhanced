@@ -108,6 +108,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
 #include "t_downloads.h"
+#include "t_pointer.h"
 #include "t_texts.h"
 #include "t_lists.h"
 #include "t_cold.h"
@@ -169,6 +170,7 @@ static Tweak g_all[] = {
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
+    {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
     {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured

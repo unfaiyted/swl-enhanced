@@ -1,14 +1,14 @@
 # What was found and is not built yet
 
-Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its branch, and [performance.md](../performance.md), against the switches there are (`addons/perf/tweaks.h`, 60 of at most 64). Listed is what is PROVEN or LIKELY and was neither built nor dropped for a good reason. Costs are those of the studies: ms a frame of 7.6 ms, from samples older than most switches. "Both" means that both main threads stand meanwhile, so it counts in every frame; "main" shows in the frame rate only in about 8% of the frames ([mainthread.md](mainthread.md)).
+Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its branch, and [performance.md](../performance.md), against the switches there are (`addons/perf/tweaks.h`, 60 at that time; there is room for 128 now). Listed is what is PROVEN or LIKELY and was neither built nor dropped for a good reason. Costs are those of the studies: ms a frame of 7.6 ms, from samples older than most switches. "Both" means that both main threads stand meanwhile, so it counts in every frame; "main" shows in the frame rate only in about 8% of the frames ([mainthread.md](mainthread.md)).
 
-**In short: nothing large is left that is certain.** What is left on the threads that make a frame is 0.01 to 0.13 ms each. The largest single gain is not speed but addresses: 88 MB of stacks nobody uses, only under Wine.
+**In short: nothing large is left that is certain.** What is left on the threads that make a frame is 0.01 to 0.13 ms each. The largest single gain is not speed but addresses: 88 MB of stacks nobody uses, only under Wine. "Built" means: a switch of Perf, off by default, with tests against the client's code, not measured in the game yet.
 
 ## To build, in this order
 
 | | what | where | from | state | gain, estimate | risk |
 |---|---|---|---|---|---|---|
-| 1 | What is under the pointer is worked out three times a frame, and twice more for each message of the mouse, for the same place | 0xB1B0B7, 0xB1E317 | [mainthread](mainthread.md) 3, [housekeeping](housekeeping.md) 1 | PROVEN | 0.11 to 0.13 ms, main | low: the shape of the pointer one frame late |
+| 1 | What is under the pointer is worked out three times a frame, and twice more for each message of the mouse, for the same place | 0xB1B0B7, 0xB1E317 | [mainthread](mainthread.md) 3, [housekeeping](housekeeping.md) 1 | PROVEN, **built: `pointer`** | 0.11 to 0.13 ms, main | low: the shape of the pointer one frame late |
 | 2 | Copying for the drawing thread lets go of all meshes of a model and takes the same ones again | 0xCBC08E, 0xCBC218 | mainthread 2 | PROVEN | about 0.02 ms, both | low, if the list is compared first |
 | 3 | A zero byte is looked for with the C library's slow way, for each state of drawing | 0xDC24D0 | [math](math.md) 7 | PROVEN | 0.010 to 0.015 ms, drawing | very low |
 | 4 | `nvapi.dll` is looked up by name at every call | 0x14F78F0 | housekeeping 3 | PROVEN | 0.008 ms, drawing; only with an NVIDIA card | very low |
