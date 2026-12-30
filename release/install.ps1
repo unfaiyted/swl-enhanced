@@ -174,8 +174,18 @@ function Get-Keys([string]$own) {
     return $s
 }
 
+# The question of a first installation. It goes away once the game asks this itself: take out this function and the "if" around its only call. -Native stays.
+function Read-Native {
+    Write-Host ''
+    Write-Host 'How do you play?'
+    Write-Host '  1  Mouse and keyboard. The game keeps its own screen and controls, and you get the addons: above all Perf, which makes it run faster.'
+    Write-Host '  2  Controller. You also get the cross hotbar and the menus made for it.'
+    do { $how = (Read-Host 'Type 1 or 2 and press Enter (you can change it in the game later)').Trim() } until ($how -eq '1' -or $how -eq '2')
+    return $how -eq '1'
+}
+
 function Install-Mod {
-    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
+    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
         if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here "$f is missing here. Unpack the whole zip into a folder first. If you did, a virus scanner may have taken it away." }
     }
     Assert-Package
@@ -208,12 +218,7 @@ function Install-Mod {
         if (-not (Test-Path -LiteralPath $own)) {
             $text = [IO.File]::ReadAllText((Join-Path $mod 'swlpad.ini'))
             if (-not $Native -and -not $Quiet -and -not [Console]::IsInputRedirected) {
-                Write-Host ''
-                Write-Host 'How do you play?'
-                Write-Host '  1  Mouse and keyboard. The game keeps its own screen and controls, and you get the addons: above all Perf, which makes it run faster.'
-                Write-Host '  2  Controller. You also get the cross hotbar and the menus made for it.'
-                do { $how = (Read-Host 'Type 1 or 2 and press Enter (you can change it in the game later)').Trim() } until ($how -eq '1' -or $how -eq '2')
-                $Native = $how -eq '1'
+                $Native = Read-Native
             }
             if ($Native) { $text = $text -replace '(?m)^Mode=0', 'Mode=2' }
             $first = Join-Path $work 'swlpad.ini'
@@ -223,7 +228,7 @@ function Install-Mod {
             if ($Native) { Write-Host "your settings are kept: type /padmode in the game's chat to switch" }
             $Native = [IO.File]::ReadAllText($own) -match '(?m)^Mode=2'
         }
-        foreach ($f in @('swlpad_core.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
+        foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
         $text = if ($Native) { $null } else { Get-Keys $keys } # with the game's own controls its keys stay as they are, too
@@ -272,7 +277,7 @@ function Install-Mod {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad.ini', 'swlpad.log' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
@@ -337,7 +342,7 @@ function Write-Report {
         Add "the game is from Steam: $($Game -match '[\\/]steamapps[\\/]common[\\/]')"
         $try = Join-Path $Game 'swlpad-may-i-write.tmp'
         try { [IO.File]::WriteAllText($try, ''); [IO.File]::Delete($try); Add 'its folder can be written: yes' } catch { Add 'its folder can be written: NO' }
-        $all = @(@('mod/faultrep.dll', 'faultrep.dll'), @('mod/swlpad_core.dll', 'swlpad_core.dll'), @('', "$ui/SwlPadBar.swf"), @('', "$ui/SwlPadSmall.swf"), @('', "$ui/Modules.xml"), @('', "$ui/bar.xml"), @('', "$ui/state.xml"))
+        $all = @(@('mod/faultrep.dll', 'faultrep.dll'), @('mod/swlpad_core.dll', 'swlpad_core.dll'), @('mod/swlpad_launcher.dll', 'swlpad_launcher.dll'), @('', "$ui/SwlPadBar.swf"), @('', "$ui/SwlPadSmall.swf"), @('', "$ui/Modules.xml"), @('', "$ui/bar.xml"), @('', "$ui/state.xml"))
         foreach ($n in 'addon.dll', 'options.ini', 'cards.ini', 'swlpad_shaders.exe') { $all += , @("mod/addons/perf/$n", "swlpad/addons/perf/$n") }
         foreach ($a in $all) {
             $there = Join-Path $Game $a[1]

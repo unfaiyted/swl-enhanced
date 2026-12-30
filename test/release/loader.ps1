@@ -29,7 +29,7 @@ function New-Stand([string]$name) {
     [void][IO.Directory]::CreateDirectory((Join-Path $dir 'swlpad\addons'))
     [void][IO.Directory]::CreateDirectory((Join-Path $dir 'Data\Gui\Custom\Flash\SwlPad'))
     foreach ($n in 'SecretWorldLegendsDX11.exe', 'ClientPatcher.exe') { Copy-Item -LiteralPath $Program -Destination (Join-Path $dir $n) }
-    foreach ($f in 'faultrep.dll', 'swlpad_core.dll') { Copy-Item -LiteralPath (Join-Path $Package "mod/$f") -Destination $dir }
+    foreach ($f in 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll') { Copy-Item -LiteralPath (Join-Path $Package "mod/$f") -Destination $dir }
     [IO.File]::WriteAllText((Join-Path $dir 'swlpad.ini'), ([IO.File]::ReadAllText((Join-Path $Package 'mod/swlpad.ini')) -replace '(?m)^Mode=0', 'Mode=2'))
     Copy-Item -LiteralPath (Join-Path $Package 'mod/addons/perf') -Destination (Join-Path $dir 'swlpad\addons') -Recurse
     return $dir
@@ -57,7 +57,14 @@ try {
     $null = Start-Stand $dir 'SecretWorldLegendsDX11.exe' 4000
     Ok 'the next start clears away what the last one left' (@(Get-ChildItem -LiteralPath (Join-Path $dir 'swlpad\run') -Filter '*.dll' | Where-Object { $_.Name -match "_$($first)_" }).Count -eq 0)
     [IO.File]::Delete((Join-Path $dir 'swlpad.log'))
-    Ok 'nothing of ours starts in the launcher' ((Start-Stand $dir 'ClientPatcher.exe' 3000) -eq '')
+    $its = Join-Path $dir 'swlpad_launcher.log'
+    Ok 'neither core nor addons start in the launcher' ((Start-Stand $dir 'ClientPatcher.exe' 4000) -eq '')
+    Ok 'and the controller stays off there' ([IO.File]::ReadAllText($its) -match 'no controller is read')
+    Ok 'its DLL runs from the folder of the game, too' ([bool]($script:loaded -match 'swlpad\\run\\swlpad_launcher_'))
+    $ini = Join-Path $dir 'swlpad.ini'
+    [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Mode=2', 'Mode=0'))
+    $null = Start-Stand $dir 'ClientPatcher.exe' 4000
+    Ok 'with a controller it leaves a launcher alone that it does not know' ([IO.File]::ReadAllText($its) -match 'another version')
 
     # letters this Windows has no ANSI signs for. Works if the drive keeps short names, which drives other than C: often do not; so this only informs
     $far = New-Stand (-join [char[]](0x0418, 0x0433, 0x0440, 0x044B))

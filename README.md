@@ -147,6 +147,7 @@ There is no release yet. Until then, use the way [below](#building-it-yourself-l
 | What you see | What helps |
 |---|---|
 | The controller does nothing | Is Steam Input off? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
+| The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why. `Launcher=0` in `swlpad.ini` switches this part off |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
 | The game stutters badly | `./install-directx.sh`: Proton's own shader compiler cannot build this game's shaders |
 | Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |

@@ -16,10 +16,14 @@ Until 09:38 that day the computer was short of memory (left-over helpers of our 
 | `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
 | `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
 | `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
-| `pointer` | no number, its check never ran; repaired | read its line again |
 | `news` | "nobody told: 0" in 57,559 frames | `told` may be tried |
 | `gather` | large pages from 60 to 188 MB | frames not measured yet |
 | even camera | uneven share of the turning 19 to 43% with it, 55 to 153% without | on by default |
+| `onesweep` | teleports inside Kingsmouth Town: closing the windows 40, 40 and 42 ms instead of 97, 110 and 174; the long frame 533, 451 and 399 ms instead of 525, 484 and 583 | stays on |
+| `splash` | the frame of the picture 50 to 60 ms longer, see [loading.md](client/loading.md) | repaired, try again |
+| `outside` | the drawing lock free for 222 ms more over four teleports and one change of zone | stays on |
+| `pointer`, repaired | 0.27 ms of the main thread for each frame | stays on |
+| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on |
 | `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)

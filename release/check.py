@@ -3,7 +3,7 @@
 import sys, os, re, zlib, struct
 MAY = r'''README\.txt|CHANGELOG\.md|VERSION|SHA256SUMS|install\.(sh|ps1)|remove\.ps1|WINDOWS-(install|remove|report)\.cmd|licences/(swlpad|lua|mingw-w64-runtime)\.txt
 tools/(install|keys|where|addgame|directx)\.sh|tools/(addfonts|addicons|addmapicons|addmaps)\.py|tools/addgame\.cs
-mod/(faultrep|swlpad_core)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|swlpad_shaders\.exe|\w+\.lua|(addon|options|cards)\.ini)'''.replace('\n', '|')
+mod/(faultrep|swlpad_core|swlpad_launcher)\.dll|mod/swlpad\.ini|mod/ui/SwlPad/(SwlPadBar|SwlPadLogin|SwlPadSmall)\.swf|mod/ui/SwlPad/(Modules|CharPrefs)\.xml|mod/addons/\w+/(addon\.dll|swlpad_shaders\.exe|\w+\.lua|(addon|options|cards)\.ini)'''.replace('\n', '|')
 KINDS = {0: 'end', 1: 'frame', 9: 'background colour', 12: 'code', 39: 'empty clip that carries a class', 56: 'name of a class', 59: 'code of a class'}
 bad = []
 def swf(name, d):
@@ -35,6 +35,6 @@ for at, _, files in os.walk(root):
         if n.endswith('.cmd') and re.search(rb'(?<!\r)\n', d): bad.append(n + ': its lines must end as on Windows, or it runs wrong there')
         if n.endswith(('.cmd', '.ps1', '.cs')) and re.search(rb'[^\0-\x7f]', d): bad.append(n + ': only plain letters, Windows PowerShell 5.1 reads others wrong')
         for h in {m for m in re.findall(rb'(?:/home/|/Users/|C:\\Users\\)[\w.-]+', d) if m != b'/home/runner'}: bad.append('%s: the folder of a person (%s)' % (n, h.decode()))
-for n in ('install.sh', 'install.ps1', 'WINDOWS-install.cmd', 'WINDOWS-remove.cmd', 'WINDOWS-report.cmd', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'mod/ui/SwlPad/SwlPadSmall.swf', 'licences/lua.txt', 'licences/swlpad.txt'):
+for n in ('install.sh', 'install.ps1', 'WINDOWS-install.cmd', 'WINDOWS-remove.cmd', 'WINDOWS-report.cmd', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/swlpad_launcher.dll', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'mod/ui/SwlPad/SwlPadSmall.swf', 'licences/lua.txt', 'licences/swlpad.txt'):
     if n not in names: bad.append(n + ' is missing')
 print('  %d files' % len(names)); print('\n'.join('BAD ' + b for b in bad)); sys.exit(bool(bad))

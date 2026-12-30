@@ -385,3 +385,31 @@ Read, nothing found:
 - **odds, pointer, Points=1.** Unknown keys in addon.ini are not read, unknown names in a saved configuration are passed over.
 
 Nobody is seen or can be targeted earlier or later by any of these. Not seen in the game.
+
+# Seventeenth round: "Only you tilt the camera" (4d50fc4)
+
+Can go with what is repaired here; without it, not.
+
+**Repaired: the view could tilt by itself, by us.** The cut of what the stick did not do (`given()`) compares the client's turn with the answer to its last question for the pointer, and that answer stayed valid for ever. Two ways to meet an old one:
+
+- Another program puts itself over the client's question (an overlay; `test/look.sh` knows the case). Then no question reaches us any more, and every frame was cut to what the stick did in the last one that did: after letting go the view went on tilting, in the stand-in 5 to 8 degrees in 0.4 s, up to the limit. Now it stands still.
+- When the client begins to look round with a button of the mouse held (`ActionModeCharacterLook_c`, 0xAB6423) it turns the camera by 0, 0. That became the stick's last share once more.
+
+Now an answer is done with once the pointer has been put back, and a turn by nothing stays one. In doubt nothing is cut. `test/tilt.sh` has both cases and fails without the repair. Its stand-in put the pointer back before it turned; the client turns first (0x4A676F, then 0x4A67E8), and now it does too.
+
+**Read in the program, in order**
+
+- *Who writes the tilt.* The four places of the table; the two with a fixed address and those in 0x4D4B00 to 0x4D7A00 were looked through again. Changing to another camera (0x4D15D0) only sets which one is current. So no zone change, death, scene or login gives this camera a tilt that would be put back. While another camera is current its place is not computed, and a turn by the mouse changes nothing (0x4D5754).
+- *Limits.* The client cuts first, then we learn: at the limit nothing piles up.
+- *Inverted axis, sensitivity.* Both come after our comparison (0x4D57B3, 0x4D57C0); it sees whole steps. The middle is rounded down to whole points (0xAB00C3), so half a step cannot stay over.
+- *A hitch or few frames a second.* With `EvenCamera=1` a frame gets one share, and exactly that is compared; what runs into the edge of the window is counted as cut. With 0, or after a hitch of over 0.25 s, what the thread of the controller pushes during the turn is counted for the next one. No real turn of the stick is eaten.
+- *The real mouse.* When the pointer is the real one nothing is cut, and its turn is learned like the stick's.
+- *Turning to a target, FreeCamera, autorun, follow:* they change the turn (+0x5C), never the tilt.
+- *Threads, reload.* `g_out` and `g_dead` are only for the log. The drop flag is set before the calls are led to us. Registers and SSE are kept at the call that needs it; the other two follow the rules of the client's compiler. After the calls are put back, `quiet()` waits.
+
+**Not repaired**
+
+- It works while a controller is *connected*, not while it is used. Who plays with mouse and keyboard and leaves one plugged in loses the levelling too, also with `CameraFollow=1`, where they have asked for it. Suggestion: off while `CameraFollow=1`, or say so in the menu.
+- With `EvenCamera=0`, if a question is not followed by a turn, up to a few steps pushed during the turn before are lost or cut, once.
+
+Nobody is seen or can be targeted earlier or later by it. Not seen in the game.

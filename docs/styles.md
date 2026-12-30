@@ -1,0 +1,269 @@
+# Three ways to play
+
+A plan of 2026-12-30. Nothing of it is built, except where it says so. It is to be tested after the performance work.
+
+1. **Controller**: the cross hotbar and our windows, as today
+2. **The game's own controls**: mouse and keyboard as the game has them, with our addons, above all performance. Built, not yet tried in the game: [native.md](native.md)
+3. **Mouse, keyboard, our hotbar**: a classic hotbar on the number keys; left and right click no longer attack
+
+"Seen" below means read in the client's program or its scripts, not watched in the running game. Addresses are of SecretWorldLegendsDX11.exe.
+
+## In short
+
+- The style is the setting `Mode` that exists: 0 controller, 2 the game's own, and 1, which was kept free, for the new one
+- The new style gets a middle-sized UI of its own, `SwlPadDesk.swf`: hotbar, button, settings, addons. The large controller UI is not loaded for it
+- Bags, map, quests and chat stay the game's own windows in the new style. They were made for a mouse
+- Abilities only work while the game is aiming. So the new style keeps the game aiming and shows a pointer over it, as our free mouse does today for the controller
+- Switching needs no restart. It never happens in a fight
+- The first thing to build is small and helps everybody: our core has to serve the UI while no controller is connected
+
+## A. What each style uses
+
+"Choice" can be changed one by one afterwards.
+
+| Part | Controller | The game's own | Our hotbar | Choice |
+|---|---|---|---|---|
+| UI loaded | `SwlPadBar`, 1.8 MB unpacked | `SwlPadSmall`, 0.1 MB | `SwlPadDesk`, aim: below 0.4 MB | no |
+| Hotbar | our cross | game | our rows | yes |
+| Weapon energy | ours | game | ours, over the bar | yes |
+| Your cast bar | ours | game | game | yes, later |
+| Target's cast bar, health displays | ours | game | game | yes, later |
+| Party list | ours | game | game | yes, later |
+| Chat | ours | game | game | no |
+| Quest list | ours | game | game | no |
+| Map, bags, character, vendors | ours | game | game | no |
+| Loot list | ours | game | game | no |
+| Menu for our things | our main menu | our button | our button | place, on or off |
+| Choosing a target | what is in view, d-pad | reticle | click, Tab | yes |
+| Turning the view | right stick | mouse | mouse with the right button held | sensitivity |
+| Left and right click | free for the UI | attack | target, turn | yes |
+| Pointer | when the mouse moves | Alt, as in the game | always | no |
+| Hints | pictures of buttons | names of keys | names of keys | no |
+| Rumble, light bar, stick settings | on | off, not listed | off, not listed | no |
+| Addons | same in all three | same | same | yes |
+| Perf | as recommended | as recommended | as recommended | yes |
+
+How the values are kept:
+
+- A style is a set of **defaults**, not a set of values that is written over yours. Only what you changed is stored
+- Settings of a style are stored for that style: `[Style1]` beside today's sections, which stay the controller's. So a change with the keyboard never spoils the controller's screen
+- Addons, sounds and updates are the same everywhere
+- The game's own values that we change are noted and put back when the style ends. This exists: `SwlPadKept`
+
+**Later, perhaps:** our cast bars, party list and health in the new style. They are separate classes already. They move into `SwlPadDesk` only when someone asks for them, since each costs time in every frame.
+
+## B. The hotbar for keys
+
+Picture: `build/study/study-hotbar.png`.
+
+### What it can hold
+
+The game has few active abilities. There are twelve real slots, and that fills one row exactly:
+
+| Key | Slot | The game's key today |
+|---|---|---|
+| 1 to 6 | six abilities | Q, left click, 1, right click, 2, E |
+| 7 | ultimate | Z |
+| 8 | gadget | C |
+| 9 | potion | Tab |
+| 0, -, = | three quick items | Shift+1 to Shift+3 |
+
+The five passive abilities are never pressed, so they are not on the bar.
+
+The second row is ours: any usable item from the bags, mounts, pets, emotes, and commands. The cross hotbar can do all of that today. It starts empty.
+
+- Up to four rows, 12, 10, 8 or 6 slots wide; also upright. Default: two rows of 12
+- **No pages.** With 12 real slots there is nothing to hide on a second page
+- Changing the weapon and dodging stay keys. They are no slots in the game
+
+### Keys
+
+- 1 to = for the first row, **Alt** with them for the second
+- **Shift does not work for the second row:** Shift alone is the game's dodge. Alt is free in this style, because the pointer is always there
+- Q, E, Z and C keep working as well, unless you give them away
+- The name of the key stands on the slot. Where the game's own key is used, the game tells its name, also on other keyboard layouts (`<variable name='hotkey_short:Shortcutbar_1'/>`)
+- Another key: point at a slot, press "Change key", press the key. If it is taken, the window says by what
+
+**How:** `typing.h` already stands between Windows and the game, and can hold back a real key while it lets ours through. A key map there turns 2 into the game's second slot. While you type in the chat, nothing is turned.
+
+### Use, drag, cooldown
+
+- **Click** uses the slot. One click is one use. Holding a key repeats nothing that the game itself would not repeat
+- **Drag** with the left button moves a slot; a lock is in the menu, default on. Locked, dragging needs Shift. Dropped beside the bar, an own slot is emptied, a real ability slot is not
+- Real slots are changed through the game's `Shortcut.MoveShortcut`. If the game refuses, for example in a fight, the slot jumps back; when it does so is to be tried
+- Items come from the game's bags by dragging. The game's drag object is open to scripts (seen: `com.Utils.DragManager`, `DragObject`). Whether a clip of ours may take part is to be tried. If not: right-click on an empty slot opens a list
+- Cooldown with seconds, out of range, too little energy, number of items: all in `SwlPadBar` today. That part moves into a class of its own that both bars use
+
+### Why clicks attack, and how to stop it
+
+Seen in the client. While it aims, its mouse handler (0xAB2500) does this:
+
+| Button | First | Then |
+|---|---|---|
+| left | uses what is under the reticle: a person, a door | uses slot 101 |
+| right | | uses slot 103 |
+
+101 and 103 are the second and fourth ability. They are two settings of the client, `ReticuleLeftMouseSlot` and `ReticuleRightMouseSlot`. The two slots also have key commands, `Shortcutbar_2` and `_4`, that merely have no key.
+
+| Way | What | |
+|---|---|---|
+| 1 | The game never gets the clicks. Exists as "Ignore mouse buttons" | **for the new style** |
+| 2 | Point the two numbers at an empty slot, in memory only. A click still talks and opens doors | good as a switch for style 2; small, untried |
+
+The two abilities still need a way in. Without a restart: the key map sends a click marked as ours, as the controller does today. It has the same catch as a real one: a person under the reticle is spoken to first. Cleaner: a key for `Shortcutbar_2` and `_4` in `Hotkeys.xml`. That file is read only when the game starts, so the installer should always write these keys, whatever the style.
+
+**The other trap:** the function that uses a slot (0x644E70) does nothing unless the game is aiming. Keys, clicks and scripts all pass through it. So a classic pointer mode, which the client still has (right button turns, click selects), cannot fight. Leading that check past the client would be possible, but nobody knows what the server says, and it changes the rules of the game. **Not recommended.** Instead the game goes on aiming, and our pointer lies over it. That is what `FreeMouse` does beside the controller.
+
+### Mouse and target
+
+| You do | What happens | State |
+|---|---|---|
+| Move the mouse | the pointer moves, the view does not | exists, needs a controller today |
+| Hold right and move | the view turns; the pointer stays | the movement has to be let through: new, small |
+| Left click on the UI | the UI gets it | exists |
+| Left click on an enemy | it becomes the target and is kept | new: nearest to the pointer by its place on the screen. Keeping exists: `keep.h` |
+| Left click on a person near you | talk, as F does | choosing exists for the controller |
+| Left click on nothing | target stays; a setting clears it | new |
+| Tab, Shift+Tab | next, previous enemy | commands exist, on F6 and F7 |
+| Both buttons | run forward | later |
+| Left click while a circle lies on the ground | sets it down | the click must be let through: `place.h` |
+
+- The client's own test of "what is under the pointer" looks only along the reticle (0xAB0880). So a click is judged by where the figures stand on the screen. Close together, it may take the wrong one. Tab corrects that
+- **Open, and it decides how good this gets:** does the server count a hit on a kept target that is not under the reticle? The same question stands in [targeting.md](targeting.md). If not, you still have to turn towards the enemy. The hotbar then works all the same, only the classic feeling is less
+- The client's free camera (`legacy.h`) is driven by the stick today. Whether A and D should turn or step aside is a setting; default: as the game has it, a step
+
+### Rules that stay
+
+One press is one action. Nothing is used by itself, nothing is queued by us. Choosing a target takes only what you can see. Nobody gets an advantage; this is a different place for the same twelve slots.
+
+## C. Changing between styles
+
+| Way | |
+|---|---|
+| At the start | the setting `Mode`; the right UI is loaded from the beginning |
+| Settings, the button, `/padsetup` | shows the three cards |
+| `/padmode controller`, `game`, `hotbar` | at once |
+| By a controller | setting "When you pick up a controller": ask me, by itself, nothing. Default: ask |
+
+**A controller counts when one of its buttons is pressed**, not when it is plugged in. Many people leave one connected. The press that wakes it does nothing else. Leftover drift of a stick does not count.
+
+**Back again:** when the controller is gone for 10 seconds, if it was a change by itself. Merely touching the mouse does not change back: the mouse is of use beside the controller, too.
+
+### What is loaded
+
+The way of [native.md](native.md) stays: a variable for each UI in `Modules.xml`, only one is true. A third one is added. No `/reloadui`, no restart. Only the new entry in `Modules.xml` needs one start of the game.
+
+| | Known | To be measured |
+|---|---|---|
+| Large UI, our scripts | at least 0.3 ms a frame, more in older versions | main thread with and without: `/setoption SwlPadBar`, `main_ms` in perf.csv |
+| Large UI, text fields | about 4,700 against 40 without | the same for the middle one; aim: below 300 |
+| Large UI, start | one long frame, then a window a frame | length of the change, both ways |
+| Memory of the UI | under 2 MB for each window, beside 2,650 MB in use | open addresses after 20 changes: must not grow |
+| Middle UI | nothing yet | **limit: 0.15 ms a frame more than the small one** |
+
+Main thread time is not frame rate: the main thread holds up only about 8% of the frames. The gain is mostly in fewer long frames.
+
+### Never in a fight
+
+For a moment there would be no hotbar, held keys would lose their release, the camera would change hands, and the start of a UI is a long frame. So:
+
+- A change waits for the end of the fight. One line says so: "Changes to the controller after the fight"
+- It also waits during a cast, a loading screen, a cutscene, an open window, and while you type
+- The controller is not dead while it waits: its answer is that line. If the connection breaks in a fight, keyboard and mouse work at once, as they do today
+- All held keys are released before the change, and what we set in the game is put back first
+
+## D. The first start
+
+Pictures: `build/study/study-setup.png`, `study-questions.png`.
+
+**The installer asks nothing.** Today it asks "Do you play with a controller?". That question goes; `-Native` and `native` stay for scripts. An installation that is updated keeps its style and sees no window.
+
+1. The window comes **the first time a character is in the world**, a few seconds after the loading screen, out of a fight. Until then everything is the game's own
+2. Three cards, each with a drawn picture and one sentence. The controller is preselected if one is connected, otherwise the game's own controls
+3. At most three questions, by style:
+
+| Question | Default | Controller | Game's own | Our hotbar |
+|---|---|---|---|---|
+| Make the game run better | yes | yes | yes | yes |
+| When you pick up a controller | ask me | | yes | yes |
+| What does Tab do: next enemy, potion | next enemy | | | yes |
+| Which controller: pictures of buttons | recognised | yes | | |
+
+4. Done. If a restart is needed for the keys, the window says so, once
+
+- Mouse, keyboard (arrows, Enter, Escape) and controller all work in it. No question is lost with "Decide later": that means the game's own controls, and the button stays
+- It belongs to the small UI, so it is there in every style and costs nothing once it is closed
+- **Why not in the character list:** our clip there has not been confirmed in the running game yet, and the settings a character keeps are probably not loaded there yet. It can move there later
+
+## E. The button for the mouse
+
+Picture: `build/study/study-button.png`.
+
+- 30 by 26, dark, under the game's bar at the top right. No golden border; a gold mark only while the pointer is on it
+- It opens a short list: Addons, Settings, Hotbar and keys (new style only), Move the displays, How do you want to play?, Help
+- Drag it anywhere. It fades to half when nothing is near. It can be switched off; `/pad` and `/padsetup` always work
+- In the game's own style it can be clicked when the game shows its pointer (Alt). In the new style always. In the controller style it is off by default
+- The addon page of today's small UI has no groups and explanations. The window of the large UI has them and takes the mouse, but it leans on the large UI. It should become a clip of its own that any style loads when it is opened. Until then the small page does
+
+**The game's own menu** at the top left (seen in `MainMenuWindow`) has fixed entries, built in its script. Nothing in the scripts lets others sign in there, and we change no file of the game. So the button stands beside it. Putting a clip into the game's bar from outside would be possible, but it breaks when the bar is loaded again.
+
+## F. Order of the work
+
+Every piece can be installed alone and is of use alone.
+
+| | Piece | Size | Risk | Mostly in | Tests |
+|---|---|---|---|---|---|
+| 1 | Core serves the UI without a controller | small | middle: the main loop | `core.cpp` | core tests without a controller; every line kind; controller unplugged while a window is open |
+| 2 | The button, and settings and addons for the mouse | middle | low | `SwlPadSmall*`, new `SwlPadOpener` | a scene: click, drag, move, Escape |
+| 3 | First start and cards; installers ask nothing | middle | low | new `SwlPadSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
+| 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
+| 5 | Slots and cooldowns in a class of their own | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
+| 6 | Key map in the DLL | middle | middle | `typing.h`, new `keymap.h` | core tests: held, released, typing, focus lost |
+| 7 | Mouse: clicks free, view with the right button, circle | middle | high | `mouse.h`, new `desk.h` | core tests; then by hand |
+| 8 | The hotbar, style 1, `SwlPadDesk.swf` | large | middle | new `SwlPadRow`, `SwlPadDesk`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
+| 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
+| 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
+| 11 | Real Windows, second player | small | unknown | | fresh install, both mouse styles, removing |
+
+**Pieces 1 to 3 are enough for a first installation on Windows with the game's own controls.** The rest can follow.
+
+### In parallel
+
+| Round | Side by side | Why it works |
+|---|---|---|
+| 1 | 1 alone, with the test build for 4 | everything else needs it |
+| 2 | 2 and 3; 5; 6 | UI small, UI large, DLL: no file in common |
+| 3 | 7; 8 | DLL and UI; the lines between them are written down first |
+| 4 | 9; then 10 | both touch what came before |
+
+Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `SwlPadCfg`, `Modules.xml`, `test/ui/Harness.as`. The others send that one a list of the lines they need.
+
+### The half hour in the game (piece 4)
+
+1. No controller: does the pointer appear while the game aims, and do 1 and E still work?
+2. Right button held: does the view turn smoothly, and does it stand still afterwards?
+3. A kept target at the edge of the screen: does an ability hit it? And behind you?
+4. The two slot numbers changed: does a click still open a door and no longer attack?
+
+If 3 says no, the new style is a hotbar with a reticle. If 1 or 2 says no, clicks are freed by way 2, the pointer comes with Alt as in the game, and the hotbar stays as planned.
+
+## To decide
+
+| | Question | Recommendation |
+|---|---|---|
+| 1 | Are bags, map, quests and chat the game's own in the new style? | Yes. Made for the mouse, and nothing to load |
+| 2 | May Tab choose the next enemy, with the potion on 9? | Yes, and ask at the first start |
+| 3 | When a controller is picked up: ask, or change by itself? | Ask, with "always" in the question |
+| 4 | Is Perf on by default for a new player? | Ask at the first start, "yes" preselected. What was measured counts for one computer |
+| 5 | Install on Windows after pieces 1 to 3, with the game's own controls, or wait for the hotbar? | After 1 to 3: it tests the installer early |
+
+## Not known
+
+- Whether the server counts hits on a kept target outside the reticle
+- How turning with the right button feels
+- Whether our slots can take items dragged from the game's bags
+- What the middle UI costs
+- Everything on a real Windows
+- `MouseCombat`, `UseNewMouseFunc` and `MouseOverTargeting` stand in the game's `CharPrefs.xml`, but the program does not contain their names. They do nothing
+
+The pictures are drawn with our own code; their source lies beside them in `build/study`, which is not in the repository.

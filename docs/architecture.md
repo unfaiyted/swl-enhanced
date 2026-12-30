@@ -23,6 +23,8 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
 | `settings.h` | menu state, ini writing, both halves of the bridge |
 | `pointer.h` | reads and resizes the game's cursor, draws it |
+| `copies.h` | where the copies of our DLLs that run lie (`<game>/swlpad/run`), and clearing away what earlier games left |
+| `launcher.cpp`, `launch.h` | `swlpad_launcher.dll`: the controller in Funcom's launcher. Loaded by the loader there, and only there ([client/launcher.md](client/launcher.md)) |
 | `luaaddon.h`, `third_party/lua` | runs addons written in Lua 5.4 |
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `cards.h` | reads what an addon says about its settings (`cards.ini`) |

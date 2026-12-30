@@ -238,6 +238,42 @@ Counted by scripts from the files alone. The second point is built since, as a p
 
 On a tour of five zones 138 new ones were identified: 111 variants, which `instance` has made on a thread of the client while the things are drawn singly, and 27 single forms, which hold up the drawing. 26 of the 27 are of the convertible kind.
 
+### Could they be made before the game runs? (2026-12-30, an answer for the launcher, nothing built)
+
+**Yes.** Everything it needs lies on the disk, even before the game has been started for the first time. The proof is our own test: `ONLY=check` and `ONLY=variants` of `test/findchat.sh` make the shaders with the same code, without the client, only from its files, and compared 9,242 of this computer with what the game had made: all the same to the byte. Only the three groups for models (colour, depth, first depth; pixels and corners) were tried in this way, and no others are in the lists.
+
+What `ready` takes from the running client today, and where else it is:
+
+| What | From the client | On the disk |
+|---|---|---|
+| Groups, their options and the places of these | nothing: read from the file already | `shader.cache.dx11` (index of 166 stages; 638 MB, only pieces of it are read) |
+| Name of the source of a group | object +0x34 | `Data/prog/shaders.xml`, `VSFile` and `PSFile` |
+| The sources, and the check value over each with all it includes | nothing: we work it out ourselves (`hashOf`) | `Data/prog` |
+| Which options count | mask at +0x38 of a group | `shaders.xml`, `VSFlags` and `PSFlags`; the test reads them there. `shaders.dx11.xml` adds to it or replaces it, but has none of the three |
+| Compatibility with DirectX 9 (a flag of the compiler) | byte +0x1A0 of the object | `shaders.xml`, `DX9Compatibility`. The test takes "true" for all three, as it stands there |
+| Anti-aliasing chosen now | manager +0x138 | in the settings of the game in the user's folder; where was not looked at. Simpler: the addon writes down the last one it saw. Without it: none, as the ready-made ones have it, and the rest is made later |
+| Whether `instance` is on | our own switch | `addon.ini` |
+| Whether the graphics card can do it (11.0) | device +0x104 | not on the disk. Can be noted by the addon; before the first start the program would have to ask DirectX, or take it as given: every card of the last ten years can |
+| Materials, keys others needed | nothing | in our DLL (`materials.h`, `keys.h`) |
+| What the client has made itself | its list in memory | `shader.cache.dx11.local3`, same form as the large file |
+| What was used in this session, so what comes first | its list in memory | `shaders.bin` for earlier sessions. Not known for this one, and not needed |
+| The compiler | the DLL it has loaded | `d3dcompiler_43.dll` in the game's folder |
+
+**What would have to change.** `swlpad_shaders.exe` is only the hand today: it gets each piece of work from the game through shared memory, and ends with it. The lists, the order, both files and the count are in the addon (`t_ready.h`).
+
+1. The part that knows what is to be made (`load`, `openEvery`, `list`, `pull`, `write`, `keep`, the count) moves into a header of its own that takes its facts from a small set: stages with source, mask and check value, anti-aliasing, `instance`, the client's own shaders. The addon fills it from memory as today, a program of its own (`swlpad_shaders.exe all`) from the files as in the table. The reading of `shaders.xml` is in `test/readytwin.h` and would become part of it. About a third of `t_ready.h` moves; nothing in the way a shader is made changes.
+2. **The addon must check, not trust.** It compares source, options and masks at each start anyway, so what was made with a wrong guess is not taken but made again. That stays the safety net.
+3. **Only one may write.** Both files are held by whoever writes. Today a game that finds them held only reads for the whole session and makes nothing. So the program has to end when the game starts (an event with a fixed name that the core sets; it finishes the shader it is at, within some 0.1 s, or up to 2 s for one made the client's way), and the game has to try again for some seconds instead of once (`toWrite` already can, after a swap).
+4. **Never while the launcher updates the game.** Sources and the large file may be exchanged then. Start only when the launcher offers to play, open the files so that they can still be replaced (`File` does), and work out the check values again at the end: if a source has changed, what was made with it is not taken by the game either.
+5. It must not keep the launcher or Steam waiting: with the launcher closed and no game started within some seconds it ends. Under Proton Steam counts the game as running as long as any program of it runs. A button "Prepare shaders" with progress and "enough", next to Play, is clearer than doing it unasked.
+6. The switch: only with Perf and `ready` on. Reading it from `swlpad.ini` and `addon.ini` is all it needs.
+
+**Started from where?** From the launcher's process (it loads our `faultrep.dll`, which does nothing there today) or by the player, by a double click. Both work under Windows; under Proton only from the launcher, as a program started beside it would have another world of names. Not tried.
+
+**What a first start ever could do:** everything on the lists, about 66,300 shaders. By what the login has shown (42,916 in 76.7 s with 23 threads) that is about two minutes on a computer with 24 threads, by the test's 22 minutes of one processor some 6 minutes with four. All that afterwards is still missing is what no list has. `keys.h` and the materials come with us, so nothing has to be learned first. **What it cannot do:** the driver's half. That begins only when the game hands the shader to DirectX.
+
+**Is it worth it?** The wait on the character list does the same work at nearly the same time. What the launcher adds: the time until the login is used as well, it can run during a coffee without the game, and no memory or processor is taken from the game. It would be a new program of ours beside the launcher, to be tested with updates of the game, which is the riskier half.
+
 ## What the pixels cost
 
 On this computer nothing: the wait for the card is 0.02 to 0.3 ms a frame. All below is for weaker cards, read from the sources and not measured. Which part of a frame shadows, lamps, water and effects take on the card cannot be told from the sources; it needs timers on the card (`passes` times the processor only).

@@ -7,12 +7,14 @@ The game can do this itself, it just does not say so anywhere: the chat command 
 Switch on "Follow" in the main menu under Addons. Then, with a member of your group or raid near you:
 
 - **on the hotbar:** choose the action "Follow somebody of your group" (Targets) for a slot. It follows the friend you have targeted
-- **in the game's menu for a player:** Square. With `OurPrompts=0`: "Follow" in our target menu
+- **in the menu for a player:** "Follow" (Square on them, their name in the chat, or a friend). For somebody who is not in your group it is grey and says why. In the game's own menu (`OurPerson=0`, or R3): Square
 - **in the chat:** `/padfollow`, or the game's own `/follow`. `/padfollow stop` ends it. There is no `/follow stop`: the game would only begin again
+
+There is no "Stop following" in the menu: opening it is a press, and any press ends following.
 
 A sign above the hotbar says whom you follow. **Circle ends it, and does nothing else that time.** So does the left stick and every other button or key; only L1, L2 and R2 by themselves and the right stick leave it alone, so you can look around.
 
-Only members of your group or raid can be followed. That is the game's rule, and we leave it so: no strangers, no people of the game, no enemies. It needs a friend as the target and no enemy at the same time, so starting it lets go of an enemy you have targeted.
+Only members of your group or raid can be followed. That is the game's rule, and we leave it so: no strangers, no people of the game, no enemies. The game's command checks it (see below). Following a stranger would mean writing the target into your character's body ourselves, past that check. In what we have read of the walking itself there is no second check, but the server may see it differently. The addon does not do it. It needs a friend as the target and no enemy at the same time, so starting it lets go of an enemy you have targeted.
 
 Settings: how near you stop (3 to 4.5 m; the game by itself stops at 2.5), and after how many minutes it ends (5; 10 at most, whatever is written in `addon.ini`).
 

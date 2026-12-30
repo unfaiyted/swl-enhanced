@@ -51,7 +51,7 @@ class SwlPadCabalData {
         var F:Object = game().Friends; var a:Array = []; if (p.me) return a; var id:ID32 = p.who; var add:Function = function(k:String, n:String, ok) { if (ok == true) a.push({id:k, name:n}); };
         add("tell", "Whisper", p.online); add("invite", "Invite to your group", F.CanInviteToGroup(id)); add("ungroup", "Remove from the group", F.CanKickFromGroup(id)); add("meet", "Meet up", friends && p.online && !fighting);
         add("friend", "Add as a friend", F.CanAddFriend(id)); add("unfriend", "Remove from your friends", F.CanRemoveFriend(id)); add("ignore", "Ignore", F.CanIgnore(p.name)); add("unignore", "Stop ignoring", F.CanUnignore(p.name));
-        if (friends) add("join", "Invite to your cabal", F.CanInviteToGuild(id)); else { add("promote", "Promote", F.CanPromote(id)); add("demote", "Demote", F.CanDemote(id)); add("remove", "Remove from the cabal", F.CanRemoveFromGuild(id)); } return a;
+        if (friends) add("join", "Invite to your cabal", F.CanInviteToGuild(id)); else { add("promote", "Promote", F.CanPromote(id)); add("demote", "Demote", F.CanDemote(id)); add("remove", "Remove from the cabal", F.CanRemoveFromGuild(id)); } add("more", "The menu for this player", p.online && SwlPadPerson.game() != undefined); return a;
     }
     static function question(k:String, p:Object):String { // the words of SwlPadSure for what others notice or what cannot simply be taken back, "" for the rest
         var to:Number = k == "promote" ? p.rank + 1 : p.rank - 1; var steps:String = p.rank > 0 ? " from " + rankName(p.rank) + " to " + rankName(to) : ""; var s:String = "";
