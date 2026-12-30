@@ -117,7 +117,10 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_bones.h"
 #include "t_starts.h"
 #include "t_news.h"
+#include "t_told.h"
+#include "t_tide.h"
 #include "t_gather.h"
+#include "t_steps.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -167,6 +170,7 @@ static Tweak g_all[] = {
     {"blocks", "Blocks", "only counts: which of these numbers are put together anew though nothing has changed. Costs time", HOLD, once::can, blocks::set, 0, blocks::tell},
     {"sparks", "Sparks", "what particle effects need is fetched from memory beforehand", HOLD, sparks::can, sparks::set, sparks::tick, sparks::tell}, // by name until it is measured in the game
     {"ahead", "Ahead", "the list of everything that can be drawn is fetched from memory in one go", HOLD, early::can, early::set, 0, early::tell}, // by name until it is measured
+    {"told", "Told", "groups of things to draw tell when something is new with them, and are not asked in every frame", HOLD, listed::can, listed::set, listed::tick, listed::tell}, // by name until news has counted for long that nobody is missed
     {"asked", "Asked", "models whose textures are all there are asked about them only every 8th frame", HOLD, asked::can, asked::set, 0, asked::tell}, // by name until it is measured
     {"held", "Held", "the meshes of a model are not let go and taken again in every frame if they are the same", HOLD, asked::canHold, asked::hold, 0, asked::tellHeld}, // by name until it is measured
     {"odds", "Odds", "small things of the drawing thread done in fewer steps: a search for a byte, the name of a library", HOLD, odds::can, odds::set, odds::tick, odds::tell}, // by name until it has run in the game
@@ -185,6 +189,7 @@ static Tweak g_all[] = {
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
     {"stacks", "Stacks", "the stack Wine sets aside for 64-bit code in each new thread is given back but for 64 KB", START, stacks::can, stacks::set, 0, stacks::tell},
     {"texts", "Texts", "the texts of the game are cut into pieces when they are first shown, not all of them at the start", START, texts::can, texts::set, 0, texts::tell},
+    {"steps", "Steps", "the client's heap grows by 2 MB, not 64 KB, so that Linux can put it into large pages", START, steps::can, steps::set, 0, steps::tell}, // by name until it is measured
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly
     {"far", "LookFar", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
@@ -196,6 +201,7 @@ static Tweak g_all[] = {
     {"grass", "LookGrass", "grass only nearby", LOOK, looks::can, looks::set<looks::GRASS>, looks::tick, 0},
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
+    {"tide", "LookTide", "water in view is drawn without waiting for the answer whether it still is; up to three frames longer than needed", LOOK, tide::can, tide::set, 0, tide::tell},
     {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing
@@ -206,12 +212,7 @@ static Tweak g_all[] = {
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"passes", "Passes", "says how long each part of a frame takes, and what is worked out though nobody sees it", HOLD, passes::can, passes::set, passes::tick, passes::tell},
 };
-enum { COUNT = sizeof g_all / sizeof *g_all }; static_assert(COUNT <= 128, "a Mask has 128 places");
-struct Mask { // a set of switches
-    unsigned long long a = 0, b = 0; Mask() {} Mask(decltype(nullptr)) {} Mask(unsigned long long x, unsigned long long y) : a(x), b(y) {} explicit operator bool() const { return a || b; }
-    Mask operator|(Mask o) const { return {a | o.a, b | o.b}; } Mask operator&(Mask o) const { return {a & o.a, b & o.b}; } Mask operator^(Mask o) const { return {a ^ o.a, b ^ o.b}; } Mask operator~() const { return {~a, ~b}; } Mask& operator|=(Mask o) { return *this = *this | o; } Mask& operator&=(Mask o) { return *this = *this & o; } bool operator==(Mask o) const { return a == o.a && b == o.b; }
-};
-static Mask bit(int i) { return i < 64 ? Mask{1ull << i, 0} : Mask{0, 1ull << (i - 64)}; }
+enum { COUNT = sizeof g_all / sizeof *g_all }; typedef perf::Bits Mask; static_assert(COUNT <= Mask::PLACES, "more switches than a Mask has places"); static Mask bit(int i) { return Mask::one(i); }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
 static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
 static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; bool ok = t.set(on); if (on) t.on = ok; else { t.on = false; if (!ok) g_stuck = true; } return ok; }
