@@ -212,9 +212,29 @@ Counted by scripts from the files alone. The second point is built since, as a p
 
 - **The place of the second gloss texture follows a rule.** In all 463 wanted pixel shaders whose shipped neighbour differs only in SPECULAR2STAGE, it is SPECULARSTAGE + 1. The shipped file was made with another place.
 - **Such a neighbour can be turned into the wanted shader.** Its register gets the new number in the code, in the declarations and in the description of the resources (name `Maps[n]`), and both lists are sorted anew. 461 of 461 came out the same to the byte, but for the check value, which has to be worked out again. Two are refused: the old place is also that of another texture in use (only NORMALSTAGE may share it, and only with SPECULAR on), or the new place is taken.
-- **All variants of all shipped single forms** (no anti-aliasing, place corrected): 28,732. 569 of the 574 wanted ones are among them. Judged by equal code of the single forms only about 13,350 differ. With the times above that is about 10 minutes of one processor and 89 MB; compressed one by one about a third of that. That equal single forms have equal variants is an assumption; equal preprocessed text would be the proof.
+- **All variants of all shipped single forms** (no anti-aliasing, place corrected): 28,732. 569 of the 574 wanted ones are among them. Judged by equal code of the single forms only about 13,350 differ. With the times above that is about 10 minutes of one processor and 89 MB; compressed one by one about a third of that. That equal single forms have equal variants is an assumption; equal preprocessed text is the proof, and by that 13,925 differ. `ready` makes them now (`addons/perf/variants.h`, [measured](../perf-addon.md#shaders-nobody-has-met-yet-variantsbin)).
 - **The materials are in the game's database**: 23,294 index files of meshes (type 1010030) list 116,121 materials in plain text, each with its switches, texture places and samplers; 13,934 sets differ. Read in 15 seconds. With a first guess at the rules (sampler minus 1; the gloss texture on the first free place, the second gloss on the next) the material part of 94% of the 653 wanted pixel shaders that are not shipped is among them.
 - **Not in the materials:** what the client adds by where and how a thing is drawn: VERTEX_LIGHTING, ZSHIFT, SKIN, DISABLE_FOG, DITHER and the like. 246 of the 1,706 wanted single forms have no shipped neighbour of the kind above; most of them differ from a shipped one in one or two of these options.
+
+**A first visit to Kaidan** (3070) brought 129 new ones: 113 variants, 109 of them in the list of all, and 16 single forms. None of the 16 can be converted; all 15 for the colour have VERTEX_LIGHTING 1. That option, SAMPLERS_TRANSFORM and SAMPLERS_SCROLLING cannot be changed in the finished shader: of 26,575, 6,012, 1,845 and 1,318 pairs in the file that differ only in one of them none is the same. But the shipped single forms with VERTEX_LIGHTING set to 1 are only 10,412 more keys (6,565 for pixels, 3,847 for corners), and name 13 of the 16. The database names the material half of 10 of the 11 for pixels, not the light.
+
+**A first visit to New Dawn** (3150) brought 47 single forms that held up the drawing, 1,062 ms in all, and 32 variants. The list of all variants has 25 of the 32. The list of lit forms has none of the 47: these are materials that the shipped file does not have in any light, with another way to blend the second texture (BLEND2MODE), other coordinates (`..SAMPLER`), a second tint mask and the like.
+
+**So the rules from material to key were worked out** (`tools/materialkeys`, 2026-12-29), by comparing the materials with the keys wanted so far:
+
+- For pixels nearly every option is a switch or number of the material. A place of coordinates is one less than in the material, also for a texture that is not there. The gloss gets the first place behind all textures if it shares that of the normals, and the second gloss the next. NUMSAMPLERS is the highest number of coordinates in use. SPECULAR and SELFILLUM are 2 with a texture and 1 with one colour.
+- For corners the channels, the shift and the running of the coordinates are of the material; NUM_UVS can be higher, as the model has more, and VERTEXCOLOR is not quite certain.
+- A map that is switched on without a texture (-1) counts as off. The compiler refuses it otherwise.
+- For depth BLENDFACTOR_MAP is on with two normal maps and a mask or a second colour texture; without a mask its coordinates are those of that texture. When VERTEXALPHA_BLENDFACTOR counts was not found out but that it needs two normal maps, so both are listed.
+- 116,121 materials give 6,229 keys without what the scene adds. In the most usual scenes 4,277 of them are not in the shipped file, not even convertible. A long list with rim light, ZSHIFT, fading and the variants of these has up to 30,820 more.
+
+| first visit | held up the drawing | lit list | short list of materials | long list only | in none | variants | in the list of all |
+|---|---|---|---|---|---|---|---|
+| Kaidan | 16 | 13 | not counted | | | 113 | 109 |
+| New Dawn | 47 | 0 | 31 | 9 | 7 | 32 | 25 |
+| Blue Mountain (3050) | 3 | 3 | 0 | | 0 | 27 | 27 |
+
+**Only the Blue Mountain is a blind test**: the rules were committed before its keys were looked at, and it was counted once. There the list of materials helped with nothing; the lists from the file had all 30. Later 801 of the then 5,078 of the short list were taken out, as they were switched on without a texture or do not compile; that changed none of these figures. New Dawn was in view when the rules were made, so its 31 of 47 say what the rules cover, not what they foretell. How likely first is right was blind, too: of the 27 variants 10 were in the first 5% of the order, 14 in 10%, 17 in 20%, 24 in 50%; of the 3 single forms none, 1, 1 and 3.
 
 On a tour of five zones 138 new ones were identified: 111 variants, which `instance` has made on a thread of the client while the things are drawn singly, and 27 single forms, which hold up the drawing. 26 of the 27 are of the convertible kind.
 
