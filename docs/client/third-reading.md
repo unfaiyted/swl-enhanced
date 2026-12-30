@@ -332,3 +332,38 @@ One thing should be repaired first: (1) of `config load`. The native tests, `fau
 3. **Does the core hang?** No, but the picture can stand still: the command runs with `g_lock` held, which drawing takes in every frame, for up to 20 times 25 ms, half a second and a little, if the file is held all that time. It ends always, and says so. Shorter: 5 tries.
 4. `hSave`: 5 tries of 5 ms and a line in the log; Perf calls it only at commands, a comparison and a start. A click in the settings menu (`setOption`) is not tried again, and the log says it was set even if it was not.
 - Two of our own at once do not happen: commands and menu are read on the same thread, one after the other.
+
+# Fifteenth round: src/inifile.h (7b1c09a)
+
+Read: `src/inifile.h`, `setOption` in `src/addons.h`, `settings()` in `addons/perf/addon.cpp`. Run on a copy: `findini` passes, and own checks against the same header (Wine, no game).
+
+**First to be repaired: a good `addon.ini.bak` is overwritten by a bad file.** `keep()` replaces the copy of an earlier session at the first change, whatever the file looks like by then.
+
+| addon.ini at the first change | good .bak, 454 bytes, becomes |
+|---|---|
+| cut to a third, closed; a click | 151 bytes |
+| the same; `config load` with `least` taken at Perf's start from the cut file | 151 bytes, and the load says it is done |
+| no settings at all in it; a click | 7 bytes |
+| empty; two clicks | 21 bytes |
+
+So the copy is lost exactly when it is needed. It is also written in place, not flushed. Tried: no copy of a text without `[Settings]` or of less than half the length of the copy that is there; else `.bak.new`, flushed, then the swap. All four cases then keep 454 bytes and `findini` still passes. The price: whoever shortens the file by more than half keeps the older copy.
+
+```cpp
+std::string was, n = b + ".new";
+if (withKeys(t, "Settings", {}) != t || (read(b.c_str(), &was) != NONE && t.size() * 2 < was.size())) return;
+if (!write(n.c_str(), t, true) || !MoveFileExA(n.c_str(), b.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileA(n.c_str());
+```
+
+**Small, can wait**
+
+- `config load` runs on Perf's own thread (the third-reading note of round 14 had it under the lock of drawing: wrong, `command()` only leaves a note), a click on the core's. A click between the reading and the swap of `set` is lost, though the log says it was set: 399 of 400 when started together, 2 of 400 one ms later, 0 of 400 from 2 ms on. By hand hardly to be met. A mutex named after the process around both would close it.
+- A read-only file: untouched, `.new` removed, but the reason given is "another program holds it".
+- An addon.ini that was already cut when Perf started passes the check of half the length. Nothing more is lost by it, only the copy, see above.
+
+**In order**
+
+- 150 swaps with a reader beside them: never short, never missing. 1,500 clicks with a reader that never lets go: 1,413 refused and said so, none halved.
+- A new start of the addon waits up to 8 s for Perf's thread; the tries take half a second.
+- `.new` left by a kill: overwritten and gone after the next load; nobody reads it.
+- Folder without writing: load refused, file the same; a click still works, without a copy.
+- Somebody new: every addon ships with `[Settings]`. A file shortened on purpose starts Perf anew, which takes the new length.
