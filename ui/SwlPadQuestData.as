@@ -8,7 +8,7 @@ class SwlPadQuestData {
     static function track(id:Number):Void { DistributedValue.SetDValue("ActiveQuestID", id); } // the game's own tracker follows this and moves the waypoint
     static var rev:Number = 0; // goes up whenever the game says that something about quests has changed, see SwlPadTrack.onQuests
     static var raw:Array; // what list() was told last
-    static function mark(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) { var t:Object = a[i].m_CurrentTask; s += a[i].m_ID + "." + t.m_ID + "." + t.m_Tier + "." + a[i].m_MissionName + "|"; } return s; } // which quests there are and how far: much less work than list()
+    static function mark(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) { var t:Object = a[i].m_CurrentTask; s += a[i].m_ID + "." + t.m_ID + "." + t.m_Tier + "." + t.m_Timeout + "." + a[i].m_MissionName + "|"; } return s; } // which quests there are and how far: much less work than list()
     static function kinds():Array { // [name, colour, quest types], in display order
         var t:Object = _global.Enums.MainQuestType;
         return [["Story", 0x7CC4D6, [t.e_Story]], ["Main", 0xEA9C80, [t.e_Action, t.e_Sabotage, t.e_Challenge, t.e_StoryRepeat]], ["Investigation", 0xA9C268, [t.e_Investigation]],
