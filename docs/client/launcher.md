@@ -22,7 +22,7 @@ PROVEN: read in the program or in the Flash sources Funcom ships with the game (
 | Screen | Controls | Remarks |
 |---|---|---|
 | Always | Account, Patch notes, Options; minimise, quit; the advertising field below | Account and the advertising field open a web page in the browser |
-| Start | Start game | visible only when patching has finished without an error. Nothing starts by itself |
+| Start | Start game | visible only when patching has finished without an error. The game does not start by itself, with one exception, see "The end" |
 | Patch notes | text that scrolls, with links | open at the start |
 | Options | Repair broken data; language, voice language, resolution, display mode (lists); DirectX 9 / 11; sound, music, full client (ticks); download speed (slider); Reset, Apply | Resolution, DirectX, display mode, sound and voice language apply at once; "Apply" is for the full client and the download speed. DirectX 9 starts `SecretWorldLegends.exe`, a program of its own |
 | Licence | text that scrolls; Accept, Decline | only after Start, and only if the launcher asks for it. Accept starts the game, Decline asks whether to quit |
@@ -32,11 +32,11 @@ PROVEN: read in the program or in the Flash sources Funcom ships with the game (
 
 The Info window and the button of the item shop are left over: no code opens or shows them.
 
-**No login.** There is no field for a name or a password in `Patcher.swf` or in the program's dialogs; the account is entered in the game. The one thing personal is the e-mail address of the error reports, so we keep away from any dialog with a text field. The launcher hands the game a key on its command line (0x401DA0): that is never read.
+**No login.** There is no field for a name or a password in `Patcher.swf` or in the program's dialogs; the account is entered in the game. The one thing personal is the e-mail address of the error reports, so we keep away from any dialog with a text field. But name, password or a key for the login **can be given to the launcher on its command line or in the variable `ACHAPATCHERCOMMANDLINE`** (0x401560); it keeps them in memory (0x9124D4 and behind) and hands them on, with a key of its own, to the game (0x401DA0). None of these is ever read by us, nor may it get into a log.
 
 ## The end
 
-Start sets a mark and closes the window (0x44B180). Then the loop ends, and only then the game is started with `ShellExecuteExW` (0x4033A0, 0x401DA0). Depending on how it was started itself ([0xB7922F]) the launcher ends then, or stays without a window until the game ends. So we have to let go of the controller when the window is gone, not when the process ends. PROVEN; which of the two happens under Steam is OPEN, and does not matter then.
+Start sets a mark and closes the window (0x44B180). Then the loop ends, and only then the game is started with `ShellExecuteExW` (0x4033A0, 0x401DA0). If the launcher was itself given something to hand on (mark at 0xB7922F, set at 0x401BB0), it behaves otherwise: when patching is done it closes and **starts the game without any press** (0x44AFC8), and it stays without a window until the game ends. That is Funcom's doing and works the same without us. So we have to let go of the controller when the window is gone, not when the process ends. PROVEN; which of the two happens for this player is OPEN, as neither command line nor logs were looked at.
 
 If the DirectX 11 program cannot be started, it tries the other one.
 
