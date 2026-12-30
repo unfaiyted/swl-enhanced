@@ -237,3 +237,23 @@ Read at 5d35146: `src/look.h`, `src/mouse.h`, `src/core.cpp`. The arithmetic was
 - **Over 200 frames a second:** parts of a step are carried over, frames of no length divide by nothing. A slow turn gives frames with 0 and 1 steps; whole numbers allow no better.
 
 **Tests** on a copy: `mapper_test`, `look` and `mouse` pass. `look` lets go of the stick and has one frame of 200 ms; it does not try a hanging thread, nor a client that asks without taking the turn (1).
+
+# Tenth round: the repairs of `ready` (23cd95d)
+
+Read: `ready.h`, `t_ready.h`, `variants.h`, `work.h`, `shipped.h`, `t_shipped.h`. Tried on a copy with checks of my own in `faults` and `depths`, and with 3,000 damaged files.
+
+## To be repaired first
+1. **`ready` reads freed memory after every survey, and most variants are not made.** `groups()` ends with `g_mask.swap(mask)`, every 15 s, also when nothing has changed; the old buffer is freed. `every::Way::count` and `every::Adds::count` point into it and are renewed only when the list is made anew. Before, `assign` kept the buffer. From then on `pull()` leaves out or changes keys and `write()` stores marks that no start finds again. Shown: one more `groups()` changes the mark from cf315d04 to cda68a92. `depths` with such a swap every 0.4 s: 595 variants instead of 9,663, 22 of 606 rows with a wrong mark, not all found at the next start; without the swap it passes. In the game the swap comes every 15 s; how many are lost there is not measured. No wrong picture: the compiler is told from the living list and the key itself. Repair: swap only the first time, afterwards both are equal anyway. No test calls `groups()` after `openEvery()`.
+2. **A missing source can be noted as refused for good.** `work::make` returns for a source it cannot read before it sets `refused` to 0. A slot that held a refusal keeps its 1. Shown. Repair: the first line of `make`.
+
+## Answers
+- **Made with one set, stored or given out under another?** Not on the way through the helper: work is told and stored with the same list, the shop is closed before a new one is read, and what is under way is thrown away. A crash loses only that. `shipped` takes what the client itself would take. Two gaps are left, both only if the client changes its list while it runs (whether it ever does I have not looked up). Until the next survey, up to 15 s and longer in a fight, `more` still gives out the old ones, and `notes()` stores what the client has made with the new options under the old number. Cheap to close: `notes()` has read the group already, its mask is at +0x38; compare it with `g_mask` before storing. The same 32 bytes in `more`.
+- **The number.** `keep()` is the only writer and the number is never 0, so a new record cannot lose it. But what has none is taken under any options, and the options come from `shaders.xml`, which neither `source` nor `layout` covers. So after a change of that file old records are wrong and are taken; the same for what an old version of the addon writes later, also with an empty list. An old version reads new files, ignores the number, and still cuts at the first damage. Repair: take records without a number only if the number of the group today is the one of the installed `shaders.xml` as we know it (a small table).
+- **A false whole record.** None in 3,000 files with wrong lengths, 4 KB of zeros or noise; no whole one lost, no whole end cut. The length is under the check value. Only a wrong length with a right check value would swallow its neighbours, and that takes a fault in our own writing.
+- **Cutting while another writes.** Not within one Wine: only who holds the only handle for writing cuts, and takes the size after that. `second` passes. Two games in two prefixes on one folder do not see each other's handles, as far as I know; not tried.
+
+## Smaller
+- **A whole head with broken code stays for good.** After a power failure the code can be zeros; `scan` takes it (shown), the reader refuses it each time, and as it is in `g_have` nobody makes it again. So the game makes this one while playing, in every session. Repair: what the reader refuses from our files is taken out of the list and made again; in `variants.bin` the later of two rows must then win, `std::sort` does not promise that.
+- Names of 31 letters and more no longer fit into a record. The longest in the client's file has 27.
+
+**Tests:** `ready` in all parts but my two checks, `second`, `shipped`, and `depths` without the swap pass.
