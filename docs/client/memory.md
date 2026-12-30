@@ -204,6 +204,8 @@ Study only: the client's code and the lines of `perf.csv` from 14:06 to 19:12 wi
 
 ### What to record on the tour
 
+**Built** (addons/perf/tour.h, 2026-12-29): all of A, B and C but `gap_low_mb`, with `heap_empty_mb` worked out by the formula below. Names and meanings: [perf-addon.md](../perf-addon.md). `once` is counted by a hook on the call at 0xAC71C4, so it also works without `store`. In the test on the client's own allocator the holes agree with a count by hand, the lock was held at most 24 microseconds, and a heap with 5% mixed survivors in 200 MB could return half of what is free.
+
 Everything can be read without calling the client. `kinds` are three tables of 128 numbers which the client itself keeps, in the version we play, with locked additions (0x8E97A0 take, 0x8E9800 give back; installed by 0x8E9850): bytes now `[0x2154D4C]`, blocks taken ever `[0x2154D48]`, blocks given back ever `[0x2154D44]`. The names are at 0x19BD5A8, 32 bytes each. We read only the sum of the first until now.
 
 **When:** every 30 s as now, and one line more at each change of zone, 15 s and 60 s after it. Today's lines fall anywhere from 1 to 30 s after a change, so peaks are missed and visits cannot be compared.
@@ -353,7 +355,8 @@ After 2 and 3 a tour should end near 700 MB of heap instead of 1,184 (estimate: 
 
 - How much of the 700 MB could be split off at all.
 - What 3070 and 3100 leave behind without `store`.
-- Whether the new zone starts loading before or after the signal. If after, repair 2 brings all of its gain; if before, only a part.
+- Settled since: **the old zone goes first.** On leaving (`StartTeleport`, 0x51EAE0) the old playfield is told to end and counts two more turns of the engine (0x527150 sets 2, 0x5269F2 counts down), then the engine deletes it and gives the signal in the same turn (0x51786D). The new one is made only when the server names it (0x7338B8). PROVEN is the count of two; that the server's word takes longer than two frames is LIKELY.
+- Found on the way: with more than 2 GB in the computer and less than 2.5 GB in use (0xA0000000, 0x51ED11 and 0x51EE13) the client skips a much more thorough tidying on leaving: delete the old playfield at once and empty the whole store (0x94D1D0). Only above 2.5 GB does it do that. Not needed if the order to tidy at once works as meant, but it is the client's own way and could be had for 4 bytes each.
 - The stores that CollectGarbage empties (0xC45630, 0x989E70, 0x723950, 0x724770, 0x7A4880), sound and Flash were not read. Their kinds are in `memory.csv`: 0x3D and 0x3E sound, 0x75 and 0x76 Scaleform, 0x4E and 0x4F textures.
 
 ## Looked at and dropped
