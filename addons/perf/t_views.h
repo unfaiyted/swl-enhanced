@@ -8,10 +8,12 @@ using patch::U8; static perf::Views g_map; static patch::Call g_call[3]; static 
 static uintptr_t *g_bound[4], *g_next[4], **g_list; // targets bound now, targets wanted next, the end of the list of what is set later
 static uintptr_t resource(uintptr_t v) { uintptr_t r; if (g_map.get(v, &r)) return r; g_missed = g_missed + 1; ID3D11Resource* o = 0; ((ID3D11View*)v)->GetResource(&o); o->Release(); g_map.put(v, (uintptr_t)o); return (uintptr_t)o; }
 static uintptr_t target(uintptr_t* t) { return *t && *t != ~(uintptr_t)0 ? resource(*t) : 0; }
+// One by one, and the compiler must leave it so: joined into one read of 16 bytes it has to wait for the four writes just before it (44% of the time in here went there).
+static inline bool among(uintptr_t r, const uintptr_t* four) { for (int k = 0; k < 4; k++) { uintptr_t v = four[k]; __asm__("" : "+r"(v)); if (v == r) return true; } return false; }
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_drawViews(uintptr_t* in, uintptr_t* out, void*, int count, unsigned first, unsigned stage) {
     uintptr_t bound[4], next[4]; bool any = false, have = false; g_asked = g_asked + count;
-    for (int i = 0; i < count; i++) { uintptr_t v = out[i] = in[i]; if (!v) continue; if (!any) { any = true; for (int k = 0; k < 4; k++) bound[k] = target(g_bound[k]); } uintptr_t r = resource(v); if (r != bound[0] && r != bound[1] && r != bound[2] && r != bound[3]) continue;
-        if (!have) { have = true; for (int k = 0; k < 4; k++) next[k] = target(g_next[k]); } if (r == next[0] || r == next[1] || r == next[2] || r == next[3]) continue; // bound now, but no longer when it is read: set it afterwards
+    for (int i = 0; i < count; i++) { uintptr_t v = out[i] = in[i]; if (!v) continue; if (!any) { any = true; for (int k = 0; k < 4; k++) bound[k] = target(g_bound[k]); } uintptr_t r = resource(v); if (!among(r, bound)) continue;
+        if (!have) { have = true; for (int k = 0; k < 4; k++) next[k] = target(g_next[k]); } if (among(r, next)) continue; // bound now, but no longer when it is read: set it afterwards
         out[i] = 0; uintptr_t* l = *g_list; l[0] = v; l[1] = (i + first) | stage; *g_list = l + 2; }
 }
 __attribute__((naked)) static void onViews() { __asm__(PATCH_IN "pushl %eax; pushl %ecx; call _swlpad_drawViews; addl $8,%esp; " PATCH_OUT "ret"); } // source in ecx, result in eax, the rest on the stack, which the caller clears

@@ -6,6 +6,9 @@ class SwlPadQuestData {
     static var SORTS:Array = ["Type", "On this map first", "Level", "Name"];
     static function tracked():Number { return Number(DistributedValue.GetDValue("ActiveQuestID", 0)); }
     static function track(id:Number):Void { DistributedValue.SetDValue("ActiveQuestID", id); } // the game's own tracker follows this and moves the waypoint
+    static var rev:Number = 0; // goes up whenever the game says that something about quests has changed, see SwlPadTrack.onQuests
+    static var raw:Array; // what list() was told last
+    static function mark(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) { var t:Object = a[i].m_CurrentTask; s += a[i].m_ID + "." + t.m_ID + "." + t.m_Tier + "." + a[i].m_MissionName + "|"; } return s; } // which quests there are and how far: much less work than list()
     static function kinds():Array { // [name, colour, quest types], in display order
         var t:Object = _global.Enums.MainQuestType;
         return [["Story", 0x7CC4D6, [t.e_Story]], ["Main", 0xEA9C80, [t.e_Action, t.e_Sabotage, t.e_Challenge, t.e_StoryRepeat]], ["Investigation", 0xA9C268, [t.e_Investigation]],
@@ -21,7 +24,7 @@ class SwlPadQuestData {
         return {id:q.m_ID, pic:SwlPadIcon.mission(q.m_MissionType), name:plain(q.m_MissionName), kind:n < 0 ? "Mission" : k[n][0], detail:detail(q.m_MissionType), colour:n < 0 ? SwlPadArt.TEXT : k[n][1], order:(n < 0 ? 5.5 : n) * 1000 + i, area:n == k.length - 1, tier:task.m_Tier, tiers:q.m_TierMax, map:q.m_CanLocateOnMap == true, level:level > 0 ? level : 0, night:q.m_MissionIsNightmare == true, quest:q};
     }
     static function list(paused:Boolean, sort:Number):Array {
-        var src:Array = paused ? QuestsBase.GetAllAbandonedQuests() : QuestsBase.GetAllActiveQuests(); var out:Array = []; var k:Array = kinds();
+        var src:Array = paused ? QuestsBase.GetAllAbandonedQuests() : QuestsBase.GetAllActiveQuests(); if (!paused) raw = src; var out:Array = []; var k:Array = kinds();
         for (var i:Number = 0; i < src.length; i++) {
             var q:Object = src[i]; if (QuestsBase.IsChallengeMission(q.m_ID)) continue; var e:Object = entry(q, i, k);
             e.pause = !paused && !e.area && q.m_MissionType != _global.Enums.MainQuestType.e_Story && !q.m_NoPause;
