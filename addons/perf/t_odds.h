@@ -1,6 +1,6 @@
 // odds: two small things on the drawing thread, too small for a switch each. See docs/client/open-finds.md.
 //  - For every state of drawing the client looks through 84, 56 and 40 bytes, twice, for one that is 0 or 255, four bytes at a time (0xDC24D0). Here sixteen at a time, the same answer. One of the six calls stays the client's: its address lies across two lines of the cache and could not be changed in one go.
-//  - Each question to NVIDIA's library begins by looking the library up by its name (0x14F78F0). Here the answer is kept, and the library held so that it cannot go meanwhile. Without such a card there is nothing to win.
+//  - Each question to NVIDIA's library begins by looking the library up by its name (0x14F78F0). Here the answer is kept, and the library held for good, so that it cannot go. Without such a card there is nothing to win.
 // The few instructions for that lie in a page of their own, which stays when this DLL goes. So nobody has to be counted in and out, which would cost more than there is to win.
 #pragma once
 extern "C" { void swlpad_oddFind(); void swlpad_oddFindEnd(); void swlpad_oddName(); void swlpad_oddNameEnd(); }
@@ -20,14 +20,14 @@ static bool find() {
     U8* a = n + 15; if (((DWORD)a & 7) > 4 || !inside(*(void**)a) || strcmp(*(char**)(n + 9), "nvapi.dll")) return false; g_name = (void** volatile*)a; g_import = *(void***)a; g_was = (Find)f; return true;
 }
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; char w[8]; ok = find() && asked::can(w, sizeof w); } snprintf(why, size, ok ? "ready" : NOT_FOUND); return ok; }
-static void tick() { if (g_on && !g_held) { HMODULE h = 0; if (GetModuleHandleExA(0, "nvapi.dll", &h) && h) { g_held = h; g_d->lib = h; } } } // it may be loaded later than we are; held from then on
+static void tick() { if (g_on && !g_held) { HMODULE h = 0; if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN, "nvapi.dll", &h) && h) { g_held = h; g_d->lib = h; } } } // it may be loaded later than we are. From then on it stays as long as the game runs, also when this goes off: somebody may just have been told where it is
 static bool names(void** to) { DWORD o; if (!VirtualProtect((void*)g_name, 4, PAGE_EXECUTE_READWRITE, &o)) return false; InterlockedExchangePointer((void* volatile*)g_name, to); VirtualProtect((void*)g_name, 4, o, &o); FlushInstructionCache(GetCurrentProcess(), (void*)g_name, 4); return true; }
 static bool set(bool on) {
     using namespace patch; if (on) {
         if (!g_page) { g_page = (U8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); if (!g_page) return false; g_d = (decltype(g_d))(g_page + DATA); g_d->find = (void*)g_was; g_d->place = g_page + NAME; g_our = (Find)(void*)g_page; write(g_page + NAME, swlpad_oddName, swlpad_oddNameEnd, {(void*)&g_d->lib, (void*)&g_d->names, &g_d->name}); write(g_page, swlpad_oddFind, swlpad_oddFindEnd, {(void*)&g_d->finds, &g_d->find}); FlushInstructionCache(GetCurrentProcess(), g_page, DATA); }
         g_d->name = *g_import; g_d->finds = g_d->names = 0; bool ok = true; /* the page stays from last time: the address anew */ for (auto& c : g_call) { c.to = g_page; ok &= lead(c); } if (ok && names((void**)&g_d->place)) { g_on = true; tick(); return true; }
     }
-    bool ok = names(g_import); for (auto& c : g_call) if (c.to) ok &= undo(c); g_on = false; if (g_held) { g_d->lib = 0; Sleep(50); FreeLibrary(g_held); g_held = 0; } return ok && !on; // whoever has just been told the handle asks the library itself within a few instructions
+    bool ok = names(g_import); for (auto& c : g_call) if (c.to) ok &= undo(c); g_on = false; return ok && !on;
 }
 static double each(Find f) { alignas(16) static U8 b[84]; memset(b, 7, sizeof b); LARGE_INTEGER q, t0, t1; QueryPerformanceFrequency(&q); double best = 1e9; static volatile unsigned sink; for (int r = 0; r < 15; r++) { QueryPerformanceCounter(&t0); for (int i = 0; i < 500; i++) { sink = sink + (f(b, 0, 84) != 0) + (f(b, 0, 40) != 0) + (f(b, 255, 84) != 0) + (f(b, 255, 56) != 0) + (f(b, 255, 40) != 0); } QueryPerformanceCounter(&t1); best = std::min(best, (t1.QuadPart - t0.QuadPart) * 1e9 / q.QuadPart / 2500); } return best; } // ns for one, nothing found and all in the cache
 static double byName(void* f) { LARGE_INTEGER q, t0, t1; QueryPerformanceFrequency(&q); QueryPerformanceCounter(&t0); for (int i = 0; i < 1000; i++) ((HMODULE(WINAPI*)(const char*))f)("nvapi.dll"); QueryPerformanceCounter(&t1); return (t1.QuadPart - t0.QuadPart) * 1e6 / q.QuadPart; }
