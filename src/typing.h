@@ -17,6 +17,7 @@ static volatile bool g_hand; // the keyboard or the mouse was used last, not the
 static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
 static volatile int g_window; static volatile bool g_escape; // something of ours is open: 1 beside the game, 2 with the whole pad; and Escape has been pressed to close it
+static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
 static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
@@ -32,6 +33,9 @@ static void close(bool send) {
 }
 static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (g_how) g_text.clear(); g_draft = g_text; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
 static void put(const wchar_t* s, size_t n) { for (size_t i = 0; i < n && g_text.size() < MOST; i++) if (s[i] >= 32 && s[i] != 127) g_text.insert(g_at++, 1, s[i]); }
+static void insert(const wchar_t* s) { // the name of something, from the UI: where the player is writing, or behind the line left unfinished. The rest is up to them
+    if (!g_on) open(L"", 0, "a link"); AcquireSRWLockExclusive(&g_lock); size_t n = wcslen(s); if (n && g_text.size() + n + 2 <= MOST) { if (g_at && g_text[g_at - 1] != L' ') put(L" ", 1); put(s, n); put(L" ", 1); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
+static void give(const wchar_t* s, const std::string& what) { AcquireSRWLockExclusive(&g_lock); g_given = s; g_what = what; g_gifts++; ReleaseSRWLockExclusive(&g_lock); insert(s); }
 static std::wstring clip() { // asks another program, which may be slow: never while holding the lock
     std::wstring o; if (!OpenClipboard(0)) return o; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && n < MOST && p[n]) n++; o.assign(p, n); GlobalUnlock(h); } CloseClipboard(); return o;
 }
@@ -121,7 +125,7 @@ static bool stop(void (*poke)(void**, void*)) { if (g_hook) UnhookWindowsHookEx(
 static std::string xml(const std::wstring& s) { std::string o; int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), 0, 0, 0, 0); std::string u(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &u[0], n, 0, 0); for (char c : u) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static unsigned publish() { // the number the UI is given, once the file is there
     static unsigned told; AcquireSRWLockShared(&g_lock); unsigned r = g_rev; char n[96], e[48]; snprintf(e, sizeof e, "\" o=\"%c\" r=\"%d\"/>\n", g_how ? g_how : '-', g_pages); snprintf(n, sizeof n, "<T n=\"%u\" v=\"%d\" c=\"%u\" s=\"%u\" a=\"", r, (int)g_on, g_tabs, g_sent);
-    std::string t; if (r != told) t = n + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" l=\"" + xml(g_line) + e; ReleaseSRWLockShared(&g_lock); if (r == told) return told;
+    std::string t; if (r != told) t = n + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" l=\"" + xml(g_line) + (g_gifts ? "\" m=\"" + xml(g_given) + "\" k=\"" + std::to_string(g_gifts) + ";" + g_what : "") + e; ReleaseSRWLockShared(&g_lock); if (r == told) return told;
     char tmp[MAX_PATH + 72]; snprintf(tmp, sizeof tmp, "%s.new", g_file); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, g_file, MOVEFILE_REPLACE_EXISTING)) told = r; } return told;
 }
 }

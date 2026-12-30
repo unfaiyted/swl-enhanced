@@ -27,5 +27,5 @@ ck "no Enter for a line of ours goes on to a window" '! grep -q "window key 0D" 
 ck "the log counts them" '[ $(grep -c "line [0-9]* went straight to the game, once" $L) = 5 ] && [ $(grep -c "was not taken" $L) = 2 ]'
 ck "no text and no name in the log" '! grep -q "Ann\|Bob\|padecho\|/sit\|nobody\|too late" $L'
 begin moved 9000; sleep 2; say "enter @ now"; sleep .5; wait $H; O=$(tr -d '\r' < "$T/out.txt")
-ck "another client: both ways refused, nothing touched" 'grep -q "direct way was not found" $L && grep -q "cannot be kept unseen" $L && grep -q "q=\"000000\"" $S && grep -q "window key 0D" <<< "$O"'
+ck "another client: both ways refused, nothing touched" 'grep -q "direct way was not found" $L && grep -q "own links were not found" $L && grep -q "cannot be kept unseen" $L && grep -q "q=\"000000\"" $S && grep -q "window key 0D" <<< "$O"'
 rm -rf build/test/Data; tidy; rm -f build/test/ClientLog.txt; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS direct" || { cat "$L"; tail -40 <<< "$O"; exit 1; }

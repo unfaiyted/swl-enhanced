@@ -2,6 +2,7 @@
 #include "../src/chat.h"
 #include "../src/veil.h"
 #include "../src/direct.h"
+#include "../src/share.h"
 #include "../src/zoom.h"
 #include "../src/loot.h"
 #include "../src/keep.h"
@@ -117,7 +118,24 @@ static int swept(char* b) { // the client's own step on a collector made up here
     for (int i = 0; i < 40; i++) { static unsigned many[40][24]; fill(many[i], 2000); a = k = 0; frames(many[i], 50); ok("each new movie waits as well", !many[i][TIMES / 4]); Sleep(2); }
     patch::U8 was[5]; memcpy(was, g_call.at, 5); ok("led through", patch::lead(g_call) && memcmp(was, g_call.at, 5)); patch::undo(g_call); ok("put back", !memcmp(was, g_call.at, 5)); return bad;
 }
-int main(int c, char** v) {
+// The game's own links through the client's own code: its two natives run as they are, with only what they call replaced. They have to end as if nothing had happened, with every string freed and the stack as it was.
+static std::string g_madeOf; static int g_freedOnes, g_tabs2, g_clip; static void* g_madeAt; static bool g_madeFreed;
+extern "C" { __attribute__((used)) void __cdecl sh_make(chat::Str* s) { memset(s, 0, sizeof *s); s->size = g_madeOf.size(); s->cap = 1000; s->out = g_madeOf.c_str(); g_madeAt = s; } __attribute__((used)) void __cdecl sh_free(void* s) { g_freedOnes++; if (s == g_madeAt) g_madeFreed = true; } }
+__attribute__((naked)) static void makeItem() { __asm__("pushl %esi; call _sh_make; popl %ecx; movl %esi,%eax; ret"); } __attribute__((naked)) static void makeBuild() { __asm__("cmpl $0,8(%esp); jne 1f; pushl %ecx; call _sh_make; popl %ecx; 1: ret"); } __attribute__((naked)) static void freeString() { __asm__("pushl %ecx; call _sh_free; popl %ecx; ret"); }
+__attribute__((naked)) static void newString() { __asm__("movl %ecx,%eax; ret $8"); } __attribute__((naked)) static void getBuild() { __asm__("movb $1,%al; ret $4"); } __attribute__((naked)) static void nothingAtAll() { __asm__("ret"); } static BOOL WINAPI noClip(HWND) { g_clip++; return FALSE; } static void* __fastcall aPlayer(void*) { static char p[0x400]; *(int*)(p + 0x38C) = 1; return p; }
+__attribute__((naked)) static bool __cdecl ring(void*, void*, int) { __asm__("pushl %ebp; movl %esp,%ebp; pushl %esi; pushl %edi; pushl %ebx; movl $0x1234,%esi; movl $0x5678,%edi; movl %esp,%ebx; pushl $3; movl 12(%ebp),%ecx; call *8(%ebp); addl 16(%ebp),%esp; xorl %eax,%eax; cmpl %esp,%ebx; jne 1f; cmpl $0x1234,%esi; jne 1f; cmpl $0x5678,%edi; jne 1f; incl %eax; 1: leal -12(%ebp),%esp; popl %ebx; popl %edi; popl %esi; popl %ebp; ret"); }
+static int shared(char* b) {
+    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL share: %s\n", w); } }; if (!share::find((HMODULE)b)) { puts("THE GAME'S OWN LINKS NOT FOUND"); return 1; } auto at = [&](DWORD a) { return (patch::U8*)b + (a - 0x400000); };
+    ok("the two places", (patch::U8*)share::g_calls[0].at == at(0xB74FE0) && (patch::U8*)share::g_calls[1].at == at(0x102B95D)); struct { DWORD a; void* to; patch::U8 was[5]; } r[] = {{0xF66B00, (void*)makeItem}, {0xFA63C0, (void*)makeBuild}, {0xDE1CA0, (void*)freeString}, {0x4025A0, (void*)newString}, {0xF8A240, (void*)getBuild}, {0x498170, (void*)nothingAtAll}};
+    for (auto& x : r) { memcpy(x.was, at(x.a), 5); jumpTo(at(x.a), x.to); } static char ctl[0x100]; *(void**)at(0x256159C) = ctl; static void* pt[8]; pt[4] = (void*)aPlayer; static void* ps[1] = {pt}; *(void**)at(0x256155C) = ps; *(void**)at(0x178089C) = (void*)noClip; patch::U8 was[2][5]; for (int i = 0; i < 2; i++) memcpy(was[i], share::g_calls[i].at, 5);
+    share::g_log = say; share::g_tried = share::g_found = true; share::update(true); ok("led through", share::g_on && share::g_calls[0].at[0] == 0xE8 && !patch::target(share::g_calls[0].at)); static char bag[0x200];
+    auto run = [&](int which, const char* what) { g_madeOf = what; g_madeFreed = false; void* f = at(which ? 0x102B8C0 : 0xB74F80); ok("the stack and the registers are as they were", ring(f, bag, which ? 4 : 0)); ok("the link is freed", g_madeFreed); };
+    LONG t = share::g_taken; run(0, "<a style=\"text-decoration:none\" href=\"itemref://7/8/9/20/1/1/1:2:3:4/a:b:c:d/0:0:0:0\"><font color=#2b6ff>[Old Lamp]</font></a>"); ok("an item", share::g_taken == t + 1 && typing::g_text == L"[Old Lamp] " && typing::g_what.find(",7,8,9,20,") != std::string::npos);
+    run(1, "<a style=\"text-decoration:none\" href=\"buildref://My set/0aZ+=\"><font color=#FF0000>[My set]</font></a>"); ok("a set, and it is still copied", share::g_taken == t + 2 && typing::g_text == L"[Old Lamp] [My set] " && g_clip == 1);
+    LONG e = share::g_empty; run(0, ""); run(0, "just words"); run(1, "<a href=\"text://x\">[y]</a>"); ok("nothing for what is no link", share::g_empty == e + 3 && share::g_taken == t + 2 && typing::g_gifts == 2); typing::leave();
+    share::update(false); for (int i = 0; i < 2; i++) ok("put back", !memcmp(was[i], share::g_calls[i].at, 5)); for (auto& x : r) memcpy(at(x.a), x.was, 5); printf("found: links of an item %08lx, of a set %08lx\n", (unsigned long)((char*)share::g_calls[0].at - b), (unsigned long)((char*)share::g_calls[1].at - b)); if (!bad) puts("ok   the game's own links end in our bar"); return bad;
+}
+int main(int c, char** v) { setvbuf(stdout, 0, _IONBF, 0);
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; // mapped this way its addresses are left as built, so adjust them here
     VirtualProtect(b, nt->OptionalHeader.SizeOfImage, PAGE_EXECUTE_READWRITE, &o); auto s = IMAGE_FIRST_SECTION(nt); for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) VirtualProtect(b + s[i].VirtualAddress, s[i].Misc.VirtualSize, PAGE_EXECUTE_READWRITE, &o);
@@ -130,5 +148,5 @@ int main(int c, char** v) {
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
     bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
-    int bad = !f | swept(b) | straight(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    int bad = !f | swept(b) | straight(b) | shared(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }

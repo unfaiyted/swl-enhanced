@@ -4,6 +4,16 @@
 
 - `ready`, a switch of Perf ("Shaders made before they are needed"), off by default and not measured yet: a second process makes the shaders this computer has used before, and those `instance` will need, and keeps them on disk
 
+## 2026-12-29, items in the chat
+
+- **Items that others link are links in our chat too**, in the colour of their quality. Up and down choose a line, right goes to its items, and the game's tooltip appears; Cross puts what you wear beside it. With the mouse, rest on one, or click to keep the tooltip open. Scrolling is on the right stick
+- Left goes to the name of who said it: Cross there offers to whisper, and the player menu
+- Shared builds are links as well. Cross asks and then puts the build with your sets, never over one of yours
+- Bags: Square > **Show in chat**, or Ctrl and the right mouse button, puts an item into your chat line. You write the rest and send it
+- Ctrl and the right mouse button in the game's own bags, and "share" in its window of saved sets, put the link into our chat line too. Before, it went into the game's hidden line, which then took what you typed
+- A new line no longer moves the one you are reading
+- The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
+
 ## 2026-12-29, a softer loot list
 
 - The dark ground behind the list of what you got fades out to the right instead of ending at an edge, and is one piece for all lines

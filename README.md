@@ -72,7 +72,7 @@ All this is on when you install the mod for the first time. Every part is a swit
 - Bags, main menu, quest list and quest window, teleport, map, friends, daily rewards
 - The game's loot window with the controller, without stopping your character; optionally takes everything when opened
 - Conversations and questions in the game's own windows, with the choice marked
-- Chat window with tabs, typing bar and slash commands
+- Chat window with tabs, typing bar and slash commands; linked items have their colour and tooltip, and yours can be shown to others
 - Party list, targets on the D-pad (`/padtarget`; still being improved)
 - The controller on the login screens and the character list
 - Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
@@ -175,7 +175,7 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 - [docs/architecture.md](docs/architecture.md): how the parts work and talk to each other
 - [docs/development.md](docs/development.md): building, testing, adding things
 - [docs/findings.md](docs/findings.md): what we learned about the game, including the traps
-- [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/trade.md](docs/trade.md), [docs/cabal.md](docs/cabal.md), [docs/hud.md](docs/hud.md), [docs/style.md](docs/style.md), [docs/crafting.md](docs/crafting.md), [docs/lore.md](docs/lore.md), [docs/agents.md](docs/agents.md), [docs/world.md](docs/world.md), [docs/group.md](docs/group.md), [docs/teleport.md](docs/teleport.md), [docs/menus.md](docs/menus.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/loot.md](docs/loot.md), [docs/map.md](docs/map.md), [docs/daily.md](docs/daily.md): how single parts work
+- [docs/login.md](docs/login.md), [docs/pets.md](docs/pets.md), [docs/trade.md](docs/trade.md), [docs/cabal.md](docs/cabal.md), [docs/hud.md](docs/hud.md), [docs/style.md](docs/style.md), [docs/crafting.md](docs/crafting.md), [docs/lore.md](docs/lore.md), [docs/agents.md](docs/agents.md), [docs/world.md](docs/world.md), [docs/group.md](docs/group.md), [docs/teleport.md](docs/teleport.md), [docs/menus.md](docs/menus.md), [docs/party.md](docs/party.md), [docs/icons.md](docs/icons.md), [docs/chat-input.md](docs/chat-input.md), [docs/chat-links.md](docs/chat-links.md), [docs/loot.md](docs/loot.md), [docs/map.md](docs/map.md), [docs/daily.md](docs/daily.md): how single parts work
 - [docs/native.md](docs/native.md): playing without a controller
 - [docs/follow.md](docs/follow.md): following a member of your group
 - [docs/release.md](docs/release.md): how a release is made and what is in it

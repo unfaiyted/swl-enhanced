@@ -60,15 +60,16 @@ class SwlPadBag {
     }
     function carry(pos:Number):Void { if (tab != 0 || order() != 0) { say(tab != 0 ? "Moving works on the page All." : "Moving works in the bag's own order. R2 changes the order.", true); return; } moving = {pos:pos, kind:SwlPadCells.kind(bag().GetItemAt(pos))}; }
     function menu(it:Object, pos:Number):Void { // what else can be done with it, beside its cell
-        var a:Array = []; var x = it; var k:Number = SwlPadCraft.kind(x); var own:Boolean = tab != MISSION; var can:Boolean = bag().CanAddItemToShortcuts(pos); if (can && idOf(it)) a.push({id:"bar", name:"Put on the hotbar"}); if (own && k > 0) a.push({id:"craft", name:k == 5 ? "Use for crafting" : "Upgrade"}); if (tab == 0 && order() == 0) a.push({id:"move", name:"Move"}); if (own && it.m_StackSize > 1) a.push({id:"split", name:"Split"}); if (can) a.push({id:"quick", name:"Quick item..."});
+        var a:Array = []; var x = it; var k:Number = SwlPadCraft.kind(x); var own:Boolean = tab != MISSION; var can:Boolean = bag().CanAddItemToShortcuts(pos); if (can && idOf(it)) a.push({id:"bar", name:"Put on the hotbar"}); if (own && k > 0) a.push({id:"craft", name:k == 5 ? "Use for crafting" : "Upgrade"}); if (tab == 0 && order() == 0) a.push({id:"move", name:"Move"}); if (own && it.m_StackSize > 1) a.push({id:"split", name:"Split"}); if (can) a.push({id:"quick", name:"Quick item..."}); if (SwlPadLinks.can(it)) a.push({id:"chat", name:"Show in chat"});
         if (!a.length) { say("There is nothing more to do with this.", true); return; } about = {pos:pos, kind:SwlPadCells.kind(it), id:idOf(it)}; var c:MovieClip = grid.clip(); pick.show(grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y, it.m_Name, a);
     }
     function chosen(k:String):Void {
         if (k == "" || k == undefined) return; if (!still_(about)) { say(SwlPadAsk.CHANGED, true); return; } var c:MovieClip = grid.clip();
         if (k == "quick") { pick.show(grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y, "Make it quick item", SwlPadQuick.rows(bag().GetInventoryID(), about.pos)); return; } if (k == "q9") { SwlPadQuick.off(bag().GetInventoryID(), about.pos); return; }
         if (k.length == 2 && k.charAt(0) == "q") { SwlPadQuick.put(Number(k.charAt(1)), bag().GetInventoryID(), about.pos, bag().GetItemAt(about.pos).m_Name); return; }
-        if (k == "bar") { placing = true; host.edit(true); } else if (k == "move") carry(about.pos); else if (k == "craft") SwlPadCraft.start(bag(), about.pos); else if (k == "split") { split.start(bag(), about.pos, grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y); heard(); }
+        if (k == "chat") { inChat(bag().GetItemAt(about.pos)); return; } if (k == "bar") { placing = true; host.edit(true); } else if (k == "move") carry(about.pos); else if (k == "craft") SwlPadCraft.start(bag(), about.pos); else if (k == "split") { split.start(bag(), about.pos, grid.mc._x + c._x + SwlPadBar.SIZE + 8, grid.mc._y + c._y); heard(); }
     }
+    function inChat(it:Object):Void { if (it == undefined || deep()) return; var why:String = SwlPadLinks.share(host, it); say(why == "" ? "It is in your chat line. Write what you like and send it." : why, why != ""); redraw(); }
     function extra():Void { if (more.told != "") { say(more.told, more.bad); calm = more.calm; more.told = ""; } }
     function heard():Void { var s:String = split.told(); if (s != "") { said = s; bad = split.bad; calm = false; } }
 

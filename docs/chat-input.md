@@ -11,7 +11,7 @@ Addresses are those of the DX11 client installed in December 2026. Nothing here 
 - A key goes to the focused part of the UI first (0xB1D330) and to the hotkeys only if that did not want it (0x436390). That is how the game's own chat line keeps hotkeys quiet.
   Flash reports a focused text field with `SFClipLoaderBase.FlashKeyboardFocusChanged`. We do not call it: it would silence the controller's keys too, and could get stuck.
 - Hotkeys marked `ignore_modal` bring up the game's chat line: Enter, / and the keypad's /, **R** (answer) and **Ctrl+T** (whisper to the target). With its window hidden that line is
-  written into unseen, so all of them open our bar instead.
+  written into unseen, so all of them open our bar instead. Two things in the game's own windows write there too, links of items and of builds: `share.h` leads them into our bar, see [chat-links.md](chat-links.md).
 - The middle and the two side mouse buttons are hotkeys to the client.
 
 ## Mouse
@@ -30,7 +30,7 @@ We listen to the variable and hide again on the next frame, hide from the first 
 ### Kept unseen while a line is sent
 
 The window is not Flash but a native part of the client (`ChatWindow_c`), so there is no clip to fade, and its opacity settings are the player's own and do not cover tabs and scroll bar.
-Its input line only exists while the window is up: `ChatWindowController_c::SetChatInput` (0x5ADF00) returns at once otherwise. So on such a client the UI lifts `force_off` for 1.3 seconds per line,
+Its input line can only be written while the window is up: `ChatWindowController_c::SetChatInput` (0x5ADF00) returns at once otherwise. So on such a client the UI lifts `force_off` for 1.3 seconds per line,
 and `veil.h` makes sure that nothing of it is seen:
 
 - Every part of the screen is drawn by one function (`View::Render`, 0xB3B0E0, called from 0xB1E5FC, 0xB1E7DA and four places in itself) and asked whether the mouse is on it by another

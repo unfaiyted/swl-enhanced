@@ -103,7 +103,7 @@ class SwlPadSpot {
     function done(z:Object, n:Number, s:Object):Object {
         if (z.pick == undefined) return z; var self:SwlPadSpot = this; var first:Function = function() { if (z.chosen) return; if (z.own) { z.pick(); return; } SwlPadBar.presses_++; self.host.tip.gone(); SwlPadSound.before(); z.pick(); SwlPadSound.after(SwlPadMenu.DOWN); };
         if (z.left == undefined) z.left = function() { if (z.chosen) self.host.press(SwlPadMenu.CROSS); else first(); }; else if (z.first) { var then:Function = z.left; z.left = function() { first(); then(); }; }
-        if (z.right == undefined && MORE["s" + n] && SwlPadSpots.more(n, s) && modal() == undefined) z.right = function() { first(); if (self.host.shown == n) self.host.press(SwlPadMenu.SQUARE); }; return z;
+        if (z.right == undefined && MORE["s" + n] && SwlPadSpots.more(n, s) && modal() == undefined) z.right = function() { first(); if (self.host.shown != n) return; if (n == 2 && Key.isDown(Key.CONTROL)) s.inChat(s.grid.item()); else self.host.press(SwlPadMenu.SQUARE); }; return z; // Ctrl: as in the game's own bags
     }
     // ---- a click. The other half of a double click must not reach what the first one opened ----
     function click(z:Object, right:Boolean, taken:Function):Void { // taken: called if it counts

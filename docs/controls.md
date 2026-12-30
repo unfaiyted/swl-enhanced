@@ -142,12 +142,14 @@ Circle goes back one step (an open question, a small menu, something being moved
 Our chat window sits at the lower left with the tabs of the game's chat; a tab appears with its first line. The game's own window is hidden; should the game not take lines without it, it appears for a moment while one is sent.
 
 - **`/` or Enter** opens the typing bar at the bottom of the window. Enter sends, Escape or Circle leaves, Tab changes the channel, up / down goes through what you wrote before, Ctrl+V pastes. Lines starting with `/` are commands. While the game shows a pointer only `/` opens it, as a field of the game may want Enter.
-- **`/padchat`, "Chat" in the main menu, or the touchpad** goes through the history: up / down scrolls, left / right changes the tab, Square jumps to the newest line, Cross opens the typing bar for your real keyboard, Triangle an on-screen one.
+- **`/padchat`, "Chat" in the main menu, or the touchpad** goes through the history: the right stick scrolls, left / right or L1 / R1 change the tab, Square jumps to the newest line, Cross opens the typing bar for your real keyboard, Triangle an on-screen one.
+- **Up / down there choose a line.** Right goes to the items in it and on from one to the next, left to the name of who said it, and back the same way. Resting on an item shows its tooltip; Cross adds what you wear, for a comparison. On a name Cross offers to whisper and the player menu, on a shared build to keep it with your sets. Circle is one step back; down from the newest line lets go. L1 / R1 change the tab as always. A new line does not move the one you are on.
+- **Show an item to others:** in our bags Square > Show in chat, or Ctrl and the right mouse button. Its name goes into your chat line; write what you like and send it. Nothing is sent by itself. Ctrl and the right button in the *game's own* bags, and "share" in its window of saved sets, do the same while our chat is on ([chat-links.md](chat-links.md)).
 - **On-screen keyboard:** Cross types, Square deletes, Triangle is space, L2 shift, R2 sends, L3 goes through ready-made lines, L1 / R1 choose the channel or a whisper to your target. An unfinished line stays until next time.
 
 Place, size, darkness and fading are under Settings > Chat, and so is keeping the game's window. If the game's chat ever stays hidden after the mod is removed, type `/setoption chat_group_windows_force_off false`.
 
-Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / Down scroll while writing or while the controller is in the chat; there, any letter starts writing. Mouse, while the game shows a pointer: wheel, tabs, scrollbar, the typing bar, and a click on a name to whisper.
+Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / Down scroll while writing or while the controller is in the chat; there, any letter starts writing. Mouse, while the game shows a pointer: wheel, tabs, scrollbar, the typing bar, a click on a name to whisper, resting on an item for its tooltip and a click to keep that open.
 
 ## Chat commands
 

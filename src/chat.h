@@ -8,9 +8,10 @@
 #include <string>
 #include <vector>
 #include "patch.h"
+#include "links.h"
 namespace chat {
-enum { KEEP = 200, NEWS = 40, LONGEST = 400 };
-struct Line { unsigned n; std::string tab, channel, from, text, at; }; // at: the time of day
+enum { KEEP = 200, NEWS = 40 };
+struct Line { unsigned n; std::string tab, channel, from, text, at, links; }; // at: the time of day; links: as links.h tells them
 static std::vector<Line> g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; static volatile LONG g_changed; static void (*g_log)(const char*, ...);
 static void** g_slot; typedef void (__fastcall *Handler)(void*, void*, void*, void*); static Handler g_was;
 
@@ -20,31 +21,21 @@ static bool readable(const void* p, size_t n) { return p && !IsBadReadPtr(p, n);
 static std::string get(const void* obj, int at) { const Str* s = (const Str*)((const char*)obj + at); if (!readable(s, sizeof *s) || s->size > s->cap || s->cap > 1 << 20) return ""; const char* p = s->cap < 16 ? s->in : s->out; if (!readable(p, s->size)) return ""; return std::string(p, s->size); }
 enum { NODE_NAME = 0x30, NODE_NAME2 = 0x4C, CHANNEL_NAME = 0x1C, CHANNEL_NAME2 = 0x38, MSG_FROM = 0x24, MSG_TEXT = 0x40, SLOT_TARGET = 0x08 };
 
-static std::string plain(const std::string& s) { // no markup, no control characters, valid UTF-8
-    std::string o; for (size_t i = 0; i < s.size() && o.size() < LONGEST;) {
-        unsigned char c = s[i];
-        if (c == '<') { size_t e = s.find('>', i); if (e != std::string::npos && (isalpha((unsigned char)s[i + 1]) || s[i + 1] == '/')) { if (!_strnicmp(&s[i + 1], "br", 2)) o += ' '; i = e + 1; continue; } }
-        if (c == '&') { static const struct { const char* k; char v; } E[] = {{"&lt;", '<'}, {"&gt;", '>'}, {"&amp;", '&'}, {"&quot;", '"'}, {"&apos;", '\''}, {"&nbsp;", ' '}}; bool hit = false; for (auto& e : E) if (!s.compare(i, strlen(e.k), e.k)) { o += e.v; i += strlen(e.k); hit = true; break; } if (hit) continue; }
-        if (c < 0x20 || c == 0x7F) { if (!o.empty() && o.back() != ' ') o += ' '; i++; continue; } if (c < 0x80) { o += c; i++; continue; }
-        int n = c >= 0xC2 && c < 0xE0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : 0; bool ok = n && i + n < s.size() + 0; for (int k = 1; ok && k <= n; k++) ok = ((unsigned char)s[i + k] & 0xC0) == 0x80;
-        if (ok) { o.append(s, i, n + 1); i += n + 1; } else { o += (char)(0xC0 | c >> 6); o += (char)(0x80 | (c & 0x3F)); i++; } // a lone byte: Latin-1
-    }
-    while (!o.empty() && o.back() == ' ') o.pop_back(); return o;
-}
-static void add(const std::string& tab, const std::string& channel, const std::string& from, const std::string& text) {
+using links::plain;
+static void add(const std::string& tab, const std::string& channel, const std::string& from, const std::string& text, const std::string& links = "") {
     SYSTEMTIME c; GetLocalTime(&c); char at[8]; snprintf(at, sizeof at, "%02u:%02u", c.wHour % 100u, c.wMinute % 100u);
-    AcquireSRWLockExclusive(&g_lock); g_lines.push_back({++g_count, tab, channel, from, text, at}); if (g_lines.size() > KEEP) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
+    AcquireSRWLockExclusive(&g_lock); g_lines.push_back({++g_count, tab, channel, from, text, at, links}); if (g_lines.size() > KEEP) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
 }
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
     patch::In in;
-    std::string text = plain(get(msg, MSG_TEXT));
+    std::vector<links::Link> refs; std::string text = plain(get(msg, MSG_TEXT), &refs);
     if (!text.empty() && readable(slot, 0x28)) {
         const char* node = *(const char**)((char*)slot + SLOT_TARGET); std::string tab, channel = named(group, CHANNEL_NAME, CHANNEL_NAME2);
         if (node) { node -= 0x10; tab = named(node, NODE_NAME, NODE_NAME2); }
         static std::vector<std::string> told; std::string k = tab + " <- " + channel; bool known = false; for (auto& t : told) known |= t == k; // names of tabs and channels only, never what was said
         if (!known && told.size() < 40) { told.push_back(k); g_log("chat: tab '%.40s' ('%.40s'), channel '%.40s' ('%.40s')", node ? plain(get(node, NODE_NAME)).c_str() : "", node ? plain(get(node, NODE_NAME2)).c_str() : "", plain(get(group, CHANNEL_NAME)).c_str(), plain(get(group, CHANNEL_NAME2)).c_str()); }
-        add(tab, channel, plain(get(msg, MSG_FROM)), text);
+        add(tab, channel, plain(get(msg, MSG_FROM)), text, links::told(text, refs));
     }
     g_was(slot, edx, group, msg);
 }
@@ -67,13 +58,13 @@ static void** findNote(HMODULE m) { // the tab's own function for a line without
 static std::string xml(const std::string& s) { std::string o; for (char c : s) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
 static void write(const char* path, size_t most) {
-    std::string t = "<Chat>\n"; char n[32]; AcquireSRWLockShared(&g_lock); for (size_t i = g_lines.size() > most ? g_lines.size() - most : 0; i < g_lines.size(); i++) { auto& l = g_lines[i]; snprintf(n, sizeof n, "<L n=\"%u\" w=\"", l.n); t += n + xml(l.tab) + "\" c=\"" + xml(l.channel) + "\" f=\"" + xml(l.from) + "\" t=\"" + xml(l.text) + "\" h=\"" + xml(l.at) + "\"/>\n"; } ReleaseSRWLockShared(&g_lock); t += "</Chat>\n";
+    std::string t = "<Chat>\n"; char n[32]; AcquireSRWLockShared(&g_lock); for (size_t i = g_lines.size() > most ? g_lines.size() - most : 0; i < g_lines.size(); i++) { auto& l = g_lines[i]; snprintf(n, sizeof n, "<L n=\"%u\" w=\"", l.n); t += n + xml(l.tab) + "\" c=\"" + xml(l.channel) + "\" f=\"" + xml(l.from) + "\" t=\"" + xml(l.text) + "\" h=\"" + xml(l.at) + (l.links.empty() ? "" : "\" k=\"" + xml(l.links)) + "\"/>\n"; } ReleaseSRWLockShared(&g_lock); t += "</Chat>\n";
     char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok) MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING); }
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
     WIN32_FILE_ATTRIBUTE_DATA a; FILETIME born, x, y, z; if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a)) return; if (!GetProcessTimes(GetCurrentProcess(), &born, &x, &y, &z) || CompareFileTime(&a.ftLastWriteTime, &born) < 0) { DeleteFileA(path); return; }
-    FILE* f = fopen(path, "rb"); if (!f) return; static char l[8192]; while (fgets(l, sizeof l, f)) { std::string s = l; auto at = [&](const char* k) { std::string q = std::string(" ") + k + "=\""; size_t i = s.find(q); if (i == std::string::npos) return std::string(); i += q.size(); size_t e = s.find('"', i); return e == std::string::npos ? std::string() : unxml(s.substr(i, e - i)); };
-        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count) { g_count = n; g_lines.push_back({n, at("w"), at("c"), at("f"), at("t"), at("h")}); } } fclose(f);
+    FILE* f = fopen(path, "rb"); if (!f) return; static char l[16384]; while (fgets(l, sizeof l, f)) { std::string s = l; auto at = [&](const char* k) { std::string q = std::string(" ") + k + "=\""; size_t i = s.find(q); if (i == std::string::npos) return std::string(); i += q.size(); size_t e = s.find('"', i); return e == std::string::npos ? std::string() : unxml(s.substr(i, e - i)); };
+        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count) { g_count = n; g_lines.push_back({n, at("w"), at("c"), at("f"), at("t"), at("h"), at("k")}); } } fclose(f);
 }
 static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static unsigned g_told; // the number the UI is given, once the file is there
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {
