@@ -8,6 +8,7 @@
 
 ## Not released
 
+- `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so

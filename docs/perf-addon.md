@@ -71,13 +71,42 @@ What stays with it off: our thread wakes four times a second instead of fifty ti
 
 What it costs, measured outside the game with 18,000 areas on a computer that was busy with other things: one count of the free addresses 9 to 16 ms, the threads 3 ms, all on our own thread. Another thread that asked Windows for memory meanwhile waited no longer than otherwise in the middle (4.0 against 3.9 microseconds for taking and giving back 64 KB), and in the slowest one of a hundred 34 instead of 16: the count goes area by area and lets others in between. The 256 KB for frame times are touched only while something is counted. The addon itself takes 3.4 MB of addresses, with or without `Record` (the file has 1.3 MB; most of the rest is room for the switches' own notes, which takes memory only once it is written to).
 
+## What long frames are made of: `Watch`
+
+Off by default; under Measuring on the page of the addon, or `Watch=1` in `addon.ini`. The tables say how long a frame took and which thread was busy. This says with what. It works with and without `Record`.
+
+**What it does.** Once a frame has lasted 25 ms (or 1.5 times the usual, if that is more), a thread of ours looks about every 1.5 ms where the main thread and the drawing thread stand and which calls led there. It also looks at whoever else holds the lock of the client's whole drawing (0x26C2408) at that moment, and in turn at one of the client's other threads, among them those that load files. If the frame took 33 ms or more, it is written down when it is over; at most 60 a minute, none that gives no picture for 3 seconds.
+
+**How to use it.** Switch it on, go where the hitches are (a zone not visited since the start shows the most), type `/perf`, which also says what the looking cost, switch it off again. For us then: `tools/frames <addon folder>/frames.csv <game folder>/SecretWorldLegendsDX11.exe --after 8` adds the ways up by zone and thread; `--each` shows every frame by itself.
+
+**The file.** One line for each different way of a thread in a frame:
+
+| Column | What |
+|---|---|
+| `time`, `since_zone_s`, `zone`, `fight` | as in `perf.csv` |
+| `by`, `main_ms`, `render_ms`, `load_ms`, `flash_ms`, `jobs_ms`, `shaders` | the client's own times for this frame and the cause we make of them, as in `perf.csv`. The two threads note them up to a frame apart |
+| `frame_ms` | how long the frame took |
+| `thread` | `main`, `render`, `holder` (has the lock of the drawing and is neither of the two), `other` (all others together, each only now and then), `lock` (who had that lock when we looked: `main`, `render`, `another`, `nobody`) |
+| `seen`, `of` | in how many looks at this thread it was on this way |
+| `first_ms`, `last_ms` | when in the frame, first and last |
+| `way` | where it stood, then the calls that led there, from the inside out. Plain numbers are the client, as in docs/client; `d3d11+1a2b` is DXVK (under Windows, Windows' own). A way through Windows itself shows only its innermost place |
+
+Calls are read off the stack without the compiler's tables, so an address left from an earlier call can be among them. `tools/frames` takes out what the client's code proves wrong; what it leaves is a hint, not a proof, until the same way comes up again and again.
+
+**What it costs, and why it cannot stop the game for good.** To look, a thread has to stand still for a moment. Never two at once, and while it stands we only read its registers and copy up to 24 KB of its stack into a place kept ready. No memory is taken, no file, no log, no lock: the one who stands may hold any lock, and whoever waited for it then would wait for ever. The stack is read only between the bounds Windows gives for it. A thread that has ended cannot be stopped and is left out. The pause between two looks is at least 20 times as long as the look, so a watched frame gets at most about a twentieth longer for each thread. What is left is that our own thread loses its processor just while somebody stands, on a computer that is full: a look over 10 ms ends the looking for that frame, and the fifth such look ends it until the addon starts again, which `/perf` then says. No short frame is ever touched.
+
+Measured outside the game (`test/findwatch.sh`) with 24 processors all busy and at the lowest priority: 70 to 120 microseconds a look in the middle, 5 to 10 ms in the worst one of 1,500. In the game: not measured yet. Everything in the test holds locks on purpose (heap, loader, files, a lock another thread fights for), and grows its stack or ends while it is watched.
+
+**What it does not see:** the first 25 ms of a frame, and what the threads do inside Windows or the graphics driver.
+
 ## Files, in `swlpad/addons/perf`
 
-Only with `Record`, but for the results of comparisons and for `heaps.csv`.
+Only with `Record`, but for the results of comparisons, for `heaps.csv`, and for `frames.csv`, which belongs to `Watch`.
 
 
 - `perf.csv`: one line every 30 seconds, see below. At 4 MB, or when a new version has other columns, it becomes `perf.old.csv`.
 - `spikes.csv`: every frame over about 50 ms, at most 60 a minute, with what the two threads did.
+- `frames.csv`: only with `Watch`, what the game did in each long frame. See [below](#what-long-frames-are-made-of-watch). At 8 MB it becomes `frames.old.csv`.
 - `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`. With `store` on also what it keeps, a line for each kind of file, with the kind's number in place of the owner's ("kept by store": bytes, files).
 - `heaps.csv`: only from `/perf heaps`, one line for each owner. How to read it: docs/client/addresses.md, section 11. At 2 MB it becomes `heaps.old.csv`.
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
