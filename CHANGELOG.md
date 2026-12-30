@@ -12,7 +12,6 @@
 - Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
 - Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
 - `stacks`, a switch of Perf ("Less memory set aside for each thread (Linux)"), off by default and not tried in the game yet: about 88 MB more room for long sessions under Proton. Only with a Proton it was tested with; with another one it stays off and says so
-- `camera`, a switch of Perf ("Camera inside somebody: asked less often far away"), off by default and not tried in the game yet
 - `pointer`, a switch of Perf ("What is under the mouse asked once a frame"), off by default and not tried in the game yet: the game asked its windows three times a frame what is under the mouse, also when it rests
 - `held`, a switch of Perf ("Meshes of models not let go and taken again"), off by default and not tried in the game yet: the step in which both busy threads stand still gets a little shorter
 - `odds`, a switch of Perf ("Small things done in fewer steps"), off by default and not tried in the game yet
