@@ -126,6 +126,8 @@ So the client's makers did for depth what `instance` does for colour, and left i
 
 ### 3. An exact clock for a frame
 
+**Read since: do not build.** Movement, animation and camera share one step, and its sum is sent to the server. See [clock.md](clock.md).
+
 **Where.** 0x9ACC70. PROVEN: it asks `timeGetTime`, goes round until the value has changed, and takes the difference as the step of the frame.
 
 **What it does.** Frames of an even 8.47 ms (118 fps) are taken for 8 or 9: an error of up to 6% in the speed of every frame. At 200 fps it is 5 of 5 or 6, about 20%. An even frame rate so does not look even. [housekeeping.md](housekeeping.md) knows that the clock counts whole milliseconds, but not this. Other engines know a related matter: the times a program measures are not those at which the pictures appear ([a note on Croteam's talk of 2018](https://www.gamingonlinux.com/2018/07/the-cto-of-croteam-has-written-up-a-post-about-the-elusive-frame-timing)).
@@ -137,6 +139,8 @@ So the client's makers did for depth what `instance` does for colour, and left i
 **Proof.** Outside: both clocks against the same list of frame times, comparing the sum. In the game: camera with a held stick past a wall, with and without.
 
 ### 4. The main thread begins later
+
+**Judged since: do not build.** The careful rule sleeps almost never, a bolder one costs 1 to 3% of frame rate. See [clock.md](clock.md).
 
 **Where.** Main loop 0x420F40: input 0x8D91D0, world, Flash, then the wait at the handover. In Agartha the main thread works 4.9 ms and waits about 5.
 
