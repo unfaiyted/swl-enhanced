@@ -84,6 +84,6 @@ class SwlPadSmall {
         var q:Object = QuestsBase.GetQuest(Number(DistributedValue.GetDValue("ActiveQuestID", 0)), false, false); data("quest", q == undefined ? "" : q.m_MissionName);
     }
     function frame():Void {
-        if (hidden != was) { was = hidden; if (was) { page.show(false); front(3); } else { front(0); busy = 0; line = undefined; told = undefined; last = {}; } } if (was) return; tick++; if (tick % 12 == 1) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame();
+        if (hidden != was) { was = hidden; if (was) { page.show(false); front(3); } else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; } } if (was) return; tick++; if (tick % 12 == 1) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame();
     }
 }

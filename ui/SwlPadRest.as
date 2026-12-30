@@ -24,7 +24,7 @@ class SwlPadRest {
         var began:Number = getTimer();
         while (clocks.length) { var o:Object = clocks.pop(); if (o.c._parent != undefined && o.c.onEnterFrame == undefined) o.c.onEnterFrame = o.f; }
         SwlPadBar.front(0); SwlPadBar.reticle(SwlPadCfg.num("HUD.Reticle") != 0); h.linked = false; h.uses = h.presses = h.hits = undefined; h.asked = h.told = h.claim = h.opening = h.toldDeep = h.busy = 0; h.echoes = []; h.line = undefined; // numbers of the DLL: what happened meanwhile is not made up for
-        h.screens[10].check = undefined; var d:SwlPadDailyGame = h.screens[23].game; d.were = [false, false]; d.due = false; d.sent = d.asks = 0; d.called(); h.party.alive(); h.tracker.rest(false); SwlPadFeel.hp = -1; SwlPadFeel.waits = undefined; SwlPadFeel.told = {}; // no push for what happened in the scene
+        h.screens[10].check = undefined; var d:SwlPadDailyGame = h.screens[23].game; d.were = [false, false]; d.due = false; d.sent = d.asks = 0; d.called(); h.party.alive(); if (Number(h.chat.number.GetValue()) > 0) h.chat.number.SetValue(0); h.tracker.rest(false); SwlPadFeel.hp = -1; SwlPadFeel.waits = undefined; SwlPadFeel.told = {}; // no push for what happened in the scene
         h.away = true; h.arrive.went = true; SwlPadBar.say("the scene is over, the interface is back, " + (getTimer() - began) + " ms"); // the character's things are read anew, and then as after a teleport, see SwlPadArrive
     }
 }
