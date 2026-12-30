@@ -23,6 +23,7 @@ class SwlPadShop {
     static function win():MovieClip { return _root["shopcontroller"]["m_Window"]; }
     function back_():Void { sold = SwlPadCells.store(undefined, _global.Enums.InvType.e_Type_GC_BuybackInventory, host.me); }
     function onOpen(s:ShopInterface):Void {
+        if (SwlPadRest.asked) return;
         back_();
         drop(); release(); if (SwlPadCfg.num("Settings.OurShop") == 0) return;
         shop = s; at = n; tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);

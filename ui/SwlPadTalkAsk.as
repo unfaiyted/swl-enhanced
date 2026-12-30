@@ -4,7 +4,7 @@ import com.GameInterface.Game.CharacterBase;
 class SwlPadTalkAsk {
     var host:SwlPadBar; var wait:Array; var now:Object; var n:Number; var at:Number; var sel:Number; var count:Number; var mark:MovieClip; var drawn:String;
     function SwlPadTalkAsk(b:SwlPadBar) { host = b; wait = []; n = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
-    function onAsk(d:DialogIF):Void { wait.push({d:d, seen:false, tries:0, at:n}); if (wait.length > 10) wait.shift(); } // the game's window queues them too and shows one at a time
+    function onAsk(d:DialogIF):Void { if (SwlPadRest.asked) return; wait.push({d:d, seen:false, tries:0, at:n}); if (wait.length > 10) wait.shift(); } // the game's window queues them too and shows one at a time
     static function alive(d:Object):Boolean { return d.m_Window != undefined && d.m_Window._parent != undefined; } // a removed clip keeps its reference but loses its parent
     function current():Object { // the one the game shows right now
         for (var i:Number = 0; i < wait.length; i++) { var r:Object = wait[i]; if (alive(r.d)) { r.seen = true; return r; } if (r.seen) wait.splice(i--, 1); } return undefined;
