@@ -1,6 +1,6 @@
 # The client's code: from the file to the finished thing
 
-Study of 2026-12-29, nothing built or tried in the game. Basis: the client's machine code (base 0x400000), its index and data files (only read), 170 seconds of samples of both threads (one sample 0.5 ms; older than most of our switches), `perf.csv`. **The loaders' threads were never sampled, and there is no recording of a loading screen.** What runs there was measured outside the game: the client's own functions, taken from its file, in a 32-bit program, each against the new one in turns, 15 rounds, one thread, lowest priority, on a very busy computer (load 40 to 58). Times are the middle of the rounds; the spread is given.
+Study of 2026-12-29, nothing tried in the game; what was built of it afterwards says "Built". Basis: the client's machine code (base 0x400000), its index and data files (only read), 170 seconds of samples of both threads (one sample 0.5 ms; older than most of our switches), `perf.csv`. **The loaders' threads were never sampled, and there is no recording of a loading screen.** What runs there was measured outside the game: the client's own functions, taken from its file, in a 32-bit program, each against the new one in turns, 15 rounds, one thread, lowest priority, on a very busy computer (load 40 to 58). Times are the middle of the rounds; the spread is given.
 
 **In short.** The way of a file is in good order: a sorted index, up to half as many loaders as the processor has threads, each reading whole files in one go. The unpackers are old, and new ones take 40% of the time or a little more, but none of this runs on the two threads that make a frame. One real mistake was found, in what is done with a skeleton after loading: up to 4 ms of a long frame.
 
@@ -83,7 +83,11 @@ LZMA (0x8871E0) and the two other zlib places (0x886E10) are for what comes over
 
 **What it is worth.** In running: 0 ms of a frame; a piece of the ground is there 0.15 ms sooner. At a change of zone: 200 pieces would save 30 ms of processor time, shared by several loaders. That is nothing one can feel. The only case with a size is a large window: 43 ms once, when it is opened. If that is on the main thread it is a long frame by itself.
 
-**Repair, if a recording shows it.** For ground and effects all data is there at once and the call is a single one with 4 (`Z_FINISH`), so libdeflate fits at 0xCD2E37 and 0xCA8E15. It cannot work in bites, so not at 0x12A335C; there the way is to have the file unpacked beforehand. **For our own windows it is free:** a SWF may lie on the disk unpacked (`FWS`); 1,899 of the 2,059 do. Our build would write `SwlPadBar.swf` so, 1.8 MB instead of 0.8, and save 4 ms each time it is loaded. The client's own files stay as they are.
+**Repair, if a recording shows it.** For ground and effects all data is there at once and the call is a single one with 4 (`Z_FINISH`), so libdeflate fits at 0xCD2E37 and 0xCA8E15. It cannot work in bites, so not at 0x12A335C; there the way is to have the file unpacked beforehand. **For our own windows it is free:** a SWF may lie on the disk unpacked (`FWS`); 1,899 of the 2,059 do. The client's own files stay as they are.
+
+**Built: our own three files unpacked.** `SwlPadBar.swf` 1.8 MB instead of 0.8, the two small ones 0.15 and 0.12 instead of 0.07 each. That spares the client 4 to 6 ms for the large one at each start and `/reloadui`, by the table above; not measured in the game. Written so by `ui/compile.sh` and by everything that adds to them (`addfonts.py`, `addicons.py`, `addmapicons.py`, `addgame.cs`). Content the same as before, from the Python files and from the C# one, with the installed game (`test/release/same.py`). Our DLL only looks at the time of the file, never into it.
+
+**Left out: libdeflate.** It fits at 0xCD2E37 and 0xCA8E15, but brings 0 ms to a frame, and that is not worth somebody else's library in our DLL.
 
 **Tried to refute it.** Is the client's code slow only because it runs outside? It is the same machine code, and with the memory of the C library, not the client's, so rather too fast here. Would a new zlib do? Its gain lies mostly in 64 bit; not measured.
 
