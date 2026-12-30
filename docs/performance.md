@@ -4,6 +4,15 @@
 
 **No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
 
+**One thing was loosened on 2026-12-30: how soon somebody is made.** A frame of 184 ms after a jump pad is worse than a person who appears a little later: in a long frame nobody can be seen, aimed at or answered. So characters that the server has just named may be made over several frames. The measure is the end of the one long frame there would have been:
+
+- possible enemies first, on the screen by about that moment; at most 3 frames and 50 ms after it
+- everybody else up to half a second after it
+- at once: who has a target, attacks, casts, is held; your target, group, raid and pet; whom a message names; everybody in a fight and where players may fight each other
+- nothing sent to the server changes, and each character's messages keep their order
+
+For everybody who has been made, the rule above holds as it did. `arrive` is the only switch that uses this.
+
 Why: the client writes the number of the frame into every thing its search for the visible finds. The game asks for that number and takes a thing for seen while it is no more than 2 frames old. **The choice of the target under the crosshair asks it.** Who counts as seen behind a wall can be chosen there, which is an advantage in fights; who does not, cannot be, which is a disadvantage. Whether the server refuses such a target is OPEN, so do not count on it.
 
 | Step | Address |
@@ -181,6 +190,9 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `onesweep` | Flash looks through its memory once when all windows close, not once for each | against stutter: about 45 ms of a teleport's long frame, reckoned from recordings | written, tests not run yet |
 | `keepui` | windows that show only yourself stay open at a teleport within the zone | against stutter: a part of the 250 to 300 ms for closing and opening all windows; how much is not known yet | tested outside the game, not tried in it yet |
+| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | tested outside the game: 40 people, longest part 37 ms instead of 186. Not tried in the game yet |
+| `mapback` | old pieces of the map given back at the end of the frame when the drawing thread holds its lock | against stutter: small, about 20 ms of a frame of 213 at the end of a cutscene, reckoned | tested outside the game, not tried in it yet |
+| `keepscene` | the same windows only hidden during a cutscene, not thrown away and made anew | against stutter: a part of the 0.8 to 1.4 s of long frames at the end of a scene (four slow cores); how much is not known yet | tested outside the game, not tried in it yet |
 | `splash` | the picture of a teleport is made in the one size that is looked at | against stutter: about 50 of 100 ms, measured outside the game | written, tests not run yet |
 | `outside` | when all textures are wanted at once, pictures are unpacked before the drawing lock is taken | against stutter: 3 to 20 ms of waiting for each picture; how many come at once is not known | written, tests not run yet |
 | `store` | the client's own store of unused files works | against stutter, unknown | game, zone 3030, a round each: 652 files (20 MB) came back with 128 MB, 1,340 (45 MB) with 256; the main thread waited 5 instead of 21 ms for files in the loading stretch; hitches and fps not better (2026-12-29) |
@@ -193,6 +205,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `shipped` | shaders the client refuses though they are right come from its file instead of being made again | against stutter: 994 of the 1,559 shaders made on this computer, 11 to 142 ms each; only what was never seen before ([client/shaders.md](client/shaders.md)) | game, two zones, one of them new: 122 ready-made ones used, 0.49 ms on average, 4.9 at most, 1 not in the file, none too late or damaged; the client still made 15 others. 38,411 shaders held, 227 MB, 1,526 of them used. No comparison with it off (2026-12-29) |
 | `shaderroom` | shaders the client loads but never uses leave its memory | memory, not speed: about 200 MB inside its own heap (`shaders_mb` in `perf.csv`) | game, zone 5060 after a restart: 2,380 shaders and 13 MB held instead of about 38,000 and 226; `heap_mb` 537 instead of 929, `open_mb` 1,478 instead of 943, against another zone. When the addon started anew, 159 shaders were compiled within 30 s, the longest frame 1,102 ms; repaired since, the repair is not yet tried in the game (2026-12-29) |
+| `nofreeze` | a shader nobody knew of is made by the second process while another one stands in for it | against stutter: the drawing thread no longer waits for most of them ([client/shaders.md](client/shaders.md#one-that-stands-in)) | tests only: with the client's own functions and the real compiler the stand-in was there at once and the right one 24 to 264 ms later, the longer the busier the computer was |
 | `symbols` | the names of all functions, read at the start for a crash report, are let go once | addresses, not speed: about 100 MB, see [client/addresses.md](client/addresses.md) | tests only: 66 MB read by the client's own code, all returned in 3 to 4 ms |
 | `soundroom` | the sound begins with 64 MB, not 100 | addresses, not speed: up to 36 MB, see [client/addresses.md](client/addresses.md) | tests only: with the client's own code, also filled with more than it holds |
 | `jobstacks` | the workers of the job system have 1 MB of stack, not 2 | addresses, not speed: 23 MB with 24 processors, see [client/addresses.md](client/addresses.md) | tests only |
@@ -234,6 +247,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
+| `physics` | changes nothing, counts how long the main thread waits for the physics ([client/loading.md](client/loading.md#the-wait-for-the-physics)) | costs next to nothing | tests only |
 | `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
 | `groups` | changes nothing, counts groups of equal things in the colour of the picture, why they are not joined, and changes of material ([client/visibility.md](client/visibility.md), 2 and 3) | costs a little | tests only |

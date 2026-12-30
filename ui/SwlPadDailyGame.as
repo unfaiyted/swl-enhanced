@@ -14,6 +14,7 @@ class SwlPadDailyGame {
     static function theirs(v:String):Void { wanted[v] = getTimer(); DistributedValue.SetDValue(v, true); }
     static function letIn(v:String):Void { wanted[v] = getTimer(); } // the key for it is about to be pressed
     function called():Void { // the game answers a change with a signal; we act on the next frame, not in the middle of its own work
+        if (SwlPadRest.asked) return;
         for (var i:Number = 0; i < CALLS.length; i++) { var is:Boolean = DistributedValue.GetDValue(CALLS[i]) == true; if (is && !were[i] && !(getTimer() - wanted[CALLS[i]] < 3000) && (i > 0 || SwlPadDailyData.open())) { due = true; from = i; } were[i] = is; }
     }
     function take():Void { // ours instead of the game's

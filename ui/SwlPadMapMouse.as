@@ -7,7 +7,7 @@ class SwlPadMapMouse {
         map = m; host = b; drag = ""; live = hover = away = named = false; travelled = 0; var self:SwlPadMapMouse = this; var all:Array = [m.head.grab, m.mc.grip, m.view.all, m.foot, m.side, m.keys[0], m.keys[1]];
         for (var i:Number = 0; i < all.length; i++) { var c:MovieClip = all[i]; c.useHandCursor = false; c.onPress = function() { if (!self.host.mouse.live) self.spot(_root._xmouse, _root._ymouse).left(); }; c.onRelease = c.onReleaseOutside = function() { if (!self.live) self.drop(true); }; }
         m.head.shut.onRelease = function() { if (!self.host.mouse.live) self.map.close(); };
-        wheel_ = {onMouseWheel:function(d) { if (!self.host.mouse.live && self.inside()) self.spot(_root._xmouse, _root._ymouse).wheel(d > 0 ? 1 : -1); }}; _global.Mouse.addListener(wheel_);
+        wheel_ = {onMouseWheel:function(d) { if (!SwlPadRest.asked && !self.host.mouse.live && self.inside()) self.spot(_root._xmouse, _root._ymouse).wheel(d > 0 ? 1 : -1); }}; _global.Mouse.addListener(wheel_);
     }
     function stop():Void { _global.Mouse.removeListener(wheel_); hush(); }
     function at(c:MovieClip):Object { return host.mouse.at(c); }

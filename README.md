@@ -26,6 +26,14 @@ Taken in the running game. The character's name is replaced.
 |:---:|:---:|
 | ![Moving through the main menu](docs/pictures/menu-clip.webp)<br>Moving through the menu | ![Markers and filters on the map](docs/pictures/map-clip.webp)<br>Markers and filters on the map |
 
+<!-- written by tools/shoot, from the pictures that are there -->
+<!-- shoot:play -->
+<!-- /shoot -->
+<!-- shoot:windows -->
+<!-- /shoot -->
+<!-- shoot:settings -->
+<!-- /shoot -->
+
 ## Faster and smoother
 
 The addon **Perf** makes the game itself run better, without turning down its graphics. It leaves out work the game does twice or for nothing, repairs a few of its mistakes, and spreads out what used to happen all in one frame. It works with or without a controller.

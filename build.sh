@@ -1,8 +1,9 @@
 #!/bin/sh
 set -e; cd "$(dirname "$0")"; mkdir -p build/test
+K=$(test/built.sh); rm -f build/made; [ "$1" != test ] || rm -f build/test/made # what this is made from: written down at the end, see test/built.sh
 CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestamp -Wall -Wno-misleading-indentation"
 $CXX -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def -luser32
-[ -f build/liblua.a ] || { mkdir -p build/lua; ls third_party/lua/*.c | xargs -P 4 -I{} sh -c 'toolchain/bin/i686-w64-mingw32-clang -O2 -c {} -o build/lua/$(basename {} .c).o'; toolchain/bin/i686-w64-mingw32-ar rcs build/liblua.a build/lua/*.o; }
+{ [ -f build/liblua.a ] && [ -z "$(find third_party/lua -newer build/liblua.a)" ]; } || { mkdir -p build/lua; ls third_party/lua/*.c | xargs -P 4 -I{} sh -c 'toolchain/bin/i686-w64-mingw32-clang -O2 -c {} -o build/lua/$(basename {} .c).o'; toolchain/bin/i686-w64-mingw32-ar rcs build/liblua.a build/lua/*.o; }
 $CXX -shared -o build/swlpad_core.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi
 $CXX ${SWLPAD_VERSION:+-DSWLPAD_VERSION=\"$SWLPAD_VERSION\"} -shared -o build/swlpad_launcher.dll src/launcher.cpp -luser32 -lgdi32 -lhid -lsetupapi
 cp src/swlpad.ini build/
@@ -23,6 +24,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ready_test test/ready_test.cpp; build/ready_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/quick_test test/quick_test.cpp; build/quick_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/variants_test test/variants_test.cpp; build/variants_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; build/standin_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
@@ -34,3 +36,5 @@ if [ "$1" = test ]; then
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -shared -o build/test/testaddon.dll test/addon/addon.cpp -Isrc -luser32; for v in 6 99; do $CXX -DBUILT_FOR=$v -shared -o build/test/testaddon$v.dll test/addon/addon.cpp -Isrc -luser32 2> /dev/null; done
 fi
+[ "$(test/built.sh)" = "$K" ] || { echo "a source changed while this was built: build again"; exit 1; }
+echo "$K" > build/made; [ "$1" != test ] || echo "$K" > build/test/made

@@ -12,13 +12,15 @@ class SwlPadIdle {
         if (old == undefined || n - used[old[0]] < (built > MANY ? Math.min(SOON, LONG) : LONG) || host.shown != 0 || host.next != 0 || host.editing || SwlPadStage.live || host.character.IsInCombat() == true) return; renew(old);
     }
     function renew(w:Array):Void {
-        var k:Number = w[0]; var old:Object = host.screens[k]; if (old.stop != undefined) old.stop(); host.root[w[1]].removeMovieClip(); used[k] = undefined; host.mouse.taken[k] = false; var big:Number = SwlPadParty.BIG.length;
-        var m:MovieClip = host.root.createEmptyMovieClip(w[1], w[2]); host.screens[k] = make(k, m, host); if (k == 4) host.quests = host.screens[4]; if (k == 1) host.menu = host.screens[1]; if (k == 1 || k == 35) { host.screens[k].page = old.page; host.screens[k].kept = old.kept; } /* where the player was in the settings */ SwlPadParty.BIG.length = big; SwlPadBar.say("window " + k + " was closed for a while, its parts are gone"); // a window enters itself there each time
+        var old:Object = host.screens[w[0]]; if (old.stop != undefined) old.stop(); host.root[w[1]].removeMovieClip(); anew(w); if (w[0] == 1 || w[0] == 35) { host.screens[w[0]].page = old.page; host.screens[w[0]].kept = old.kept; } /* where the player was in the settings */ SwlPadBar.say("window " + w[0] + " was closed for a while, its parts are gone");
     }
-    static function make(k:Number, m:MovieClip, b:SwlPadBar):Object {
+    function anew(w:Array):Void { // in place of one that was stopped and taken away
+        var k:Number = w[0]; used[k] = undefined; host.mouse.taken[k] = false; var big:Number = SwlPadParty.BIG.length; var K:Function = kind(k); host.screens[k] = new K(host.root.createEmptyMovieClip(w[1], w[2]), host, k); if (k == 4) host.quests = host.screens[4]; if (k == 1) host.menu = host.screens[1]; SwlPadParty.BIG.length = big; // a window enters itself there each time
+    }
+    static function kind(k:Number):Function { // whose windows can be made one by one
         switch (k) {
-            case 2: return new SwlPadBag(m, b); case 4: return new SwlPadQuests(m, b); case 7: return new SwlPadGear(m, b); case 8: return new SwlPadSkills(m, b); case 16: return new SwlPadBank(m, b); case 19: return new SwlPadAgents(m, b); case 22: return new SwlPadPets(m, b);
-            case 23: return new SwlPadDaily(m, b); case 24: return new SwlPadTrade(m, b); case 25: return new SwlPadCabal(m, b); case 26: return new SwlPadCraft(m, b); case 29: return new SwlPadWardrobe(m, b); case 30: return new SwlPadInspect(m, b); case 32: return new SwlPadAddons(m, b); case 1: case 35: return new SwlPadMenu(m, b, k); case 34: return new SwlPadHotbar(m, b);
+            case 1: return SwlPadMenu; case 2: return SwlPadBag; case 3: return SwlPadHub; case 4: return SwlPadQuests; case 6: return SwlPadTravel; case 7: return SwlPadGear; case 8: return SwlPadSkills; case 9: return SwlPadShop; case 10: return SwlPadTalk; case 11: return SwlPadMap; case 12: return SwlPadTargetMenu;
+            case 16: return SwlPadBank; case 17: return SwlPadPerson; case 19: return SwlPadAgents; case 20: return SwlPadLore; case 21: return SwlPadPopup; case 22: return SwlPadPets; case 23: return SwlPadDaily; case 24: return SwlPadTrade; case 25: return SwlPadCabal; case 26: return SwlPadCraft; case 27: return SwlPadGroup; case 28: return SwlPadWorld; case 29: return SwlPadWardrobe; case 30: return SwlPadInspect; case 31: return SwlPadClaim; case 32: return SwlPadAddons; case 34: return SwlPadHotbar; case 35: return SwlPadMenu;
         } return undefined;
     }
 }

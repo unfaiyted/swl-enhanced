@@ -1,0 +1,497 @@
+# The shoot, scene by scene, for tools/shoot. docs/showcase.md says how it goes. In the order in which they are taken: by place, so that nobody has to travel much.
+#
+# [name]      small letters, digits, -. The picture or film gets this name, in docs/pictures too
+# title       on the card, short                    best = 1   one of the ten that a short evening is enough for
+# place       where                                 minutes    all of it, with the way there and a second try
+# who         tool: by itself, after one confirmation. you: you play it and the tool presses nothing. hand: cannot be taken in the game
+# say         what to do, for the card: two or three plain sentences, 200 letters at most
+# take        clip, or picture (at the moment you say so), or steps (only what the steps take with "shot")
+# begin       button: when you say so. fight, loot, talk, handed: by itself, at the first moment of a fight, a loot window, a conversation, a report handed in
+# before      so many seconds before that are in the film too (0 to 10)
+# end         button: when you say so, or when the length is over. fight, loot, talk: when that is over        after    seconds that follow
+# length      seconds at most, without those before (60 at most)
+# steps       for the tool, in the language of tools/stage and its tours: open, press, look, hold, wait, shot, close. After the name of a shot may come the words below it
+# small       the small moving picture: "from-to" in seconds, w and its width, and what of the picture: x,y,wide,high as parts of 1
+# caption     below the picture                     page       where it goes: play, windows, settings or none
+
+[DEFAULT]
+best = 0
+take = clip
+begin = button
+before = 0
+end = button
+after = 0
+length = 12
+minutes = 1
+small = 0-7 w640
+page = windows
+
+# ---------------------------------------------------------------- a quiet corner, nobody near, by daylight
+
+[menus]
+title = Through the menus
+best = 1
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Stand where nobody is near and nothing attacks you, with a nice view. Hands off until the card comes to rest.
+steps = wait 600
+  open menu
+  wait 900
+  press down 2
+  wait 400
+  press right 2
+  wait 400
+  press r1
+  wait 900
+  open bags
+  wait 1200
+  press right 4
+  wait 300
+  press down 2
+  wait 700
+  open gear
+  wait 1400
+  close
+  wait 500
+length = 20
+small = 1-9 w640
+caption = Main menu, bags and character, without a pointer
+
+[bags]
+title = Bags
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Your bags, with the tooltip of an item.
+take = steps
+steps = open bags
+  wait 1600
+  press right 3
+  wait 900
+  shot bags
+caption = Bags
+
+[character]
+title = Character
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = What you wear, and all your numbers.
+take = steps
+steps = open gear
+  wait 1700
+  shot character
+  press r1
+  wait 900
+  shot character-stats All your numbers
+caption = Character sheet
+
+[abilities]
+title = Abilities
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The trees of your weapons.
+steps = open abilities
+  wait 1700
+  shot abilities Abilities
+  press right 2
+  wait 500
+  press down 2
+  wait 600
+  press r1
+  wait 1000
+  press r1
+  wait 1200
+  close
+length = 14
+small = 0.5-7 w640
+caption = Abilities and passives
+
+[hotbar]
+title = The Hotbar window
+best = 1
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = A slot, what can go on it, group by group, and the look of the bar. Nothing is changed.
+steps = open hotbar
+  wait 1400
+  shot hotbar-assign The Hotbar window
+  press right 2
+  wait 500
+  press r2
+  wait 700
+  press l2
+  wait 500
+  look
+  wait 1000
+  press r1
+  wait 700
+  shot hotbar-groups What can go on a slot
+  press r1
+  wait 700
+  press r1
+  wait 700
+  press down 3
+  wait 900
+  close
+  wait 300
+  open hotbar
+  wait 900
+  press r1
+  wait 1000
+  shot hotbar-look How the hotbar looks
+  wait 500
+  close
+length = 22
+small = 2-10 w640
+page = settings
+caption = The Hotbar window: what goes on a slot, group by group
+
+[settings]
+title = Settings and Controller
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The two menus with everything that can be changed.
+steps = open settings
+  wait 1000
+  shot settings Settings
+  press r1
+  wait 700
+  press r1
+  wait 700
+  press down 3
+  wait 700
+  open controller
+  wait 1000
+  shot controller Controller
+  press r1
+  wait 700
+  press r1
+  wait 900
+  close
+length = 16
+page = settings
+caption = Settings and Controller
+
+[perf]
+title = Addons, and the cards of Perf
+best = 1
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The list of addons, and the page of Perf with a card that explains each switch.
+steps = open addons
+  wait 1200
+  shot addons Addons
+  press down 2
+  wait 500
+  look
+  wait 1300
+  press down 3
+  wait 900
+  shot perf A card of Perf
+  press r1
+  wait 700
+  press down 2
+  wait 1200
+  close
+length = 14
+page = settings
+caption = Every switch of Perf explains itself
+
+[hudlayout]
+title = Moving the parts of the screen
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Each part of the screen can be moved and sized. Here they are only gone through.
+steps = open hud
+  wait 1100
+  shot hud-layout HUD layout
+  press r1
+  wait 800
+  press r1
+  wait 800
+  press r1
+  wait 900
+  close
+length = 10
+page = settings
+caption = Moving and sizing the parts of the screen
+
+[largemap]
+title = The large map
+best = 1
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The small map, then the large one with your quests beside it.
+steps = open map
+  wait 1800
+  shot map Small map while you play
+  look
+  wait 1600
+  shot map-large The large map
+  press down
+  wait 900
+  press down
+  wait 900
+  press down
+  wait 1200
+  close
+length = 14
+caption = The large map: every goal of your quests
+
+[teleport]
+title = Teleport
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The places you know, with pictures. Nobody travels.
+steps = open teleport
+  wait 1300
+  shot teleport Teleport
+  press down
+  wait 800
+  press r1
+  wait 900
+  press r1
+  wait 1000
+  close
+length = 10
+caption = Teleport
+
+[lore]
+title = Lore
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The lore you have found.
+take = steps
+steps = open lore
+  wait 1700
+  shot lore Lore
+  press r1
+  wait 1000
+  shot achievements Achievements
+caption = Lore
+
+[agents]
+title = Agents
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Your agents and their missions. Nobody is sent.
+take = steps
+steps = open agents
+  wait 1700
+  shot agents
+  press r1 2
+  wait 1000
+  shot agents-people Your agents
+caption = Agents
+
+[crafting]
+title = Crafting
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = The workbench, empty.
+take = steps
+steps = open crafting
+  wait 2200
+  press right 2
+  wait 800
+  shot crafting
+caption = Crafting
+
+[wardrobe]
+title = Wardrobe
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Trying clothes on. Nothing is worn afterwards that was not worn before.
+steps = open wardrobe
+  wait 2600
+  shot wardrobe Dressing room
+  press down
+  wait 1100
+  press down
+  wait 1100
+  press down
+  wait 1300
+  close
+length = 14
+caption = Trying on clothes
+
+[mounts]
+title = Mounts, pets and emotes
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = What you can ride, what follows you, and what you can do.
+take = steps
+steps = open mounts
+  wait 1700
+  shot mounts
+  press r1
+  wait 1000
+  shot pets Pets
+caption = Mounts, pets and emotes
+
+[groupfinder]
+title = Group finder
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = Dungeons and scenarios. Nobody signs up. Look at this picture twice: names of people nobody knows are not replaced.
+take = steps
+steps = open groupfinder
+  wait 1800
+  press down
+  wait 700
+  shot groupfinder
+caption = Group finder
+
+[challenges]
+title = Challenges
+place = Kingsmouth, a quiet corner by daylight
+who = tool
+say = What there is to do today.
+take = steps
+steps = open daily
+  wait 1700
+  shot challenges
+caption = Challenges
+
+# ---------------------------------------------------------------- still there, now you play
+
+[pages]
+title = Four pages on the hotbar
+best = 1
+place = Kingsmouth, the same corner
+who = you
+say = Hold R1 and press Triangle, Circle, Cross and Square, one after the other, so that all four pages of the hotbar are seen. Hold L2, then R2 at the end.
+length = 10
+small = 0-7 w640 0.25,0.62,0.5,0.38
+page = play
+caption = Four pages: R1 and a shape
+
+[dodge]
+title = Dodging
+best = 1
+place = Kingsmouth, the same corner
+who = you
+say = Walk, tap R1 twice, change the direction, and do it once more when the bar above the hotbar is full.
+length = 10
+small = 0-6 w640
+page = play
+minutes = 1.5
+caption = Dodging: R1 twice
+
+[autorun]
+title = Autorun, with the map
+place = Kingsmouth, along a road
+who = you
+say = Open the small map if you like, press L1 and push the left stick forward, let go, and look around with the right stick while you run on.
+length = 14
+small = 2-9 w640
+page = play
+minutes = 1.5
+caption = Autorun: hands free to look around
+
+# ---------------------------------------------------------------- enemies
+
+[targets]
+title = Choosing targets with the D-pad
+best = 1
+place = Kingsmouth, three or more enemies, a bit away
+who = you
+say = Stand far enough away that nobody attacks you. Press D-pad right and left a few times, slowly. It needs tab targeting: Controller > Targets.
+length = 10
+small = 0-7 w640
+page = play
+minutes = 2
+caption = Targets on the D-pad
+
+[fight]
+title = A fight, with both sides of the hotbar
+best = 1
+place = Kingsmouth, the same enemies
+who = you
+say = Say that you are ready, then walk up to them and fight. It films by itself as soon as the fight begins. Use slots of L2 and of R2.
+begin = fight
+before = 3
+end = fight
+after = 2
+length = 25
+small = 1-9 w800
+page = play
+minutes = 3
+caption = Sixteen slots on L2 and R2, each press answered
+
+[ground]
+title = An ability that is placed on the ground
+place = Kingsmouth, the next enemies
+who = you
+say = Use an ability with a circle on the ground, move the circle with the right stick and press Cross. If you have none, skip this one.
+length = 10
+small = 0-6 w640
+page = play
+minutes = 2
+caption = Placed with the stick, set down with Cross
+
+[loot]
+title = Looting while you walk on
+best = 1
+place = Kingsmouth, where they fell
+who = you
+say = Say that you are ready, walk to the loot and take it with Cross without stopping, then walk on over more of it. The list at the left adds it up.
+begin = loot
+before = 3
+length = 12
+small = 1-9 w640
+page = play
+minutes = 2
+caption = Looting without stopping
+
+# ---------------------------------------------------------------- people
+
+[talk]
+title = A conversation, and a mission
+best = 1
+place = Kingsmouth, somebody with a mission for you
+who = you
+say = Say that you are ready, choose them with the D-pad, press Cross, go through what they have to say and take a mission. It films from the first moment.
+begin = talk
+before = 4
+end = talk
+after = 2
+length = 25
+small = 2-10 w640
+page = play
+minutes = 3
+caption = Conversations and missions
+
+[handin]
+title = A mission handed in while you walk
+place = Kingsmouth, the end of a short mission
+who = you
+say = Say that you are ready before the last step of a mission, then finish it and walk on. The report goes by itself: Settings > Quests > Hand in. Skip it if no mission is near its end; /scenes handin comes back.
+begin = handed
+before = 5
+length = 7
+small = 2-10 w640
+page = play
+minutes = 6
+caption = Reports hand themselves in
+
+[follow]
+title = Following a friend
+place = Kingsmouth, with a member of your group
+who = you
+say = Choose somebody of your group, then follow them with the menu on Square. Ask first whether they want to be filmed: their looks are seen, their name is not. Skip it when you are alone.
+length = 12
+small = 0-7 w640
+page = play
+minutes = 2
+caption = Following a member of your group
+
+# ---------------------------------------------------------------- outside the game
+
+[launcher]
+title = The panel in the launcher
+place = Funcom's launcher, before the game
+who = hand
+say = Take a picture of the launcher's window with your own tool, look that no name or address is in it, then: tools/shoot add launcher <file>
+take = picture
+page = settings
+caption = The controller works in the launcher too

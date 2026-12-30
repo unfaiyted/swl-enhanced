@@ -108,10 +108,15 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_shipped.h"
 #include "t_onesweep.h"
 #include "t_keepui.h"
+#include "t_keepscene.h"
+#include "t_mapback.h"
 #include "t_splash.h"
+#include "t_arrive.h"
+#include "t_physics.h"
 #include "t_outside.h"
 #include "t_shaderroom.h"
 #include "t_ready.h"
+#include "t_nofreeze.h"
 #include "t_symbols.h"
 #include "t_soundroom.h"
 #include "t_jobstacks.h"
@@ -171,7 +176,10 @@ static Tweak g_all[] = {
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     {"onesweep", "OneSweep", "when many windows close at once, Flash looks through its memory once, not for each of them", HOLD, onesweep::can, onesweep::set, 0, onesweep::tell}, // by name until it has run in the game
     {"keepui", "KeepUi", "at a teleport within the zone the windows that show only yourself stay open", HOLD, keepui::can, keepui::set, 0, keepui::tell}, // by name until it has run in the game
+    {"keepscene", "KeepScene", "during a cutscene a few windows are hidden, not thrown away and made again", HOLD, keepscene::can, keepscene::set, 0, keepscene::tell}, // by name until it has run in the game
+    {"mapback", "MapBack", "pieces of the map are given back when the drawing thread has let go of its lock", HOLD, mapback::can, mapback::set, 0, mapback::tell}, // by name until it has run in the game
     {"splash", "Splash", "the large picture of a teleport is made in the one size that is looked at", HOLD, splash::can, splash::set, 0, splash::tell}, // by name until it has run in the game
+    {"arrive", "Arrive", "whoever comes into view is made over several frames, not all in one; possible enemies first", HOLD, arriving::can, arriving::set, 0, arriving::tell}, // by name until it has run in the game
     {"outside", "Outside", "when all textures are wanted at once, pictures are unpacked before the drawing lock is taken", HOLD, outside::can, outside::set, 0, outside::tell}, // by name until it has run in the game
     {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, forge::ship, 0, shipping::tell},
     // special cases
@@ -198,6 +206,7 @@ static Tweak g_all[] = {
     {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured
     {"shaderroom", "ShaderRoom", "the client's memory without the thousands of shaders it never uses; they come from the file if they are wanted", HOLD, shipping::can, shaderroom::set, 0, shaderroom::tell}, // by name until it has run in the game
     {"ready", "Ready", "shaders are made beforehand by a second process and kept, not made while you play", HOLD, forge::can, forge::set, 0, forge::tell}, // by name until it is measured
+    {"nofreeze", "NoFreeze", "a shader nobody knew of does not stop the picture: another one stands in for it until it is made. Needs \"ready\"", HOLD, nofreeze::can, nofreeze::set, 0, nofreeze::tell}, // by name until somebody has looked at the picture
     {"symbols", "Symbols", "the names of all functions, read for a crash report, are let go once after the start; a report reads them again", HOLD, symbols::can, symbols::set, symbols::tick, symbols::tell}, // by name until it has run in the game
     {"soundroom", "SoundRoom", "the sound begins with 64 MB of memory, not 100, and takes more if it needs it", START, soundroom::can, soundroom::set, 0, soundroom::tell},
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
@@ -223,6 +232,7 @@ static Tweak g_all[] = {
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
+    {"physics", "Physics", "only counts: how long the main thread waits for the physics, in how many steps, and whether anybody was at work on it meanwhile", HOLD, physics::can, physics::set, 0, physics::tell},
     {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"groups", "Groups", "only counts: how many things in the colour of the picture are drawn alone and why, and how often the material changes from one to the next", HOLD, groups::can, groups::set, 0, groups::tell},
