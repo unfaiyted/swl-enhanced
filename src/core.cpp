@@ -268,7 +268,7 @@ static DWORD WINAPI padThread(void*) {
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     uint32_t lastBtn = 0;
     auto reset = [&] { ran(g_run.stop(), "all is let go"); mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
-    for (; !g_quit; Sleep(4)) {
+    for (; !g_quit; mouse::settle(), Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
         DWORD tick = GetTickCount();
@@ -410,10 +410,9 @@ static DWORD WINAPI padThread(void*) {
             if (ix || iy) { pushed = true; g_stick += abs(ix) + abs(iy); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else if (r > g_cfg.lookDz && !front) {
             float n = (r - g_cfg.lookDz) / (1 - g_cfg.lookDz); if (n > 1) n = 1;
-            float k = powf(n, g_cfg.curve) / r;
             { static DWORD at; static float x0, y0; static int lines; if (n > .2f || fabsf(rx - x0) > .03f || fabsf(ry - y0) > .03f) { at = tick; x0 = rx; y0 = ry; } else if (tick - at > 1500 && lines < 20) { lines++; at = tick + 10000; logf_("look: the right stick rests at %.2f,%.2f and turns the camera, the dead zone is %.2f", rx, ry, g_cfg.lookDz); } } // a worn stick, or a thumb that lies on it
-            pad::straighten(rx, ry, g_cfg.straight);
-            ax += (g_cfg.invertX ? -rx : rx) * k * g_cfg.lookX * dt; ay += (g_cfg.invertY ? ry : -ry) * k * g_cfg.lookY * dt;
+            float vx, vy; look::rate(g_cfg, rx, ry, r, vx, vy); if (mouse::turn(vx, vy, g_cfg.evenCam != 0)) { ax = ay = 0; continue; } // each frame of the game takes its share
+            ax += vx * dt; ay += vy * dt;
             int ix = (int)ax, iy = (int)ay; ax -= ix; ay -= iy;
             if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else ax = ay = 0;
