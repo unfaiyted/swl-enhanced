@@ -53,12 +53,14 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
     if (sure) *sure = read; return read ? end : size;
 }
 // What of the file is still needed, for tidying up: of all records for one key only one. rank 2: can be used now; 1: has a shader, made from another source or with other options; 0: only a note. The best counts, of equal ones the last. In the order in which the keys came first, as that says what was used when
+enum : U { ROWS = 1000000 }; // more are not looked at for tidying up: what is remembered of each lies in the game's memory
 struct Wanted {
-    struct One { U first, at, size; int rank; }; std::map<U64, One> all; U n = 0;
-    void add(const Record& r, U at, bool usable) { One o = {n++, at, (U)sizeof r + r.len, usable ? 2 : r.len ? 1 : 0}; auto i = all.emplace(id(r.name, r.kind, r.key), o); if (i.second) return; auto& was = i.first->second; if (o.rank >= was.rank) { o.first = was.first; was = o; } }
+    struct One { U first, at, size; int rank; }; std::map<U64, One> all; U n = 0, most = ROWS;
+    void add(const Record& r, U at, bool usable) { if (n >= most) { n = ~0u; all.clear(); return; } One o = {n++, at, (U)sizeof r + r.len, usable ? 2 : r.len ? 1 : 0}; auto i = all.emplace(id(r.name, r.kind, r.key), o); if (i.second) return; auto& was = i.first->second; if (o.rank >= was.rank) { o.first = was.first; was = o; } }
+    bool known() const { return n != ~0u; }
     U bytes() const { U b = 0; for (auto& x : all) b += x.second.size; return b; }
     std::vector<One> pieces() const { std::vector<One> v; for (auto& x : all) v.push_back(x.second); std::sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.first < b.first; }); return v; }
 };
 enum : U { SMALL = 1 << 16 }; inline bool untidy(U needed, U size) { return needed < size && size - needed > size / 10 && size - needed > SMALL; } // worth a new file: more than a tenth is of no use any more
-template <class File, class Out> bool copy(File& f, const Wanted& w, Out out) { std::string b; for (auto& x : w.pieces()) { b.resize(x.size); if (!f.read(x.at, &b[0], x.size) || !out(b.data(), x.size)) return false; } return true; }
+template <class File, class Out> bool copy(File& f, const Wanted& w, Out out) { std::string b; for (auto& x : w.pieces()) { b.resize(x.size); if (!f.read(x.at, &b[0], x.size) ) return false; Record r; memcpy(&r, b.data(), sizeof r); if (!whole(r, x.size) || sizeof r + r.len != x.size || !out(b.data(), x.size)) return false; } return true; } // looked at again: it may be another file by now
 }

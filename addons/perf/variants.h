@@ -96,8 +96,8 @@ template <class File, class F> U scan(File& f, F each, bool* sure = 0) {
 }
 // The same for this file: the last row for each key of a group that is there today (current), and what these rows need. Each gets its new place
 struct Moved { U at, to, size; };
-template <class File, class Current> bool needed(File& f, Current current, std::vector<Moved>& keep, U& total) {
-    struct Seen { U64 h; U at, from, size : 31, use : 1; }; /* 24 bytes: there can be 66,000 */ std::vector<Seen> v; bool sure = false; scan(f, [&](const Row& r, U at) { U64 h = r.mark; for (int i = 0; i < KEY; i++) h = (h ^ r.key[i]) * 0x100000001B3ull; v.push_back({h, at, r.at, r.size, current(r.mark) ? 1u : 0u}); }, &sure); if (!sure) return false;
+template <class File, class Current> bool needed(File& f, Current current, std::vector<Moved>& keep, U& total, U most = made::ROWS) {
+    struct Seen { U64 h; U at, from, size : 31, use : 1; }; /* 24 bytes: there can be 66,000 */ std::vector<Seen> v; bool sure = false, many = false; scan(f, [&](const Row& r, U at) { if (v.size() >= most) { many = true; return; } U64 h = r.mark; for (int i = 0; i < KEY; i++) h = (h ^ r.key[i]) * 0x100000001B3ull; v.push_back({h, at, r.at, r.size, current(r.mark) ? 1u : 0u}); }, &sure); if (!sure || many) return false;
     std::vector<U> by(v.size()); for (U i = 0; i < by.size(); i++) by[i] = i; std::stable_sort(by.begin(), by.end(), [&](U a, U b) { return v[a].h < v[b].h; }); for (size_t i = 0; i + 1 < by.size(); i++) if (v[by[i]].h == v[by[i + 1]].h) v[by[i]].use = 0; std::vector<U>().swap(by); // one with the same number that is another key: made again
     auto where = [&](U at) { return std::lower_bound(v.begin(), v.end(), at, [](const Seen& a, U at) { return a.at < at; }); }; for (size_t i = v.size(); i--;) if (v[i].use && v[i].from) { auto b = where(v[i].from); if (b == v.end() || b->at != v[i].from) v[i].use = 0; else b->use = 1; } // what a row needs stands before it
     keep.clear(); total = FIRST; for (auto& x : v) if (x.use) { keep.push_back({x.at, total, x.size}); total += (U)sizeof(Row) + x.size; } return true;
