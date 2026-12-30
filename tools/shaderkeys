@@ -1,51 +1,127 @@
 #!/usr/bin/env python3
-# Makes addons/perf/keys.h: which shaders the client has had to make itself on the computer this runs on. For people who have never played with `ready`, so that theirs can be made before the first login.
-# usage: tools/shaderkeys <game folder> > addons/perf/keys.h
-# Reads shader.cache.dx11.local3, only the keys: 32 bytes for each shader that say which options of the source are set. Not the code, no sources, nothing of when, where or by whom. They are sorted, so not even the order in which they were met is left.
+# Keeps addons/perf/keys.h: the shaders that `ready` makes beforehand for everybody, also for somebody who has never been anywhere.
+# usage: tools/shaderkeys <game folder> [--own] [--look] [missed.txt ...]
+#   --own    adds what the client has had to make itself on this computer (shader.cache.dx11.local3)
+#   --look   says what would be new and changes nothing
+# missed.txt is what the addon writes (addons/perf/missed.h), from any number of computers. It comes from strangers: a file that is not exactly as the addon writes it is refused as a whole, and only groups, layouts and options are taken that the client's own file of shaders has. The order of the files does not matter.
+# Only keys are kept: 32 bytes for each shader that say which options of the source are set. Not the code, no sources, nothing of when, where or by whom. They are sorted, so not even the order in which they were met is left.
 # Left out: what is neither a pixel nor a vertex shader (nobody else makes those), debug modes, and the setting of anti-aliasing, which `ready` puts in from the player's own options.
-import base64, struct, sys
-STAGES = ("VS", "HS", "DS", "GS", "PS", "CS"); KIND = {"PS": 1, "VS": 2}; SHARP = 0x01FFFF00; DEBUG = 0x7E
+import base64, os, re, struct, sys
+STAGES = ("VS", "HS", "DS", "GS", "PS", "CS"); KIND = {"PS": 1, "VS": 2}; SHARP = 0x01FFFF00; DEBUG = 0x7E; LINES, LARGE = 4100, 1 << 20
+KEYS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "addons", "perf", "keys.h")
+class Bad(Exception): pass
 def fnv(b, h=0x811C9DC5):
     for c in b: h = (h * 0x1000193 & 0xFFFFFFFF) ^ c
     return h
-def groups(m): # (object, stage, value for the names and places of its options, keys) as shipped.h reads them
-    at = 0
+def groups(m, keys=True): # of a file of shaders of the client, as shipped.h reads it: (object, stage) -> (layout: a value for the names and places of its options, the bits they take, keys)
+    at, out = 0, {}
     def word():
         nonlocal at; at += 4; return struct.unpack_from("<I", m, at - 4)[0]
     def text():
         nonlocal at; n = word(); at += n; return m[at - n:at]
     def options(h):
-        nonlocal at; n, = struct.unpack_from("<H", m, at); at += 2
-        for _ in range(n): b = text() + m[at:at + 2]; at += 2; h = fnv(b, (h * 31 + len(b) - 2) & 0xFFFFFFFF)
-        return h
-    word(); assert word() == 0x41434853 and word() == 0x21, "another kind of file"; shared = options(0x811C9DC5)
+        nonlocal at; n, = struct.unpack_from("<H", m, at); at += 2; bits = 0
+        for _ in range(n): b = text() + m[at:at + 2]; at += 2; h = fnv(b, (h * 31 + len(b) - 2) & 0xFFFFFFFF); bits |= ((1 << b[-1]) - 1) << b[-2]
+        return h, bits
+    word()
+    if word() != 0x41434853 or word() != 0x21: raise Bad("another kind of file")
+    shared, all_ = options(0x811C9DC5)
     for _ in range(word()):
         name = text().decode()
         for stage in STAGES:
             if not word(): continue
-            layout, keys = options(shared), []
-            for _ in range(word()): keys.append(m[at:at + 32]); at += 32; n = word(); at += n
-            yield name, stage, layout, keys
-    assert at == len(m), "the file goes on"
+            (layout, own), k = options(shared), []
+            for _ in range(word()):
+                if keys: k.append(bytes(m[at:at + 32]))
+                at += 32; n = word(); at += n
+            out[name, stage] = layout, all_ | own << 32, k
+    if at != len(m): raise Bad("the file goes on")
+    return out
+def plain(key, bits): # the key as it goes into the list, or an error
+    v = int.from_bytes(key, "little")
+    if v & ~bits: raise Bad("an option that does not exist")
+    if v & DEBUG: raise Bad("a debug mode")
+    return (v & ~SHARP).to_bytes(32, "little")
 def pack(keys): # each as what differs from the one before: how many bytes, then place and difference of each
     out, last = bytearray(), bytes(32)
     for k in keys: d = [(i, a ^ b) for i, (a, b) in enumerate(zip(k, last)) if a != b]; out.append(len(d)); last = k; [out.extend(x) for x in d]
     return bytes(out)
-def main():
-    with open(sys.argv[1] + "/shader.cache.dx11.local3", "rb") as f: m = f.read()
-    found = []
-    for name, stage, layout, keys in groups(m):
-        if stage not in KIND: continue
-        new = set()
-        for k in keys:
-            w, = struct.unpack_from("<I", k)
-            if not w & DEBUG: new.add(struct.pack("<I", w & ~SHARP) + k[4:])
-        if new: found.append((name, stage, layout, sorted(new, key=lambda k: k[::-1])))
-    print("// Made by tools/shaderkeys, which says what this is. Not to be changed by hand.\n#pragma once\nnamespace made {\nstruct Keys { const char* name; int kind; unsigned layout, count, sum; const char* text; }; // sum: over all keys as they are unpacked")
-    print("static const Keys KEYS[] = {")
-    for name, stage, layout, keys in found:
-        t = base64.b64encode(pack(keys)).decode()
-        print('    {"%s", %d, 0x%08X, %d, 0x%08X, // %s' % (name, KIND[stage], layout, len(keys), fnv(b"".join(keys)), stage))
-        print("\n".join('        "%s"' % t[i:i + 160] for i in range(0, len(t), 160)) + "},")
-    print("};\n}")
-main()
+def unpack(b, n):
+    at, k, out = 0, bytearray(32), []
+    for _ in range(n):
+        d = b[at]; at += 1
+        for _ in range(d): k[b[at]] ^= b[at + 1]; at += 2
+        out.append(bytes(k))
+    if at != len(b): raise Bad("keys.h is damaged")
+    return out
+def listed(text): # what keys.h has
+    out = {}
+    for m in re.finditer(r'\{"(\w+)", \d, 0x(\w{8}), (\d+), 0x(\w{8}), // (\w\w)\n((?:\s+"[^"\n]*"\n?)+)\}', text):
+        name, layout, count, check, stage, body = m.groups()
+        k = unpack(base64.b64decode("".join(re.findall(r'"([^"]*)"', body))), int(count))
+        if fnv(b"".join(k)) != int(check, 16): raise Bad("keys.h is damaged")
+        out[name, stage] = int(layout, 16), k
+    if len(out) != text.count("    {\""): raise Bad("keys.h is not as expected")
+    return out
+LINE = re.compile(r"(\w{1,35}) (PS|VS) ([0-9A-F]{8}) ([0-9A-F]{64}) (\d{1,6}) (\d{1,7}\.\d) (play|loading) (drawing|beside) (known|new) (single|many)", re.A)
+def missed(raw, known): # a file from somebody: [(object, stage, key)]
+    if len(raw) > LARGE: raise Bad("too large")
+    try: t = raw.decode("ascii")
+    except UnicodeDecodeError: raise Bad("not plain text")
+    lines = t.replace("\r\n", "\n").split("\n")
+    if lines.pop() != "": raise Bad("the last line is cut off")
+    if len(lines) > LINES: raise Bad("too many lines")
+    if not lines or lines[0] != "swlpad shaders 1": raise Bad("not a missed.txt of the addon, or of another version")
+    out = []
+    for i, l in enumerate(lines[1:], 2):
+        if l.startswith("#") and i <= 3: continue
+        m = LINE.fullmatch(l)
+        if not m: raise Bad("line %d is not as the addon writes it" % i)
+        g = known.get((m[1], m[2]))
+        if not g: raise Bad("line %d: this client has no such group" % i)
+        if int(m[3], 16) != g[0]: raise Bad("line %d: the options of this group are others here, so it is from another version of the game" % i)
+        try: out.append((m[1], m[2], plain(bytes.fromhex(m[4]), g[1])))
+        except Bad as e: raise Bad("line %d: %s" % (i, e))
+    return out
+def write(have):
+    s = ["// Made by tools/shaderkeys, which says what this is. Not to be changed by hand.\n#pragma once\nnamespace made {\nstruct Keys { const char* name; int kind; unsigned layout, count, sum; const char* text; }; // sum: over all keys as they are unpacked\nstatic const Keys KEYS[] = {"]
+    for (name, stage), (layout, keys) in have.items():
+        k = sorted(keys, key=lambda k: k[::-1]); t = base64.b64encode(pack(k)).decode()
+        s.append('    {"%s", %d, 0x%08X, %d, 0x%08X, // %s' % (name, KIND[stage], layout, len(k), fnv(b"".join(k)), stage)); s.append("\n".join('        "%s"' % t[i:i + 160] for i in range(0, len(t), 160)) + "},")
+    return "\n".join(s + ["};\n}\n"])
+def main(args):
+    own, look = "--own" in args, "--look" in args; args = [a for a in args if a not in ("--own", "--look")]
+    if not args or any(a.startswith("-") for a in args): sys.exit("usage: tools/shaderkeys <game folder> [--own] [--look] [missed.txt ...]")
+    game, files = args[0], args[1:]; refused = 0
+    with open(os.path.join(game, "shader.cache.dx11"), "rb") as f: known = groups(f.read(), False)
+    with open(KEYS) as f: before = f.read()
+    have = {g: (l, set(k)) for g, (l, k) in listed(before).items()}
+    for g, (l, k) in list(have.items()):
+        if g not in known or known[g][0] != l: print("%s %s: its options have changed with the game, %d keys taken out" % (*g, len(k))); del have[g]
+    def add(where, keys):
+        new = {}
+        for name, stage, k in keys:
+            l, s = have.setdefault((name, stage), (known[name, stage][0], set()))
+            if k not in s: s.add(k); new[name, stage] = new.get((name, stage), 0) + 1
+        print("%s: %d keys, %d new%s" % (where, len(set(keys)), sum(new.values()), "".join("\n    %d %s %s" % (n, *g) for g, n in sorted(new.items()))))
+    if own:
+        with open(os.path.join(game, "shader.cache.dx11.local3"), "rb") as f: mine = groups(f.read())
+        keys = []
+        for (name, stage), (layout, bits, ks) in mine.items():
+            if stage not in KIND or known.get((name, stage), (None,))[0] != layout: continue
+            for k in ks:
+                try: keys.append((name, stage, plain(k, bits)))
+                except Bad: pass
+        add("this computer", keys)
+    for i, f in enumerate(files, 1): # first all of a file is checked, then it is added
+        try:
+            with open(f, "rb") as h: raw = h.read(LARGE + 1)
+            keys = missed(raw, known)
+        except (Bad, OSError) as e: refused += 1; print("file %d refused: %s" % (i, e)); continue
+        add("file %d" % i, keys)
+    have = {g: v for g, v in have.items() if v[1]}; text = write(have); print("%d keys in the list, %d KB" % (sum(len(k) for _, k in have.values()), len(text) >> 10))
+    if text != before and not look:
+        with open(KEYS + ".new", "w") as f: f.write(text)
+        os.replace(KEYS + ".new", KEYS)
+    return 1 if refused else 0
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))
