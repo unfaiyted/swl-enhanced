@@ -29,21 +29,22 @@ def read(path, code):
         try: seen, of, ms = int(r["seen"]), int(r["of"]), float(r["frame_ms"]); after = int(r["since_zone_s"])
         except (TypeError, ValueError, KeyError): continue  # a line that was cut off
         f = frames.setdefault(tuple(r[k] for k in KEYS), {"ms": ms, "after": after, "zone": r["zone"], "by": r["by"], "head": " ".join(f"{k}={r[k]}" for k in KEYS), "rows": []})
-        f["rows"].append((r["thread"], seen, of, clean(r["way"].split(" "), code) if r["thread"] != "lock" else [r["way"]]))
+        f["rows"].append((r["thread"], seen, of, clean(r["way"].split(" "), code) if r["thread"] != "lock" else [r["way"]], float(r.get("stop_ms") or 0)))
     return list(frames.values())
 
 def tree(frames, thread, least):
-    total, part, worst = 0.0, collections.Counter(), collections.defaultdict(float)
+    total, part, worst, stop = 0.0, collections.Counter(), collections.defaultdict(float), 0.0
     for f in frames:
         here = collections.Counter()
-        for t, seen, of, way in f["rows"]:
+        for t, seen, of, way, stopped in f["rows"]:
             if t != thread or not of: continue
+            stop = max(stop, stopped)
             ms = seen / of * max(0.0, f["ms"] - 25); total += ms  # the first 25 ms of a frame are not seen
             path = tuple(reversed(way))
             for i in range(1, len(path) + 1): here[path[:i]] += ms
         for p, ms in here.items(): part[p] += ms; worst[p] = max(worst[p], ms)
     if not total: return
-    print(f"  {thread}: {total:.0f} ms seen"); below = collections.defaultdict(list)
+    print(f"  {thread}: {total:.0f} ms seen" + (f", up to {stop:.0f} ms at a time inside Windows (disk, memory): see stop_ms" if stop >= 5 else "")); below = collections.defaultdict(list)
     for p in part: below[p[:-1]].append(p)
     def show(p, depth):
         for q in sorted(below[p], key=lambda q: -part[q]):
