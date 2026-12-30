@@ -107,7 +107,7 @@ In Wine a thread of a 32-bit game gets (`init_thread_stack`):
 2. In the 64-bit block: `DeallocationStack` D, below 4 GB and a multiple of 64 KB. `StackBase` is not the end of the piece here, but the record of step 4, just below it; the end is B = D + 1 MB. And neither the piece of our own `esp` nor `DeallocationStack` of the 32-bit block.
 3. `VirtualQuery(D)`: `AllocationBase` is D, and all pages belong to it up to exactly B. The first is without access, the second guarded, the rest committed.
 4. The record at the top is there: `TlsSlots[1]` of the 64-bit block points into the last 4 KB, `Machine` is 0x14C. Every page below the last one is zero, without the first two, which are not read.
-5. `NtFreeVirtualMemory(D, 960 KB, MEM_RELEASE)`. Only if it says yes: `DeallocationStack` = D + 960 KB, `StackLimit` = the same. In between nothing may fail or call out: this thread cannot end meanwhile, as it is the one running.
+5. `DeallocationStack` = D + 960 KB, `StackLimit` = the same; then `NtFreeVirtualMemory(D, 960 KB, MEM_RELEASE)`, and both back if it says no. (First planned the other way round: a thread ended by somebody else in between would have left the old start, and Wine would later have freed what begins there.) In between nothing may fail or call out: this thread cannot end meanwhile, as it is the one running.
 6. The end of the thread: Wine frees `DeallocationStack` with size 0, which must be the exact start of the piece (`STATUS_FREE_VM_NOT_AT_BASE` otherwise). After 5 the piece begins there (`free_pages`, "shrink from the start"). If only 5's second half were left out, 64 KB would stay for each thread that ends.
 
 The guard page goes with the lower part, so this stack can no longer grow. It never does: nothing runs on it.
@@ -128,7 +128,7 @@ The guard page goes with the lower part, so this stack can no longer grow. It ne
 | native Windows | left alone, no error |
 | the game: `mapped_mb` at the login with and without | 1 MB less for each thread |
 
-**When to give up:** a different Wine or Proton build fails 2 to 4 by itself. The version is not compared; the shape is.
+**When to give up:** a different Wine or Proton build fails 2 to 4 by itself if it looks different; one that looks the same but uses this stack later would not. So the build is compared as well: FNV-1a (64 bit) over the executable part of the 32-bit `ntdll.so`, found in memory through `__wine_syscall_dispatcher`; the same sum comes out of the file. And Proton has a second way to run 32-bit programs, `WINEARCH=wow64`, with the same `ntdll.dll` but without the 32-bit `ntdll.so`; there this stack is in real use. It is told by `__wine_syscall_dispatcher` and `Wow64Transition` leading to the same place. The way, the list and the shape of each stack all have to be right; in that way each of the three refuses alone (tested). `test/stacks.sh` prints the line for a new one.
 
 - The first and third kind could be shortened in the same way, about 0.5 MB each. **Not recommended:** the driver may compile shaders on the first, and how deep that goes is not known.
 

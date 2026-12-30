@@ -24,10 +24,13 @@ static double timing(int cpu) { // the least time of a few short runs. Only if W
     HANDLE me = GetCurrentThread(); DWORD_PTR old = SetThreadAffinityMask(me, (DWORD_PTR)1 << cpu); if (!old) return 0; Sleep(0); double best = 1e30; LARGE_INTEGER a, b; volatile unsigned x = 1;
     for (int r = 0; r < 6; r++) { QueryPerformanceCounter(&a); for (int i = 0; i < 200000; i++) x = x * 1664525u + 1013904223u; QueryPerformanceCounter(&b); best = std::min(best, (double)(b.QuadPart - a.QuadPart)); } SetThreadAffinityMask(me, old); return best > 0 ? 1e6 / best : 0;
 }
-static std::vector<perf::Cpu> look() {
-    SYSTEM_INFO si; GetSystemInfo(&si); int n = (int)std::min<DWORD>(si.dwNumberOfProcessors, 32); std::vector<perf::Cpu> c(n); for (int i = 0; i < n; i++) c[i].core = i;
+static void together(std::vector<perf::Cpu>& c) { // which processors share a core, and Windows' efficiency class
+    int n = (int)c.size(); for (int i = 0; i < n; i++) c[i].core = i;
     typedef BOOL (WINAPI *Sets)(void*, ULONG, PULONG, HANDLE, ULONG); if (auto f = (Sets)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetSystemCpuSetInformation")) { static char b[16384]; ULONG l = 0;
         if (f(b, sizeof b, &l, 0, 0)) for (char* p = b; p + 20 <= b + l && *(DWORD*)p >= 20; p += *(DWORD*)p) if (int i = (BYTE)p[14]; !*(WORD*)(p + 12) && i < n) { c[i].core = (BYTE)p[15]; c[i].eff = (BYTE)p[18]; } }
+}
+static std::vector<perf::Cpu> look() {
+    SYSTEM_INFO si; GetSystemInfo(&si); int n = (int)std::min<DWORD>(si.dwNumberOfProcessors, 32); std::vector<perf::Cpu> c(n); together(c);
     struct Power { ULONG number, max, now, limit, a, b; } p[32] = {}; bool told = false; typedef LONG (WINAPI *Info)(int, void*, ULONG, void*, ULONG); HMODULE m = LoadLibraryA("powrprof.dll");
     if (auto f = m ? (Info)GetProcAddress(m, "CallNtPowerInformation") : 0; f && f(11, 0, 0, p, sizeof(Power) * n) == 0) { told = true; for (int i = 0; i < n; i++) { c[i].speed = p[i].max; told &= p[i].max > 0; } } if (m) FreeLibrary(m);
     if (!told) for (int i = 0; i < n; i++) c[i].speed = timing(i); return c;
@@ -113,6 +116,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_stacks.h"
 #include "t_downloads.h"
 #include "t_pointer.h"
+#include "t_camera.h"
 #include "t_odds.h"
 #include "t_texts.h"
 #include "t_lists.h"
@@ -185,6 +189,7 @@ static Tweak g_all[] = {
     {"points", "Points", "a new mesh has its points converted without holding the lock all drawing waits for", HOLD, points::can, points::set, 0, points::tell}, // by name until it has run in the game
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
+    {"camera", "Camera", "whether the camera stands in somebody is asked in one turn of 16 for those far away", HOLD, camera::can, camera::set, 0, camera::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
     {"gather", "Gather", "the client's memory is put into large pages while a zone loads; only under Linux", HOLD, gathering::can, gathering::set, 0, gathering::tell, gathering::soon}, // by name until it is measured
