@@ -186,6 +186,10 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 
 On by default (Controls > Camera). The right stick turns the camera by the same amount in every frame, as fast as before. It needs "Keep the mouse out of the camera". More in [movement.md](movement.md#even-turning).
 
+## Only you tilt the camera
+
+On by default (Controls > Camera). While you play with the controller, nothing but your stick or your mouse looks up or down; what the game changes is put back. Walls still bring the camera closer. If the view still wanders slowly, raise the dead zone of the right stick. More in [movement.md](movement.md#only-you-tilt-the-camera).
+
 ## Free camera and kept targets
 
 The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Settings > Sticks) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Keep the chosen enemy" (Settings > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).

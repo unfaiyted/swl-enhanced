@@ -7,6 +7,7 @@
 #include "../src/loot.h"
 #include "../src/keep.h"
 #include "../src/legacy.h"
+#include "../src/level.h"
 #include "../src/early.h"
 #include "../src/sweep.h"
 #include "../addons/follow/site.h"
@@ -56,6 +57,18 @@ static int freeMove() {
     glue = 1; run(false); ok("no last turn to the camera", glue == 3); put(0, 1); g_attacked = true; g_attackAt = GetTickCount(); run(false); ok("attack without a target: the middle of the screen", near_(yaw(), 1) && near_(pan, 0)); *(keep::Ref**)(holder + 0x1C) = &r; run(false); ok("attack with a target elsewhere: still the middle, never the enemy", near_(yaw(), 1) && near_(pan, 0));
     walk(0, -1, true, k); ok("walks on in the stick's way", !k[0] && k[1] && !k[2] && !k[3]); vtStat[11] = (void*)(bool (THISCALL*)(void*, int, int))[](void*, int, int) THISCALL { return false; }; g_attacked = false; walk(0, -1, true, k); run(true); ok("stunned: does not turn", near_(yaw(), 1));
     g_on = false; o = run(true); ok("off: as the game does it", o.flag); if (!bad) puts("ok   free camera"); return bad;
+}
+// The camera of the client is placed and turned, with its registers as at the two sites. Its own functions behind them are made up here.
+__attribute__((naked)) static void fakeYaw() { __asm__("addl $7,%eax; ret"); }
+static void __stdcall fakeUp(char* cam, float v) { *(float*)(cam + level::TILT) += v; }
+static int tilted(char* b) {
+    int bad = 0; auto ok = [&](const char* w, bool g) { if (!g) { bad = 1; printf("FAIL tilt: %s\n", w); } }; level::g_log = tell; if (!level::find((HMODULE)b)) { puts("TILT NOT FOUND"); return 1; }
+    for (auto& c : level::g_calls) { printf("found: tilt site %08lx\n", (unsigned long)((char*)c.at - b)); patch::U8 was[5]; memcpy(was, c.at, 5); ok("led through", patch::lead(c) && c.at + 5 + *(int*)(c.at + 1) == c.to); patch::undo(c); ok("put back", !memcmp(was, c.at, 5)); }
+    { patch::U8 was[3][5]; for (int i = 0; i < 3; i++) memcpy(was[i], level::g_calls[i].at, 5); level::g_tried = level::g_found = true; level::update(true, .15f); int led = 0, back = 0; for (auto& c : level::g_calls) led += c.at + 5 + *(int*)(c.at + 1) == c.to; level::stop(); for (int i = 0; i < 3; i++) back += !memcmp(was[i], level::g_calls[i].at, 5); ok("switched on: all three led through", led == 3); ok("the core stops: all three as they were", back == 3 && !level::g_on); }
+    ok("5 degrees", fabsf(*level::g_flat - .087266f) < 1e-5f); ok("the same camera as the free one", level::g_cam == legacy::g_cam); level::g_log = say; char* cam = level::g_cam; float& a = *(float*)(cam + level::TILT); memset(cam, 0, 0x1A4); *(float*)(cam + level::SPEED) = .002f; level::swlpad_levelWas = (void*)fakeYaw; level::g_turnWas = (void*)fakeUp; level::g_on = level::g_drop = true;
+    auto place = [&] { int ax = 1, cx = 5; static float x7[4]; x7[0] = 42; __asm__ volatile("movups %[x],%%xmm7; call *%%ebx; movups %%xmm7,%[x]" : "+a"(ax), "+c"(cx), [x] "+m"(x7) : "b"((void*)level::onPlace), "D"(cam) : "edx", "memory", "cc", "xmm7"); ok("registers", ax == 8 && cx == 5 && x7[0] == 42); };
+    a = .3f; place(); ok("learned", a == .3f); a = .35f; place(); ok("moved by the game: put back", a == .3f); level::onTurn(cam, .1f); place(); ok("the mouse: stays", fabsf(a - .4f) < 1e-6f); a = .9f; level::onTurn(cam, .1f); ok("moved just before the mouse: only the mouse counts", fabsf(a - .5f) < 1e-6f);
+    mouse::g_ours = true; mouse::g_took = 10; mouse::g_loose = .5f; level::onTurn(cam, .02f); ok("the stick: all of it", fabsf(a - .52f) < 1e-6f); level::onTurn(cam, .1f); ok("the pointer leapt: only the stick's part", fabsf(a - .54f) < 1e-6f); mouse::g_ours = false; a = .1f; level::swlpad_vanity = 1; place(); ok("the vanity camera keeps its own", a == .1f); level::g_on = false; a = .2f; place(); ok("off: as the game has it", a == .2f); if (!bad) puts("ok   only the player tilts the camera"); return bad;
 }
 // A bag opens: with the controller and while aiming, the call must vanish without a trace; otherwise it must arrive untouched
 static int g_left; static bool THISCALL leaveAim(void* c, int to) { g_left++; *(int*)((char*)c + loot::MODE) = to; return true; }
@@ -148,5 +161,5 @@ int main(int c, char** v) { setvbuf(stdout, 0, _IONBF, 0);
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
     bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
-    int bad = !f | swept(b) | straight(b) | shared(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    int bad = !f | swept(b) | straight(b) | shared(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | tilted(b) | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }

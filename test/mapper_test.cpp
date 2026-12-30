@@ -7,6 +7,7 @@
 #include "../src/stage.h"
 #include "../src/steer.h"
 #include "../src/look.h"
+#include "../src/tilt.h"
 #include "../src/autorun.h"
 #include "../src/fresh.h"
 #include "../src/sweep.h"
@@ -278,6 +279,12 @@ int main(int, char** a) {
       look::Count c; char b[400]; bool full = false; c.held(1000, 0, .5); c.frame(1); for (int i = 1; i <= 600; i++) { c.held(1000 + i % 3, 0, 1 + i * .01); c.moved(10, 0); full = c.frame(1 + i * .01); } c.say(b, sizeof b, true); ok("counted: even", full && strstr(b, "by 0% as a rule, by over 0% in 1 of 100; 100.0%") && strstr(b, "one 600") && strstr(b, "even turning"));
       c.held(1000, 0, 7.001); for (int i = 1; i <= 600; i++) { c.moved(5, 0); if (i % 2) { c.moved(5, 0); c.moved(5, 0); } full = c.frame(7 + i * .01); } c.say(b, sizeof b, false); ok("counted: uneven", strstr(b, "by 50% as a rule") && strstr(b, "one 300, two 0, more 300") && !strstr(b, "even turning"));
       for (int i = 0; i < 900; i++) { c.held(i % 2 ? 1000 : 400, 0, 20 + i * .01); c.moved(9, 0); full = c.frame(20 + i * .01); } ok("a stick that moves is not counted", !full && !c.n); }
+    { // only the player tilts the camera (src/tilt.h)
+      cfg(""); ok("the tilt is the player's by itself", C.keepTilt == 1); cfg("[Settings]\nKeepTilt=0\n"); ok("and can be the game's", !logs && !C.keepTilt);
+      tilt::Keep k; float m; ok("the first look only learns it", k.look(.3f, m) == .3f && !m); ok("moved by somebody: back to what it was", k.look(.32f, m) == .3f && fabsf(m - .02f) < 1e-6f); k.turned(-.5f); ok("the player's turn stays", k.look(-.5f, m) == -.5f && !m); ok("up as well", k.look(-.6f, m) == -.5f && m < 0); k.look(NAN, m); ok("never something that is no number", k.look(NAN, m) == -.5f); { tilt::Keep n; n.look(NAN, m); ok("nor learned from it", !n.known); }
+      tilt::Tally w; w.add(.0001f, 1); ok("less than a twentieth of a degree is no line", !w.n); for (int i = 0; i < 50; i++) w.add(-.01f, 1 + i * .01); ok("many frames, one line", !w.due(1.6) && w.due(2.1) && w.n == 50 && fabsf(w.sum + .5f) < 1e-4f && fabsf(w.most + .01f) < 1e-6f); for (int i = 0; i < 300; i++) w.add(.01f, 1.5 + i * .01); ok("and not later than 3 s", w.due(4.5));
+      tilt::Rest r; for (int i = 0; i < 100; i++) r.add(.0002f, .2f, 1 + i * .01); ok("a stick just beyond its dead zone tells", !r.due(2) && r.due(2.4) && r.tells(.15f)); r.add(.0002f, .6f, 2); ok("a real push does not", !r.tells(.15f)); tilt::Rest q; q.add(.001f, .2f, 1); ok("nor a trace", !q.tells(.15f)); for (int i = 0; i < 510; i++) q.add(.0002f, .2f, 1 + i * .01); ok("a stick that never rests, every 5 s", q.due(6.1));
+      tilt::Lines l; int n = 0; for (int i = 0; i < 59; i++) n += l.may(i); ok("two lines in a minute", n == 2); n = 0; for (int i = 60; i < 7200; i++) n += l.may(i); ok("30 in all", n == 28); }
     { // the developer's stage: what it may do, and when it ends (docs/stage.md)
       namespace S = stage; S::Cmd c; char w[128]; auto P = [&](const char* t) { return S::parse(t, &c, w, sizeof w); };
       ok("stage: commands", P("open bags") && c.what == S::OPEN && c.a == 2 && P("press R1") && c.what == S::PRESS && c.a == 9 && P("press circle") && P("hold l2 1500") && c.b == 1500 && P("start") && c.a == 2 && P("start names") && c.a == 1 && P("close") && P("stop"));

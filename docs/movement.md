@@ -68,9 +68,40 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 
 - `test/mouse.sh` plays both ways against a stand-in game that aims like the client, and looks at the cursor the X server really shows (`test/xcursor.py`)
 
+## Only you tilt the camera
+
+`KeepTilt` in `swlpad.ini`, "Only you tilt the camera" under Controls > Camera, on by default, and only at work while a controller is connected. `src/tilt.h` (arithmetic, tested natively) and `src/level.h`. Not tried in the game yet.
+
+**Who changes the tilt** (read in the program). The camera of the game (0x270C9B0) keeps it in one number, +0x58, between 80 degrees up and 80 down. The picture is placed by the direction of the character, the turn (+0x5C) and this number (0x4D70A0). These places write it, and no other was found:
+
+| Place | When | With `CameraFollow` at 2 |
+| --- | --- | --- |
+| 0x4D56B0, from 0x4D54AE | the mouse, and with it our stick | works, as it should |
+| 0x4D5A50, from 0x4D7291 | levels to 5 degrees down while the character walks; needs the flag +0x6A | off |
+| 0x4D68ED | the character comes out of deep water (depth 1.25 or more in the program, metres as it seems): 5 degrees down at once | **still works** |
+| 0x4A8AB9 | the vanity camera begins: 5 degrees down | still works, and may |
+
+- **These do not write it:** walls and ground (0x4D5D90 brings the camera closer on the same line), zoom, slopes, stairs, walking, sprinting, dodging, targets, being moved to another place. They change where the camera stands, so things in the picture move, but not the angle.
+- **Two effects turn only the finished picture** and come back by themselves: shaking (0x4E37F0, asked for by scripts, scenes and some states of the character) and swaying (0x4E3C40, a state of the character). They are left alone. `CritCameraShake` plays an effect of its own at a critical hit (`Client_CriticalHitEffectPackage`, 0xA0DA5C); what is in it was not read.
+- **Other cameras** (scenes, dialogue, death, making a character) have numbers of their own and are not touched.
+- **Options with the camera in their name:** `CameraFollow` (0 turns behind you, 1 also levels, 2 neither), `CameraSensitivity`, `CameraLookUpReversed`, `OverTheShoulderCamera` (which path the camera takes with the distance, not the angle), `CritCameraShake`, `camera_mode`. None of them is a second switch for the levelling.
+- `CameraFollow` can come back with the settings of the character. `SwlPadBar.follow` looks every 60 frames of the UI, so the game could level for that long. `ClientLog.txt` then says `camera: the game does not move it any more, it was`.
+
+**What of ours can do it.** A stick that lies just beyond its dead zone tilts slowly: 0.22 out with a dead zone of 0.15 is about 8 steps of the mouse a second. That is likely what was seen on 2026-12-30: the log had the stick at -0.03, -0.15. Try `LookDeadzone=0.20`. The pointer could also leap without the stick, if the real one's place was taken over while aiming; that was never seen. The free camera only turns, it does not tilt.
+
+**What is built.** After each turn by the player the tilt is remembered. Right before the camera is placed (the call at 0x4D70FC) it is put back to that if something else has changed it, so no picture shows the change. A movement of the pointer which the stick did not make is not taken, up and down only; that is judged only by the answer to the client's question for this very turn, and if another program sits over that question nothing is cut. The vanity camera (the call at 0x4A8AEE) may set its own. All places are found by their bytes and put back when the setting is off, the controller is gone or the core stops. With the setting off nothing of this is in the client, and the log says nothing either.
+
+**In `swlpad.log`**, two lines of each kind in a minute at most, and 30 in all:
+- `look: the tilt was moved without you by ...`: the game did it, with the place in the program, how far, and that it was put back. `a place we do not know` means that the table above is not whole
+- `look: the pointer had moved up or down without the stick`: ours
+- `look: the right stick tilted the view by 1.2 degrees down in 0.8 s, though it was never more than 0.19 out`: the stick. This is not held back, as a fine aim looks the same; raise `LookDeadzone`
+- `look: the game shakes the picture`: one of the two effects
+
+**Tests:** `build/mapper_test`, `test/tilt.sh` (a stand-in with the client's bytes at these places, with the setting and without), `test/findchat.sh` (the places in the installed client).
+
 ## The view drifts up or down
 
-Three things can do it. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), held at 2 by `SwlPadBar.follow` unless `CameraFollow=1` in `[Settings]`. The client listens to that value (0x4D5390): 0 sets the camera's flag +0x69, 1 also +0x6A, 2 clears both, at once.
+Four things can do it. The game itself, see above: `swlpad.log` says which. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), held at 2 by `SwlPadBar.follow` unless `CameraFollow=1` in `[Settings]`. The client listens to that value (0x4D5390): 0 sets the camera's flag +0x69, 1 also +0x6A, 2 clears both, at once.
 
 ## Even turning
 
