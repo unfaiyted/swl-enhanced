@@ -41,7 +41,7 @@ class SwlPadSpot {
     }
     static function ground(n:Number, s:Object, x:Number, y:Number):Boolean { return n == 13 || (n != 5 && n != 10 && n != 15 && n != 17 && n != 75 && SwlPadMouse.on_(s.mc, x, y)); } // while the HUD is moved, nothing of it is to be used; the others are signs beside something else
     function press(x:Number, y:Number, top:MovieClip):Object { // a drawn button: one press of it, wherever it stands
-        for (var i:Number = 0; i < found.length; i++) { var e:Object = found[i]; if (e.k != "hint" && e.k != "key") continue; if (e.mc.btn == undefined && e.k == "key" || !hit(e.mc, x, y) || !seen(e.mc)) continue; if ((screen == 1 || screen > 33) && e.mc._name == "k" || top != undefined && e.modal != top && hit(top, x, y)) continue; /* the names of buttons that can be set up, and what lies behind a small window */ var z:Object = e.k == "hint" ? word(e.o, x, y) : key(e.mc.btn, e.mc, rect(e.mc), x, y, true); if (z != undefined) return z; }
+        for (var i:Number = 0; i < found.length; i++) { var e:Object = found[i]; if (e.k != "hint" && e.k != "key") continue; if (e.mc.btn == undefined && e.k == "key" || !hit(e.mc, x, y) || !seen(e.mc)) continue; if ((screen == 1 || screen == 34 || screen == 35) && e.mc._name == "k" || top != undefined && e.modal != top && hit(top, x, y)) continue; /* the names of buttons that can be set up, and what lies behind a small window */ var z:Object = e.k == "hint" ? word(e.o, x, y) : key(e.mc.btn, e.mc, rect(e.mc), x, y, true); if (z != undefined) return z; }
         return undefined;
     }
     function word(h:SwlPadHint, x:Number, y:Number):Object { // the picture of a button reaches as far as the words behind it
