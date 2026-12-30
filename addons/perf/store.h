@@ -2,14 +2,14 @@
 #pragma once
 #include <vector>
 namespace store {
-struct Thing { unsigned last, life, bytes; bool failed; }; // last use and time to live in seconds
+struct Thing { unsigned last, life, bytes; bool failed, away = false; }; // away: not worth keeping, see real() in t_store.h; it goes like what is too much, not all at once. last use and time to live in seconds
 enum { MOST = 16384, LEAST = 256, PART = 200 }; // so many things at most, and what each counts at least: some say 0 and still take room. MOST: a first visit left 4,785 of 16 KB each (2026-12-29), so 8,192 would have ended at 134 MB; each one more makes the client's own round a little longer. PART: so many go in one round if there is no hurry, or an eighth if that is more. An eighth, else more might come in than goes. In the game 298 MB (about 3,300 things, estimated) went at once, and the longest frame of that half minute took 94 ms, whatever made it: so one costs at most about 30 us, 6 ms for 200
 // Of what does not stay, `part` go, the oldest first; the others wait for the next round. What they take is added to `sum`
 static void slowly(const std::vector<Thing>& t, std::vector<char>& keep, unsigned part, unsigned long long& sum) { for (size_t i = t.size(); i--;) if (!keep[i] && !t[i].failed) { if (part) part--; else { keep[i] = 1; sum += t[i].bytes < LEAST ? (unsigned)LEAST : t[i].bytes; } } }
 // `t` has the latest first. How much of `most` bytes the kept ones take; keep[i] says which. What does not fit is passed over, but nothing older takes its place: else many small old things would stay for ever
 static unsigned long long choose(const std::vector<Thing>& t, unsigned now, unsigned long long most, std::vector<char>& keep, unsigned& full) {
     unsigned long long sum = 0; unsigned n = 0; full = 0; bool over = false; keep.assign(t.size(), 0);
-    for (size_t i = 0; i < t.size(); i++) { if (t[i].failed || (unsigned long long)t[i].last + t[i].life < now) continue; unsigned b = t[i].bytes < LEAST ? (unsigned)LEAST : t[i].bytes; if (over || sum + b > most || n >= MOST) { over = true; full++; continue; } sum += b; n++; keep[i] = 1; }
+    for (size_t i = 0; i < t.size(); i++) { if (t[i].failed || t[i].away || (unsigned long long)t[i].last + t[i].life < now) continue; unsigned b = t[i].bytes < LEAST ? (unsigned)LEAST : t[i].bytes; if (over || sum + b > most || n >= MOST) { over = true; full++; continue; } sum += b; n++; keep[i] = 1; }
     return sum;
 }
 struct Limit { // how many MB may be kept now. Looked at in each round, with the largest free piece of addresses and what the client's allocator has free inside (-1: not known), both in MB

@@ -294,9 +294,21 @@ With `store` on:
 |---|---|---|
 | a | We let go of the things before the client's own loop, which counts only its own (0x94DC58). It returns 0 and **one round runs instead of up to 8**. The rest waits for the timer, 12.7 to 15.5 s a round, while the new zone loads | mechanism PROVEN, size LIKELY |
 | b | Since 18:22 (`slowly`) a round lets go of only an eighth of what does not stay, unless there is hurry. With a gap of 384 or more there is none, unless the change itself had cut the store. The order at once is not told apart, so **it lets go of an eighth, once** | PROVEN in our code; newer than the recordings, so worse than they show |
-| c | **`store_mb` counts too little.** What a kept thing uses is not "unused", so it is in no list and no sum, but it is held all the same | PROVEN; how much is OPEN |
+| c | **`store_mb` counts too little.** What a kept thing uses is not "unused", so it is in no list and no sum, but it is held all the same | PROVEN; how much: see below |
 
 **Repaired** (addons/perf/t_store.h, 2026-12-29): the round is told by its own argument (`[ebp+8]`, 1 for at once), and what we let go of is added to its count (`[esp+0x14]`, 0x94D8CD). At once nothing waits, and of what stays there are 32 MB at most, all of it used by several zones. The first of these rounds counts as one that let go of something, as it may only have ended the walk under way. In play nothing changes: 200 or an eighth a round (443d577). In the test with the client's own 0x94D8B0 and 0xAC71B0, things used three deep all went in 3 or 4 rounds, 1,200 of one zone at once, and an order in the middle of a walk went on after its end. If nothing at all without a user has been collected in the walk under way, the client ends after the first round (0x94DB12, it does not even sort then); with `store` on something nearly always is. (c) stays: a kept thing still holds what it uses, but over a change at most 32 MB of such things are left. Not yet tried in the game; to compare with: four trips on 2026-12-29 with the old `store` left 552, 726, 786, 823 and 831 MB of heap held, 584 and 564 in use at the last two.
+
+**(c) measured and repaired** (2026-12-29). In Agartha, standing still, the memory in use grew 4 to 5 MB a minute with the new `store` too, while `store_mb` stood at 16. When `store` was switched off it fell from 668 to 495 MB within a minute: about 170 MB had been held, ten times what was counted. By owner: files as read (0x12) 114.6 to 4.9 MB, meshes 141.4 to 101.2, animations 21.0 to 12.0, lists of meshes 21.3 to 13.8, the manager itself 83.9 to 75.7. Three causes, PROVEN in the machine code; that people walking by bring them is LIKELY.
+
+| kind | what the client says of its size (method +0x40) | what it holds |
+|---|---|---|
+| texture (`RDBTexture_t`, 1010004 and others; 0xCA5340) | 240 bytes + what was unpacked in main memory (+0x9C) + 0 | asked for as mere data (+0xC0 is 0, set by 0xCAC1C0) it only keeps the file as read, at +0x90 (0xCABDF6), about 40 KB. Asked for as a texture it makes the picture at once and keeps no file; in use there are only 53 such blocks |
+| list of meshes (`RDBModelIDX_t`, 1010030, 1010516; 0xDEA390) | the file as read at +0x90, which it no longer has: 0 | its meshes, materials and their textures, by counted pointers (0xCA6500). They have a user, so they are in no list |
+| mesh (`RDBMesh_t`; 0xCA59B0) | its points and triangles once | once in main memory, once in a buffer of the card: with `store` off both were 101 MB |
+
+So the file as read is not a second copy beside something finished: it is all such a texture has, and whoever asked for it as data would find nothing without it. It must go as a whole, and the client lets it go as soon as it was used; only our store kept it. Who asks for textures that way was not looked for (OPEN; clothes put together are a guess).
+
+Built: files as read are not kept; nor is whatever lets go of counted things in its destructor (lists of meshes, effects 1010207, movements 1010200 and 1010511, grass 1010220). What such a thing held stays by itself and is counted. The sizes come from the thing itself: the picture's width, height and format, a mesh twice with 0x820 bytes for each part, for the rest the length of the file (+0x80). They are estimates from the code, not yet compared with the game. **To check in the game:** `store` off for a minute should let `heap_used_mb` and `buffers_mb` fall by about what `store_mb` said.
 
 What speaks for it: at 18:08:50 the memory in use fell by 439 MB while `store_mb` went from 161 to 154. From 18:05 to 18:07, back in 5060 for up to two minutes, 1,141 MB were in use: the zone's 480, 213 of shaders, 140 of store, and 308 more that nobody had counted. The buffers on the card stayed at about 380 instead of 100 to 130 in all that time. That is too long for (a) alone and fits (c).
 
@@ -306,7 +318,7 @@ What speaks against it: at 17:53 the sum is right to a few MB, so (c) is not alw
 
 - Add what we let go of to the client's count. It is a number on its stack: `[esp+0x14]` in the round, so `+0x28` from esp at the entry of our `onSort` (0x10 for the four words pushed, 4 for the return address). Then its own loop goes on, 8 rounds at most as ever.
 - Know the order at once by its argument (`[ebp+8]` = 1, ebp is still the round's), and let everything go there without `slowly`.
-- For (c): at a change of zone keep little, whatever `store_mb` says, and judge the store by `heap_used_mb` instead of its own sum. Counting what hangs below would need each type's own lists; not worth it.
+- For (c): at a change of zone keep little, whatever `store_mb` says, and judge the store by `heap_used_mb` instead of its own sum. Counting what hangs below would need each type's own lists; not worth it. (Done otherwise since: who holds others is not kept, see below.)
 
 What can go wrong: a longer pause in the loading screen, as the client has without `store`. A thing that comes back is read again: about a quarter of the returns were lost in the made-up test above. If our count were wrong the loop ends at 8. No list of the client is touched.
 
