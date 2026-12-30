@@ -13,25 +13,28 @@ extern "C" { void *swlpad_storeSort; }
 namespace tweak {
 static ::store::Room g_room; static volatile bool g_short; static volatile unsigned g_gap = 4096; static void room(unsigned mb) { g_gap = mb; g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep. Only the addon can count them: Wine calls open addresses above 2 GB reserved, so VirtualQuery alone finds nearly nothing there. Every 30 s is enough while playing (89 MB at most in that time), but not at a change of zone (420), so then store makes room beforehand
 namespace kept {
-typedef patch::U8 U8; struct Pair { U8* thing; unsigned last; }; struct Known { unsigned bytes, type; };
+typedef patch::U8 U8; struct Pair { U8* thing; unsigned last; }; struct Known { unsigned bytes, type, zone; };
 static patch::Call g_call; static U8 *g_times, *g_jump; static volatile bool g_on; static int g_most = 128; // MB, from the settings
 static std::unordered_map<U8*, Known> g_had; static CRITICAL_SECTION g_lock; static bool g_locks; // what the last round kept
-static unsigned g_things, g_back, g_full, g_old, g_rounds; static unsigned long long g_bytes, g_backBytes; static std::unordered_map<unsigned, unsigned> g_types;
+static unsigned g_other, g_since, g_things, g_back, g_full, g_old, g_rounds; static unsigned long long g_bytes, g_backBytes; static std::unordered_map<unsigned, unsigned> g_types;
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static unsigned size(U8* t) { typedef unsigned (__thiscall *Size)(void*); return at<Size>(at<void*>(t, 0), 0x40)(t); } // as the client counts it
 enum { OWN = 0x3BAA0C40 }; static LONG users(U8* t) { LONG n = at<volatile LONG>(t, 8); typedef int (__thiscall *Users)(void*); return n == OWN ? at<Users>(at<void*>(t, 0), 0x14)(t) : n; } // some count their users themselves, and say so with this number
-static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static void zone() { g_moved = true; } // the addon saw another zone
+static int (*g_inside)() = trimming::spare; static volatile bool g_moved; static ::store::Zones g_zones;
+static unsigned clock() { FILETIME f; GetSystemTimeAsFileTime(&f); return (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull); } // the seconds the client counts in
+static void zone(unsigned id) { if (g_locks) EnterCriticalSection(&g_lock); g_zones.moved(id, clock()); if (g_locks) LeaveCriticalSection(&g_lock); g_moved = true; } // the addon saw another zone. Its thread is also the one that makes the lock
 static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest limit since the last time it was told
-static unsigned limit() { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); if (g_moved) { g_moved = false; g_limit.moved(gap, g_inside(), held); } return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
+static unsigned limit(bool* hurry) { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); *hurry = ::store::Limit::hurry(gap, gap < ::store::Limit::GO ? g_inside() : -1); if (g_moved) { g_moved = false; g_limit.moved(gap, g_inside(), held); } if (g_limit.rest) *hurry = true; /* the new zone is loading and wants the room, and frames are long anyway */ return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since
-    std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; FILETIME f; GetSystemTimeAsFileTime(&f); unsigned now = (unsigned)(((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000000 - 11644473600ull) - at<unsigned>(m, 0x90), full = 0;
+    std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; unsigned start = at<unsigned>(m, 0x90), now = clock() - start, full = 0;
+    if (g_on) { EnterCriticalSection(&g_lock); std::stable_partition(a, z, [&](const Pair& p) { return g_zones.first(g_zones.see(at<unsigned>(p.thing, 0x60), at<unsigned>(p.thing, 0x64), p.last + start)); }); LeaveCriticalSection(&g_lock); } // what this zone or several used comes first, in each part the latest
     for (size_t i = 0; i < n; i++) t[i] = {a[i].last, at<WORD>(a[i].thing, 0x78), size(a[i].thing), at<int>(a[i].thing, 0x68) == 7};
-    unsigned most = g_on ? limit() : 0; if (most < g_low) g_low = most;
-    unsigned long long bytes = ::store::choose(t, now, (unsigned long long)most << 20, keep, full); std::unordered_map<U8*, Known> has; unsigned old = 0;
-    for (size_t i = 0; i < n; i++) if (keep[i]) has[a[i].thing] = {t[i].bytes, at<unsigned>(a[i].thing, 0x64)};
-    EnterCriticalSection(&g_lock); std::unordered_map<U8*, char> here; for (Pair* p = a; p < z; p++) here[p->thing] = 1;
-    for (auto& k : g_had) if (!here.count(k.first)) { g_back++; g_backBytes += k.second.bytes; g_types[k.second.type]++; } // kept the last time and not without a user now: it is in use again
+    bool hurry = true; unsigned most = g_on ? limit(&hurry) : 0; if (most < g_low) g_low = most;
+    unsigned long long bytes = ::store::choose(t, now, (unsigned long long)most << 20, keep, full); if (!hurry) ::store::slowly(t, keep, std::max<unsigned>(::store::PART, n / 8), bytes); std::unordered_map<U8*, Known> has; has.reserve(n); unsigned old = 0; EnterCriticalSection(&g_lock);
+    for (size_t i = 0; i < n; i++) if (keep[i]) has[a[i].thing] = {t[i].bytes, at<unsigned>(a[i].thing, 0x64), g_zones.see(at<unsigned>(a[i].thing, 0x60), at<unsigned>(a[i].thing, 0x64), a[i].last + start).zone};
+    std::unordered_map<U8*, char> here; for (Pair* p = a; p < z; p++) here[p->thing] = 1;
+    for (auto& k : g_had) if (!here.count(k.first)) { g_back++; g_other += k.second.zone != g_zones.here(); g_backBytes += k.second.bytes; g_types[k.second.type]++; } // kept the last time and not without a user now: it is in use again
     for (size_t i = 0; i < n; i++) if (!keep[i] && g_had.count(a[i].thing)) old++; // was kept and goes now
     g_full += full; g_old += old; g_rounds++; g_things = (unsigned)has.size(); g_bytes = bytes; g_had.swap(has); LeaveCriticalSection(&g_lock);
     for (size_t i = 0; i < n; i++) if (!keep[i] && users(a[i].thing) == 2) letGo(m, a[i].thing); // the client then passes over it, and counts what is left
@@ -48,7 +51,7 @@ static bool find() {
     g_call = {sort + 19, (void*)onSort, f}; swlpad_storeSort = f; g_times = old + 16; g_jump = old + 27; return true;
 }
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; ok = find(); if (ok && !g_locks) { InitializeCriticalSection(&g_lock); g_locks = true; } } snprintf(why, size, ok ? "the store was found, up to %d MB" : "this client is not as expected", g_most); return ok; }
-static void fresh() { g_back = g_full = g_old = g_rounds = 0; g_backBytes = 0; g_types.clear(); }
+static void fresh() { g_back = g_other = g_full = g_old = g_rounds = 0; g_since = GetTickCount(); g_backBytes = 0; g_types.clear(); }
 static bool repair(bool on) { bool ok = true; if (on) ok = byte(g_times, 1) && byte(g_times + 1, 0) && byte(g_jump, 0x72); else { ok = byte(g_jump, 0x77); ok = byte(g_times + 1, 3) && ok; ok = byte(g_times, 0xE8) && ok; } return ok; } // x 1000 becomes x 1, "later" becomes "earlier". Whatever a round sees in between, it lets go of too much at worst or keeps for one round
 static bool set(bool on) {
     using namespace patch; if (on) { EnterCriticalSection(&g_lock); fresh(); g_had.clear(); g_things = 0; g_bytes = 0; g_limit = {}; g_limit.now = g_low = g_most; g_moved = false; LeaveCriticalSection(&g_lock); g_on = true; if (lead(g_call) && repair(true)) return true; }
@@ -57,6 +60,6 @@ static bool set(bool on) {
 static int tell(char* o, int size) { // since the last time
     EnterCriticalSection(&g_lock); std::vector<std::pair<unsigned, unsigned>> v; for (auto& t : g_types) v.push_back({t.second, t.first}); std::sort(v.rbegin(), v.rend()); char types[80] = ""; int l = 0; for (size_t i = 0; i < v.size() && i < 4; i++) l += snprintf(types + l, sizeof types - l, "%s%u of %u", i ? ", " : ": ", v[i].first, v[i].second);
     char held[90] = ""; if (g_on && g_low < (unsigned)g_most) snprintf(held, sizeof held, " (addresses were short: limit down to %u, now %u of %d MB)", g_low, g_limit.now, g_most);
-    int n = snprintf(o, size, "%.1f MB in %u things%s, %u came back (%.1f MB%s), %u kept ones went, %u found no room", g_bytes / 1048576., g_things, held, g_back, g_backBytes / 1048576., types, g_old, g_full); fresh(); g_low = g_limit.now; LeaveCriticalSection(&g_lock); return n;
+    int n = snprintf(o, size, "%.1f MB in %u things%s, %u came back (%.1f MB%s; %u last used in another zone), %u kept ones went, %u found no room; a round takes %.1f s", g_bytes / 1048576., g_things, held, g_back, g_backBytes / 1048576., types, g_other, g_old, g_full, g_rounds ? (GetTickCount() - g_since) / 1000. / g_rounds : 0.); fresh(); g_low = g_limit.now; LeaveCriticalSection(&g_lock); return n;
 }
 } }

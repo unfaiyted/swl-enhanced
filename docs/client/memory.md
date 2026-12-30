@@ -185,6 +185,8 @@ The rule in `store.h` (`Limit`): a quarter less each round under 256 MB, nothing
 - **Better:** take one step down, then the next only if the gap has fallen by another 16 MB since, or is under 128. What the step frees inside is used up first by the client. With `heap_mb` minus `heap_used_mb` this can be asked directly: no step while more than 96 MB are free inside (one zone's worst 30 s), and growing again while more than 192 are, because then the store fills holes and takes no addresses. Growing by the gap alone stays as it is, from 384.
 - **Sum or largest piece:** from now on the same thing, as the gap is nearly all that is left (640 of 736 to 754). The sum should not decide by itself: 100 MB of it are scraps.
 - **No trim after a step:** 1 of 128 MB came back in the test, 3 to 13 in the game.
+- **Under 128** (2026-12-29, zone 3070): the store let go of all 298 MB and stayed empty, with about 440 MB free inside. The driver lives outside that heap, so this did not help it. Now everything goes there only with 192 or less free inside, and over 320 the store may fill holes.
+- **Knowing zones** (made-up zones, 10 to 50% shared): keeping what this zone or several used first brings 4 to 20% more returns than the plain order when the store is cut to a quarter at a change of zone, and 0 to 2% without that cut. Emptying it of other zones' things over 2 or 4 minutes although there is room loses returns (47 instead of 92% going back and forth between two zones), so that is not done.
 - **A larger limit:** 255 MB of store made the heap 287 larger. So 384 leaves a gap of about 550 now and 400 after two more hours; 512 about 400 now and near the threshold after two hours; 768 would reach it while filling. Estimates.
 
 ## Looked at and dropped
