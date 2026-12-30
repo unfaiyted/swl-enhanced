@@ -27,7 +27,7 @@ class SwlPadTurnIn {
         for (var i:Number = 0; i < a.length; i++) { var id:String = "r" + a[i].m_QuestTaskID; if (tries[id] > 2) continue; tries[id] = tries[id] == undefined ? 1 : tries[id] + 1; SwlPadBar.say("quests: a report is handed in by itself" + (tries[id] > 1 ? ", try " + tries[id] : "")); send(a[i]); return; } // what the server does not answer three times stays in the list, for you
     }
     static function done():Void {
-        SwlPadQuestData.counted = undefined; if (!busy) return; var T:SwlPadTrack = SwlPadBar.inst.tracker;
+        SwlPadQuestData.counted = undefined; SwlPadStagePlay.handed++; if (!busy) return; var T:SwlPadTrack = SwlPadBar.inst.tracker;
         if (now != undefined) {
             var m:Array = []; if (now.pay != "") m.push({text:now.pay, colour:SwlPadArt.COIN}); for (var i:Number = 0; i < now.items.length; i++) { var it:Object = now.items[i]; if (i == 5 && now.items.length > 6) { m.push({text:"and " + (now.items.length - 5) + " more items", colour:SwlPadArt.SOFT}); break; } m.push({text:(it.m_StackSize > 1 ? it.m_StackSize + " x " : "") + SwlPadQuestData.plain(it.m_Name), colour:SwlPadQuests.colour(it)}); }
             var s:String = now.name == "" ? "Quest handed in" : "Handed in: " + now.name; SwlPadSound.play("done"); T.note(s, SwlPadArt.GOOD, "", m); if (SwlPadCfg.num("Quests.Show") == 0) { for (var j:Number = 0; j < m.length; j++) s += (j ? ", " : ": ") + m[j].text; SwlPadPopup.message(s); }

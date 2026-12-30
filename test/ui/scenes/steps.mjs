@@ -1,6 +1,6 @@
 // Circle goes back one step where the screen has one. The DLL's half is in test/mapper_test.cpp and test/menu.sh.
 export default async ({ st, logs, press, run, shot, check, js, reload, setting, menus, saw }) => {
-  const count = s => logs.filter(l => l.startsWith(s)).length, last = s => logs.filter(l => l.startsWith(s)).pop() || ''; const until = async (f, ms = 8000) => { for (const t = Date.now(); !f() && Date.now() < t + ms;) await run(60); return f(); };
+  const count = s => logs.filter(l => l.startsWith(s)).length, last = s => logs.filter(l => l.startsWith(s)).pop() || ''; const until = async (f, ms = 8000) => { for (let t = 0; !f() && t < ms; t += Math.max(300, 60)) await run(60); return f(); };
   const open = async m => { st.m = 0; await run(250); st.m = m; await run(350); }; await js('p.swlsteps()'); await open(30); await until(() => count('STEPS open'));
   check('steps: nothing said while there is nothing to go back from', count('deep ') === 0); await shot('330-steps');
   await js('p.swlwraps()'); check('hint: a picture stays with its word', await until(() => last('STEPS wraps') === 'STEPS wraps well'));
