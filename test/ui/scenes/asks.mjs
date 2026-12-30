@@ -4,6 +4,7 @@ export default async ({ st, conf, logs, run, check, js, fire, addons }) => {
   const look = async (what, ms = 10000) => { await cost('start'); const t = +await cost('tick'); await run(ms); const n = JSON.parse(await cost('stop')), steps = +await cost('tick') - t, o = {}; for (const [k, v] of Object.entries(n)) o[k.replace('asks.', '')] = v / steps; console.log(`     ${what}, ${steps} steps: ` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(', ')); return { ...o, of: k => o[k] || 0 }; };
   const idle = await look('playing, nothing happens');
   check('asks: hardly ever for all quests', idle.of('GetAllActiveQuests') < .01); check('asks: seldom for one', idle.of('GetQuest') < .05); check('asks: the name of the zone is known', idle.of('LDBGetText') < .01);
+  check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.7);
   // what the game announces shows as soon as before, what it does not after a few seconds
   const rows = () => cost('rows'), told = k => (logs.filter(l => l.startsWith('data ') && l.includes(' ' + k + '=')).pop() || '').split('=')[1], until = async (what, f, most) => { let ms = 0; while (!await f() && ms < 20000) { await run(50); ms += 50; } console.log(`     ${what}: after ${ms} ms`); check('asks: ' + what, ms <= most); };
   await cost('quest:new:106'); await cost('quest:say:SignalQuestChanged'); await until('a new quest is there at once', async () => /Polaris/.test(await rows()), 750);

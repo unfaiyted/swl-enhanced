@@ -343,9 +343,11 @@ class SwlPadBar {
 
     // Between two servers (after character creation, a scene, some teleports) the old character is taken away while we are here already, and asking for something in its bags ends the client (see gone.h). A character who is gone has no level.
     var away:Boolean;
-    function gone():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
+    var goneAt:Number; var goneSaid:Boolean; // the answer for this step: the first clock that asks works it out for all. frame(), which runs after them, always asks for itself and clears it; nor is it ever used for more than 8 ms
+    function gone():Boolean { var now:Number = getTimer(); if (goneAt != undefined && now - goneAt < 8 && now >= goneAt) return goneSaid; goneSaid = left(); goneAt = now; return goneSaid; }
+    static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
-        if (gone()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; say("a character is here, with bags of its own"); }
+        goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; potions(false); belongings(false); belongings(true); cds = {}; bagNews = awake = restyle = true; say("a character is here, with bags of its own"); }
         tick++; SwlPadArt.work(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
