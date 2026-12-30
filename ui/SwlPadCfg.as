@@ -18,7 +18,7 @@ class SwlPadCfg {
         ["Keypads, computers and pictures with the controller", "Settings.OurWorld", "b", 1],
         ["Use our auction house window", "Settings.OurTrade", "b", 1],
         ["Use our crafting window", "Settings.OurCraft", "b", 1],
-        ["Login rewards with the controller", "Settings.OurDaily", "b", 1],
+        ["Our window for challenges and login rewards", "Settings.OurDaily", "b", 1],
         ["Cabal and friends with the controller", "Settings.OurCabal", "b", 1],
         ["Achievements and lore in our window", "Settings.OurLore", "b", 1],
         ["Dressing room in our window", "Settings.OurWardrobe", "b", 1],
