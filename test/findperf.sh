@@ -1,0 +1,8 @@
+#!/bin/sh
+# Does every switch of addons/perf find its place in the installed client, and put everything back? Only maps the file, the game is not started; run it after a game update (test/wine.sh finds).
+# usage: test/findperf.sh [part]   Parts that are tests of their own: 1, 2, 3 (one switch after another with the client's own functions), together, backwards, downloads. The names of single switches: test/findperf.cpp. LONGEST=seconds
+cd "$(dirname "$0")/.." || exit 1; trap "\"$PWD/tools/winedone\"" EXIT; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; T=build/test; mkdir -p "$WINEPREFIX"; C=toolchain/bin/i686-w64-mingw32-clang++
+[ -f $T/findperf.from ] && [ -z "$(find test addons src -type f -newer $T/findperf.from | head -1)" ] || { rm -f $T/findperf.from; touch $T/findperf.now # its parts come one after another: built once for all, from what lies here now
+  $C -O2 -static -Isrc -o $T/findperf.exe test/findperf.cpp && $C -O2 -static -shared -Isrc -o $T/shiptwin.dll test/shiptwin.cpp && $C -O2 -static -mwindows -o $T/swlpad_shaders.exe addons/perf/helper.cpp || exit 1; mv $T/findperf.now $T/findperf.from; } # the last two for the part about shaders
+# A run that was cut off (its Wine ended by somebody else) can answer 0: only one that says PASS at its end has passed.
+t=$(mktemp $T/said.XXXXXX); env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout "${LONGEST:-300}" "$W/wine" $T/findperf.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" $1 > "$t"; s=$?; cat "$t"; grep -q '^PASS' "$t" || { [ $s != 0 ] || echo "FAIL findperf $1: ended without a result"; s=1; }; rm -f "$t"; "$W/wineserver" -k; exit $s

@@ -53,7 +53,8 @@ let ui = false; for (const f of changed) {
   else if (/^test\/ui\/(near|parts|reads)\.mjs$/.test(f)) {} // only choose or write down, see also the marks: core shows whether they work
   else if (/^test\/ui\/\w+\.mjs$/.test(f) && now(f) && !imports('test/ui/drive.mjs', drive).includes(n) && n !== 'drive.mjs') pick(SCENES.filter(s => imports(file(s)).includes(n)), n);
   else if (/^(ui|test\/ui)\//.test(f) || f === 'test/ui.sh') every(f);
-  else if (/^addons\//.test(f) && /\.ini$/.test(f)) pick([...u.reads].filter(([r]) => r.startsWith('addons/')).flatMap(([, S]) => [...S]), f); }
+  else if (/^addons\//.test(f) && /\.ini$/.test(f)) pick([...u.reads].filter(([r]) => r.startsWith('addons/')).flatMap(([, S]) => [...S]), f);
+  else pick(readers, n + ' is read'); }
 if (changed.some(f => /^src\/(mapper\.h|settings\.h|swlpad\.ini)$/.test(f))) { const a = bar(old), b = bar(now); if (a == null || a !== b) every('the settings the DLL hands over'); }
 const missing = SCENES.filter(s => !u.seen.has(s)), stale = SCENES.filter(s => u.seen.has(s) && u.seen.get(s) !== own(file(s))); if (ui) { pick(missing, 'never measured'); pick(stale, 'measured before its file changed'); }
 const keys = c => new Map(execFileSync('test/deps.sh', c ? [c] : [], { encoding: 'utf8' }).split('\n').filter(l => l.startsWith('wine ')).map(l => l.split(' ').slice(1))), W = keys(), Wold = keys(base), wine = [...W].filter(([t, k]) => Wold.get(t) !== k).map(([t]) => t);
