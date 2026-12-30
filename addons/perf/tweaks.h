@@ -113,6 +113,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_splash.h"
 #include "t_arrive.h"
 #include "t_physics.h"
+#include "t_reads.h"
 #include "t_outside.h"
 #include "t_shaderroom.h"
 #include "t_ready.h"
@@ -232,6 +233,7 @@ static Tweak g_all[] = {
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
+    {"reads", "Reads", "only counts: which files the main thread reads from the disk itself, how long that takes, and how many of them while somebody is being made", HOLD, reads::can, reads::set, 0, reads::tell},
     {"physics", "Physics", "only counts: how long the main thread waits for the physics, in how many steps, and whether anybody was at work on it meanwhile", HOLD, physics::can, physics::set, 0, physics::tell},
     {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
