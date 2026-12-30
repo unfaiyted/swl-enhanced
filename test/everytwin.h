@@ -7,7 +7,7 @@ static bool counted(tweak::shipping::File& f) { // the client's file, and which 
     g_mask.assign(stages().size(), {}); g_same.assign(stages().size(), 0);
     for (auto& g : G) { int n = stageOf(g.name, g.kind); if (n < 0) return false; auto& s = S::g_index.stages[n]; s.source = g.source; s.dx9 = true; if (!S::hashOf(g.source, s.now)) return false; g_same[n] = 1; size_t at = xml.find(g.kind == P::VS ? "<VSFlags Value=\"" : "<PSFlags Value=\"", xml.find(std::string("<Name Value=\"") + g.name + "\"")) + 16; std::string list = xml.substr(at, xml.find('"', at) - at);
         for (char* w = strtok(&list[0], "\r\n\t ,;|#"); w; w = strtok(0, "\r\n\t ,;|#")) { if (auto o = made::option(s.options, w)) made::put(g_mask[n].b, made::SHARED + o->at, o->n, ~0u); else if (auto o = made::option(S::g_index.shared, w)) made::put(g_mask[n].b, o->at, o->n, ~0u); } }
-    return true;
+    { auto m = g_mask; auto s = g_same; learn(m, s); } return true;
 }
 static bool everyMake(int how) {
     using namespace tweak::forge; namespace S = tweak::shipping; namespace P = ::shipped; namespace E = ::every; *g_said = 0; if (!S::found()) return false; if (!S::g_made) { InitializeCriticalSection(&S::g_slot.lock); InitializeCriticalSection(&S::g_turn); S::g_made = true; }

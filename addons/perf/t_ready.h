@@ -140,6 +140,7 @@ static bool varied(const Task& t, LONG state, const ::every::Text& text, const s
 }
 static void unwait() { for (auto& w : g_every.wait) for (auto& t : w.second) g_queue[ALL].push_back(t); g_every.wait.clear(); } // whoever was at it is gone
 // ---------- what is wanted ----------
+static void learn(const std::vector<Mask>& mask, const std::vector<char>& same) { std::vector<U> n; for (size_t s = 0; s < mask.size(); s++) n.push_back(::made::counting(g_index.shared, stages()[s].options, mask[s].b)); g_mask = mask; g_same = same; g_number.swap(n); } // the three belong together: set only here
 static bool g_changed; // other options count than those everything was made with: the maker begins anew
 // Which options count, from the client. False: its list is empty, or was just changing, then what is known stays. It is also false, and nothing is touched, if something else counts now than before: what is being made belongs to the old
 static bool groups(Peek& peek) {
@@ -147,7 +148,7 @@ static bool groups(Peek& peek) {
     for (U o = 0; o < all.n; o++) { U8 *object, *maps[6], m[32]; char name[64]; if (!peek(object, all.list + o) || !peek(maps, object) || !text(peek, object + 0x18, name, sizeof name)) return false;
         for (int i = 0; i < 6; i++) { int s = maps[i] ? stageOf(name, KIND[i]) : -1; if (s < 0) continue; if (!peek(m, maps[i] + 0x38)) return false; memcpy(mask[s].b, m, 32); any |= same[s] = ::made::covers(g_index.shared, stages()[s].options, m) && (stages()[s].options.empty() || std::any_of(m, m + 32, [](U8 b) { return b != 0; })); } } // none of its options: not worked out yet, so not known
     if (!any) return false; bool first = g_mask.size() != mask.size(); for (size_t s = 0; !first && s < mask.size(); s++) { static const Mask none = {}; if (g_same[s] && !same[s] && !memcmp(&mask[s], &none, sizeof none)) return false; if (memcmp(&g_mask[s], &mask[s], sizeof none) || g_same[s] != same[s]) g_changed = true; } if (g_changed) return false; if (!first) return true; // the same as before: nothing is touched
-    g_number.clear(); for (size_t s = 0; s < mask.size(); s++) g_number.push_back(::made::counting(g_index.shared, stages()[s].options, mask[s].b)); g_mask.swap(mask); g_same.swap(same); return true;
+    learn(mask, same); return true;
 }
 static bool consider(int stage, const U8* key, int turn, const std::set<U64>& there, std::deque<Task>& to) {
     auto& s = stages()[stage]; if (!g_same[stage] || ::made::bits(key, ::made::DEBUG, ::made::DEBUGS) || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key), turn}; memcpy(t.key, key, 32);
@@ -221,7 +222,7 @@ static bool mend() { // what the reader refused from our files goes, so that it 
 }
 static DWORD WINAPI maker(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_stop && !g_full) Sleep(50); if (g_stop) return 0; U8* card = *g_level; if (g_full < 0 || !card || at<int>(card, 0x104) < 0xB000 || foreign()) { g_state = NOT; return 0; }
-    bool ok = true; do { { std::vector<Mask>().swap(g_mask); g_same.clear(); g_changed = false; } while (!g_stop) { Peek peek; if (groups(peek)) break; Sleep(200); } if (g_stop) return ok ? 0 : 1; // before the files: what in them is right depends on it
+    bool ok = true; do { { learn({}, {}); g_changed = false; } while (!g_stop) { Peek peek; if (groups(peek)) break; Sleep(200); } if (g_stop) return ok ? 0 : 1; // before the files: what in them is right depends on it
     g_state = WORKS; if (!load()) { g_state = NOFILE; unload(); return 0; } openEvery(); EnterCriticalSection(&g_slot.lock); g_more = more; g_missed = missed; g_spoiled = spoiled; LeaveCriticalSection(&g_slot.lock);
     std::deque<Note> open; DWORD next = GetTickCount(), idle = next, since = 0; bool can = g_write != INVALID_HANDLE_VALUE; LONG calm = -1, made = 0, alike = 0, most = 0; double others = 0;
     while (!g_stop && !g_changed) { if (g_shop.done) WaitForSingleObject(g_shop.done, 50); else Sleep(50); if (g_calm != FIGHT && !mend()) { g_state = BROKEN; can = false; } if (!can) { g_read = g_noted; continue; } DWORD t = GetTickCount(); notes(open); LONG now = g_calm; workers(); // so that it is known how busy the others are before there is work
