@@ -49,7 +49,11 @@ static void loadConfig(bool all = true) { // all = false: only tell the UI again
     static char text[32768]; size_t n = 0;
     if (FILE* f = fopen(g_ini, "rb")) { n = fread(text, 1, sizeof text - 1, f); fclose(f); }
     text[n] = 0;
-    static char xml[65536], more[40960]; addons::describe(more, sizeof more); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
+    static char xml[65536], more[40960]; *more = 0; 
+#ifdef SWLPAD_VERSION
+    strcpy(more, "<V k=\"About.version\" v=\"" SWLPAD_VERSION "\"/>\n");
+#endif
+    const int own = (int)strlen(more); addons::describe(more + own, sizeof more - own); int len = pad::exportConfig(text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64], tmp[MAX_PATH + 72]; uiFile(path, "bar.xml"); snprintf(tmp, sizeof tmp, "%s.new", path);
     if (FILE* f = fopen(tmp, "wb")) { fwrite(xml, 1, len, f); fclose(f); if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) logf_("bar.xml not written (%lu)", GetLastError()); }
     unsigned id = GetTickCount(); g_cfgId = id == g_cfgId ? id + 1 : id; if (!all) return;
@@ -530,7 +534,12 @@ static bool coreStop() {
     g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
     bool ok = unhook(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
 }
-static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__, TAG, corePresent, coreHolds, coreStop};
+#ifdef SWLPAD_VERSION
+#define OF_VERSION ", version " SWLPAD_VERSION
+#else
+#define OF_VERSION ""
+#endif
+static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__ OF_VERSION, TAG, corePresent, coreHolds, coreStop};
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();

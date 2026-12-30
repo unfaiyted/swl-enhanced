@@ -1,32 +1,54 @@
 <#
 SWL Enhanced for Windows: installs or updates the mod, takes it out again, or writes a report for when something does not work.
 
-  Double-click WINDOWS-install.cmd, or right-click this file > "Run with PowerShell", or in a PowerShell window:
-    .\install.ps1                          installs or updates; your settings (swlpad.ini) are kept
-    .\install.ps1 -Game "D:\Games\Secret World Legends"
-    .\install.ps1 -Native                  the first time: the game's own controls, without the question in the game. /padmode switches
-    .\install.ps1 -Helper                  also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
-    .\install.ps1 -Remove                  takes everything out again, your settings too (or WINDOWS-remove.cmd)
-    .\install.ps1 -Report                  writes swlpad-report.txt beside this file, to send to us (or WINDOWS-report.cmd)
+This one file is used in two ways. Started by itself, it gets the newest version from GitHub first. In an unpacked download it installs what lies beside it and downloads nothing.
 
-Needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else: no settings of Windows, no download.
+  In a PowerShell window, no administrator needed:
+    irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
+  The same line again updates; your settings are kept. With something to choose the line is
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
+      -Pre               test versions too, from now on, also when you update with the short line. -Stable ends that
+      -Version 0.1.0     this version, also an older one
+      -Remove            takes everything out again, your settings too. Downloads nothing
+      -Report            writes swlpad-report.txt into the folder you are in, to send to us
+      -Native            the first time: the game's own controls, without the question in the game. /padmode switches
+      -Helper            also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
+      -Game "D:\Games\Secret World Legends"
+
+  In an unpacked download: double-click WINDOWS-install.cmd, or .\install.ps1 with the same words behind it.
+
+It needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else, and changes no settings of Windows.
+What it downloads is one file of a release and its checksum, both from GitHub; nothing about you, the computer or the game is sent.
 #>
-param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Quiet)
+param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Quiet, [switch]$Pre, [switch]$Stable, [string]$Version, [string]$Source = $env:SWL_SOURCE)
+& { # nothing in here stays in the window it was typed into
+$self = $PSCommandPath # empty when the text itself was run, as the one line does
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
     Write-Host 'Windows allows only simple scripts on this computer: Smart App Control is on, or whoever looks after the computer has set it so.'
     Write-Host 'The installer cannot work then, and the game would not be allowed to load the mod either. Nothing was changed.'
-    if (-not $Quiet) { $null = Read-Host 'Press Enter to close' }
-    exit 1
+    if ($self -and -not $Quiet) { $null = Read-Host 'Press Enter to close' }
+    $global:LASTEXITCODE = 1
+    return
 }
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$mod = Join-Path $here 'mod'
+$here = $(if ($self) { Split-Path -Parent $self } else { '' })
+$mod = $(if ($here) { Join-Path $here 'mod' } else { '' })
+$online = -not $here -or $Version -or -not ((Test-Path -LiteralPath $mod) -or (Test-Path -LiteralPath (Join-Path $here 'VERSION')))
+$address = 'https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1'
+if (-not $Source) { $Source = 'https://api.github.com/repos/unfaiyted/swl-enhanced' }
 $ui = 'Data/Gui/Custom/Flash/SwlPad'
 $mark = 'made by swl-controller'
 $say = 'If the ability bar or the chat of the game is still hidden, type in its chat: /setoption ability_bar_visibility true and /setoption chat_group_windows_force_off false'
 
+$lost = $(if ($online) { 'A virus scanner has probably taken it away: Windows Security > Protection history says so if it was Defender. This installer does not go around that. Nothing was changed.' }
+    else { 'Unpack the whole zip into a folder first. If you did, a virus scanner has probably taken it away: look into its list, README.txt says more.' })
+
 function Stop-Here([string]$why) { throw (New-Object System.ApplicationException $why) }
+
+# May somebody be asked?
+function Test-Ask { return -not $Quiet -and -not [Console]::IsInputRedirected }
+function Get-Line([string]$more) { return "& ([scriptblock]::Create((irm $address))) $more" }
 
 function Test-Game([string]$dir) {
     if (-not $dir) { return $false }
@@ -75,7 +97,7 @@ function Find-Games {
 function Select-Game {
     $found = @(Find-Games)
     if ($found.Count -eq 1) { return $found[0] }
-    $ask = -not $Quiet -and -not [Console]::IsInputRedirected
+    $ask = Test-Ask
     if ($found.Count -gt 1) {
         if (-not $ask) { return $found[0] }
         Write-Host 'The game is there more than once:'
@@ -92,7 +114,7 @@ function Select-Game {
             Write-Host 'That is not it, or the game is not downloaded completely.'
         }
     }
-    Stop-Here "Secret World Legends was not found. Install it and start it once.`nIf it is somewhere else, open PowerShell in this folder and type: .\install.ps1 -Game `"D:\path\to\Secret World Legends`""
+    Stop-Here ("Secret World Legends was not found. Install it and start it once.`nIf it is somewhere else, say where: " + $(if ($online) { Get-Line '-Game "D:\path\to\Secret World Legends"' } else { 'open PowerShell in this folder and type: .\install.ps1 -Game "D:\path\to\Secret World Legends"' }))
 }
 
 # 1: Smart App Control is on, 2: Windows is still trying out whether to switch it on, 0: off or not there
@@ -101,6 +123,36 @@ function Get-AppControl {
     $v = Get-Entry 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState'
     if ($v) { return [int]$v }
     return 0
+}
+
+function Assert-Allowed {
+    if ((Get-AppControl) -eq 1) { Stop-Here "Smart App Control is on in this Windows. It blocks every program that is not signed or widely known, and this mod is neither, so the game would not start with it. The mod cannot be used on this computer as it is. Nothing was changed." }
+}
+
+# Did a virus scanner stop something? Windows has two numbers for that
+function Test-Scanner($e) {
+    while ($e) { if (@(-2147024671, -2147024670) -contains $e.HResult) { return $true }; $e = $e.InnerException }
+    return $false
+}
+
+# The game or its launcher, by the names of the programs. Elsewhere than in Windows only one from this folder counts
+function Test-Running {
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+        $name = $p.ProcessName -replace '\.exe$', ''
+        if (@('SecretWorldLegendsDX11', 'SecretWorldLegends', 'ClientPatcher') -notcontains $name) { continue }
+        $path = $null
+        try { $path = $p.Path } catch { }
+        if ($path -and $path.StartsWith([IO.Path]::GetFullPath($Game), [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        if ($env:windir -and (-not $path -or $name -ne 'ClientPatcher')) { return $true } # other games of Funcom have a ClientPatcher, too
+    }
+    return $false
+}
+function Wait-Game {
+    if (-not (Test-Running)) { return }
+    if (-not (Test-Ask)) { Stop-Here 'The game or its launcher is running. Close the game and its launcher and start this again. Nothing was changed.' }
+    Write-Host 'The game or its launcher is running. Close both when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)' -ForegroundColor Yellow
+    while (Test-Running) { Start-Sleep -Seconds 2 }
+    Start-Sleep -Seconds 1
 }
 
 # Is everything here as it was packed? The sums are in the zip itself, so this finds damage and what a virus scanner took away, no more
@@ -114,7 +166,7 @@ function Assert-Package {
         $f = Join-Path $here $name
         if (-not (Test-Path -LiteralPath $f)) {
             if ($name -like '*.exe') { continue } # not needed, see -Helper
-            Stop-Here "$name is missing here. Unpack the whole zip into a folder first. If you did, a virus scanner has probably taken it away: look into its list, README.txt says more."
+            Stop-Here ("$name is missing here. " + $lost)
         }
         if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $sum) { Stop-Here "$name is damaged. Download the zip again and unpack it into a new folder." }
     }
@@ -175,12 +227,12 @@ function Get-Keys([string]$own) {
 }
 
 function Install-Mod {
-    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here "$f is missing here. Unpack the whole zip into a folder first. If you did, a virus scanner may have taken it away." }
+    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here ("$f is missing here. " + $lost) }
     }
     Assert-Package
+    Assert-Allowed
     $control = Get-AppControl
-    if ($control -eq 1) { Stop-Here "Smart App Control is on in this Windows. It blocks every program that is not signed or widely known, and this mod is neither, so the game would not start with it. The mod cannot be used on this computer as it is. Nothing was changed." }
     if (Test-OtherLoader) { Stop-Here "In the game's folder is a faultrep.dll that is not ours. It belongs to another mod, and only one can be there. Nothing was changed." }
     $work = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-' + [Guid]::NewGuid().ToString('N'))
     try {
@@ -215,12 +267,13 @@ function Install-Mod {
             if ($Native) { Write-Host "your settings are kept: type /padmode in the game's chat to switch" }
             $Native = [IO.File]::ReadAllText($own) -match '(?m)^Mode=2'
         }
-        foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) }
+        foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', 'swlpad.version')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) } # the version last: an installation that was cut short is not the new one yet
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
         $text = Get-Keys $keys # also with the game's own controls: they take no key away, and a later change to the controller then needs no restart
         $check = @($todo | ForEach-Object { $_[1] })
         if ($text) { $check += $keys }
+        Wait-Game
         Assert-Free $check
 
         $maps = Join-Path $Game "$ui/maps"
@@ -232,18 +285,14 @@ function Install-Mod {
             [IO.Directory]::Move("$maps.new", $maps)
             Write-Host 'installed: maps'
         }
-        $restart = $false
         foreach ($t in $todo) {
             Copy-Over $t[0] $t[1]
-            $name = Split-Path -Leaf $t[1]
-            Write-Host "installed: $name"
-            if (@('faultrep.dll', 'Modules.xml', 'CharPrefs.xml') -contains $name) { $restart = $true }
+            Write-Host "installed: $(Split-Path -Leaf $t[1])"
         }
         if ($text) {
             [void][IO.Directory]::CreateDirectory((Split-Path -Parent $keys))
             [IO.File]::WriteAllText($keys, $text, (New-Object System.Text.UTF8Encoding $false))
             Write-Host 'keys: / opens the chat, F6 / F7 previous / next enemy'
-            $restart = $true
         }
     } finally { if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) } }
 
@@ -254,7 +303,7 @@ function Install-Mod {
         if ($miss.Count) { Write-Host "Note: the game needs parts of DirectX that are not here ($($miss -join ', ')). Start the game once from Steam, or run dxwebsetup.exe in its folder; it is Microsoft's own installer." }
     }
     Write-Host ''
-    if ($control -eq 2) { Write-Host 'Note: Windows is still finding out whether to switch Smart App Control on. If it does, it will block this mod: run WINDOWS-remove.cmd if the game does not start any more one day.' }
+    if ($control -eq 2) { Write-Host 'Note: Windows is still finding out whether to switch Smart App Control on. If it does, it will block this mod: take the mod out again if the game does not start any more one day.' }
     if ([IO.File]::ReadAllText($own) -match '(?m)^Setup=1') {
         Write-Host 'Done. Start the game. Once you are in the world it asks how you want to play.'
         Write-Host 'If you choose the controller, turn Steam Input off for the game in Steam (Properties > Controller).'
@@ -263,14 +312,13 @@ function Install-Mod {
         Write-Host 'Done. Start the game as always. It looks as before, but for a small button under the bar at the top: hold Alt and click it for the settings. Typing /pad in the chat does the same.'
         Write-Host 'The launcher must be set to DirectX 11, which is usual: with DirectX 9, Perf can do nothing.'
     } else { Write-Host 'Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it.' }
-    if ($restart) { Write-Host 'If the game is running, restart it once.' } else { Write-Host 'If the game is running, type /reloadui in its chat.' }
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.ini', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
-    $names = @('follow', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
+    $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
     if (Test-Path -LiteralPath (Join-Path $mod 'addons')) { $names = @($names + @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { $_.Name }) | Select-Object -Unique) }
     $addons = @($names | ForEach-Object { Join-Path $Game "swlpad/addons/$_" })
     $run = Join-Path $Game 'swlpad/run' # the copies that ran, see src/copies.h
@@ -280,12 +328,148 @@ function Remove-Mod {
     $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
     if ((Test-Path -LiteralPath $keys) -and [IO.File]::ReadAllText($keys).Contains($mark)) { $files += $keys }
     $files += @($files | ForEach-Object { "$_.new" }) # of an installation that was cut short
+    Wait-Game
     Assert-Free $files
     foreach ($f in $files) { if ([IO.File]::Exists($f)) { [IO.File]::Delete($f) } }
     foreach ($d in 'maps', 'maps.new') { $d = Join-Path $Game "$ui/$d"; if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
     foreach ($d in @($addons) + $run + $scripts + (Join-Path $Game 'swlpad/addons') + (Join-Path $Game 'swlpad') + (Join-Path $Game $ui)) { Remove-IfEmpty $d }
     Write-Host 'Removed.'
     Write-Host $say
+}
+
+# ---------- versions, and the newest from GitHub ----------
+# 1.2.3 and 1.2.3-pre.4. More than 0: a is newer. The launcher's part counts in the same way (src/updates.h), test/versions.txt tries both
+function Compare-Version([string]$a, [string]$b) {
+    $n = @(@($a, $b) | ForEach-Object { , @($_ -split '-', 2) })
+    $x = [version]$n[0][0]
+    $y = [version]$n[1][0]
+    if ($x -ne $y) { return $x.CompareTo($y) }
+    if ($n[0].Count -ne $n[1].Count) { return $n[1].Count - $n[0].Count } # the finished one is newer than its test versions
+    if ($n[0].Count -eq 1) { return 0 }
+    $x = $n[0][1].Split('.')
+    $y = $n[1][1].Split('.')
+    for ($i = 0; $i -lt $x.Count -and $i -lt $y.Count; $i++) {
+        $p = $x[$i] -match '^\d+$'
+        $q = $y[$i] -match '^\d+$'
+        if ($p -and $q) { $c = ([long]$x[$i]).CompareTo([long]$y[$i]) } elseif ($p -ne $q) { $c = $(if ($p) { -1 } else { 1 }) } else { $c = [string]::CompareOrdinal($x[$i], $y[$i]) }
+        if ($c) { return $c }
+    }
+    return $x.Count - $y.Count
+}
+function Test-Version([string]$v) { return $v -cmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}(-[0-9A-Za-z]{1,12}(\.[0-9A-Za-z]{1,12}){0,3})?$' }
+
+# What is in the game: its version, '?' if it does not say, nothing if there is none or a part of it is gone
+function Get-Installed {
+    foreach ($f in 'swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', "$ui/SwlPadBar.swf") { if (-not (Test-Path -LiteralPath (Join-Path $Game $f))) { return '' } }
+    $f = Join-Path $Game 'swlpad.version'
+    if (-not (Test-Path -LiteralPath $f)) { return '?' }
+    $v = [IO.File]::ReadAllText($f).Trim()
+    if (Test-Version $v) { return $v }
+    return '?'
+}
+
+# Whether test versions count is kept in swlpad.ini, where the launcher's part and the menu have it, too. Only that line is touched, whatever letters are in the others
+function Test-Channel {
+    if ($Pre) { return $true }
+    $f = Join-Path $Game 'swlpad.ini'
+    return -not $Stable -and (Test-Path -LiteralPath $f) -and [IO.File]::ReadAllText($f) -match '(?m)^TestVersions=1'
+}
+function Set-Channel {
+    $f = Join-Path $Game 'swlpad.ini'
+    if (-not ($Pre -or $Stable) -or -not (Test-Path -LiteralPath $f)) { return }
+    $plain = [Text.Encoding]::GetEncoding(28591)
+    $s = [IO.File]::ReadAllText($f, $plain)
+    $line = "TestVersions=$([int][bool]$Pre)"
+    if ($s -match '(?m)^TestVersions=') { $t = $s -replace '(?m)^TestVersions=\w*', $line }
+    else {
+        $m = [regex]::Match($s, '(?m)^\[Settings\][^\r\n]*(\r?\n)')
+        if ($m.Success) { $t = $s.Insert($m.Index + $m.Length, $line + $m.Groups[1].Value) } else { $t = $s + "`n[Settings]`n$line`n" }
+    }
+    if ($t -cne $s) { [IO.File]::WriteAllText("$f.new", $t, $plain); [IO.File]::Delete($f); [IO.File]::Move("$f.new", $f) }
+    Write-Host $(if ($Pre) { 'Test versions count from now on. -Stable ends that.' } else { 'Only finished versions count from now on.' })
+}
+
+function Read-Web([string]$url, [string]$to) {
+    $ProgressPreference = 'SilentlyContinue' # drawing the bar takes Windows PowerShell longer than the download
+    $ask = @{ Uri = $url; UseBasicParsing = $true; UserAgent = 'swl-enhanced'; TimeoutSec = 60 }
+    if ($to) { $ask.OutFile = $to }
+    try { $r = Invoke-WebRequest @ask } catch {
+        $e = $_.Exception
+        if (Test-Scanner $e) { throw }
+        $status = $(if ($e.PSObject.Properties['Response'] -and $e.Response) { [int]$e.Response.StatusCode } else { 0 })
+        if ($status -eq 404) { return $null }
+        if (@(403, 429) -contains $status) { Stop-Here 'GitHub answers no more questions from this connection for now. Try again in an hour. Nothing was changed.' }
+        Stop-Here "GitHub could not be reached: $($e.Message)`
+Is the computer online? Nothing was changed."
+    }
+    if ($to) { return $true }
+    return $r.Content
+}
+
+# The release to take: the one asked for, the newest finished one, or with test versions the newest of all
+function Get-Release([bool]$tests) {
+    if ($Version) {
+        $v = $Version.TrimStart('v')
+        if (-not (Test-Version $v)) { Stop-Here "$Version is not the number of a version, which looks like 0.1.0 or 0.1.0-pre.1" }
+        $text = Read-Web "$Source/releases/tags/v$v"
+        if (-not $text) { Stop-Here "There is no version $v. All there are: https://github.com/unfaiyted/swl-enhanced/releases" }
+    } elseif ($tests) { $text = Read-Web "$Source/releases?per_page=30" }
+    else {
+        $text = Read-Web "$Source/releases/latest"
+        if (-not $text) { Stop-Here "There is no finished version yet, only test versions or none at all. To take the newest test version:`
+  $(Get-Line '-Pre')`
+Nothing was changed." }
+    }
+    $best = $null
+    if ($text) {
+        $all = ConvertFrom-Json $text
+        foreach ($r in @($all)) {
+            if ($r.draft -or -not (Test-Version $r.tag_name.TrimStart('v'))) { continue }
+            if (-not $best -or (Compare-Version $r.tag_name.TrimStart('v') $best.tag_name.TrimStart('v')) -gt 0) { $best = $r }
+        }
+    }
+    if (-not $best) { Stop-Here 'There is no version to download yet. Nothing was changed.' }
+    return $best
+}
+
+function Install-Newest {
+    Assert-Allowed
+    $have = Get-Installed
+    $release = Get-Release (Test-Channel)
+    $new = $release.tag_name.TrimStart('v')
+    if ($have -and $have -ne '?') {
+        Write-Host "installed: version $have"
+        $c = Compare-Version $new $have
+        if (-not $Version -and -not $Helper -and $c -le 0) {
+            if ($c) { Write-Host "Version $new is the newest $(if (Test-Channel) { 'there is' } else { 'finished one' }), and yours is newer. It stays. To go back all the same: $(Get-Line "-Version $new")" }
+            else { Write-Host 'That is the newest one. Nothing to do.' }
+            return
+        }
+    }
+    Wait-Game # before the download, so that nobody waits for that first
+    $zip = "swl-enhanced-$new.zip"
+    $from = @{}
+    foreach ($a in @($release.assets)) { $from[$a.name] = $a.browser_download_url }
+    if (-not $from.ContainsKey($zip) -or -not $from.ContainsKey('SHA256SUMS')) { Stop-Here "Version $new has nothing to download yet. Try again in a few minutes. Nothing was changed." }
+    $down = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-' + [Guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($down)
+    try {
+        Write-Host "getting version $new ..."
+        $file = Join-Path $down $zip
+        $sums = Join-Path $down 'SHA256SUMS'
+        foreach ($g in @(@($from[$zip], $file), @($from['SHA256SUMS'], $sums))) { if (-not (Read-Web $g[0] $g[1])) { Stop-Here "Version $new cannot be downloaded just now. Nothing was changed." } }
+        $want = ''
+        foreach ($l in [IO.File]::ReadAllLines($sums)) { if ($l -match '^([0-9a-fA-F]{64}) [ *](.+)$' -and $Matches[2] -eq $zip) { $want = $Matches[1] } }
+        if (-not (Test-Path -LiteralPath $file)) { Stop-Here "$zip is gone again. $lost" }
+        if (-not $want -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $want) { Stop-Here 'What came is not what was published: its checksum is wrong. It may have been damaged on the way. Try again; if it stays like that, tell us. Nothing was changed.' }
+        $out = Join-Path $down 'unpacked'
+        $ProgressPreference = 'SilentlyContinue'
+        Expand-Archive -LiteralPath $file -DestinationPath $out
+        $here = Join-Path $out "swl-enhanced-$new" # for all that is called from here on
+        $mod = Join-Path $here 'mod'
+        Install-Mod
+    } finally { [IO.Directory]::Delete($down, $true) }
+    Write-Host "Version $new is installed. The same line again looks for a newer one."
 }
 
 # ---------- a report for us, without names ----------
@@ -310,12 +494,14 @@ function Select-Log([string[]]$lines) {
 }
 
 function Write-Report {
-    $script:text = New-Object System.Collections.Generic.List[string]
-    function Add([string]$s) { $script:text.Add((Hide-Names $s)) }
-    function Part([string]$title, [scriptblock]$what) { $script:text.Add(''); $script:text.Add("== $title"); try { & $what } catch { Add "not known: $($_.Exception.Message)" } }
+    $text = New-Object System.Collections.Generic.List[string]
+    function Add([string]$s) { $text.Add((Hide-Names $s)) }
+    function Part([string]$title, [scriptblock]$what) { $text.Add(''); $text.Add("== $title"); try { & $what } catch { Add "not known: $($_.Exception.Message)" } }
     Add 'SWL Enhanced, report. Made on this computer, sent nowhere. Names of people, computers and folders of users are taken out; read it before you pass it on.'
-    $version = Join-Path $here 'VERSION'
-    if (Test-Path -LiteralPath $version) { Add "package $([IO.File]::ReadAllText($version).Trim())" }
+    $packed = $(if ($here) { Join-Path $here 'VERSION' } else { '' })
+    if ($packed -and (Test-Path -LiteralPath $packed)) { Add "package $([IO.File]::ReadAllText($packed).Trim())" }
+    $have = Get-Installed
+    Add "installed: $(if (-not $have) { 'not, or not completely' } elseif ($have -eq '?') { 'a version that does not say its number' } else { $have })"
     Add ([DateTime]::Now.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture))
     Part 'Computer' {
         Add "PowerShell $($PSVersionTable.PSVersion), language $([Globalization.CultureInfo]::CurrentUICulture.Name), 64 bit: $([Environment]::Is64BitOperatingSystem)"
@@ -338,7 +524,7 @@ function Write-Report {
             $there = Join-Path $Game $a[1]
             if (-not (Test-Path -LiteralPath $there)) { Add "$($a[1]): not there"; continue }
             $same = ''
-            if ($a[0] -and (Test-Path -LiteralPath (Join-Path $here $a[0]))) { $same = if (Test-Same (Join-Path $here $a[0]) $there) { ', the one of this package' } else { ', ANOTHER one than in this package' } }
+            if ($a[0] -and $here -and (Test-Path -LiteralPath (Join-Path $here $a[0]))) { $same = if (Test-Same (Join-Path $here $a[0]) $there) { ', the one of this package' } else { ', ANOTHER one than in this package' } }
             Add "$($a[1]): $((Get-Item -LiteralPath $there -Force).Length) bytes$same"
         }
         Add "faultrep.dll is of another mod: $(Test-OtherLoader)"
@@ -346,7 +532,7 @@ function Write-Report {
     }
     Part 'Settings' {
         $f = Join-Path $Game 'swlpad.ini'
-        if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^(Mode|Source|status|perf|follow|notes|rumble|watch|SmoothUI)=\w+')) { Add $m.Value } } else { Add 'no swlpad.ini' }
+        if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^(Mode|Updates|TestVersions|Source|status|perf|follow|notes|rumble|watch|SmoothUI)=\w+')) { Add $m.Value } } else { Add 'no swlpad.ini' }
         $f = Join-Path $Game 'swlpad/addons/perf/addon.ini'
         if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^\w+=\d+')) { Add "Perf: $($m.Value)" } }
     }
@@ -367,13 +553,13 @@ function Write-Report {
             $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'swlpad|faultrep' } | Select-Object -First 5)
             foreach ($e in $ev) { Add "code integrity, event $($e.Id), $($e.TimeCreated.ToString('yyyy-MM-dd HH:mm'))" }
             $det = @()
-            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match 'swlpad|faultrep|swl-enhanced|swl-controller' }) }
+            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match 'swlpad|faultrep|swl-controller' }) }
             foreach ($d in $det) { Add "Defender, threat number $($d.ThreatID), $($d.InitialDetectionTime.ToString('yyyy-MM-dd HH:mm'))" }
             Add "$($ev.Count + $det.Count) found"
         }
     }
-    $to = Join-Path $here 'swlpad-report.txt'
-    [IO.File]::WriteAllLines($to, $script:text, (New-Object System.Text.UTF8Encoding $true))
+    $to = Join-Path $(if ($online) { (Get-Location -PSProvider FileSystem).ProviderPath } else { $here }) 'swlpad-report.txt'
+    [IO.File]::WriteAllLines($to, $text, (New-Object System.Text.UTF8Encoding $true))
     Write-Host "Written: $to"
     Write-Host 'Read it through, then send it. Nothing was sent by itself.'
     if ($env:windir -and -not $Quiet) { Start-Process notepad.exe -ArgumentList "`"$to`"" }
@@ -386,12 +572,16 @@ try {
         if (-not (Test-Game $Game)) { Stop-Here "This is not the folder of Secret World Legends, or the game is not downloaded completely: $Game" }
     } else { $Game = Select-Game }
     Write-Host "game: $Game"
-    if ($Report) { Write-Report } elseif ($Remove) { Remove-Mod } else { Install-Mod }
+    if ($Report) { Write-Report } elseif ($Remove) { Remove-Mod } elseif ($online) { Install-Newest } else { Install-Mod }
+    if (-not $Report -and -not $Remove) { Set-Channel }
 } catch {
     $code = 1
     Write-Host ''
     if ($_.Exception -is [System.ApplicationException]) { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+    elseif (Test-Scanner $_.Exception) { Write-Host 'The virus scanner of this computer has stopped a file of this mod. This installer does not go around that. What it found is in Windows Security > Protection history; tell us its words. If the game does not start now, take the mod out again with -Remove.' -ForegroundColor Yellow }
     else { Write-Host "It did not work: $($_.Exception.Message)" -ForegroundColor Yellow; Write-Host $_.ScriptStackTrace }
 }
-if (-not $Quiet) { Write-Host ''; [void](Read-Host 'Press Enter to close') }
-exit $code
+if ($self -and -not $Quiet) { Write-Host ''; [void](Read-Host 'Press Enter to close') } # a window that a double click has opened
+$global:LASTEXITCODE = $code
+}
+if ($PSCommandPath) { exit $LASTEXITCODE }

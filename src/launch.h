@@ -14,7 +14,7 @@ enum Screen { NONE, MAIN, PANEL, LIST, TERMS, QUESTION };
 struct Box { float x0, y0, x1, y1; float cx() const { return (x0 + x1) / 2; } float cy() const { return (y0 + y1) / 2; } };
 // Under _root.patcher. Where it is on the stage, and the _x and _y it has in the version this was made for: another place means another launcher.
 struct Ctl { const char* name; Place place; Box at; float x, y; };
-enum { C_START, C_ACCOUNT, C_NOTES, C_OPTIONS, C_MIN, C_QUIT, C_REPAIR, C_LANG, C_AUDIO, C_RES, C_MODE, C_DX9, C_DX11, C_SOUND, C_MUSIC, C_FULL, C_SLIDER, C_RESET, C_APPLY, C_ACCEPT, C_DECLINE, CTLS, YES = 100, NO, OURS = 150, ROW = 200 };
+enum { C_START, C_ACCOUNT, C_NOTES, C_OPTIONS, C_MIN, C_QUIT, C_REPAIR, C_LANG, C_AUDIO, C_RES, C_MODE, C_DX9, C_DX11, C_SOUND, C_MUSIC, C_FULL, C_SLIDER, C_RESET, C_APPLY, C_ACCEPT, C_DECLINE, CTLS, YES = 100, NO, OURS = 150, NEWS, ROW = 200 };
 static const Ctl ctls[CTLS] = {
     {"m_StartButton", ALWAYS, {272,458,519,490}, 272, 458.15f}, {"m_AccountButton", ALWAYS, {327,516,464,537}, 326.95f, 516}, {"m_NotesButton", ALWAYS, {469,516,606,537}, 468.95f, 516},
     {"m_OptionsButton", ALWAYS, {610,516,747,537}, 610.15f, 516}, {"i_MinimizePatcherButton", ALWAYS, {730,26,746,42}, 730, 25.85f}, {"i_ExitPatcherButton", ALWAYS, {750,26,766,42}, 750, 25.8f},
@@ -35,8 +35,8 @@ static const float spots[3][2] = {{120, 60}, {700, 480}, {200, 470}}; // in the 
 static const int lists[4] = {C_LANG, C_AUDIO, C_RES, C_MODE};
 static const char* const asks[4] = {"m_QuitPrompt", "m_Options.m_ResetPrefsPrompt", "m_Options.m_LanguageSelectionPrompt", "m_Options.m_BrokenDataPrompt"};
 static const Box askYes = {221,401,396,446}, askNo = {396,401,571,446}, notesText = {66,102,732,420};
-// Our own panel, over the dead advertising field below: from the lower edge of the launcher's box to the end of its Flash. One button so far; the row under it is kept for the shaders.
-static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, adField = {33, 563, 760, 654};
+// Our own panel, over the dead advertising field below: from the lower edge of the launcher's box to the end of its Flash. Under the button for the controls lies a second one, only while there is a newer version.
+static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, newsButton = {469, 614, 747, 635}, adField = {33, 563, 760, 654};
 static const float panelX = 43.15f, panelY = 80.9f;
 static const float nowhereX = 180, nowhereY = 527; // the bare grey left of the buttons: where a press is let go that must not count
 
@@ -65,7 +65,7 @@ inline int placesFit(const char* kind, const double* v, int* bad) {
     return there < PLACES ? 0 : *bad < 0 ? 1 : -1;
 }
 
-struct View { Screen screen = NONE; int ask = -1, list = -1, rows = 0, shownRows = 0, scroll = 0, picked = 0; bool on[CTLS] = {}, notes = false, single = false; int yes = -1; float listX = 0, listY = 0, pitch = 0, mx = -1, my = -1, thumb = -1; bool pointer = false, laid = false, dx9 = false, ours = false; Map own; uint32_t sig = 0; }; // own, laid: where the launcher's own numbers say its Flash lies. ours: our button can be chosen
+struct View { Screen screen = NONE; int ask = -1, list = -1, rows = 0, shownRows = 0, scroll = 0, picked = 0; bool on[CTLS] = {}, notes = false, single = false; int yes = -1; float listX = 0, listY = 0, pitch = 0, mx = -1, my = -1, thumb = -1; bool pointer = false, laid = false, dx9 = false, ours = false, news = false; Map own; uint32_t sig = 0; }; // own, laid: where the launcher's own numbers say its Flash lies. ours: our button can be chosen, news: the one for a newer version
 inline View look(const Values& v) {
     View o; auto L = [&](int l, int k) { return V_LIST + l * L_N + k; }; auto Q = [&](int q, int k) { return V_ASK + q * Q_N + k; };
     if (v.kind[V_OPT] != 'b' || v.kind[V_LIC] != 'b' || v.kind[V_NOTES] != 'b') return o;
@@ -87,10 +87,10 @@ inline View look(const Values& v) {
 }
 
 // ---------- what is done ----------
-struct In { uint32_t now = 0; bool front = false, pad = false, mouse = false, panel = false /* ours is there */, given = false /* the real pointer's place was the last the launcher was told: gx, gy in the window */; float gx = 0, gy = 0; uint16_t held = 0, pressed = 0; float lx = 0, ly = 0, ry = 0; };
+struct In { uint32_t now = 0; bool front = false, pad = false, mouse = false, panel = false /* ours is there */, news = false /* with a newer version in it */, given = false /* the real pointer's place was the last the launcher was told: gx, gy in the window */; float gx = 0, gy = 0; uint16_t held = 0, pressed = 0; float lx = 0, ly = 0, ry = 0; };
 struct Act { enum T { MOVE, PRESS, RELEASE, WHEEL } t; float x, y; int wheel; };
 enum { H_CHOOSE = 1, H_BACK = 2, H_OPTIONS = 4, H_SCROLL = 8, H_NO = 16, H_ADJUST = 32, H_PICK = 64, H_QUIT = 128 };
-struct Out { Act acts[6]; int n = 0; bool ours = false /* our button was pressed */, laid = false /* map is good enough to draw by */, able = false /* our button can be used */, asleep = false /* the mouse was used last */; bool show = false, refused = false /* it cannot be learned where things are */; Box frame = {}; int hints = 0; Map map; char note[280] = ""; /* acts and frame: places in the window */ void add(Act::T t, float x, float y, int w = 0) { if (n < 6) acts[n++] = {t, x, y, w}; } };
+struct Out { Act acts[6]; int n = 0; bool ours = false /* our button was pressed */, news = false /* the one for a newer version was */, laid = false /* map is good enough to draw by */, able = false /* our button can be used */, asleep = false /* the mouse was used last */; bool show = false, refused = false /* it cannot be learned where things are */; Box frame = {}; int hints = 0; Map map; char note[280] = ""; /* acts and frame: places in the window */ void add(Act::T t, float x, float y, int w = 0) { if (n < 6) acts[n++] = {t, x, y, w}; } };
 static const uint32_t SETTLE = 500, LOST = 400; // a new screen counts this long as not seen yet; a gap between two pictures as long as this one and presses of before are forgotten
 
 class Brain {
@@ -100,9 +100,9 @@ class Brain {
     static bool ourScreen(Screen s) { return s == MAIN || s == PANEL; }
     static bool reads(const View& v) { return (v.screen == MAIN && v.notes) || v.screen == TERMS; } // a page with a long text
     static bool rowSeen(const View& v, int i) { return i >= v.scroll && i < v.scroll + v.shownRows; }
-    static bool can(const View& v, int c) { if (c == OURS) return v.ours; if (c == YES) return v.screen == QUESTION; if (c == NO) return v.screen == QUESTION && !v.single; if (c >= ROW) return v.screen == LIST && c - ROW < v.rows; return c >= 0 && c < CTLS && v.on[c] && (v.screen == MAIN || v.screen == PANEL || v.screen == TERMS); }
+    static bool can(const View& v, int c) { if (c == OURS) return v.ours; if (c == NEWS) return v.news; if (c == YES) return v.screen == QUESTION; if (c == NO) return v.screen == QUESTION && !v.single; if (c >= ROW) return v.screen == LIST && c - ROW < v.rows; return c >= 0 && c < CTLS && v.on[c] && (v.screen == MAIN || v.screen == PANEL || v.screen == TERMS); }
     static Box box(const View& v, int c) {
-        if (c == YES) { Box b = askYes; if (v.single) b.x1 = askNo.x1; return b; } if (c == NO) return askNo; if (c == OURS) return ourButton;
+        if (c == YES) { Box b = askYes; if (v.single) b.x1 = askNo.x1; return b; } if (c == NO) return askNo; if (c == OURS) return ourButton; if (c == NEWS) return newsButton;
         if (c >= ROW) { float y = v.listY + (c - ROW - v.scroll) * v.pitch; return {v.listX - 101, y, v.listX + 101, y + v.pitch}; }
         return ctls[c].at;
     }
@@ -118,7 +118,7 @@ class Brain {
 public:
     static int next(const View& v, int from, int d) { // the nearest one that way; one straight ahead before one to the side
         Box a = box(v, from); float best = 1e9f; int found = -1; const bool side = d & (LEFT | RIGHT); const float sgn = d & (RIGHT | DOWN) ? 1.f : -1.f;
-        for (int k = 0; k <= CTLS; k++) { const int i = k < CTLS ? k : (int)OURS; if (i == from || !can(v, i)) continue; Box b = box(v, i);
+        for (int k = 0; k < CTLS + 2; k++) { const int i = k < CTLS ? k : OURS + k - CTLS; if (i == from || !can(v, i)) continue; Box b = box(v, i);
             float ahead = sgn * (side ? b.cx() - a.cx() : b.cy() - a.cy()); if (ahead < 5) continue;
             float gap = side ? fmaxf(0, fmaxf(b.y0 - a.y1, a.y0 - b.y1)) : fmaxf(0, fmaxf(b.x0 - a.x1, a.x0 - b.x1)), off = side ? fabsf(b.cy() - a.cy()) : fabsf(b.cx() - a.cx());
             if (side ? gap > 35 : ahead < 2 * gap) continue; // sideways means the same height, more or less
@@ -127,7 +127,7 @@ public:
     }
     int chosen() const { return choice; } bool placed() const { return known; }
     bool may(uint32_t now) const { return known && ourScreen(was) && now - since >= SETTLE; } void did(uint32_t now) { since = now; armed = false; } // our button with the mouse: the same half a second
-    static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c == OURS ? "our own button" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
+    static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c == OURS ? "our own button" : c == NEWS ? "the newer version" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
 private:
     void go(const View& v, int c, float x, float y, Out& o) { phase = 1; tries = 0; target = c; goSig = v.sig; gx = x; gy = y; o.add(Act::MOVE, x, y); }
     void drop(Out& o, const char* why) { if (phase >= 3) { o.add(Act::MOVE, nowhereX, nowhereY); o.add(Act::RELEASE, nowhereX, nowhereY); } snprintf(o.note, sizeof o.note, "a press on %s was dropped: %s", label(target), why); phase = 0; armed = false; hover = 2; }
@@ -157,7 +157,7 @@ public:
         const bool agrees = in.given && v.pointer && fabsf(v.mx - (known ? map : v.own).backX(in.gx)) <= 1.5f && fabsf(v.my - (known ? map : v.own).backY(in.gy)) <= 1.5f;
         if (!known && !in.pad && v.laid && agrees && in.gx > 150 && in.gy > 150) { /* near the corner every scale would do */ map = v.own; known = true; sent = justSent = false; failed = missed = strayed = 0; hover = 2; armed = false; snprintf(o.note, sizeof o.note, "where things are, by the mouse: window x = %.4f x %+.1f, y = %.4f y %+.1f", map.sx, map.tx, map.sy, map.ty); }
         else if (known && in.given && v.screen && !phase) { if (agrees) strayed = 0; else if (++strayed >= 30) { strayed = 0; known = false; spot = 0; pics = -1; } }
-        v.ours = known && in.panel && ourScreen(v.screen); steps(v, in, o); o.able = known && v.ours; o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
+        v.ours = known && in.panel && ourScreen(v.screen); v.news = v.ours && in.news; steps(v, in, o); o.able = known && v.ours; o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
     }
 private:
     void steps(const View& v, const In& in, Out& o) {
@@ -189,7 +189,7 @@ private:
         o.hints = (o.show ? H_CHOOSE : 0) | (v.screen == LIST || (panel && v.on[C_OPTIONS]) ? H_BACK : 0) | (v.screen == QUESTION && !v.single ? H_NO : 0) | (v.screen == MAIN && v.on[C_OPTIONS] ? H_OPTIONS : 0) | (reads(v) ? H_SCROLL : 0) | (choice < 0 && v.screen == TERMS ? H_PICK : 0) | ((v.screen == MAIN || v.screen == TERMS) && v.on[C_QUIT] ? H_QUIT : 0);
         if (choice == C_SLIDER) o.hints = (o.hints & ~H_CHOOSE) | H_ADJUST;
     }
-    static void aim(const View& v, int c, float* x, float* y) { Box b = box(v, c); if (c == OURS) { *x = nowhereX; *y = nowhereY; return; } /* nothing of the launcher's is under it */ *x = floorf(c == C_SLIDER && v.thumb > 0 ? v.thumb : b.cx()); *y = floorf(b.cy()); }
+    static void aim(const View& v, int c, float* x, float* y) { Box b = box(v, c); if (c == OURS || c == NEWS) { *x = nowhereX; *y = nowhereY; return; } /* nothing of the launcher's is under it */ *x = floorf(c == C_SLIDER && v.thumb > 0 ? v.thumb : b.cx()); *y = floorf(b.cy()); }
     void control(const View& v, const In& in, Out& o) {
         if (!(in.held & (PRESSES | UP | DOWN | LEFT | RIGHT)) && fabsf(in.lx) < .4f && fabsf(in.ly) < .4f) armed = true; // whatever was held when we came here has been let go
         // direction, with the repeat of a held key
@@ -216,7 +216,7 @@ private:
         int c = -1;
         if (p & A) c = choice != C_SLIDER ? choice : -1; else if (p & B) c = v.screen == QUESTION ? (v.single ? -1 : NO) : v.screen == LIST ? lists[v.list] : v.screen == PANEL ? C_OPTIONS : v.screen == MAIN || v.screen == TERMS ? C_QUIT : -1; else c = v.screen == MAIN || v.screen == PANEL ? C_OPTIONS : -1;
         if (c < 0) return;
-        if (c == OURS) { o.ours = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
+        if (c == OURS || c == NEWS) { (c == OURS ? o.ours : o.news) = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
         if (c >= ROW && !rowSeen(v, c - ROW)) return;
         if (!(v.screen == LIST && c == lists[v.list]) && !can(v, c)) return; // the head of an open list closes it
         float x, y; aim(v, c, &x, &y); go(v, c, x, y, o);

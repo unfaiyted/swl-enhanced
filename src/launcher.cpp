@@ -1,10 +1,13 @@
 // The controller in Funcom's launcher (ClientPatcher.exe). A DLL of its own that the loader starts there and nowhere else; nothing of the core or the addons is in it.
-// It presses only what the player presses: what and when is decided in launch.h. It reads places, numbers and yes/no of the launcher's Flash, never a text; no command line, no file but swlpad.ini; it sends nothing.
+// It presses only what the player presses: what and when is decided in launch.h. It reads places, numbers and yes/no of the launcher's Flash, never a text; no command line, no file but swlpad.ini and swlpad/update.txt. Once a day it asks GitHub for the versions of this mod (Updates=0: never) and sends nothing with that.
 // Over the dead advertising field lies a panel of ours (launchdraw.h). What the mouse does on it never reaches the launcher.
 // Two entries in the program's list of borrowed functions are ours while its window is there: UpdateLayeredWindow (a picture is ready) and GetCursorPos (only during a message of ours). Study: docs/client/launcher.md
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
+#include <winhttp.h>
+#include <shellapi.h>
+#include <objbase.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include "launchdraw.h"
@@ -12,6 +15,7 @@
 #include "hidpad.h"
 #include "xpad.h"
 #include "settings.h"
+#include "updates.h"
 
 static FILE* g_log; static CRITICAL_SECTION g_logLock; static int g_lines;
 static void logf_(const char* f, ...) {
@@ -51,6 +55,48 @@ static bool setMode(int m) { // only this line of the file and the one below, as
 }
 static void ourButton() { const int to = g_mode == 2 ? 0 : 2; g_unsaved = !setMode(to); InterlockedExchange(&g_mode, modeNow()); logf_("our button: %s", g_unsaved ? "swlpad.ini could not be changed" : to == 2 ? "in the game its own controls" : "in the game the controller"); }
 
+// ---------- is there a newer version ----------
+// On a thread of its own, so that neither the launcher nor its Start button waits for it; at most one question a day, and without a network nothing is said. The button only opens the page of that version: nothing is loaded or installed from here.
+#define PAGE "https://github.com/unfaiyted/swl-enhanced"
+static char g_newer[updates::TEXT], g_dir[MAX_PATH + 2]; static volatile LONG g_newsId, g_page; // newer: under g_logLock; newsId: counts its changes, 0 none; page: 1 opened, 2 no browser
+static void publish(const updates::Note& n, const char* mine, bool tests) { if (!updates::worth(n, mine, tests)) return; EnterCriticalSection(&g_logLock); const bool same = !strcmp(g_newer, n.version); strcpy(g_newer, n.version); LeaveCriticalSection(&g_logLock); if (!same) { InterlockedIncrement(&g_newsId); logf_("version %s is there, this is %s", n.version, mine); } }
+static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about the releases; the User-Agent is the name of the mod, which the address has as well
+    HMODULE lib = LoadLibraryExA("winhttp.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32); if (!lib) return false;
+#define F(n) auto n##_ = (decltype(&n))GetProcAddress(lib, #n); if (!n##_) return false;
+    F(WinHttpOpen) F(WinHttpSetTimeouts) F(WinHttpConnect) F(WinHttpOpenRequest) F(WinHttpSendRequest) F(WinHttpReceiveResponse) F(WinHttpQueryHeaders) F(WinHttpReadData) F(WinHttpCloseHandle)
+#undef F
+    const wchar_t* host = L"api.github.com"; INTERNET_PORT port = INTERNET_DEFAULT_HTTPS_PORT; DWORD flags = WINHTTP_FLAG_SECURE;
+#ifdef STANDIN
+    { static char v[16]; GetEnvironmentVariableA("FAKE_NEWS", v, sizeof v); host = L"127.0.0.1"; port = (INTERNET_PORT)atoi(v); flags = 0; } // never the real one in a test
+#endif
+    HINTERNET s = WinHttpOpen_(L"swl-enhanced", 4 /* the proxy Windows is set to */, 0, 0, 0); if (!s) s = WinHttpOpen_(L"swl-enhanced", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, 0, 0, 0); if (!s) return false; WinHttpSetTimeouts_(s, 5000, 5000, 5000, 5000);
+    DWORD n = 0, got = 0, code = 0, size = sizeof code; const DWORD begun = GetTickCount(); HINTERNET c = WinHttpConnect_(s, host, port, 0), r = c ? WinHttpOpenRequest_(c, L"GET", tests ? L"/repos/unfaiyted/swl-enhanced/releases?per_page=30" : L"/repos/unfaiyted/swl-enhanced/releases/latest", 0, 0, 0, flags) : 0;
+    bool ok = r && WinHttpSendRequest_(r, 0, 0, 0, 0, 0, 0) && WinHttpReceiveResponse_(r, 0) && WinHttpQueryHeaders_(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, 0, &code, &size, 0) && code == 200;
+    while (ok && n < cap - 1 && GetTickCount() - begun < 15000) { if (!WinHttpReadData_(r, out + n, cap - 1 - n, &got)) ok = false; if (!got) break; n += got; } out[n] = 0;
+    if (r) WinHttpCloseHandle_(r); if (c) WinHttpCloseHandle_(c); WinHttpCloseHandle_(s); if (!ok) logf_("no answer about newer versions (%lu)", code); return ok;
+}
+static DWORD WINAPI lookUp(void*) {
+    static char mine[updates::TEXT]; snprintf(mine, sizeof mine, "%s", SWLPAD_VERSION);
+#ifdef STANDIN
+    if (!GetEnvironmentVariableA("FAKE_VERSION", mine, sizeof mine)) return 0;
+#endif
+    if (!updates::valid(mine) || !GetPrivateProfileIntA("Settings", "Updates", 1, g_ini)) return 0; const bool tests = GetPrivateProfileIntA("Settings", "TestVersions", 0, g_ini) == 1; // one built at home has no version
+    char p[MAX_PATH + 40], t[200] = ""; snprintf(p, sizeof p, "%sswlpad\\update.txt", g_dir); if (FILE* f = fopen(p, "rb")) { t[fread(t, 1, sizeof t - 1, f)] = 0; fclose(f); } updates::Note n = updates::readNote(t); publish(n, mine, tests);
+    FILETIME ft; GetSystemTimeAsFileTime(&ft); const long long now = (long long)((((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000 - 11644473600ull); if (!updates::due(n, now)) return 0;
+    auto note = [&] { char o[200]; int l = updates::writeNote(o, sizeof o, n); FILE* f = fopen(p, "wb"); if (!f) return false; bool ok = fwrite(o, 1, l, f) == (size_t)l; return !fclose(f) && ok; }; n.at = now; if (!note()) return 0; // first the note: whatever happens then, the next question is a day away
+    enum { CAP = 1 << 20 }; char* a = (char*)malloc(CAP); if (a && fetch(tests, a, CAP)) { char v[updates::TEXT]; if (updates::newest(a, tests, v)) { strcpy(n.version, v); note(); publish(n, mine, tests); } } free(a); return 0;
+}
+static DWORD WINAPI openPage(void*) {
+    char u[200]; EnterCriticalSection(&g_logLock); snprintf(u, sizeof u, PAGE "/releases/tag/v%s", g_newer); LeaveCriticalSection(&g_logLock); // g_newer has passed updates::valid
+#ifdef STANDIN
+    logf_("would open %s", u); InterlockedExchange(&g_page, 1);
+#else
+    CoInitializeEx(0, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); const INT_PTR r = (INT_PTR)ShellExecuteA(0, "open", u, 0, 0, SW_SHOWNORMAL); CoUninitialize(); logf_(r > 32 ? "opened %s" : "%s could not be opened", u); InterlockedExchange(&g_page, r > 32 ? 1 : 2);
+#endif
+    return 0;
+}
+static void newsButton() { if (HANDLE t = CreateThread(0, 0, openPage, 0, 0, 0)) CloseHandle(t); }
+
 // ---------- in the launcher's own thread, after each of its pictures ----------
 typedef BOOL (WINAPI *LayeredFn)(HWND, HDC, POINT*, SIZE*, HDC, POINT*, COLORREF, BLENDFUNCTION*, DWORD); typedef BOOL (WINAPI *CursorFn)(POINT*); static LayeredFn oLayered; static CursorFn oCursor;
 static bool g_fake; static POINT g_fakeAt; static DWORD g_main; // the pointer's place for the one message being sent; the launcher asks once for each
@@ -70,18 +116,22 @@ static char ask(void* m, const char* name, double* out) {
 }
 // ---------- the mouse ----------
 // All of the launcher's messages pass here before it sees them. What the real pointer does on our panel is kept from it: a click there would open the advertisement's page. It is told the pointer is over a bare place instead.
-static launch::Box g_ground, g_button; static bool g_panel, g_over; static launch::Map g_map; static HHOOK g_hook; static uint32_t* g_layer; // ground: the panel in the window, while it is there
+static launch::Box g_ground, g_button, g_newsAt; static bool g_panel, g_over, g_overNews, g_news; static launch::Map g_map; static HHOOK g_hook; static uint32_t* g_layer; // ground: the panel in the window, while it is there
 static bool within(const launch::Box& b, POINT p) { return p.x >= b.x0 && p.x < b.x1 && p.y >= b.y0 && p.y < b.y1; }
 static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l);
 static char g_names[launch::VALUES][launch::NAME]; static launch::Brain g_brain;
 static HDC g_dc; static HBITMAP g_bmp; static uint32_t* g_px; static BYTE* g_ink[launch::WORDS]; static launch::Mask g_mask[launch::WORDS];
+static uint32_t* g_paper; // g_px, while the words are written; afterwards the launcher's picture is copied over it each time
+static bool ink(int i, const char* text) {
+    HFONT f = CreateFontA(-launch::sizeOf(i), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, FF_SWISS, "Segoe UI"); HGDIOBJ was = SelectObject(g_dc, f); SIZE s = {}; int n = lstrlenA(text); GetTextExtentPoint32A(g_dc, text, n, &s); if (s.cx < 1 || s.cx > 430 || s.cy < 1 || s.cy > 40) s = {1, 1}; RECT r = {0, 0, s.cx, s.cy}; ExtTextOutA(g_dc, 0, 0, ETO_OPAQUE, &r, text, n, 0); GdiFlush(); SelectObject(g_dc, was); DeleteObject(f);
+    BYTE* m = (BYTE*)malloc(s.cx * s.cy); if (!m) return false; for (int y = 0; y < s.cy; y++) for (int x = 0; x < s.cx; x++) m[y * s.cx + x] = (BYTE)(g_paper[y * launch::W + x] >> 8); free(g_ink[i]); g_ink[i] = m; g_mask[i] = {m, (int)s.cx, (int)s.cy}; return true;
+}
 static bool canvas() {
     if (g_px) return true; static bool tried; if (tried) return false; tried = true; BITMAPINFO b = {}; b.bmiHeader = {sizeof(BITMAPINFOHEADER), launch::W, -launch::H, 1, 32, BI_RGB}; void* p = 0;
     if (!(g_dc = CreateCompatibleDC(0)) || !(g_bmp = CreateDIBSection(g_dc, &b, DIB_RGB_COLORS, &p, 0, 0))) return false; SelectObject(g_dc, g_bmp);
-    HGDIOBJ was = 0; SetTextColor(g_dc, RGB(255, 255, 255)); SetBkColor(g_dc, 0);
+    SetTextColor(g_dc, RGB(255, 255, 255)); SetBkColor(g_dc, 0);
     if (!(g_layer = (uint32_t*)malloc(launch::W * launch::H * 4))) return false;
-    for (int i = 0; i < launch::WORDS; i++) { HFONT f = CreateFontA(-launch::sizeOf(i), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, FF_SWISS, "Segoe UI"); HGDIOBJ old = SelectObject(g_dc, f); if (!was) was = old; SIZE s = {}; int n = lstrlenA(launch::words[i]); GetTextExtentPoint32A(g_dc, launch::words[i], n, &s); if (s.cx < 1 || s.cx > 430 || s.cy < 1 || s.cy > 40) s = {1, 1}; RECT r = {0, 0, s.cx, s.cy}; ExtTextOutA(g_dc, 0, 0, ETO_OPAQUE, &r, launch::words[i], n, 0); GdiFlush();
-        BYTE* m = g_ink[i] = (BYTE*)malloc(s.cx * s.cy); if (!m) return false; for (int y = 0; y < s.cy; y++) for (int x = 0; x < s.cx; x++) m[y * s.cx + x] = (BYTE)(((uint32_t*)p)[y * launch::W + x] >> 8); g_mask[i] = {m, (int)s.cx, (int)s.cy}; SelectObject(g_dc, was); DeleteObject(f); }
+    g_paper = (uint32_t*)p; for (int i = 0; i < launch::WORDS; i++) if (!ink(i, launch::words[i])) return false;
     g_px = (uint32_t*)p; return true;
 }
 static int g_fit; // 1: the Flash is the one we know
@@ -94,11 +144,11 @@ static bool fits(void* m) {
 }
 static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
     MSG* m = (MSG*)l; RECT r; if (code != HC_ACTION || taken != PM_REMOVE || g_off || m->hwnd != g_wnd || m->message < WM_MOUSEFIRST || m->message > WM_MOUSELAST || !GetWindowRect(m->hwnd, &r)) return CallNextHookEx(0, code, taken, l);
-    static bool ours, theirs; /* whose press is under way */ static bool onButton; POINT p; g_fake = false; if (!oCursor(&p)) return CallNextHookEx(0, code, taken, l); p.x -= r.left; p.y -= r.top; const bool in = g_panel && within(g_ground, p), button = in && within(g_button, p); bool keep = false, hide = false; g_over = button;
+    static bool ours, theirs; /* whose press is under way */ static int onButton; POINT p; g_fake = false; if (!oCursor(&p)) return CallNextHookEx(0, code, taken, l); p.x -= r.left; p.y -= r.top; const bool in = g_panel && within(g_ground, p), news = in && g_news && within(g_newsAt, p); const int button = in && within(g_button, p) ? 1 : news ? 2 : 0; bool keep = false, hide = false; g_over = button == 1; g_overNews = news;
     switch (m->message) {
     case WM_MOUSEMOVE: if (!(m->wParam & MK_LBUTTON)) ours = theirs = false; hide = ours || (in && !theirs); break; // the window may be pulled over it
     case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: ours = in; theirs = !in; onButton = button; keep = in; break;
-    case WM_LBUTTONUP: if (ours) { keep = true; if (onButton && button && g_brain.may(GetTickCount())) { g_brain.did(GetTickCount()); ourButton(); } } ours = theirs = false; break;
+    case WM_LBUTTONUP: if (ours) { keep = true; if (onButton && button == onButton && g_brain.may(GetTickCount())) { g_brain.did(GetTickCount()); button == 1 ? ourButton() : newsButton(); } } ours = theirs = false; break;
     default: keep = in; }
     if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = true; g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
     return CallNextHookEx(0, code, taken, l);
@@ -114,19 +164,21 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
     static LONG was; if (pad != was) { was = pad; logf_(pad ? "controller: %s" : "no controller", pad == 1 ? "DualSense" : "XInput"); }
     LONG pressed = InterlockedExchange(&g_pressed, 0); static bool dx9, asleep; static DWORD looked; static launch::Out kept; const DWORD now = GetTickCount(); void* m = movie();
     if (m && fits(m)) {
-        if (!pad && now - looked < 100) { o = kept; o.n = 0; o.ours = false; *o.note = 0; } // without a controller ten times a second are enough
+        if (!pad && now - looked < 100) { o = kept; o.n = 0; o.ours = o.news = false; *o.note = 0; } // without a controller ten times a second are enough
         else { looked = now; launch::Values v; for (int i = 0; i < launch::VALUES; i++) v.kind[i] = ask(m, g_names[i], &v.v[i]); const launch::View w = launch::look(v); dx9 = w.dx9;
         launch::In in; in.now = now; in.front = GetForegroundWindow() == h && !IsIconic(h) && IsWindowEnabled(h); in.pad = pad != 0; in.held = (uint16_t)g_held; in.pressed = (uint16_t)pressed; in.lx = g_lx / 32767.f; in.ly = g_ly / 32767.f; in.ry = g_ry / 32767.f;
-        static POINT last; static bool first = true; POINT p = last; oCursor(&p); in.mouse = (!first && (abs(p.x - last.x) > 3 || abs(p.y - last.y) > 3)) || GetAsyncKeyState(VK_LBUTTON) < 0; if (first || in.mouse) last = p; first = false; in.panel = g_panel; in.given = g_told; in.gx = (float)g_toldAt.x; in.gy = (float)g_toldAt.y;
+        static POINT last; static bool first = true; POINT p = last; oCursor(&p); in.mouse = (!first && (abs(p.x - last.x) > 3 || abs(p.y - last.y) > 3)) || GetAsyncKeyState(VK_LBUTTON) < 0; if (first || in.mouse) last = p; first = false; in.panel = g_panel; in.news = g_news; in.given = g_told; in.gx = (float)g_toldAt.x; in.gy = (float)g_toldAt.y;
         g_brain.step(w, in, o); if (*o.note) { logf_("%s", o.note); if (!strncmp(o.note, "where things", 12)) logf_("the launcher's own numbers for it: at %.2f, %.2f, scale %.2f, %.2f%s", v.v[launch::V_X], v.v[launch::V_Y], v.v[launch::V_SX], v.v[launch::V_SY], w.laid ? "" : " (not to be used)"); }
-        if (o.ours) ourButton(); if (o.refused) InterlockedExchange(&g_giveUp, 1); asleep = o.asleep; kept = o; }
+        if (o.ours) ourButton(); if (o.news) newsButton(); if (o.refused) InterlockedExchange(&g_giveUp, 1); asleep = o.asleep; kept = o; }
     }
-    BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = false;
+    BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = g_news = false;
     if (o.laid && g_hook && !o.refused && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush();
         launch::Panel p; p.map = o.map; p.hints = o.hints; p.shapes = pad == 1; p.able = o.able; p.over = g_over || (o.show && g_brain.chosen() == launch::OURS); p.asleep = pad && asleep; p.button = g_mode == 2 ? launch::T_GAME : launch::T_PAD; p.state = g_unsaved ? launch::T_NOFILE : dx9 ? launch::T_DX9 : g_mode == 2 ? launch::T_NATIVE : pad == 1 ? launch::T_DUALSENSE : pad ? launch::T_XINPUT : launch::T_NOPAD;
+        p.overNews = g_overNews || (o.show && g_brain.chosen() == launch::NEWS); static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 32]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); snprintf(w, sizeof w, "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
+        p.newsId = inked; p.news = !inked ? 0 : g_page == 1 ? launch::T_OPENED : g_page == 2 ? launch::T_NOWEB : launch::T_NEWS;
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
         if (!any || !(p == painted)) { painted = p; any = true; launch::paint(g_layer, p, g_mask); }
-        launch::lay(g_px, g_layer, p); if (o.show && !(p.slim && g_brain.chosen() == launch::OURS)) launch::frame(g_px, o.frame); g_map = p.map; g_ground = launch::groundOf(p); g_button = p.map.box(launch::ourButton); g_panel = !p.slim; drawn = true; }
+        launch::lay(g_px, g_layer, p); if (o.show && !(p.slim && g_brain.chosen() >= launch::OURS && g_brain.chosen() <= launch::NEWS)) launch::frame(g_px, o.frame); g_map = p.map; g_ground = launch::groundOf(p); g_button = p.map.box(launch::ourButton); g_newsAt = p.map.box(launch::newsButton); g_panel = !p.slim; g_news = g_panel && p.news; drawn = true; }
     r = oLayered(h, to, pos, size, drawn ? g_dc : from, src, key, blend, flags); // the launcher's own picture is never written to
     for (int i = 0; i < o.n; i++) { auto& a = o.acts[i]; switch (a.t) { case launch::Act::MOVE: say(WM_MOUSEMOVE, 0, a.x, a.y); break; case launch::Act::PRESS: say(WM_LBUTTONDOWN, MK_LBUTTON, a.x, a.y); break; case launch::Act::RELEASE: say(WM_LBUTTONUP, 0, a.x, a.y); break; case launch::Act::WHEEL: say(WM_MOUSEWHEEL, MAKEWPARAM(0, a.wheel), a.x, a.y); break; } }
     inside = false; return r;
@@ -145,7 +197,7 @@ static void box(HWND fg, bool pad, WORD held, WORD pressed) {
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
     InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
-    snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); g_mode = modeNow(); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
+    snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN
     g_known = (const LauncherKnown*)GetProcAddress((HMODULE)g_base, "standin_known"); if (!g_known) { logf_("no stand-in"); return; } while (!*(volatile DWORD*)&g_known->size) Sleep(1); // it is still filling it in
@@ -155,7 +207,7 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
     for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
     void **layered = 0, **cursor = 0; if (known()) { layered = &at<void*>(g_known->updateLayered); cursor = &at<void*>(g_known->getCursorPos); oLayered = (LayeredFn)*layered; oCursor = (CursorFn)*cursor; }
     if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); logf_("end"); if (g_log) fclose(g_log); g_log = 0; return; }
-    logf_("ready");
+    logf_("ready"); if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t);
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0;
     for (;; Sleep(8)) { // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
         HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (!w) { Sleep(50); continue; }
