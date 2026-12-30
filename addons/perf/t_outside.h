@@ -36,7 +36,7 @@ static bool find() {
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; ok = find(); } snprintf(why, size, "%s", ok ? "the places were found" : NOT_FOUND); return ok; }
 static bool set(bool on) {
     using namespace patch; if (on) { if (!g_turns) g_turns = CreateSemaphoreA(0, AT_ONCE, AT_ONCE, 0); if (!g_turns) return false; g_done = g_used = g_other = g_failed = g_us = g_longest = g_sec = g_secUs = g_secLong = g_secPic = g_secPicUs = 0; bool ok = U::handing(true); g_want = true; if (ok && lead(g_call) && lead(g_second)) return true; }
-    g_want = false; bool ok = undo(g_call); ok = undo(g_second) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; if (ok) { CloseHandle(g_turns); g_turns = 0; } return U::handing(false) && quiet() && ok; // first nobody hands over any more, then the places go
+    g_want = false; bool ok = undo(g_call); ok = undo(g_second) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; if (ok) { CloseHandle(g_turns); g_turns = 0; } return U::handing(false) && quiet() && ok && !on; // first nobody hands over any more, then the places go
 }
 static int tell(char* o, int size) { // since the last time
     LONG n = InterlockedExchange(&g_done, 0), u = InterlockedExchange(&g_used, 0), k = InterlockedExchange(&g_other, 0), f = InterlockedExchange(&g_failed, 0), us = InterlockedExchange(&g_us, 0), l = InterlockedExchange(&g_longest, 0);

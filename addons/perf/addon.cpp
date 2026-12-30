@@ -118,9 +118,13 @@ static char g_frames[MAX_PATH + 32], g_framesOld[MAX_PATH + 32];
 static const volatile DWORD* drawingLock() { // who holds the lock of the client's whole drawing: the first thing the drawing thread takes for a picture. The loaders take it too, to make models
     patch::U8* p = patch::only(tweak::client(), "68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 03 C6 A3 ?? ?? ?? ?? 3B C6 75 07 FF D3 A3 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 3D"); auto s = p ? *(CRITICAL_SECTION**)(p + 1) : 0; return s && patch::inside(s, sizeof *s) ? (const volatile DWORD*)&s->OwningThread : 0;
 }
+static int g_sideTid[2]; static watch::Side sideOf(int k, bool state) { // of main (0) or render (1)
+    char b[600], p[80]; watch::Side r; if (!g_sideTid[k]) return r; auto get = [&](const char* name) { snprintf(p, sizeof p, "Z:\\proc\\%d\\task\\%d\\%s", tweak::first::g_pid, g_sideTid[k], name); return tweak::first::read(p, b, sizeof b); };
+    if (!get("stat")) return r; auto s = turns::stat(b); r.state = s.state; r.minor = s.minor; r.major = s.major; if (state) return r; if (!get("schedstat")) return r; auto t = turns::sched(b); r.ran = t.ran / 1e6; r.ready = t.waited / 1e6; r.ok = s.ok && t.ok; return r;
+}
 static const watch::Frames WATCHED = {&g_head, [](LONG i) { return g_ring[i & (RING - 1)].at; }, [](LONG i) { return g_ring[i & (RING - 1)].ms; }, &g_count, [] { return grow::g_now ? (int)*grow::g_now : -1; },
     [](int i) { char b[200], t[32]; clock(t, sizeof t); int n = snprintf(b, sizeof b, "%s,%d,%s,%d,", t, since(g_zoneAt), g_zone, g_fight); if (!grow::g_total || i < 0 || i >= grow::SIZE) snprintf(b + n, sizeof b - n, ",,,,,,,"); else { auto f = stutter::around(grow::frame((i + grow::SIZE - 1) % grow::SIZE), grow::frame(i), grow::frame((i + 1) % grow::SIZE), 16); snprintf(b + n, sizeof b - n, "%s,%.0f,%.0f,%.0f,%.0f,%.0f,%d,", stutter::NAMES[stutter::cause(f)], f.main, f.render, f.load, f.flash, f.jobs, f.shaders); } return std::string(b); },
-    [](const char* s) { put(g_frames, g_framesOld, (std::string("time,since_zone_s,zone,fight,by,main_ms,render_ms,load_ms,flash_ms,jobs_ms,shaders,") + watch::HEAD).c_str(), s, 8 << 20); }};
+    [](const char* s) { put(g_frames, g_framesOld, (std::string("time,since_zone_s,zone,fight,by,main_ms,render_ms,load_ms,flash_ms,jobs_ms,shaders,") + watch::HEAD).c_str(), s, 8 << 20); }, sideOf};
 
 // ---------- with and without ----------
 enum { ASK_REPORT = 1, ASK_STOP = 2, ASK_WORDS = 4, ASK_HEAPS = 8 }; static volatile LONG g_ask; static char g_words[160]; static char g_results[MAX_PATH + 32], g_readable[MAX_PATH + 32];
@@ -236,7 +240,7 @@ static void wish(bool early) { // the switches as the settings have them
 }
 static DWORD WINAPI run(void*) {
     while (!g_window) if (WaitForSingleObject(g_end, 50) == WAIT_OBJECT_0) return 0; g_began = born(); DWORD shows = tweak::g_render; tweak::g_render = tweak::renderThread(); if (!tweak::g_render && shows != tweak::g_main) tweak::g_render = shows; g_host->log(g_host, "the client's render thread: %s", tweak::g_render ? "found" : "not found, so its numbers are 0"); g_host->log(g_host, "writing down how the game runs: %s", Record ? "on" : "off (Record)"); bool list = Record && num("Lists", 1, 0, 1) != 0 && flash::start(); if (Record) g_host->log(g_host, "the client's Flash lists: %s", list ? "counted" : "not counted");
-    if (Watch) { if (!Record) grow::find(); g_host->log(g_host, "what the threads do in long frames: %s", watch::start(WATCHED, tweak::g_main, tweak::g_render, drawingLock()) ? "written into frames.csv" : "not to be seen"); }
+    if (Watch) { if (!Record) grow::find(); bool side = tweak::first::seek(); for (int k = 0; k < 2; k++) g_sideTid[k] = side ? tweak::first::g_tid[!k] : 0; g_host->log(g_host, "what Linux says of the two threads: %s", side ? "read" : "not read"); g_host->log(g_host, "what the threads do in long frames: %s", watch::start(WATCHED, tweak::g_main, tweak::g_render, drawingLock()) ? "written into frames.csv" : "not to be seen"); g_host->log(g_host, "who closes and opens the interface: %s", tweak::onesweep::notes(true) ? "written here" : "not to be seen"); }
     if (Record) grow::start(g_end); if (Record) g_host->log(g_host, "tidying after a change of zone: %s", tour::hook() ? "counted" : "not counted"); if (Record) g_host->log(g_host, "requests for files on their way: %s", tweak::downloads::hook(tweak::downloads::COUNTS) ? "counted" : "not counted"); wish(false); loaded();
     LONG at = g_head; DWORD shown = 0, looked = 0; bool lent = false; g_part.begin();
     while (WaitForSingleObject(g_end, g_count ? 20 : 250) == WAIT_TIMEOUT) {
@@ -248,7 +252,7 @@ static DWORD WINAPI run(void*) {
         if (!Record && action::running() != lent) { lent = !lent; if (!lent) grow::unhook(); else if (grow::find()) grow::hook(); } // /perf try also says how many files the UI waited for
         if (Show && t - shown >= 500) { shown = t; display(); }
     }
-    halves::hold(false, 0); if (!watch::stop()) tweak::g_stuck = true; if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
+    halves::hold(false, 0); if (!watch::stop()) tweak::g_stuck = true; if (!tweak::onesweep::notes(false)) tweak::g_stuck = true; if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
     if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_stricmp(w, "heaps")) InterlockedOr(&g_ask, ASK_HEAPS); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6) || !_stricmp(w, "shaders")) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }

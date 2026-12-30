@@ -29,7 +29,7 @@ def read(path, code):
         try: seen, of, ms = int(r["seen"]), int(r["of"]), float(r["frame_ms"]); after = int(r["since_zone_s"])
         except (TypeError, ValueError, KeyError): continue  # a line that was cut off
         f = frames.setdefault(tuple(r[k] for k in KEYS), {"ms": ms, "after": after, "zone": r["zone"], "by": r["by"], "head": " ".join(f"{k}={r[k]}" for k in KEYS), "rows": []})
-        f["rows"].append((r["thread"], seen, of, clean(r["way"].split(" "), code) if r["thread"] != "lock" else [r["way"]], float(r.get("stop_ms") or 0)))
+        f["rows"].append((r["thread"], seen, of, clean(r["way"].split(" "), code) if r["thread"] != "lock" and not r["thread"].endswith("_linux") else [r["way"]], float(r.get("stop_ms") or 0)))
     return list(frames.values())
 
 def tree(frames, thread, least):
@@ -54,6 +54,13 @@ def tree(frames, thread, least):
             print("  " * depth + f"{part[q]:7.0f} ms {100 * part[q] / total:3.0f}%  most in one frame {worst[q]:4.0f}  " + " > ".join(same[len(p):])); show(same, depth + 1)
     show((), 1)
 
+def linux(frames, thread):  # why a thread did not run, as Linux counts it
+    rows = [(f, w.split(" ")) for f in frames for t, _, _, (w,), _ in [r for r in f["rows"] if r[0] == thread + "_linux"]]
+    if not rows: return
+    got = lambda w, k: float(w[w.index(k) + 1]); n = lambda k: sum(got(w, k) for _, w in rows)
+    print(f"  {thread}, says Linux: ran {n('ran'):.0f} ms, ready without a processor {n('ready'):.0f}, asleep or held up {n('asleep'):.0f}; {n('pages'):.0f} pages of memory, {n('disk'):.0f} from the disk")
+    for f, w in sorted(rows, key=lambda r: -r[0]["ms"])[:5]: print(f"    {f['ms']:.0f} ms: " + " ".join(w))
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("csv"); a.add_argument("exe", nargs="?"); a.add_argument("--zone"); a.add_argument("--after", type=int, default=0); a.add_argument("--thread"); a.add_argument("--least", type=float, default=3); a.add_argument("--each", action="store_true"); o = a.parse_args()
     frames = [f for f in read(o.csv, Code(o.exe) if o.exe else None) if f["after"] >= o.after and (not o.zone or f["zone"] == o.zone)]
@@ -61,4 +68,5 @@ def main():
     for name, some in groups:
         by = collections.Counter(f["by"] for f in some); print(f"\n{name}: {len(some)} frames, {sum(f['ms'] for f in some):.0f} ms, counted as " + ", ".join(f"{k or '?'} {n}" for k, n in by.most_common()))
         for t in [o.thread] if o.thread else ["main", "render", "holder", "lock", "other"]: tree(some, t, o.least)
+        for t in ["main", "render"]: linux(some, t)
 main()

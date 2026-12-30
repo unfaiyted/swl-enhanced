@@ -6,7 +6,7 @@ static void __fastcall hold(void*) { g_refs++; } static void __fastcall letGo(vo
 struct Name { char text[16]; unsigned size, room; }; static Name g_name = {"root.window", 11, 15};
 static void closed() { for (int i = 0; i < g_files; i++) { g_course += 'c'; g_told(&g_name); } } // several files of one window
 static void __stdcall shut(void* w, int late) { if (w && late == 1) closed(); else g_course += '?'; }
-static void __cdecl value(const void* a, const void* b) { if ((DWORD)a != 11 || (DWORD)b != 22) g_course += '?'; closed(); closed(); } static void __cdecl nested(const void* a, const void* b) { closed(); ((O::Set)O::g_call[1].to)(a, b); g_course += '|'; closed(); }
+static void __cdecl value(const void* a, const void* b) { if (((DWORD)a != 11 || (DWORD)b != 22) && !O::g_notes) g_course += '?'; closed(); closed(); } static void __cdecl nested(const void* a, const void* b) { closed(); ((O::Set)O::g_call[1].to)(a, b); g_course += '|'; closed(); }
 static void __stdcall opened(void* w) { g_course += w == (void*)33 ? 'o' : '?'; } static void __cdecl mixed(const void*, const void*) { auto open = (O::Open)O::g_call[9].to; closed(); closed(); open((void*)33); open((void*)33); closed(); }
 static void __cdecl other(const void*, const void*); static void __cdecl off(const void*, const void*) { closed(); O::g_want = false; closed(); }
 static U8* g_main; static void __cdecl other(const void*, const void*) { closed(); *(void**)(g_main + 0x10) = &g_movie[1]; closed(); }
@@ -27,5 +27,8 @@ static bool onesweepTest(char* b) {
     set(off); is("switched off within a round: what was put off is still done", "ccSS"); O::g_want = true; tweak::g_short = true; set(value); tweak::g_short = false; is("addresses are short: at once, as the client does it", "cScS");
     O::g_depth = 1; O::g_due = &g_movie[0]; O::g_since = GetTickCount() - O::STUCK - 100; closed(); is("a round that never came back: after two seconds as ever, nothing owed", "cS");
     O::tell(o, sizeof o); set(value); O::tell(o, sizeof o); say(o, !strncmp(o, "2 looks", 7) && strstr(o, " 1 made instead") && strstr(o, "most for one: 2") && strstr(o, " 0 made at once")); g_course.clear();
+    { static std::string said; auto was = tweak::g_say; tweak::g_say = [](const char* s) { said = s; }; bool ok = O::set(false) && O::notes(true); O::g_known = true; O::g_marks = 1; static DWORD frame[32]; DWORD v[4] = {5, 8, 4, 0}; frame[0x44 / 4 + 1] = (DWORD)w.at(0xAC4110); void* f = O::g_call[2].was; static int n; n = 0; O::g_call[2].was = (void*)(O::Set)[](const void*, const void*) { closed(); closed(); n++; };
+        ((O::Set)O::g_call[2].to)(frame, v); is("only notes: every look at once, as ever", "cScS"); printf("     %s\n", said.c_str()); say("the notes say who, which marks and what happened", ok && n == 1 && strstr(said.c_str(), "by ac410b") && strstr(said.c_str(), "marks 1 to 4") && strstr(said.c_str(), "0 windows opened, 2 files let go")); said.clear(); v[2] = 0x24; ((O::Set)O::g_call[2].to)(frame, v); say("a mark that closes nothing is not written", said.empty()); g_course.clear();
+        ok = O::set(true); O::g_call[2].was = (void*)value; ((O::Set)O::g_call[2].to)(frame, v); is("with the switch beside them", "ccS"); O::g_call[2].was = f; ok = O::set(false) && ok; ok = round() && ok; is("the switch off, the notes stay", each); ok = O::notes(false) && ok; say("both off", ok && !O::g_users); tweak::g_say = was; O::set(true); g_course.clear(); }
     say("off", O::set(false)); round(); is("and all as before", each); return all;
 }

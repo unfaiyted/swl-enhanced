@@ -29,7 +29,7 @@ static bool find() {
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; ok = find(); } snprintf(why, size, "%s", ok ? "the places were found" : NOT_FOUND); return ok; }
 static bool set(bool on) {
     using namespace patch; if (on) { g_one = g_all = 0; g_ms = g_long = 0; g_who = 0; g_want = true; if (lead(g_call[1]) && lead(g_call[0])) return true; }
-    g_want = false; bool ok = undo(g_call[0]); ok = undo(g_call[1]) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; return quiet() && ok;
+    g_want = false; bool ok = undo(g_call[0]); ok = undo(g_call[1]) && ok; for (int i = 0; i < 100 && g_work; i++) Sleep(50); ok = quiet(g_work) && ok; return quiet() && ok && !on;
 }
 static int tell(char* o, int size) { // since the last time
     unsigned a = g_one, b = g_all; double t = g_ms, l = g_long; g_one = g_all = 0; g_ms = g_long = 0; return snprintf(o, size, "%u pictures made in one size, %u in all sizes as ever; %.0f ms on average, at most %.0f; the last %u x %u for a screen of %u x %u", a, b, a + b ? t / (a + b) : 0, l, g_w, g_h, g_sw, g_sh);
