@@ -16,7 +16,7 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | 6 | When memory runs out the client tidies Windows' heap, not its own | 0x403308 | [memory](memory.md) 4 | PROVEN, a note only | perhaps a crash less, no speed | low to middle: runs when things are bad already |
 | 7 | Pools for small blocks are made too large | table 0x191AE8C | addresses 9 | cause PROVEN, size a guess; a note only | about 40 MB | low, but `/perf heaps` has to say first which sizes |
 | 8 | Flash: a point through the inverse of a matrix | 0x123F5F0 | math 5 | PROVEN, **not built** | 0.04 ms, main; 0.023 with `pointer` on | low, same bits |
-| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | PROVEN, **built: `camera`** | about 0.035 ms, main | low: it never worked out bones in the samples |
+| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | PROVEN, **built: `camera`** | about 0.03 ms, main | low: it never worked out bones in the samples |
 
 3 and 4 are too small for a switch each, and only four places are left: they go together.
 
