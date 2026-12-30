@@ -81,7 +81,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->moveDz = .30f; c->lookDz = .15f; c->lookX = 1100; c->lookY = 750; c->curve = 1.8f; c->straight = .15f; c->trig = 60; c->overlay = 0;
     c->frontEnd = 1; c->loginClip = 2; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
-    c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
+    c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = c->evenCam = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
     enum { FRONT = 100, PAGES = 200 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {

@@ -98,4 +98,4 @@ PROVEN in our source: `src/core.cpp` turns the camera by mouse movements, sent f
 
 At a turn of 90 degrees a second and 118 fps, 14% is 0.1 degree, about 2 to 3 pixels from frame to frame over the whole picture. That is three to six times the clock's part, and in the thing one looks at all the time. Measured since with a stand-in game under Wine (`test/look.sh`): the loop takes a little over 4 ms there, and at 118 fps the turn is off by 10%, in 1 frame of 100 by over 50%; with uneven frames by 23% and 64%. In the game itself it is not measured yet.
 
-**What became of it.** Built as `EvenCamera`, off by default, see [movement.md](../movement.md#even-turning). Reading the client showed that the turn is not taken with the messages at 0x8D91D0 but later in the frame, at 0xFC71D0; so that is where the stick's share goes in.
+**What became of it.** Built as `EvenCamera`, on by default since 2026-12-30, see [movement.md](../movement.md#even-turning). Reading the client showed that the turn is not taken with the messages at 0x8D91D0 but later in the frame, at 0xFC71D0; so that is where the stick's share goes in.

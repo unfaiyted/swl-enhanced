@@ -184,7 +184,7 @@ With tab targeting, D-pad up / down goes through it, yourself first, in a raid t
 
 ## Even camera turn
 
-Off until switched on (Controls > Camera). The right stick then turns the camera by the same amount in every frame, as fast as before. It needs "Keep the mouse out of the camera". More in [movement.md](movement.md#even-turning).
+On by default (Controls > Camera). The right stick turns the camera by the same amount in every frame, as fast as before. It needs "Keep the mouse out of the camera". More in [movement.md](movement.md#even-turning).
 
 ## Free camera and kept targets
 

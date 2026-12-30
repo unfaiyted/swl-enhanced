@@ -29,7 +29,8 @@ static void add(const std::string& tab, const std::string& channel, const std::s
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
     patch::In in;
-    std::vector<links::Link> refs; std::string text = plain(get(msg, MSG_TEXT), &refs);
+    std::vector<links::Link> refs; std::string raw = get(msg, MSG_TEXT), text = plain(raw, &refs);
+    static int shapes; if (shapes < 40) { std::string h = links::shape(raw, refs.size()); if (!h.empty()) { shapes++; g_log("chat: a name in brackets is not a link here: %s", h.c_str()); } } // how it was written, not what
     if (!text.empty() && readable(slot, 0x28)) {
         const char* node = *(const char**)((char*)slot + SLOT_TARGET); std::string tab, channel = named(group, CHANNEL_NAME, CHANNEL_NAME2);
         if (node) { node -= 0x10; tab = named(node, NODE_NAME, NODE_NAME2); }
