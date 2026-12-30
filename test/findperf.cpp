@@ -124,6 +124,8 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "visible")) { bool ok = visibleTest(b); if (!same()) { puts("FAIL visible: the client is not as before"); ok = false; } puts(ok ? "PASS visible" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "seen")) { bool ok = seenTest(b, !getenv("SHORT")); if (!same()) { puts("FAIL seen: the client is not as before"); ok = false; } puts(ok ? "PASS seen" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "keepui")) { char b_[96]; bool ok = tweak::onesweep::can(b_, sizeof b_) && keepuiTest(b); if (!same()) { puts("FAIL keepui: the client is not as before"); ok = false; } puts(ok ? "PASS keepui" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "trim")) { bool ok = trimTest(b); if (!same()) { puts("FAIL trim: the client is not as before"); ok = false; } puts(ok ? "PASS trim" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "heaps")) { bool ok = heapsTest(); puts(ok ? "PASS heaps" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onesweep")) { bool ok = onesweepTest(b); if (!same()) { puts("FAIL onesweep: the client is not as before"); ok = false; } puts(ok ? "PASS onesweep" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lockwait")) { bool ok = lockwaitTest(b); if (!same()) { puts("FAIL lockwait: the client is not as before"); ok = false; } puts(ok ? "PASS lockwait" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "reach")) { bool ok = reachTest(b); if (!same()) { puts("FAIL reach: the client is not as before"); ok = false; } puts(ok ? "PASS reach" : "FAIL findperf"); return !ok; }

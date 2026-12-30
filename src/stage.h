@@ -8,7 +8,7 @@ enum { MARK = 50, // added to the buttons we press, so that the UI knows them fr
        DPAD = 0xF, UPDOWN = 0x3, TABS = 1 << pad::LB | 1 << pad::RB, L2 = 1 << pad::LT, R2 = 1 << pad::RT, CIRCLE = 13 };
 struct Screen { int n; const char* name; uint32_t may; };
 static const Screen SCREENS[] = { // the list of what may be opened, and the buttons for each. Circle closes, in all of them
-    {1, "settings", DPAD | TABS | L2 | R2}, // left and right only while they move over the hotbar, the UI knows when
+    {1, "settings", UPDOWN | TABS | L2 | R2}, {35, "controller", UPDOWN | TABS | L2 | R2}, {34, "hotbar", DPAD | TABS | L2 | R2}, // left and right would change a setting; on the drawing of the hotbar they do not, the UI knows when
     {2, "bags", DPAD | TABS},               // L2 buys slots, R2 changes the order
     {3, "menu", DPAD | TABS}, {4, "quests", DPAD | TABS}, {5, "questlist", UPDOWN}, {6, "teleport", DPAD | TABS}, {7, "gear", DPAD | TABS}, {8, "abilities", DPAD | TABS},
     {11, "minimap", UPDOWN},                // left and right change its settings

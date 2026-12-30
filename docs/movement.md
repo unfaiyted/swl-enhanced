@@ -33,7 +33,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 | 0.7 s and "casting" are right for all abilities | guess | the list of running commands with type 4 is read as "casting" |
 
 ## Trying it
-Changes: Controller settings (hold Create, press Options), page Sticks for the free camera, page Targeting for the kept enemy. Then look at `swlpad.log` (`move:`, `keep:`) and `ClientLog.txt` (`target:`) in the game folder. Best in a quiet place, one setting at a time.
+Changes: main menu > System > Controller, "Camera" for the free camera, "Targets" for the kept enemy. Then look at `swlpad.log` (`move:`, `keep:`) and `ClientLog.txt` (`target:`) in the game folder. Best in a quiet place, one setting at a time.
 
 1. **Free camera on.** `move: free camera on`. If it says `this client is not as expected`, nothing was changed.
 2. Stand and turn the right stick: the camera circles, the character does not turn.

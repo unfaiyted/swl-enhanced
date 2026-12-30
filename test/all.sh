@@ -16,8 +16,9 @@ elif [ "$1" = --near ]; then c=${2:-origin/main}; git rev-parse -q --verify "$c^
 keyed() { sed -un "s/^\([a-z0-9]*\): UI PASS.*/ui \1/p" | while read -r n; do grep "^$n " <<< "$ALL"; done; }
 left() { grep -vxFf "$P" <<< "$ALL" | sed -n "s/^$1 \([^ ]*\) .*/\1/p"; }   # an empty file of passed ones leaves all
 ui() { [ $# = 0 ] && return; JOBS=${JOBS:-12} PICTURES=${PICTURES:-0} test/ui.sh "$@" 2>&1 | tee build/all/ui.txt | keyed >> "$P"; }
-wine() { for t in "$@"; do test/wine.sh "$t" > "build/all/wine-$t.txt" 2>&1 && grep "^wine $t " <<< "$ALL" >> "$P"; done; }
-start=$SECONDS; rm -f build/all/*.txt; echo "to run: $(grep -cvxFf "$P" <<< "$ALL") of $(wc -l <<< "$ALL")"
+wine() { for t in "$@"; do test/wine.sh "$t" > "build/all/wine-$t.txt" 2>&1 && [ "$(test/built.sh)" = "$MADE" ] && grep "^wine $t " <<< "$ALL" >> "$P"; done; }
+start=$SECONDS; MADE=$(test/built.sh) # what the DLL is made from: if that changes while this runs, nothing more is recorded
+rm -f build/all/*.txt; echo "to run: $(grep -cvxFf "$P" <<< "$ALL") of $(wc -l <<< "$ALL")"
 if [ -n "$(left wine)" ] && ! test/built.sh check > /dev/null; then echo "build/ is not from these sources: building"; ./build.sh test > build/all/build.txt 2>&1 || { tail -5 build/all/build.txt; echo "FAILED: does not build"; exit 1; }; fi
 ui $(left ui) & wine $(left wine); wait
 again="$(left ui | sed 's/^/ui /') $(left wine | sed 's/^/wine /')"; again=$(echo $again)

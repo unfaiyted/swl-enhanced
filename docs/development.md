@@ -27,6 +27,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/follow.sh` | the addon follow over a stand-in for the game's `/follow`: distance, every way it ends, core swap, switching off, and a client that is not as expected is left alone |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
 | `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
+| `test/looks.sh` | the addon looks: its places in the installed client, and the client's own round over a character's animations with it: killed by you, not by you, gone or switched off meanwhile, the longest wait; and another client is left alone |
 | `test/perf.sh` | the addon `perf`: its table, switches that are turned on, compared and put back, configurations, and another client |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
@@ -48,8 +49,9 @@ The page of the UI tests has its own clock: time passes only in `run(ms)`, frame
 
 ## Adding things
 
-- **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as` and its place in `SwlPadMenuRows.PAGES` (without one it is under "More"), a default in `src/swlpad.ini`.
+- **A setting:** parse it in `mapper.h` (or read it in the UI only, for `[Bar]` and `[HUD]`), add a row in `SwlPadCfg.as` and its place in `SwlPadMenuRows` (`SETTINGS`, `CONTROLLER` or `LOOK`, see [menus.md](menus.md)) (without one it is under "More"), a default in `src/swlpad.ini`.
 - **An action for slots and buttons:** a row in `SwlPadCfg.ACTIONS`.
+- **An action for a slot or button:** its key in `mapper.h`, key, name and short word in `SwlPadCfg.ACTIONS`, group and sentence in `SwlPadActions` (without them it is under "More", with no sentence).
 - **A main menu entry:** a row in `SwlPadHub.ITEMS`, its picture and sentence in `ABOUT`; see [menus.md](menus.md).
 - **A screen:** a class with `show/press/frame/stop`, added to `SwlPadBar.screens`; a pseudo key in `mapper.h` handled in `core.cpp`. `SwlPadList` gives it a scrolling list. If the game opens something by itself, call `host.request(<screen number>)`.
 - **More game API in tests:** extend `test/ui/stubs`.
