@@ -30,7 +30,7 @@ Seen in the game on 2026-12-28, camera 14 m away:
 
 Until 2026-12-30 left / right passed over them on purpose: `around()` took only enemies and people of the game. The client announces players as it does everybody else (`VicinitySystem`), and nothing was found that keeps `SetTarget` from taking one; the list of the group and the mouse use the same call. Whether that holds for strangers in the open world only the game can show; one that never becomes the target is left out for 10 seconds, as always.
 
-- Outside a fight, with `TargetPlayers=1`: the eight nearest within 30 m that are drawn and on the screen, among the others in their order from left to right. So a full place stays usable: `crowd` in the log counts those left out. `TargetPlayers=2`: only while no enemy is in the list. The first press prefers whoever is no player.
+- Outside a fight, with `TargetPlayers=1`: the eight nearest within 30 m that are drawn and on the screen, among the others in their order from left to right. So a full place stays usable: `crowd` in the log counts those left out. `TargetPlayers=2`: only while no enemy is in the list. The first press takes who is nearest to the middle of the screen and to you, player or not.
 - In a fight, and in a PvP zone (`InPvPPlayfield`, `InMatchPlayfield`), everything is as before. A player who is an enemy was always an enemy like others, and still is.
 - `PLAYERPREV` / `PLAYERNEXT` go through players only, whatever the setting says, but not in a fight or PvP. On no button by default.
 - The client does not tell our UI whether a wall is between. Only who is not drawn at all is left out.

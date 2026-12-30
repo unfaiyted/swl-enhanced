@@ -356,5 +356,8 @@ int main(int, char** a) {
           if (!w || w->about.empty() || bar - at > 60) { bad += " " + key; continue; } grouped += !w->group.empty(); for (auto* t : {&w->about, &w->notice, &w->measured}) if (t->size() > 400) bad += " long:" + key; if (w->state == "nogain" && w->wanted == "1") bad += " wanted:" + key;
           if (a == "perf") { size_t r = tweaks.find("\"" + key + "\", \""); if (r != std::string::npos && r > 3) { size_t s = tweaks.rfind("{\"", r); if (tweaks.substr(s + 2, tweaks.find('"', s + 2) - s - 2) != w->name) bad += " name:" + key; } else if (w->state != "" && key != "StoreMb") bad += " tweak:" + key; } }
         if (n != (int)all.all.size() || (grouped && grouped != (size_t)n)) bad += " count"; ok(("cards of " + a + ": every setting has one" + bad).c_str(), bad.empty()); } }
+    { // players only, and the settings that are for the UI
+      Config c; int before = logs; c.set("Buttons", "DPAD_LEFT", "PLAYERPREV", lg); c.set("Buttons", "DPAD_RIGHT", "PLAYERNEXT", lg); c.set("Settings", "TargetPlayers", "2", lg); c.set("Settings", "OurPerson", "0", lg);
+      ok("players: keys and settings are known", logs == before); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

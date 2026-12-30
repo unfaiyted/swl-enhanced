@@ -23,7 +23,7 @@ class SwlPadTarget {
         if (real(picked) && real(friend) && picked.Equal(friend)) return friend; return real(foe) ? foe : friend;
     }
     function use(n:Number):Void { // numbers from mapped() in core.cpp
-        if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.request(12); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act();
+        if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.request(12); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act(); else if (n == 10 || n == 11) step(n == 10 ? -1 : 1, true);
     }
     static function players(always:Boolean):Boolean { var P:Object = _global.com.GameInterface.PvPMinigame.PvPMinigame; return (always || SwlPadCfg.num("Settings.TargetPlayers") != 0) && P.InPvPPlayfield() != true && P.InMatchPlayfield() != true; } // in PvP nothing is added to what there was
     function around(only:Boolean):Array { // left to right. only: players, and nobody else
@@ -45,7 +45,7 @@ class SwlPadTarget {
         for (i = 0; i < a.length; i++) { if (real(now) && a[i].id.Equal(now)) at = i; all.push(said(a[i].id) + (a[i].foe ? "" : " (no enemy)") + " " + Math.round(a[i].x) + "," + Math.round(a[i].y) + " " + Math.round(a[i].far) + "m"); }
         if (a.length) {
             if (at >= 0) at = (at + d + a.length) % a.length;
-            else { var mid:Number = Stage["visibleRect"].width / 2; var least:Number; for (i = 0; i < a.length; i++) { var s:Number = Math.abs(a[i].x - mid) / mid + a[i].far / RANGE / 2 + (a[i].man ? .5 : 0); if (at < 0 || s < least) { at = i; least = s; } } } // none yet: the one ahead, rather a near one, and rather an enemy than a player
+            else { var mid:Number = Stage["visibleRect"].width / 2; var least:Number; for (i = 0; i < a.length; i++) { var s:Number = Math.abs(a[i].x - mid) / mid + a[i].far / RANGE / 2; if (at < 0 || s < least) { at = i; least = s; } } } // none yet: the one ahead, rather a near one; players count like all others
             choose(a[at].id); strolled = true;
         }
         SwlPadBar.say("target: " + (d < 0 ? "left" : "right") + ", aiming " + CharacterBase.IsInReticuleMode() + ", had " + said(now) + ", " + (a.length ? "picked " + said(a[at].id) : "found nobody") + " of " + a.length + ": " + all.join("; ").substr(0, 300) + " (" + why + ")");
