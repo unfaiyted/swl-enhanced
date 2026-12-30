@@ -40,7 +40,7 @@ The Proton tests share `build/test`, so run them one after another; `test/ui.sh`
 
 Ruffle is more forgiving than the game (fonts especially), so look at UI changes in the game too.
 
-The page of the UI tests has its own clock: time passes only in `run(ms)`, frame by frame, so a busy computer makes a test slower but never different, and a check that fails once fails every time. Only frames for pictures are drawn. `test/ui.sh gear` runs one scene; `GROUND=bright` (or `busy`, `dark`) takes its pictures over other scenery, painted by `test/ui.sh` itself, and `LIGHT=1` measures in every picture whether each text can be read (`light()` in `drive.mjs`, see [style.md](style.md)); scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`. `test/ui/pointer.mjs` is the real mouse for scenes: click, pull, wheel, and what of a window can be clicked.
+The page of the UI tests has its own clock: time passes only in `run(ms)`, frame by frame, so a busy computer makes a test slower but never different, and a check that fails once fails every time. `setTimeout`, `getTimer` and `Date` of the UI follow it, and it starts when the player and the movie are loaded: two runs of a scene write the same log, letter by letter. So never wait for real time in a scene, only with `run()`. Only frames for pictures are drawn; that is about half of the work, so `test/all.sh` runs with `PICTURES=0`, which draws none and changes nothing else. `test/ui.sh gear` runs one scene; `GROUND=bright` (or `busy`, `dark`) takes its pictures over other scenery, painted by `test/ui.sh` itself, and `LIGHT=1` measures in every picture whether each text can be read (`light()` in `drive.mjs`, see [style.md](style.md)); scenes are files in `test/ui/scenes`. Quest scenes trigger game events by setting `Quests.TestEvent`. `test/ui/GameWindows.as` stands in for the game's shop, conversation and question windows; scenes drive it with `fire('shop')`. `test/ui/pointer.mjs` is the real mouse for scenes: click, pull, wheel, and what of a window can be clicked.
 
 ## Several pieces of work at once
 
@@ -80,3 +80,17 @@ A function of the client looked up by name (`_global.com.GameInterface.X.f`, or 
 | the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | everything |
 
 `test/all.sh --quick quests bank` runs only those and five that touch everything, to try a small change of the UI in the game sooner; `QUICK="quests bank" tools/ship` installs after that. It says how many tests are still owed. The next full run makes up for them, and before a release there has to be one.
+
+`test/all.sh --near` is the same but finds the tests by itself, from what changed since the last installed state (`origin/main`; `--near <commit>` for another one), and says which and why. `NEAR=1 tools/ship` installs after that. For the UI it goes by what each scene really enters. `test/ui.sh` compiles a copy of the sources with a mark in every function (`test/ui/parts.mjs`; the UI that is installed has none), and a full run writes the result to `test/ui/uses.txt`. Commit that file when the run says it is new; if it conflicts in a merge, take either side.
+
+| Changed | `--near` picks |
+|---|---|
+| a function | the scenes that enter it |
+| a function every start enters: how a window is built, or runs each frame | the scenes that do more with that class than a start does; all, if most scenes do, or if the change touches layers, the stage, signals or variables of the game, or clocks |
+| a function that was not measured, a value of a class | the scenes of all functions that mention it; all, if nobody mentions it |
+| a new source, the class line, the harness, anything unknown in `ui/` or `test/ui/` | all scenes |
+| a scene | that one and those that take something from it |
+| the settings (`src/mapper.h`, `src/settings.h`, `src/swlpad.ini`) | all scenes, if what the DLL hands to the UI is different |
+| `src/`, an addon, the stand-in game | the tests of the DLL as in the table above |
+
+What it cannot see: that a window puts something in the way of another one without a word about layers, that it changes a value another one reads, or that it costs more time at the start. That is what the full run is for.
