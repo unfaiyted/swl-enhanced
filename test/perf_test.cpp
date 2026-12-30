@@ -3,6 +3,7 @@
 #include "../src/quiet.h"
 #include "../addons/perf/crowd.h"
 #include "../addons/perf/lumps.h"
+#include "../addons/perf/reach.h"
 #include <stdio.h>
 #include <random>
 static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) { g_bad++; printf("FAIL perf: %s\n", w); } }
@@ -51,5 +52,7 @@ int main() {
         ck("lumps: a usual frame", frame(3, 4, 0, 5) == std::vector<int>({3, 4, 0, 5})); ck("lumps: too many: the last quarter for what is near", frame(50, 500, 0, 0) == std::vector<int>({25, 75, 0, 0})); ck("lumps: then more", frame(0, 500, 0, 0)[1] == 113); s = {};
         ck("lumps: what appears and what goes is never held up", frame(0, 0, 5000, 5000) == std::vector<int>({0, 0, 5000, 5000})); ck("lumps: what was asked back, or is not there yet, neither", Share::free(1, -1, 2) && Share::free(1, 2, -1) && Share::free(-1, 2, 2) && !Share::free(0, 1, 1)); ck("lumps: what appears uses up the share", (s.take(2, -1, -1), s.took = 100, !s.take(0, 1, 1))); s = {};
         int wait = 20000, frames = 0; while (wait > 0 && frames < 1000) { wait -= frame(0, wait, 0, 0)[1]; frames++; } ck("lumps: 20,000 at once are done in 13 frames", frames <= 13); for (int i = 0; i < Share::REST; i++) frame(0, 0, 0, 0); ck("lumps: after a rest it begins anew", s.share == Share::LEAST); for (int i = 0; i < 200; i++) frame(0, 1 << 22, 0, 0); ck("lumps: no overflow", s.share > 0 && s.share < 1 << 21); }
+    { using reach::limit; ck("reach: the camera, the farthest aim and a reserve", limit(5, 25) == 65 && limit(5, 70) == 90 && limit(48, 25) == 108 && limit(0, 0) == 60 && limit(0, 0) >= reach::LEAST); float bad = __builtin_nanf(""); ck("reach: numbers that make no sense: not known", limit(-1, 25) < 0 && limit(5, -1) < 0 && limit(bad, 25) < 0 && limit(5, bad) < 0 && limit(400, 25) < 0 && limit(5, 1e9f) < 0); { float a[3] = {}, b[3] = {9, 9, 7}, c[3] = {9, 9, 9}, d[3] = {bad, 0, 0}; ck("reach: a leap is farther than the reserve", !reach::leap(a, b) && reach::leap(a, c) && reach::leap(a, d) && !reach::leap(a, a)); }
+        std::string t; if (FILE* h = fopen("ui/SwlPadTarget.as", "rb")) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, h)) > 0) t.append(b, n); fclose(h); } size_t at = t.find("var RANGE:Number = "); int range = at == std::string::npos ? -1 : atoi(t.c_str() + at + 19); ck("reach: as far as our own targeting, and what it keeps", range + 5 == reach::OURS && t.find("far <= RANGE + 5") != std::string::npos); }
     printf("perf: %d checks, %d failed\n", g_n, g_bad); return g_bad != 0;
 }

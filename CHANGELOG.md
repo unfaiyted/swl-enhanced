@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **`lumps` is no longer recommended and off for somebody new**, until it is measured in the game again; whoever switched it on, or used "recommended", keeps it, and "recommended" now switches it off. It could shift a little what can be aimed at: with another step of detail a thing has a slightly other outline, and the crosshair and the game's search for what is in view go by it. That is repaired: it now only touches what is farther away than anybody can be aimed at, 65 m and more, and farther when you zoom out, and it puts nothing off right after the camera leaps to another place. So it may do less than before. What is left over is in `docs/performance.md`
 - **"Even camera turn"**, a setting under Controls > Camera (`EvenCamera`), off by default and not tried in the game yet: the right stick turns the camera by the same amount in every frame. Until now a frame got one, two or three small turns, which looks like stutter though the frames come evenly. Speed, dead zone, curve and inversion stay as they are, and after a long frame the camera no longer jumps round. With it on or off, `swlpad.log` says how even the turning is
 - `/perf heaps` (who holds the memory) is a tool for developers now and off: it could crash or freeze the game, rarely and only in the moment of that command. What we found is repaired, but it still makes the game stand for moments. None of the switches do this
 - Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
@@ -32,7 +33,6 @@
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
 - `points` and `lockwait` no longer keep other switches of Perf from going off while the game loads, and `lockwait` leaves no way into our DLL behind when it is off
 - `lumps` also counts how many things go back to the detail they had less than 10 seconds before, and says what was in it when its look at all things took over 5 ms
-- `margin`, a switch of Perf ("Scenery keeps its detail a little farther"), off by default and not tried in the game yet: scenery keeps its detail until it is 5% farther away, so a few steps to and fro no longer make it change each time. Things come and go exactly when they do without it. First see what `lumps` counts: it is only worth it where many things go to and fro
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
