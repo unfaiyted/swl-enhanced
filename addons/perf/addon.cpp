@@ -10,6 +10,7 @@
 #include <string>
 #include "addon.h"
 #include "logic.h"
+#include "inifile.h"
 #include "tweaks.h"
 #include "progress.h"
 #include "flash.h"
@@ -190,15 +191,9 @@ static void step() {
 }
 
 // ---------- configurations: named sets of switches ----------
-static bool settings(const perf::Keys& k) { // into addon.ini all at once: the core looks at the file twice a second and starts us anew when it has changed. One by one, that start could come in the middle, with half of the switches
-    char f[MAX_PATH + 32], n[MAX_PATH + 40]; snprintf(f, sizeof f, "%saddon.ini", g_host->dir); snprintf(n, sizeof n, "%s.new", f);
-    for (int i = 0; i < 20; i++, Sleep(25)) { // somebody else may have the file open for a moment
-        std::string t; HANDLE h = CreateFileA(f, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_NOT_FOUND) continue; // not to be read now: writing would lose what is in it
-        if (h != INVALID_HANDLE_VALUE) { char b[4096]; DWORD r = 0; bool ok; while ((ok = ReadFile(h, b, sizeof b, &r, 0)) && r) t.append(b, r); CloseHandle(h); if (!ok) continue; if (!t.compare(0, 2, "\xFF\xFE")) break; } // UTF-16: not ours to mix with
-        std::string o = perf::withKeys(t, "Settings", k); DWORD w = 0; h = CreateFileA(n, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) continue; bool ok = WriteFile(h, o.data(), (DWORD)o.size(), &w, 0) && w == o.size(); CloseHandle(h);
-        if (ok && MoveFileExA(n, f, MOVEFILE_REPLACE_EXISTING)) return true;
-    }
-    g_host->log(g_host, "addon.ini could not be written (%lu)", GetLastError()); DeleteFileA(n); return false;
+static size_t g_iniSize; // addon.ini as it was when we started: one that is much shorter is only half there
+static const char* settings(const inifile::Keys& k) { // into addon.ini all at once: the core looks at the file twice a second and starts us anew when it has changed. One by one, that start could come in the middle, with half of the switches. On our own thread, so drawing does not wait for the tries
+    char f[MAX_PATH + 32]; snprintf(f, sizeof f, "%saddon.ini", g_host->dir); const char* why = inifile::set(f, k, g_iniSize); if (why) g_host->log(g_host, "addon.ini was not changed: %s", why); return why;
 }
 static void loaded() { // "Loaded" came with the switches in one write, so it is there if they are. "Told" is the last one we spoke of
     char b[60] = ""; g_host->setting(g_host, "Loaded", "", b, sizeof b); const char* n = strchr(b, ' '); if (!n || saved("Told") == b) return; g_host->save(g_host, "Told", b); tell("Perf: configuration %s: %s", n + 1, names(tweak::now(), ", ").c_str());
@@ -210,8 +205,8 @@ static void config(const std::vector<std::string>& w) {
         if (g_run.on) { tell("Perf: not while a comparison runs."); return; } std::string s = names(g_wish | now(), "+"); g_host->save(g_host, k.c_str(), s.c_str()); std::string b = saved("Configs"); if ((" " + b + " ").find(std::string(" ") + n + " ") == std::string::npos) g_host->save(g_host, "Configs", (b + (b.empty() ? "" : " ") + n).c_str()); tell("Perf: %s saved: %s", n, s.c_str()); return; }
     if (w[0] == "load") { Mask m; bool one; if (!set(n, &m, &one)) { tell("Perf: there is no configuration %s.", n); return; } if (g_run.on) finish();
         bool same = g_wish == m; for (int i = 0; i < COUNT; i++) same &= (num(g_all[i].key, 0, 0, 1) != 0) == !!(m & bit(i)); if (same) { tell("Perf: configuration %s is set already: %s", n, names(now(), ", ").c_str()); return; } // nothing would be written, so nothing would start anew and nobody answer
-        perf::Keys k; for (int i = 0; i < COUNT; i++) k.push_back({g_all[i].key, m & bit(i) ? "1" : "0"}); FILETIME t; GetSystemTimeAsFileTime(&t); char id[60]; snprintf(id, sizeof id, "%lx%08lx %s", t.dwHighDateTime, t.dwLowDateTime, n); k.push_back({"Loaded", id});
-        if (!settings(k)) tell("Perf: %s could not be loaded, as addon.ini of Perf cannot be written.", n); return; } // written where the settings menu writes too; the addon then starts anew with it and says so, see loaded()
+        inifile::Keys k; for (int i = 0; i < COUNT; i++) k.push_back({g_all[i].key, m & bit(i) ? "1" : "0"}); FILETIME t; GetSystemTimeAsFileTime(&t); char id[60]; snprintf(id, sizeof id, "%lx%08lx %s", t.dwHighDateTime, t.dwLowDateTime, n); k.push_back({"Loaded", id});
+        if (const char* why = settings(k)) tell("Perf: %s was not loaded, as addon.ini of Perf could not be changed: %s. Nothing in it was touched.", n, why); return; } // written where the settings menu writes too; the addon then starts anew with it and says so, see loaded()
     tell("Perf: /perf config save <name>, load <name>");
 }
 
@@ -265,6 +260,7 @@ BOOL WINAPI DllMain(HINSTANCE, DWORD why, void*) { if (why == DLL_THREAD_ATTACH)
 SWLPAD_ADDON {
     g_host = host; if (host->abi != ADDON_ABI) return 0; tweak::g_say = [](const char* s) { g_host->log(g_host, "%s", s); }; LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_freq = f.QuadPart; Show = num("Show", 0, 0, 1) != 0; Record = num("Record", 0, 0, 1) != 0; Watch = num("Watch", 0, 0, 1) != 0; g_count = Record || Watch; X = num("X", 12, 0, 4000); Y = num("Y", 270, 0, 4000); Every = num("Every", 30, 1, 300); Block = num("Block", 20, 2, 120); Drop = num("Drop", 2, 0, Block - 1); Pairs = num("Pairs", 8, 1, 30); EachBlock = num("EachBlock", 12, 2, 120); EachPairs = num("EachPairs", 6, 1, 30); if (Drop >= EachBlock) Drop = EachBlock - 1; LimitFps = num("LimitFps", 60, 20, 500); lstrcpynA(tweak::forge::g_home, host->dir, sizeof tweak::forge::g_home); tweak::kept::g_most = num("StoreMb", 128, 64, 768); tweak::keeping::g_most = num("TexKeepMb", 512, 64, 2048); tweak::copies::g_early = num("CopiesEarly", 1, 0, 1) != 0;
     for (int i = 0; i < tweak::COUNT; i++) if (num(tweak::g_all[i].key, 0, 0, 1)) g_wish |= tweak::bit(i);
+    { char f[MAX_PATH + 32]; snprintf(f, sizeof f, "%saddon.ini", host->dir); std::string t; if (inifile::read(f, &t) == inifile::WHOLE) g_iniSize = t.size(); }
     snprintf(g_csv, sizeof g_csv, "%sperf.csv", host->dir); snprintf(g_csvOld, sizeof g_csvOld, "%sperf.old.csv", host->dir); snprintf(g_spikes, sizeof g_spikes, "%sspikes.csv", host->dir); snprintf(g_spikesOld, sizeof g_spikesOld, "%sspikes.old.csv", host->dir); snprintf(g_kinds, sizeof g_kinds, "%smemory.csv", host->dir); snprintf(g_kindsOld, sizeof g_kindsOld, "%smemory.old.csv", host->dir);
     snprintf(g_frames, sizeof g_frames, "%sframes.csv", host->dir); snprintf(g_framesOld, sizeof g_framesOld, "%sframes.old.csv", host->dir);
     snprintf(g_results, sizeof g_results, "%sresults.csv", host->dir); snprintf(g_readable, sizeof g_readable, "%sresults.txt", host->dir);

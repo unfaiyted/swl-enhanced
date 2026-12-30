@@ -86,21 +86,6 @@ template <class Name> static inline std::string names(const Bits& m, int count, 
 static inline std::vector<std::string> split(const std::string& s, char at) { std::vector<std::string> o; for (size_t a = 0, b; a < s.size(); a = b + 1) { b = std::min(s.find(at, a), s.size()); if (b > a) o.push_back(s.substr(a, b - a)); } return o; }
 template <class Find> static inline Bits bits(const std::string& s, Find find) { Bits m; for (auto& n : split(s, '+')) if (int i = find(n.c_str()); i >= 0) m |= Bits::one(i); return m; } // as names(m, "+") has it. A switch that is no more is passed over
 template <class Read> static inline std::string saved(Read read) { std::string b; for (int size = 1000;; size *= 2) { b.assign(size, 0); int n = read(&b[0], size); if (n < size - 1 || size > 60000) { b.resize(strlen(b.c_str())); return b; } } } // read(room, size): Windows cuts what is longer than the room, and gives size - 1
-// A settings file as text, with these keys of one section set. All else stays as it is: comments, other keys, other sections, the ends of lines. As Windows reads it: the first section of that name, the first key in it, large or small letters alike
-typedef std::vector<std::pair<std::string, std::string>> Keys;
-static inline std::string withKeys(const std::string& t, const std::string& section, const Keys& keys) {
-    auto trim = [](std::string s) { size_t a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r"); return a == s.npos ? std::string() : s.substr(a, b - a + 1); };
-    auto low = [](std::string s) { for (auto& c : s) if (c >= 'A' && c <= 'Z') c += 32; return s; };
-    const std::string end = t.find("\r\n") != t.npos || t.empty() ? "\r\n" : "\n"; std::vector<char> done(keys.size(), 0); std::string o; size_t last = 0; int in = 0; // in: 0 before the section, 1 in it, 2 after. last: behind its last line that is not empty
-    auto rest = [&] { std::string r; for (size_t i = 0; i < keys.size(); i++) if (!done[i]) r += keys[i].first + "=" + keys[i].second + end; if (!r.empty() && last && o[last - 1] != '\n') r = end + r; o.insert(last, r); };
-    for (size_t a = 0; a < t.size();) {
-        size_t n = t.find('\n', a), z = n == t.npos ? t.size() : n + 1; std::string l = t.substr(a, z - a), w = trim(l.substr(0, l.find('\n'))); a = z;
-        if (!w.empty() && w[0] == '[') { if (in == 1) { rest(); in = 2; } else if (!in && low(w.substr(1, w.find(']') - 1)) == low(section)) in = 1; }
-        else if (in == 1 && !w.empty() && w[0] != ';') if (size_t e = w.find('='); e != w.npos) for (size_t i = 0; i < keys.size(); i++) if (!done[i] && low(trim(w.substr(0, e))) == low(keys[i].first)) { done[i] = 1; l = keys[i].first + "=" + keys[i].second + (l.back() != '\n' ? "" : l.size() > 1 && l[l.size() - 2] == '\r' ? "\r\n" : "\n"); break; }
-        o += l; if (in == 1 && !w.empty()) last = o.size();
-    }
-    if (!in) { if (!o.empty() && o.back() != '\n') o += end; o += "[" + section + "]" + end; last = o.size(); in = 1; } if (in == 1) rest(); return o;
-}
 static inline std::vector<std::string> pieces(const std::string& s, size_t most) { std::vector<std::string> o; size_t a = 0; while (s.size() - a > most) { size_t b = s.rfind(' ', a + most); if (b == s.npos || b <= a + most / 2) b = a + most; o.push_back(s.substr(a, b - a)); a = b + (s[b] == ' '); } o.push_back(s.substr(a)); return o; } // a long text as lines
 
 // ---------- results of comparisons ----------

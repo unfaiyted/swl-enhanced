@@ -1,6 +1,7 @@
 // The arithmetic behind /perf: frame times, with against without, which cores, the frame limit.
 #include "../addons/perf/logic.h"
 #include "../src/quiet.h"
+#include "../src/inifile.h"
 #include "../addons/perf/crowd.h"
 #include "../addons/perf/lumps.h"
 #include "../addons/perf/reach.h"
@@ -54,7 +55,7 @@ int main() {
         int wait = 20000, frames = 0; while (wait > 0 && frames < 1000) { wait -= frame(0, wait, 0, 0)[1]; frames++; } ck("lumps: 20,000 at once are done in 13 frames", frames <= 13); for (int i = 0; i < Share::REST; i++) frame(0, 0, 0, 0); ck("lumps: after a rest it begins anew", s.share == Share::LEAST); for (int i = 0; i < 200; i++) frame(0, 1 << 22, 0, 0); ck("lumps: no overflow", s.share > 0 && s.share < 1 << 21); }
     { using reach::limit; ck("reach: the camera, the farthest aim and a reserve", limit(5, 25) == 65 && limit(5, 70) == 90 && limit(48, 25) == 108 && limit(0, 0) == 60 && limit(0, 0) >= reach::LEAST); float bad = __builtin_nanf(""); ck("reach: numbers that make no sense: not known", limit(-1, 25) < 0 && limit(5, -1) < 0 && limit(bad, 25) < 0 && limit(5, bad) < 0 && limit(400, 25) < 0 && limit(5, 1e9f) < 0); { float a[3] = {}, b[3] = {9, 9, 7}, c[3] = {9, 9, 9}, d[3] = {bad, 0, 0}; ck("reach: a leap is farther than the reserve", !reach::leap(a, b) && reach::leap(a, c) && reach::leap(a, d) && !reach::leap(a, a)); }
         std::string t; if (FILE* h = fopen("ui/SwlPadTarget.as", "rb")) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, h)) > 0) t.append(b, n); fclose(h); } size_t at = t.find("var RANGE:Number = "); int range = at == std::string::npos ? -1 : atoi(t.c_str() + at + 19); ck("reach: as far as our own targeting, and what it keeps", range + 5 == reach::OURS && t.find("far <= RANGE + 5") != std::string::npos); }
-    { const std::string f = "; mine\r\n[Addon]\r\nTitle=Perf\r\nCores=9\r\n\r\n[Settings]\r\nX=12\r\n cores = 0\r\n;Query=0\r\nCores=5\r\n\r\n[Other]\r\nQuery=7\r\n"; // a settings file
+    { using inifile::withKeys; const std::string f = "; mine\r\n[Addon]\r\nTitle=Perf\r\nCores=9\r\n\r\n[Settings]\r\nX=12\r\n cores = 0\r\n;Query=0\r\nCores=5\r\n\r\n[Other]\r\nQuery=7\r\n"; // a settings file
         ck("settings: the first key of the section, others behind its last line, all else as it was", withKeys(f, "settings", {{"Cores", "1"}, {"Query", "1"}}) == "; mine\r\n[Addon]\r\nTitle=Perf\r\nCores=9\r\n\r\n[Settings]\r\nX=12\r\nCores=1\r\n;Query=0\r\nCores=5\r\nQuery=1\r\n\r\n[Other]\r\nQuery=7\r\n");
         std::string t = withKeys(f, "Settings", {{"Cores", "1"}, {"Query", "1"}}); ck("settings: a second time changes nothing", withKeys(t, "Settings", {{"Cores", "1"}, {"Query", "1"}}) == t); ck("settings: nothing to set, nothing changed", withKeys(f, "Settings", {}) == f);
         ck("settings: no such section, no end of line, an empty file", withKeys("[A]\nb=1", "S", {{"k", "v"}}) == "[A]\nb=1\n[S]\nk=v\n" && withKeys("", "S", {{"k", "v"}}) == "[S]\r\nk=v\r\n" && withKeys("[S]\nk=1", "S", {{"k", "v"}}) == "[S]\nk=v" && withKeys("[S]\na=1", "S", {{"k", "v"}}) == "[S]\na=1\nk=v\n" && withKeys("[S]\n[T]\n", "S", {{"k", "v"}}) == "[S]\nk=v\n[T]\n"); }

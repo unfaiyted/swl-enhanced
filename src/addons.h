@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "addon.h"
+#include "inifile.h"
 #include "pointer.h"
 #include "luaaddon.h"
 #include "stagehand.h"
@@ -175,7 +176,7 @@ static std::vector<Option> options(const char* addon) {
 static void setOption(const char* what, const char* val) { // "addon.Key"; only what options.ini allows
     char name[25] = ""; const char* k = strchr(what, '.'); if (!k || k - what > 24) return; memcpy(name, what, k - what); k++; if (!goodName(name)) return;
     for (auto& o : options(name)) if (!strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
-        char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); WritePrivateProfileStringA("Settings", k, val, f); say("addon %s: %s=%s", name, k, val); return; } // the change restarts the addon
+        char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); if (inifile::click(f, k, val)) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return; } // the change restarts the addon
 }
 static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
