@@ -31,9 +31,18 @@ class SwlPadMoved {
     // ---- subtitles: ProjectUtils.Show2DText of the game makes a clip Layer2DText_<number> for each, at the bottom of the screen ----
     function subtitles(x:Number, y:Number, k:Number):Void {
         for (var i:Number = titles.length - 1; i >= 0; i--) if (titles[i]._parent == undefined) titles.splice(i, 1);
-        if (x != 0 || y != 0 || k != 100 || host.screens[13].open) for (var n:String in _root) if (n.substr(0, 12) == "Layer2DText_") { var c:MovieClip = _root[n]; if (c.swltitle == undefined && c.label != undefined) begin(c); }
+        if (x != 0 || y != 0 || k != 100 || host.screens[13].open) fresh();
         for (var j:Number = 0; j < titles.length; j++) title(titles[j], x, y, k);
     }
+    // The game keeps a list of its clips (GUIFramework.SFClipLoader), sorted by layer, modal ones last. Subtitles are in the topmost layer, so a new one is among the last few, and nobody has to go through every name in _root in each step.
+    // That is still done twice a second, and in every step if the list is not there or not as expected.
+    var way:String;
+    function fresh():Void {
+        var L:Array = _global.GUIFramework.SFClipLoader.s_TopLevelClips; var top:Number = _global.Enums.ViewLayer.e_ViewLayerSplashScreenTop; var good:Boolean = L.length > 0 && top != undefined; var w:String = good ? "the game's list" : "all names"; if (w != way) { way = w; SwlPadBar.say("moved: subtitles are found by " + w); }
+        if (good) for (var i:Number = L.length - 1; i >= 0; i--) { var o:Object = L[i]; if (!(o.m_ModalLevel > 0) && !(o.m_DepthLayer >= top)) break; if (String(o.m_ObjectName).substr(0, 12) == "Layer2DText_") found(o.m_Movie); }
+        if (!good || tick % 30 == 0) for (var n:String in _root) if (n.substr(0, 12) == "Layer2DText_") found(_root[n]);
+    }
+    function found(c:MovieClip):Void { if (c.swltitle == undefined && c.label != undefined) begin(c); }
     function begin(c:MovieClip):Void { // the same function also writes headlines (44) and small notes (11)
         var s:Number = Number(c.label.getTextFormat().size); c.swltitle = {x:c._x, y:c._y, s:c._xscale, w:c.label._width, said:""}; if (!told["s" + s]) { told["s" + s] = true; SwlPadBar.say("moved: a text of the game, letters " + s); } if (s == 44 || s == 11) return; titles.push(c);
     }

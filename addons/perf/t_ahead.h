@@ -7,12 +7,12 @@
 #include "ahead.h"
 namespace tweak { namespace early {
 static ahead::Memory g_memory; static patch::Call g_call; static void (*g_was)(); static CRITICAL_SECTION* g_lock[2]; static ahead::Node* g_tree; // where the tree hangs: also its end. Its `left` is the first of all
-static unsigned g_turn; static volatile LONGLONG g_sum[2]; static volatile unsigned g_n[2], g_frames, g_own; // 0 the client alone, 1 with us, the client's own way included where it was needed; how often that was
+static volatile bool g_needless; /* told is on: the client's own way is left out in there, so nothing need be fetched for it */ static unsigned g_turn; static volatile LONGLONG g_sum[2]; static volatile unsigned g_n[2], g_frames, g_own; // 0 the client alone, 1 with us, the client's own way included where it was needed; how often that was
 static_assert(sizeof(ahead::Node) == 0x1C && offsetof(ahead::Node, group) == 0x18, "laid out as in the client");
 static LONGLONG now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
 static void ours() { EnterCriticalSection(g_lock[0]); EnterCriticalSection(g_lock[1]); bool work = ahead::look(g_tree->left, g_tree, g_memory); LeaveCriticalSection(g_lock[1]); LeaveCriticalSection(g_lock[0]); g_frames = g_frames + 1; if (work) { g_own = g_own + 1; g_was(); } }
 __attribute__((force_align_arg_pointer)) static void onGroups() { // no arguments, no answer
-    patch::In in; unsigned k = g_turn++ % 64; if (k && k != 32) return ours(); int way = k == 32; LONGLONG a = now(); if (way) ours(); else g_was(); LONGLONG b = now(); g_sum[way] = g_sum[way] + (b - a); g_n[way] = g_n[way] + 1;
+    patch::In in; if (g_needless) return g_was(); unsigned k = g_turn++ % 64; if (k && k != 32) return ours(); int way = k == 32; LONGLONG a = now(); if (way) ours(); else g_was(); LONGLONG b = now(); g_sum[way] = g_sum[way] + (b - a); g_n[way] = g_n[way] + 1;
 }
 static bool can(char* why, int size) {
     using namespace patch; static bool looked, found; if (!looked) { looked = true; HMODULE m = client(); U8* f = only(m, // the whole function: only then do we know that it does nothing else

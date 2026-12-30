@@ -163,7 +163,7 @@ static void command(int id, const char* words) { // the UI saw a command of an a
 struct Option { char key[25], title[64], def[16]; bool number; double min, max, step; };
 static std::vector<Option> options(const char* addon) {
     std::vector<Option> o; char f[MAX_PATH + 80]; static thread_local char b[16384]; snprintf(f, sizeof f, "%s%s\\options.ini", g_root, addon); GetPrivateProfileSectionA("Options", b, sizeof b, f);
-    for (char* l = b; *l && o.size() < 100; l += strlen(l) + 1) {
+    for (char* l = b; *l && o.size() < cards::MOST; l += strlen(l) + 1) {
         Option q = {}; char t = 0; char* e = strchr(l, '='); if (!e || e - l > 24 || e == l) continue; memcpy(q.key, l, e - l); bool good = true; for (char* k = q.key; *k; k++) good &= isalnum((BYTE)*k) != 0;
         int n = sscanf(e + 1, "%63[^|]|%c|%15[^|]|%lf|%lf|%lf", q.title, &t, q.def, &q.min, &q.max, &q.step); q.number = t == 'n';
         if (good && ((t == 'b' && n == 3) || (t == 'n' && n == 6 && q.min < q.max && q.step > 0))) o.push_back(q); else say("addon %s: options.ini, cannot read %s", addon, q.key);

@@ -40,12 +40,16 @@ static U8* heap() { // null until the client has made it
     U8* o = found() ? *(U8* volatile*)g_heap : 0; if (!o || at<void**>(o, 0)[4] != g_free) return 0; U8* h = at<U8*>(o, 0x10); return h && at<U>(h, 0x1B4) & 2 && at<volatile U>(h, 0x1AC) ? h : 0; } // with a lock, and not empty
 static bool lock(U8* h) { auto l = &at<volatile LONG>(h, 0x1B8); for (int i = 0; InterlockedCompareExchange(l, 1, 0); i++) { if (i > 20000) return false; Sleep(0); } return true; } // as the client does it, but not for ever
 static void unlock(U8* h) { InterlockedExchange(&at<volatile LONG>(h, 0x1B8), 0); }
+static volatile bool g_whole; // `steps` is on: the unused end goes from the beginning of a piece on
+static U8* whole(void* at_, U& n) { // from where on the client can give these bytes back: from the beginning of an allocation. 0: none begins in them
+    U8* p = (U8*)at_; MEMORY_BASIC_INFORMATION m; for (int i = 0; i < 8 && VirtualQuery(p, &m, sizeof m); i++) { if (m.AllocationBase == p) return p; U k = (U)((U8*)m.BaseAddress + m.RegionSize - p); if (k >= n) return 0; p += k; n -= k; } return 0;
+}
 struct Look { U areas, back, sizes; };
 static Look look(U8* h) { // under the lock: what the client's function would return
     Look r = {}; Area* first = &at<Area>(h, 0x1BC); U8* top = at<U8*>(h, 0x18); U room = at<U>(h, 0xC), step = *g_step, end = room > 0x28 && step ? ((room - 0x28 + step - 1) / step - 1) * step : 0; Area* last = 0;
     if (top) for (Area* a = first; a; a = a->next) if (top >= a->at && top < a->at + a->size) { last = a; break; }
     bool link = false; for (Area* a = first; a; a = a->next) { r.areas++; r.sizes += a->size; link |= last && (U8*)a >= last->at && (U8*)a < last->at + last->size; if (a == first || (a->flags & 9) != 1) continue; U8* c = a->at + (-(U)a->at & 7); U head = at<U>(c, 4); if (!(head & 2) && c + (head & ~3u) >= a->at + a->size - 0x28) r.back += a->size; }
-    if (last && end && !link && (last->flags & 9) == 1 && last->size >= end) { MEMORY_BASIC_INFORMATION m; U8* p = last->at + last->size - end; if (VirtualQuery(p, &m, sizeof m) && m.BaseAddress == p && m.AllocationBase == p && m.State == MEM_COMMIT && m.RegionSize <= end) r.back += end; } return r;
+    if (last && end && !link && (last->flags & 9) == 1 && last->size >= end) { MEMORY_BASIC_INFORMATION m; U8* p = last->at + last->size - end; if (g_whole) p = whole(p, end); if (p && VirtualQuery(p, &m, sizeof m) && m.BaseAddress == p && m.AllocationBase == p && m.State == MEM_COMMIT && m.RegionSize <= end) r.back += end; } return r;
 }
 struct Small { U all, used, places, empty; }; // bytes held, bytes and places in use, pools in which nothing is
 static bool enter(CRITICAL_SECTION* l) { for (int i = 0; !TryEnterCriticalSection(l); i++) { if (i > 1000) return false; Sleep(0); } return true; }

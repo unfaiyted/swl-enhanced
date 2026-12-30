@@ -3,11 +3,13 @@ import com.GameInterface.QuestsBase;
 class SwlPadTrack {
     static var W:Number = 308; static var COL:Number = 28; static var FRESH:Number = 6000; static var NOTE:Number = 8000; static var FEW:Number = 3; /* steps of a quest that is not tracked */ // how long news stays, in ms
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var body:MovieClip; var sel:Number; var first:Number; var rows:Array; var was:String; var end:Number; var signals:Array;
-    var known:Object; var born:Number; var notes:Array; var news:Object; var names:Object; var col:Number; var pulses:Array; var live:Array; var dirty:Boolean; var inset:Number; var barTop:Number; var broad:Number; // known: quests seen so far; news: goals that just moved
+    var known:Object; var born:Number; var notes:Array; var news:Object; var names:Object; var col:Number; var pulses:Array; var live:Array; var dirty:Boolean; var inset:Number; var barTop:Number; var broad:Number; var stale:Boolean; var calm:Number; var looked:Number; var step:Number; var seen:String; var whole:String; // known: quests seen so far; news: goals that just moved
     function SwlPadTrack(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; sel = 0; first = 0; rows = []; was = ""; known = {}; born = getTimer(); notes = []; news = {}; names = {}; pulses = []; live = []; dirty = false; learn();
+        mc = m; host = b; open = false; sel = 0; first = 0; rows = []; was = ""; known = {}; born = getTimer(); notes = []; news = {}; names = {}; pulses = []; live = []; dirty = false; stale = true; calm = looked = step = 0; seen = whole = ""; learn();
         var Q:Object = QuestsBase; signals = [[Q.SignalTaskAdded, onTask], [Q.SignalGoalProgress, onGoal], [Q.SignalGoalFinished, onGoalDone], [Q.SignalMissionCompleted, onDone], [Q.SignalMissionFailed, onFailed], [Q.SignalMissionRemoved, onRemoved], [Q.SignalQuestRewardMakeChoice, onReward]];
         for (var i:Number = 0; i < signals.length; i++) signals[i][0].Connect(signals[i][1], this); SwlPadTurnIn.start(this, true);
+        var more:Array = [Q.SignalTaskAdded, Q.SignalGoalProgress, Q.SignalGoalFinished, Q.SignalGoalPhaseUpdated, Q.SignalGoalTimeLimitChanged, Q.SignalQuestEvent, Q.SignalQuestChanged, Q.SignalPlayerTiersChanged, Q.SignalTierCompleted, Q.SignalTierFailed, Q.SignalMissionCompleted, Q.SignalMissionFailed, Q.SignalMissionRemoved, Q.SignalCompletedQuestsChanged, Q.SignalQuestRewardMakeChoice, Q.SignalQuestRewardAcceptAcknowledged];
+        for (var j:Number = 0; j < more.length; j++) if (more[j] != undefined) { more[j].Connect(onQuests, this); signals.push([more[j], onQuests]); }
     }
     function stop():Void { SwlPadTurnIn.start(this, false); delete mc.onEnterFrame; for (var i:Number = 0; i < signals.length; i++) signals[i][0].Disconnect(signals[i][1], this); }
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; }
@@ -35,6 +37,23 @@ class SwlPadTrack {
         names = {}; var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) { var g:Array = SwlPadQuestData.goals(a[i].id); for (var j:Number = 0; j < g.length; j++) names["g" + g[j].id] = {quest:a[i].id, name:g[j].name}; }
     }
 
+    // ---- when to look ----
+    // Asking for all quests and their goals costs the client 2.4 ms, and nearly always nothing is new. So the list is made anew when the game says that something has changed, for a while after that (the game may say so before its own list is right), and when something else it shows has changed.
+    // For whatever the game does not announce there is a slow look, one small piece at a time: first which quests there are, then the goals of one after the other. Distance and time go on as ever.
+    static var SETTLE:Number = 2500; static var REST:Number = 4000; static var USED:Array = ["Show", "Sort", "Others", "Steps", "Max", "Distance", "HandIn"];
+    function onQuests():Void { stale = true; calm = getTimer() + SETTLE; SwlPadQuestData.rev++; }
+    function around():String { // everything else the list depends on, all of it cheap
+        var s:String = SwlPadQuestData.tracked() + "|" + covered(host.shown) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
+        var a:Array = SwlPadPost.rows().concat(SwlPadFound.rows()); for (i = 0; i < a.length; i++) s += "|" + a[i].id + a[i].name; var n:Number = SwlPadQuestData.waiting(); if (n > 0) { var r:Object = SwlPadTurnIn.row(); s += "|" + n + SwlPadTurnIn.busy + r.name + r.turn + r.pay; } return s;
+    }
+    function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
+    function look():Void { // three times a second
+        var now:Number = getTimer(); var s:String = around(); if (s != seen) { seen = s; stale = true; } if (stale || now < calm || over()) { redraw(); return; } if (!mc._visible) return;
+        if (now - looked > REST) { if (step == 0) { step = 1; if (SwlPadQuestData.mark(QuestsBase.GetAllActiveQuests()) != whole) { redraw(); return; } } else { while (step <= rows.length && !rows[step - 1].full) step++; if (step > rows.length) { step = 0; looked = now; } else { var r:Object = rows[step - 1]; step++; if (sum(lines(r, true)) != r.sum) { redraw(); return; } } } }
+        times();
+    }
+    static function sum(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) s += "/" + a[i].text; return s; }
+
     // ---- what to list ----
     function gather():Array { // the tracked quest first, then quests with news, then the rest
         var all:Array = SwlPadQuestData.list(false, SwlPadCfg.num("Quests.Sort")); var t:Number = SwlPadQuestData.tracked(); var out:Array = []; var others:Boolean = open || SwlPadCfg.num("Quests.Others") != 0; var n:Number = SwlPadQuestData.waiting(); var i:Number; var hot:Object = {}; out = SwlPadPost.rows().concat(SwlPadFound.rows());
@@ -60,13 +79,16 @@ class SwlPadTrack {
     // ---- drawing ----
     function redraw():Void {
         mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && !covered(host.shown));
-        if (!mc._visible) return;
-        var keep:Number = rows[sel].id; var next:Array = gather(); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
+        if (!mc._visible) return; stale = false; looked = getTimer(); step = 0;
+        var keep:Number = rows[sel].id; var next:Array = gather(); whole = SwlPadQuestData.mark(SwlPadQuestData.raw); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }
         var all:Boolean = SwlPadCfg.num("Quests.Steps") != 0; rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
-        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name + r.turn; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
+        for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name + r.turn; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; r.sum = sum(r.goals); if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
         sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
-        for (i = 0; i < live.length; i++) { var f:String = facts(live[i].q = newer(live[i].q), live[i].main); if (f != live[i].was) { live[i].was = f; var L:Array = live[i].t; for (var j:Number = 0; j < L.length; j++) L[j].text = f; } }
+        times();
+    }
+    function times():Void { // distance and time left, into the texts that are there
+        for (var i:Number = 0; i < live.length; i++) { var f:String = facts(live[i].q = newer(live[i].q), live[i].main); if (f != live[i].was) { live[i].was = f; var L:Array = live[i].t; for (var j:Number = 0; j < L.length; j++) L[j].text = f; } }
     }
     function hasNews(id:Number):Boolean { for (var k:String in news) if (news[k].quest == id) return true; return false; }
     function newer(q:Object):Object { for (var i:Number = 0; i < rows.length; i++) if (rows[i].id == q.id) return rows[i]; return q; }

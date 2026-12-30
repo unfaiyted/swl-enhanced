@@ -120,6 +120,48 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 `tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
 
+## First visits, the main thread's side
+
+Study of the evening of 2026-12-29. Data: `perf.csv` and `spikes.csv` of first visits to 3090, 3150 and 3050, all switches of the user on, other tests running beside it; and the 170 s of samples of the main thread in zone 3030, which are older than most switches and hold no first visit.
+
+**In short.** No step of taking in models on the main thread was found that makes a frame of 33 ms by itself; the longest seen is 11 ms. What there is above 50 ms on the main thread during these visits lies mostly in the last seconds before leaving a zone, not in arriving scenery. The rest cannot be named from the tables. `watch` was built to name it.
+
+### What the tables say
+
+- **Who is busy.** By `by_*` the long frames are work: `by_gpu` and `by_jobs` are 0 in every line, `by_wait` 0 to 3, and files the main thread waits for (`c_load`) 1 to 16 ms in 30 s outside changes of zone. In 3090 and 3150 more of them count for the main thread, late in 3050 for the drawing thread (39 against 9 in the half minute with 15,000 `meshes`).
+- **Frames over 50 ms from 8 s after arrival** (`spikes.csv`): main thread 20, drawing thread 11, neither 4. But 12 of the 20 are two rows of six: 3090 at 207 to 211 s and 3150 at 190 to 195 s, each the last frames before the next zone began (16 and 4 s later). The same row stands before every other change of that evening. So this is most likely the leaving, not play. LIKELY, from the times alone; the tables have no column for it. The frame of 484 ms in 3090 belongs there.
+- **What is left on the main thread during play: 8 frames**, 61 to 110 ms and two of about half a second: 3150 at 17 s (625 ms, noted as 571 ms of work) and at 180 s (546 ms, 511 ms of work), with 1 ms of files. The second is 11 s before that zone was left. Something done once, not a sum of small steps. OPEN what.
+- **"Neither"** is four frames of 70 to 88 ms, one of them within a row of leaving. The processor time behind it goes in steps of 10 ms and the time of such a frame is itself rounded, so part of it may be the two threads by turns. What is excluded: the graphics card and the job helpers (0 throughout), files (too few ms). Not excluded, and not to be told apart from the tables: a lock held by a loader, memory swapped out, the driver, and other programs taking the processors (3 to 8 of them were busy with our tests). Correction of the question: this is a small group, not a quarter of the problem.
+
+### The steps on the main thread
+
+One pass is the time without a break in one step, 0.5 ms exact. Sums over 170 s.
+
+| Step | Where | Longest pass | Passes over 8 ms | Sum | Limit per frame |
+|---|---|---|---|---|---|
+| characters come into view: messages of the server | 0x4210B0, 0x62BA62, 0x43BA3C | 15.2 ms (at least 8 characters) | 11 | 855 ms | one second, so in effect none. Must stay: later messages would wait too, perhaps an attack |
+| of it: the script of a character's effects | 0x8F2F90, 0x778301 | 5.5 ms | 0 | about 60 ms | none; see below |
+| of it: names of bones | 0x8F2D5A | 4 ms | 0 | 34 ms | taken away by `bones` |
+| jobs of the drawing thread for the main thread, nearly all of it a new step of detail put in | 0xC6BC79, 0xD1A630 | 11.1 ms | 3 | 616 ms | none. The list holds other commands whose order counts. `lumps` limits what is asked for, but only for things already in the picture |
+| files asked for | 0x95046C | - | - | - | about 100 files a turn, exists |
+| a file wanted at once | 0x94AF80 | see above | - | - | none, it waits; `loadwait` shortens the waiting |
+
+**What `spread`, `lumps`, `loadwait` and `unpack` leave:** first appearance of things (`lumps` lets it pass on purpose, as the marking of an attack may be among them), and the making of characters. `spread` and `unpack` work on the drawing thread.
+
+**The script of a character's effects.** Making a character builds for each effect in its list a new object with its formulas and commands (0x8F2FD4 to 0x91CBC0, 0x91DF40, then 0x778F.. to 0x763440). The description itself is found in the store. The time is spread over the building (taking apart commands, joining lists, looking up properties), no single place above a quarter. Each character needs objects of its own, as they hold its state. So nothing is done twice for nothing. No repair.
+
+### Ranking, by milliseconds saved in long frames
+
+| | What | Saves in a long frame | State |
+|---|---|---|---|
+| 1 | `watch`: find out what the two frames of half a second and the drawing thread's frames are | nothing by itself; the two alone are over 1,000 ms, all else on this side together is at most 15 ms a frame | built |
+| 2 | `bones` | up to 4 ms where people appear | built before |
+| 3 | `lumps` | up to about 8 ms | built before |
+| 4 | A limit for the first appearance of things | up to about 10 ms, 3 passes in 170 s | not built: nothing tells scenery from the marking of an attack there |
+| 5 | A limit for the messages of the server | up to 10 ms | not built: would hold back warnings |
+
+**To do in the game:** switch on `watch`, visit one or two zones that were not visited since the start, at least three minutes each, leave normally, `/perf`. Then `tools/frames frames.csv SecretWorldLegendsDX11.exe --after 8`, and `--each` for the frames above 300 ms.
+
 ## Looked at and dropped
 
 - The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.

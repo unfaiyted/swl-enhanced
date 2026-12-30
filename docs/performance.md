@@ -92,6 +92,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `texts` | a text is cut into pieces when it is first asked for, not all 395,025 at the start | memory, not speed: about 68 MB, see [client/addresses.md](client/addresses.md), section 8 | tests only |
 | `bones` | names of bones that cannot have the mark for an effect are passed over at a glance | against stutter: up to 4 ms in the frames in which many characters appear, 0.02% otherwise ([client/data.md](client/data.md), section 1) | tests only |
 | `gather` | Linux puts the client's memory into large pages while a zone loads ([platform.md](platform.md), section 1); nothing under Windows | 4 to 13% of the drawing thread is spent looking up small pages (counted in Agartha, 2026-12-29, times an estimated price); less can be won | tests only |
+| `steps` | the heap grows by 2 MB instead of 64 KB, so that Linux can use large pages from the start ([platform.md](platform.md), section 1); under Windows only fewer requests | a part of the same 4 to 13%, not to be added to `gather` | tests only: the client's own allocator, also with three threads at work |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
@@ -112,14 +113,19 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `onceonly` | the numbers and textures of a part are put together once for a drawing in colour, not twice | below 1.4% in a busy place, 0.3% in a quiet one; part of it is exempt | tests only, see "Blocks built for nothing" |
 | `keepblocks` | these blocks stay from frame to frame while nothing they are made of changes | 1.5 to 2.5% in a busy place (estimate), next to nothing in a quiet one | tests only, see "Blocks built for nothing" |
 | `lists` | short lists sorted by hand, the three lists of all models searched eight entries at a time ([client/lists.md](client/lists.md), 1 and 2) | at most 0.8% (estimate); perhaps a long frame at a change of zone | tests only: a list of 4 things 2,360 to 870 ticks, a model out of three lists of 10,000 19,300 to 3,950 |
+| `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.34 ms a frame, 3.3% of the drawing thread in Agartha at 88 fps, 0.26 ms at 30 fps; at most 1.6% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
+| `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
+| `points` | a loader converts the points of a new mesh without holding the lock for drawing ([client/models.md](client/models.md), 2) | against stutter, small: 0.03 to 0.1 ms for a part of a mesh on average, 1.6 to 5 ms for the largest (measured in the test) | tests only: same texture to the byte |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
+| `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
+| `groups` | changes nothing, counts groups of equal things in the colour of the picture, why they are not joined, and changes of material ([client/visibility.md](client/visibility.md), 2 and 3) | costs a little | tests only |
 
 Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
 
@@ -133,7 +139,7 @@ In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thr
 
 **Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
 
-**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which no switch covers. All of these are estimates from samples.
+**What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which `tide` was built for later. All of these are estimates from samples.
 
 ## Would not help
 

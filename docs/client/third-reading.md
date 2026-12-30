@@ -1,0 +1,105 @@
+# Third reading: what was built from the studies
+
+2026-12-29, by the one who wrote [second-reading.md](second-reading.md), on `creator` 6d7d83c. Read: `checks` (the 4 bytes at 0xC93349), the changes U1 to U4 and P2 ([uicode.md](uicode.md)), `gather`, `downloads`, `lists`, `bones`, and the counters `cold`, `news`, `starts`. **Nothing was tried in the game, nor under real Windows or another Wine;** what is said about those comes from reading.
+
+Run again here, all passed: the scene `asks`, and `ONLY=<name> test/wine.sh findchat` for `downloads`, `gather`, `lists` (with `cold`), `bones`, `starts`, `news`. `together` and `backwards` were not run.
+
+**Nothing has to be repaired before it goes to users.** One thing should be before the next comparison with `starts` on.
+
+## To repair, not urgent
+
+1. **`starts` keeps other switches from being taken out while files load.** `onWork` counts itself in `patch::g_in`, which all switches share, for as long as a loader works on a file. `quiet()` needs that count at 0 at two looks 20 ms apart, and gives up after about a second. While several loaders are busy it hardly ever is 0. Then the other switch counts as stuck: `/perf ab` ends and asks for a restart of the game, and the DLL can no longer be swapped. Tried with the real `src/quiet.h` and made-up loaders (files of 2 to 9 ms), ten tries each:
+
+   | loaders | pause up to 2 ms | pause up to 10 ms |
+   |---|---|---|
+   | 1 | 0 failed | 0 |
+   | 2 | 8 | 0 |
+   | 4 | 10 | 7 |
+   | 8 | 10 | 10 |
+
+   How busy the real loaders are was not measured. A single file that takes over a second would do the same to `starts` itself. **Cure:** a count of its own for `onWork`, as `downloads` has with `swlpad_dlIn`. Until then: no `/perf ab` with `starts` on while files load.
+2. **`gather`: the limit of 128 MB is for the whole session.** `g_did.added` only grows, also when the client has given the memory back. Once it is reached, only pieces that are wholly in memory are gathered, so after many zones it may do less. Safe, but the numbers of a long session would look worse than the idea is. `/perf` shows it as "pieces by our limit".
+3. **`turn()` in `tweaks.h`:** if switching *on* fails and our code cannot be left cleanly either, `g_stuck` is not set, and the DLL could be unloaded with a thread inside. Needs a failing `VirtualProtect` and a thread that stays over a second. By reading only.
+4. **U1:** `mark()` leaves out `m_Timeout`. If the game changed only the time limit of a tier and gave no signal, the old timer would stay. Whether it ever does is not known.
+5. **U1:** `around()` asks the kept `host.character` for the zone, not a new one. It matters only if a character is replaced without `frame()` seeing it gone. Not proven; the zone's name for the addons is asked anew. Asking for the character anew costs next to nothing there: about 0.02 ms (U2 counted 0.15 ms for eight), three times a second.
+6. **`starts` and `news`:** the 4 bytes at 0x95049D, 0x9504AD and 0xDA401F cross a border of 16 bytes (none crosses 64). The write is one, but a processor may fetch the instruction in two parts. No case is known; both are off by default.
+
+## Looked for and not found
+
+- **`checks`:** three arguments are taken off, 0 leads to 0xC93391, where eax, ecx, edx and esi are loaded anew; the 4 bytes lie within 8. If the second place is missing, the whole switch is off.
+- **U2:** `frame()` always asks for itself. No path was found on which a clock takes an answer from an earlier game frame. The stand-in cannot prove a real change of server.
+- **U3:** if the game's list were in another order, a subtitle would stand in its old place for half a second at most. A cutscene still has to be looked at.
+- **U4:** half-written files, a new core and an old DLL are covered; the longest text fits its 400 bytes.
+- **P2:** the comparison is the same, only one by one.
+- **`downloads`:** the way in is one entry of a table, its counter is its own, requests are passed on once. Turns here: 917,708 became 5,327 (10 files), 1,371,721 became 33,947 (60); the helpers' 5.5 and 5.9 s became 0.8 and 1.0. The documents say much the same. Under Windows `Sleep(1)` is about 1 ms only as long as the client's `timeBeginPeriod` holds; otherwise up to 16.
+- **`lists`:** stack and registers are right at all five places, and the two callers of the sort and the table keep nothing in xmm registers across them. The client's own order of locks is kept.
+- **`bones`:** `:`, `&` and bytes from 0x80 go to the client. 103,073 texts of 1,062 skeletons and a million made-up names: the same answer.
+- **`gather`:** says no under Windows and before Linux 6.1, and tries itself in a second process. It holds the client's locks only while it lists the areas, not while Linux copies. Here 50 pieces in 17 ms, the longest 0.9, and 2.6 ms with three threads at work. The game's own loading screens have not been measured.
+- **`cold`, `news`:** fixed tables, nothing grows. `news` looks under the client's own lock.
+
+# `told` and `tide`
+
+Same day, `study-less` at 257be4f, with its changes to `t_news.h` and `t_ahead.h`. The tests `news` (with `told`) and `tide` were run again on a copy: passed. Neither has been in the game.
+
+**Nothing found that breaks the client.** Both are off by default. Before `told` is tried: 1 and 2 below.
+
+## The three risks its builder named
+
+- **Groups taken singly out of the tree: right.** Compared step by step with 0xDA5205 to 0xDA526B: the same calls with the same registers, the same count, the same way of giving back the node. The pool of the groups (0x1BDF9B4) is named at two places in the whole program, where one is made (0xDA4B44) and where one is given free (0xDA5210), so a group in the list is alive.
+- **The lamp function 0xE18130: harmless, though the test has a stand-in.** Read whole, with 0xE179E0, the only thing it calls besides the client's complaints. It gives back one of the places for lamps' shadows: clears a bit and the place, counts down, sets `[group+0x48]` to -1. It takes no lock, does not touch the tree, sets no mark, and nothing in it depends on which group comes first.
+- **A missed report: 64 frames is too long.** That is 0.73 s at 88 fps and 2.1 s at 30, and fights are where it is slow. A frame with the net costs one look and the client's own way, at most some 0.6 ms (estimate from 0.39 by the clock and the 0.2 that `ahead` leaves), so every 64th is 0.01 ms a frame and every 16th 0.04, a tenth of what can be won.
+
+## To change
+
+1. **The net: every 16th frame, and at the latest 200 ms after the last.** The clock is read there anyway. `tell` works with the fixed 64 and must then count. It stays an error, not a price: the first miss still ends it. `news` must say 0 for long first, as its card says; it alone can find a writer that nobody found by reading.
+2. **When `told` has given up, `ahead` stays off too.** `g_needless` is only cleared in `set(false)`, so until the next start the client asks all without either. `news` is silent then as well, as `work()` returns before it looks. Cure: clear `g_needless` and call `judge()` when `g_dead` is set.
+3. **`tide` can stop helping, not urgent.** A water that goes away for good while its answer is open keeps one of 16 places. After 16 such the client waits as without us. Tried: the 17th waits. Never wrong, only without use. Cure: free places not asked about for some seconds.
+
+## Also looked at
+
+- `told`: the three questions are asked anew of each group, so one that told and is empty no longer, or has been done already, is handled rightly. On, off, and with `news` in either order: under the client's lock, tested with three threads.
+- `tide`: water in view was drawn in every frame of the test, with answers 0 to 4 frames late. With 3 or more it mostly waits again, so there it wins little. An answer for a question never put is refused by Direct3D and changes nothing. The function that puts the question has one more caller (0xC91982), and the one that waits three (0xC90DC6, 0xC91013, 0xC91AA0); these are not led through us. Whether they ever use the same water was not read.
+
+# `steps`
+
+Same day, `study-platform` at 3518051. The client's functions at 0x8B5170 (growing), 0x8B55E0 (trimming), 0x8B4930 (giving back) and 0x8B4BB0 (setting the end) read whole. The test `steps` was run again on a copy, with a part added: passed. Not in the game.
+
+**Nothing found that breaks the client.** One thing to change before it is tried.
+
+## To change
+
+1. **The heap can give a piece back at once and take it again.** The client trims by itself when more than 2 MB (0x2154B28) are unused at its end. With steps of 64 KB that is rare. With pieces of 2 MB it happens as soon as the block for which the heap grew is freed. Then `g_next` still points behind the piece that went, so the next one lies 2 MB further on and does not join: a hole of 2 MB stays, which others can use. That hole is also what ends the going back and forth. **So do not put `g_next` right alone.** Tried, one block of 40,000 bytes taken and given back 2,000 times:
+
+   | | grew | gave back | all, ms |
+   |---|---|---|---|
+   | the client | 1 | 0 | 1.3 |
+   | `steps` as built | 2 | 1 | 1.4 |
+   | only the place put right | 2,000 | 2,000 | 74 |
+   | place put right, one piece kept at the end | 1 | 0 | 0.8 |
+
+   Cure, both together: the place of the next piece is where the area with the end stops (`[heap+0x18] + [heap+0xC] + 0x28`), and `swlpad_stepsEnd` leaves one piece. `look()` in `t_trim.h` must then reckon the same way, or `heap_back_mb` says 2 MB too much.
+2. **`/perf` cannot say what took long.** `longest` holds finding the place and the first touch together. Two numbers, and how many were over 1 ms.
+
+## The questions
+
+- **Size and place written down: right.** The client goes on with `edi` everywhere, for the sum, the area and the end, and `edi` is what was really taken. Pieces that join one area stay allocations of their own.
+- **Giving back with both steps mixed: right.** 0x8B4930 goes from allocation to allocation, and since ours begins at the beginning of one and the area ends where one ends, it never stops half way. If nothing fits it gets "no", and the client does not ask again until the heap has grown.
+- **Out of addresses: right.** Nothing is refused that the client would have got. A round 2 MB hole in a free piece under 4 MB is not found; then 64 KB are taken.
+- **Hitches from emptying a page under the lock: not to be expected.** 200 pieces at the lowest priority: place found in 0.005 ms, first touch 0.003 to 0.06 in the middle in two runs, 0.08 to 0.11 at 95%, once 1.9. The setting of Linux here (`defrag` = `defer+madvise`) does not tidy memory during the touch; with `always` it may. The 12 ms are probably our test being put aside, not proven. A change of zone with 71 to 318 MB of growth is 36 to 159 pieces, some 4 to 16 ms spread over the loading.
+- **Taking the next piece beforehand on a thread of ours: not now.** It would add a thread, a handover and 2 MB more, against 0.1 ms. Worth it only if the count over 1 ms from the game says so.
+- **After a DLL swap** `steps` is off until the next start. Pieces already taken stay valid, but the unused end then hardly ever goes back.
+
+# `Watch`
+
+`addons/perf/watch.h` at ad7cb6c. Its test passed on a copy. **It may be switched on:** in the compiled code only GetThreadContext is called while a thread stands, and every way from there leads to ResumeThread. Before a recording:
+
+1. **The limit of 10 ms counts the wrong time.** It holds the wait until the thread stands, and a thread inside the kernel stands only when it comes out. 1,500 looks each: a thread that writes to the disk 0.5 ms in the middle, up to 269, three over 10; one that takes and gives back 256 MB up to 14, 18 over 10. From GetThreadContext to ResumeThread it was 0.007 to 0.008 in the middle, 1.4 at most. So the frames made of files and memory are cut off, and after five nothing is looked at. Count only that second part.
+2. **`list()` has no limit.** Once a minute it stops every thread of the process up to four times, also right after a frame that was cut off.
+
+The limit cannot shorten a stop, it is looked at afterwards. If our thread loses its processor just then, that is a hitch, not a hang.
+
+# The repairs
+
+Read at 1d3aabb (`starts`, `shipped`, `gather`, `turn()`) and 19f298b (`told`, `tide`). Tests `turn`, `starts`, `gather`, `shipped`, `news` and `tide` run again on copies: passed. All points above are settled, nothing new to repair.
+
+- **`gather`, a rest:** a page we added that the client uses later still counts as ours. The limit can still fill up over a long session, but slower, and it is safe.
