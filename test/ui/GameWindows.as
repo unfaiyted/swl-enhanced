@@ -95,6 +95,7 @@ class GameWindows {
     else if (a[0] == "map") { if (a[1] == undefined) MapStub.start(); else MapStub.tell(a); }
     else if (a[0] == "tip") { var tb:SwlPadBar = SwlPadBar.inst; if (a[1] == "new") { tb.tip.gone(); tb.tip = new SwlPadTip(tb.root.createEmptyMovieClip("tip", 69), tb); } else if (a[1] == "fight") tb.tip.fight = function() { return a[2] == "1"; }; else { var tc:Object = tb.tip.ground.getBounds(_root); var ts:Object = tb.shown == 18 ? tb.map : tb.screens[tb.shown]; var tk:Number = ts.mc._xscale / 100; var tr:Array = SwlPadTip.table(); var th:Number = 0; for (var ti:Number = 0; ti < tr.length; ti++) if (tr[ti][0] == tb.shown) th = tr[ti][2] * tk; if (tb.shown == 18) th = tb.map.H * tk; GameWindows.log("TIPSTATE " + [tb.tip.on_, tb.tip.hint.text, tb.tip.seen, Math.round(tb.tip.mc._y), Math.round(tb.tip.mc._y + 26 * tk), Math.round(ts.mc._y), Math.round(ts.mc._y + th), Math.round(tc.xMin), Math.round(tc.xMax)].join("|")); } }
     else if (a[0] == "world") WorldStub.start(a.slice(1));
+    else if (a[0] == "tipbox") TipBox.fire(a.slice(1));
     else if (a[0] == "links") LinkStub.fire(a.slice(1));
     else if (a[0] == "moved") MovedStub.fire(a.slice(1));
     else if (a[0] == "prompt") PromptStub.start(a.slice(1)); else if (a[0] == "loot") LootStub.start(a.slice(1));

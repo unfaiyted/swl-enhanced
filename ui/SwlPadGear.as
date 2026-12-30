@@ -166,7 +166,7 @@ class SwlPadGear {
         var inside:Boolean = mode == FITS; var pos:Number = inside ? list.current().id : slots[sel].pos; var inv:Object = inside ? host.bag : host.gadgets; if (inv.GetItemAt(pos) == undefined) return;
         var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv.GetInventoryID(), pos); if (d == undefined) return; var other:Array = [];
         if (inside && worn(sel) != undefined) { var e:Object = T.TooltipDataProvider.GetInventoryItemTooltipCompareInventoryItem(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0), slots[sel].pos, host.bag.GetInventoryID(), pos); if (e != undefined) { e.m_IsEquipped = true; other.push(e); } }
-        tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(edge, T.TooltipInterface.e_OrientationHorizontal, 0, d, other));
+        tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(edge, T.TooltipInterface.e_OrientationHorizontal, 0, d, other)), edge, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

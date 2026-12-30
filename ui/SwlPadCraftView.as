@@ -16,7 +16,7 @@ class SwlPadCraftView {
         pick = new SwlPadPick(mc, "pick", host, W - 12, H - 36); question(); buy = new SwlPadBuy(mc, "buy", host, H); buy.mc._x = -GAP - SwlPadBuy.W;
     }
     function settle():Void { // the list of what can be bought stands at the left, as in the game; the bench makes room, and both get smaller only where the screen is too narrow
-        SwlPadArt.fit(mc, W, H); if (!buy.open) return; var v:Object = Stage["visibleRect"]; var was:Number = mc._yscale / 100; var all:Number = W + GAP + SwlPadBuy.W; var k:Number = Math.min(was, (v.width - 2 * SwlPadArt.EDGE) / all); mc._xscale = mc._yscale = k * 100; mc._x = v.x + (v.width - all * k) / 2 + (GAP + SwlPadBuy.W) * k; mc._y += H * (was - k) / 2;
+        SwlPadArt.fit(mc, W, H); if (!buy.open) { SwlPadTipAt.room(mc, W, 1); return; } var v:Object = Stage["visibleRect"]; var was:Number = mc._yscale / 100; var all:Number = W + GAP + SwlPadBuy.W; var k:Number = Math.min(was, (v.width - 2 * SwlPadArt.EDGE) / all); mc._xscale = mc._yscale = k * 100; mc._x = v.x + (v.width - all * k) / 2 + (GAP + SwlPadBuy.W) * k; mc._y += H * (was - k) / 2;
     }
     function cell(p:MovieClip, n:String, x:Number, y:Number, scale:Number):Object { // a slot with the marks of this screen: worn, and what the game says about something to be used up
         var s:SwlPadSlot = new SwlPadSlot(p, n, x, y, scale == undefined ? 100 : scale); var k:MovieClip = s.mc; var on_:MovieClip = SwlPadArt.clip(k, "worn"); SwlPadArt.box(on_, 2, 2, 17, 17, 3, SwlPadArt.GROUND, 85); SwlPadArt.text(on_, "t", 0, 0, 21, 13, "center", true, SwlPadArt.COIN).text = "E"; on_._visible = false;
@@ -70,7 +70,7 @@ class SwlPadCraftView {
         var y:Number = 52 + a.rows.length * 36; var g:MovieClip = q.shade; if (g.high != y) { g.high = y; SwlPadArt.wipe(g); SwlPadArt.box(g, -q._x, -q._y, W, H, 6, SwlPadArt.GROUND, 70); SwlPadArt.glass(g, 0, 0, 520, y + 90, 6, 97); } sure.mc._y = y; qhelp.mc._y = y + 62; sure.show(a.more); qhelp.text = host.helpAsk(a.act.keep ? "take it out" : a.act != undefined ? "destroy it" : a.what == "fuse" ? "fuse" : "upgrade");
     }
     function showTip():Void {
-        var T:Object = _global.com.GameInterface.Tooltip; var e:Object = c.list[c.sel]; if (c.side == 0 && c.place(c.spot) < 0) return; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || c.current() == undefined) return; var d:Object = c.side == 0 ? T.TooltipDataProvider.GetInventoryItemTooltip(c.bench.GetInventoryID(), c.place(c.spot)) : T.TooltipDataProvider.GetInventoryItemTooltip(c.source(e).GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        var T:Object = _global.com.GameInterface.Tooltip; var e:Object = c.list[c.sel]; if (c.side == 0 && c.place(c.spot) < 0) return; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || c.current() == undefined) return; var d:Object = c.side == 0 ? T.TooltipDataProvider.GetInventoryItemTooltip(c.bench.GetInventoryID(), c.place(c.spot)) : T.TooltipDataProvider.GetInventoryItemTooltip(c.source(e).GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
 }

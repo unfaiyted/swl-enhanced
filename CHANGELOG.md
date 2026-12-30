@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **The game's tooltips stand beside our windows**, upper edges level, instead of hanging down from the middle over the health bar and the cross hotbar. Where a window left too little room, as the abilities, the auction house and crafting did, the tooltip covered the middle of it; those windows now move a little to the left when they open
+- **The click felt for a button in our menus is firmer** (Rumble): 45 ms instead of 20, and stronger. One of 20 ms was sometimes over before the controller was told, or too weak to notice
 - **"Only you tilt the camera"**, a setting under Controls > Camera (`KeepTilt`), on by default: while you play with a controller, the game no longer changes how far the camera looks up or down. It still did so when you came out of deep water, even with "The game moves the camera too" off. `swlpad.log` says when something else tilts the view, and also when the right stick does it while hardly out of its dead zone: then raise `LookDeadzone`. Not tried in the game yet
 - Fixed: the line "the right stick rests at" could fill `swlpad.log` 20 times in one second
 - **Make the shaders anew**, for a test or if something looks wrong: three rows in Addons > Perf > Against stutter, or `/perf shaders clear`, `clear all` and `restore`. It happens at the next start of the game; the old ones are put aside and can be brought back. Not tried in the game yet

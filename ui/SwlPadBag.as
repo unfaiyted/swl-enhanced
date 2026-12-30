@@ -13,7 +13,7 @@ class SwlPadBag {
         grid = new SwlPadCells(mc, "grid", b, 27, 82, 10, 6, this); detail = new SwlPadDetail(mc, "detail", b, 14, 371, W - 28); ask = detail.ask; more = new SwlPadMore(b, ask); help = new SwlPadHint(mc, "help", 14, H - 31, W - 28, 13, "center", false, SwlPadArt.SOFT); pick = new SwlPadPick(mc, "pick", b, W - 12, H - 36); split = new SwlPadSplit(mc, "split", b, W - 12, H - 36);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; settle(); say(""); hideTip(); split.drop(); if (v) { SwlPadArt.place(mc, W, H); still = 0; ask.touch(); redraw(); }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; settle(); say(""); hideTip(); split.drop(); if (v) { SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; ask.touch(); redraw(); }
     }
     function bag():com.GameInterface.Inventory { // mission items have a bag of their own
         return tab == MISSION ? host.quest : host.bag;
@@ -90,7 +90,7 @@ class SwlPadBag {
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || grid.item() == undefined) return;
         var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(bag().GetInventoryID(), grid.pos()); if (d == undefined) return;
-        tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

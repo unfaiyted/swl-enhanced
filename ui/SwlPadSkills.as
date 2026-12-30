@@ -23,7 +23,7 @@ class SwlPadSkills {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); placing = false; forget(); wait = undefined; said = ""; if (!v) { if (page == 2) anima.show(false); return; }
-        SwlPadArt.place(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); still = late = 0; readList();
+        SwlPadArt.place(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); SwlPadTipAt.room(mc, SwlPadSkillsView.W, 1); still = late = 0; readList();
         if (weapon == undefined) { weapon = 0; for (var i:Number = WEAPONS.length - 1; i >= 0; i--) if (worn(i) == 1) weapon = i; } // start at the main weapon
         if (page == 2) anima.show(true); turn(0, 0);
     }
@@ -154,7 +154,7 @@ class SwlPadSkills {
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var f:FeatData = current(); var d:Object; var id:Number;
         if (placing) { id = spellAt(slot); if (id) d = T.TooltipDataProvider.GetSpellTooltip(id, 0); }
         else if (f != undefined && view.panel.cut) d = canEquip(f) ? T.TooltipDataProvider.GetSpellTooltip(f.m_Spell, 0) : T.TooltipDataProvider.GetFeatTooltip(f.m_Id, false);
-        if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
+        if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, SwlPadSkillsView.W, SwlPadSkillsView.H);
     }
     function roll(d:Number):Boolean { if (page == 2 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
