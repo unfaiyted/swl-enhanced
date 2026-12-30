@@ -19,7 +19,7 @@ struct Thread { DWORD id = 0; HANDLE h = 0; DWORD teb = 0, top = 0; }; static Th
 static int g_owned[4]; // looks in which the lock was held by main, render, another, nobody
 struct Way { DWORD leaf, module, at[WAYS]; int n, count; float first, last, stop; }; static Way g_ways[KINDS][ROWS]; static int g_rows[KINDS], g_notes[KINDS], g_more[KINDS]; // module: where the innermost address belongs. at: from the inside out. stop: the longest until it stood
 static CONTEXT g_ctx; static DWORD g_copy[COPY / 4]; static LONGLONG g_freq, g_heldMost, g_heldAll, g_stopMost; static double g_stood, g_standing; // held: how long threads stood, stop: how long until one did. g_stood: the last one, in ms. g_standing: the longest of this look
-static unsigned g_held, g_frames, g_skipped; static double g_long; static double g_tooLong = 10; static int g_patience = 5, g_slow; static HANDLE g_end, g_thread;
+static unsigned g_held, g_frames, g_skipped, g_waited; /* waited: looks before which it took longer than the limit until the thread stood */ static double g_long; static double g_tooLong = 10; static int g_patience = 5, g_slow; static HANDLE g_end, g_thread;
 struct Frames { volatile LONG* head; LONGLONG (*at)(LONG); float (*ms)(LONG); volatile bool* on; int (*turn)(); std::string (*about)(int); void (*put)(const char*); }; static Frames g_f; // the ring of frames: how many so far, when one ended, how long it was. turn: the client's own number of the frame. about: the columns in front of a line, once the frame is over
 static LONGLONG ticks() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
 static double ms(LONGLONG t) { return t * 1000. / g_freq; }
@@ -47,7 +47,7 @@ static bool note(Thread& t, int who, float at, bool owns = false) { // owns: onl
     if (ok && g_ctx.Esp < t.top) { from = std::max((DWORD)g_ctx.Esp, (DWORD)*(volatile DWORD*)(t.teb + 8)) & ~3u; if (from < t.top) { n = std::min((DWORD)COPY, t.top - from) / 4; auto s = (volatile const DWORD*)from; for (DWORD i = 0; i < n; i++) g_copy[i] = s[i]; } } // never below what the stack has so far: there is the page that makes it grow
     ResumeThread(t.h);
     // ---- and now it runs again ----
-    LONGLONG held = ticks() - stands, stop = stands - a; g_stood = ms(held); g_standing = std::max(g_standing, g_stood); g_stopMost = std::max(g_stopMost, stop); g_held++; g_heldAll += held; g_heldMost = std::max(g_heldMost, held); if (!ok || !n) return false;
+    LONGLONG held = ticks() - stands, stop = stands - a; g_stood = ms(held); g_standing = std::max(g_standing, g_stood); g_stopMost = std::max(g_stopMost, stop); g_waited += ms(stop) > g_tooLong; g_held++; g_heldAll += held; g_heldMost = std::max(g_heldMost, held); if (!ok || !n) return false;
     Way w; w.leaf = g_ctx.Eip; w.n = 0; w.count = 1; w.first = w.last = at; w.stop = (float)ms(stop); for (DWORD i = 0; i < n && w.n < WAYS; i++) if (called(g_copy[i])) w.at[w.n++] = g_copy[i];
     MEMORY_BASIC_INFORMATION m; w.module = VirtualQuery((void*)w.leaf, &m, sizeof m) && m.State == MEM_COMMIT ? (DWORD)m.AllocationBase : 0; g_notes[who]++;
     for (int i = 0; i < g_rows[who]; i++) { Way& o = g_ways[who][i]; if (o.module == w.module && o.n == w.n && !memcmp(o.at, w.at, w.n * 4)) { o.count++; o.last = at; o.stop = std::max(o.stop, w.stop); return true; } }
@@ -90,7 +90,7 @@ static DWORD WINAPI run(void*) {
 static void end() { for (auto& t : g_t) close(t); for (int i = 0; i < g_others; i++) close(g_o[i]); g_others = 0; letgo(); }
 static bool start(const Frames& f, DWORD main, DWORD render, const volatile DWORD* lock = 0) { // from our own thread, which is neither of the two
     LARGE_INTEGER q; QueryPerformanceFrequency(&q); g_freq = q.QuadPart; g_f = f; g_lock = lock; letgo(); for (const char* n : {(const char*)0, "d3d11.dll", "dxgi.dll", "d3dcompiler_43.dll", "d3dcompiler_47.dll"}) code(n);
-    g_held = g_frames = g_skipped = 0; g_slow = 0; g_heldMost = g_heldAll = g_stopMost = 0; g_long = 0; g_ids[0] = main; g_ids[1] = render; bool a = open(g_t[0], main), c = open(g_t[1], render); if (!a && !c) { letgo(); return false; } list();
+    g_held = g_frames = g_skipped = g_waited = 0; g_slow = 0; g_heldMost = g_heldAll = g_stopMost = 0; g_long = 0; g_ids[0] = main; g_ids[1] = render; bool a = open(g_t[0], main), c = open(g_t[1], render); if (!a && !c) { letgo(); return false; } list();
     g_end = CreateEventA(0, TRUE, FALSE, 0); g_thread = g_end ? CreateThread(0, 128 << 10, run, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0) : 0; if (g_thread) return true; if (g_end) CloseHandle(g_end); g_end = 0; end(); return false;
 }
 static bool stop() { if (!g_thread) return true; SetEvent(g_end); if (WaitForSingleObject(g_thread, 5000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); CloseHandle(g_end); g_thread = g_end = 0; end(); return true; } // it always finishes a look first, so nobody is left standing
