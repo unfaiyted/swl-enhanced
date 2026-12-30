@@ -131,8 +131,10 @@ steps = open hotbar
   wait 700
   press down 3
   wait 900
+  close
+  wait 300
   open hotbar
-  wait 700
+  wait 900
   press r1
   wait 1000
   shot hotbar-look How the hotbar looks
@@ -261,9 +263,10 @@ say = The lore you have found.
 take = steps
 steps = open lore
   wait 1700
+  shot lore Lore
   press r1
   wait 1000
-  shot lore
+  shot achievements Achievements
 caption = Lore
 
 [agents]
@@ -275,7 +278,7 @@ take = steps
 steps = open agents
   wait 1700
   shot agents
-  press r1
+  press r1 2
   wait 1000
   shot agents-people Your agents
 caption = Agents

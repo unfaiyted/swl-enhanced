@@ -22,11 +22,11 @@ Taken in the running game with [`tools/shoot`](showcase.md), which also writes t
 | *still to be taken*<br>The large map: every goal of your quests | ![Small map while you play](pictures/map.webp)<br>Small map while you play |
 | *still to be taken*<br>The large map | *still to be taken*<br>Teleport |
 | *still to be taken*<br>Teleport | *still to be taken*<br>Lore |
-| *still to be taken*<br>Agents | *still to be taken*<br>Your agents |
-| *still to be taken*<br>Crafting | *still to be taken*<br>Trying on clothes |
-| *still to be taken*<br>Dressing room | *still to be taken*<br>Mounts, pets and emotes |
-| *still to be taken*<br>Pets | *still to be taken*<br>Group finder |
-| *still to be taken*<br>Challenges |  |
+| *still to be taken*<br>Achievements | *still to be taken*<br>Agents |
+| *still to be taken*<br>Your agents | *still to be taken*<br>Crafting |
+| *still to be taken*<br>Trying on clothes | *still to be taken*<br>Dressing room |
+| *still to be taken*<br>Mounts, pets and emotes | *still to be taken*<br>Pets |
+| *still to be taken*<br>Group finder | *still to be taken*<br>Challenges |
 
 ## Hotbar, settings, addons
 

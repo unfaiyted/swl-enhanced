@@ -173,8 +173,8 @@ class Film:
     def save(self, a, b, to):  # without coding it a second time; begins at the quarter of a second before a
         a = max(0.0, a); got = sorted(f for f in self.dir.glob("*.ts") if a - 1 < int(f.stem) < b); 
         if not got or not self.ff or self.ff.returncode: raise Trouble("nothing was filmed" + (": " + (self.dir / "said").read_text()[-120:] if (self.dir / "said").exists() else ""))
-        lst = self.dir / "join"; lst.write_text("".join(f"file '{f.name}'\n" for f in got)); t = OUT / f".{to}"; off = max(0.0, a - int(got[0].stem))
-        r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-ss", f"{off:.3f}", "-t", f"{b - a:.3f}", "-c", "copy", "-an", "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", str(t)], capture_output=True, text=True)
+        lst = self.dir / "join"; lst.write_text("".join(f"file '{f.name}'\n" for f in got)); t = OUT / f".{to}"; first = int(got[0].stem); off = int(max(0.0, a - first) * 4 + .01) / 4; a = first + off
+        r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-ss", f"{max(0, off - .005):.3f}", "-t", f"{b - a:.3f}", "-c", "copy", "-an", "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", str(t)], capture_output=True, text=True)
         if r.returncode or long(t) < min(.5, (b - a) / 2): t.unlink(missing_ok=True); raise Trouble("the film could not be cut: " + r.stderr[-120:])
         t.replace(OUT / to); shutil.rmtree(self.dir, ignore_errors=True); return long(OUT / to)
 
