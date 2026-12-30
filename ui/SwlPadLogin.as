@@ -101,17 +101,19 @@ class SwlPadLogin {
     // ---- shaders that are still being made ----
     // The player presses play while Perf still makes shaders: the press waits here, with the progress, until they are done or the player goes on without. The game's button, Enter and a double click all end in one function of
     // its screen, so that one is taken, on this one screen only, and given back when we go. The press goes through later as the game would have done it; nobody is let in who has not pressed. No numbers from the DLL, or none that move: no waiting.
-    static var FEW:Number = 20; static var STUCK:Number = 20000; static var PW:Number = 470; static var PH:Number = 196;
+    static var FEW:Number = 20; static var STUCK:Number = 20000; static var CALM:Number = 400; // the numbers also vanish when the connection goes: CALM ms with none left, on this screen, and nothing of the game above it
+    static var PW:Number = 470; static var PH:Number = 196;
     var gate:MovieClip; var enters:Function; var hold:Object; var room:MovieClip; var under:MovieClip; var made:Array; var grew:Number; var keys:SwlPadHint;
     function shaders(s:String):Void { if (s == undefined || s == "") { made = undefined; return; } var a:Array = s.split(" "); for (var i:Number = 0; i < 3; i++) { a[i] = parseInt(a[i], 10); if (isNaN(a[i])) { made = undefined; return; } } if (made == undefined || made[0] != a[0] || made[1] != a[1]) grew = getTimer(); made = a; }
     function open():Number { return made == undefined || getTimer() - grew > STUCK ? 0 : Math.max(0, made[1] - made[0]); }
     function watch():Void {
         var c:MovieClip = find("logincharacterselection", "LoginStatusChanged").m_CharacterSelection; if (alive(c) && c.swlpadgate == undefined && typeof(c.NextButtonEventHandler) == "function") { drop(); var self:SwlPadLogin = this; gate = c; enters = c.NextButtonEventHandler; c.swlpadgate = true; c.NextButtonEventHandler = function() { self.enter(); }; }
-        if (hold == undefined) return; if (!shown(gate) || gate.m_SelectedCharacterId != hold.who) drop(); else if (open() == 0) release(false); else progress();
+        if (hold == undefined) return; if (!shown(gate) || gate.m_SelectedCharacterId != hold.who) { drop(); return; } if (!Key.isDown(Key.ENTER)) hold.up = true;
+        if (open() > 0) { hold.none = undefined; progress(); } else if (stage.name != "shaders") hold.none = undefined; else if (hold.none == undefined) hold.none = getTimer(); else if (getTimer() - hold.none >= CALM) release(false);
     }
     function unwatch():Void { drop(); if (gate.swlpadgate) { delete gate.NextButtonEventHandler; delete gate.swlpadgate; } gate = undefined; }
     function enter():Void { // the game's own way in, whoever pressed
-        if (hold != undefined) { if (getTimer() - hold.at >= 400) release(true); return; } var s:MovieClip = gate.m_CharacterList.m_CharacterSelectionScrollingList; // Enter a second time: without waiting
+        if (hold != undefined) { if (hold.up && getTimer() - hold.at >= 400) release(true); return; } var s:MovieClip = gate.m_CharacterList.m_CharacterSelectionScrollingList; // Enter a second time: without waiting. Not while it is still held down from the first
         if (_global.swlpadgo || open() < FEW || create(s) || !(gate.m_SelectedCharacterId != 0)) { enters.call(gate); return; }
         hold = {who:gate.m_SelectedCharacterId, at:getTimer()}; say("data " + hold.at + " shaderwait=1"); say("login screens: waits for shaders, " + open() + " left"); panel(); progress();
     }

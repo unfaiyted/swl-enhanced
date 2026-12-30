@@ -1,8 +1,26 @@
 # What waits for a trial in the game
 
-Everything here is built and tested outside the game, and nothing of it has a number from the game yet. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
+Everything here is built and tested outside the game. What has a number from the game stands under the next heading; the rest waits. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
 
 Before each block: no tests and no updates running, other programs quiet. `/perf` before anything is changed, because each change sets the counters back to 0.
+
+## Measured on 2026-12-30
+
+Until 09:38 that day the computer was short of memory (left-over helpers of our own tests had filled the swap), so single long frames from before may have come from that and not from the game.
+
+| Switch | In the game | So |
+|---|---|---|
+| `ready` | 21,619 shaders in 76.7 s at the login. After that 1 shader held up the drawing in The Carpathian Fangs (19 ms), 2 in The Savage Coast, none in Kingsmouth Town and The Shadowy Forest | works; about 11,000 of 66,300 were still open |
+| `lists` | longest frame of the lists 11.5 ms instead of an estimated 91, and 24 instead of 106 | stays on |
+| `symbols` | 110 MB given back | stays on |
+| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
+| `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
+| `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
+| `pointer` | no number, its check never ran; repaired | read its line again |
+| `news` | "nobody told: 0" in 57,559 frames | `told` may be tried |
+| `gather` | large pages from 60 to 188 MB | frames not measured yet |
+| even camera | uneven share of the turning 19 to 43% with it, 55 to 153% without | on by default |
+| `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)
 
