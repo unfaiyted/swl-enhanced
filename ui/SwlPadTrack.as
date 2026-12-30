@@ -43,7 +43,7 @@ class SwlPadTrack {
     static var SETTLE:Number = 2500; static var REST:Number = 4000; static var USED:Array = ["Show", "Sort", "Others", "Steps", "Max", "Distance", "HandIn"];
     function onQuests():Void { stale = true; calm = getTimer() + SETTLE; SwlPadQuestData.rev++; }
     function around():String { // everything else the list depends on, all of it cheap
-        var s:String = SwlPadQuestData.tracked() + "|" + covered(host.shown) + "|" + host.character.GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
+        var s:String = SwlPadQuestData.tracked() + "|" + covered(host.shown) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
         var a:Array = SwlPadPost.rows().concat(SwlPadFound.rows()); for (i = 0; i < a.length; i++) s += "|" + a[i].id + a[i].name; var n:Number = SwlPadQuestData.waiting(); if (n > 0) { var r:Object = SwlPadTurnIn.row(); s += "|" + n + SwlPadTurnIn.busy + r.name + r.turn + r.pay; } return s;
     }
     function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
