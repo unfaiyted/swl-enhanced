@@ -185,6 +185,22 @@ The thread that draws waits only microseconds; the time passes behind it, and th
 
 **So:** no switch `ready`. The one lead left is to let `shipped` find the neighbours above.
 
+### Making them outside the game: PROVEN for pixel and vertex shaders (2026-12-29)
+
+`ready` (`addons/perf/work.h`) makes them in a second process. All 380 variants for `instance` that this computer's client had made itself came out the same to the byte, with one thread at idle priority on a busy computer:
+
+| Source | Shaders | ms each |
+|---|---|---|
+| `colp_model.vsh` | 118 | 2,066 |
+| `colp_model.psh` | 152 | 32 |
+| `smgen.vsh` | 68 | 1,360 |
+| `smgen.psh` | 38 | 19 |
+| `dpp.vsh` | 4 | 858 |
+
+- **A vertex shader for many things at once takes one to two seconds**, the one for a single thing 19 ms (median). So the slow ones of `smgen` seen earlier were these.
+- The client does not tell the compiler every option. `shaders.xml` and `shaders.dx11.xml` list for each stage the ones that count (`VSFlags`, `PSFlags`, with `#` or without); from that comes the mask at +0x38 of a group. An option outside it stays undefined (0xDBE980, 0xE21340). It matters: `dpp.inc` gives `VERTEXCOLOR` a value of its own if nobody else did. With a debug mode one more word is told (0xDBEA21).
+- Still to make here, if each known shader is to have its variant: at most 661 of `colp_model.vsh`, 581 of `colp_model.psh`, 10 of the others. By the times above 23 minutes for one thread. Many of them may never be wanted, as the client joins only two or more of a thing.
+
 ## What the pixels cost
 
 On this computer nothing: the wait for the card is 0.02 to 0.3 ms a frame. All below is for weaker cards, read from the sources and not measured. Which part of a frame shadows, lamps, water and effects take on the card cannot be told from the sources; it needs timers on the card (`passes` times the processor only).
@@ -221,4 +237,4 @@ To change a shader means handing the client other code for each of its thousands
 
 ## Not reached
 
-Which source file was changed. Which options cause `ReloadCache`. Whether the shaders for `instance` are the ones that take about a second (three of `smgen`'s vertex shaders took 813 to 1,259 ms). The sources of water, particles, depth of field, light shafts and colours were only skimmed. Changes of states and constants per frame, beyond what [drawing.md](drawing.md) has.
+Which source file was changed. Which options cause `ReloadCache`. The sources of water, particles, depth of field, light shafts and colours were only skimmed. Changes of states and constants per frame, beyond what [drawing.md](drawing.md) has.

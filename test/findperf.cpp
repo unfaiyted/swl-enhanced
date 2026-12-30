@@ -28,9 +28,9 @@ static LONG g_ours, g_passed; static LONG CALLBACK behind(EXCEPTION_POINTERS* p)
 #include "findcopies.h"
 #include "findonce.h"
 #include "findshipped.h"
-static bool readyTest(char* b) { // makes real shaders, in a copy of our DLL as the addon is one: test/readytwin.h
+static bool readyTest(char* b, int from_, int to) { // makes real shaders, in a copy of our DLL as the addon is one: test/readytwin.h
     char from[MAX_PATH]; GetModuleFileNameA(0, from, sizeof from); strcpy(strrchr(from, '\\') + 1, "shiptwin.dll"); HMODULE m = LoadLibraryA(from); auto f = m ? (int(__cdecl*)(HMODULE, int))GetProcAddress(m, "twin") : 0; auto said = m ? (const char*(__cdecl*)())GetProcAddress(m, "twinSaid") : 0; if (!f || !said || !f((HMODULE)b, 0)) return puts("FAIL ready: the copy cannot be loaded"), false;
-    bool all = true; for (int how = 0; how < 3; how++) { bool ok = f((HMODULE)b, 12 + how) != 0; printf("%s ready: %s\n", ok ? "ok  " : "FAIL", said()); all &= ok; } FreeLibrary(m); return all;
+    bool all = true; for (int how = from_; how < to; how++) { bool ok = f((HMODULE)b, 12 + how) != 0; printf("%s ready: %s\n", ok ? "ok  " : "FAIL", said()); all &= ok; } FreeLibrary(m); return all;
 }
 int main(int c, char** v) {
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
@@ -46,7 +46,7 @@ int main(int c, char** v) {
         for (auto t : all) { if (t->can(t->why, sizeof t->why) && t->set(true)) on.push_back(t); else { printf("FAIL %s, with those before it on: %s\n", t->name, t->why); bad = 1; } }
         for (size_t i = on.size(); i--;) if (!on[i]->set(false)) { printf("FAIL %s does not go off\n", on[i]->name); bad = 1; } if (!same()) { printf("FAIL %s: the client is not as before\n", v[2]); bad = 1; }
         printf("%s %s: %d switches on at the same time, and all put back\n", bad ? "FAIL" : "PASS", v[2], (int)on.size()); return bad; }
-    if (c > 2 && !strcmp(v[2], "ready")) { bool ok = readyTest(b); if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // some minutes of compiling, so only by name
+    if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }

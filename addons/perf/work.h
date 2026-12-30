@@ -1,4 +1,4 @@
-// The work of compiling shaders, outside the game: a second process of ours (rundll32 with a copy of this DLL) with as many threads as it is given. So neither the memory for it nor a crash in the compiler is the game's. The same threads can run inside the game if no process can be started.
+// The work of compiling shaders, outside the game: a second process of ours (helper.cpp, swlpad_shaders.exe) with as many threads as it is given. So neither the memory for it nor a crash in the compiler is the game's. The same threads can run inside the game if no process can be started.
 // Only the compiler's DLL and the shader sources that lie in the game's folder are used, with the calls and the flags of the client, so what comes out is the same to the byte.
 #pragma once
 #include <windows.h>
@@ -17,10 +17,10 @@ struct Tools { typedef HRESULT(WINAPI* Prepare)(const void*, SIZE_T, const char*
     void close() { if (m) FreeLibrary(m); m = 0; files.clear(); }
     const std::string* file(const char* name) { // stays where it is once it is read. Null: not there, or a way out of the folder
         if (!*name || strpbrk(name, "/\\:")) return 0; AcquireSRWLockExclusive(&lock); auto i = files.find(name); if (i == files.end()) { std::string s; if (FILE* f = fopen((dir + name).c_str(), "rb")) { char b[16384]; size_t n; while (s.size() < 1 << 20 && (n = fread(b, 1, sizeof b, f))) s.append(b, n); fclose(f); } i = files.emplace(name, s).first; } ReleaseSRWLockExclusive(&lock); return i->second.empty() ? 0 : &i->second; } };
-struct Include { Tools* t; virtual HRESULT WINAPI Open(int, const char* name, const void*, const void** data, UINT* n) { auto s = t->file(name); if (!s) return E_FAIL; *data = s->data(); *n = (UINT)s->size(); return S_OK; } virtual HRESULT WINAPI Close(const void*) { return S_OK; } }; // as Direct3D wants it: two functions, no more
+struct Include { Tools* t; Include(Tools* t) : t(t) {} virtual HRESULT WINAPI Open(int, const char* name, const void*, const void** data, UINT* n) { auto s = t->file(name); if (!s) return E_FAIL; *data = s->data(); *n = (UINT)s->size(); return S_OK; } virtual HRESULT WINAPI Close(const void*) { return S_OK; } }; // as Direct3D wants it: two functions, no more
 static bool make(Tools& t, Slot& s) {
     std::vector<Macro> d; std::string text(s.text, strnlen(s.text, TEXT)); for (size_t at = 0; at < text.size();) { size_t e = text.find('\n', at), q = text.find('=', at); if (e == text.npos || q > e) return false; text[e] = text[q] = 0; d.push_back({&text[at], &text[q + 1]}); at = e + 1; } d.push_back({0, 0});
-    auto src = t.file(s.source); if (!src) return false; Include in = {&t}; Blob *plain = 0, *code = 0, *said = 0; HRESULT h = t.prepare(src->data(), src->size(), s.source, d.data(), &in, &plain, &said); if (said) said->Release(); said = 0;
+    auto src = t.file(s.source); if (!src) return false; Include in(&t); Blob *plain = 0, *code = 0, *said = 0; HRESULT h = t.prepare(src->data(), src->size(), s.source, d.data(), &in, &plain, &said); if (said) said->Release(); said = 0;
     if (h >= 0 && plain) h = t.compile(plain->GetBufferPointer(), plain->GetBufferSize(), 0, 0, 0, "main", s.target, s.flags, 0, &code, &said); bool ok = h >= 0 && code && code->GetBufferSize() <= MOST; if (ok) { s.len = (unsigned)code->GetBufferSize(); memcpy(s.code, code->GetBufferPointer(), s.len); } for (Blob* b : {plain, code, said}) if (b) b->Release(); return ok;
 }
 struct Hand { Room* r; Tools* t; HANDLE ask, done; int n; };
@@ -34,9 +34,8 @@ static void names(const char* tail, char* room, char* ask, char* done) { sprintf
 static int most() { SYSTEM_INFO i; GetSystemInfo(&i); int n = (int)i.dwNumberOfProcessors; return n < 1 ? 1 : n > THREADS ? (int)THREADS : n; }
 static void process(const char* tail) { // the second process, from beginning to end
     if (strlen(tail) > 40) return; char a[64], b[64], c[64]; names(tail, a, b, c); HANDLE m = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, a), ask = OpenSemaphoreA(SYNCHRONIZE, FALSE, b), done = OpenEventA(EVENT_MODIFY_STATE, FALSE, c); auto r = m ? (Room*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Room)) : 0; if (!r || !ask || !done || r->magic != MAGIC) return;
-    HANDLE game = OpenProcess(SYNCHRONIZE, FALSE, r->game); static Tools t; if (!game || !t.open(*r)) return; SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
+    HANDLE game = OpenProcess(SYNCHRONIZE, FALSE, r->game); static Tools t; if (!game || !t.open(*r)) return; SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     for (int i = 0, n = most(); i < n; i++) if (HANDLE h = CreateThread(0, 1 << 20, hand, new Hand{r, &t, ask, done, i}, 0, 0)) CloseHandle(h);
     while (!r->stop && WaitForSingleObject(game, 200) == WAIT_TIMEOUT) {} // the game is gone or does not need us: whatever is half done is lost, and nothing else
 }
 }
-extern "C" __declspec(dllexport) void __cdecl swlpad_work(HWND, HINSTANCE, char* tail, int) { char t[64] = ""; for (int i = 0; tail && i < 63 && tail[i] && tail[i] != ' '; i++) t[i] = tail[i], t[i + 1] = 0; work::process(t); TerminateProcess(GetCurrentProcess(), 0); } // rundll32 calls it. It never goes back there

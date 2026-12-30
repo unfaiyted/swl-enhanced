@@ -8,18 +8,19 @@ enum { SHARED = 32 };
 inline U bits(const U8* key, U at, U n) { U v = 0; for (U i = 0; i < n && i < 32 && at + i < KEY * 8; i++) v |= (U)(key[(at + i) / 8] >> (at + i) % 8 & 1) << i; return v; }
 inline void put(U8* key, U at, U n, U v) { for (U i = 0; i < n && i < 32 && at + i < KEY * 8; i++) { U8 b = (U8)(1 << (at + i) % 8); if (v >> i & 1) key[(at + i) / 8] |= b; else key[(at + i) / 8] &= (U8)~b; } }
 inline const Option* option(const std::vector<Option>& o, const char* name) { for (auto& x : o) if (x.name == name) return &x; return 0; }
-// What the compiler is told, "NAME=1\n" for each: as the client does it, also for those that are 0. dx9: a byte of the client's object
-inline std::string told(const std::vector<Option>& shared, const std::vector<Option>& own, const U8* key, int kind, bool dx9) {
+// What the compiler is told, "NAME=1\n" for each, as the client does it (0xDBE980, 0xE21340): only the options that count for this stage, those also if they are 0. count: the client's mask, laid out as a key. An option too many is no matter of taste: a source may give it another value if it is not told (VERTEXCOLOR in dpp.inc). dx9: a byte of the client's object
+inline std::string told(const std::vector<Option>& shared, const std::vector<Option>& own, const U8* key, const U8* count, int kind, bool dx9) {
     static const char* const STAGE[7] = {"", "ps", "vs", "gs", "cs", "ds", "hs"}; std::string s; char b[24]; auto add = [&](const std::string& n, U v) { snprintf(b, sizeof b, "=%u\n", v); s += n + b; };
-    for (auto& o : own) add(o.name, bits(key, SHARED + o.at, o.n)); for (auto& o : shared) add(o.name, bits(key, o.at, o.n)); add("DX10", 1); add("DX9_COMPATIBILITY", dx9); add(std::string(STAGE[kind]) + "_5_0", 1); return s;
+    for (auto& o : own) if (bits(count, SHARED + o.at, o.n)) add(o.name, bits(key, SHARED + o.at, o.n)); for (auto& o : shared) if (bits(count, o.at, o.n)) add(o.name, bits(key, o.at, o.n)); add("DX10", 1); add("DX9_COMPATIBILITY", dx9); add(std::string(STAGE[kind]) + "_5_0", 1); return s;
 }
-// Which bits of a key a stage has. The client's own must be the same, or it knows other options than the file, and then we would tell the compiler too little (Particle has two more, for one)
-inline void mask(const std::vector<Option>& own, U8* out) { memset(out, 0, KEY); for (auto& o : own) put(out, SHARED + o.at, o.n, ~0u); }
+// Does the file know all options that count for this stage? If not, the client has others than the file, and we would tell the compiler too little
+inline bool covers(const std::vector<Option>& shared, const std::vector<Option>& own, const U8* count) { U8 m[KEY]; memcpy(m, count, KEY); for (auto& o : own) put(m, SHARED + o.at, o.n, 0); for (auto& o : shared) put(m, o.at, o.n, 0); for (U8 b : m) if (b) return false; return true; }
+enum { DEBUG = 1, DEBUGS = 6 }; // the shared bits of a debug mode: the client tells one more word then, so none of these
 // `instance` draws equal things with one call, and needs each shader once more with this option. Never for those it leaves single (Kind::own in t_instance.h)
 static const char* const MANY[] = {"ModelColorPass", "ModelDepthPass", "DepthPrePass"};
 inline bool joins(const std::string& object) { for (auto m : MANY) if (object == m) return true; return false; }
-inline bool many(const std::string& object, const std::vector<Option>& own, const U8* key, U8* out) { // false: there is none for this
-    auto o = option(own, "USE_INSTANCING"); if (!joins(object) || !o || bits(key, SHARED + o->at, o->n)) return false; for (auto n : {"USE_TESSELLATION", "SKIN", "DITHER", "VERTEX_MORPH", "DISSOLVING_MODEL"}) if (auto x = option(own, n); x && bits(key, SHARED + x->at, x->n)) return false;
+inline bool many(const std::string& object, const std::vector<Option>& own, const U8* key, const U8* count, U8* out) { // false: there is none for this
+    auto o = option(own, "USE_INSTANCING"); if (!joins(object) || !o || !bits(count, SHARED + o->at, o->n) || bits(key, SHARED + o->at, o->n)) return false; for (auto n : {"USE_TESSELLATION", "SKIN", "DITHER", "VERTEX_MORPH", "DISSOLVING_MODEL"}) if (auto x = option(own, n); x && bits(key, SHARED + x->at, x->n)) return false;
     memcpy(out, key, KEY); put(out, SHARED + o->at, o->n, 1); return true;
 }
 // ---------- our file: one record after the other, each written in one go. From KEY on a record is laid out as in the client's files, so the same reader reads both ----------

@@ -16,6 +16,7 @@
 #include "t_instance.h"
 namespace tweak { namespace forge {
 using namespace shipping; typedef ::shipped::U64 U64; enum { NOTES = 64, TRIES = 2, CRASHES = 3 }; enum : U { SHARP = 0x01FFFF00 }; // SHARP: the bits of anti-aliasing among those all shaders share
+static char g_exe[MAX_PATH]; // for the test; otherwise it lies in that folder
 static char g_home[MAX_PATH]; // the addon's folder, ends in a backslash. Empty: nothing is kept, so nothing is done
 enum { FIGHT, PLAY, FREE }; static volatile LONG g_calm = PLAY; // how much we may do. Set from outside
 static volatile LONG g_inside; // 1: threads in here, no process. Also for the test
@@ -48,23 +49,23 @@ static bool load() {
 }
 static void unload() { if (g_write != INVALID_HANDLE_VALUE) CloseHandle(g_write); g_write = INVALID_HANDLE_VALUE; g_store.close(); g_have.clear(); g_old.clear(); g_asked.clear(); g_marked.clear(); g_tries.clear(); g_queue.clear(); }
 // ---------- what is wanted ----------
-static std::vector<U> g_shared; static std::vector<char> g_same; // for each stage: the shared options it knows; whether the client's options are those of the file. Others are left alone
+struct Mask { U8 b[32]; }; static std::vector<Mask> g_mask; static std::vector<char> g_same; // for each stage: the options that count there, from the client; whether the file knows them all. Others are left alone
 static bool groups(Peek& peek) {
-    static const int KIND[6] = {::shipped::VS, ::shipped::PS, ::shipped::GS, ::shipped::HS, ::shipped::DS, ::shipped::CS}; g_shared.assign(stages().size(), 0); g_same.assign(stages().size(), 0); struct { void* a; U8** list; U n; } all; if (!peek(all, g_shaders) || all.n > 400) return false;
-    for (U o = 0; o < all.n; o++) { U8 *object, *maps[6], m[32], is[32]; char name[64]; if (!peek(object, all.list + o) || !peek(maps, object) || !text(peek, object + 0x18, name, sizeof name)) return false;
-        for (int i = 0; i < 6; i++) { int s = maps[i] ? stageOf(name, KIND[i]) : -1; if (s < 0) continue; if (!peek(m, maps[i] + 0x38)) return false; ::made::mask(stages()[s].options, is); g_shared[s] = ::shipped::get(m); g_same[s] = !memcmp(m + 4, is + 4, 28); } } return true;
+    static const int KIND[6] = {::shipped::VS, ::shipped::PS, ::shipped::GS, ::shipped::HS, ::shipped::DS, ::shipped::CS}; g_mask.assign(stages().size(), Mask{}); g_same.assign(stages().size(), 0); struct { void* a; U8** list; U n; } all; if (!peek(all, g_shaders) || all.n > 400) return false;
+    for (U o = 0; o < all.n; o++) { U8 *object, *maps[6], m[32]; char name[64]; if (!peek(object, all.list + o) || !peek(maps, object) || !text(peek, object + 0x18, name, sizeof name)) return false;
+        for (int i = 0; i < 6; i++) { int s = maps[i] ? stageOf(name, KIND[i]) : -1; if (s < 0) continue; if (!peek(m, maps[i] + 0x38)) return false; memcpy(g_mask[s].b, m, 32); g_same[s] = ::made::covers(g_index.shared, stages()[s].options, m); } } return true;
 }
 static bool consider(int stage, const U8* key, const std::set<U64>& there, std::deque<Task>& to) {
-    auto& s = stages()[stage]; if (!g_same[stage] || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key)}; memcpy(t.key, key, 32);
+    auto& s = stages()[stage]; if (!g_same[stage] || ::made::bits(key, ::made::DEBUG, ::made::DEBUGS) || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key)}; memcpy(t.key, key, 32);
     if (there.count(t.h) || g_have.count(t.h) || g_asked.count(t.h) || given(stage, t.h)) return false; if (auto i = g_tries.find(t.h); i != g_tries.end() && i->second >= TRIES) return false; g_asked.insert(t.h); to.push_back(t); return true;
 }
 static bool survey() { // goes through all the client knows. False: it was just changing it, so once more later
     std::set<U64> there; std::vector<Task> known = g_old; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;
-    bool ok = walk(peek, [&](U8* object, U8* m, Map& d, U8*, Entry& x) { if (g_stop) return false; if (m != last) { last = m; char name[64]; stage = text(peek, object + 0x18, name, sizeof name) ? stageOf(name, d.kind) : -1; } if (stage < 0) return true;
+    bool ok = shipping::walk(peek, [&](U8* object, U8* m, Map& d, U8*, Entry& x) { if (g_stop) return false; if (m != last) { last = m; char name[64]; stage = text(peek, object + 0x18, name, sizeof name) ? stageOf(name, d.kind) : -1; } if (stage < 0) return true;
         Task t = {stage, {}, ::shipped::id(stages()[stage].name.c_str(), d.kind, x.key)}; memcpy(t.key, x.key, 32); auto i = g_index.find(t.h); bool file = i && i->fits; if (!file && (x.code || x.object || x.queued)) there.insert(t.h); if (x.object || !file) known.push_back(t); return true; });
     U now = 0; if (!ok || !peek(now, g_shaders + 0x138)) return false; std::deque<Task> single, many; bool join = joining();
-    for (auto& t : known) { U8 k[2][32], m[32]; memcpy(k[0], t.key, 32); memcpy(k[1], t.key, 32); U mask = g_shared[t.stage] & SHARP, w = ::shipped::get(t.key); w = (w & ~mask) | (now & mask); memcpy(k[1], &w, 4); auto& s = stages()[t.stage];
-        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], there, single); if (join && ::made::many(s.name, s.options, k[i], m) && consider(t.stage, m, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
+    for (auto& t : known) { U8 k[2][32], m[32]; memcpy(k[0], t.key, 32); memcpy(k[1], t.key, 32); U mask = ::shipped::get(g_mask[t.stage].b) & SHARP, w = ::shipped::get(t.key); w = (w & ~mask) | (now & mask); memcpy(k[1], &w, 4); auto& s = stages()[t.stage];
+        for (int i = 0; i < 2; i++) { consider(t.stage, k[i], there, single); if (join && ::made::many(s.name, s.options, k[i], g_mask[t.stage].b, m) && consider(t.stage, m, there, many) && !g_marked.count(t.h)) keep(t.stage, t.key, 0, 0); } } // noted, so that the next session knows of it before anybody asks
     for (auto* q : {&single, &many}) g_queue.insert(g_queue.end(), q->begin(), q->end()); return true;
 }
 static void notes(std::deque<Note>& open) { // what the client had to make itself: copied as soon as it is there
@@ -81,11 +82,11 @@ static bool closeShop() { // false: a thread in here is still at it, so everythi
     for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) g_queue.push_front(s.task[i]); UnmapViewOfFile(s.r); for (HANDLE h : {s.map, s.ask, s.done, s.process, s.job, s.thread[0], s.thread[1]}) if (h) CloseHandle(h); g_tools.close(); s = {}; g_did.workers = 0; return true;
 }
 static bool openShop() {
-    static LONG count; auto& s = g_shop; s = {}; char tail[40], a[64], b[64], c[64], us[MAX_PATH] = ""; snprintf(tail, sizeof tail, "%lu_%lx_%ld", GetCurrentProcessId(), GetTickCount(), ++count); ::work::names(tail, a, b, c);
+    static LONG count; auto& s = g_shop; s = {}; char tail[40], a[64], b[64], c[64]; snprintf(tail, sizeof tail, "%lu_%lx_%ld", GetCurrentProcessId(), GetTickCount(), ++count); ::work::names(tail, a, b, c);
     s.map = CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(::work::Room), a); s.ask = CreateSemaphoreA(0, 0, 1 << 20, b); s.done = CreateEventA(0, FALSE, FALSE, c); s.r = s.map ? (::work::Room*)MapViewOfFile(s.map, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(::work::Room)) : 0; if (!s.r || !s.ask || !s.done) { if (s.r) UnmapViewOfFile(s.r); for (HANDLE h : {s.map, s.ask, s.done}) if (h) CloseHandle(h); s = {}; return false; }
     auto& r = *s.r; r.game = GetCurrentProcessId(); r.threads = workers(); r.low = g_calm != FREE; lstrcpynA(r.sources, g_sources, sizeof r.sources); HMODULE d = GetModuleHandleA("d3dcompiler_43.dll"); if (!d || !GetModuleFileNameA(d, r.compiler, sizeof r.compiler)) { lstrcpynA(r.compiler, g_file, sizeof r.compiler - 24); if (char* e = strrchr(r.compiler, '\\')) strcpy(e + 1, "d3dcompiler_43.dll"); } r.magic = ::work::MAGIC; s.since = GetTickCount();
-    HMODULE me = 0; if (!g_inside && GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (const char*)&swlpad_work, &me) && GetModuleFileNameA(me, us, sizeof us)) { char dir[MAX_PATH] = "", line[3 * MAX_PATH]; GetSystemDirectoryA(dir, sizeof dir); std::string exe = std::string(dir) + "\\rundll32.exe"; snprintf(line, sizeof line, "\"%s\" \"%s\",swlpad_work %s", exe.c_str(), us, tail); // in a 32-bit program this is the 32-bit one
-        STARTUPINFOA i = {}; i.cb = sizeof i; i.dwFlags = STARTF_USESHOWWINDOW; i.wShowWindow = SW_HIDE; PROCESS_INFORMATION p = {}; if (CreateProcessA(exe.c_str(), line, 0, 0, FALSE, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, 0, dir, &i, &p)) { CloseHandle(p.hThread); s.process = p.hProcess; s.job = CreateJobObjectA(0, 0); JOBOBJECT_EXTENDED_LIMIT_INFORMATION l = {}; l.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE; if (s.job && SetInformationJobObject(s.job, JobObjectExtendedLimitInformation, &l, sizeof l)) AssignProcessToJobObject(s.job, s.process); } } // it also ends by itself when the game is gone
+    if (!g_inside) { std::string exe = *g_exe ? g_exe : std::string(g_home) + "swlpad_shaders.exe", line = "\"" + exe + "\" " + tail, dir(g_file, strrchr(g_file, '\\') ? strrchr(g_file, '\\') + 1 - g_file : 0); // no box may come up if Windows refuses it, so for this moment also for what we start
+        STARTUPINFOA i = {}; i.cb = sizeof i; i.dwFlags = STARTF_USESHOWWINDOW; i.wShowWindow = SW_HIDE; PROCESS_INFORMATION p = {}; UINT mode = SetErrorMode(SEM_FAILCRITICALERRORS); SetErrorMode(mode | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); bool runs = CreateProcessA(exe.c_str(), &line[0], 0, 0, FALSE, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, 0, dir.empty() ? 0 : dir.c_str(), &i, &p); SetErrorMode(mode); if (runs) { CloseHandle(p.hThread); s.process = p.hProcess; s.job = CreateJobObjectA(0, 0); JOBOBJECT_EXTENDED_LIMIT_INFORMATION l = {}; l.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE; if (s.job && SetInformationJobObject(s.job, JobObjectExtendedLimitInformation, &l, sizeof l)) AssignProcessToJobObject(s.job, s.process); } } // it also ends by itself when the game is gone
     if (s.process) return true; g_inside = 1; r.threads = workers(); if (!g_tools.open(r)) { closeShop(); return false; } for (int i = 0; i < 2; i++) s.thread[i] = CreateThread(0, 1 << 20, ::work::hand, new ::work::Hand{s.r, &g_tools, s.ask, s.done, i}, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); if (s.thread[0]) return true; closeShop(); return false;
 }
 static void again(const Task& t, bool guilty) { if (guilty && ++g_tries[t.h] >= TRIES) { g_did.failed++; g_asked.erase(t.h); return; } g_queue.push_front(t); }
@@ -95,12 +96,13 @@ static bool tend() { // gives out work and takes back what is done. False: it ca
         if (code.empty() || !::shipped::whole(code.data(), len, stages()[t.stage].kind)) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; } if (g_have.count(t.h) || keep(t.stage, t.key, code.data(), len)) { g_did.made++; g_asked.erase(t.h); } else return false; }
     if (dead) { for (int i = 0; i < ::work::SLOTS; i++) if (s.busy[i]) { s.busy[i] = false; again(s.task[i], s.lived && r.slot[i].state == ::work::TAKEN); } bool lived = s.lived; closeShop(); if (!lived) { g_inside = 1; return true; } g_careful = true; return ++g_did.crashes < CRASHES; } // it never got to work: then in here. It crashed: never in here
     if (s.process && !s.lived && GetTickCount() - s.since > 30000) { if (!closeShop()) return false; g_inside = 1; return true; }
-    for (int i = 0; i < ::work::SLOTS && !g_queue.empty() && flying < 2 * r.threads; i++) { if (s.busy[i]) continue; Task t = g_queue.front(); g_queue.pop_front(); auto& g = stages()[t.stage]; auto& o = r.slot[i]; std::string d = ::made::told(g_index.shared, g.options, t.key, g.kind, g.dx9); if (g.source.size() >= sizeof o.source || d.size() >= sizeof o.text) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; }
+    for (int i = 0; i < ::work::SLOTS && !g_queue.empty() && flying < 2 * r.threads; i++) { if (s.busy[i]) continue; Task t = g_queue.front(); g_queue.pop_front(); auto& g = stages()[t.stage]; auto& o = r.slot[i]; std::string d = ::made::told(g_index.shared, g.options, t.key, g_mask[t.stage].b, g.kind, g.dx9); if (g.source.size() >= sizeof o.source || d.size() >= sizeof o.text) { g_tries[t.h] = TRIES; g_did.failed++; g_asked.erase(t.h); continue; }
         strcpy(o.source, g.source.c_str()); strcpy(o.target, g.kind == ::shipped::PS ? "ps_5_0" : "vs_5_0"); strcpy(o.text, d.c_str()); o.flags = g.dx9 ? 0x9000 : 0x8800; o.id++; o.len = 0; s.task[i] = t; s.busy[i] = true; flying++; InterlockedExchange(&o.state, ::work::ASKED); ReleaseSemaphore(s.ask, 1, 0); } // the flags are those of the client
     g_did.left = (LONG)g_queue.size() + flying; return true;
 }
+static bool foreign() { auto p = (const char*)GetModuleHandleA("d3dcompiler_43.dll"); return p && !memcmp(p + 0x40, "Wine builtin DLL", 16); } // not Microsoft's compiler but Wine's own, which cannot do all of them: nothing it makes is to be kept for good
 static DWORD WINAPI maker(void*) {
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_stop && !g_full) Sleep(50); if (g_stop) return 0; U8* card = *g_level; if (g_full < 0 || !card || at<int>(card, 0x104) < 0xB000) { g_state = NOT; return 0; }
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!g_stop && !g_full) Sleep(50); if (g_stop) return 0; U8* card = *g_level; if (g_full < 0 || !card || at<int>(card, 0x104) < 0xB000 || foreign()) { g_state = NOT; return 0; }
     g_state = WORKS; if (!load()) { g_state = NOFILE; unload(); return 0; } EnterCriticalSection(&g_slot.lock); g_more = more; g_missed = missed; LeaveCriticalSection(&g_slot.lock);
     std::deque<Note> open; DWORD next = GetTickCount(), idle = next; bool can = g_write != INVALID_HANDLE_VALUE;
     while (!g_stop) { if (g_shop.done) WaitForSingleObject(g_shop.done, 50); else Sleep(50); if (!can) { g_read = g_noted; continue; } DWORD t = GetTickCount(); notes(open); if (g_calm != FIGHT && (int)(t - next) >= 0) next = GetTickCount() + (survey() ? 15000 : 2000); g_did.left = (LONG)g_queue.size();
@@ -115,7 +117,7 @@ static bool set(bool on) {
     g_stop = 1; if (g_maker) { DWORD how = 1; if (WaitForSingleObject(g_maker, 7000) != WAIT_OBJECT_0 || !GetExitCodeThread(g_maker, &how) || how) return false; CloseHandle(g_maker); g_maker = 0; } return stop(READY);
 }
 static int tell(char* o, int size) {
-    static const char* const S[] = {"waits for the list of the file", "at work", "nothing done: the client's shaders are not as expected", "nothing done: its file cannot be opened", "another game is adding to the file, so this one only reads it", "stopped making them: it failed too often", "stopped making them: the disk cannot be written"}; LONG n = g_did.made;
+    static const char* const S[] = {"waits for the list of the file", "at work", "nothing done: the client's shaders or the compiler are not as expected", "nothing done: its file cannot be opened", "another game is adding to the file, so this one only reads it", "stopped making them: it failed too often", "stopped making them: the disk cannot be written"}; LONG n = g_did.made;
     return snprintf(o, size, "%s; %ld made beforehand, %.0f ms each, %ld still to make, %ld used. The client made %ld itself while this was on, %ld of them are kept now. %ld could not be made; the second process %s, crashed %ld times", S[g_state], n, n ? g_did.ms / n : 0, g_did.left, g_sum.ahead, g_did.client, g_did.copied, g_did.failed, g_inside ? "could not be started, so it is done in the game" : g_did.workers ? "works" : "rests", g_did.crashes);
 }
 } }
