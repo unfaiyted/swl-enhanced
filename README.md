@@ -62,7 +62,7 @@ That is a place full of people, where the mod helps most. Running through a zone
 
 > Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the first table in Agartha, standing still, in 8 pairs of 20 seconds; the second in one round each, so it is less certain. In the round before those, right after switching, the game still made about 100 shaders, with hitches; we are working on that. Other places and computers will differ, and Windows has not been tried. If the graphics card is your limit, expect less.
 
-All this is on when you install the mod for the first time. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md).
+All this is on when you install the mod for the first time. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md). What is built and waits for a trial: [docs/trials.md](docs/trials.md).
 
 ## Features
 
@@ -86,7 +86,7 @@ All this is on when you install the mod for the first time. Every part is a swit
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
-- Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
+- Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 
 **Missing**
