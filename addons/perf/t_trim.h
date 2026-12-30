@@ -40,9 +40,9 @@ static U8* heap() { // null until the client has made it
     U8* o = found() ? *(U8* volatile*)g_heap : 0; if (!o || at<void**>(o, 0)[4] != g_free) return 0; U8* h = at<U8*>(o, 0x10); return h && at<U>(h, 0x1B4) & 2 && at<volatile U>(h, 0x1AC) ? h : 0; } // with a lock, and not empty
 static bool lock(U8* h) { auto l = &at<volatile LONG>(h, 0x1B8); for (int i = 0; InterlockedCompareExchange(l, 1, 0); i++) { if (i > 20000) return false; Sleep(0); } return true; } // as the client does it, but not for ever
 static void unlock(U8* h) { InterlockedExchange(&at<volatile LONG>(h, 0x1B8), 0); }
-static volatile bool g_whole; // `steps` is on: the unused end goes from the beginning of a piece on
+static volatile bool g_whole; static volatile U g_keep; // `steps` is on: the unused end goes from the beginning of a piece on, and so many bytes of it stay
 static U8* whole(void* at_, U& n) { // from where on the client can give these bytes back: from the beginning of an allocation. 0: none begins in them
-    U8* p = (U8*)at_; MEMORY_BASIC_INFORMATION m; for (int i = 0; i < 8 && VirtualQuery(p, &m, sizeof m); i++) { if (m.AllocationBase == p) return p; U k = (U)((U8*)m.BaseAddress + m.RegionSize - p); if (k >= n) return 0; p += k; n -= k; } return 0;
+    U8* p = (U8*)at_; U keep = g_keep; if (n <= keep) return 0; p += keep; n -= keep; MEMORY_BASIC_INFORMATION m; for (int i = 0; i < 8 && VirtualQuery(p, &m, sizeof m); i++) { if (m.AllocationBase == p) return p; U k = (U)((U8*)m.BaseAddress + m.RegionSize - p); if (k >= n) return 0; p += k; n -= k; } return 0;
 }
 struct Look { U areas, back, sizes; };
 static Look look(U8* h) { // under the lock: what the client's function would return
