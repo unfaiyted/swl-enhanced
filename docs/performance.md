@@ -1,6 +1,20 @@
 # Performance: where the time goes, and what we could do
 
-Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). Nothing here is built. Addresses with base 0x400000.
+## The result (2026-12-29)
+
+`/perf ab off mine` in Agartha, standing still, 8 pairs of 20 s, computer otherwise quiet. Off: every switch off. Mine: `cores texlod views hash checks box walk distances math loadwait scratch spread store tree lumps unpack shipped consts instance shade twice sparks asked shaderroom first latent`.
+
+| | off | on | |
+|---|---|---|---|
+| frames per second | 92.6 | 135.2 | **+46.1%** (45.2 to 46.9) |
+| 1% low | 46.5 | 63.7 | +37.9% (13.7 to 67.2) |
+| render thread, time a frame | | | -31.3% (30.7 to 31.8) |
+| main thread, time a frame | | | -17.7% (16.3 to 19.0) |
+| draw calls a frame | about 3,400 | about 1,500 | |
+
+Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
+
+Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). When it was written nothing was built. Addresses with base 0x400000.
 
 ## What limits it
 
@@ -12,7 +26,7 @@ Separately, the addon `watch` showed frame rates falling within 10 to 20 minutes
 
 ## What came of it (first round)
 
-Everything is a switch of the addon "Perf", off at first ([perf-addon.md](perf-addon.md)). **Nothing here is measured in the game yet.** The shares are samples of the render thread and upper limits; several overlap, so they must not be added up.
+Everything is a switch of the addon "Perf", the proven ones on for somebody new ([perf-addon.md](perf-addon.md)). **This list was written before the measurements**; what the game said since stands at the end of a line or in "The result". The shares are samples of the render thread and upper limits; several overlap, so they must not be added up.
 
 | Switch | What | At most | Reviewed |
 |---|---|---|---|
@@ -65,7 +79,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 
 Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
 
-**Is 30% possible?** Not known until it is measured. The gains overlap and must not be added up: `instance` removes draws that `consts` and `hash` make cheaper. Without `instance` it is unlikely. What to build next should follow from measurements (`passes`), as the obvious places are used up.
+**Is 30% possible?** Yes, see "The result" at the top. What we thought before: not known until it is measured. The gains overlap and must not be added up: `instance` removes draws that `consts` and `hash` make cheaper. Without `instance` it is unlikely. What to build next should follow from measurements (`passes`), as the obvious places are used up.
 
 A warning before the 32-bit address space runs out would not make it faster, but might save a crash: 3.7 of 4 GB were used at the highest.
 

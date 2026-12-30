@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29, 46% more frames
+
+- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
+- **For somebody who switches Perf on for the first time, 23 switches are on from the start**: those that were measured or looked at and found good. `instance` is recommended but off at first, as making its shaders may cause single long frames. Your own settings stay as they are
+- The cards of `instance`, `shade`, `consts`, `twice`, `math`, `distances` and `shaderroom` say what was measured
+
 ## 2026-12-29, free memory counted properly to the end
 
 - Perf stopped counting the free memory anew below 700 MB and only followed the changes. That missed part of them: it said 418 MB when 209 were left. Now it counts down to 160 MB, so `store` also notices in time

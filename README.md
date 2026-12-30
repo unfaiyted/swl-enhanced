@@ -46,7 +46,7 @@ Taken in the running game. The character's name is replaced.
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
-- Measuring how the game runs, and switches that make it quicker, all off at first, measured on one computer so far (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
+- More frames and fewer hitches: 92.6 to 135.2 frames per second (+46%) with all switches in the place that was measured, on one computer so far. The proven ones are on as soon as you switch the addon on (addon "Perf"; [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md))
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 
