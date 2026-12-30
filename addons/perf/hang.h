@@ -10,12 +10,13 @@
 #include <stdarg.h>
 #include <string.h>
 #include <initializer_list>
+#include "stand.h"
 namespace hang {
 enum { ALWAYS = 1000, WAYS = 56, COPY = 64 << 10, THREADS = 160, MODULES = 200, RECORDS = 6, CLOSE = 400, BIG = 1 << 20 }; static DWORD AFTER = 5000, GAP = 1000; static int LOOKS = 8;
 struct Module { DWORD base, end, from, to; char name[28]; }; static Module g_m[MODULES]; static int g_modules;
 struct Thread { DWORD id, teb, start; HANDLE h; ULONGLONG used; bool told; }; static Thread g_t[THREADS]; static int g_threads; static DWORD g_main, g_render, g_seen; // used: of the processor, in 100 ns, at the last look
 static HANDLE g_file = INVALID_HANDLE_VALUE, g_end, g_thread; static const volatile DWORD* g_shown; static const volatile DWORD* g_lock; static bool (*g_hidden)(); static volatile LONG g_records; // shown: tick of the last picture, 0: none yet. lock: the owner of the client's lock of the drawing. hidden: is the window put away
-static CONTEXT g_ctx; static DWORD g_copy[COPY / 4]; static char g_b[1 << 15]; static int g_n;
+static CONTEXT g_ctx; static DWORD g_copy[COPY / 4]; static char g_b[1 << 15]; static int g_n; static bool g_loader;
 typedef LONG (WINAPI *Query)(HANDLE, int, void*, ULONG, ULONG*); static Query g_query;
 static void add(const char* f, ...) { va_list a; va_start(a, f); int n = vsnprintf(g_b + g_n, sizeof g_b - g_n, f, a); va_end(a); if (n > 0) g_n = g_n + n < (int)sizeof g_b ? g_n + n : (int)sizeof g_b - 1; }
 static void out() { DWORD w; if (g_n) WriteFile(g_file, g_b, g_n, &w, 0); g_n = 0; }
@@ -50,10 +51,11 @@ static bool called(DWORD a) { // is there a call right before it? Otherwise it i
 static const char* who(DWORD id) { return id == g_main ? "main " : id == g_render ? "drawing " : ""; }
 static ULONGLONG used(HANDLE h) { FILETIME a, b, k, u; if (!GetThreadTimes(h, &a, &b, &k, &u)) return 0; return ((ULONGLONG)k.dwHighDateTime << 32 | k.dwLowDateTime) + ((ULONGLONG)u.dwHighDateTime << 32 | u.dwLowDateTime); }
 static void look(Thread& t, bool first) {
+    stand::Safe safe(g_loader ? 1 : 40); if (!safe.ok && !g_loader) { g_loader = true; add("  somebody has the loader's lock and keeps it\r\n"); } // if the game were ending, we would be gone within these 2 s. So somebody stands with it, and that is just what we want to see
     ULONGLONG now = used(t.h); DWORD n = 0, from = 0, id = GetCurrentThreadId(); if (t.id == id || SuspendThread(t.h) == (DWORD)-1) return;
     // ---- from here on it stands: nothing that could wait for it ----
     g_ctx.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER; bool ok = GetThreadContext(t.h, &g_ctx); if (ok) { DWORD top = *(volatile DWORD*)(t.teb + 4), low = *(volatile DWORD*)(t.teb + 8); from = (DWORD)g_ctx.Esp & ~3u; if (from >= low && from < top) { n = (top - from) / 4; if (n > COPY / 4) n = COPY / 4; auto s = (volatile const DWORD*)from; for (DWORD i = 0; i < n; i++) g_copy[i] = s[i]; } }
-    ResumeThread(t.h);
+    ResumeThread(t.h); safe.over();
     // ---- and now it runs again ----
     add("  %sthread %lx", who(t.id), t.id); if (!first) add(", used the processor for %.0f ms since the last look", (now - t.used) / 1e4); t.used = now; if (!t.told) { t.told = true; add(", began at "); address(t.start); } if (!ok) { add(": not to be seen\r\n"); return; }
     add("\r\n    at "); address(g_ctx.Eip, true); add("\r\n    from"); int ways = 0; for (DWORD i = 0; i < n && ways < WAYS; i++) if (called(g_copy[i])) { add(" "); address(g_copy[i]); ways++; } add("\r\n");
@@ -61,7 +63,7 @@ static void look(Thread& t, bool first) {
     for (DWORD i = 0; i < n && i < CLOSE && k < 8; i++) { DWORD a = g_copy[i]; struct { DWORD debug; LONG count, turns; DWORD owner, wait, spin; } c; if (a < 0x10000 || (a & 3) || (a >= from && a < from + n * 4) || !get(a, &c, sizeof c) || c.turns < 1 || c.turns > 1000 || c.count < 0 || c.count > 1000 || (c.wait & 3)) continue; bool known = false; for (int j = 0; j < g_threads; j++) known |= g_t[j].id == c.owner; for (int j = 0; j < k; j++) if (told[j] == a) known = false; if (!known) continue; told[k++] = a; add("    a lock near on its stack: "); address(a); add(", held by %sthread %lx%s, %ld times, %ld want it\r\n", who(c.owner), c.owner, c.owner == t.id ? " (itself)" : "", c.turns, c.count); }
 }
 static void record(DWORD shown) {
-    SYSTEMTIME s; GetLocalTime(&s); g_n = 0; add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: no picture for %.1f s. %d threads, %d modules known. Main thread %lx, drawing thread %lx\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, (GetTickCount() - shown) / 1000., g_threads, g_modules, g_main, g_render); out();
+    SYSTEMTIME s; GetLocalTime(&s); g_n = 0; g_loader = false; add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: no picture for %.1f s. %d threads, %d modules known. Main thread %lx, drawing thread %lx\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, (GetTickCount() - shown) / 1000., g_threads, g_modules, g_main, g_render); out();
     for (int i = 0; i < g_threads; i++) g_t[i].told = false;
     for (int l = 0; l < LOOKS; l++) { if (l && WaitForSingleObject(g_end, GAP) != WAIT_TIMEOUT) return; if (*g_shown != shown) { add("-- a picture came\r\n"); out(); return; } add("-- look %d, after %.1f s\r\n", l + 1, (GetTickCount() - shown) / 1000.); DWORD o = g_lock ? *g_lock : 0; if (g_lock) { if (o) add("  the lock of the drawing: %sthread %lx has it\r\n", who(o), o); else add("  the lock of the drawing: free\r\n"); }
         for (DWORD id : {g_main, g_render}) for (int i = 0; i < g_threads; i++) if (g_t[i].id == id) { look(g_t[i], !l); out(); } if (o && o != g_main && o != g_render) for (int i = 0; i < g_threads; i++) if (g_t[i].id == o) { look(g_t[i], true); out(); } }

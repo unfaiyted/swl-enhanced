@@ -9,6 +9,7 @@
 ## Not released
 
 - **If the game ever stands still for more than 5 seconds, Perf writes down where**: `hang.txt` in its folder, while it lasts, so also when the game has to be ended. Only places in programs, no names and nothing from memory
+- **The game could refuse to close** if it ended in the very moment in which `Watch` was looking at it. Rare, but found in a test of its own and repaired
 - **Settings and Controller are two menus now**, both in the main menu under System. "Settings" has what everybody needs: size and text, sounds, health, party, quests, chat, map, loot, whose windows you use, and what the game itself shows. "Controller" has the buttons, targets, camera, sticks and pointer. Both list their kinds at the left, L1 / R1 change them, and show only a short list at the right. Triangle twice puts one kind back to default, a third time undoes that. Create + Options opens Settings. Everything you set stays as it is. Not tried in the game yet
 - `/pad controller` and `/pad hotbar` open those menus, as `/pad settings` does
 - **The hotbar has a window of its own**, on the first page of the main menu below Abilities. It shows a drawing of the bar with the same pictures and words as on the screen; choose a slot and it says in words which buttons it is, what is on it and what that does. An empty quick item no longer looks like an empty slot there: it says that nothing is in it yet, and how to fill it. Not tried in the game yet
