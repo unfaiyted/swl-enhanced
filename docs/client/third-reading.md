@@ -257,3 +257,14 @@ Read: `ready.h`, `t_ready.h`, `variants.h`, `work.h`, `shipped.h`, `t_shipped.h`
 - Names of 31 letters and more no longer fit into a record. The longest in the client's file has 27.
 
 **Tests:** `ready` in all parts but my two checks, `second`, `shipped`, and `depths` without the swap pass.
+
+# Eleventh round: `lumps` after its repair (95a5045)
+
+Nothing that must be repaired first. The test `lumps` passes on a copy; not tried in the game.
+
+- **The value 0x5C0, asked once more:** free of side effects. Both classes of figures, `CoreCharacter` and `SimpleChar_t`, have 0x5FC870 at +0xB4: a binary search in the figure's sorted list (+0x148; 0x5F56D0, 0x60E640, 0x6D1CD0), 0 if it is not there. No lock, no memory, no cache, no counting; it would only complain about a null pointer in the list. The second argument 0 leaves out the one branch that asks another object. The crosshair asks with the same arguments on the same object.
+- **No figure:** 0x4D6192 is reached only if the figure handed over is the one we play. With none at all the client itself reads through the null pointer in the function we stand in front of (0x4E2980, 0x4E2D80), so that way cannot be a usual one. A figure without a place (+0x20 empty) is checked: not known, nothing waits. While it is being destroyed we use it no longer than the client does right behind us.
+- **The limit:** right. Crosshair: radius + 5 + value, the camera's distance on top, at least 45 for our targeting (40, and 5 to let go), 15 in reserve. In the crosshair's other branch it looks 10 m, less than that. Values that are no numbers make nothing wait. A turn count that has gone on meanwhile only makes the value older, never falsely fresh.
+- **Two turns old:** harmless for what is near now, as the client's own distance must be beyond the limit, too, and that is of this look.
+- **The leap:** in its first frame nothing near is put off, even if the leap is noticed a look late, by the same reason. But what was put off before the leap and is near after it has the old step until its meshes are read: in the test up to 13 frames, 222 of 259,249 looks (694 of 778,628 with the camera far out). Only with a leap within a few frames after a lump. It is said in performance.md, and it is still an exception to the rule "not by one frame". 30 looks are the one of the leap and 29 more; enough.
+- **Left over from `margin`:** `Past`, `g_past`, `remember()`, `g_back`, `g_again` in t_lumps.h: 256 KB (cleared when it is switched on) and a look into the table at each change, only to judge whether a margin would pay. models.md still names that as an open question, so either measure it once and take it out, or take it out now. Nothing else: the shared place 0x4D6192 has `lumps` as its only user, and an old `margin` in somebody's addon.ini is not read.
