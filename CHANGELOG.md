@@ -8,13 +8,14 @@
 
 ## Not released
 
+- `/perf heaps` (who holds the memory) is a tool for developers now and off: it could crash or freeze the game, rarely and only in the moment of that command. What we found is repaired, but it still makes the game stand for moments. None of the switches do this
 - Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
 - Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game
-- `stacks`, a switch of Perf ("Less memory set aside for each thread (Linux)"), off by default and not tried in the game yet: about 88 MB more room for long sessions under Proton
+- `stacks`, a switch of Perf ("Less memory set aside for each thread (Linux)"), off by default and not tried in the game yet: about 88 MB more room for long sessions under Proton. Only with a Proton it was tested with; with another one it stays off and says so
+- `camera`, a switch of Perf ("Camera inside somebody: asked less often far away"), off by default and not tried in the game yet
 - `pointer`, a switch of Perf ("What is under the mouse asked once a frame"), off by default and not tried in the game yet: the game asked its windows three times a frame what is under the mouse, also when it rests
 - `held`, a switch of Perf ("Meshes of models not let go and taken again"), off by default and not tried in the game yet: the step in which both busy threads stand still gets a little shorter
 - `odds`, a switch of Perf ("Small things done in fewer steps"), off by default and not tried in the game yet
-- `/perf heaps` could crash or freeze the game if another part of it gave up a heap of Windows in the very moment we looked into it. Rare, and only in the moment of that command; none of the switches do this. Repaired
 - **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
@@ -33,6 +34,7 @@
 - `downloads`, a switch of Perf ("Downloads asked for less often"), off by default and not tried in the game yet: while files are downloaded the game asked for them some 100,000 times a second on up to half of the processors. Now one thread sleeps 1 ms in each round. With `Record` on, `perf.csv` and `/perf` count this with the switch on or off
 - `checks` also leaves out a question to Windows about the memory of the game, once in every frame
 - `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
+- `/perf` and the column `half_pct` say how much of the time the other half of the drawing thread's processor core is busy
 - `steps` ("Memory taken in large pieces"), off by default and not tried in the game yet: from the next start on, the game takes memory 2 MB at a time, so that Linux can use large pages at once. It rests by itself when addresses get short. Under Windows it only asks less often
 - `ready` knows 428 more shaders, from first visits to Kaidan, Seoul, New Dawn, the Blue Mountain and others
 - Our interface asks the game for much less while nothing happens. The quest list and the names of zone and quest are asked for when the game says that something has changed, and otherwise only now and then. Whether your character is still there is asked twice in a step, not eight times. New subtitles are found in the game's own list, and the file with the presses is only taken apart when it is new. Presses arrive as fast as before
@@ -47,7 +49,6 @@
 - `groups`, a counter of Perf ("Count what is drawn alone, and why"), under Measuring. It changes nothing
 - Our own UI files are stored unpacked, so the game has 4 to 6 ms less to do when it loads them. They take about 1 MB more on the disk
 - `bones` ("Names of bones looked at quicker"), off by default and not tried in the game yet: the moment in which many people or monsters appear at once may be up to 4 ms shorter
-- `/perf heaps` writes down who holds the memory of the game at that moment, into `heaps.csv`. It only reads
 - `texts` ("Texts prepared when they are shown"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
 
 ## 2026-12-29, items in the chat

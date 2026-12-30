@@ -112,6 +112,8 @@ Orders with the class `0xC92960` handles are carried out in the handing over. Mo
 
 At 0x9C35C0, for every character and frame, 0x4E2980 works out the place of a bone and the distance from the camera to see how far to fade the character out. 2,404 samples. Characters a few times their size away from the camera could be answered with "not at all" before the bone. Not worth a switch by itself.
 
+Looked at again on 2026-12-30: 1,894 of the 2,404 samples (0.043 ms) lie in the one call for others than the player (0x4D6174); about 0.035 can go. In none of them was a skeleton worked out, only the mark read that it had been (66 samples), so nobody waits for that. Built as `camera` (`addons/perf/t_camera.h`); not tried in the game yet.
+
 ## Looked at and dropped
 
 - **Forcing the skeleton through the camera question.** 0x8F6A9A works the skeleton out for whoever asks for a bone, also out of sight. But the mark at `[skeleton+0x50]` is only taken away in frames where the character is animated anyway, so later questions are cheap.

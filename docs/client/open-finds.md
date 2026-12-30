@@ -13,10 +13,10 @@ Gone through on 2026-12-29: all studies in this folder, `visibility.md` of its b
 | 3 | A zero byte is looked for with the C library's slow way, for each state of drawing | 0xDC24D0 | [math](math.md) 7 | PROVEN, **built: `odds`** | 0.010 to 0.015 ms, drawing | very low |
 | 4 | `nvapi.dll` is looked up by name at every call | 0x14F78F0 | housekeeping 3 | PROVEN, **built: `odds`** | 0.008 ms, drawing; only with an NVIDIA card | very low |
 | 5 | Wine gives each thread a third stack of 1 MB that nothing runs on | our own `DLL_THREAD_ATTACH` | [addresses](addresses.md) 2 | PROVEN, **built: `stacks`** | about 88 MB of addresses; nothing under Windows | middle: Wine's memory |
-| 6 | When memory runs out the client tidies Windows' heap, not its own | 0x403308 | [memory](memory.md) 4 | PROVEN | perhaps a crash less, no speed | low to middle: runs when things are bad already |
-| 7 | Pools for small blocks are made too large | table 0x191AE8C | addresses 9 | cause PROVEN, size a guess | about 40 MB | low, but `/perf heaps` has to say first which sizes |
-| 8 | Flash: a point through the inverse of a matrix | 0x123F5F0 | math 5 | PROVEN | 0.04 ms, main, less after 1 | low, same bits |
-| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | LIKELY | up to 0.05 ms, main | low to middle: the question also works out bones others may count on |
+| 6 | When memory runs out the client tidies Windows' heap, not its own | 0x403308 | [memory](memory.md) 4 | PROVEN, a note only | perhaps a crash less, no speed | low to middle: runs when things are bad already |
+| 7 | Pools for small blocks are made too large | table 0x191AE8C | addresses 9 | cause PROVEN, size a guess; a note only | about 40 MB | low, but `/perf heaps` has to say first which sizes |
+| 8 | Flash: a point through the inverse of a matrix | 0x123F5F0 | math 5 | PROVEN, **not built** | 0.04 ms, main; 0.023 with `pointer` on | low, same bits |
+| 9 | Does the camera stand inside this character? Asked with the place of a bone at any distance | 0x9C35C0, 0x4E2980 | mainthread 6 | PROVEN, **built: `camera`** | about 0.035 ms, main | low: it never worked out bones in the samples |
 
 3 and 4 are too small for a switch each, and only four places are left: they go together.
 
