@@ -28,7 +28,7 @@ Written at 0xF66CF0, read at 0xF66F80. Six decimal numbers (item, glyph, signet,
 
 - **The colour** is in the link. The sender's client takes it from the quality of the item and the game's text colours, without leading zeros. It can be forged, as the name can; what the tooltip says cannot.
 - **The tooltip**: a click makes an `ACGItem` of the numbers (0xA72570) and calls `TooltipUtils.ShowFloatingTooltip(item)`, that is `TooltipDataProvider.GetACGItemTooltip(item, undefined)` and the comparison with what you wear. Nothing has to be asked of the server first. The game shows nothing while the mouse only rests on a link.
-  While aiming, the game marks every tooltip as closed when it is made (`ProjectTooltipInterface`), so its window goes as soon as it is loaded. Our chat is used while aiming goes on, so `SwlPadLinks.stay` takes the mark away right after; loot and effects do the same. Going back to aiming still closes a tooltip.
+  While aiming, the game marks every tooltip as closed when it is made (`ProjectTooltipInterface`), so its window goes as soon as it is loaded. Our chat is used while aiming goes on, so `SwlPadLinks.stay` takes the mark away right after. Every window of ours opens its tooltips through it, as all of them can be used while aiming goes on. Going back to aiming still closes a tooltip.
 
 ### A build
 

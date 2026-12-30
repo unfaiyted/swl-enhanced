@@ -126,7 +126,7 @@ class SwlPadBank {
     }
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var pos:Number = panes[side].pos(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || panes[side].item() == undefined) return;
-        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv(side).GetInventoryID(), pos); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
+        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(inv(side).GetInventoryID(), pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
