@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **"Even camera turn"**, a setting under Controls > Camera (`EvenCamera`), off by default and not tried in the game yet: the right stick turns the camera by the same amount in every frame. Until now a frame got one, two or three small turns, which looks like stutter though the frames come evenly. Speed, dead zone, curve and inversion stay as they are, and after a long frame the camera no longer jumps round. With it on or off, `swlpad.log` says how even the turning is
 - `/perf heaps` (who holds the memory) is a tool for developers now and off: it could crash or freeze the game, rarely and only in the moment of that command. What we found is repaired, but it still makes the game stand for moments. None of the switches do this
 - Perf: `c_rest_ms` in `perf.csv` was about twice too high. Older lines cannot be compared with new ones in this column
 - Perf, `copies`: a new way, on by default while `copies` is on (`CopiesEarly`): the fetching is done while the main thread waits anyway. The log now has the time both threads stand, with and without. Not measured in the game

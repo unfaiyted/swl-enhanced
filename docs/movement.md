@@ -16,7 +16,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - Turning takes about a quarter of a second for half a turn. On a mount the client's own turning speed applies.
 - Where the client itself would not turn somebody (stunned, scenes, special vehicles) we do not either.
 - Fighting changes nothing by itself. An ability key turns the character at once to the middle of the screen, where the reticle is; it is never turned to an enemy, the aim stays the player's; it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
-- The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse.
+- The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse (see [Even turning](#even-turning)).
 - Real keyboard keys keep their meaning, but relative to the character: S walks backwards.
 
 **Kept target** (`src/keep.h`, only with tab targeting): the three calls named above. `KeepTarget=1`: the call for "nobody under the reticle" is always skipped while there is a target, and the call for "another one" goes through, except for whoever the reticle already rested on when you chose somebody else. `KeepTarget=2`: The one behind `SetTarget` tells what the player chose. While that is the target, the reticle's two calls are skipped. Choosing another replaces it, Circle lets go. If the game changes the target in another way, for instance on a successful cast, the choice is forgotten and the reticle works as always. The UI lets go of an enemy who is dead or more than 45 m away; it never chooses the next one. It works for targets chosen with the D-pad; without tab targeting the setting has hardly any effect.
@@ -71,3 +71,29 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 ## The view drifts up or down
 
 Three things can do it. `LookStraight` (percent) removes the smaller direction of the right stick unless it is more than that share of the larger one; from there it grows from 0. A stick that rests outside `LookDeadzone` is named in `swlpad.log` (`look: the right stick rests at`): raise the dead zone. And the client has a camera of its own: option "Camera follow" (`CameraFollow`: 0 auto, 1 auto level, 2 never), held at 2 by `SwlPadBar.follow` unless `CameraFollow=1` in `[Settings]`. The client listens to that value (0x4D5390): 0 sets the camera's flag +0x69, 1 also +0x6A, 2 clears both, at once.
+
+## Even turning
+
+`EvenCamera` in `swlpad.ini`, "Even camera turn" under Controls > Camera. Off by default, not tried in the game yet. `src/look.h` (arithmetic, tested natively) and `src/mouse.h`.
+
+**The trouble.** The controller's thread moved the pointer about every 4 ms, whenever it came round. A frame of 8.5 ms so got one, two or three of these movements, and the camera turned by uneven steps though the stick was held still. Calculated in [client/clock.md](client/clock.md), last section.
+
+**How the client takes in the mouse** (read in the program, not seen running):
+
+- No raw input, no DirectInput. Messages are fetched at 0x423690 and laid into a queue; the main thread hands them out at 0x8D91D0. For a movement (0x8DB201) the message's own numbers are thrown away and `GetCursorPos` is asked. This way leads to the windows: what is under the pointer.
+- **The camera does not turn by messages.** While aiming, 0xFC71D0 runs once a frame. It hangs on the client's list of things for every frame (0x25C0EC8, run by 0x9AB9A0 from 0x4211FF, after the world has moved). It asks `GetCursorPos` (returns to 0xFC7215), takes the distance from the middle (0x4A66E0), hands it to the camera, and moves the pointer back by as much from where it is by then (0xB1A0B0). So movements that come in between are kept.
+- **No smoothing and no limit**: 0x4D5490 multiplies by one sensitivity (+0x1A0) and adds to the angle. Several movements in one frame are simply added up. Only whole steps are possible, as Windows gives whole numbers.
+- The turn is seen in the next frame, as the camera's place was worked out in the world's step before. That is so with any mouse.
+
+**What is built.** With the setting on, the controller's thread only says how fast the stick turns, with the same dead zone, curve, level view, inversion and speed as before (the same to the bit, tested). When the client asks at 0xFC7215, on its own thread, we add the turn for exactly the time since it last asked. Parts of a step are carried into the next frame. No byte of the client is changed: the question already came to us for `FreeMouse`.
+
+- A frame longer than 50 ms turns no further than one of 50 ms, so a hitch does not whip the camera round. Below 20 frames a second the camera therefore turns more slowly than before.
+- If the controller's thread has not read the stick for 50 ms, the turn stops. Let go, it ends within one round of that thread.
+- Needs `FreeMouse=1`. With `FreeMouse=0`, without that place in the client (`swlpad.log`: `look: the place where the camera is turned is not found`), or before the client has asked for the first time, the old way stays.
+- The pointer in windows, zoom with L1, the circle for abilities on the ground and everything else that moves a pointer go their old ways.
+
+**Counting.** With the setting on and off, `swlpad.log` gets a line for every 600 frames in which the right stick was held still (at most 60 lines): `look: 600 frames with the stick held still: the turn is off its even share by 10% as a rule, by over 50% in 1 of 100; ... movements in a frame: none 0, one 13, two 578, more 9`. That is the stand-in of `test/look.sh` at 118 frames a second without the setting; with it 5% and 7%, and with uneven frames 23% and 64% became 6% and 9%. Rounding to whole steps alone is worth some percent, the more the slower the turn.
+
+**To try out:** stand still, push the right stick all the way to one side for 10 seconds, switch the setting, do the same again, and compare the two lines. Then turn along a wall or a row of pillars and look.
+
+**Tests:** `build/mapper_test` (arithmetic), `test/look.sh` (a stand-in with the client's bytes at that place, at 30, 60, 118 and uneven frames), `test/mouse.sh`.
