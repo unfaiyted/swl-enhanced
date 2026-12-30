@@ -52,6 +52,7 @@ int main(int c, char** v) {
         for (auto t : all) { if (t->can(t->why, sizeof t->why) && t->set(true)) on.push_back(t); else { printf("FAIL %s, with those before it on: %s\n", t->name, t->why); bad = 1; } }
         for (size_t i = on.size(); i--;) if (!on[i]->set(false)) { printf("FAIL %s does not go off\n", on[i]->name); bad = 1; } if (!same()) { printf("FAIL %s: the client is not as before\n", v[2]); bad = 1; }
         printf("%s %s: %d switches on at the same time, and all put back\n", bad ? "FAIL" : "PASS", v[2], (int)on.size()); return bad; }
+    if (c > 2 && !strcmp(v[2], "second")) { bool ok = readyTest(b, 12, 13) && same(); puts(ok ? "PASS second" : "FAIL findperf"); return !ok; } // half a minute, so only by name
     if (c > 2 && (!strcmp(v[2], "ready") || !strcmp(v[2], "readyall"))) { bool all = v[2][5], ok = readyTest(b, all ? 3 : 0, all ? 8 : 3); if (!all) ok = readyTest(b, 8, 12) && ok; if (!same()) { puts("FAIL ready: the client is not as before"); ok = false; } puts(ok ? "PASS ready" : "FAIL findperf"); return !ok; } // half a minute of compiling, readyall some minutes, so only by name
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }

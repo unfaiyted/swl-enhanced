@@ -29,7 +29,7 @@ static std::vector<Task> g_old, g_listed; static std::set<U64> g_asked, g_marked
 static struct { volatile LONG made, copied, client, failed, crashes, left, workers, quick; double ms; } g_did; static struct { volatile LONG done, all; } g_show; // for the player: so many of so many. all 0: nothing to say
 static const std::vector<::shipped::Stage>& stages() { return g_index.stages; } // stays as it is while we are on: the lister has finished
 static int stageOf(const char* name, int kind) { for (size_t i = 0; i < stages().size(); i++) if (stages()[i].kind == kind && stages()[i].name == name) return (int)i; return -1; }
-static bool given(int stage, U64 h) { auto i = g_index.find(h); return i && (i->fits || (g_uses & SHIPPED && ours(stages()[stage].name.c_str(), stages()[stage].kind))); } // it comes from the client's own file
+static bool given(int stage, const U8* key, U64 h) { auto i = g_index.find(h); if (!i) { U8 its[32]; int was, to; return beside(stages()[stage].name.c_str(), stages()[stage].kind, key, its, was, to) != 0; } return i && (i->fits || (g_uses & SHIPPED && ours(stages()[stage].name.c_str(), stages()[stage].kind))); } // it comes from the client's own file
 static bool joining() { return instance::g_slot[0] && *instance::g_slot[0] == instance::g_on[0]; }
 static bool nothing() { return g_queue[USED].empty() && (g_calm != FREE || (g_queue[EARLIER].empty() && g_queue[REST].empty())); } // to do now. While somebody plays only what has been wanted since the start, or since the client started its shaders over
 static std::deque<Task>& first() { return g_queue[!g_queue[USED].empty() ? USED : !g_queue[EARLIER].empty() ? EARLIER : REST]; }
@@ -65,7 +65,7 @@ static bool groups(Peek& peek) {
 static bool consider(int stage, const U8* key, int turn, const std::set<U64>& there, std::deque<Task>& to) {
     auto& s = stages()[stage]; if (!g_same[stage] || ::made::bits(key, ::made::DEBUG, ::made::DEBUGS) || !s.now || s.source.empty() || (s.kind != ::shipped::PS && s.kind != ::shipped::VS)) return false; Task t = {stage, {}, ::shipped::id(s.name.c_str(), s.kind, key), turn}; memcpy(t.key, key, 32);
     if (turn == USED && g_asked.count(t.h)) for (int i = EARLIER; i < TURNS; i++) for (auto k = g_queue[i].begin(); k != g_queue[i].end(); ++k) if (k->h == t.h) { g_queue[i].erase(k); g_queue[USED].push_back(t); return false; } // it has turned out to be wanted now
-    if (there.count(t.h) || g_have.count(t.h) || g_asked.count(t.h) || given(stage, t.h)) return false; if (auto i = g_tries.find(t.h); i != g_tries.end() && i->second >= TRIES) return false; g_asked.insert(t.h); to.push_back(t); return true;
+    if (there.count(t.h) || g_have.count(t.h) || g_asked.count(t.h) || given(stage, key, t.h)) return false; if (auto i = g_tries.find(t.h); i != g_tries.end() && i->second >= TRIES) return false; g_asked.insert(t.h); to.push_back(t); return true;
 }
 static bool survey() { // goes through all the client knows. False: it was just changing it, so once more later
     std::set<U64> there; std::vector<Task> known, rest; Peek peek; if (!groups(peek)) return false; U8* last = 0; int stage = -1;

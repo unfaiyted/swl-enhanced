@@ -206,7 +206,7 @@ The two columns were measured one after the other on a computer in use, so only 
 
 ### Can they all be known without playing? (2026-12-29)
 
-Counted by scripts from the files alone; nothing of this is built. "Wanted" is what this computer's client had made itself up to then: 1,706 single forms and 574 for many things at once.
+Counted by scripts from the files alone. The second point is built since, as a part of `shipped` (`addons/perf/second.h`), the others are not. "Wanted" is what this computer's client had made itself up to then: 1,706 single forms and 574 for many things at once.
 
 - **The place of the second gloss texture follows a rule.** In all 463 wanted pixel shaders whose shipped neighbour differs only in SPECULAR2STAGE, it is SPECULARSTAGE + 1. The shipped file was made with another place.
 - **Such a neighbour can be turned into the wanted shader.** Its register gets the new number in the code, in the declarations and in the description of the resources (name `Maps[n]`), and both lists are sorted anew. 461 of 461 came out the same to the byte, but for the check value, which has to be worked out again. Two are refused: the old place is also that of another texture in use (only NORMALSTAGE may share it, and only with SPECULAR on), or the new place is taken.
