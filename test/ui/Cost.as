@@ -7,6 +7,10 @@ class Cost {
       L = []; for (k in c) if (typeof(c[k]) == "function" && k != "main" && k != "run") L.push(k); for (j = 0; j < L.length; j++) wrap(c, L[j], names[i] + "." + L[j]); }
     if (done.native) return; done.native = true; var P:Object = MovieClip.prototype; var D:Array = ["clear", "beginFill", "lineTo", "curveTo", "createEmptyMovieClip", "createTextField", "removeMovieClip"]; for (var d:Number = 0; d < D.length; d++) wrap(P, D[d], "native." + D[d]); wrap(XML.prototype, "load", "native.XML.load");
   }
+  static function game():Void { // what we ask of the game, and the two calls that show work with texts. For the scene "asks"
+    var G:Object = _global.com.GameInterface; var L:Array = [[G.QuestsBase, "GetAllActiveQuests"], [G.QuestsBase, "GetQuest"], [G.QuestsBase, "GetAllRewards"], [G.Game.Character, "GetClientCharacter"], [_global.com.Utils.LDBFormat, "LDBGetText"], [String.prototype, "substr"], [_global, "parseInt"]];
+    for (var i:Number = 0; i < L.length; i++) wrap(L[i][0], L[i][1], "asks." + L[i][1]); wrap(XML.prototype, "load", "asks.load");
+  }
   static function bar(B:SwlPadBar):String {
     var o:Array = []; for (var h:Number = 0; h < 2; h++) { var m:MovieClip = B.halves[h]; o.push("half" + h, Math.round(m._alpha), Math.round(m._xscale), Math.round(m._x), Math.round(m._y), Math.round(m.glow._alpha)); }
     for (var i:Number = 0; i < 16; i++) { var s:Object = B.slots[i]; o.push("slot" + i, s.mc._visible, Math.round(s.mc._alpha), Math.round(s.mc._xscale), s.edge._visible, Math.round(s.back._alpha), Math.round(s.badge._alpha), s.pick._visible, s.cd._visible, s.time.text, s.hit._visible, Math.round(s.flash._alpha)); } return o.join(" ");
@@ -21,6 +25,9 @@ class Cost {
     if (a[0] == "idle") { SwlPadIdle.STEP = 100; SwlPadIdle.LONG = Number(a[1]); SwlPadIdle.SOON = Number(a[2]); return ""; } // so that a test need not wait minutes
     if (a[0] == "count") { for (var w:String in B.root) if (typeof(B.root[w]) == "movieclip") o.push(w + " " + many(B.root[w])); return o.join(","); } // how many elements every window keeps, shown or not: the client walks over all of them now and then
     if (a[0] == "wrap") { all(a[1].split(",")); return ""; }
+    if (a[0] == "game") { game(); return ""; } if (a[0] == "rows") { for (var r:Number = 0; r < B.tracker.rows.length; r++) { var q:Object = B.tracker.rows[r]; o.push(q.name); for (var g:Number = 0; g < q.goals.length; g++) o.push(q.goals[g].text); } return o.join(" | "); }
+    if (a[0] == "quest") { var Q:Object = com.GameInterface.QuestsBase; if (a[1] == "new") Q.extra["q" + a[2]] = true; if (a[1] == "gone") Q.gone["q" + a[2]] = true; if (a[1] == "goal") Q.solved = Number(a[2]); if (a[1] == "say") Q[a[2]].Emit(102); if (a[1] == "track") com.GameInterface.DistributedValue.v.ActiveQuestID = Number(a[2]); if (a[1] == "zone") com.GameInterface.Game.Character.pf = Number(a[2]); return ""; }
+    if (a[0] == "tick") return String(B.tick);
     if (a[0] == "start") { n = {}; on1 = true; return ""; }
     if (a[0] == "stop") { on1 = false; for (var k:String in n) o.push("\"" + k + "\":" + n[k]); return "{" + o.join(",") + "}"; }
     if (a[0] == "bar") { var one:String = bar(B); for (var z:Number = 0; z < 60; z++) { B.wake(); B.hotbar(); } var two:String = bar(B); return one == two ? "same" : one + " / " + two; } // the hotbar asleep must look like one that works every frame
