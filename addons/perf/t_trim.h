@@ -12,7 +12,8 @@ namespace tweak { namespace trimming {
 using patch::U8; typedef unsigned U;
 struct Pool { void* a[2]; U free, size, places; };
 struct Area { U8* at; U size; Area* next; U flags; }; // 1: from Windows, 8: not ours to return
-static U8 **g_heap, *g_free, *g_down, *g_sorted; static U *g_bytes, *g_step, **g_kinds; static void** g_hook; static Pool*** g_pools; static U* g_poolCount; static CRITICAL_SECTION** g_poolLock;
+static U8 **g_heap, *g_free, *g_down, *g_sorted; static U *g_bytes, *g_step, **g_kinds; static void** g_hook; static Pool*** g_pools; static U* g_poolCount; static CRITICAL_SECTION** g_poolLock; static U **g_taken, **g_gone; static const char* g_names; static struct Io { CRITICAL_SECTION* lock; const char* name; struct IoPool* first; }* g_io; static LONG* g_ioMade; // the last five only for counting: 0 if not found
+struct IoPool { IoPool* next; void* free_; U free, size, places; };
 template <class T> static T& at(void* p, int off) { return *(T*)((U8*)p + off); }
 static bool find() {
     using namespace patch; HMODULE m = client();
@@ -28,30 +29,55 @@ static bool find() {
     g_sorted = only(m, "55 8B EC 56 8B 75 08 32 D2 33 C0 EB 03 8D 49 00 8A 0C 30 84 C9 74 08 40 8A D1 83 F8 08 7C F1 8B 4D 0C 0F B6 C2 8B 15 ?? ?? ?? ?? 03 C0 03 C0 F7 D9 03 D0 F0 0F C1 0A"); if (!g_sorted) return false; g_kinds = at<U**>(g_sorted, 0x27); // the same by kind of block, 128 of them: the client puts this in the place of the simple count at its start
     U8* pool = only(m, "56 FF 15 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? A1 ?? ?? ?? ?? 3B C8 0F 85 0D 01 00 00 6A 00 8D 0C 85 00 40 00 00 6A 08 51"); U8* own = pool ? target(pool - 0xF) : 0; if (!own || !same(pool + 0x3E, "8B 0D") || !same(own + 0x3A, "A1 ?? ?? ?? ?? C3")) return false; // small blocks have pools beside the allocator
     g_heap = at<U8**>(give, 0x57); g_hook = at<void**>(give, 0x51); g_bytes = at<U*>(down, 14); g_down = down; g_free = meth; g_step = at<U*>(trim, 0x2B); g_poolCount = at<U*>(pool, 9); g_pools = at<Pool***>(pool, 0x40); g_poolLock = at<CRITICAL_SECTION**>(own, 0x3B);
-    for (void* p : {(void*)g_heap, (void*)g_hook, (void*)g_bytes, (void*)g_step, (void*)g_kinds, (void*)g_poolCount, (void*)g_pools, (void*)g_poolLock}) if (!inside(p)) return false; swlpad_trimCall = trim; return true;
+    for (void* p : {(void*)g_heap, (void*)g_hook, (void*)g_bytes, (void*)g_step, (void*)g_kinds, (void*)g_poolCount, (void*)g_pools, (void*)g_poolLock}) if (!inside(p)) return false; swlpad_trimCall = trim;
+    g_taken = g_gone = 0; if (same(g_sorted - 0x13, "03 05 ?? ?? ?? ?? BA 01 00 00 00 F0 0F C1 10") && same(g_sorted + 0x37, "03 05 ?? ?? ?? ?? B9 01 00 00 00 F0 0F C1 08")) { g_taken = at<U**>(g_sorted, -0x11); g_gone = at<U**>(g_sorted, 0x39); if (!inside(g_taken) || !inside(g_gone)) g_taken = 0; } // blocks taken and given back since the start, by kind
+    if (U8* n = only(m, "33 DB C7 44 24 0C ?? ?? ?? ?? 8B 74 24 0C 89 5C 24 1C C7 44 24 10 80 00 00 00")) g_names = at<const char*>(n, 6); if (!inside(g_names, 128 * 32)) g_names = 0; // the names of the kinds, from its own report
+    if (U8* i = only(m, "51 B8 01 00 00 00 56 57 84 05 ?? ?? ?? ?? 75 2C 09 05")) if (i[0x3C] == 0xBF && i[0x53] == 0xB9 && at<void*>(i, 0x3D) == at<void*>(i, 0x54)) { g_io = at<Io*>(i, 0x3D); g_ioMade = at<LONG*>(i, 10); if (!inside(g_io, sizeof *g_io) || !inside(g_ioMade)) g_io = 0; } // buffers of 64 KB for files, in pools of their own
+    return true;
 }
 static bool found() { static bool looked, ok; if (!looked) { looked = true; ok = find(); } return ok; }
 static U8* heap() { // null until the client has made it
     U8* o = found() ? *(U8* volatile*)g_heap : 0; if (!o || at<void**>(o, 0)[4] != g_free) return 0; U8* h = at<U8*>(o, 0x10); return h && at<U>(h, 0x1B4) & 2 && at<volatile U>(h, 0x1AC) ? h : 0; } // with a lock, and not empty
 static bool lock(U8* h) { auto l = &at<volatile LONG>(h, 0x1B8); for (int i = 0; InterlockedCompareExchange(l, 1, 0); i++) { if (i > 20000) return false; Sleep(0); } return true; } // as the client does it, but not for ever
 static void unlock(U8* h) { InterlockedExchange(&at<volatile LONG>(h, 0x1B8), 0); }
-struct Look { U areas, back; };
+struct Look { U areas, back, sizes; };
 static Look look(U8* h) { // under the lock: what the client's function would return
     Look r = {}; Area* first = &at<Area>(h, 0x1BC); U8* top = at<U8*>(h, 0x18); U room = at<U>(h, 0xC), step = *g_step, end = room > 0x28 && step ? ((room - 0x28 + step - 1) / step - 1) * step : 0; Area* last = 0;
     if (top) for (Area* a = first; a; a = a->next) if (top >= a->at && top < a->at + a->size) { last = a; break; }
-    bool link = false; for (Area* a = first; a; a = a->next) { r.areas++; link |= last && (U8*)a >= last->at && (U8*)a < last->at + last->size; if (a == first || (a->flags & 9) != 1) continue; U8* c = a->at + (-(U)a->at & 7); U head = at<U>(c, 4); if (!(head & 2) && c + (head & ~3u) >= a->at + a->size - 0x28) r.back += a->size; }
+    bool link = false; for (Area* a = first; a; a = a->next) { r.areas++; r.sizes += a->size; link |= last && (U8*)a >= last->at && (U8*)a < last->at + last->size; if (a == first || (a->flags & 9) != 1) continue; U8* c = a->at + (-(U)a->at & 7); U head = at<U>(c, 4); if (!(head & 2) && c + (head & ~3u) >= a->at + a->size - 0x28) r.back += a->size; }
     if (last && end && !link && (last->flags & 9) == 1 && last->size >= end) { MEMORY_BASIC_INFORMATION m; U8* p = last->at + last->size - end; if (VirtualQuery(p, &m, sizeof m) && m.BaseAddress == p && m.AllocationBase == p && m.State == MEM_COMMIT && m.RegionSize <= end) r.back += end; } return r;
 }
-static bool pools(U* all, U* used) { // small blocks. Their number only grows, but the table moves with it
-    CRITICAL_SECTION* l = *g_poolLock; *all = *used = 0; if (!l) return true; for (int i = 0; !TryEnterCriticalSection(l); i++) { if (i > 1000) return false; Sleep(0); }
-    Pool** t = *g_pools; for (U i = 0, n = t ? *g_poolCount : 0; i < n; i++) { *all += t[i]->places * (t[i]->size + 12); *used += (t[i]->places - t[i]->free) * t[i]->size; } LeaveCriticalSection(l); return true; // 12: what each place costs besides
+struct Small { U all, used, places, empty; }; // bytes held, bytes and places in use, pools in which nothing is
+static bool enter(CRITICAL_SECTION* l) { for (int i = 0; !TryEnterCriticalSection(l); i++) { if (i > 1000) return false; Sleep(0); } return true; }
+static bool pools(Small* r) { // small blocks. Their number only grows, but the table moves with it
+    CRITICAL_SECTION* l = *g_poolLock; *r = {}; if (!l) return true; if (!enter(l)) return false;
+    Pool** t = *g_pools; for (U i = 0, n = t ? *g_poolCount : 0; i < n; i++) { U in = t[i]->places - t[i]->free; r->all += t[i]->places * (t[i]->size + 12); r->used += in * t[i]->size; r->places += in; r->empty += !in; } LeaveCriticalSection(l); return true; // 12: what each place costs besides
+}
+static bool buffers(Small* r) { // for files. The client counts them as handed out, but they are in neither the heap nor the pools
+    *r = {}; if (!g_io || !(*(volatile LONG*)g_ioMade & 1)) return true; CRITICAL_SECTION* l = g_io->lock; if ((U)l < 2) return true; if (!enter(l)) return false;
+    int most = 4096; for (IoPool* p = g_io->first; p && most--; p = p->next) { U in = p->places - p->free; r->all += p->places * (p->size + 4) + 0x14; r->used += in * p->size; r->places += in; r->empty += !in; } LeaveCriticalSection(l); return true;
 }
 static bool given(U* b) { void* f = *g_hook; U* k = *g_kinds; if (f == g_down) { *b = *(volatile U*)g_bytes; return true; } if (f != g_sorted || !k) return false; *b = 0; for (int i = 0; i < 128; i++) *b += ((volatile U*)k)[i]; return true; } // what the client has handed out, pools included. Else somebody else counts
-static int spare() { U8* h = heap(); U all, used, b; if (!h || !given(&b) || !pools(&all, &used)) return -1; return std::max(0, (int)(at<volatile U>(h, 0x1AC) - (b - used))) >> 20; } // MB free inside the allocator, -1: not known. For store
+static int blocks() { if (!g_taken || *g_hook != g_sorted || !*g_taken || !*g_gone) return -1; U n = 0; for (int i = 0; i < 128; i++) n += ((volatile U*)*g_taken)[i] - ((volatile U*)*g_gone)[i]; return (int)n < 0 ? -1 : (int)n; } // living now, pools included. -1: not known
+// Free inside the heap, in bytes. HEAD_OF: the client puts 0x14 in front of a block over 256 bytes, then comes its allocator's 4 and the rounding to 8 (0x8AD7F0)
+enum { HEAD_OF = 32 }; static U inside_(U holds, U given, int blocks, const Small& s, const Small& io) { long long f = (long long)holds - (given - s.used - io.used); if (blocks >= 0) f -= HEAD_OF * std::max(0ll, (long long)blocks - s.places - io.places); return (U)std::max(0ll, f); }
+static int spare() { U8* h = heap(); Small s, io; U b; if (!h || !given(&b) || !pools(&s) || !buffers(&io)) return -1; return (int)(inside_(at<volatile U>(h, 0x1AC), b, blocks(), s, io) >> 20); } // MB free inside the allocator, -1: not known. For store
+// Free pieces inside the heap, and what of them could be given back by cutting the piece out of its entry: areas (each one VirtualAlloc) of which nothing is in use. The client's own function returns only entries that are empty as a whole.
+struct Holes { U big, huge, back, runs; double held, ms; bool all; }; // bytes in pieces from 64 KB and from 1 MB; how long the client's lock was held and how long it took altogether; all: false if it was stopped, then it is only a part
+static bool holes(U8* h, Holes* r, double most = 1) { // most: ms under the lock
+    *r = {}; std::vector<std::pair<U8*, U>> v; std::vector<U8*> s; v.reserve(8192); s.reserve(8192); LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f); auto ms = [&](LARGE_INTEGER t) { return (t.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; }; if (!lock(h)) return false; QueryPerformanceCounter(&a); bool all = true; int n = 0;
+    auto more = [&] { if (v.size() == v.capacity()) return false; if (++n % 32) return true; QueryPerformanceCounter(&b); return ms(b) < most; }; auto take = [&](U8* p, U size) { if (p && size >= 65536) v.push_back({p, size}); };
+    for (int bin = 16; bin < 32 && all; bin++) { U8* todo[70]; int k = 0; if (U8* root = at<U8*>(h, 0x12C + bin * 4)) todo[k++] = root; // a tree for each size from 64 KB: two children, and a ring of others of the same size
+        while (k && all) { U8* t = todo[--k]; U size = at<U>(t, 4) & ~3u; U8* p = t; do { if (!(all = more())) break; take(p, size); p = at<U8*>(p, 8); } while (p != t); for (int c = 0; c < 2; c++) if (U8* x = at<U8*>(t, 0x10 + 4 * c)) { if (k < 70) todo[k++] = x; else all = false; } } }
+    for (Area* a = &at<Area>(h, 0x1BC); a && s.size() < s.capacity(); a = a->next) s.push_back(a->at); if (all) { take(at<U8*>(h, 0x14), at<U>(h, 8)); take(at<U8*>(h, 0x18), at<U>(h, 0xC)); } QueryPerformanceCounter(&b); unlock(h); r->held = ms(b); std::sort(s.begin(), s.end()); // the piece it cuts from first, and the last one
+    for (auto& x : v) { r->big += x.second; if (x.second >= 1 << 20) r->huge += x.second; U8 *p = x.first, *e = p + x.second, *last = 0; MEMORY_BASIC_INFORMATION m; QueryPerformanceCounter(&b); if (ms(b) > 25) { all = false; break; } // from here on without the lock: only Windows is asked, so if the client uses a piece meanwhile this is a little wrong and no more
+        while (p < e && VirtualQuery(p, &m, sizeof m)) { U8 *from = (U8*)m.AllocationBase, *to = (U8*)m.BaseAddress + m.RegionSize; if (to <= p) break; if (m.State == MEM_COMMIT && (from >= x.first + 0x40 || (from + 8 >= x.first && std::binary_search(s.begin(), s.end(), from))) && to <= e) { r->back += to - from; r->runs += from != last; last = to; } p = to; } } // 0x40: the mark that ends an entry and the note about the next need room before it, unless the entry begins here
+    r->all = all; QueryPerformanceCounter(&b); r->ms = ms(b); return true;
+}
 static const char HEAD[] = ",heap_mb,heap_used_mb,heap_areas,heap_back_mb,pools_mb";
 static void line(char* o, int size) { // the end of a line of perf.csv
-    U8* h = heap(); U all, used; if (!h || !pools(&all, &used)) { snprintf(o, size, ",,,,,"); return; } char n[16] = ""; U b; if (given(&b)) snprintf(n, sizeof n, "%d", std::max(0, (int)(b - used)) >> 20);
-    U holds = at<volatile U>(h, 0x1AC); if (!lock(h)) { snprintf(o, size, ",%u,%s,,,%u", holds >> 20, n, all >> 20); return; } Look l = look(h); unlock(h); snprintf(o, size, ",%u,%s,%u,%u,%u", holds >> 20, n, l.areas, l.back >> 20, all >> 20);
+    U8* h = heap(); Small s; if (!h || !pools(&s)) { snprintf(o, size, ",,,,,"); return; } char n[16] = ""; U b; if (given(&b)) snprintf(n, sizeof n, "%d", std::max(0, (int)(b - s.used)) >> 20);
+    U holds = at<volatile U>(h, 0x1AC); if (!lock(h)) { snprintf(o, size, ",%u,%s,,,%u", holds >> 20, n, s.all >> 20); return; } Look l = look(h); unlock(h); snprintf(o, size, ",%u,%s,%u,%u,%u", holds >> 20, n, l.areas, l.back >> 20, s.all >> 20);
 }
 // ---------- the switch ----------
 static struct { U times, before, after; double ms, given; bool missed; } g_did; static bool g_moved;

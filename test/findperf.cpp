@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "../addons/perf/tweaks.h"
 #include "../addons/perf/flash.h"
+#include "../addons/perf/tour.h"
 typedef unsigned char B; extern "C" { void* g_f __asm__("_g_f"); B* g_s __asm__("_g_s"); }
 static unsigned ask(void* f, B* s) { g_f = f; g_s = s; __asm__ volatile("pushal; movl _g_s,%%esi; call *_g_f; popal" ::: "memory", "cc"); return *(unsigned*)(s + 0x34); } // as the client calls it: the state in esi
 extern "C" { void* g_ask[4] __asm__("_g_ask"); } __attribute__((naked)) static void noAnswer() { __asm__("ret $20"); } __attribute__((naked)) static void askCrowd() { __asm__("pushal; pushl $0; pushl $0; pushl $0xC350; pushl _g_ask+8; pushl _g_ask+4; movl _g_ask,%ecx; call *_g_ask+12; popal; ret"); } // the question as the client asks it, with the answer left as it is
@@ -17,9 +18,12 @@ static std::vector<std::string> g_said; static volatile LONG g_stop, g_frames; s
 static DWORD WINAPI lockFree(void* l) { auto c = (CRITICAL_SECTION*)l; if (!TryEnterCriticalSection(c)) return 0; LeaveCriticalSection(c); return 1; }
 static LONG g_ours, g_passed; static LONG CALLBACK behind(EXCEPTION_POINTERS* p) { if (!g_ours || p->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH; g_passed++; p->ContextRecord->Eip += 2; return EXCEPTION_CONTINUE_EXECUTION; } // stands behind ours: gets what ours lets pass. Goes on after the two bytes of the instruction below
 #include "findspread.h"
+struct HBlock; template <class F> static bool onceCounted(char* b, F fresh);
 #include "findkeep.h"
 #include "findtexkeep.h"
+static bool holesCounted(char* h, const std::vector<HBlock>& stay);
 #include "findtrim.h"
+#include "findtour.h"
 #include "findtree.h"
 #include "findlumps.h"
 #include "finddistances.h"
@@ -28,6 +32,7 @@ static LONG g_ours, g_passed; static LONG CALLBACK behind(EXCEPTION_POINTERS* p)
 #include "findcopies.h"
 #include "findonce.h"
 #include "findshipped.h"
+#include "findspace.h"
 int main(int c, char** v) {
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
@@ -43,6 +48,7 @@ int main(int c, char** v) {
         for (size_t i = on.size(); i--;) if (!on[i]->set(false)) { printf("FAIL %s does not go off\n", on[i]->name); bad = 1; } if (!same()) { printf("FAIL %s: the client is not as before\n", v[2]); bad = 1; }
         printf("%s %s: %d switches on at the same time, and all put back\n", bad ? "FAIL" : "PASS", v[2], (int)on.size()); return bad; }
     if (c > 2 && !strcmp(v[2], "shipped")) { bool ok = shippedTest(b); if (!same()) { puts("FAIL shipped: the client is not as before"); ok = false; } puts(ok ? "PASS shipped" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "space")) { bool ok = spaceTest(b); if (!same()) { puts("FAIL space: the client is not as before"); ok = false; } puts(ok ? "PASS space" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "distances")) { bool ok = distancesTest(b, true); if (!same()) { puts("FAIL distances: the client is not as before"); ok = false; } puts(ok ? "PASS distances" : "FAIL findperf"); return !ok; }
@@ -68,7 +74,7 @@ int main(int c, char** v) {
     { using namespace tweak::box; bool ok = proven(swlpad_boxF, 1000000); printf("%s box: a million boxes, every bit as the client's\n", ok ? "ok  " : "FAIL"); bad |= !ok; alignas(16) float m[16], x[12], y[12]; for (auto& v : m) v = (rand() % 2001 - 1000) / 100.f; for (auto& v : y) v = (rand() % 2001 - 1000) / 10.f; LARGE_INTEGER t[3]; for (int i = 0; i < 2; i++) { swlpad_boxF = i ? (void*)ours : g_call[0].was; QueryPerformanceCounter(t + i); for (int r = 0; r < 2000000; r++) { memcpy(x, y, sizeof x); ask(x, m); } } QueryPerformanceCounter(t + 2); printf("     time against the client's: %.2f\n", (double)(t[2].QuadPart - t[1].QuadPart) / (t[1].QuadPart - t[0].QuadPart));
         __m128 seven = _mm_set1_ps(7); __asm__ volatile("movaps %1,%%xmm7; pushl %3; call *%2; movaps %%xmm7,%0" : "=m"(seven) : "m"(seven), "r"((void*)ours), "r"(m), "d"(x) : "eax", "ecx", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "memory", "cc"); ok = _mm_cvtss_f32(seven) == 7; printf("%s box: the last register is left alone\n", ok ? "ok  " : "FAIL"); bad |= !ok; }
     if (DWORD* at = tweak::renderPlace()) printf("ok   the render thread's id: %08lx\n", 0x400000 + (unsigned long)((char*)at - b)); else { puts("FAIL the render thread's id: not found"); bad = 1; }
-    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b);
+    bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !trimTest(b); bad |= !treeTest(b); bad |= !lumpsTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !askedTest(); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !shippedTest(b); bad |= !spaceTest(b);
     if (!same()) { puts("FAIL one of the switches from store on: the client is not as before"); bad = 1; }
     { // walk: the count and the switch share one place. The hint changes nothing in a list, and what one reading takes with it and without
         using namespace tweak; using patch::U8; auto lead = [&] { U8* at = flash::g_call.at; return at + 5 + *(int*)(at + 1); }; bool a = flash::start() && walk::set(true) && lead() == (U8*)flash::onWalk && flash::stop() && lead() == (U8*)flash::onWalk && walk::set(false) && same(), z = walk::set(true) && flash::start() && walk::set(false) && !same() && flash::stop() && same(); printf("%s walk and lists in one place\n", a && z ? "ok  " : "FAIL"); bad |= !(a && z);

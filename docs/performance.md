@@ -20,6 +20,20 @@ Memory, after a start of the game each time: shaders in memory 38,328 (226 MB) w
 
 Analysis of 2026-12-28, by reading the DX11 client and by measuring one scene from outside on one computer (Linux, Proton Experimental, DXVK, a CPU with fast and slow cores). When it was written nothing was built. Addresses with base 0x400000.
 
+## Memory from zone to zone (2026-12-29, 19:51 to 20:02)
+
+One session with all switches on, from a fresh start, each trip from Agartha and back. Names and numbers: [zones.md](zones.md).
+
+| back in Agartha after | addresses free (MB) | cost | heap held | of it in use |
+|---|---|---|---|---|
+| the start | 1,398 | | 552 | |
+| The Savage Coast (3040) | 1,001 | 397 | 726 | 634 |
+| Kingsmouth Town (3030) | 960 | 41 | 786 | 635 |
+| The Scorched Desert (3090) | 756 | 204 | 823 | 584 |
+| The Besieged Farmlands (3120), read there at the end of the visit | 724 | 32 | 831 | 564 |
+
+A trip costs much when a zone needs more than any before it, not each time. What Agartha itself uses does not grow, so there is no sign of a leak in the heap; the room stays taken. About 225 MB of the first and 165 MB of the third loss are outside the heap. No shader was made on the three ways back that were recorded, longest frame after landing 61 instead of 167 ms on the first.
+
 ## What limits it
 
 One thread. The client's render thread was at 92% of a core at about 60 to 65 fps (worked out from thread wakeups, not read), the main thread (which runs Flash) at about 46%, the graphics card at 12 to 27%. The job workers, about 1.5% each, have almost nothing to do. So whatever only relieves the graphics card (upscaling, smaller shadow maps, lower resolution) gains next to nothing here; fewer objects, particles and shadows drawn does.
@@ -56,6 +70,9 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `unpack` | large pictures are unpacked by two threads of our own | against stutter: the single textures of 3 to 21 ms that `spread` cannot divide | game, with `spread` and `tree`: longest texture step 19.1 to 3.2 ms, waited 14 ms on average; frames over 33 ms in the loading stretch 3 and 2 to 0 and 1 (2026-12-29, zone 3030) |
 | `shipped` | shaders the client refuses though they are right come from its file instead of being made again | against stutter: 994 of the 1,559 shaders made on this computer, 11 to 142 ms each; only what was never seen before ([client/shaders.md](client/shaders.md)) | game, two zones, one of them new: 122 ready-made ones used, 0.49 ms on average, 4.9 at most, 1 not in the file, none too late or damaged; the client still made 15 others. 38,411 shaders held, 227 MB, 1,526 of them used. No comparison with it off (2026-12-29) |
 | `shaderroom` | shaders the client loads but never uses leave its memory | memory, not speed: about 200 MB inside its own heap (`shaders_mb` in `perf.csv`) | game, zone 5060 after a restart: 2,380 shaders and 13 MB held instead of about 38,000 and 226; `heap_mb` 537 instead of 929, `open_mb` 1,478 instead of 943, against another zone. When the addon started anew, 159 shaders were compiled within 30 s, the longest frame 1,102 ms; repaired since, the repair is not yet tried in the game (2026-12-29) |
+| `symbols` | the names of all functions, read at the start for a crash report, are let go once | addresses, not speed: about 100 MB, see [client/addresses.md](client/addresses.md) | tests only: 66 MB read by the client's own code, all returned in 3 to 4 ms |
+| `soundroom` | the sound begins with 64 MB, not 100 | addresses, not speed: up to 36 MB, see [client/addresses.md](client/addresses.md) | tests only: with the client's own code, also filled with more than it holds |
+| `jobstacks` | the workers of the job system have 1 MB of stack, not 2 | addresses, not speed: 23 MB with 24 processors, see [client/addresses.md](client/addresses.md) | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).

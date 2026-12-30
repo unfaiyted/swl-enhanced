@@ -9,6 +9,28 @@
 - A new line no longer moves the one you are reading
 - The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
 
+## 2026-12-29, a softer loot list
+
+- The dark ground behind the list of what you got fades out to the right instead of ending at an edge, and is one piece for all lines
+- **When its time is up the lines fade one after another**, from the top down, and the ground goes down with them. What is left never moves. If something new comes meanwhile, whatever is still there comes back and goes on adding up
+- **"Move the HUD" shows an example list**: invented things of several qualities, shards and XP, with as many lines and as wide as your settings allow. What you really get meanwhile waits and is shown afterwards, for its full time
+
+## 2026-12-29, what a zone leaves in memory
+
+- `/perf` also says how much memory the game holds, how much of it is in use and how much is empty, what is still free, and what the last change of zone added
+- `perf.csv` has a line at each change of zone and 15 and 60 seconds after it, and 28 new columns at the end: the highest use in between, what is really empty, and how thoroughly the game tidied up after the old zone. `memory.csv` is new: which part of the game holds how much. All only counted, nothing is changed
+- Zones have names beside their numbers: in `/perf`, in `results.txt`, and in a last column of the tables
+- `store` counted the game's buffers for files as if they lay in its main memory, and forgot what each block costs besides, so what it took for empty was a little wrong either way
+
+## 2026-12-29, more free addresses
+
+New switches of Perf, off by default and not yet tried in the game ([docs/client/addresses.md](docs/client/addresses.md)):
+
+- `symbols` ("Names for crash reports only when needed"): the game reads the names of all its functions at the start and keeps them, about 100 MB. This lets go of them once; a crash report reads them again
+- `soundroom` ("Less memory set aside for sound"): the sound begins with 64 MB instead of 100 and takes more if it needs it. Counts from the next start of the game
+- `jobstacks` ("Less memory set aside for helpers"): the workers of the game's job system get 1 MB of stack each instead of 2. `/perf` says how much of it they used at most. Counts from the next start of the game
+
+
 ## 2026-12-29, 46% more frames
 
 - All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
