@@ -69,7 +69,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `latent` | visibility answers a frame later | 4.4% | yes |
 | `views` | the check "is this texture being drawn into" keeps its answers | 3.6% | yes |
 | `hash` | quicker check values of render states, kept while they come again | 5% (its loops); less, by how much comes again | yes |
-| `checks` | no question which thread this is at every step of drawing | 1.9% | yes |
+| `checks` | no question which thread this is at every step of drawing; since then also none about the memory of the process, 0.013 to 0.017 ms a frame | 1.9% | yes; the second part tests only |
 | `box` | where things lie on the screen, in a tenth of the time | 1.5% | yes |
 | `consts` | the numbers of each draw in one large buffer | 2 to 4%, estimated for roughly 3,500 writes a frame | yes, repaired since |
 | looks | hidden steps of the game's own detail settings, one switch each | unknown | yes |
@@ -88,7 +88,10 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `symbols` | the names of all functions, read at the start for a crash report, are let go once | addresses, not speed: about 100 MB, see [client/addresses.md](client/addresses.md) | tests only: 66 MB read by the client's own code, all returned in 3 to 4 ms |
 | `soundroom` | the sound begins with 64 MB, not 100 | addresses, not speed: up to 36 MB, see [client/addresses.md](client/addresses.md) | tests only: with the client's own code, also filled with more than it holds |
 | `jobstacks` | the workers of the job system have 1 MB of stack, not 2 | addresses, not speed: 23 MB with 24 processors, see [client/addresses.md](client/addresses.md) | tests only |
+| `downloads` | one thread takes a breath of 1 ms in each round of asking for files that are being downloaded | processor time of up to half of the cores while something is downloaded, frames unknown ([client/allocations.md](client/allocations.md), section 1) | tests only: with the client's own job system and 10 or 60 files 816,000 and 1,323,000 turns in about a second became 5,200 and 31,700, the processor time of the helpers 5.4 and 5.8 s became 1.0 and 1.2, with the same orders; files that were there already took 0.6 ms instead of 0.01 to 0.2 (on a very busy computer 1 to 13 instead of 0.3 to 4) |
 | `texts` | a text is cut into pieces when it is first asked for, not all 395,025 at the start | memory, not speed: about 68 MB, see [client/addresses.md](client/addresses.md), section 8 | tests only |
+| `bones` | names of bones that cannot have the mark for an effect are passed over at a glance | against stutter: up to 4 ms in the frames in which many characters appear, 0.02% otherwise ([client/data.md](client/data.md), section 1) | tests only |
+| `gather` | Linux puts the client's memory into large pages while a zone loads ([platform.md](platform.md), section 1); nothing under Windows | 4 to 13% of the drawing thread is spent looking up small pages (counted in Agartha, 2026-12-29, times an estimated price); less can be won | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).
@@ -115,6 +118,8 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `lampfar` | no lamp shadows of figures beyond 30 m | looks | yes |
 | `first` | the two main threads go first on a busy computer | 0 to 10%, nothing on an idle one | yes |
 | `passes` | changes nothing, times the parts of a frame | | twice |
+| `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
+| `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
 
 Closed in this round: another allocator (0.2% of the render thread), locks (no contention seen), a deeper queue between the threads (needs a second copy of everything to draw), effects hidden by walls (the client's data does not tell smoke from a marking that warns of an attack), sun shadows in turns (distant ones are kept already), lamps in turns (they share one texture), anything in Proton or DXVK's options.
 
@@ -230,7 +235,7 @@ The client's job manager (0x466A40: a function and what to give it) is made to s
 The idea: hold files the client has read in memory outside its 4 GB, and hand them back when a place is visited again. **Not built: nothing that sets the pace waits for files.** From the client's code, 170 seconds of samples of both threads on a route that loads much, 547 lines of `perf.csv`, and reads of 500 random files, all on one computer.
 
 - **Who reads.** The two main threads only ask for a file (0x94B810) and go on. In 310,784 samples of the drawing thread and 173,952 of the main thread not one is inside the reading of files (0x872B70 to 0x873700). Samples do not see a thread that sleeps, but `c_load_ms` does for the main thread: with 10,000 and more new meshes in 30 seconds it waited 5 to 29 ms in all, in 20 of 22 lines (the other two, 251 and 301 ms, were changes of zone). Long pauses of the drawing thread next to file code: 11 ms in 170 s.
-- **Nothing to unpack.** The files looked at lie on the disk as they are used. The client knows packed ones (`IOg1`, `IOz1`, `IOz2`), but for the way from the publisher to the disk; none of up to 60 files of each of the 18 largest types that are downloaded had one. What costs time with textures is done on the drawing thread after reading (`spread`).
+- **Little to unpack.** No file looked at is packed as a whole. The client knows such ones (`IOg1`, `IOz1`, `IOz2`), but for the way from the publisher to the disk; none of up to 60 files of each of the 18 largest types that are downloaded had one. Inside, the shapes of the ground, particle effects and most Flash files are packed with zlib; ground and effects are unpacked by the loaders, not by the two main threads, in 0.02 to 0.3 ms each. Which thread does it for Flash is not known ([client/data.md](client/data.md), section 2). What costs time with textures is done on the drawing thread after reading (`spread`).
 - **What a second store would save** is the disk: 1.1 ms for a middling texture and 0.6 ms for a mesh the first time, 0.03 and 0.01 the second. For 250 MB of textures about 1.2 s of reading, on the loaders' threads. Things could appear a little earlier; no frame gets shorter. Changes of zone, where the main thread waited up to 0.9 s, are the only place where it might be felt.
 - **Linux does keep these files.** An earlier count said 11 to 13 MB of the 35 GB; counted again in the evening it was 2,320 MB, with the game running. So a file read once mostly comes from the computer's memory the second time, outside the 4 GB. See [client/memory.md](client/memory.md), 6.
 

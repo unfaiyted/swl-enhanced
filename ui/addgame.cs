@@ -19,7 +19,7 @@ public static class SwlPadGame {
         public int Start { get { return (5 + 4 * (B[0] >> 3) + 7) / 8 + 4; } }
         public void Insert(string path, byte[] add) { // right after the header
             byte[] body = Join(Cut(B, 0, Start), add, Cut(B, Start, B.Length));
-            File.WriteAllBytes(path, Join(new byte[] { (byte)'C', (byte)'W', (byte)'S', Version }, U32((uint)body.Length + 8), Zlib(body)));
+            File.WriteAllBytes(path, Join(new byte[] { (byte)'F', (byte)'W', (byte)'S', Version }, U32((uint)body.Length + 8), body));
         }
     }
     static int U16(byte[] b, int o) { return b[o] | b[o + 1] << 8; }

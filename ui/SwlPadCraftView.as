@@ -70,7 +70,7 @@ class SwlPadCraftView {
         var y:Number = 52 + a.rows.length * 36; var g:MovieClip = q.shade; if (g.high != y) { g.high = y; SwlPadArt.wipe(g); SwlPadArt.box(g, -q._x, -q._y, W, H, 6, SwlPadArt.GROUND, 70); SwlPadArt.glass(g, 0, 0, 520, y + 90, 6, 97); } sure.mc._y = y; qhelp.mc._y = y + 62; sure.show(a.more); qhelp.text = host.helpAsk(a.act.keep ? "take it out" : a.act != undefined ? "destroy it" : a.what == "fuse" ? "fuse" : "upgrade");
     }
     function showTip():Void {
-        var T:Object = _global.com.GameInterface.Tooltip; var e:Object = c.list[c.sel]; if (c.side == 0 && c.place(c.spot) < 0) return; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || c.current() == undefined) return; var d:Object = c.side == 0 ? T.TooltipDataProvider.GetInventoryItemTooltip(c.bench.GetInventoryID(), c.place(c.spot)) : T.TooltipDataProvider.GetInventoryItemTooltip(c.source(e).GetInventoryID(), e.pos); if (d != undefined) tip = T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d);
+        var T:Object = _global.com.GameInterface.Tooltip; var e:Object = c.list[c.sel]; if (c.side == 0 && c.place(c.spot) < 0) return; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || c.current() == undefined) return; var d:Object = c.side == 0 ? T.TooltipDataProvider.GetInventoryItemTooltip(c.bench.GetInventoryID(), c.place(c.spot)) : T.TooltipDataProvider.GetInventoryItemTooltip(c.source(e).GetInventoryID(), e.pos); if (d != undefined) tip = SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d));
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
 }

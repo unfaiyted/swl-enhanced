@@ -28,7 +28,7 @@ Written at 0xF66CF0, read at 0xF66F80. Six decimal numbers (item, glyph, signet,
 
 - **The colour** is in the link. The sender's client takes it from the quality of the item and the game's text colours, without leading zeros. It can be forged, as the name can; what the tooltip says cannot.
 - **The tooltip**: a click makes an `ACGItem` of the numbers (0xA72570) and calls `TooltipUtils.ShowFloatingTooltip(item)`, that is `TooltipDataProvider.GetACGItemTooltip(item, undefined)` and the comparison with what you wear. Nothing has to be asked of the server first. The game shows nothing while the mouse only rests on a link.
-  While aiming, the game marks every tooltip as closed when it is made (`ProjectTooltipInterface`), so its window goes as soon as it is loaded. Our chat is used while aiming goes on, so `SwlPadLinks.stay` takes the mark away right after; loot and effects do the same. Going back to aiming still closes a tooltip.
+  While aiming, the game marks every tooltip as closed when it is made (`ProjectTooltipInterface`), so its window goes as soon as it is loaded. Our chat is used while aiming goes on, so `SwlPadLinks.stay` takes the mark away right after. Every window of ours opens its tooltips through it, as all of them can be used while aiming goes on. Going back to aiming still closes a tooltip.
 
 ### A build
 
@@ -55,6 +55,8 @@ The bytes around both places are compared first, both or none. The calls are put
 - "Show in chat" puts only `[Name]` into our typing bar and remembers the numbers that belong to it. When the player sends the line, the name becomes the markup (three in a line at most, the rest stay names). It is written by ourselves from `InventoryItem.m_ACGItem`. Nothing is ever sent without the player's Enter or Send.
 
 ## To try in the game
+
+Seen in the game on 2026-12-29: an item put into the line with "Show in chat" and whispered arrives as a link, so the quotation marks stay; its tooltip shows in our chat. Still open is what stands below, apart from that.
 
 1. Somebody links an item in the chat: is it coloured, and does its tooltip show the right level and glyph?
 2. "Show in chat", then send it to yourself or a friend as a whisper first. That the quotation marks stay is read, see below, not yet seen.
