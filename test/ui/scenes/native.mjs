@@ -6,7 +6,7 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, mouse, se
   check('native: what the player had is noted', has(s, 'ability_bar_visibility:b1:b0', 'CameraFollow:n0:n2'));
 
   // the menu asks first
-  st.m = 1; await run(500); await setting('Settings.LookSpeedX'); await press('up'); await run(300); await shot('980-choose'); await press('cross'); await run(300); check('native: one press does not switch', conf.get('Settings.Mode') !== '2'); await shot('981-sure');
+  st.m = 1; await run(500); await setting('@-3'); await run(300); await shot('980-choose'); await press('cross'); await run(300); check('native: one press does not switch', conf.get('Settings.Mode') !== '2'); await shot('981-sure');
   await press('down', 'up'); await run(100); await press('cross'); await run(100); check('native: going elsewhere forgets the question', conf.get('Settings.Mode') !== '2'); await run(500); await press('cross'); st.m = 0; await run(1200);
   s = await left(); console.log('     ' + s); check('native: Cross again switches', conf.get('Settings.Mode') === '2' && count('MODULE - SwlPadBar') === 1); check('native: only the small UI is left, and it says that the world is there', has(s, 'swlpadsmall') && !s.includes('swlpadbar') && /^front \d+ 0$/.test(last('front ')));
   check('native: the game is as the player had it', has(s, 'ability_bar_visibility=true', 'left_energy=true', 'mission_tracker_visibility=true', 'player_cast_bar=true', 'CameraFollow=0', 'SwlPadKept=new') && !s.includes('hidden')); await run(1500); s = await left(); check('native: and stays so', !s.includes('hidden')); await shot('982-native');
