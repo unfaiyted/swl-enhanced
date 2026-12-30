@@ -107,6 +107,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_keepblocks.h"
 #include "t_unpack.h"
 #include "t_shipped.h"
+#include "t_onesweep.h"
 #include "t_shaderroom.h"
 #include "t_ready.h"
 #include "t_symbols.h"
@@ -166,6 +167,7 @@ static Tweak g_all[] = {
     {"bones", "Bones", "names of bones without a mark for an effect are passed over at a glance", HOLD, bones::can, bones::set, 0, bones::tell}, // by name until it has run in the game
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
+    {"onesweep", "OneSweep", "when many windows close at once, Flash looks through its memory once, not for each of them", HOLD, onesweep::can, onesweep::set, 0, onesweep::tell}, // by name until it has run in the game
     {"shipped", "Shipped", "ready-made shaders of the client used instead of made again", GAIN, shipping::can, forge::ship, 0, shipping::tell},
     // special cases
     {"consts", "Consts", "the numbers for each draw go into one large buffer", HOLD, consts::can, consts::set, 0, consts::tell}, // by name until somebody has looked at the picture
