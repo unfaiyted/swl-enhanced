@@ -122,3 +122,75 @@ Read at 1d3aabb (`starts`, `shipped`, `gather`, `turn()`) and 19f298b (`told`, `
 - **`groups`:** only reads. The list is where it says (`[ebp-0x30]`), also with `onceonly` on. No other switch uses that place. The looked-at frame, one in 16, is itself a little longer; `/perf` gives the average.
 - **Counters of the visible:** the places in the row agree with the client's own table of names (0x1B68180, 129 names): 11, 72, 74, 76, 77, 124, 125, 127 and 128 are what the code calls them. Reading only.
 - **`Watch`:** both points repaired. `list()` asks where a thread starts without stopping it, and stops only new ones of the client, once. The client makes its threads with its own `CreateThread`. A file with the old columns is put aside, `tools/frames` knows `stop_ms`. One rest: if our thread loses its processor before GetThreadContext comes back, the other stands already, but that counts as `stop_ms`. On a computer that is full the limit therefore sees less than there is.
+
+# `steps`, `margin`, `copies` early, the rule about who is seen, `ready`, and `stacks`, `held`, `pointer`, `odds`
+
+`creator` at a41033b, the last four at 429659a. Tests `steps`, `lumps`, `copies`, `ready`, `seen`, `held`, `pointer`, `odds` and `test/stacks.sh` run on copies: passed. Nothing of this in the game or under Windows.
+
+## To repair
+
+1. **`ready` can keep wrong shaders for good.** `groups()` empties `g_mask` and `g_same` before it fills them. If reading the client's list fails, or the list is empty, they stay empty until the next survey (2 to 15 s), and `tend()` goes on giving out work. The compiler is then told none of the options, and the result is kept under the right key. Shown in a test: before "A=1 B=1 DX10=1", after a failed `groups()` only "DX10=1". Not known: how often the list fails in the game. Repair: fill local lists and swap them in when all was read; an empty list counts as failed; `tend()` gives out nothing for a group whose `g_same` is 0.
+2. **`ready`: one wrong bit throws away the rest of the file.** `scan()` stops at the first record that is not whole and the file is cut there. 1000 records in `shaders.bin`, one bit wrong in the 11th: 92,000 bytes before, 920 after. `variants.bin` has the same code (read, not run). A read that fails for a moment does the same. Repair: never cut after a failed read; cut only if no whole record follows, else go on at the next whole one or put the file aside.
+3. **`stacks`: the order of two steps.** `give()` frees first and then writes the new start of the stack. A thread ended by another in between leaves the old start; Wine later frees whatever begins there, which may be somebody else's by then. Very rare. The other way round (write, free, write back if refused) only 1 MB would stay behind.
+
+## Smaller
+
+- **`ready`, a second game** does not use `variants.bin`: `maker()` leaves its loop's round at `!can` before `openEvery()`. `shaders.bin` is used.
+- **`ready`, `refuse()`** notes a shader as impossible until its source changes, whatever the reason: a source that could not be read, or no memory in the compiler, count too. Better only if the compiler itself said no.
+- **`ready`, disk:** the 2 GB are asked for only when the list is made, not while it is worked off.
+- **`stacks`:** a thread that begins and ends takes 261 microseconds instead of 141, under the lock of the loader. Proton has one 32-bit `ntdll.dll` for both of its ways to run 32-bit programs, so a check of that file cannot tell them apart. In the other one (`WINEARCH=wow64`) the second stack is in real use. There the switch refused, tried here; which of its checks did it was not looked at. These checks must stay beside the new one.
+- **`odds`:** hold the library for good (`GET_MODULE_HANDLE_EX_FLAG_PIN`) and leave out the 50 ms and `FreeLibrary`. Simpler, and nobody can be left with a handle that is gone. While it is on it is held anyway.
+- **`held`** says itself what it is worth in the test: 0.002 ms a frame with 120 models, all in the cache.
+
+## Answers
+
+- **`steps`:** the place behind the unused end, the one kept piece, short addresses and other heaps are right.
+- **`margin`:** the second question changes only HAD, and that is put right on every way out. Size is squared (0xD99138), distance is not, as the code has it. Counting the users works in every order. But it holds things that would go altogether, and treasures and other things to click on come this way. Whether such a thing counts as seen for longer was not tried. If the rule is to hold for things as well: hold only changes from one step to another, not to nothing.
+- **`copies` early:** each signal is taken once, by us or by the client. The client's wait (0xC5FB20) does nothing else once its semaphore is there. If the drawing thread never signals, the client waits as without us. Noted addresses are only asked for, never read; those that are read come from the client's list right after its own copying, under its lock.
+- **Who is seen:** all switches that could go on in the test were switched on one by one and every changed place of the client noted. None but the known ones changes the search, the number or those who ask. `tree` and `told` are in the list. `ahead` (0xC5FA58) and `asked` (0xCBC040) stand outside and do not touch the number. What the test does not look at: the call of `margin` and `lumps` (0xD99149), and the values for distances that `far`, `small`, `detail` and `range` change (0x1B96296, 0x1B964D2, 0x1B964DC). They decide whether a thing is there at all; they belong into the list.
+- **`ready`, order:** as described. A file cut off in the middle of a record is taken up again correctly.
+- **`stacks`:** by Valve's source of Wine (branch bleeding-edge, not surely the installed one) that stack is used in this way of running only for the record at its end, which stays, and for its start when the thread ends. Signals, exceptions and calls into Wine use other stacks.
+- **`held`:** no. The copy keeps its hold on each mesh, so none can go and another take its address.
+- **`pointer`:** clicks and drags go by the first question, asked anew for each message. Between the first and the second there is no call at all. The third sets only the shape. Our own mouse code asks none of the three.
+
+# The repairs of `/perf heaps`, `stacks` and `odds`; `camera` and `halves.h` new
+
+Read at 3b8cb5c, 8f2011e, 9ff4bbd and cbd8f84. Tests `space`, `odds`, `camera`, `halves` and `test/stacks.sh` (both ways of running) on copies: passed. Nothing of this in the game or under Windows. Nothing that must be repaired first.
+
+- **`/perf heaps`:** both points of the reading before are settled. While it holds a heap it only tries the next one, and waits with nothing held. In the test another thread stood for 7.0 ms at most, with 20 heaps of 5 ms. A small thing: if another thread queues for the process's heap just while `lockAt()` looks, it takes the lock for not found and keeps that answer until the addon starts anew. The page then says "only under Wine". Better: look again next time.
+- **`stacks`:** order and all three checks are right, and in the 64-bit way each of them alone refuses. "Given back now" can be too high: threads that others end are never taken off, and `ended()` counts nothing after `set(true)` has emptied the counters, until the first new thread. Only a number.
+- **`odds`:** settled.
+- **`camera`:** it does not touch the number of the frame nor who reads it. The answer only sets how far a character is faded out (+0x52C, written at 0x9C3628), and the choice of the target (0xAB0880 to 0xAB2420) does not name that place. What can differ: somebody whose upper part reaches the camera while the feet are more than 15 m away, a giant, fades up to 15 turns later. Not looked at: whether the client stops drawing somebody wholly faded. If it does, such a giant would count as seen for up to 15 turns longer, which the rule forbids. To be sure without an answer: ask in every turn whoever was found taller than some metres when last asked, or leave the switch by name.
+- **`halves.h`:** thread safe: the drawing thread alone writes the places, whole numbers of 32 bit, and all else is on our own thread. It changes nothing in the game. Its cost under the installed Proton, measured apart from the game: 90 ns a frame on the drawing thread for the number of the processor, and 0.09 ms a second on our own thread for the sums of 24 processors, once 0.7. While Record is on, the place between two frames is now always led through us. The numbers are an estimate, as it says; in the test the computer was 87 to 94% busy, so the test says little about how exact it is.
+
+# `lumps` and `margin` against the rule about who is seen; `points` and `lockwait` repaired
+
+Read at c72a52e. Addresses are from the client's file. Nothing of this was seen in the game.
+
+## To repair first
+
+**The outline by which a thing is found does change with its step of detail, and things to click on and to aim at come this way. So `lumps` and `margin` can shift who or what counts as seen, and also where the crosshair hits.**
+
+1. **The box is made of the meshes the thing holds at that moment. PROVEN.** 0xCDAA10 puts a mesh in and unites the box of the thing (+0x100) with that of the new mesh (mesh +0x7A4). 0xCDB200 takes the old meshes out, and 0xCDB3A0 works the box out anew from what is left. Both then call 0xD884F0 (at 0xCDAF42 and 0xCDB6EE), which makes a new box for Umbra (0x14B5A70) and gives it to the thing's object there (0x14B4B40). While one step fades into the next it is the box of both. How far the boxes of two steps of the same model lie apart is OPEN: not measured.
+2. **Who comes this way. PROVEN.** A thing of the game keeps a figure at +0xA0 and a `VisualMesh` at +0xAC (0x52D7D0). 0x52C360 hands out +0xAC first. The crosshair takes what it gets there (0xAB0FFC), calls its vtable +0x20, and asks the answer for its number (0xAB1016). `VisualMesh` has an answer of its own (0x9230F0), so the question works for such things too. `DestructibleManager` makes them as well (0x6603F8). Whether one that can be attacked is among them: LIKELY, not seen. Figures have nobody to order meshes from and are never held up; what they hold is asked for by nobody, as the figure answers for itself.
+3. **The crosshair's ray meets the same box. PROVEN.** 0x52CED0, 0x9207C0, 0xCBC850: the copy of +0x100 on the game's side, at +0x5C. So where such a thing is hit follows its step, whether or not it counts as seen.
+4. **Figures, by what stands before them.** Umbra compares with the depth that was drawn, so scenery hides by the shape of the step in the picture. Scenery that keeps its old step hides somebody behind it by the old shape. Leaving out the things of the game alone would not help here.
+
+How much: the client changes a step only when a loader has brought the meshes, so the frame is not fixed without us either, and the difference has no direction anybody could use. But the rule says not by one frame, and `lumps` adds some: 600 changes at once are spread over 4 frames, 5,000 over 9 (share 100, half as large again each time, a quarter kept for full detail), more if there are over 5,000 things, as each is then looked at only every few frames. `margin` has no end in time: who stands still keeps the other step.
+
+**Repair, for both:** leave alone whatever has its near edge within 60 m of the camera, by the client's own sum in 0xD98E40: distance less radius (+0x24) x scale (+0x20) x 0.5. The crosshair looks 20 m far (`TWK_Selection_Radius` in the game's data) and 5 m, plus a value of the character (0x5C0, its size is OPEN), plus how far the camera is behind (0xAB09B7 to 0xAB0A5A). What is farther away than a target can neither be it nor hide it. It costs little: the lumps are mostly far things. The quarter for full detail loses its use where full detail begins at 50 m or less, as such things then pass anyway.
+
+**What that leaves:** names (0xA891C4), `IsRendered` (0xB8BD79) and places for Flash (0xB9401F) have no such limit that I found. For them the rule is then still not kept to the letter, only for things over 60 m away. To keep it to the letter both switches have to stay off. No sure mark of plain scenery was found: the scenery of a playfield (0x736AB0) and the things of the game make the same object with the same values.
+
+**The tests do not see this.** `seen` lists switches that change code between the search and those who ask; these two change neither, they change what the search is given. `margin` and `lumps` compare which step a thing has, not its box. The sentence in t_lumps.h that nothing to click on may appear later is kept; that its box may differ is not said there.
+
+## Smaller
+
+- In the test of `margin` the runs with `lumps` too order exactly as much as `margin` alone (7,111 and 3,092), so the share was never reached there. The two together are tried only for order of switching, not for a lump while things are held.
+
+## Answers
+
+- **`points`:** its count is its own. One for the way, one for the second place itself, so the count is above 0 until the last step of ours; the wait at switching off asks only this count, and the way in is closed first. Nothing found.
+- **`lockwait`:** its count is its own. The address lies on a border of 4 bytes inside the page, one write, so nobody sees half of it. With 0 there nobody is led to us, as no lock has that address.
+- **The circle, when somebody has put himself on top:** repaired. Gone through: he stays while it goes off and on; he goes while it is off, back to us or to Windows; somebody takes his place. In each either our bytes only lead on, or are armed again without taking him for the way on. One way is left: he goes away, `lockwait` goes off and gives Windows back, and he then comes again with the address he had kept from the first time instead of reading it anew. Then he leads to us and we would take him for the way on. No such program is known to me; not worth a change.
+- **`margin` holds steps only:** yes. `less` wants a step on both sides and `keep` a step at the nearer distance as well, `onOne` asks besides that something is in the picture. A thing that goes is passed on in the same look.

@@ -24,10 +24,13 @@ static double timing(int cpu) { // the least time of a few short runs. Only if W
     HANDLE me = GetCurrentThread(); DWORD_PTR old = SetThreadAffinityMask(me, (DWORD_PTR)1 << cpu); if (!old) return 0; Sleep(0); double best = 1e30; LARGE_INTEGER a, b; volatile unsigned x = 1;
     for (int r = 0; r < 6; r++) { QueryPerformanceCounter(&a); for (int i = 0; i < 200000; i++) x = x * 1664525u + 1013904223u; QueryPerformanceCounter(&b); best = std::min(best, (double)(b.QuadPart - a.QuadPart)); } SetThreadAffinityMask(me, old); return best > 0 ? 1e6 / best : 0;
 }
-static std::vector<perf::Cpu> look() {
-    SYSTEM_INFO si; GetSystemInfo(&si); int n = (int)std::min<DWORD>(si.dwNumberOfProcessors, 32); std::vector<perf::Cpu> c(n); for (int i = 0; i < n; i++) c[i].core = i;
+static void together(std::vector<perf::Cpu>& c) { // which processors share a core, and Windows' efficiency class
+    int n = (int)c.size(); for (int i = 0; i < n; i++) c[i].core = i;
     typedef BOOL (WINAPI *Sets)(void*, ULONG, PULONG, HANDLE, ULONG); if (auto f = (Sets)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetSystemCpuSetInformation")) { static char b[16384]; ULONG l = 0;
         if (f(b, sizeof b, &l, 0, 0)) for (char* p = b; p + 20 <= b + l && *(DWORD*)p >= 20; p += *(DWORD*)p) if (int i = (BYTE)p[14]; !*(WORD*)(p + 12) && i < n) { c[i].core = (BYTE)p[15]; c[i].eff = (BYTE)p[18]; } }
+}
+static std::vector<perf::Cpu> look() {
+    SYSTEM_INFO si; GetSystemInfo(&si); int n = (int)std::min<DWORD>(si.dwNumberOfProcessors, 32); std::vector<perf::Cpu> c(n); together(c);
     struct Power { ULONG number, max, now, limit, a, b; } p[32] = {}; bool told = false; typedef LONG (WINAPI *Info)(int, void*, ULONG, void*, ULONG); HMODULE m = LoadLibraryA("powrprof.dll");
     if (auto f = m ? (Info)GetProcAddress(m, "CallNtPowerInformation") : 0; f && f(11, 0, 0, p, sizeof(Power) * n) == 0) { told = true; for (int i = 0; i < n; i++) { c[i].speed = p[i].max; told &= p[i].max > 0; } } if (m) FreeLibrary(m);
     if (!told) for (int i = 0; i < n; i++) c[i].speed = timing(i); return c;
