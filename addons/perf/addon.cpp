@@ -17,8 +17,9 @@
 #include "action.h"
 #include "tour.h"
 #include "heaps.h"
+#include "watch.h"
 
-static const AddonHost* g_host; static HANDLE g_end, g_thread; static LONGLONG g_freq; static int X, Y, Every, Block, Drop, Pairs, EachBlock, EachPairs, LimitFps; static volatile bool Show; static bool Record; static volatile bool g_count; static tweak::Mask g_wish; // g_wish: the switches as the settings have them. Record: write down how the game runs. g_count: are the frames counted just now? Always with Record, else only while somebody has asked for something
+static const AddonHost* g_host; static HANDLE g_end, g_thread; static LONGLONG g_freq; static int X, Y, Every, Block, Drop, Pairs, EachBlock, EachPairs, LimitFps; static volatile bool Show; static bool Record, Watch; static volatile bool g_count; static tweak::Mask g_wish; // g_wish: the switches as the settings have them. Record: write down how the game runs. g_count: are the frames counted just now? Always with Record or Watch, else only while somebody has asked for something
 static char g_csv[MAX_PATH + 32], g_csvOld[MAX_PATH + 32], g_spikes[MAX_PATH + 32], g_spikesOld[MAX_PATH + 32], g_kinds[MAX_PATH + 32], g_kindsOld[MAX_PATH + 32];
 static int num(const char* key, int otherwise, int least, int most) { char b[16], d[16]; snprintf(d, sizeof d, "%d", otherwise); g_host->setting(g_host, key, d, b, sizeof b); int v = atoi(b); return v < least ? least : v > most ? most : v; }
 static LONGLONG ticks() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
@@ -85,10 +86,10 @@ static const char HEAD[] = "time,since_start_s,since_zone_s,since_ui_s,zone,figh
 static std::string names(tweak::Mask m, const char* between) { std::string s; for (int i = 0; i < tweak::COUNT; i++) if (m & tweak::bit(i)) { if (!s.empty()) s += between; s += tweak::g_all[i].name; } return s.empty() ? "none" : s; }
 static void clock(char* o, int size) { SYSTEMTIME t; GetLocalTime(&t); snprintf(o, size, "%04d-%02d-%02d %02d:%02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); }
 static bool g_mixed; // the switches changed during this stretch: a comparison runs
-static void room(const Size& z) { tweak::room(std::min(z.gap, z.open > 100 ? z.open - 100 : 0)); } // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
+static void room(const Size& z) { unsigned mb = std::min(z.gap, z.open > 100 ? z.open - 100 : 0); tweak::room(mb); tweak::steps::room(mb); } // about 100 MB of the open ones are scraps; this matters when the free piece is no longer counted anew
 static DWORD g_roomAt; static unsigned g_roomFor; // when it was counted, and for how many seconds that will do
 static void addresses() { // without Record: only for the switches that must know when addresses get short, and only as often as they need it
-    static int who[3] = {-1}; if (who[0] < 0) { int i = 0; for (const char* n : {"store", "texkeep", "unpack"}) who[i++] = tweak::find(n); } bool any = false; for (int i : who) any |= i >= 0 && tweak::g_all[i].on; if (any) { Size z = measure(false); room(z); g_roomFor = store::Room::every(z.gap); } else g_roomFor = 5; g_roomAt = GetTickCount();
+    static int who[4] = {-1}; if (who[0] < 0) { int i = 0; for (const char* n : {"store", "texkeep", "unpack", "steps"}) who[i++] = tweak::find(n); } bool any = false; for (int i : who) any |= i >= 0 && tweak::g_all[i].on; if (any) { Size z = measure(false); room(z); g_roomFor = store::Room::every(z.gap); } else g_roomFor = 5; g_roomAt = GetTickCount();
 }
 static void line(const char* why = "time") { // why: which line this is, on time or because of a change of zone
     Result r = end(g_part); int fights = g_part.polls ? 100 * g_part.fights / g_part.polls : 0; if (r.s.n) { if (++g_lines == 2) g_early = r, g_earlyAt = GetTickCount(); g_last = r; } // the first line still holds the start
@@ -107,6 +108,15 @@ static void spikes() {
         deep = false; seen = h; at = now; base = used(); return; }
     if ((now - at) * 1000 / g_freq >= 50) deep = true;
 }
+
+// ---------- what the threads do in a long frame ----------
+static char g_frames[MAX_PATH + 32], g_framesOld[MAX_PATH + 32];
+static const volatile DWORD* drawingLock() { // who holds the lock of the client's whole drawing: the first thing the drawing thread takes for a picture. The loaders take it too, to make models
+    patch::U8* p = patch::only(tweak::client(), "68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 03 C6 A3 ?? ?? ?? ?? 3B C6 75 07 FF D3 A3 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 3D"); auto s = p ? *(CRITICAL_SECTION**)(p + 1) : 0; return s && patch::inside(s, sizeof *s) ? (const volatile DWORD*)&s->OwningThread : 0;
+}
+static const watch::Frames WATCHED = {&g_head, [](LONG i) { return g_ring[i & (RING - 1)].at; }, [](LONG i) { return g_ring[i & (RING - 1)].ms; }, &g_count, [] { return grow::g_now ? (int)*grow::g_now : -1; },
+    [](int i) { char b[200], t[32]; clock(t, sizeof t); int n = snprintf(b, sizeof b, "%s,%d,%s,%d,", t, since(g_zoneAt), g_zone, g_fight); if (!grow::g_total || i < 0 || i >= grow::SIZE) snprintf(b + n, sizeof b - n, ",,,,,,,"); else { auto f = stutter::around(grow::frame((i + grow::SIZE - 1) % grow::SIZE), grow::frame(i), grow::frame((i + 1) % grow::SIZE), 16); snprintf(b + n, sizeof b - n, "%s,%.0f,%.0f,%.0f,%.0f,%.0f,%d,", stutter::NAMES[stutter::cause(f)], f.main, f.render, f.load, f.flash, f.jobs, f.shaders); } return std::string(b); },
+    [](const char* s) { put(g_frames, g_framesOld, (std::string("time,since_zone_s,zone,fight,by,main_ms,render_ms,load_ms,flash_ms,jobs_ms,shaders,") + watch::HEAD).c_str(), s, 8 << 20); }};
 
 // ---------- with and without ----------
 enum { ASK_REPORT = 1, ASK_STOP = 2, ASK_WORDS = 4, ASK_HEAPS = 8 }; static volatile LONG g_ask; static char g_words[160]; static char g_results[MAX_PATH + 32], g_readable[MAX_PATH + 32];
@@ -197,6 +207,7 @@ static void report() {
     Result n = end(g_part); if (n.s.n < 60) n = g_last; std::string sw = names(tweak::now(), ", "); if (!n.s.n) { tell("Perf: nothing measured yet."); return; }
     tell("Perf: %.0f fps, 1%% low %.0f, longest %.0f ms, zone %s%s%s. Processor time a frame: render thread %.1f ms, main thread %.1f ms. On: %s.", n.s.fps, n.s.low1, n.s.longest, g_zone, g_named.name.empty() ? "" : " ", g_named.name.c_str(), n.render, n.main, sw.c_str());
     for (auto& t : tweak::g_all) if (t.on && t.tell) { char b[900] = ""; t.tell(b, sizeof b); g_host->log(g_host, "%s: %s", t.name, b); }
+    if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     if (g_lines > 2 && g_early.s.n) tell("  %d minutes ago: %.0f fps, %.1f and %.1f ms.", since(g_earlyAt) / 60, g_early.s.fps, g_early.render, g_early.main);
     if (!g_run.on && !action::running()) { if (Record) line("perf"); else { Size z = measure(false); room(z); tour::now(g_zone, z.open, z.gap); } tour::say(tell, [](const char* z) { auto& n = g_named.of(z); return std::string(z) + (n.empty() ? "" : " " + n); }); if (Record) tweak::downloads::say(tell); }
 }
@@ -209,10 +220,11 @@ static void wish(bool early) { // the switches as the settings have them
 }
 static DWORD WINAPI run(void*) {
     while (!g_window) if (WaitForSingleObject(g_end, 50) == WAIT_OBJECT_0) return 0; g_began = born(); DWORD shows = tweak::g_render; tweak::g_render = tweak::renderThread(); if (!tweak::g_render && shows != tweak::g_main) tweak::g_render = shows; g_host->log(g_host, "the client's render thread: %s", tweak::g_render ? "found" : "not found, so its numbers are 0"); g_host->log(g_host, "writing down how the game runs: %s", Record ? "on" : "off (Record)"); bool list = Record && num("Lists", 1, 0, 1) != 0 && flash::start(); if (Record) g_host->log(g_host, "the client's Flash lists: %s", list ? "counted" : "not counted");
+    if (Watch) { if (!Record) grow::find(); g_host->log(g_host, "what the threads do in long frames: %s", watch::start(WATCHED, tweak::g_main, tweak::g_render, drawingLock()) ? "written into frames.csv" : "not to be seen"); }
     if (Record) grow::start(g_end); if (Record) g_host->log(g_host, "tidying after a change of zone: %s", tour::hook() ? "counted" : "not counted"); if (Record) g_host->log(g_host, "requests for files on their way: %s", tweak::downloads::hook(tweak::downloads::COUNTS) ? "counted" : "not counted"); wish(false); { char b[32]; if (g_host->saved(g_host, "Loaded", "", b, sizeof b) > 0) { g_host->save(g_host, "Loaded", ""); tell("Perf: configuration %s: %s", b, names(tweak::now(), ", ").c_str()); } }
     LONG at = g_head; DWORD shown = 0, looked = 0; bool lent = false; g_part.begin();
     while (WaitForSingleObject(g_end, g_count ? 20 : 250) == WAIT_TIMEOUT) {
-        bool count = Record || Show || g_run.on || action::running() || g_askAt; if (count != g_count) { at = g_head; g_part.begin(); g_count = count; }
+        bool count = Record || Watch || Show || g_run.on || action::running() || g_askAt; if (count != g_count) { at = g_head; g_part.begin(); g_count = count; }
         LONG h = g_head; if (h - at > RING / 2) at = h - RING / 2; LONGLONG from = g_block.at; for (; at != h; at++) { const Frame& f = g_ring[at & (RING - 1)]; g_part.ms.push_back(f.ms); action::frame(f.ms); if (g_inBlock && f.at > from + (LONGLONG)(f.ms * g_freq / 1000)) g_block.ms.push_back(f.ms); } // only frames that began in the block
         DWORD t = GetTickCount(); if (Record) spikes(); if (t - looked >= (count ? 250 : 200)) { looked = t; where(); if (Record) tour::tick(); tweak::downloads::look(); if (const char* w = tour::due(Record && (g_run.on || action::running()))) { if (Record) line(w); else addresses(); } if (!Record && t - g_roomAt >= g_roomFor * 1000) addresses(); DWORD front = 0; GetWindowThreadProcessId(GetForegroundWindow(), &front); bool away = front != GetCurrentProcessId(); for (Part* p : {&g_part, &g_block}) { p->polls++; p->fights += g_fight; p->away |= away; } for (auto& t : tweak::g_all) if (t.on && t.tick) t.tick(); }
         LONG ask = InterlockedExchange(&g_ask, 0); if (ask & ASK_REPORT) report(); if (ask & ASK_HEAPS) whose(); if (ask & ASK_STOP) { if (action::running()) action::finish(true); else if (g_run.on) { left(g_run.step); judge(true); finish(); } else tell("Perf: nothing is being compared."); } if (ask & ASK_WORDS) { std::vector<std::string> w; char b[160]; lstrcpynA(b, g_words, sizeof b); for (char* p = strtok(_strlwr(b), " "); p; p = strtok(0, " ")) w.push_back(p); std::string f = w[0]; w.erase(w.begin()); if (f == "shaders") tweak::forge::shaders(tell); else if (f == "try") { if (g_run.on) tell("Perf: not while a comparison runs."); else action::begin(w.empty() ? "" : w[0].c_str(), g_freq, tell); } else if (action::running()) tell("Perf: not while a try runs. /perf stop ends it."); else if (f == "ab") compare(w); else config(w); }
@@ -220,7 +232,7 @@ static DWORD WINAPI run(void*) {
         if (!Record && action::running() != lent) { lent = !lent; if (!lent) grow::unhook(); else if (grow::find()) grow::hook(); } // /perf try also says how many files the UI waited for
         if (Show && t - shown >= 500) { shown = t; display(); }
     }
-    if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
+    if (!watch::stop()) tweak::g_stuck = true; if (g_run.on) finish(); action::g_a = action::State(); tweak::apply(0); for (auto& t : tweak::g_all) tweak::turn(t, false); if (!tweak::shipping::stay()) tweak::g_stuck = true; return 0; // everything back as the client had it, except the way to shaders that were given back
 }
 static void command(const char* w) { // runs in between frames, so it only leaves a note for our thread
     if (!*w) InterlockedOr(&g_ask, ASK_REPORT); else if (!_stricmp(w, "show")) Show = !Show; else if (!_stricmp(w, "stop")) InterlockedOr(&g_ask, ASK_STOP); else if (!_stricmp(w, "heaps")) InterlockedOr(&g_ask, ASK_HEAPS); else if (!_strnicmp(w, "ab", 2) || !_strnicmp(w, "try", 3) || !_strnicmp(w, "config", 6) || !_stricmp(w, "shaders")) { lstrcpynA(g_words, w, sizeof g_words); InterlockedOr(&g_ask, ASK_WORDS); }
@@ -229,9 +241,10 @@ static void command(const char* w) { // runs in between frames, so it only leave
 static bool stop() { SetEvent(g_end); if (WaitForSingleObject(g_thread, 8000) != WAIT_OBJECT_0) return false; bool ok = flash::stop(); ok = grow::stop() && ok; ok = tweak::downloads::unhook(tweak::downloads::COUNTS) && ok; tweak::downloads::forget(); ok = tour::unhook() && ok && !tweak::g_stuck; CloseHandle(g_thread); CloseHandle(g_end); for (auto h : g_t) if (h) CloseHandle(h); if (g_card) g_card->Release(); return ok; }
 static const Addon g_addon = {ADDON_ABI, "Perf", frame, stop};
 SWLPAD_ADDON {
-    g_host = host; if (host->abi != ADDON_ABI) return 0; tweak::g_say = [](const char* s) { g_host->log(g_host, "%s", s); }; LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_freq = f.QuadPart; Show = num("Show", 0, 0, 1) != 0; g_count = Record = num("Record", 0, 0, 1) != 0; X = num("X", 12, 0, 4000); Y = num("Y", 270, 0, 4000); Every = num("Every", 30, 1, 300); Block = num("Block", 20, 2, 120); Drop = num("Drop", 2, 0, Block - 1); Pairs = num("Pairs", 8, 1, 30); EachBlock = num("EachBlock", 12, 2, 120); EachPairs = num("EachPairs", 6, 1, 30); if (Drop >= EachBlock) Drop = EachBlock - 1; LimitFps = num("LimitFps", 60, 20, 500); lstrcpynA(tweak::forge::g_home, host->dir, sizeof tweak::forge::g_home); tweak::kept::g_most = num("StoreMb", 128, 64, 768); tweak::keeping::g_most = num("TexKeepMb", 512, 64, 2048);
+    g_host = host; if (host->abi != ADDON_ABI) return 0; tweak::g_say = [](const char* s) { g_host->log(g_host, "%s", s); }; LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_freq = f.QuadPart; Show = num("Show", 0, 0, 1) != 0; Record = num("Record", 0, 0, 1) != 0; Watch = num("Watch", 0, 0, 1) != 0; g_count = Record || Watch; X = num("X", 12, 0, 4000); Y = num("Y", 270, 0, 4000); Every = num("Every", 30, 1, 300); Block = num("Block", 20, 2, 120); Drop = num("Drop", 2, 0, Block - 1); Pairs = num("Pairs", 8, 1, 30); EachBlock = num("EachBlock", 12, 2, 120); EachPairs = num("EachPairs", 6, 1, 30); if (Drop >= EachBlock) Drop = EachBlock - 1; LimitFps = num("LimitFps", 60, 20, 500); lstrcpynA(tweak::forge::g_home, host->dir, sizeof tweak::forge::g_home); tweak::kept::g_most = num("StoreMb", 128, 64, 768); tweak::keeping::g_most = num("TexKeepMb", 512, 64, 2048);
     for (int i = 0; i < tweak::COUNT; i++) if (num(tweak::g_all[i].key, 0, 0, 1)) g_wish |= tweak::bit(i);
     snprintf(g_csv, sizeof g_csv, "%sperf.csv", host->dir); snprintf(g_csvOld, sizeof g_csvOld, "%sperf.old.csv", host->dir); snprintf(g_spikes, sizeof g_spikes, "%sspikes.csv", host->dir); snprintf(g_spikesOld, sizeof g_spikesOld, "%sspikes.old.csv", host->dir); snprintf(g_kinds, sizeof g_kinds, "%smemory.csv", host->dir); snprintf(g_kindsOld, sizeof g_kindsOld, "%smemory.old.csv", host->dir);
+    snprintf(g_frames, sizeof g_frames, "%sframes.csv", host->dir); snprintf(g_framesOld, sizeof g_framesOld, "%sframes.old.csv", host->dir);
     snprintf(g_results, sizeof g_results, "%sresults.csv", host->dir); snprintf(g_readable, sizeof g_readable, "%sresults.txt", host->dir);
     if (GetTickCount() - born() < 20000) wish(true); else for (int i = 0; i < tweak::COUNT; i++) if (g_wish & tweak::bit(i) && tweak::g_all[i].kind == tweak::START) { auto& t = tweak::g_all[i]; char w[96]; t.can(w, sizeof w); host->log(host, "%s: from the next start of the game on; now %s", t.name, w); } // 20 s: before the client has read its things
     g_end = CreateEventA(0, TRUE, FALSE, 0); g_thread = g_end ? CreateThread(0, 0, run, 0, 0, 0) : 0; if (!g_thread) { for (auto& t : tweak::g_all) tweak::turn(t, false); return 0; } host->command(host, "perf", "how the game runs; /perf show, shaders, mark, ab, stop", command); return &g_addon;

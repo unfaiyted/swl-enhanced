@@ -117,6 +117,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_starts.h"
 #include "t_news.h"
 #include "t_gather.h"
+#include "t_steps.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -181,6 +182,7 @@ static Tweak g_all[] = {
     {"soundroom", "SoundRoom", "the sound begins with 64 MB of memory, not 100, and takes more if it needs it", START, soundroom::can, soundroom::set, 0, soundroom::tell},
     {"jobstacks", "JobStacks", "the workers of the job system get 1 MB of stack each, not 2", START, jobstacks::can, jobstacks::set, 0, jobstacks::tell},
     {"texts", "Texts", "the texts of the game are cut into pieces when they are first shown, not all of them at the start", START, texts::can, texts::set, 0, texts::tell},
+    {"steps", "Steps", "the client's heap grows by 2 MB, not 64 KB, so that Linux can put it into large pages", START, steps::can, steps::set, 0, steps::tell}, // by name until it is measured
     {"first", "First", "the two main threads go first where several want one processor", HOLD, first::can, first::set, 0, first::tell}, // by name: under Linux it may not leave everything as it was, see there
     // it looks different, from hardly to clearly
     {"far", "LookFar", "a little less detail far away", LOOK, looks::can, looks::set<looks::LEAN>, looks::tick, 0},
