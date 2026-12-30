@@ -268,3 +268,29 @@ Nothing that must be repaired first. The test `lumps` passes on a copy; not trie
 - **Two turns old:** harmless for what is near now, as the client's own distance must be beyond the limit, too, and that is of this look.
 - **The leap:** in its first frame nothing near is put off, even if the leap is noticed a look late, by the same reason. But what was put off before the leap and is near after it has the old step until its meshes are read: in the test up to 13 frames, 222 of 259,249 looks (694 of 778,628 with the camera far out). Only with a leap within a few frames after a lump. It is said in performance.md, and it is still an exception to the rule "not by one frame". 30 looks are the one of the leap and 29 more; enough.
 - **Left over from `margin`:** `Past`, `g_past`, `remember()`, `g_back`, `g_again` in t_lumps.h: 256 KB (cleared when it is switched on) and a look into the table at each change, only to judge whether a margin would pay. models.md still names that as an open question, so either measure it once and take it out, or take it out now. Nothing else: the shared place 0x4D6192 has `lumps` as its only user, and an old `margin` in somebody's addon.ini is not read.
+
+# Twelfth round: the repairs of `ready` (f16172d) and of the even camera turn (a8db637)
+
+Nothing that must be repaired first in either. On copies only, not in the game.
+
+## `ready`
+The checks of the tenth round pass now: with the options set anew every 0.4 s (48 times, each time the old memory given back and filled with nonsense) `depths` makes 9,663 variants, all with the right mark, and the next start finds them all; a missing source after a refusal is not noted. `ready`, `shipped`, `second` pass.
+
+- **Copies:** `Way`, `Mask`, `Place` and `Adds` hold everything themselves. No pointer into a list that may move is left in them.
+- **One place:** `learn()` alone sets mask, number and "is it known", and only while `more` is not led to us. A survey with the same options touches nothing.
+- **The mask in the moment:** in `more` it is read from the entry's own group, under the lock. In `notes()` it is compared up to a third of a second and more after the client made the shader. If the client changes its options just in between, nothing wrong is kept: what is known is then the old, and the comparison fails.
+- **Without a number:** only the five groups of models, and only with the numbers of the known `shaders.xml`.
+
+Smaller, none of it gives a wrong shader:
+1. **A read that fails counts as a broken shader in `shaders.bin`.** `mend()` goes on only if the read worked and the shader is whole; otherwise it wipes the head, also of a good one. `broken()` for the other file makes the difference for the head of a row, not for what follows it (`fetch` says no to both). It costs making the shader again. Repair: leave it alone if it could not be read.
+2. **The number has another meaning than in 23cd95d** (names of the options instead of the bits). What a copy of that state has written is not taken but made again once.
+3. **The line "were made with other options ... and are made anew" comes at every start**, as the old records stay in the file and are counted again though newer ones are there. It also counts records without a number of all other groups, for which it is not true. Count only what is missing at the end.
+
+## The even camera turn
+`./build.sh test`, `look` (78 checks) and `mouse` pass on a copy of a8db637.
+
+- **Back to the old place:** what was offered is subtracted exactly, also at the edge of the window, as the movement that really came about is what is counted. `SetCursorPos` and every place set by somebody else clear it.
+- **Is there a turn without `SetCursorPos`, which would now be taken back?** Read in the client: 0x4A66E0 puts the pointer back only if the main mode says so (+0x3C). Yes for aiming, turning the camera and turning the figure. No for the usual mode, for the circle on the ground, and in the making of a character while nothing is dragged. The usual mode does nothing with the movement. The circle goes by the place of the pointer itself, so it would spring back if it were the main mode with a hidden pointer. But it is laid over aiming (+0x1C), and then aiming is asked, which says yes. And the way in of the usual mode and of the circle does not call what hides the pointer for the others, so the pointer is not ours there. To be tried in the game once: place a circle with the right stick.
+- **After 250 ms without a question:** pushes of the old way are dropped at the next question if the client has not taken them, and if it has, `SetCursorPos` has cleared them and begun the share anew. So neither twice nor a jump. In the test at most 14 steps in a frame at both changes, a pause of 246 ms.
+- **A frame longer than 250 ms:** the old way sets in and is dropped again; the limit of 50 ms holds.
+- **With the setting off** no question to Windows about the window any more. The one thing that differs from before is that an offered turn that is not taken goes back. That is meant, and said in movement.md.
