@@ -72,6 +72,8 @@ static bool helperTest(const char* exe, const char* client) { // the game is kil
 #include "findstarts.h"
 #include "findnews.h"
 #include "findtide.h"
+#include "findsunglow.h"
+#include "findletgo.h"
 #include "findsteps.h"
 #include "findhalves.h"
 static DWORD g_mainThread;
@@ -132,6 +134,8 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "seen")) { bool ok = seenTest(b, !getenv("SHORT")); if (!same()) { puts("FAIL seen: the client is not as before"); ok = false; } puts(ok ? "PASS seen" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "arrive")) { bool ok = arriveTest(b); if (!same()) { puts("FAIL arrive: the client is not as before"); ok = false; } puts(ok ? "PASS arrive" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "physics")) { bool ok = physicsTest(b); if (!same()) { puts("FAIL physics: the client is not as before"); ok = false; } puts(ok ? "PASS physics" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "sunglow")) { bool ok = sunglowTest(b); if (!same()) { puts("FAIL sunglow: the client is not as before"); ok = false; } puts(ok ? "PASS sunglow" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "letgo")) { bool ok = letgoTest(b); if (!same()) { puts("FAIL letgo: the client is not as before"); ok = false; } puts(ok ? "PASS letgo" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "reads")) { bool ok = readsTest(b); if (!same()) { puts("FAIL reads: the client is not as before"); ok = false; } puts(ok ? "PASS reads" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "keepui")) { char b_[96]; bool ok = tweak::onesweep::can(b_, sizeof b_) && keepuiTest(b); if (!same()) { puts("FAIL keepui: the client is not as before"); ok = false; } puts(ok ? "PASS keepui" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "keepscene")) { bool ok = keepsceneTest(b); if (!same()) { puts("FAIL keepscene: the client is not as before"); ok = false; } puts(ok ? "PASS keepscene" : "FAIL findperf"); return !ok; }

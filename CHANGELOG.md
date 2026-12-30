@@ -96,6 +96,8 @@
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
 - `told` ("Groups of things say when they change"), off by default and not tried in the game yet: the game no longer asks thousands of groups in every frame whether anything is new with them. Leave `news` on for a long trip first; it should say "nobody told: 0"
 - `tide` ("No waiting to know if water is still in view"), off by default and not tried in the game yet: near water the game waits for the graphics card a little less
+- `sunglow`, a switch of Perf ("No waiting to know if the sun is in view"), off by default and not tried in the game yet: the game no longer stands still, up to a quarter of a second, to learn how much of the sun can be seen; its glow can follow a few frames late
+- `letgo` of Perf counts the pictures that the interface gives back while the game draws, and `c_gpuwait_ms` in `perf.csv` now includes the wait for the sun
 - `cold` ("Count what is waited for in lists") changes nothing: it finds out whether fetching the things to draw beforehand would help
 - `points`, a switch of Perf ("New meshes prepared without the drawing lock"), is gone again: tried in the game, it had nothing to do, as the game's files bring the finished result. If you had it on, nothing needs changing: the old setting is passed over, also in saved configurations
 - `lockwait` ("Count waits for the drawing lock") changes nothing: it says who waits for whom, and how much of it falls into long frames
