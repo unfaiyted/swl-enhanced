@@ -32,6 +32,8 @@ static void close(bool send) {
 }
 static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (g_how) g_text.clear(); g_draft = g_text; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
 static void put(const wchar_t* s, size_t n) { for (size_t i = 0; i < n && g_text.size() < MOST; i++) if (s[i] >= 32 && s[i] != 127) g_text.insert(g_at++, 1, s[i]); }
+static void insert(const wchar_t* s) { // the name of something, from the UI: where the player is writing, or behind the line left unfinished. The rest is up to them
+    if (!g_on) open(L"", 0, "a link"); AcquireSRWLockExclusive(&g_lock); size_t n = wcslen(s); if (n && g_text.size() + n + 2 <= MOST) { if (g_at && g_text[g_at - 1] != L' ') put(L" ", 1); put(s, n); put(L" ", 1); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
 static std::wstring clip() { // asks another program, which may be slow: never while holding the lock
     std::wstring o; if (!OpenClipboard(0)) return o; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && n < MOST && p[n]) n++; o.assign(p, n); GlobalUnlock(h); } CloseClipboard(); return o;
 }

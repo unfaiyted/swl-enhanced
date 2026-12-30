@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29, items in the chat
+
+- **Items that others link are links in our chat too**, in the colour of their quality. Up and down choose a line, right goes to its items, and the game's tooltip appears; Cross puts what you wear beside it. With the mouse, rest on one, or click to keep the tooltip open. Scrolling is on the right stick
+- Left goes to the name of who said it: Cross there offers to whisper, and the player menu
+- Shared builds are links as well. Cross asks and then puts the build with your sets, never over one of yours
+- Bags: Square > **Show in chat**, or Ctrl and the right mouse button, puts an item into your chat line. You write the rest and send it
+- A new line no longer moves the one you are reading
+- The game has no links for missions, lore, achievements or the map, so there are none here ([docs/chat-links.md](docs/chat-links.md))
+
 ## 2026-12-29, 46% more frames
 
 - All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer

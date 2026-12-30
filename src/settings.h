@@ -102,6 +102,8 @@ inline bool parseEnter(const char* s) { s = uiCommand(s, "enter"); return s && !
 inline bool parseQuit(const char* s) { s = uiCommand(s, "quit"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // "type <n> /tell Somebody ": open the typing bar with this in it. Only the start of a command, and nothing is sent.
 inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "type")) || *s != '/') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return true; }
+// "insert <n> [Name of an item]": puts that into the typing bar. Always in brackets, so it is never a command, and nothing is sent.
+inline bool parseInsert(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "insert")) || *s != '[') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return n > 2 && o[n - 1] == ']'; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "beside <n> 0|1": our map window is open beside the game, so that Escape has something to close. -1 if it is another line.
