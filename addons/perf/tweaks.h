@@ -123,6 +123,9 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_steps.h"
 #include "t_umbra.h"
 #include "t_groups.h"
+#include "t_umbra.h"
+#include "t_groups.h"
+#include "t_steps.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"

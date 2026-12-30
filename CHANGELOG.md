@@ -12,6 +12,7 @@
 - **`ready` also makes shaders nobody has met yet**. First what makes the picture stand still: 4,277 for materials of the game that its own file has in no light, the kind that was missing in New Dawn, and 10,412 with another light, the kind of Kaidan and the Blue Mountain. Then 28,732 for `instance`, and last a long list of rarer ones. Each different one once, the likeliest first. Before the login, at the choice of characters and in loading screens, going on where it stopped, never while you play. They are in `variants.bin`; with less than 2 GB free on the disk only the first ones are made. Tested outside the game, not yet in it
 - Fixed: while the game loaded files or waited for shaders, `/perf ab` could end with "please restart the game" and Perf could not be renewed, with `starts`, `shipped`, `ready` or `shaderroom` on
 - Fixed: `gather` could do less and less in a long session, as its limit of 128 MB was never given back
+- **`latent` changes who can be targeted**, which we did not know: who comes into view is seen by the game one frame late, and who goes behind a wall counts as seen two to four times as long as without it, also for the crosshair. Found by a test with the game's own code. It is therefore off for somebody new and no longer recommended; **switch it off if you have it on**. It costs about 3.5% of the frames. The card in the settings says so, and the rule for all switches is in `docs/performance.md`
 - Perf has room for 128 switches instead of 64. Your saved configurations and results are read as before. With many switches on, long configurations, long lines of `results.csv` and the column `switches` of `perf.csv` (until now cut after 200 characters) are no longer cut, and a long list in the chat takes several lines
 - `watch`, under Measuring in Perf ("Write down what long frames are made of"), off by default and not tried in the game yet: when a frame takes longer than 33 ms it writes into `frames.csv` where in the program the game was. `tools/frames` adds it up
 - `lists`, a switch of Perf ("Short and long lists handled quicker"), off by default and not tried in the game yet: short lists are put in order without the work of long ones, and a model that goes is found in the lists of all models eight entries at a time. The lists come out the same to the byte. The log says what a change of zone would have cost without it
@@ -89,7 +90,7 @@ New switches of Perf, off by default and not yet tried in the game ([docs/client
 
 ## 2026-12-29, 46% more frames
 
-- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1% ([docs/performance.md](docs/performance.md)). One place, one computer
+- All switches of Perf together against none: 92.6 to 135.2 frames per second in Agartha, +46.1%, with `latent` on ([docs/performance.md](docs/performance.md)). One place, one computer
 - **Perf is on for somebody new, with 26 switches**: those that were measured or looked at and found good, `store` with 256 MB. Your own settings stay as they are
 - The README has the numbers, also those for memory
 - The cards of `instance`, `shade`, `consts`, `twice`, `math`, `distances` and `shaderroom` say what was measured
