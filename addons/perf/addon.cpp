@@ -71,7 +71,7 @@ static Size measure(bool all = true) { // all: false for the free addresses alon
 static char g_zone[16], g_ui[24]; static DWORD g_began, g_zoneAt, g_uiAt; static bool g_fight; static unsigned g_moves; // moves: goes up when the zone or our UI changes
 static perf::Named g_named; // the name is the client's own word for the place, from its texts; names of people are never written
 static void where() {
-    char b[24], c[100]; if (g_host->data(g_host, "zone", c, sizeof c) <= 0) *c = 0; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); tweak::kept::zone(atoi(b)); tour::zone(atoi(b), !*g_zone); lstrcpynA(g_zone, b, sizeof g_zone); tweak::forge::g_zone = atoi(b); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
+    char b[24], c[100]; if (g_host->data(g_host, "zone", c, sizeof c) <= 0) *c = 0; if (g_host->data(g_host, "zoneid", b, sizeof b) > 0 && strcmp(b, g_zone)) { if (*g_zone) tweak::trimming::zone(); tweak::kept::zone(atoi(b)); tweak::lumped::zone(); tour::zone(atoi(b), !*g_zone); lstrcpynA(g_zone, b, sizeof g_zone); tweak::forge::g_zone = atoi(b); perf::tidy(b, g_zone, sizeof g_zone); g_zoneAt = GetTickCount(); g_moves++; }
     if (*g_zone) g_named.look(g_zone, c, GetTickCount());
     if (g_host->data(g_host, "uistart", b, sizeof b) > 0 && strcmp(b, g_ui)) { strcpy(g_ui, b); g_uiAt = GetTickCount(); g_moves++; } g_fight = g_host->data(g_host, "combat", b, sizeof b) > 0 && *b == '1'; bool out = g_host->data(g_host, "world", b, sizeof b) > 0 ? *b == '0' : !*g_zone; tweak::gathering::g_out = out; tweak::forge::g_calm = out ? tweak::forge::FREE : g_fight ? tweak::forge::FIGHT : tweak::forge::PLAY; // out: login, choice of characters, or a zone loads
 }
