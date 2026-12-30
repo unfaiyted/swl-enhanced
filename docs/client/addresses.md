@@ -101,7 +101,7 @@ In Wine a thread of a 32-bit game gets (`init_thread_stack`):
 - **Who does it:** each new thread for itself when it tells our DLL that it has begun (`DLL_THREAD_ATTACH`), so there is no race with its end. For those already there once, only for threads that live as long as the game.
 - **What could go wrong:** it is Wine's own memory, and another version may lay it out differently. So only if everything is as expected: running under Wine, 1 MB, second page a guard, everything below the last page still zero (reading them does not cost memory). Otherwise leave it alone. Valve may use this stack one day: then the check for zero says no.
 
-**Design for a switch `stacks` (HOLD, NOT built).** For one thread, from inside this thread:
+**Built as `stacks` (START, `addons/perf/t_stacks.h`, `test/stacks.sh`), as designed here; not tried in the game yet.** For one thread, from inside this thread:
 
 1. Running under Wine (`wine_get_version` in ntdll), and as a 32-bit program of the old kind (the thread has a 64-bit block: `WowTebOffset` in the 32-bit one is not 0). Otherwise nothing.
 2. In the 64-bit block: `DeallocationStack` D, below 4 GB and a multiple of 64 KB. `StackBase` is not the end of the piece here, but the record of step 4, just below it; the end is B = D + 1 MB. And neither the piece of our own `esp` nor `DeallocationStack` of the 32-bit block.
@@ -336,7 +336,7 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 |---|---|---|---|---|---|
 | 0 | none: columns `pools_used_mb`, and free addresses counted to 64 KB from the areas | 0 | | none | small |
 | 1 | `symbols`, built: let go of them once after the start | 100 | measured | small: crash reports slower, perhaps without names | small |
-| 2 | `stacks`, designed in section 2, not built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
+| 2 | `stacks`, START, built: the third stack | 88 | measured | middle: Wine's memory; checks needed | middle |
 | 3 | `soundroom`, START, built: 100 to 64 MB | 36 | code, and touched pages | small: sounds read again | small |
 | 4 | `jobstacks`, START, built: 2 to 1 MB | 23 | measured | small | small |
 | 5 | `shaderroom` corrected: a subfolder allowed in `hashOf` (section 10), not built | 25.6 | code, file and log | small: as `shaderroom` now | small |
