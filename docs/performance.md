@@ -90,6 +90,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `jobstacks` | the workers of the job system have 1 MB of stack, not 2 | addresses, not speed: 23 MB with 24 processors, see [client/addresses.md](client/addresses.md) | tests only |
 | `texts` | a text is cut into pieces when it is first asked for, not all 395,025 at the start | memory, not speed: about 68 MB, see [client/addresses.md](client/addresses.md), section 8 | tests only |
 | `bones` | names of bones that cannot have the mark for an effect are passed over at a glance | against stutter: up to 4 ms in the frames in which many characters appear, 0.02% otherwise ([client/data.md](client/data.md), section 1) | tests only |
+| `gather` | Linux puts the client's memory into large pages while a zone loads ([platform.md](platform.md), section 1); nothing under Windows | 4 to 13% of the drawing thread is spent looking up small pages (counted in Agartha, 2026-12-29, times an estimated price); less can be won | tests only |
 | `query` | **does nothing**: DXVK flushes either way for these queries. Kept as a control for the comparison | 0 | yes |
 
 Dropped after a close look: threading particles, visibility or batches (shared lists that cannot be proven safe), a lower rate of particles (could delay markings of attacks on the ground), skipping the advance of the hidden ability bar (it could come back half set up), one XML object for `state.xml` (broke buying), skipping equal constants (some code writes past the client's copy).

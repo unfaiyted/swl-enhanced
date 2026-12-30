@@ -1,12 +1,12 @@
 # The ground under the client: memory pages, swap, DXVK, frames, processors
 
-Study of 2026-12-29, nothing built into Perf, no setting of the system changed. Proton Experimental 11.0-20261221, its DXVK 3.2.1-11-g104cf5c7, Linux 7.3.1, Hyprland 0.57. The game was only looked at from outside (`/proc`). Programs are in [platform/](platform/). The computer was busy (load 7 to 67), so times scatter. Samples are the old recording `sr_now.txt`, from before most switches.
+Study of 2026-12-29, no setting of the system changed. Proton Experimental 11.0-20261221, its DXVK 3.2.1-11-g104cf5c7, Linux 7.3.1, Hyprland 0.57. The game was only looked at from outside (`/proc`, and once its processor's counters, with the user's yes). Built from it: the switch `gather` (section 1). Programs are in [platform/](platform/). The computer was busy (load 7 to 67), so times scatter. Samples are the old recording `sr_now.txt`, from before most switches.
 
 ## In short
 
 | | what | state | gain | risk | also Windows |
 |---|---|---|---|---|---|
-| 1 | The client's memory lies almost wholly in small pages (7 to 13% in large ones), and we can change that from inside | cause and both cures PROVEN outside the game; gain OPEN | a guess of 3 to 8% of the drawing thread; measure first, ten seconds | small to middle | no |
+| 1 | The client's memory lies almost wholly in small pages (7 to 13% in large ones), and we can change that from inside | cause and both cures PROVEN outside the game; the loss measured in it; the gain not yet | at most 4 to 13% of the drawing thread. Built: `gather` | small to middle | no |
 | 2 | The drawing thread changes its processor 114 times a second, and the other half of its core is busy 25 to 42% of the time | seen, on a busy computer; effect OPEN | unknown | small | perhaps |
 | 3 | At 100 fps on a fixed 120 Hz screen every fifth picture stands twice as long; above 120, pictures are dropped | arithmetic | evenness, not speed | small | yes |
 | 4 | Swap: 280 to 440 MB of the game were swapped out | costs little: about 0.04 s of the drawing thread since the start of the game | nearly none for frames | - | - |
@@ -65,23 +65,60 @@ So a miss of the TLB costs 60 to 190 cycles **on top of** a miss of the cache, w
 
 Elsewhere: Google's allocator made for large pages gave +7.7% requests in eight programs ([Hunter et al., OSDI 2021](https://www.usenix.org/system/files/osdi21-hunter.pdf)); FoundationDB saw 12 to 14% on reads ([forum](https://forums.foundationdb.org/t/transparent-huge-pages-performance-impact/1398)); an astrophysics program lost many misses and won no time ([arXiv 2309.04652](https://arxiv.org/pdf/2309.04652)). No numbers for games were found.
 
-### Measure first
+### Measured in the game
 
-`perf` is not installed, but its counters are open to us: `perf_event_paranoid` 2 allows one's own programs, user code only. `platform/tlbstat.c` needs no root. It was tried on itself only, never on the game, because that means attaching to it:
+2026-12-29, 22:37, Agartha, standing, the drawing thread for 10 s, load about 5, with `platform/tlbstat.c` (no root needed: `perf_event_paranoid` 2 allows one's own programs, user code only):
+
+| | |
+|---|---|
+| cycles, instructions | 43,396,782,921 and 35,868,221,557 |
+| missed the small table, found in the large one | 171,455,872 |
+| looked up in memory: 4 KB, 16 KB, 2 MB pages | 29,903,960, 776,974, 80,182 |
+| in large pages at that moment | 66 of 1,216 MB (5%) |
+
+One look-up for 1,400 cycles. At 60 to 190 cycles each that is **4.3 to 13.5% of the thread's time**. This is the ceiling: the look-ups of memory outside the client's heap stay, and a processor that works ahead hides a part.
 
     clang -O2 -o tlbstat docs/platform/tlbstat.c
-    ./tlbstat <number of the drawing thread> 10
+    ./tlbstat <number of the thread "Cheetah - Rende" in ps -L> 10
 
-(`Cheetah - Rende` in `ps -L`; standing still, windows closed, computer quiet.) Share of time = walks x 60 to 190 / cycles. **Below 2% at 190: drop all this. Above 5% at 60: build it.**
+### Built: `gather`
 
-### How to build it
+`addons/perf/t_gather.h` and `pages.h`, off by default, **not tried in the game**. A thread of ours has the client's heap and its pools gathered, whole pieces of 2 MB one after another. Tested outside with the client's own allocator (`test/findgather.h`, alone with `ONLY=gather`): four runs: 50 pieces became large in 29 to 60 ms, every byte as before, also with three threads taking and giving back 8 to 13 million times meanwhile. With those threads at work, at the lowest priority, the longest single call took 8, 9, 16 and 40 ms.
 
-1. **`gather`** first, as it also reaches what is there already and what came back from swap. A thread of ours goes through the client's private writable areas of 2 MB and more, one aligned piece at a time with a pause between, after a change of zone and then slowly. `/perf ab` can compare it only if there is a way to split the pages again, which was not looked for. Otherwise compare before and after gathering at one spot, after several starts.
-2. **`steps`**, kind START: the heap grows by 2 MB at multiples of 2 MB. The four bytes at 0x8B51A5 (address of the step, read only for this) point to a number of ours, and the call at 0x8B51C4 goes to a function that finds an aligned place. The number at 0x2154B20 itself must stay: single blocks from 256 KB use it too (0x8B4B13) and would each be rounded up to 2 MB. Each piece stays a VirtualAlloc of its own, as 0x8B4930 gives them back singly.
+**Does anybody else stand meanwhile? Yes, so not while playing.** `platform/stall.cpp`, 128 MB, 63 pieces with 5 ms between them, everything at the lowest priority on a busy computer, two runs:
 
-**What it costs.** Addresses: for `gather` none, for `steps` up to 2 MB at the end and holes others can use. Real memory: pages never touched get filled, at most the 100 MB or so between resident plus swapped and what could be large. Trimming returns less, as a piece of 2 MB is rarely empty; it returned only 3 to 13 MB anyway.
+| another thread | nothing gathered: over 0.3 ms, longest | gathering |
+|---|---|---|
+| reads and writes anywhere in the heap | 10 and 10 times, 5.1 and 5.3 ms | 50 and 81 times, 1.3 and 8.0 ms |
+| in the piece itself | 10 and 12, 2.0 and 1.4 | 53 and 68, 1.3 and 8.1 |
+| touches new pages elsewhere | 8 and 9, 3.0 and 2.6 | 8 and 7, 2.9 and 1.7 |
+| VirtualAlloc and VirtualFree | 25 and 16, 3.4 and 3.7 | 84 and 102, 2.1 and 8.5 |
 
-**What could go wrong.** While a piece is gathered, any thread that touches it, or needs new memory, waits. Usually under 1 ms, but 9 ms were seen on the busy computer: that would be a long frame, so few at a time and none in a fight. If memory is short, the call makes Linux tidy up; stop at the first ENOMEM. DXVK's memory for the graphics card must be left out (only areas without a file, read and write, private).
+- About once for each piece everybody who uses the heap stands for more than 0.3 ms. The rare 8 ms may be Linux putting the gathering thread itself aside while others wait for it; hence ours has the ordinary priority. That is a long frame, so **play is out altogether**: only the login, the choice of characters and loading screens. The some 500 pieces of the game take about a second there.
+- One exception: what we split ourselves is gathered again at once when the switch goes on again, about a second of such short stops. `/perf ab` leaves out the first 2 s of each stretch.
+- What the client takes while playing stays in small pages until the next loading screen.
+
+**Real memory.** Only pieces of which three quarters are in memory already. The rest is counted, 128 MB at most in one run of the addon. Nothing while the computer has less than 2 GB to spare; when Linux finds no room, the round ends.
+
+**When the client gives memory back.** 64 KB out of the middle: Linux splits that one piece, the neighbours stay valid, and it is refused until it is whole again (seen in the test). `store` and the client's "free" give nothing back to Windows, they only change the client's own lists, so they tear up nothing. Trimming does, but it returned 3 to 13 MB for a change of zone, a handful of pieces.
+
+**`/perf ab gather` is possible.** Switched off, each piece is split again by a hint on one small page inside, taken back at once (63 pieces in 0.7 ms; content and access rights never change). The first time it says "too soon", as it needs one loading screen with the switch on. The comparison is a little unfair **against** it: split pieces still lie side by side in real memory, and this processor can hold four such neighbours as one entry. The free way: a start of the game with and one without, same place.
+
+**The call of Linux from a Windows DLL, and what protects it**
+
+1. Wine must be there and say that it runs on Linux, 6.1 or newer, in the known processor mode. Real Windows stops here: no call is made.
+2. `swlpad_shaders.exe`, a process of its own, makes the calls on memory of its own and compares the content. If it breaks down, does not answer within 5 s, or Linux refuses, the switch says so in one line and does nothing until the game starts again.
+3. In the game the byte is looked at by which Proton catches foreign calls of Linux (`+0x340` in the thread's 64-bit block). Anything but 0 is a no.
+
+*If Wine changes:* should it catch these calls by default, it would take our number for one of Windows' functions. The second process meets that first and the game does nothing. Should the byte move, step 3 may look at the wrong place: a wrong no costs the gain, a wrong yes needs a Wine that also treats the second process differently from the game. That is the risk left. Today Proton switches the catching off for the whole process once a certain kind of its own libraries is loaded, and a call caught after that is simply let through. An older Wine that is 32-bit throughout has no such byte.
+
+**Look at in the game:** `/perf` after a loading screen (MB in large pages at first and now, pieces, refusals with their reasons, longest and total time), whether the loading screen takes noticeably longer, then `/perf ab long gather`, and `tlbstat` once more: the 30 million look-ups must fall.
+
+Any setting of Perf that is changed starts the addon anew; the pieces are split then, and wait for the next loading screen.
+
+### On paper: `steps`
+
+The heap grows by 2 MB at multiples of 2 MB, kind START. The four bytes at 0x8B51A5 (address of the step, read only for this) point to a number of ours, and the call at 0x8B51C4 goes to a function that finds an aligned place. The number at 0x2154B20 itself must stay: single blocks from 256 KB use it too (0x8B4B13) and would each be rounded up to 2 MB. Each piece stays a VirtualAlloc of its own, as 0x8B4930 gives them back singly. It would also reach what is taken while playing. Cost: up to 2 MB of addresses at the end, and trimming returns less.
 
 **Without us:** root can raise `khugepaged/pages_to_scan`. That is the player's system, so at most a line in the help.
 
@@ -201,8 +238,8 @@ Large pages by MEM_LARGE_PAGES (refused under Proton, needs a right on Windows);
 
 ## What to do, in order
 
-1. `tlbstat` on the drawing thread, 10 s, in quiet. Decides about section 1.
-2. If it says yes: `gather`, some 1 to 2 days with tests; then `steps`, one day.
+1. `gather` in the game: `/perf`, then `/perf ab long gather`.
+2. If it gains: `steps`, one day.
 3. `smt.py` in quiet; then perhaps `taskset`, 15 minutes.
 4. Variable refresh, five minutes of the user's eyes.
 
@@ -214,5 +251,6 @@ To check in the new recording: 0xDCCB47 (3.0% in DXVK), 0xC79065 (1.9%), 0xD4290
 |---|---|
 | `tlbstat.c` | misses of the TLB of a thread, or `bench` |
 | `faults.py`, `smt.py` | faults and waiting by thread; where the drawing thread runs. Read `/proc` only |
+| `stall.cpp` | who waits while pages are gathered, and splitting |
 | `swapin.c` | price of a page from swap |
-| `pages.cpp`, `steps.cpp` | large pages under Wine; `-O2 -static -D_WIN32_WINNT=0x0A00`, 32-bit toolchain, own prefix |
+| `pages.cpp`, `steps.cpp`, `stall.cpp` | under Wine; `-O2 -static -D_WIN32_WINNT=0x0A00`, 32-bit toolchain, own prefix |

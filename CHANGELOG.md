@@ -8,6 +8,7 @@
 
 ## Not released
 
+- `gather` ("Memory in large pieces (Linux)"), off by default and not tried in the game yet: while a zone loads, Linux puts the memory of the game into large pages, which the processor finds quicker. Under Windows it does nothing and says so
 - `ready` knows 283 more shaders, from first visits to Kaidan and Seoul
 - Fixed: no tooltips in the bags, the character window, the shop and others while you aim. It was the same fault as in the chat; all windows open them the safe way now
 - Fixed: the tooltip of an item in the chat, and Cross to compare it, never showed. The game closes every tooltip at birth while you aim, and our chat is used while aiming goes on. The loot window and the row of effects had the same fault
