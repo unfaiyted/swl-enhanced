@@ -8,6 +8,7 @@
 
 ## Not released
 
+- Chat: links that players keep in script files, with single quotation marks or with the brackets around the link, are links now too. If a name in brackets is none, `swlpad.log` says how it was written, never what was said
 - Fixed: `/perf config load` could stay without an answer. If the configuration is set already it says so at once, and all switches are written in one go, so Perf cannot start with half of them
 - Changing settings waits while another program writes `addon.ini`, and nothing of that file can get lost. If a click in the settings menu cannot be written, the log says so. Before the first change since the start of the game the file is kept as `addon.ini.bak`
 - **`lumps` is no longer recommended and off for somebody new**, until it is measured in the game again; whoever switched it on, or used "recommended", keeps it, and "recommended" now switches it off. It could shift a little what can be aimed at: with another step of detail a thing has a slightly other outline, and the crosshair and the game's search for what is in view go by it. That is repaired: it now only touches what is farther away than anybody can be aimed at, 65 m and more, and farther when you zoom out, and it puts nothing off right after the camera leaps to another place. So it may do less than before. What is left over is in `docs/performance.md`
