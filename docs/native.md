@@ -9,6 +9,8 @@
 | 2, and `Extra=1` in `[Style1]` | As 2, with hotbars of ours beside the game's bar; also only with `HotbarTrial=1` |
 | 2 | The game's own controls: its own screen, keys and mouse. Only the core, the addons, notices and updates of ours are left |
 
+2 with `HotbarTrial=1` and `Extra=1` under `[Style1]`: the same, and extra hotbars of ours beside the game's bar, also on trial. The DLL then also listens to the keys, but takes only those you gave to a slot, and presses the game's own key for a slot if you ask for that; no controller is read.
+
 1 is on trial: mouse and keyboard with our own hotbars, see [styles.md](styles.md). It only counts with `HotbarTrial=1`, which is written when somebody chooses the hotbars; without that it is the same as 2.
 
 ## The first start

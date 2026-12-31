@@ -1,4 +1,4 @@
-// The keys of the hotbars for mouse and keyboard (Mode=1, docs/styles.md): which slot a real key belongs to, and what the game gets instead of it. No Windows calls, so it can be tested natively.
+// The keys of the hotbars for mouse and keyboard (Mode=1, or Mode=2 with extra ones; docs/styles.md): which slot a real key belongs to, and what the game gets instead of it. No Windows calls, so it can be tested natively.
 // typing.h asks from the thread that takes the client's messages; the controller thread takes the answers out of the queue and sends the game's own keys. One press of a key is one press of the
 // other, down and up; what the keyboard repeats while a key is held does nothing. A key that was let through when it went down is let through until it is up, and the other way round.
 #pragma once
@@ -9,8 +9,8 @@ class KeyMap {
 public:
     enum { PASS = 0, EAT = 1, ALTKEY = 0x12, SIZE = 64, ALT_TAP = -1, TARGET = -2, TABKEY = 9 };
     struct Event { int slot; bool down; Bind act; }; // slot ALT_TAP: Alt was pressed alone, so the game gets it after all. TARGET: Tab, with act for the next or the last enemy, which is only chosen
-    void set(const Desk& d) { tab = d.tabKey != 0; // a hotbar that is off, and an empty slot, take no key
-        for (int i = 0; i < Desk::SLOTS; i++) { key[i] = d.on[i / Desk::WIDE] ? d.keyOf(i) : Bind(); act[i] = d.act[i]; if (act[i].vk == NONE || key[i].vk == NONE) act[i].vk = 0; }
+    void set(const Desk& d) { tab = d.tabKey != 0; // a hotbar that is off, a slot it does not have, and an empty one take no key
+        for (int i = 0; i < Desk::SLOTS; i++) { key[i] = d.on[i / Desk::WIDE] && i % Desk::WIDE < d.count[i / Desk::WIDE] ? d.keyOf(i) : Bind(); act[i] = d.act[i]; if (act[i].vk == NONE || key[i].vk == NONE) act[i].vk = 0; }
         alt = false; for (int i = 0; i < Desk::SLOTS; i++) alt |= act[i].vk && key[i].vk && key[i].alt; }
     // A real key goes down. again: the keyboard repeats it. may: it counts for the hotbars now
     int down(int vk, bool shift, bool ctrl, bool altHeld, bool again, bool may) {

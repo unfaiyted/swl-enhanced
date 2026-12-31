@@ -10,7 +10,7 @@ class SwlPadDeskTarget {
 
     // ---- settings ----
     function usual(k:String):Number { // what counts while nothing is in the file. As in src/mapper.h, also that the two names of the first trial (FreeClicks, ClickWay) still count
-        if (k == "TabKey" || k == "ClickTarget") return 1; if (k == "KeepTarget") return host.num("TabKey") != 0 || host.num("ClickTarget") != 0 ? 1 : 0; if (k != "ViewButton" && k != "NoAttack") return undefined; return host.num("FreeClicks") != 0 && (host.num("ClickWay") == 2) == (k == "NoAttack") ? 1 : 0;
+        if (host.way == 2 && (k == "TabKey" || k == "ClickTarget" || k == "KeepTarget" || k == "ViewButton" || k == "NoAttack")) return 0; /* with extra hotbars all of this stays the game's */ if (k == "TabKey" || k == "ClickTarget") return 1; if (k == "KeepTarget") return host.num("TabKey") != 0 || host.num("ClickTarget") != 0 ? 1 : 0; if (k != "ViewButton" && k != "NoAttack") return undefined; return host.num("FreeClicks") != 0 && (host.num("ClickWay") == 2) == (k == "NoAttack") ? 1 : 0;
     }
     static function rows():Array { // for the window, see SwlPadDeskPage.rows
         return [{k:"TabKey", name:"Tab is the next enemy", kind:"b", about:"With Shift the one before. It only chooses and never attacks, and only among enemies on the screen. Off: Tab is the potion, as in the game. The potion is on the first hotbar, too."},

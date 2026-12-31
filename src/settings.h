@@ -9,7 +9,7 @@
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
-    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Dodge", "Loot", "Moved", "Settings", "Style1", "Addons", "Addon"}) if (ieq(s, n)) return 1;
+    for (auto n : {"Bar", "HUD", "Quests", "Chat", "Cast", "CastTarget", "Map", "Party", "Health", "Target", "Xp", "Dodge", "Loot", "Moved", "Settings", "Style1", "Style2", "Addons", "Addon"}) if (ieq(s, n)) return 1;
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget", "HoldLT2", "HoldRT2", "HoldLT3", "HoldRT3", "HoldLT4", "HoldRT4"}) if (ieq(s, n)) return 2;
     return 0;
 }
@@ -142,7 +142,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
             int l = lower(*s); if (!((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9') || strchr(extra, *s)) || n >= cap - 1) return false; o[n++] = *s; }
         o[n] = 0; return n > 0; };
     if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
-    int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && ieq(c->sec, "Style1") && deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk < 8))); // a key must be one that a keyboard has
+    int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2")) && deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk < 8))); // a key must be one that a keyboard has
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 
