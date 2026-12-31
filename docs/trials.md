@@ -93,10 +93,11 @@ Good is: few or none held up the drawing, the plainer ones in use for less than 
 
 ## Rumble
 
-In this order, by cable. Details: [rumble.md, "The test"](rumble.md#the-test).
+In this order, with "Strength: our menus" at 100. The patterns are stronger and longer since 2026-12-30, not felt yet. Details: [rumble.md, "The test"](rumble.md#the-test).
 
 | What | How | Good is |
 |---|---|---|
+| Strong enough, and each its own (on) | "Try it" for menus, hits and blows; once with the eyes off the chat | nothing is weak at 100; hit, heavy hit, dodge, strong blow, heartbeat, find, step, button and refusal are known without looking |
 | Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step and a button can be told apart |
 | "When the picture shakes" (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
 | "When your blows land" (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |

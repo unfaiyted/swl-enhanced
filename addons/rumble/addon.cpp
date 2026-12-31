@@ -22,7 +22,9 @@ static void test(DWORD now) { // the name first, so that it can be read before i
 static void frame(const AddonCanvas*) {
     DWORD now = GetTickCount(); feel::Seen s; feel::Play p[feel::Feel::MOST];
     pair("feelhit", &s.nHit, &s.share); pair("feellife", &s.life, 0); pair("feelfight", &s.fight, 0); pair("feelalive", &s.alive, 0); pair("feeldodge", &s.nDodge, &s.dodge); pair("feelloot", &s.nLoot, 0); pair("feelreward", &s.nReward, 0); pair("feelcast", &s.cast, 0);
-    int n = g_feel.step(s, o, now, p); if (g_tests) { test(now); return; }
+    static bool been, away; int world = -1; pair("world", &world, 0); // a loading screen: what plays ends, and nothing new begins from what was known before it. Only after we have been in the world once
+    if (world == 1) been = true, away = false; else if (world == 0 && been && !away) { away = true; g_tests = 0; g_host->rumble(g_host, 0, 0); }
+    int n = g_feel.step(s, o, now, p); if (away) return; if (g_tests) { test(now); return; }
     for (int i = 0; i < n; i++) if (p[i].pattern == feel::CAST) { AddonRumble a = feel::TABLE[feel::CAST].step[(p[i].percent - 2) * 2]; a.high = feel::scaled(a.high, g_strength[feel::BLOWS]); g_host->rumble(g_host, &a, 1); } else play(p[i].pattern, p[i].percent);
 }
 static void onShake(int power, float length, float fade, float far_) { // the client's main thread

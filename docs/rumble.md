@@ -1,11 +1,11 @@
 # Rumble
 
-The controller rumbles when something happens to you, and at each press in our menus. The core plays it, an addon decides what is felt. **Off by default. Felt in the game on 2026-12-30 (by cable): it works, but clicks in menus were sometimes missing.** That is repaired since, and blows, shakes and rewards are new; all of that is still to be felt.
+The controller rumbles when something happens to you, and at each press in our menus. The core plays it, an addon decides what is felt. **Off by default. Felt in the game on 2026-12-30 (by cable): it works, but clicks in menus were sometimes missing.** After the repair nothing skips any more and Bluetooth works too, but it felt **weak**. So all patterns are stronger and longer now, see [Why it was weak](#why-it-was-weak). That is not felt yet.
 
 ## In short
 
 - **DualSense by cable: works.** We already have the controller open for reading and writing; one report of 48 bytes plays the two motors.
-- **DualSense by Bluetooth: built**, with the checksum it needs, but nobody has tried it.
+- **DualSense by Bluetooth: works**, with the checksum it needs.
 - **Xbox-style pads: built**, through `XInputSetState`.
 - Nothing has to be installed and no udev rule is needed: Proton opens the controller for writing already, or our buttons would not work.
 - The client has no rumble for gamepads of its own. It has shakes of the camera, which we follow, and support for amBX, an old system of lamps, fans and *rumblers* (see "Later").
@@ -25,7 +25,7 @@ The 47 bytes begin with flags that say which of the following groups count. Ther
 
 `swlpad.log` says which: `DualSense opened directly (USB, 64-byte reports), firmware 2.24, motors the newer way`. **All other flags are 0, so lights, player number, triggers, microphone and volume are not touched**; `test/mapper_test.cpp` checks every byte.
 
-**What begins after silence is sent twice**, 8 ms apart. SDL found that a DualSense "takes 2 packets to stop audio haptics and start emulated rumble" ([its source](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c)); with one, a short click could be swallowed inside the controller. Whether that happened here is not known: no test without the controller can show it. Sources: the kernel's [hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), SDL's [SDL_hidapi_ps5.c](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c). Described here, not copied.
+**What begins after silence is sent twice**, 8 ms apart. SDL found that a DualSense "takes 2 packets to stop audio haptics and start emulated rumble" ([its source](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c)); with one, a short click could be swallowed inside the controller. Whether that happened here is not known: no test without the controller can show it. If it does, 8 ms of a click are lost, one more reason against very short ones. Sources: the kernel's [hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), SDL's [SDL_hidapi_ps5.c](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_ps5.c). Described here, not copied.
 
 **Under Proton** (read in the public source of Valve's Wine, branch `experimental_11.0`, not measured): `winebus` uses hidraw for the DualSense by default and opens it for reading and writing. A `WriteFile` with a known report number and at least its length goes straight to the controller; reading goes on meanwhile. By Bluetooth, Wine shortens the controller's reports until a program writes to it for the first time, then it passes them on in full; `ds::parse` knows both.
 
@@ -33,6 +33,23 @@ The 47 bytes begin with flags that say which of the following groups count. Ther
 - The kernel's driver sends lights and the microphone's lamp, with its own flags, and motors only if a program asks the kernel for rumble. The two do not disturb each other.
 - Steam may write too, if Steam Input is on for the controller. If it sends "motors 0" while ours run, ours end early. We repeat the order every 0.4 seconds for that reason. Not tried.
 - Another program that plays the fine haptics is silenced while we rumble.
+
+## Why it was weak
+
+Judged on 2026-12-30 from the code, our log and the settings with which it was felt. Nothing was measured on a controller, so the order is inference.
+
+| Suspected | Finding |
+|---|---|
+| Half the values in the older way | no: the log says firmware 6.30, "the newer way", which sends full values |
+| Strength turned down | no: "everything" at 100, menus even at 200. A step in a menu was then already the light motor at 255, and still weak. **So more strength alone cannot be the answer** |
+| Too short | **most likely the main cause**: 25 to 45 ms, while motors need 50 to 100 ms to get going, and the newer way of the DualSense is made to feel like such motors |
+| Only the light motor | **the second**: steps, held steps, casts and weak blows had nothing of the strong one, or a quarter |
+| Low values | for the rest: a light hit began at 70 of 255, a dodge at 60, an ordinary blow at 70 |
+| Shakes far away | one in the log: power 3, 8 % of it here. That was 12 of 255 on the strong motor, which is nothing. The strength goes by the root of the share now: 51 |
+
+What follows for the table: nothing shorter than 35 ms, a step 60 and a button 90; a kick at the beginning, stronger than what follows and on both motors; full strength where there is weight. A longer click does not make it later: it still begins with the press, and a quick next one ends it. The stretching for pads other than the DualSense is gone, as the patterns are long enough for them now.
+
+**If it is still weak after that**, there is one more thing: the controller has a setting that weakens its motors in steps of an eighth, and any program can set it ([dualsensectl](https://github.com/nowrep/dualsensectl) calls it "attenuation": flag `0x40` in the second byte of flags, the low half of `reduce_motor_power`; a tool for Linux, no word from Sony). We do not touch it, so we would not notice if something had set it. Switching the controller off and on should clear it (not tried). Setting it to 0 ourselves is a few bytes, but the same byte holds the triggers' vibration, so it would be the first time that we change more than the motors.
 
 ## What the DualSense can do here
 
@@ -43,6 +60,8 @@ As of 2026-12-30, from public sources, not measured on a controller.
 | Two motors, played by its fine actuators | yes | yes | built, in the newer way where it knows it |
 | Fine haptics (sound on channels 3 and 4 of its USB sound device) | Proton supports it since 10.0-4, but only if the desktop shows the controller as **one device with four channels**. On some systems it does not, and the user has to change the sound setup | known only from taking it apart (reports `0x32`, `0x36`), not from Sony; not in Proton itself | designed, not built |
 | Triggers with resistance | yes, 11 bytes each | yes | **not built** |
+
+**Judged again on 2026-12-30, for "weak": neither is small and safe, so neither was built.** Fine haptics are the real step up: crisp clicks, a texture for a cast, left and right apart. They need a sound device with four channels, by cable only in practice, and must hand over to the motors and back. The proposal is below: first a small program of its own that plays three clicks through that device, tried once by cable with the game closed. Only if they are clearly better than the motors is the rest worth building. Bluetooth keeps the motors.
 
 **Fine haptics, why not now.** On this computer the sound server showed no such device on 2026-12-30 (the controller may have been off). The volume of that device weakens the haptics, a device at rest may swallow the beginning, and while it plays, the motors must be off, because each silences the other. All that can only be tried with a controller in the hand. The motors do everything on our list. The design, if it is wanted:
 
@@ -58,6 +77,7 @@ As of 2026-12-30, from public sources, not measured on a controller.
 Whatever plays has an end in itself: 2 seconds at most for one pattern, and after 3 seconds without a pause everything stops for half a second. On top of that they stop at once when
 
 - the game is not the window in front, or has drawn no picture for 0.7 seconds (it hangs, loads or is crashing)
+- the client leaves the world: a loading screen, or back to the characters. Until the next one is there, only our menus are felt
 - the addon is switched off, reloaded, or the core is replaced or closed
 - the UI dies: it only reports events, so nothing new comes; the heartbeat ends by itself after 20 seconds
 
@@ -117,38 +137,42 @@ What good games do, and what follows for our table. Sources read on 2026-12-30; 
 
 | Rule | Source | Here |
 |---|---|---|
-| Often means faint, rare means strong. Too much numbs the hands, and then people switch it off | [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles) | steps in menus use the light motor only; full strength is for heavy hits and dying |
+| Often means faint, rare means strong. Too much numbs the hands, and then people switch it off | [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles) | steps in menus are mostly the light motor; both at full strength only for heavy hits and dying |
 | The best is missed when it is off, not noticed while it is on | [Apple](https://developer.apple.com/design/human-interface-guidelines/playing-haptics) | casts, which would play all the time, are off |
-| Up to about 30 ms it is a click, longer a buzz | [study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11814341) | 25 to 45 ms in menus and for blows |
-| Motors with a weight need 50 to 100 ms to get going. So for short things raise the strength, not the length | [Texas Instruments](https://ti.com/lit/pdf/slyt483) | clicks are strong and short; on pads other than the DualSense half as long again |
-| 50 ms between two pulses, and strengths at least 1.4 times apart | [Android](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects) | few levels; kinds differ by motor and rhythm first. A held direction leaves 45 ms |
+| Up to about 30 ms it is a click, longer a buzz | [study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11814341) | in the hand 35 ms was too weak here, so a step has 60 and a button 90, falling off, to stay a click |
+| Motors with a weight need 50 to 100 ms to get going. So for short things raise the strength, not the length | [Texas Instruments](https://ti.com/lit/pdf/slyt483) | our first table followed this only by half: short, but not strong. Now each short pulse begins with a kick, and none is shorter than 35 ms |
+| 50 ms between two pulses, and strengths at least 1.4 times apart | [Android](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects) | few levels; kinds differ by motor and rhythm first. A held direction leaves 32 ms: fainter, but still one after the other |
 | Keep the top for the worst threats | [Returnal](https://blog.playstation.com/2021/05/13/how-housemarque-created-returnals-immersive-dualsense-controller-effects/) | hits on you are stronger than blows of yours |
-| No long or overlapping effects; after a rest it is felt more | [Meta](https://developers.meta.com/horizon/design/haptics-best-practices/) | shakes fall to half after a quarter of a second; one ability that hits five is one push |
+| No long or overlapping effects; after a rest it is felt more | [Meta](https://developers.meta.com/horizon/design/haptics-best-practices/) | shakes fall to about half after a quarter of a second; one ability that hits five is one push |
 | Under 50 ms after the press it belongs to the press | [Microsoft](https://microsoft.design/articles/haptics-design-and-implementation/), [thesis](https://theses.gla.ac.uk/7075) | clicks start in the core |
 | Off, a strength, and each kind by itself; never the only sign of anything | [Xbox](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/110), [Game Accessibility Guidelines](http://gameaccessibilityguidelines.com/include-toggle-slider-for-any-haptics/) | five groups, each with a strength |
 
 Big games do not make one feel for each ability either: they drive a few from values of the game, as here by the strength of the blow.
 
-| Group | Event | Strong / light, ms | Says |
+| Group | Event | Strong / light, ms | How to know it |
 |---|---|---|---|
-| Menus | a step | 0/170 35 | light |
-| | the same, held | 0/115 25 | fainter, 14 a second |
-| | a button | 70/230 40 | firm |
-| | back, closed | 60/100 35 | softer, deeper |
-| | nothing more there (not used yet) | 120/0 40 | dull |
-| | refused | 150/0 45, pause 60, again | no |
-| | it worked | 0/120 30, pause 60, 60/200 45 | yes |
-| Hits | light, medium, heavy | 70/150 50, 170/150 80, 255/220 140, all fading | weight |
-| | heartbeat, dying | 130/0 70, pause, 90/0 60; 255/120 fading over 0.85 s | |
-| | dodge, ready again | 60/150 45; 0/110 35 | |
-| Blows | weaker than your usual (under 55 %) | 0/80 28 | |
-| | usual | 70/130 35 | |
-| | stronger (from 1.7 times) | 150/160 45, 70/30 50 | |
-| | critical | 140/255 40, 60/100 45 | sharp |
-| | a cast at 1/4, 1/2, 3/4 | 0/70, 0/100, 0/140, each 30 | builds up; the blow itself is the end |
-| Shakes | power 1, 2, 3, 4 | strong motor 75, 109, 159, 230, a third of it on the light one, uneven | as long and as far away as the picture, 2 s at most |
-| Finds | rare find | 0/120 60, 0/170 60, 60/220 140 | |
-| | quest done, new level | 0/120 50, 80/190 120, 40/80 80 | rising |
+| Menus | a step | 90/255 30, 0/200 30 | a high tick |
+| | the same, held | 0/210 38 | fainter, 14 a second |
+| | a button | 220/255 45, 140/130 45 | both motors, firm |
+| | back, closed | 190/0 45, 90/0 30 | low only, soft |
+| | nothing more there (not used yet) | 150/0 45 | dull |
+| | refused | 230/0 55, pause 60, again | two low knocks: no |
+| | it worked | 0/190 40, pause 60, 170/255 65 | light, then firm: yes |
+| Hits | light, medium, heavy | 180/170 35, 90/80 45; 255/200 60, 160/100 80; 255/255 180, 200/110 120, 110/50 120 | one piece that fades: 80, 140, 420 ms |
+| | heartbeat | 210/0 80, pause 100, 140/0 80 | low, two beats, again and again |
+| | dying | 255/255 200, then falling over 0.9 s | the longest |
+| | dodge | 0/170 45, 50/255 70, 0/130 45 | a swish: the light motor swells and goes |
+| | dodge ready again | 0/140 35, pause 55, 0/230 40 | two high taps, rising |
+| Blows | weaker than your usual (under 55 %) | 0/140 35 | a touch |
+| | usual | 90/220 45 | a tap |
+| | stronger (from 1.7 times): your strong abilities | 255/230 60, pause 50, 150/0 60 | a punch with a low echo |
+| | critical | 180/255 50, pause 50, 0/255 50 | a crack with a high echo |
+| | a cast at 1/4, 1/2, 3/4 | 0/110, 0/160, 0/225, each 35 | builds up; the blow itself is the end |
+| Shakes | power 1, 2, 3, 4 | strong motor 92, 130, 182, 255, not quite half of it on the light one, uneven | as long as the picture, 2 s at most; weaker with distance |
+| Finds | rare find | 0/160 50, 0/210 50, 160/255 150 | tap, tap, push |
+| | quest done, new level | 50/140 110, 110/200 130, 200/255 200, 80/110 90 | one long swell |
+
+Above 100 % the quiet patterns still grow, but what is at 255 already cannot, so kinds come closer together. 100 is where they differ most.
 
 A blow is felt at most every 120 ms, and at two thirds if they come quicker than every 260. If something stronger plays on the same motor, that wins.
 
@@ -158,10 +182,10 @@ Strength as strong motor / light motor, 0 to 255. "Known by": **S** a signal or 
 
 | # | Event | Known by | Sure? | Pattern | Default |
 |---|---|---|---|---|---|
-| 1 | **Being hit**, by the share of your health lost | U health every picture | yes; barrier and absorbed damage do not count | under 8 %: 70/150 50 ms; under 20 %: 170/150 80 ms; above: 255/220 140 ms, fading | built, on |
-| 2 | **Low health** in a fight | U | yes | heartbeat 130/0 70 ms, pause, 90/0; quicker the lower | built, on |
-| 3 | **Dying** | S `IsDead` | yes | 255/120 fading over 0.85 s | built, on |
-| 4 | **Dodge**, and ready again | U hidden effect of the dodge | yes | 60/150 45 ms; 0/110 35 ms | built, on |
+| 1 | **Being hit**, by the share of your health lost | U health every picture | yes; barrier and absorbed damage do not count | light under 8 %, medium under 20 %, heavy above: see the table above | built, on |
+| 2 | **Low health** in a fight | U | yes | heartbeat, quicker the lower | built, on |
+| 3 | **Dying** | S `IsDead` | yes | fading over 0.9 s | built, on |
+| 4 | **Dodge**, and ready again | U hidden effect of the dodge | yes | a swish; two rising taps | built, on |
 | 5 | **Rare find** (Epic and up) | U our loot list | yes, up to a second late | two light taps and a push | built, on |
 | 6 | **Stunned, rooted, knocked down** | S `SignalStateAdded`, `CharacterState` (impaired, hindered) | likely | 200/60 120 ms, then weak 60/0 while it lasts, 1 s at most | on |
 | 7 | **Ultimate ready** | S energy, `e_AnimaEnergy` is full | yes | rising 0/60, 0/120, 80/200, 70 ms each | on |
@@ -204,18 +228,18 @@ The program contains the whole runtime of amBX (`amBXCreateInterface` is even ex
 
 - Does the client's health value change at once with the hit, or in steps?
 - Does anything (Steam, the desktop) write to the motors as well?
-- Is 25 to 45 ms enough to be felt every time on a DualSense?
+- Are 35 to 90 ms with a kick enough on a DualSense, or is something weakening its motors ([Why it was weak](#why-it-was-weak))?
 - Which things shake the picture, and with what power?
 
 ## What only the game can show
 
-How it feels; Bluetooth; the DualSense Edge; Windows; whether Proton answers the question for the firmware; that the lights stay as they were.
+How it feels; the DualSense Edge; Windows; whether Proton answers the question for the firmware; that the lights stay as they were.
 
 ## The test
 
-By cable, the controller in your hands, in a safe place. One thing after the other.
+The controller in your hands, in a safe place. **First set "Strength: our menus" back to 100** if you had raised it. One thing after the other.
 
-1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell a step and a button apart?
+1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell step, button, back, refused and "it worked" apart? Strong enough, or too much for a menu? Then "Try it" for hits and blows, without looking at the chat.
 2. In a long list: tap down quickly, twenty times. Then hold it. **No step may be missing.** If one is, was it at the beginning after a rest, or in the middle?
 3. The map, the chat and the quest list, and closing a window: they click now, too.
 4. Only then "When the picture shakes" on, and go where the game shakes. Does it begin with the picture? Too long?

@@ -357,7 +357,7 @@ static DWORD WINAPI padThread(void*) {
                 s.Gamepad.sThumbLX = d.lx; s.Gamepad.sThumbLY = d.ly; s.Gamepad.sThumbRX = d.rx; s.Gamepad.sThumbRY = d.ry; }
             else { logf_("DualSense disconnected"); g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
         } else if (slot >= 0 && get(slot, &s) != ERROR_SUCCESS) { logf_("controller %d disconnected", slot); slot = -1; g_connected = 0; g_link = 0; menu.hide(", the controller is gone"); sendState(0, menu); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); reset(); }
-        const bool shakes = hid.isOpen() ? hid.canRumble() : slot >= 0 && set; motors::g_quick = hid.isOpen(); motors::step(shakes, tick, logf_, motor);
+        const bool shakes = hid.isOpen() ? hid.canRumble() : slot >= 0 && set; motors::step(shakes, tick, logf_, motor);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); auto& st = hand::g_stage; const bool had = st.owns(); const int mode = st.live; // the developer's stage, docs/stage.md
             if (had) { if (typing::g_on) st.end("the player is writing", menu, tick); tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && (LONG)(tick - nextTail) >= 0) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             bool on = hand::step(menu, s.Gamepad, tick, p == GetCurrentProcessId(), inWorld() && !native, !typing::g_on && !g_pressing && !g_wantMenu, typing::g_hand, logf_); static bool hands;

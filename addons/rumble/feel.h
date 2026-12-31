@@ -14,7 +14,7 @@ public:
     enum { MOST = 7, TIRED = 20000 }; // the heart is heard for 20 seconds at most, then only after you have recovered in between
     int step(const Seen& s, const Options& o, uint32_t now, Play* out) { // out: room for MOST
         int n = 0; if (first) { first = false; was = s; } // what is known at the start has happened long ago
-        if (o.hits && fresh(s.nHit, was.nHit) && s.share >= o.least * 10 && s.alive != 0) out[n++] = s.share < 80 ? Play{LIGHT, 60 + s.share / 2} : s.share < 200 ? Play{MEDIUM, 70 + (s.share - 80) / 4} : Play{HEAVY, s.share >= 400 ? 100 : 80 + (s.share - 200) / 10};
+        if (o.hits && fresh(s.nHit, was.nHit) && s.share >= o.least * 10 && s.alive != 0) out[n++] = s.share < 80 ? Play{LIGHT, 60 + s.share / 2} : s.share < 200 ? Play{MEDIUM, 70 + (s.share - 80) / 4} : Play{HEAVY, s.share >= 400 ? 100 : 90 + (s.share - 200) / 20};
         if (o.hits && s.alive == 0 && was.alive == 1) out[n++] = {DEAD, 100};
         if (o.dodge && fresh(s.nDodge, was.nDodge)) out[n++] = {s.dodge == 2 ? READY : DODGED, 100};
         if (o.loot && fresh(s.nLoot, was.nLoot)) out[n++] = {LOOT, 100};

@@ -14,11 +14,11 @@ public:
         if (gap < APART && !(gap < TOGETHER && kind > was)) return -1; *percent = gap >= TOGETHER && gap < QUICK && kind < STRONG ? 65 : 100; at = now; was = kind; any = true; return kind;
     }
 };
-// The client's shake has a power from 1 to 4, a length and a time in which it fades (seconds); share: what is left of it at your distance, 0 to 1. Strong at first, then less than half: a long even buzz only makes the hands numb.
+// The client's shake has a power from 1 to 4, a length and a time in which it fades (seconds); share: what is left of it at your distance, 0 to 1. Strong at first, then about half: a long even buzz only makes the hands numb. The root of the share: on a motor, a tenth of the strength is not a faint shake but none.
 inline int shake(int power, float length, float fade, float share, int percent, AddonRumble* out) { // out: room for 16
     if (power < 1 || !(length > 0) || !(share > .05f)) return 0; if (power > 4) power = 4; if (share > 1) share = 1; if (!(fade > 0)) fade = .001f; if (length < .1f) length = .1f;
-    float top = 230 * powf(1.45f, (float)(power - 4)) * share; int n = (int)(length / .125f + .5f); n = n < 1 ? 1 : n > 16 ? 16 : n;
-    for (int i = 0; i < n; i++) { float left = (length - i * .125f) / fade, v = top * (left > 1 ? 1 : left < 0 ? 0 : left) * (i < 2 ? 1 : .55f) * (i & 1 ? .7f : 1); out[i] = {scaled((int)v, percent), scaled((int)(v * .35f), percent), 125}; }
+    float top = 255 * powf(1.4f, (float)(power - 4)) * sqrtf(share); int n = (int)(length / .125f + .5f); n = n < 1 ? 1 : n > 16 ? 16 : n;
+    for (int i = 0; i < n; i++) { float left = (length - i * .125f) / fade, v = top * (left > 1 ? 1 : left < 0 ? 0 : left) * (i < 2 ? 1 : .55f) * (i & 1 ? .7f : 1); out[i] = {scaled((int)v, percent), scaled((int)(v * .45f), percent), 125}; }
     return n;
 }
 }

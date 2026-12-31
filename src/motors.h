@@ -7,14 +7,14 @@
 namespace motors {
 static_assert(sizeof(AddonRumble) == sizeof(rumble::Step), "one layout");
 static rumble::Mixer g_mix; static rumble::Output g_out; static SRWLOCK g_lock = SRWLOCK_INIT; static volatile LONG g_can; static volatile DWORD g_drawn;
-static rumble::Step g_feel[FEELS][rumble::STEPS]; static int g_feels[FEELS]; static const AddonHost* g_feelOf[FEELS]; static volatile bool g_quick; // how a button feels, see click.h. g_quick: a controller whose motors start at once
+static rumble::Step g_feel[FEELS][rumble::STEPS]; static int g_feels[FEELS]; static const AddonHost* g_feelOf[FEELS]; // how a button feels, see click.h
 static DWORD now() { return timeGetTime(); } // to the millisecond; GetTickCount goes in steps of 16 under Windows, half a click
 static void feel(const AddonHost* h, int what, const AddonRumble* s, int n) { // any thread
     if (what < 1 || what >= FEELS || n > rumble::STEPS) return; AcquireSRWLockExclusive(&g_lock); if (s && n > 0) { memcpy(g_feel[what], s, n * sizeof *s); g_feels[what] = n; g_feelOf[what] = h; } else if (g_feelOf[what] == h) { g_feels[what] = 0; g_feelOf[what] = 0; } ReleaseSRWLockExclusive(&g_lock);
 }
 static void click(int what) { // controller thread
     if (what < 1 || what >= FEELS) return; AcquireSRWLockExclusive(&g_lock);
-    if (g_can && g_feels[what]) { rumble::Step s[rumble::STEPS]; int n = g_feels[what]; memcpy(s, g_feel[what], n * sizeof *s); if (!g_quick) for (int i = 0; i < n; i++) if (s[i].ms < 60 && (s[i].low || s[i].high)) s[i].ms = (uint16_t)(s[i].ms * 3 / 2); // real motors with a weight on them need longer to get going
+    if (g_can && g_feels[what]) { rumble::Step s[rumble::STEPS]; int n = g_feels[what]; memcpy(s, g_feel[what], n * sizeof *s);
         g_mix.click(g_feelOf[what], s, n, now()); } ReleaseSRWLockExclusive(&g_lock);
 }
 static bool offer(const AddonHost* h, const AddonRumble* s, int n) { // any thread
