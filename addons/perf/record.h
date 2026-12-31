@@ -10,11 +10,11 @@ static const char* const NAME[] = {"frames.bin", "scripts.bin", "hitches.csv", "
 static const char* const TOP[] = {rec::MAGIC, "SWLREC2\n", rec::HITCHES,
     "t_ms,frames,longest_ms,fight,boss,loading,away,main_ms,render_ms,load_ms,gpu_ms,flash_ms,jobs_ms,draws,figures,meshes,shaders,tex_mb,ui_seconds,steps,ms,calls,worst_ms,worst_part,measuring_ms,signals,chat_drawn,players,enemies,window,opened,clips,chat_lines,recorder_ms,recorder_most_ms,script_ms,script_steps,script_turns,script_two,script_three,others_cores,wineserver_cores,cores,zone\r\n",
     "t_ms,step_ms,part,part_ms\r\n", "t_ms,kind,name,calls,ms,most_ms\r\n", "t_ms,mapped_mb,open_mb,gap_mb,resident_mb,card_mb,threads,handles,measured_ms\r\n", "t_ms,what,value\r\n"};
-struct File { // a fixed piece of memory in front of a file
-    enum { ROOM = 48 << 10 }; HANDLE h = INVALID_HANDLE_VALUE; char b[ROOM]; int n = 0;
-    void open(const std::string& path, const char* top) { h = CreateFileA(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0); n = 0; if (h != INVALID_HANDLE_VALUE && !GetFileSize(h, 0)) put(top, (int)strlen(top)); }
-    void flush() { DWORD w; if (n && h != INVALID_HANDLE_VALUE) WriteFile(h, b, n, &w, 0); n = 0; }
-    void put(const void* p, int k) { if (n + k > ROOM) flush(); if (k <= ROOM) memcpy(b + n, p, k), n += k; }
+struct File {
+    HANDLE h = INVALID_HANDLE_VALUE; rec::Held held; int write(const char* p, int k) { DWORD w = 0; if (h == INVALID_HANDLE_VALUE) return k; return WriteFile(h, p, k, &w, 0) ? (int)w : 0; }
+    void open(const std::string& path, const char* top) { h = CreateFileA(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0); if (h != INVALID_HANDLE_VALUE && !GetFileSize(h, 0)) put(top, (int)strlen(top)); }
+    void flush() { held.flush([&](const char* p, int k) { return write(p, k); }); }
+    void put(const void* p, int k) { held.put(p, k, [&](const char* q, int m) { return write(q, m); }); }
     void add(const char* f, ...) { char l[700]; va_list a; va_start(a, f); int k = vsnprintf(l, sizeof l, f, a); va_end(a); if (k > 0) put(l, std::min(k, (int)sizeof l - 1)); }
     void close() { flush(); if (h != INVALID_HANDLE_VALUE) CloseHandle(h); h = INVALID_HANDLE_VALUE; }
 };
@@ -29,7 +29,7 @@ struct State {
     File file[FILES_]; rec::Packer pack; rec::Usual usual; Pending wait[WAITING]; int waits; LONG at; double last; // last: the end of the last long frame
     unsigned marks; bool sync, front; double nextSync; std::string zone, zoneText; perf::Named named; double zoneAt; int loading, fight; std::string ui;
     int chatAt[11], chatN; int chat, had, sweeps, opened; double next100, next250, next1000, next50, loginAt; int minute, lines, left;
-    rec::Clock clock; char part[2][200][48]; double each; rec::Second sum; int secs; double measuring; rec::Second lastSec; double heard, askNext, renew; int askWait; bool names; // what our interface says
+    rec::Clock clock; char part[2][200][48]; double each; rec::Second sum; int secs; double measuring; rec::Second lastSec; double heard, askNext, renew; int askWait; bool names, full; // what our interface says
     LONG turns; double script; int scriptN[4], scriptSteps; grow::Before load; double nextLoad; int cores; char loads[48]; // scripts of this second: ms, turns of the main thread with so many steps; the other programs
     int frames; float longest; int client; float worked, most; double ran; // this second
 };
@@ -82,7 +82,7 @@ static void second(double now) {
     char scr[64] = ",,,,"; if (scripts::g_play.at) snprintf(scr, sizeof scr, "%.2f,%d,%d,%d,%d", s.script, s.scriptSteps, s.scriptN[0] + s.scriptN[1] + s.scriptN[2] + s.scriptN[3], s.scriptN[2], s.scriptN[3]); if (now >= s.nextLoad) { bool first = !s.load.at; auto l = grow::load(s.load); s.nextLoad = now + 5000; if (!first) snprintf(s.loads, sizeof s.loads, "%.1f,%.2f,%d", l.others, l.server, s.cores); }
     int d = std::max(n, 1); const rec::Second &u = s.sum, &e = s.lastSec; int chat = s.chat; int lines = std::max(0, chat - s.had); s.had = chat; char ui[200] = ",,,,,,,,,,,,,"; if (s.secs) snprintf(ui, sizeof ui, "%d,%d,%d,%d,%d,%s,%.2f,%d,%d,%d,%d,%d,%d,%d", s.secs, u.steps, u.ms, u.calls, u.worst, partOf(0, u.part), s.measuring, u.signals, u.drawn, e.players, e.enemies, e.window, u.opened, e.clips);
     s.file[SECONDS].add("%.0f,%d,%.1f,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%.0f,%.0f,%.0f,%s,%d,%.2f,%.2f,%s,%s,%s\r\n", now, s.frames, s.longest, !!(s.marks & rec::FIGHT), !!(s.marks & rec::BOSS), !!(s.marks & rec::LOADING), !!(s.marks & rec::AWAY), c[0] / d, c[1] / d, c[2] / d, c[3] / d, c[4] / d, c[5] / d, c[6] / d, c[7] / d, c[8], c[9], c[10] / d, ui, lines, s.worked, s.most, scr, s.loads, s.zoneText.c_str()); strcpy(s.loads, ",,"); s.script = 0; s.scriptSteps = 0; memset(s.scriptN, 0, sizeof s.scriptN);
-    s.frames = 0; s.longest = 0; s.worked = s.most = 0; s.sum = rec::Second(); s.secs = 0; s.measuring = 0; s.file[FRAMES].put(s.pack.b, s.pack.n); s.pack.n = 0; if (s.pack.lost) event("frames were lost"), s.pack.lost = false; s.sync = true; for (auto& f : s.file) f.flush();
+    s.frames = 0; s.longest = 0; s.worked = s.most = 0; s.sum = rec::Second(); s.secs = 0; s.measuring = 0; s.file[FRAMES].put(s.pack.b, s.pack.n); s.pack.n = 0; if (s.pack.lost) event("frames were lost"), s.pack.lost = false; s.sync = true; for (auto& f : s.file) { f.flush(); if (f.held.failed && !s.full) { s.full = true; tell("Perf: a file of the recording cannot be written, the disk may be full. It goes on and tries again."); } }
 }
 static void turn() { // every 10 ms
     State& s = *g_s; double now = t_ms(ticks()); scripted(); if (now >= s.next250) { s.next250 = now + 250; around(now); } if (now >= s.next100) { s.next100 = now + 100; s.chat = std::max(0, know("chatlines")); s.chatN = (s.chatN + 1) % 11; s.chatAt[s.chatN] = s.chat; }
@@ -112,20 +112,20 @@ static void ways(const char* text) { // the lines of watch.h, each with the time
 }
 static void memory(const Size& z) { AcquireSRWLockExclusive(&g_memLock); snprintf(g_mem, sizeof g_mem, "%u,%u,%u,%u,%u,%u,%u,%u", z.mapped, z.open, z.gap, z.resident, z.card, z.threads, z.handles, z.ms); ReleaseSRWLockExclusive(&g_memLock); }
 static std::string process() { FILETIME a, b, c, d; char t[24] = "0"; if (GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d)) snprintf(t, sizeof t, "%lx%08lx", a.dwHighDateTime, a.dwLowDateTime); return t; }
-static bool open(const std::string& name, LONGLONG from, const char* waysHead) { // false: the folder cannot be written
+static bool open(const std::string& name, LONGLONG from, const char* waysHead, const char* first = 0) { // false: the folder cannot be written
     if (!g_quit) g_quit = CreateEventA(0, TRUE, FALSE, 0); if (!g_quit || !join()) return false; CreateDirectoryA((std::string(g_host->dir) + "recordings").c_str(), 0); g_name = name; g_dir = std::string(g_host->dir) + "recordings\\" + name + "\\"; CreateDirectoryA(g_dir.c_str(), 0); g_from = from; g_over = 0; delete g_s; g_s = new State(); State& s = *g_s;
     for (int i = 0; i < FILES_; i++) s.file[i].open(g_dir + NAME[i], TOP[i]); if (s.file[FRAMES].h == INVALID_HANDLE_VALUE) { for (auto& f : s.file) f.close(); return false; }
     s.at = g_head; s.sync = s.front = true; s.turns = scripts::g_head; strcpy(s.loads, ",,"); { SYSTEM_INFO i; GetSystemInfo(&i); s.cores = (int)i.dwNumberOfProcessors; } s.zoneAt = s.loginAt = -1; s.client = -1; s.heard = -1e9; s.askWait = 4000; s.sweeps = know("sweeps"); s.minute = -1; s.opened = grow::g_opened; int chat = std::max(0, know("chatlines")); s.chat = s.had = chat; for (int& c : s.chatAt) c = chat; double now = t_ms(ticks()); s.next1000 = now + 1000; s.names = now > 2000; if (FILE* f = fopen((g_dir + "names.bin").c_str(), "rb")) { if (fread(s.part, 1, sizeof s.part, f) != sizeof s.part) memset(s.part, 0, sizeof s.part); for (auto& k : s.part) for (auto& p : k) p[sizeof p - 1] = 0; fclose(f); } // names: our interface has said them already, to the one before us, which has left them in a file
     g_ways = CreateFileA((g_dir + "ways.csv").c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0); if (g_ways != INVALID_HANDLE_VALUE) { DWORD w; g_waysSize = GetFileSize(g_ways, 0); if (!g_waysSize) { std::string h = std::string("t_ms,") + waysHead; WriteFile(g_ways, h.data(), (DWORD)h.size(), &w, 0); } }
-    InterlockedExchange(&g_on, 1); g_thread = CreateThread(0, 128 << 10, run, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); if (g_thread) return true; InterlockedExchange(&g_on, 0); for (auto& f : s.file) f.close(); return false;
+    if (first) event(first); InterlockedExchange(&g_on, 1); g_thread = CreateThread(0, 128 << 10, run, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); if (g_thread) return true; InterlockedExchange(&g_on, 0); for (auto& f : s.file) f.close(); return false;
 }
 static bool begin(const char* waysHead, const std::string& on) {
     SYSTEMTIME t; GetLocalTime(&t); char n[40], b[900]; snprintf(n, sizeof n, "%04d-%02d-%02d_%02d-%02d-%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); LONGLONG from = ticks(); if (!open(n, from, waysHead)) return false; RECT r = {}; GetClientRect((HWND)(LONG_PTR)g_window, &r); SYSTEM_INFO i; GetSystemInfo(&i);
     snprintf(b, sizeof b, "Begun %04d-%02d-%02d %02d:%02d, picture %ld x %ld, %lu processors. Perf: %.500s.\r\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, r.right, r.bottom, i.dwNumberOfProcessors, on.c_str()); if (HANDLE h = CreateFileA((g_dir + "about.txt").c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0); h != INVALID_HANDLE_VALUE) { DWORD w; WriteFile(h, b, (DWORD)strlen(b), &w, 0); CloseHandle(h); }
     snprintf(b, sizeof b, "%s %s %lld", n, process().c_str(), from); g_host->save(g_host, "Recording", b); return true;
 }
-static bool again(const char* waysHead) { // when the addon starts: true if a recording goes on. One of a game that is no more is brought to its end
-    char b[120], n[40], p[24]; long long from; if (g_host->saved(g_host, "Recording", "", b, sizeof b) <= 0 || sscanf(b, "%39[0-9_-] %23s %lld", n, p, &from) != 3) return false; if (process() == p && ticks() > from && ticks() - from < g_most * g_freq) { if (!open(n, from, waysHead)) return false; event("the addon was started again"); return true; }
+static bool again(const char* waysHead, void (*before)()) { // before: what must be there first, as our thread reads it.  when the addon starts: true if a recording goes on. One of a game that is no more is brought to its end
+    char b[120], n[40], p[24]; long long from; if (g_host->saved(g_host, "Recording", "", b, sizeof b) <= 0 || sscanf(b, "%39[0-9_-] %23s %lld", n, p, &from) != 3) return false; if (process() == p && ticks() > from && ticks() - from < g_most * g_freq) { before(); if (open(n, from, waysHead, "the addon was started again")) return true; tell("Perf: the recording could not go on, its files cannot be opened. What was written is in recordings."); return false; }
     if (!g_quit) g_quit = CreateEventA(0, TRUE, FALSE, 0); g_before = n; if (g_quit) g_thread = CreateThread(0, 0, late, 0, 0, 0); return false;
 }
 static int minutes() { return (int)(t_ms(ticks()) / 60000); }
