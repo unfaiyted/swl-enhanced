@@ -321,7 +321,7 @@ static void classicStep(bool left, bool right, DWORD tick) { // the mouse as in 
     if (!part && tap && d.classicTap) { static int lines; if (lines++ < 10) logf_("classic: a short click with the right button talks and opens"); part = 1; at = tick + 10; }
     else if (part && (LONG)(tick - at) >= 0) {
         if (part == 1) { POINT p; const int far_ = 6 * classic::g_tap.near_; const bool there = GetCursorPos(&p) && abs(p.x - classic::g_tapX) <= far_ && abs(p.y - classic::g_tapY) <= far_;
-            if (left || right || (!there && tick - at > 100)) part = 0; /* a press of the player's own came first, or the hand is elsewhere: a window may be there */ else if (there) { key = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON; hold(key, true); part = 2; at = tick + 40; } }
+            if (left || right || mouse::g_circle || (!there && tick - at > 100)) part = 0; /* a press of the player's own came first, an ability waits for its place, or the hand is elsewhere: a window may be there */ else if (there) { key = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON; hold(key, true); part = 2; at = tick + 40; } }
         else if (part == 2) { hold(key, false); part = 3; at = tick + 150; } else part = 0; }
 }
 static void deskLeave(const char* why) { bars::forget(); releaseAll(); uint32_t none = 0; place::step(g_cfg, none, 0, false, g_picWnd, GetTickCount()); mouse::g_circle = false; logf_("hotbar: keys let go, %s", why); }

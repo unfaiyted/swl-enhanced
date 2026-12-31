@@ -158,6 +158,6 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 6. Click on the enemy. Does the click only choose, or attack? Click on empty ground: is the target gone?
 7. Choose the enemy, press 1. Then with him at the side of the screen: does it hit? Then behind you, with several abilities: none may hit him, and he stays chosen. What does the game say?
 8. Shift with W, S, A and D, and the dodge by pressing a direction twice
-9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there?
+9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there? A short right click must not set it down
 10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?
 11. `/padmode mouse`, one step: is everything as Legends has it?

@@ -42,9 +42,9 @@ __attribute__((naked)) static void onWho() { __asm__("pushl %eax; pushl 8(%esp);
 static void enter() { char* c = g_ctrl ? *g_ctrl : 0; if (!g_on || !c) return; g_mode = now(); if (g_mode != AIM) return; ((void(__attribute__((thiscall))*)(void*, int))g_enter)(c, POINTER); g_mode = now(); } // as Alt does it
 static void release() { char* c = g_ctrl ? *g_ctrl : 0; if (!g_on || !c) return; g_mode = now(); if ((g_mode != CAMERA && g_mode != CHARACTER) || GetKeyState(VK_LBUTTON) < 0 || GetKeyState(VK_RBUTTON) < 0) return; ((void(__attribute__((thiscall))*)(void*, int))g_enter)(c, POINTER); g_mode = now(); } // as the end of the button does it
 static Tap g_tap; static volatile LONG g_taps, g_tapLooks, g_tapX, g_tapY; // the last of them that may be a click: how often the client had begun to turn before it, and where it was
-static void see(UINT e, POINT p, DWORD t, HWND w) { // from mouse.h, a real message of the mouse just before the client gets it
+static void see(UINT e, POINT p, DWORD t, HWND w, bool circle) { // from mouse.h, a real message of the mouse just before the client gets it. circle: an ability waits for its place on the ground, which a click with the left button would set down
     if (e == WM_MOUSEMOVE) { if (g_tap.down) g_tap.move(p.x, p.y); return; } if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { g_tap.left(); return; }
-    if (e == WM_RBUTTONDOWN || e == WM_RBUTTONDBLCLK) { if (g_tap.down && g_tap.at == t) return; RECT r = {}; GetClientRect(w, &r); g_tapX = p.x; g_tapY = p.y; g_tapLooks = swlpad_classicLooks; g_tap.press(p.x, p.y, t, GetKeyState(VK_LBUTTON) < 0, swlpad_classicTurns, r.bottom); }
+    if (e == WM_RBUTTONDOWN || e == WM_RBUTTONDBLCLK) { if (g_tap.down && g_tap.at == t) return; RECT r = {}; GetClientRect(w, &r); g_tapX = p.x; g_tapY = p.y; g_tapLooks = swlpad_classicLooks; g_tap.press(p.x, p.y, t, circle || GetKeyState(VK_LBUTTON) < 0, swlpad_classicTurns, r.bottom); }
     else if (e == WM_RBUTTONUP && g_tap.release(p.x, p.y, t, swlpad_classicTurns)) InterlockedIncrement(&g_taps);
 }
 

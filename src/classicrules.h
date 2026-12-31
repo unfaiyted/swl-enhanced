@@ -11,7 +11,7 @@ template <class Ask> bool key(int cmd, int mode, bool both, bool turns, Ask ask)
 struct Tap {
     enum { LONG_ = 400 }; bool down = false, spoilt = false; unsigned at = 0; int x = 0, y = 0, near_ = 4; long from = 0;
     static int nearOf(int height) { return height > 1080 ? height / 270 : 4; } // how far a hand may shake: more points on a finer screen
-    void press(int px, int py, unsigned t, bool left, long turned, int height) { if (down && t == at) return; /* the same message once more */ down = true; spoilt = left; at = t; x = px; y = py; from = turned; near_ = nearOf(height); }
+    void press(int px, int py, unsigned t, bool other, long turned, int height) { /* other: the left button is down, or an ability waits for its place on the ground */ if (down && t == at) return; /* the same message once more */ down = true; spoilt = other; at = t; x = px; y = py; from = turned; near_ = nearOf(height); }
     void move(int px, int py) { if (down && (px - x > near_ || x - px > near_ || py - y > near_ || y - py > near_)) spoilt = true; }
     void left() { spoilt = true; }
     bool release(int px, int py, unsigned t, long turned) { if (!down) return false; move(px, py); down = false; return !spoilt && t - at < LONG_ && turned - from <= 2 * near_; } // turned: points of all turns together, as the client puts the pointer back after each
