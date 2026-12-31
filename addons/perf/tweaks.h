@@ -65,6 +65,11 @@ static bool set(bool on) { bool ok = byte(g_at[0], on ? 0 : 1); ok = byte(g_at[1
 // ---------- limit: frames per second, kept in frame() ----------
 namespace limit { static volatile LONG g_on; static bool can(char* why, int size) { snprintf(why, size, "ready"); return true; } static bool set(bool on) { g_on = on; return true; } }
 
+// ---------- resting: fewer frames while another window is in front, kept in frame() too ----------
+// Not if there was a fight or a zone was loading when the player left (what our UI says is only read while the game is in front, so this stays until he is back), and not while Perf compares. That another window is in front is seen within 0.2 s; that ours is back, at the next frame.
+namespace resting { static volatile LONG g_on, g_now, g_frames, g_waited; static bool can(char* why, int size) { snprintf(why, size, "ready"); return true; } static bool set(bool on) { g_now = 0; g_frames = g_waited = 0; g_on = on; return true; }
+static int tell(char* o, int size) { LONG n = InterlockedExchange(&g_frames, 0), ms = InterlockedExchange(&g_waited, 0); return std::min(snprintf(o, size, "%ld frames while another window was in front, %.1f s of rest between them", n, ms / 1e3), size - 1); } }
+
 }
 // ---------- one file for each further change: t_<name>.h, namespace of its own ----------
 #include "t_latent.h"
@@ -138,6 +143,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_sunglow.h"
 #include "t_gather.h"
 #include "t_steps.h"
+#include "t_disk.h"
 #include "t_umbra.h"
 #include "t_groups.h"
 namespace tweak {
@@ -237,6 +243,9 @@ static Tweak g_all[] = {
     {"limit", "Limit", "frame limit", HOLD, limit::can, limit::set, 0, 0},
     {"query", "Query", "a control for the comparison: the flag it changes does nothing under DXVK, so no difference should be found", HOLD, query::can, query::set, 0, 0},
     {"calls", "Calls", "counts the calls of Direct3D, costs a little", HOLD, calls::can, calls::set, calls::tick, calls::tell},
+    {"beside", "SideBySide", "several loaders read from one of the game's large files at the same time, not one after another. For Windows; Wine does so anyway", HOLD, disk::can, beside::set, 0, beside::tell}, // by name until it is measured
+    {"foresee", "Foresee", "what a zone needed from the disk last time is read beforehand, forwards through the files, while it loads", HOLD, disk::can, foreseen::set, foreseen::tick, foreseen::tell}, // by name until it is measured
+    {"resting", "Resting", "fewer frames a second while another window is in front", HOLD, resting::can, resting::set, 0, resting::tell},
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
     {"reads", "Reads", "only counts: which files the main thread reads from the disk itself, how long that takes, and how many of them while somebody is being made", HOLD, reads::can, reads::set, 0, reads::tell},
     {"physics", "Physics", "only counts: how long the main thread waits for the physics, in how many steps, and whether anybody was at work on it meanwhile", HOLD, physics::can, physics::set, 0, physics::tell},

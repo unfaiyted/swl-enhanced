@@ -19,6 +19,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; build/updates_test test/versions.txt
   clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/gameparts_test test/gameparts_test.cpp; build/gameparts_test | grep -v "^ok"
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; build/perf_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/foresee_test test/foresee_test.cpp; build/foresee_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/threads_test test/threads_test.cpp; build/threads_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/stutter_test test/stutter_test.cpp; build/stutter_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/draw_test test/draw_test.cpp; build/draw_test

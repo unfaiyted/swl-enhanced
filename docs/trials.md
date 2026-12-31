@@ -88,6 +88,16 @@ Good is: few or none held up the drawing, the plainer ones in use for less than 
 | `copies` | 0 to 1% | on for two minutes; its line must show at least 0.03 ms less, else leave it off |
 | `pointer`, `held`, `odds` | 0.1, 0.02 and 0.02 ms | their "worth ... ms" lines |
 
+## Loading from the disk
+
+Both off, both not run in the game yet. What they do: [ideas-2027.md](client/ideas-2027.md).
+
+| Switch | How | Good is |
+|---|---|---|
+| `beside` | on for some changes of zone, `/perf` after each, look into `swlpad.log`. Best on real Windows | many "wanted a file that somebody was reading". Under Linux only this count says anything, and on Windows it will rather be higher |
+| `foresee` | needs a hard disk, a memory card or a computer just started. Visit a zone once and stay a minute after it has loaded. Start the computer anew, visit it again, `/perf` | "the game's own reads: ... of these" are many and take much less time each than the others. The loading screen is shorter by the clock |
+| `resting` | on, the game in a window or on one screen, click another window, then back | the fan gets quieter; back at full speed at once |
+
 ## 6. Only counting
 
 `groups` for half a minute each in Agartha, outdoors and indoors, with `instance` on. The line about the other half of the drawing thread's core comes with every `/perf`. `cold` and `starts` now and then, but not during `/perf ab`.
