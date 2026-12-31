@@ -55,6 +55,17 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - "Private Team" of the game is our "Own group only": it opens story dungeons that you are too high for. Say so where it is needed, on a dungeon that is closed without it
 - Roles with the game's signs (shield, sword, cross), and clear at a glance which are chosen
 
+## 8. One recording of a whole dungeon
+
+- The user, 2026-12-31: a run with a team of five, as much as possible about hitches and about what our interface costs, "that I could start at the beginning of the dungeon and stop when it's finished; I can't be stopping and starting while I'm in there with a group"
+- One command to begin, one to end. In between nothing to do: it goes on through loading screens, cutscenes, deaths and a reload of the interface, and what is there is kept if the game ends badly
+- At the end a summary in the chat and a file with everything, on one clock: frames and hitches, what the game did then, each part of our interface minute by minute, how many chat lines and signals came, memory, players and enemies near
+- The chat under a heavy load, in our tests as well: several times what a fight of one player brings
+
+## 9. Settings that show what they change
+
+- The user, 2026-12-31: the quest list hides behind the settings, so nobody sees what a size does. The display whose setting is chosen is shown, and the window goes aside
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
