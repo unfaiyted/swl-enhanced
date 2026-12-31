@@ -49,7 +49,6 @@ What comes next, part by part: [next.md](next.md).
 - **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
-- Splitting stacks in the bag window
 
 ## Windows (wanted)
 

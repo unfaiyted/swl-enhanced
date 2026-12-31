@@ -29,7 +29,7 @@ The first try of the hotbars in the game (2026-12-31): "a pretty solid start". W
 
 - The agents' window after a new contract is ours, on the active missions
 - One experience bar with marks for AP and SP, as the game has it; a setting for three lines or experience only
-- Splitting stacks in the bags
+- Splitting stacks in the bags: was there already (Square, Split; also in the bank), in the game's own way. Its tests pass
 - The player on our map as on the game's minimap, with a cone for where the camera looks
 
 ## 5. Launcher (`launch7`)
