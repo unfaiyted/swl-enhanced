@@ -97,7 +97,7 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 | At first | two hotbars, the game's twelve places on the first, 1 to = and Alt with them | one hotbar, empty, no keys |
 | The game's bar | hidden on the screen | never touched; ours begin above it |
 | Keys | as chosen | all are the game's until a slot has a key **and** something in it |
-| Tab, clicks and the mouse (`TabKey`, `ClickTarget`, `KeepTarget`, `NoAttack`, `ViewButton`) | see [targeting.md](targeting.md) | the game's own. Slots are clicked with the pointer (Alt) |
+| Tab, clicks and the mouse (`TabKey`, `ClickTarget`, `KeepTarget`, `LeftClick`, `RightClick`, `ViewButton`) | see [targeting.md](targeting.md) | the game's own. Slots are clicked with the pointer (Alt) |
 
 - Each way keeps its own hotbars (only the lock and the names of the keys are one setting for both, in `[Style1]`), so trying the other one mixes nothing up
 - They are changed over in the window ("All of them" > "What they are for"), or in `/pad` > Hotbars. Both at once do not exist: with `Mode=1` the extra ones do not count
@@ -107,13 +107,14 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 
 - **How to get there:** the cards of "How do you want to play?" (first start, first line of the settings, `/padsetup`), `/pad` > Hotbars, or `/padmode hotbar`; for the extra ones the tick on the third card, `/pad` > Hotbars, or `/padmode extra`. Choosing them writes `HotbarTrial=1`. Back: the same places, `/padmode game`, or `HotbarTrial=0` or `Extra=0` in the file
 - **The window** ("Hotbars and keys", also from the small button), made like the controller's Hotbar window:
-  - **Slots:** a drawing of all hotbars with their pictures. A click chooses a slot, there or on the hotbars themselves. Below it a card: what is in the slot, what that does, its key drawn as a key, what the game has that key for, and the buttons to change it. "Press the key now" appears where the key is. Under the card everything that can go there, in groups with a sign each
-  - **Shape and place**, for each hotbar: shown, shape, number of slots, keys, size, move, back to its place
+  - **Slots:** a drawing of all hotbars with their pictures. A click chooses a slot, there or on the hotbars themselves. Below it a card: what is in the slot, what that does, its key drawn as a key, what the game has that key for, and the buttons to change it. "Press the key now" appears where the key is. Under the card everything that can go there, in groups with a sign each. "Set its keys" beside each hotbar goes through its slots, and a click on the key in the drawing changes that one
+  - **Keys:** the slots one after the other, all keys of a hotbar at once, what the left and the right button do, and the keys taken from the game (below)
+  - **Shape and place**, for each hotbar: shown, shape, number of slots, size, move, back to its place
   - **All of them:** which of the two ways, lock, names of the keys, hide the game's bar, and the end of the trial
   - **Mouse, on trial** (see piece 7), only instead of the game's bar
   - Closed for a minute it is taken apart, as the windows of the small UI are
 - What a slot is, beside the pointer, never covers a hotbar: it moves up past them, or stands at the side of a column
-- What the game has a key for is a list of ours (`SwlPadDeskCap.GAME`), as the game comes. Keys the player has changed in the game are not known to us
+- What the game has a key for is a list of ours (`src/gamekeys.h` and `SwlPadDeskGame.LIST`, compared by the core tests). The keys themselves come from the game, also changed ones: [The game's own keys](#the-games-own-keys)
 - **Dragging** changes two slots with each other. It works while the window is open, with Shift held, or without the lock. Dropped beside, an item, mount or key goes; an ability of the game stays
 - **No slot of the game is moved.** What changes is which of the game's keys a slot of ours asks for, so the game cannot refuse, and its own bar is as it was afterwards
 - **Out of the game's bags:** a dropped item goes into the slot under the pointer. It stays in the bag. Whether the game tells a clip of ours about its dragging is to be seen
@@ -125,20 +126,34 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 ### Keys
 
 - 1 to = for the first hotbar, **Alt** with them for the second, at first
-- **Shift** can be chosen. Shift alone is still the game's dodge, so it is not what the second one begins with. Alt is free in this style, because the pointer is always there; with Alt on a hotbar the game gets Alt only when it is pressed alone
+- **Shift** can be chosen. Shift alone is still the game's dodge, so it is not what the second one begins with. Alt is free in this style. With Alt on a hotbar the game gets Alt only when it is pressed alone
 - Q, E, Z and C keep working as well, unless you give them away
 - The name of the key stands on the slot. Where the game's own key is used, the game tells its name, also on other keyboard layouts (`<variable name='hotkey_short:Shortcutbar_1'/>`)
-- Another key: point at a slot, press "Change key", press the key. If it is taken, the window says by what
+- Another key: "Set its keys" beside a hotbar, or a click on the key of a slot, then press the key or a button of the mouse. If the game uses it for something else, the window asks
 
 **Built** (`src/keymap.h`, `src/desk.h`), only with one of the two ways:
 
 - `[Style1]`, or `[Style2]` for the extra hotbars, holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default. A slot beyond the number of a hotbar (`CountA` to `CountE`) keeps what is in it, but takes no key
 - The real key is kept from the game, down and up, and the controller's thread sends the game's own instead, within about 5 ms, for as long as yours is held. What the keyboard repeats does nothing. A key that began for the game stays the game's until it is up
-- Nothing is turned while a text field has the keyboard, for 0.4 s after Enter or /, while the game shows a pointer or a window of ours is open, for 0.3 s after the game came to the front, outside the world, and until the UI of this style has said that nobody types. So without that UI, or if it dies, the keys are the game's
-- An empty slot takes no key. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go. So where the pointer comes with Alt (without `FreeClicks`, and with the extra hotbars), holding Alt no longer shows it then; the window says so
-- Ctrl is the game's help with aiming and is held beside other keys: Ctrl+2 counts as 2 unless a slot has Ctrl+2
+- Nothing is turned while a text field has the keyboard, while a window of the game wants keys for itself (options, browser, a computer or keypad), for 0.4 s after Enter or /, while a window of ours is open, for 0.3 s after the game came to the front, outside the world, and until the UI of this style has said that nobody types. So without that UI, or if it dies, the keys are the game's. A pointer on the screen (bags open, Alt) no longer ends it: 1 is then still what the slot shows. The abilities of the two buttons are used by the UI then, as a click would go to a window
+- An empty slot takes no key from the game, except those of its own ability bar, which rest. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go. So where the pointer comes with Alt (without `ViewButton`, and with the extra hotbars), holding Alt no longer shows it then; the window says so
+- Ctrl is the game's help with aiming and is held beside other keys: Ctrl+2 counts as 2 unless a slot has Ctrl+2. The key we send reaches the game without your Shift, Ctrl or Alt, or 7 with Ctrl held would be Ctrl+Z, which hides the whole interface
 - The second and fourth ability are a click marked as ours. It is only sent while the mouse is over the game
 - Nothing is written into the game's own list of keys. After a crash, and without our files, every key is the game's
+
+### The game's own keys
+
+**Built** (`src/gamekeys.h`, `keynames.h`, `keymap.h`; `ui/SwlPadDeskGame.as`, `SwlPadDeskKeys.as`), not tried in the game.
+
+**What was wrong until pre.7.** Pressing Q, E, Z, C or Shift+1 to 3 still reached the game's bar, which is there though nobody sees it. So did the fourth button of the mouse, which is the second key of ability 1, and the keys of slots that had been emptied. With bags open 1 was the game's ability 3. And what we sent met the Ctrl or Shift that was held.
+
+- **Instead of the game's bar** (`Mode=1`) the keys of its abilities, ultimate, gadget, potion and quick items do nothing when you press them, unless a slot has them. With Shift, Ctrl or Alt, too, as the game takes the plain key then. They are kept from the game in our DLL, never changed in the game: back on the game's bar, without our files and after a crash everything is as it was. Extra hotbars (`Mode=2`) change nothing here
+- **The keys are those that the game has now.** The game's interface can ask for them (`<variable name='hotkey:Shortcutbar_1'/ >`). Ours does so at the start and whenever one changes, and the DLL turns the names back into keys, with the names that Windows has for the keys of your keyboard. A name that is not understood, or fits two keys, is left out: then the usual key counts, and the page "Keys" says for what. The second key of a command cannot be asked for, so the usual one counts
+- An ability without a key in the game is used by the UI
+- **Taken from the game.** Somebody wants a key that the game uses for something else: use it here; use it here and give the game's use another key (`MoveToggle_Maps=K`: with K the DLL sends the game's key for the map); or choose another. The page "Keys" lists them with "Give back". All of it is in swlpad.ini, for each way by itself
+- **Buttons of the mouse** can be keys: middle, fourth, fifth, and instead of the game's bar also left and right. The wheel cannot: one turn is many presses, and the camera would lose its zoom
+- **Left and right button** each attack as in the game (`LeftClick=0`), attack nobody (`1`), or use a slot (`KeyA1=MOUSE1`). With a pointer they are for windows, and while a circle waits for its place, the left one sets it down. A slot with an ability keeps talking and doors; with something else the button does only that. Not together with `ViewButton`
+- **Dodge** can stand in a slot. It is one tap of the game's own key, so it goes where you walk. That key goes on working
 
 **How:** `typing.h` already stands between Windows and the game, and can hold back a real key while it lets ours through. A key map there turns 2 into the game's second slot. While you type in the chat, nothing is turned.
 
@@ -187,11 +202,11 @@ The two abilities still need a way in. Without a restart: the key map sends a cl
 - **Open, and it decides how good this gets:** does the server count a hit on a kept target that is not under the reticle? The same question stands in [targeting.md](targeting.md). If not, you still have to turn towards the enemy. The hotbar then works all the same, only the classic feeling is less
 - The client's free camera (`legacy.h`) is driven by the stick today. Whether A and D should turn or step aside is a setting; default: as the game has it, a step
 
-**Built** (`mouse.h`, `noattack.h`), and off until the study. Two settings of `[Style1]`; with both at 0 mouse, clicks and pointer are the game's, and the pointer comes with Alt. `FreeClicks` and `ClickWay` of the first trial still count while the new names are not in the file.
+**Built** (`mouse.h`, `noattack.h`), and off until the study. Settings of `[Style1]`; with all at 0 mouse, clicks and pointer are the game's, and the pointer comes with Alt. `FreeClicks` and `ClickWay` of the first trial still count while the new names are not in the file.
 
 - `ViewButton=1`: the pointer is always there. The game hears nothing of the left and right button; wheel, middle and side buttons stay its own. While an ability waits for its place on the ground the left button is the game's and sets it down
 - Hold right and move 3 points or more: the view turns by as much as the hand moves, the pointer is out of sight, and it is back at its place when you let go
-- `NoAttack=1`: the other way, and without a meaning while `ViewButton=1`. The view stays on the mouse as in the game; the numbers of the two slots point to the empty slot 107 for a real click, so it talks and opens doors and does not attack. Ours still use slots 101 and 103
+- `LeftClick=1`, `RightClick=1` (before: `NoAttack=1` for both, which still counts): the other way, each button by itself, and without a meaning while `ViewButton=1`. The view stays on the mouse as in the game; the numbers of the two slots point to the empty slot 107 for a real click, so it talks and opens doors and does not attack. Ours still use slots 101 and 103
 - `KeepTarget=1` keeps an enemy when the reticle finds nobody, `2` also when it finds another and you have chosen yours. 1 at first, as beside the controller: without it the reticle takes away within half a second whom Tab has chosen. 0 if Tab and clicks are both off
 - All of it ends with the style, without our UI, in another window and with a pointer of the game: then the mouse is the game's at once. Nothing is written to a file of the game
 
@@ -342,7 +357,7 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 | 2 | the same | Hold the right button and move, slowly and fast, then let go | Smooth? Does it stop at once? Is the pointer where it was? As fast as in the game? |
 | 2b | the same | An ability that needs a place on the ground, then a left click | Is it set down where the circle is? |
 | 3 | "Your enemy stays the target": "Until another" (`KeepTarget=1`, as it is at first) | Choose the enemy with Tab, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
-| 4 | "Clicks do not attack" (`NoAttack=1`), and "The right button turns the view" off | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
+| 4 | page "Keys": both buttons "Attacks nobody" (`LeftClick=1`, `RightClick=1`), and "The right button turns the view" off | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
 | 5 | the same as 1 | Drag an item out of the game's bag onto a slot | Does it stay on the slot, and in the bag? |
 | end | "End the trial" (`Mode=2`) | | Is everything as before: keys, bar, clicks? |
 

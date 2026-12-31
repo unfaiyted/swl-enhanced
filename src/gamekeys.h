@@ -1,0 +1,18 @@
+// The commands of the game's own key settings that matter to our hotbars, with the keys they have when nobody has changed any (docs/styles.md, "The game's own keys"). BAR: the action bar, ultimate, potion, gadget and quick items, whose
+// places are on our hotbars. Which keys they really have the game tells its interface, and ours passes it on ("gamekeys", settings.h). The same list, with words for people, is in ui/SwlPadDeskGame.as; the core tests compare them.
+#pragma once
+#include <string.h>
+namespace pad {
+enum { GAMEKEYS = 80, BARKEYS = 12 }; // the first BARKEYS are the action bar's; GAMEKEYS: more than there are
+struct GameKeyName { const char *id, *key, *second; };
+static const GameKeyName kGame[] = {
+    {"Shortcutbar_1","Q","MOUSE4"},{"Shortcutbar_2","",""},{"Shortcutbar_3","1",""},{"Shortcutbar_4","",""},{"Shortcutbar_5","2",""},{"Shortcutbar_6","E",""},{"Shortcutbar_Ultimate","Z",""},{"Use_Gadget","C",""},{"Use_Potion","TAB",""},{"InventoryShortcuts_1","SHIFT+1",""},{"InventoryShortcuts_2","SHIFT+2",""},{"InventoryShortcuts_3","SHIFT+3",""},
+    {"Movement_Dodge","SHIFT",""},{"Movement_Forward","W","UP"},{"Movement_Backward","S","DOWN"},{"Movement_StrafeLeft","A",""},{"Movement_StrafeRight","D",""},{"Movement_TurnLeft","LEFT",""},{"Movement_TurnRight","RIGHT",""},{"Movement_Jump","SPACE",""},{"Movement_SprintToggle","X",""},{"Movement_DefaultSprintToggle","CTRL+X",""},{"Movement_ToggleRunWalk","BACKSPACE",""},{"Movement_4everForwardToggle","NUMLOCK","MOUSE3"},
+    {"ActionModeTargeting_Use","F",""},{"Toggle_Target_Mode","ALT",""},{"Target_AutoAim","CTRL",""},{"Action_Attack_Stance","GRAVE",""},{"AssistOffensive","CTRL+F",""},{"Combat_SwapAlternateWeapons","SHIFT+R",""},{"Target_FriendlyNext","CTRL+TAB",""},{"Target_FriendlyPrevious","CTRL+SHIFT+TAB",""},{"ToggleSelectSelf","F1",""},{"SelectTeammember2","F2",""},{"SelectTeammember3","F3",""},{"SelectTeammember4","F4",""},{"SelectTeammember5","F5",""},
+    {"SelectRaidMember1","SHIFT+F1",""},{"SelectRaidMember2","SHIFT+F2",""},{"SelectRaidMember3","SHIFT+F3",""},{"SelectRaidMember4","SHIFT+F4",""},{"SelectRaidMember5","SHIFT+F5",""},
+    {"Toggle_InventoryView","I",""},{"Toggle_SP_Character","",""},{"Toggle_SkillHive","N",""},{"Toggle_MissionJournalWindow","J",""},{"Toggle_Maps","M",""},{"Toggle_AchievementWindow","L",""},{"Toggle_CraftingWindow","Y",""},{"Toggle_TradepostWindow","H",""},{"Toggle_PetWindow","SHIFT+P",""},{"Toggle_EmotesWindow","O",""},{"Toggle_RegionTeleportWindow","SHIFT+T",""},{"Toggle_GroupFinderWindow","SHIFT+V",""},{"Toggle_GroupSearchWindow","SHIFT+C",""},{"Toggle_ChallengeJournalWindow","SHIFT+J",""},{"Toggle_DressingRoom","SHIFT+I",""},{"Toggle_AgentSystemWindow","P",""},{"Toggle_FriendsView","SHIFT+F",""},{"Toggle_GuildWindow","SHIFT+G",""},{"Toggle_LockoutWindow","SHIFT+L",""},{"Toggle_Browser","B",""},{"ToggleVanityMode","V",""},
+    {"Toggle_GUI","CTRL+Z",""},{"Toggle_Options","F10",""},{"SendReport","CTRL+R",""},{"SendBugReport","CTRL+B",""},{"CopyActiveTextRegion","CTRL+C",""},{"TakeScreenShot","F11",""},{"TakeScreenShotJpeg","CTRL+F11",""},{"Debug_PosToChat","F9",""},{"Chat_FastReply","R",""},{"Chat_FastTell","CTRL+T",""},{"ActivateCommandInput","NUMDIV","SLASH"}}; // left out: Enter, Escape and combinations with Alt, which no slot can have, and what only the makers of the game used
+enum { GAMEMANY = sizeof kGame / sizeof *kGame }; static_assert(GAMEMANY <= GAMEKEYS, "too many keys of the game");
+inline int gameKey(const char* id) { for (int i = 0; i < GAMEMANY; i++) if (!strcmp(kGame[i].id, id)) return i; return -1; }
+inline int gameKey(const char* id, size_t n) { for (int i = 0; i < GAMEMANY; i++) if (strlen(kGame[i].id) == n && !strncmp(kGame[i].id, id, n)) return i; return -1; }
+}

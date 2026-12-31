@@ -20,7 +20,7 @@ static volatile int g_window; static volatile bool g_escape; // something of our
 static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
-static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
+static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_clicked)(MSG*); /* and the buttons of the mouse */ static bool (*g_holds)(int); static volatile bool g_veil; /* the client works on a key that a hotbar has sent: Shift, Ctrl and Alt of the player do not belong to it */ static volatile bool g_mods[3]; /* those that we have sent ourselves, as the client gets to know of them */ static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
 static void open(const wchar_t* s, char how = 0, const char* why = "key") {
     AcquireSRWLockExclusive(&g_lock); g_text = !*s && !how ? g_draft : s; g_draft.clear(); g_at = g_text.size(); g_back = g_past.size(); g_how = how; g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
@@ -80,7 +80,8 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
 // ---------- the client's four imports ----------
 typedef BOOL (WINAPI *Peek)(LPMSG, HWND, UINT, UINT, UINT); typedef SHORT (WINAPI *Key)(int); typedef BOOL (WINAPI *Board)(PBYTE);
 static Peek oPeek; static Key oAsync, oKey; static Board oBoard; struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
-static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || closes(vk) || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
+static bool aside(int vk) { return g_veil && ((vk >= VK_SHIFT && vk <= VK_MENU) || (vk >= VK_LSHIFT && vk <= VK_RMENU)) && !g_mods[vk <= VK_MENU ? vk - VK_SHIFT : (vk - VK_LSHIFT) / 2]; }
+static bool deaf(int vk) { return aside(vk) || (vk > 6 && vk < 256 && (g_on || closes(vk) || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk)); }
 static bool over(const MSG* m) { // is this click on our chat window? Without a pointer it is not
     if (g_area[2] <= g_area[0]) return false; if (!cursor::shown()) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
     int x = MulDiv((short)LOWORD(m->lParam), 10000, r.right), y = MulDiv((short)HIWORD(m->lParam), 10000, r.bottom); return x >= g_area[0] && x < g_area[2] && y >= g_area[1] && y < g_area[3];
@@ -92,9 +93,10 @@ static void click(MSG* m, bool taken) { // left and right belong to the UI. The 
     if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
 }
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
+    if (taken && g_clicked && m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && (ULONG_PTR)GetMessageExtraInfo() != g_tag && g_clicked(m)) { g_hand = true; m->message = WM_NULL; return; }
     mouse::see(m, taken); if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
     bool down = m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN, up = m->message == WM_KEYUP || m->message == WM_SYSKEYUP; if (!down && !up) return;
-    int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; // the pad
+    int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) { if (g_turn && taken) { if (vk >= VK_SHIFT && vk <= VK_MENU) g_mods[vk - VK_SHIFT] = down; g_veil = true; if (m->message >= WM_SYSKEYDOWN && vk != VK_MENU && !g_mods[2]) { m->message -= WM_SYSKEYDOWN - WM_KEYDOWN; m->lParam &= ~(1 << 29); } } return; } // the pad, or a hotbar: that key alone, whatever else the player holds. The client asks for Shift, Ctrl and Alt while it works on the message (0x8d9800)
     if (down) g_hand = true;
     if (up) { if (taken && g_turn) g_turn(vk, false, false); if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
     if (taken && g_turn && !g_on && g_turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
@@ -106,7 +108,7 @@ static HHOOK g_hook; static LRESULT CALLBACK onQueue(int c, WPARAM w, LPARAM l) 
 static bool g_ready; static void* volatile g_errand; static volatile DWORD g_errandFor;
 static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_errandFor = t; InterlockedExchangePointer(&g_errand, (void*)f); for (int i = 0; i < 60 && g_errand; i++) Sleep(4); return !InterlockedExchangePointer(&g_errand, 0); } // runs f once on the thread of that window, where the client takes its keys. false: it did not come by
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
-    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
+    In in; g_veil = false; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
 static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
 static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }

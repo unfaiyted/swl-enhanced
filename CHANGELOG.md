@@ -2,6 +2,14 @@
 
 ## Not released
 
+- **Our hotbars instead of the game's bar: the keys of the game's bar no longer work behind them.** Q, E, Z, C, Tab, Shift+1 to 3 and the fourth mouse button still used the hidden bar. Now they do nothing there unless you give them to a slot. Nothing is changed in the game: back on its own bar all is as before. Not tried in the game yet
+- **Set the keys of a hotbar one after the other:** "Set its keys" beside each hotbar, then press a key for each slot, or Skip, Back, No key, Stop. A click on a slot's key changes only that one
+- **Buttons of the mouse can be keys of a slot.** For the left and the right one you choose: attacks as in the game, attacks nobody, or what a slot holds. Windows, talking and setting down an ability stay as they are. Not tried in the game yet
+- **A key that the game uses for something else:** the window says for what, and you choose: use it here, use it here and give the game's use another key, or take another. All of them are listed under "Keys", with "Give back"
+- **The hotbars know the keys you have changed in the game,** and press those. Not tried in the game yet
+- **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
+- Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

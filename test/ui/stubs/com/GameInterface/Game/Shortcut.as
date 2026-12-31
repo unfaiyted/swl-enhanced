@@ -1,5 +1,5 @@
 import com.Utils.*; import com.GameInterface.Game.ShortcutData;
-class com.GameInterface.Game.Shortcut { static var SignalCooldownTime:Signal = new Signal(); static var SignalShortcutEnabled:Signal = new Signal(); static var SignalShortcutRangeEnabled:Signal = new Signal(); static var SignalShortcutUsed:Signal = new Signal();
+class com.GameInterface.Game.Shortcut { static var SignalCooldownTime:Signal = new Signal(); static var SignalShortcutEnabled:Signal = new Signal(); static var SignalShortcutRangeEnabled:Signal = new Signal(); static var SignalShortcutUsed:Signal = new Signal(); static var SignalHotkeyChanged:Signal = new Signal();
   static var m_ShortcutList:Object = make();
   static function make():Object { var o:Object = {}; var n:Array = ["Savage Sweep", "Ripper", "Wild Howl", "Eviscerate", "Invigorate", "Berserk"]; for (var i:Number = 0; i < 6; i++) { var s:ShortcutData = new ShortcutData(); s.m_Icon = new ID32(1, i); s.m_Name = n[i]; s.m_SpellId = 53000 + i; o[100 + i] = s; } var u = new ShortcutData(); u.m_Icon = new ID32(1, 6); u.m_Name = "Primal Wrath"; o[1000] = u; var p = new ShortcutData(); p.m_InventoryId = new ID32(2, 0); p.m_InventoryPos = 0; o[200] = p; return o; }
   // bar changes land late; the server silently refuses spell 53012
