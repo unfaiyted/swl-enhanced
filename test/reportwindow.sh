@@ -1,0 +1,11 @@
+#!/bin/bash
+# The window of "Report a problem", on a screen nobody sees: every button once, and pictures of it in build/test/reportwindow. What it would open is written down instead (opened.txt).
+cd "$(dirname "$0")/.."; D=$PWD/build/test/reportwindow; bad=0; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
+W="$HOME/.local/share/Steam/steamapps/common/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; mkdir -p "$WINEPREFIX"; trap 'tools/winedone' EXIT; G="$D/home/mirabethq/game"
+python3 -I test/report.py make "$G" && cp build/test/update_standin.exe "$G/swlpad/swlpad_update.exe"; run() { (cd "$G" && env -u DISPLAY -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE nice -n 2 timeout -k 5 90 gamescope --backend headless -W 1280 -H 720 -- sh -c '"$0/wine" swlpad/swlpad_update.exe report '"$1"'; "$0/wineserver" -k' "$W" > "$D/gamescope.txt" 2>&1); O=$(tr -d '\r' < "$G/opened.txt" 2>/dev/null); }
+run asked; for n in ask ready; do [ -e "$G/$n.bmp" ] && mv "$G/$n.bmp" "$D/"; done; Z=$(ls "$G"/swlpad/reports/*.zip 2>/dev/null)
+ck "it is made, with the sentence" '[ -n "$Z" ] && grep -q "It stood still on the way to the bank" "$G/swlpad/reports/last/report.txt" && grep -q "after a bad end" "$G/swlpad/reports/last/report.txt"'; ck "nothing opens by itself, and each button one thing" '[ "$(wc -l <<< "$O")" = 3 ]'
+ck "Look inside: the folder, in the system's own file manager" 'sed -n 1p <<< "$O" | grep -qE "^winebrowser.exe\|\"file:///.*/swlpad/reports/last\"$"'; ck "Show the file: the folder it lies in" 'sed -n 2p <<< "$O" | grep -qE "^winebrowser.exe\|\"file:///.*/swlpad/reports\"$"'
+L=$(sed -n 3p <<< "$O"); echo "     $L"; ck "GitHub: a new issue with three facts, short, and nothing else" 'grep -qE "^https://github.com/unfaiyted/swl-enhanced/issues/new\?template=problem.yml&title=The%20game%20crashed&version=0.1.0-pre.9&system=Linux%2C%20Proton\|$" <<< "$L" && [ ${#L} -lt 300 ]'
+rm -f "$G/opened.txt"; run show; [ -e "$G/again.bmp" ] && mv "$G/again.bmp" "$D/"; ck "the one made last, again" '[ -e "$D/again.bmp" ] && [ "$(wc -l <<< "$O")" = 3 ] && [ "$(ls "$G"/swlpad/reports/*.zip | wc -l)" = 1 ]'
+[ $bad = 0 ] && echo "PASS the window of the report"; exit $bad
