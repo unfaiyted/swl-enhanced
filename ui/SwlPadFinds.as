@@ -8,7 +8,7 @@ class SwlPadFinds {
     static var wish:Boolean = false; static var was:Object; static var lines:Number = 0; // was: the game's own functions while ours stand in for them
     static function want(v:Boolean):Void { wish = v; if (v) look(); else back(); }
     static function look():Void { // the class comes with the first of the game's clips that has it, which may be later than we are
-        if (!wish || was != undefined) return; var L:Object = _global.com.GameInterface.Lore; if (typeof(L.ShouldShowGetAnimation) != "function" || typeof(L.GetDataNodeById) != "function" || typeof(L.GetAchievementTree) != "function" || typeof(L.GetLoreTree) != "function") return;
+        if (!wish) return; var L:Object = _global.com.GameInterface.Lore; if (L.ShouldShowGetAnimation["was"] != undefined) return; /* ours, or that of our other UI; when that one ends it takes its own away, and we come again */ if (typeof(L.ShouldShowGetAnimation) != "function" || typeof(L.GetDataNodeById) != "function" || typeof(L.GetAchievementTree) != "function" || typeof(L.GetLoreTree) != "function") return;
         var own:Function = L.ShouldShowGetAnimation; if (own["was"] != undefined) own = own["was"]; was = {show:own}; var f:Function = function(id:Number) { return SwlPadFinds.shown(id); }; f["was"] = own; L.ShouldShowGetAnimation = f; SwlPadFinds.say("finds: the notices look for one entry, not at all of them");
     }
     static function back():Void { if (was == undefined) return; var L:Object = _global.com.GameInterface.Lore; L.ShouldShowGetAnimation = was.show; bare(); was = undefined; }
