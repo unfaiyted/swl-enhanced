@@ -7,7 +7,7 @@ export STAGE_DIR="$A/stage" LOOKS_OUT="$T/dev.looks"; line() { printf '[2026-12-
 till() { local i=0; until eval "$1" 2>/dev/null; do i=$((i+1)); [ $i -lt ${2:-300} ] || { echo "FAIL waited in vain for: $1"; bad=1; return; }; sleep .1; done; }
 dev() { said=$(tools/dev "$@" 2>&1); }; val() { sed -n "s/^$1=\([^\r]*\).*/\1/p" "$P" | head -1; }; as_before() { [ "$(val Cores)$(val Query)$(val Walk)$(val Limit)" = "110" ] || [ "$(val Cores)$(val Query)$(val Walk)$(val Limit)" = "1100" ]; }
 word() { line "command $(n) $(sed -n 's/.*SwlPadCommand //p' "$T/Scripts/dev" | tr -d '\r') $1"; }; count() { grep -c -- "$1" "$L"; }
-pad() { echo "$1 0 0" > "$T/p.new"; mv "$T/p.new" "$T/pad.txt"; }; pad 0; game() { : > "$T/ClientLog.txt"; FAKE_PAD=front FAKE_DO=${1:-perf} FAKE_MS=600000 FAKE_MAX=660 ./test/headless.sh > /dev/null & H=$!; }; over() { : > "$T/end.txt"; wait $H; rm -f "$T/end.txt"; }
+pad() { echo "$1 0 0" > "$T/p.new"; mv "$T/p.new" "$T/pad.txt"; }; pad 0; game() { rm -f "$A/stage/done.txt"; : > "$T/ClientLog.txt"; FAKE_PAD=front FAKE_DO=${1:-perf} FAKE_MS=600000 FAKE_MAX=660 ./test/headless.sh > /dev/null & H=$!; }; over() { : > "$T/end.txt"; wait $H; rm -f "$T/end.txt"; }
 fight() { line "data $(n) combat=$1" "data $(n) window=none"; sleep .4; }
 ( was=0; while [ ! -e "$T/ui.off" ]; do o=$(grep -o '<D n="[0-9]*" i="[0-9]*" c="[^"]*"' "$U/say.xml" 2>/dev/null | tail -1); s=$(sed 's/<D n="0*\([0-9]*\)".*/\1/' <<< "$o"); if [ -n "$s" ] && [ "$s" -gt $was ]; then was=$s; i=$(sed 's/.* i="\([0-9]*\)".*/\1/' <<< "$o") # plays the UI
     case "$o" in *'c="cost '*) line "dev $((s*3)) $i ok"; [ -e "$T/ui.deaf" ] || ( sleep 3; line "cost: Our interface, 5 s, 60 steps a second" "cost:   $(printf 'x%.0s' $(seq 900)) end" "dev $((s*3+1)) $i over" );; *'c="stop"'*) line "dev $((s*3+2)) $i over";; esac; fi; sleep .1; done ) & UI=$!
@@ -33,7 +33,8 @@ tools/dev run "$T/dev.seq" > "$T/dev.ab" 2>&1 & J=$!; begun; word stop; back 150
 tools/dev run "$T/dev.seq" > "$T/dev.ab" 2>&1 & J=$!; begun; fight 1; kill -TERM $J; sleep 5; ck "not put back in a fight" '[ "$(val Cores)" = 0 ] && [ -e $A/stage/before.txt ]'; fight 0; back 150 "but after it"; wait $J
 tools/dev run "$T/dev.seq" > "$T/dev.ab" 2>&1 & J=$!; begun; line "set $(n) Addons.stage=0"; back 150 "put back when the stage is switched off"; wait $J; dev perf; ck "and the tool says that it is off" '[[ "$said" = *"does not run"* ]]'; line "set $(n) Addons.stage=1"; till '[ -e $A/stage/done.txt ]'; sleep 1; fight 0
 echo "77 dev do perf config" > "$A/stage/do.txt"; till 'grep -q "^77 ok" $A/stage/done.txt'; m=$(count "dev: perf config"); printf '78 dev do perf con' > "$A/stage/do.txt"; sleep 1; ck "half a file is no command" '! grep -q "^78" $A/stage/done.txt && [ $(count "dev: perf config") = $m ]'
-printf '79 dev do perf\001\n' > "$A/stage/do.txt"; till 'grep -q "^79 no" $A/stage/done.txt'; ck "nor odd letters" 'grep -q "letters it does not know" $A/stage/done.txt'; cp "$L" "$T/dev.log"
+printf '79 dev do perf\001\n' > "$A/stage/do.txt"; till 'grep -q "^79 no" $A/stage/done.txt'; ck "nor odd letters" 'grep -q "letters it does not know" $A/stage/done.txt'; dev answer; # what 77 has asked for, else the next one is told to wait
+cp "$L" "$T/dev.log"
 tools/dev run "$T/dev.seq" > "$T/dev.ab" 2>&1 & J=$!; begun; over; kill -KILL $J; wait $J 2>/dev/null; ck "the game ended in the middle" '[ -e $A/stage/before.txt ]'; game; back 600 "put back at its next start"; over
 
 # pictures of the game as it is, with any controls
