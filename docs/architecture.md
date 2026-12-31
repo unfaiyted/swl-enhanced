@@ -11,6 +11,7 @@ state.xml, bar.xml   |  numbered lines in ClientLog.txt
         v  |
 SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
 SwlPadSmall.swf   instead of it when you play without a controller, see native.md
+SwlPadDesk.swf    beside that one, our hotbars for mouse and keyboard, on trial, see styles.md
 ```
 
 ## Loader and core (`src/`)
@@ -29,6 +30,8 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `cards.h` | reads what an addon says about its settings (`cards.ini`) |
 | `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
+| `keymap.h`, `desk.h` | the keys of our hotbars for mouse and keyboard: the rules, and the thread of the client they are asked on ([styles.md](styles.md)) |
+| `noattack.h` | a click that talks and opens doors but does not attack, one of two ways for our hotbars with the mouse |
 | `click.h` | which presses in our screens are felt, and what the UI corrects about it |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends, and the mode in which the player plays and is filmed; its Windows side ([stage.md](stage.md)). The director's camera and card are in `addons/stage` ([showcase.md](showcase.md)) |
 | `dev.h`, `devhand.h` | our own chat commands for `tools/dev`: the list, when an answer is complete, and putting back after a sequence; its Windows side ([stage.md](stage.md#commands-from-a-shell-toolsdev)) |
@@ -92,6 +95,7 @@ ActionScript 2, drawn entirely in code.
 |---|---|
 | `SwlPadBar.as` | entry point: hotbar, link to the DLL, screen switching, hiding game displays |
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, the menus Settings and Controller |
+| `SwlPadAction.as` | what stands in the slots of a hotbar: pictures, counts, cooldowns, range, for any number of slots; `SwlPadBar` says where they are and how they are lit |
 | `SwlPadHotbar.as`, `SwlPadCross.as` | the Hotbar window, and the bar as a drawing in it ([menus.md](menus.md)) |
 | `SwlPadPicker.as`, `SwlPadSide.as`, `SwlPadActions.as` | choosing what a slot or button does: the list, its column of groups, and what there is with a sentence for each |
 | `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |

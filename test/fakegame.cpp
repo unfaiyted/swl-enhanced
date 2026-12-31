@@ -23,6 +23,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (g_places) placeMessage(m, w); if (g_wells && m == WM_KEYDOWN) wellsKey(w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
+    if (m == WM_RBUTTONDOWN || m == WM_RBUTTONUP) printf("right %s\n", m == WM_RBUTTONUP ? "up" : "down");
     if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
     return DefWindowProcA(h, m, w, l); }
 static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
@@ -128,6 +129,7 @@ int main(int c, char**) {
             auto hand = [] { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = 3; i.mi.dy = 1; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); };
             static int polled; static bool down; auto press = [](bool d) { if (d == down) return; down = d; mouse_event(d ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP, 0, 0, 0, 0); }; // a real button, once while aiming and once with a pointer
             if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); pointer(false); g_aiming = true; }
+            static int right = getenv("FAKE_RIGHT") ? 1 : 0; if (right == 1 && n > 1900) { right = 2; mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0); } if (right == 2 && n > 2900) { right = 3; mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0); } // held while the hand moves
             if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2400 && n < 2500) press(true); else if (n > 2600) press(false); if (GetAsyncKeyState(VK_LBUTTON) < 0 && !polled++) printf("aim polled\n"); if (n > 2800) { st = 3; said("after the hand"); } }
             if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
         static bool turns = is("FAKE_DO", "turn"); if (turns) lookFrame(h, n);
@@ -149,6 +151,8 @@ int main(int c, char**) {
         if (g_direct) directFrame(); if (is("FAKE_DO", "chat") || g_direct) { if (!g_direct) { chatFrame(n); linkFrame(); } static int said; static DWORD spoke; if (!g_direct && n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : said == 4 ? "line 4 <a style=\"text-decoration:none\" href=\"itemref://7/8/9/20/1/1/1:2:3:4/a:b:c:d/ffffffff:0:0:0\"><font color=#2b6ff>[Old Lamp]</font></a> of the talk <a href=\"http://example.com/\">here</a>" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
+            else if (n - kt > 45 && (keys[ki] == 0x803 || keys[ki] == 0x804)) { kt = n; pointer(keys[ki++] == 0x804); } // it aims, or shows its pointer
+            else if (n - kt > 45 && (keys[ki] & ~0xFF) == 0x4000) { kt = n; BYTE vk = (BYTE)keys[ki]; if (!kd) keybd_event(VK_MENU, 0, 0, 0); keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (kd) { keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0); ki++; } kd = !kd; } // 0x40xx: with Alt
             else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle
                 else { bool mid = v & 2; mouse_event(kd ? mid ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_LEFTUP : mid ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); if (kd) ki++; kd = !kd; } }
             else if (n - kt > 45 && keys[ki] & 0x200) { static int held; kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), ++held > 4 ? KEYEVENTF_KEYUP : 0, 0); if (held > 4) { held = 0; ki++; } } // 0x2xx: held, so that it repeats

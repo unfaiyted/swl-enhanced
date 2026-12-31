@@ -63,7 +63,7 @@ class SwlPadSmallSetup {
     function go():Void {
         if (step == 0 && perf()) { step = 1; redraw(); return; }
         if (perf()) { if ((host.num("Addons.perf", 0) != 0) != better) host.change("Addons.perf", better ? "1" : "0"); if (better) data.recommend(); }
-        settle(); if (choice == PAD) { host.controller(); return; } shut(); SwlPadSmall.print("The game's own controls. The small button at the top of the screen, or /pad, opens the addons and settings.");
+        settle(); if (choice == PAD) { host.controller(); return; } shut(); if (host.trial()) { host.style(false); return; } SwlPadSmall.print("The game's own controls. The small button at the top of the screen, or /pad, opens the addons and settings.");
     }
     function config():Void { if (open) redraw(); }
 }

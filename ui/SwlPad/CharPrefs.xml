@@ -2,6 +2,8 @@
 <Root>
   <Value name="SwlPadBar" value="true" />
   <Value name="SwlPadSmall" value="false" />
+  <Value name="SwlPadDesk" value="false" />
+  <Value name="SwlPadDeskDo" value="none" />
   <Value name="SwlPadKept" value="none" />
   <Value name="SwlPadCommand" value="0" />
   <Value name="SwlPadArgs" value="none" />

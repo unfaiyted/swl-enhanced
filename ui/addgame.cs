@@ -1,5 +1,5 @@
 // Step 2 of the UI on Windows: the same as addicons.py, addfonts.py, addmapicons.py and addmaps.py, so that nobody has to install Python.
-// Adds the fonts, icons, map signs and maps of the player's own game to the two .swf files of bare.sh. The result is for this computer only.
+// Adds the fonts, icons, map signs and maps of the player's own game to the .swf files of bare.sh. The result is for this computer only.
 // release/install.ps1 compiles this with Add-Type: only what C# 5 and .NET 4.5 know. Whoever changes one of the .py files changes this too; test/release/windows.ps1 compares the two.
 using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Security.Cryptography; using System.Text; using System.Text.RegularExpressions;
 
@@ -271,10 +271,10 @@ public static class SwlPadGame {
         Said.Add("maps: " + places + " places, " + also.Count + " more that share a picture, " + (total >> 20) + " MB");
     }
 
-    // game: its folder; ui: the folder with the two .swf files, which are changed; mark: anything that changes with this program, so that maps are made anew after an update
+    // game: its folder; ui: the folder with the .swf files, which are changed; mark: anything that changes with this program, so that maps are made anew after an update
     public static void AddAll(string game, string ui, string mark) {
         Said.Clear(); string flash = Path.Combine(game, "Data", "Gui") + Path.DirectorySeparatorChar + Path.Combine("Default", "Flash"), bar = Path.Combine(ui, "SwlPadBar.swf"), fonts = Path.Combine(flash, "gfxfontlib.swf");
         try { Icons(flash, bar); } catch (Exception e) { Said.Add("without the game's icons, the UI writes words instead: " + e.Message); }
-        Fonts(fonts, bar); MapSigns(Path.Combine(Path.Combine(game, "Data", "Gui"), "Default", "gfx", "WorldmapGUI"), bar); Maps(game, Path.Combine(ui, "maps"), mark); Fonts(fonts, Path.Combine(ui, "SwlPadLogin.swf")); Fonts(fonts, Path.Combine(ui, "SwlPadSmall.swf"));
+        Fonts(fonts, bar); MapSigns(Path.Combine(Path.Combine(game, "Data", "Gui"), "Default", "gfx", "WorldmapGUI"), bar); Maps(game, Path.Combine(ui, "maps"), mark); Fonts(fonts, Path.Combine(ui, "SwlPadLogin.swf")); Fonts(fonts, Path.Combine(ui, "SwlPadSmall.swf")); Fonts(fonts, Path.Combine(ui, "SwlPadDesk.swf"));
     }
 }

@@ -17,7 +17,7 @@
 
 On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; Settings and Controller only have an entry that leads to it.
 
-- **Assign:** a drawing of the bar (`SwlPadCross`) made of the same slots as the real one: `SwlPadBar.bind()` and `SwlPadCross.face()` put key, picture, number and word into both, so a slot cannot look different in the two. The D-pad moves the yellow frame, L2 / R2 turn the page. The card below says which buttons, what is there, and what that does.
+- **Assign:** a drawing of the bar (`SwlPadCross`) made of the same slots as the real one: `SwlPadAction.bind()` and `face()` put key, picture, number and word into both, so a slot cannot look different in the two. The D-pad moves the yellow frame, L2 / R2 turn the page. The card below says which buttons, what is there, and what that does.
 - The real bar is not marked: one place to look at. It shows every change at once if it has that page. Putting something on the bar from the bags, mounts, pets and emotes still works on the real bar, as those windows need their room.
 - Cross chooses what goes there, Square picks up and Cross puts down (the two swap, also from page to page). Triangle: this slot as it comes with the mod, again: this page, again: undo.
 - **Look:** `SwlPadMenuRows.LOOK`, drawn by the same `SwlPadRows` as the settings.

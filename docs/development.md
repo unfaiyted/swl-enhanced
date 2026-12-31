@@ -21,7 +21,10 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
+| `test/ui.sh desk` | our hotbars for mouse and keyboard, on trial: one to five in every shape, clicks, dragging, filling, keys, moving them, and that nothing is left of them afterwards |
 | `test/ui.sh small` | the button, the settings and the pages of addons with the game's own controls, by mouse and controller |
+| `test/bars.sh` | `Mode=1`: keys of our hotbars become the game's own, once, and never while somebody types, with a pointer, or in another style |
+| `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
@@ -42,6 +45,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/wine.sh finds` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update. Each part is a test of its own, so that one that failed is repeated alone: `findchat` (`src/`), `findperf`, `findperf1` to `3`, `findtogether`, `findbackwards`, `finddownloads` (all `test/findperf.sh`), `findwatch`, `findini` |
 | `test/unpack.sh` | `unpack` of `perf`: the client's own code makes the same textures with and without it, on a real Direct3D (DXVK). By hand, after a change to it or a game update; not part of `finds` |
 | `test/stacks.sh` | `stacks` of `perf`: threads of every kind begin and end with it under the installed Proton. No game. By hand, after an update of Proton: `stacks` works only with those in its list, and this prints the line for a new one if all is well with it. `PROTON="<folder>" test/stacks.sh` takes another Proton |
+| `test/ui/same.sh <commit>` | pictures of the cross hotbar are the same as with the interface of that commit, point by point: after a change that must not be seen |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 
 The Proton tests share `build/test`, so run them one after another; `test/ui.sh` can run alongside. They need gamescope and Proton Experimental. `test/ui.sh` needs chromium, node, ImageMagick and g++.

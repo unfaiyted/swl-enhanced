@@ -172,8 +172,8 @@ inline std::string keys(const Bytes& theirs) { // empty: the file looks differen
     s.insert(s.find(a) + a.size(), "\n    <HotKey id=\"Target_HostilePrevious\" key1=\"F6\" " + label + "/>\n    <HotKey id=\"Target_HostileNext\" key1=\"F7\" " + label + "/>"); s.insert(s.find(c) + c.size(), " key2=\"SLASH\""); return s + "<!-- " + keysMark + " -->\n";
 }
 // All of it. bar, login, small: our three .swf files as they come in a release, which are changed
-inline void all(const fs::path& game, Bytes& bar, Bytes& login, Bytes& small, Said& said) {
+inline void all(const fs::path& game, Bytes& bar, Bytes& login, Bytes& small, Bytes& desk, Said& said) {
     const fs::path gui = game / "Data" / "Gui" / "Default", flash = gui / "Flash"; const Bytes font = readAll(flash / "gfxfontlib.swf"); try { bar = icons(flash, bar, said); } catch (const std::exception& e) { said.push_back(std::string("without the game's icons, the UI writes words instead: ") + e.what()); }
-    bar = fonts(font, bar); bar = mapSigns(gui / "gfx" / "WorldmapGUI", bar, said); login = fonts(font, login); small = fonts(font, small);
+    bar = fonts(font, bar); bar = mapSigns(gui / "gfx" / "WorldmapGUI", bar, said); login = fonts(font, login); small = fonts(font, small); desk = fonts(font, desk);
 }
 }
