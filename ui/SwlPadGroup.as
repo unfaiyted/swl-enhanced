@@ -22,6 +22,7 @@ class SwlPadGroup {
         var x:Number = 24; var L:Array = SwlPadGroupData.ROLE_NAMES.concat(["Own group only", ""]); var S:Array = [92, 92, 92, 142, 142]; for (var o:Number = 0; o < 5; o++) { opts.push(option(o, x, S[o], L[o])); x += S[o] + 8; }
         told = new SwlPadHint(body, "told", 24, 426, W - 48, 14, "center", false, SwlPadArt.SOFT); ask_ = new SwlPadSure(body, "ask", 24, 423, W - 48); help = new SwlPadHint(body, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
+    function bare():Void { var d:Number = body.getDepth(); body.removeMovieClip(); body = mc.createEmptyMovieClip("body", d); made = false; parts = []; boxes = []; opts = []; shown = undefined; } // see SwlPadIdle
     function stop():Void { SwlPadRota.end(this); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
     static function ours():Boolean { return SwlPadCfg.num("Settings.OurGroups") != 0; }
     function rests():Boolean { return !open && now == undefined && swap.w == undefined && scene.w == undefined; }
