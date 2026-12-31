@@ -143,7 +143,7 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 4. A and D without a button, then with the right one held: turn, then step aside?
 5. Click on the person, once with each button: do they become the target, and do they talk? Walk away during the conversation: does it close?
 6. Click on the enemy. Does the click only choose, or attack? Click on empty ground: is the target gone?
-7. Choose the enemy, press 1. Then with him at the side of the screen, then behind you. Does it hit, or what does the game say?
+7. Choose the enemy, press 1. Then with him at the side of the screen: does it hit? Then behind you, with several abilities: none may hit him, and he stays chosen. What does the game say?
 8. Shift with W, S, A and D, and the dodge by pressing a direction twice
 9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there?
 10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?

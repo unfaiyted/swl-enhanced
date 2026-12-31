@@ -9,7 +9,7 @@ PROVEN: run as the client's own code in a copy of the client, or by our tests. L
 - The pointer is always there. No Alt mode. Windows stay open while you walk and fight
 - Left button held: the camera goes round you. Right button held: the camera and you turn. Both held: you run
 - A click on somebody chooses them. A click without a drag also talks, opens and picks up, as the game does it with its pointer up. A short right click does the same (`ClassicTap`)
-- Abilities and the dodge work without the reticle, and go to the chosen target
+- Abilities and the dodge work without the reticle, and go to the chosen target. An enemy behind you stays chosen but is not hit, see below
 - A and D turn you, and step aside while the right button is held (`ClassicTurn`)
 - Back: the same switch, `/padmode mouse` (hotbars stay), or `/padmode game` (everything). The next step, or Alt, then brings the reticle back
 
@@ -47,17 +47,38 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 - LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1; let go without a move, the default action follows (talk, open). The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
 - PROVEN: 14 calls lead into one function that changes the mode (0x4A5030), and with those refused the client's own way in (0x4A6D00) no longer aims. LIKELY: there is no other way. LIKELY: every newly pressed walking key aims again (0xA2EB69), and just before that the bags are closed (0x4A74E0)
 - PROVEN: the use of a slot asks for mode 5 and does nothing otherwise (0x644E70). LIKELY: the key for the dodge (0x42DE40) and the double tap (six places behind it) ask the same
-- LIKELY: the server is not told of the mode. No message was found where it changes. What is sent for an ability or a dodge is the same as while aiming
+- LIKELY: the server is not told of the mode. No message was found where it changes
+- PROVEN: with the pointer up an ability is refused before anything is sent, by one question for the mode (0x644E70)
 - A click on nothing lets the target go within half a second (0xAB6037, `EmptyClickClearsTarget`)
 - In mode 0 the middle button uses a slot, too, which has no effect in the unchanged game. It stays that way
 
+## What an ability sends, and whom it can hit
+
+`ClassicCast` answers one question of the client, so that it uses the slot as if it were aiming. Everything after that is the client's own way, and it does not ask for the mode again. Read in the client's program (LIKELY) unless it says PROVEN.
+
+- What is sent (0x54B160, 0x9FD8F0): the kind of command, the number of the ability, the number of the target, a point on the ground if the ability needs one, and a few marks and times. Not the mode, not where the camera looks, not what is under the reticle. With the same target chosen it is the same message as from somebody who aims
+- Without `ClassicCast` nothing is sent at all with the pointer up
+- The client's own checks for a target are the same in every mode:
+
+| | Where | With `ClassicCast` |
+|---|---|---|
+| Out of range | 0x9F3CF0 | refused, as while aiming |
+| Out of sight | 0x834650, a ray from you to the target. Some abilities are marked as not needing it | the same |
+| Behind you | 0x675AB0, called at 0xA00150. Some abilities are marked as not needing it | those could have hit an enemy behind you, whom nobody has under the reticle. **Closed**: for an ability of a slot, a chosen enemy behind you is nobody, as while aiming. PROVEN with the client's own functions |
+| At the side, up to a quarter turn | no check | goes, without turning first. While aiming that takes a target that is kept: for half a second after the reticle leaves it, right after Tab, or with `KeepTarget` |
+
+- Friends are not limited: while aiming they are chosen with F1 to F5 and need no reticle either
+- OPEN: gadgets and other items in a slot take another way to their target. For them only the client's own checks count
+- OPEN: what the server checks. It has the last word; it cannot be read in the client
+
 ## How it is built
 
-`src/classic.h` leads 41 single calls through itself and puts them back when it is switched off; the rules without the game are in `src/classicrules.h`. If one of the places is not as expected, nothing is touched and the log says which.
+`src/classic.h` leads 42 single calls through itself and puts them back when it is switched off; the rules without the game are in `src/classicrules.h`. If one of the places is not as expected, nothing is touched and the log says which.
 
 - Ways into aiming are refused, with the closing of windows before them. From the circle on the ground they lead to the pointer
 - Both buttons, and A and D, are answers to the client's own question which walking keys are down. No key is sent, so nothing can stay pressed or land in the chat
 - The question "which mode?" before a slot or a dodge is answered with "aiming" in modes 0 to 2. Nothing else is told so
+- An enemy behind you is taken out of the answer to "whom does this ability go to?" (0x6C6143), only in modes 0 to 2, and stays chosen
 - It ends by itself when our UI is gone or the world is left. In another window both buttons count for nothing
 - One press stays one action. Nothing chooses, attacks or walks by itself
 
@@ -70,7 +91,8 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 
 ## Open
 
-- Does the server accept an ability at a target that is not in the middle of the view, at the side, or behind you?
+- Does the server accept an ability at a target at the side? What does the client say when the enemy is behind you?
+- Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`): both buttons, a short right click, drags that end over a window
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
 - What does the default action do on an enemy: nothing, or attack?
 - Conversations, loot, keypads: the game closes them when it aims again, which never happens here. Do they close when you walk away?

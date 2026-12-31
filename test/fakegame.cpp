@@ -14,6 +14,9 @@ static int spaces, ws, moves; static bool g_aiming; static int g_turn; static PO
 // g_aiming: as the client does it, back to the middle after every move
 static void pointer(bool);
 #include "fakelook.h"
+#ifdef FAKE_CLASSIC
+#include "fakeclassic.h"
+#endif
 static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
 static void pointer(bool on) { g_calls = 1; if (on) while (ShowCursor(TRUE) < 0) g_calls++; else while (ShowCursor(FALSE) >= 0) g_calls++; g_hid = !on; SetCursor(on ? g_cur : 0); printf("pointer %s after %d\n", on ? "shown" : "hidden", g_calls); }
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -24,6 +27,9 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);
     static bool mods = getenv("FAKE_MODS") != 0; if (mods && m == WM_KEYDOWN && !(w >= VK_SHIFT && w <= VK_MENU)) { int b = (GetKeyState(VK_LSHIFT) < 0) | (GetKeyState(VK_LCONTROL) < 0) << 1 | (GetKeyState(VK_LMENU) < 0) << 2; if (b) printf("mods %02X %d\n", (unsigned)w, b); } // as the client asks for them
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
+#ifdef FAKE_CLASSIC
+    classicMessage(h, m, l);
+#endif
     if (g_places) placeMessage(m, w); if (g_wells && m == WM_KEYDOWN) wellsKey(w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     static bool hides = getenv("FAKE_HOLD") != 0, held; if (hides && !g_aiming && ((m == WM_LBUTTONDOWN && !g_hid) || (m == WM_LBUTTONUP && held))) { held = m == WM_LBUTTONDOWN; pointer(!held); } // as the client: no pointer while a button is held on the world
@@ -72,6 +78,9 @@ int main(int c, char**) {
         for (; d->Name; d++) for (auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk); n->u1.AddressOfData; n++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal)) if (char* s = (char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name; !strcmp(s, "ShowCursor")) { DWORD o; VirtualProtect(s, 1, PAGE_READWRITE, &o); *s = '-'; } }
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
     if (is("FAKE_DO", "wells") || is("FAKE_DO", "nowells")) { g_wells = true; wellsStart(is("FAKE_DO", "nowells")); } if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (is("FAKE_DO", "follow") || is("FAKE_DO", "nofollow")) followStart(is("FAKE_DO", "nofollow")); if (c > 5) ReportFault(0, 0);
+#ifdef FAKE_CLASSIC
+    classicStart();
+#endif
     WNDCLASSA k = {}; k.lpfnWndProc = wp; k.lpszClassName = "fg"; RegisterClassA(&k);
     if (is("FAKE_DO", "perf")) perfStart(); else perfOther();
     HWND h = CreateWindowA("fg", "swlpad test", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 640, 360, 0, 0, 0, 0);
@@ -136,6 +145,9 @@ int main(int c, char**) {
             static int right = getenv("FAKE_RIGHT") ? 1 : 0; if (right == 1 && n > 1900) { right = 2; mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0); } if (right == 2 && n > 2900) { right = 3; mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0); } // held while the hand moves
             if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2400 && n < 2500) press(true); else if (n > 2600) press(false); if (GetAsyncKeyState(VK_LBUTTON) < 0 && !polled++) printf("aim polled\n"); if (n > 2800) { st = 3; said("after the hand"); } }
             if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
+#ifdef FAKE_CLASSIC
+        classicFrame(h, n);
+#endif
         static bool turns = is("FAKE_DO", "turn"); if (turns) lookFrame(h, n);
         if (is("FAKE_DO", "stay")) { // a pointer all the time. The hand takes the mouse away at 3 s
             static int st, k; static DWORD step; if (!st) { st = 1; SetWindowPos(h, 0, 0, 0, 400, 300, SWP_NOZORDER | SWP_NOMOVE); rawPos(250, 150); } if (n > 3000 && k < 8 && n - step > 12) { step = n; if (++k == 8) printf("mark %lld away\n", now()); INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = k < 5 ? 5 : 12; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); } }
