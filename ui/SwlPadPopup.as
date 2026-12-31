@@ -60,7 +60,7 @@ class SwlPadPopup {
     function draw():Void { // below the game's window, as ours lies under it
         if (open && now.bare()) { plate._visible = small._visible = false; return; } if (now.side != undefined) { beside(); return; } small._visible = false;
         var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { plate._visible = small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(W); plate._visible = true; plate._xscale = plate._yscale = k * 100;
-        var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; name.textColor = c; help.text = h; SwlPadArt.wipe(dark); SwlPadArt.glass(dark, 0, 0, W, 56, 6, SwlPadArt.CLEAR); }
+        var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); var g:Object = now == prompt ? prompt.sign() : undefined; if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; plate["sign"].removeMovieClip(); if (g != undefined) SwlPadParty.role_(plate, "sign", g.i, g.on_, W / 2 - name.textWidth / 2 - 30, 5, 22); name.textColor = c; help.text = h; SwlPadArt.wipe(dark); SwlPadArt.glass(dark, 0, 0, W, 56, 6, SwlPadArt.CLEAR); }
         plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + 56 * k > v.y + v.height) y = b.yMin - 56 * k - 8; plate._y = Math.max(v.y + 4, y);
     }
     function spot(px:Number, py:Number):Object { return open && now == prompt ? prompt.spot(px, py) : undefined; }
