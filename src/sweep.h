@@ -5,15 +5,21 @@
 #include <stdint.h>
 #include <algorithm>
 namespace sweep {
+// What one costs (17 of them in one evening, one computer): 7 to 9 ms for the way through everything, and 0.5 to 0.8 for each 1,000 objects it finds, so 10 ms at 10,000 and 42 at 45,000. Waiting makes the single one longer, not all of them together: the point is when.
+// In a fight it therefore waits much longer, and is made up for soon after. A frame in which the scripts have just made thousands of objects is slow already (the game's lists, see SwlPadFinds), so that one is never taken unless the last limit is reached.
 struct Rule {
-    enum { FEW = 3000, MANY = 40000, REST = 60000, LONGEST = 600000, STILL = 1500 }; // objects, objects, and ms: least time between two in a quiet moment, the longest without one, how long the player must have done nothing
-    uint32_t last = 0, stillAt = 0; bool begun = false, still = false;
-    bool may(uint32_t waiting, uint32_t least, bool quiet, uint32_t t) { // asked once a frame. least: the engine's own lowest number, below which it would never clean up
-        if (!begun) { begun = true; last = t; } if (!quiet) still = false; else if (!still) { still = true; stillAt = t; }
-        if (waiting <= least) return false; uint32_t age = t - last;
-        return waiting >= MANY || age >= LONGEST || (still && t - stillAt >= STILL && age >= REST && waiting >= FEW);
+    enum { FEW = 3000, MANY = 40000, FIGHT = 70000, HARD = 90000, AFTER = 15000, JUMP = 1500, SLOW = 30 }; // objects: at rest; the limit; that in a fight; the last one, which nothing puts off (some 25 MB, reckoned from what an object of the engine holds); enough to be made up for after a fight; made since the last frame: this one is slow. SLOW: ms, a frame after one that took this long, and more than usual, waits too
+    enum { REST = 60000, LONGEST = 600000, STILL = 1500, SOON = 10000, LATE = 12000, PATIENT = 3000 }; // ms: least time between two in a quiet moment, that with AFTER objects, the longest without one, how long the player must have done nothing; how long after a fight we hope for a quiet moment; how long a limit waits for a cheap frame
+    uint32_t last = 0, stillAt = 0, calmAt = 0, overAt = 0, before = 0, was = 0, usual = 0; bool begun = false, still = false, fought = false, over = false, owed = false; const char* why = ""; // usual: 16 times the usual length of a frame
+    bool may(uint32_t waiting, uint32_t least, bool quiet, uint32_t t, bool fight = false) { // asked once a frame. least: the engine's own lowest number, below which it would never clean up
+        if (!begun) { begun = true; last = before = t; was = waiting; } if (!quiet) still = false; else if (!still) { still = true; stillAt = t; } if (fought && !fight) { calmAt = t; owed = true; } fought = fight; if (fight) owed = false;
+        uint32_t took = std::min(t - before, 1000u); bool cheap = waiting < was + JUMP && (took < SLOW || took * 16 <= usual + usual / 2); usual += took - usual / 16; was = waiting; before = t; if (waiting <= least) { over = false; return false; } uint32_t age = t - last; if (waiting >= HARD) { why = "it could not wait"; return true; }
+        bool fresh = fight || (owed && t - calmAt < LATE); /* also in the first seconds after it */ bool full = waiting >= (fresh ? FIGHT : MANY) || (age >= LONGEST && !fresh) || age >= 2 * LONGEST; if (!full) over = false; else if (!over) { over = true; overAt = t; }
+        if (full && (cheap || t - overAt >= PATIENT)) { why = "it could not wait"; return true; } if (!cheap || fight) return false;
+        if (still && t - stillAt >= STILL && ((age >= REST && waiting >= FEW) || (age >= SOON && waiting >= AFTER))) { why = "you stood still"; return true; }
+        if (owed && t - calmAt >= LATE) { if (t - calmAt < 2 * LATE && waiting >= AFTER && age >= SOON) { why = "after a fight"; return true; } if (t - calmAt >= 2 * LATE) owed = false; } return false;
     }
-    void done(uint32_t t) { begun = true; last = t; }
+    void done(uint32_t t) { begun = true; last = t; over = owed = false; was = 0; }
 };
 }
 #ifdef _WIN32
@@ -29,13 +35,13 @@ static void (*g_log)(const char*, ...); static patch::Call g_call; static bool g
 static __attribute__((force_align_arg_pointer)) bool __fastcall onFull(char* c, void*, unsigned* out) { // on the game's thread, when a window has been closed
     patch::In in; if (!inUse(c)) return ((Full)g_full.was)(c, 0, out); if (out) out[0] = out[1] = 0; // as the engine answers when there is nothing to do
     if (InterlockedIncrement(&g_nested) <= 20 && g_log) g_log("the UI's memory: a clean-up was asked for while the engine was giving up objects, left out"); return false;
-} static volatile LONG g_wish = 1, g_quiet, g_done, g_doneAt, g_doneUs; /* done: clean-ups so far, when the last one was over (GetTickCount) and what it took, for Perf */ static struct { char* who; Rule rule; DWORD seen; } g_all[MOVIES];
+} static volatile LONG g_wish = 1, g_quiet, g_fight, g_done, g_doneAt, g_doneUs; /* done: clean-ups so far, when the last one was over (GetTickCount) and what it took, for Perf */ static struct { char* who; Rule rule; DWORD seen; } g_all[MOVIES];
 static __attribute__((force_align_arg_pointer)) void __fastcall onStep(char* c, void*, unsigned* a, unsigned* b) { // on the game's thread, once a frame for each movie
     patch::In in; if (inUse(c)) return; auto was = (Step)g_call.was; if (!g_wish) { was(c, 0, a, b); return; }
     DWORD t = GetTickCount(); int i = 0, old = 0; for (; i < MOVIES && g_all[i].who != c; i++) if (!g_all[i].who || (g_all[old].who && t - g_all[i].seen > t - g_all[old].seen)) old = i; if (i == MOVIES) { i = old; g_all[i].who = c; g_all[i].rule = {}; } g_all[i].seen = t; Rule& r = g_all[i].rule; /* a movie that is gone gives its place to a new one */ auto at = [&](int o) -> unsigned& { return *(unsigned*)(c + o); };
-    unsigned n = at(WAITING), least = at(LEAST); if (!r.may(n, least, g_quiet != 0, t)) return; // only its counters would have moved
+    unsigned n = at(WAITING), least = at(LEAST); if (!r.may(n, least, g_quiet != 0, t, g_fight != 0)) return; // only its counters would have moved
     if (at(LIMIT) > least) at(LIMIT) = least; unsigned times = at(TIMES); LARGE_INTEGER f, x, y; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&x); was(c, 0, a, b); QueryPerformanceCounter(&y);
-    if (at(TIMES) == times) return; g_doneUs = (LONG)std::min((y.QuadPart - x.QuadPart) * 1000000 / f.QuadPart, 100000000ll); g_doneAt = (LONG)GetTickCount(); InterlockedIncrement(&g_done); static int lines; if (lines++ < 60) g_log("clean-up of the UI's memory: %u objects looked at, %u freed, %d ms, %u s after the last, %s", n, at(FREED), (int)((y.QuadPart - x.QuadPart) * 1000 / f.QuadPart), (unsigned)(t - r.last) / 1000, g_quiet ? "you stood still" : "it could not wait"); r.done(t);
+    if (at(TIMES) == times) return; g_doneUs = (LONG)std::min((y.QuadPart - x.QuadPart) * 1000000 / f.QuadPart, 100000000ll); g_doneAt = (LONG)GetTickCount(); InterlockedIncrement(&g_done); static int lines; if (lines++ < 60) g_log("clean-up of the UI's memory: %u objects looked at, %u freed, %d ms, %u s after the last, %s%s", n, at(FREED), (int)((y.QuadPart - x.QuadPart) * 1000 / f.QuadPart), (unsigned)(t - r.last) / 1000, r.why, g_fight ? ", in a fight" : ""); r.done(t);
 }
 static bool find(HMODULE m) {
     using namespace patch; U8* p = only(m, "55 8B EC 80 7D 08 00 74 13 8D 41 24 50 8B 41 1C 8D 51 20 8B 48 10 52 E8 ?? ?? ?? ?? 5D C2 04 00"); U8* f = p ? target(p + 23) : 0;
@@ -45,7 +51,7 @@ static bool find(HMODULE m) {
     g_call = {p + 23, (void*)onStep, f}; return true;
 }
 static void start(void (*log)(const char*, ...)) { g_log = log; g_found = find(GetModuleHandleA(0)); g_on = g_found && patch::lead(g_call); g_guarded = g_on && g_full.at && patch::lead(g_full); if (g_on && !g_guarded) g_log("the UI's memory: the place of the full clean-up was not found"); g_log(g_on ? "the UI's memory is cleaned up while you stand still" : "the UI's memory: this client is not as expected, so it cleans up as it likes"); }
-static void update(bool wish, bool quiet) { g_wish = wish; g_quiet = quiet; }
+static void update(bool wish, bool quiet, bool fight) { g_wish = wish; g_quiet = quiet; g_fight = fight; }
 static void stop() { if (g_guarded) { patch::undo(g_full); g_guarded = false; } if (g_on) { patch::undo(g_call); g_on = false; } } // unhook() waits until nobody is in here
 }
 #endif

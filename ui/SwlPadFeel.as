@@ -13,7 +13,7 @@ class SwlPadFeel {
     static var turn:Number = 0; static var me_:Character; static var on_:Boolean = false; static var alive:Boolean = true; static var hits:Boolean; static var dodges:Boolean; static var casts:Boolean; static var gifts:Boolean;
     static function frame(host:SwlPadBar):Void {
         var full:Boolean = turn++ % 6 == 0; if (full) { on_ = works(); if (on_) { hits = wants("Hits"); dodges = wants("Dodge"); casts = wants("Casts"); gifts = wants("Rewards"); me_ = Character.GetClientCharacter(); } }
-        if (!on_) { hp = -1; told = {}; waits = undefined; return; } var t:Number = getTimer(); if (t - again > 20000) { again = t; told = {}; } // the DLL misses lines while the game is in the background
+        if (!on_) { if (hp != -1 || waits != undefined || full) { hp = -1; told = {}; waits = undefined; } return; } var t:Number = getTimer(); if (t - again > 20000) { again = t; told = {}; } // the DLL misses lines while the game is in the background
         var c:Character = me_; if (turn % 2 == 1 || hp < 0) {
             var S:Object = _global.Enums.Stat; var h:Number = c.GetStat(S.e_Health, 2); var all:Boolean = full || h != hp; var m:Number = all ? c.GetStat(S.e_Life, 2) : max; var pf:Number = all ? c.GetPlayfieldID() : place; if (!(m > 0) || isNaN(h)) return;
             if (m == max && pf == place && hp >= 0) { if (h < hp && lost == 0) from = t; if (h < hp) lost += hp - h; } else lost = 0; hp = h; max = m; place = pf; // another maximum: gear or level, not a hit
