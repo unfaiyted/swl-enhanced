@@ -2,6 +2,19 @@
 
 Everything here is built and tested outside the game. What has a number from the game stands under the next heading; the rest waits. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
 
+## 0. One whole dungeon
+
+One word before, one after, nothing in between. The same with the controller, with our hotbars and with the game's own look.
+
+1. The addon Perf has to be on. `Record` and `Watch` may stay off; the recording brings what it needs. If you can, close what works in the background first (builds, videos): the report says how busy other programs were, but it cannot take that out again.
+2. Before you go in, type `/perf record`. The chat says "Perf: recording ...", and a small red dot stands at the top left.
+3. Play. Loading screens, cutscenes, death, `/reloadui`: it goes on. Even if the game crashes, all but the last second is there. Typing it twice does no harm. `/perf ab`, `try` and `shaders` have to wait until it is over.
+4. If something catches your eye and you have a hand free: `/perf mark <word>`. It is not needed.
+5. At the end type `/perf record stop`. Five lines come in the chat, and the last one says where the report lies. If you forget it, it ends after two hours, or a few seconds after you have left for the character list.
+6. For us: the folder `swlpad/addons/perf/recordings/<date and time>`. `tools/recording <that folder> --exe <the game's exe>` makes the long report of it, `tools/recording <one> <other>` compares two.
+
+What to look at first: how many processors other programs took, then the hitches by cause, then the share of our interface in fights. See [performance.md](performance.md#a-whole-run-perf-record).
+
 The short names (`lists`) stand at the bottom of the card of each setting; its first line is the name you see in the list.
 
 Before each block: no tests and no updates running, other programs quiet. `/perf` before anything is changed, because each change sets the counters back to 0.

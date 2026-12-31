@@ -5,6 +5,7 @@ class SwlPadIcon {
     static function put(p:MovieClip, n:String, what:String, x:Number, y:Number, h:Number):Number { // as high as h, or a little less for wide ones; replaces the picture of that name; returns the width
         if (p[n] != undefined) p[n].removeMovieClip(); if (what == undefined || what == "") return 0;
         var c:MovieClip = SwlPadArt.clip(p, n); var m:MovieClip = c.attachMovie("Swl_" + what, "i", 1); var b:Object = m.getBounds(c); var w:Number = b.xMax - b.xMin; var t:Number = b.yMax - b.yMin; if (m == undefined || !(w > 0 && t > 0 && w < 9999)) { c.removeMovieClip(); return 0; }
+        if (what.substr(0, 10) == "Icon_Role_" && Math.abs(w - 100) < 2 && Math.abs(t - 100) < 2) { b = {xMin:b.xMin + 15, yMin:b.yMin + 15}; w = t = 70; } // those have an empty edge
         var k:Number = Math.min(h / t, h * 1.25 / w); m._xscale = m._yscale = k * 100; m._x = -b.xMin * k; m._y = -b.yMin * k + (h - t * k) / 2; c._x = x; c._y = y; return w * k;
     }
     static function has(p:MovieClip, what:String):Boolean { var w:Number = put(p, "hasicon", what, 0, 0, 10); p["hasicon"].removeMovieClip(); return w > 0; }
@@ -12,7 +13,7 @@ class SwlPadIcon {
     static function named(t:Number, name:String):String { return (ok("T" + t) ? coin(t) + " " : "") + (name == undefined ? coinName(t) : name); } // picture and name, or only the name
     static function coin(t:Number):String { return "{T" + t + "}"; }
     static function coinName(t:Number):String { var s:String = com.Utils.LDBFormat.LDBGetText("Tokens", "Token" + t); return s == undefined || s == "" ? (t == 1 ? "AP" : t == 2 ? "SP" : "tokens") : s; }
-    static function word(what:String):String { return what == "Icon_XP" ? "XP" : what == "Icon_Cash" ? "money" : what.charAt(0) == "T" ? coinName(Number(what.substr(1))) : ""; }
+    static function word(what:String):String { if (what.substr(0, 10) == "Icon_Role_") return what.substr(10); return what == "Icon_XP" ? "XP" : what == "Icon_Cash" ? "money" : what.charAt(0) == "T" ? coinName(Number(what.substr(1))) : ""; }
     static function starts(s:String, at:Number):Array { // the piece of a text that begins here, as SwlPadHint wants it: name, kind, what
         if (s.charAt(at) != "{") return undefined; var e:Number = s.indexOf("}", at); if (e < 0 || e - at > 40) return undefined; var w:String = s.substring(at + 1, e); var all:String = "{" + w + "}";
         if (w.charAt(0) == "#") return [all, "c", w.length > 1 ? parseInt(w.substr(1), 16) : undefined]; return (w.charAt(0) == "T" && !isNaN(Number(w.substr(1)))) || w.substr(0, 5) == "Icon_" ? [all, "i", w] : undefined;

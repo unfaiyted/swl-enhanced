@@ -140,7 +140,9 @@ The large ones are opened a few times in an hour, so they are made at the openin
 
 **The chat was missing in that measurement.** Its lines come in through the loading of `chat.xml`, outside our step, so the meter did not see them. The client's own chat window is native code, ours is Flash: `SwlPadLog.take()` removed and rebuilt every visible line (two texts each, several formats) whenever any line came, also for a tab nobody looked at. Now a line for another tab draws nothing, and the open tab is drawn at most every 200 ms (`CALM`). The meter has two new parts, "chat: lines coming in" and "chat: lines drawn". Test: scene `chatflood`. What it cost in the game is not known yet.
 
-One minute, half of it a fight, measured in the game with the first version of the meter: 3.21 ms a step, of which up to 0.57 were the measuring; the slowest step 31 ms. What was changed after it, **not run in the game yet**:
+**Measured again in the game with 0.1.0-pre.7 (2026-12-31), one minute, 49% of it a fight:** 1.39 ms a step instead of 3.21, 82 ms of each second; the slowest step 14 ms instead of 31. In a fight with no window open 1.33, so no more than at rest. The measuring itself is 0.07 of it. **The chat is not what costs in a fight:** 140 lines came in, 18 times something was drawn, together 0.05 ms a step (0.035 its clock, 0.008 taking lines in, 0.007 drawing). A native chat window would win nothing here. What is left: `state.xml`, asking and reading, 0.27; what lies between the parts, 0.19; the clocks' own turn, 0.12; `movedclock` 0.10; keys 0.09; health and effects 0.08. The slowest step was the quest list (10 ms), rare.
+
+Before: one minute, half of it a fight, measured in the game with the first version of the meter: 3.21 ms a step, of which up to 0.57 were the measuring; the slowest step 31 ms. What was changed after it:
 
 | part | ms a step, longest | what it did | now |
 |---|---|---|---|
@@ -192,6 +194,10 @@ Also left: a mask on each of the 16 slots (rounded corners), which probably cost
 ### Measuring in the game
 
 `/pad cost` in the chat measures each part for 30 seconds, `/pad cost 60` for 60 (`SwlPadMeter`). Until then nothing of it is there. A small function then stands before each part and is taken away at the end. Each part counts only its own time, not that of the parts it calls, so they add up to the whole; how much of that is the measuring itself is weighed at the start and said, and the steps without an open window are counted apart, those in a fight too. The answer comes in the chat, the whole list in `swlpad.log` (lines with `cost:`): milliseconds a step for each part and its longest call, the slowest step and what it was, how often the game's signals came and how many in one step at most, and how many elements and texts there are and are seen. The clock knows only whole milliseconds, but over 1,800 steps the mean is good to about 0.01 ms. Not in it: what the client does by itself with our elements, and the drawing. For that compare `main_ms`, `render_ms` and `c_flash_ms` in `perf.csv` with `/setoption SwlPadBar false`, as above.
+
+**Over a whole run:** `/perf record` starts the same measuring and lets it go on for up to two hours (`SwlPadRecord`, for the small interface `SwlPadSmallRecord`). It keeps no lists: once a second it says one line of sums, once a minute the sums of each part, and Perf writes them on one clock with the frames. While it runs, `/pad cost` only says so. After a reload of the interface Perf asks for it again; without a word from Perf for two minutes it ends by itself.
+
+**Scripts and drawing are two things.** What the client calls "Scaleform Time" (`c_flash_ms`, `flash_ms` in our tables) is only the drawing of the interface, on the drawing thread. The scripts of all windows, the game's and ours, run inside the main thread's time, and no column of the client has them. In the raid of 2026-12-31 (zone 7720) 41% of the looks at the main thread in long frames were in scripts, while the column said 3 to 4 ms. `/perf record` measures them by themselves (`addons/perf/scripts.h`): the call at 0x4211CA to 0xB16950, once for each turn of the main thread, and the call at 0x124B00D, which comes once after every step of a window. So for every frame there is the time of the scripts and how many steps ran in it: 1 as a rule, up to 3 when a long frame is made up for (E1).
 
 ## U1: periodic work
 
@@ -293,6 +299,8 @@ b1698a  movss xmm0,[ebp+8] ... b1699c call eax       ; and the same into Advance
 ```
 
 So everything a frame lasts is owed. With at most two steps of 16.7 ms a frame, each frame above 33 ms leaves something over. Below 30 fps for longer that only grows: at 25 fps the UI would play 50 steps a second instead of 60, and fall behind by a sixth of a second every second. What counts steps, such as animations of cast bars and warnings, would come late in exactly the fights that are slow already. The client has the same limit at 20 fps; it should not be moved up. `6A 00` would throw the rest away, which is no better. U1 has taken most of what made such steps long.
+
+**Built instead (`ui/SwlPadMadeUp.as`):** only our own interface leaves such a step out: `SwlPadBar.frame` and the clocks of `SwlPadRota`, while no window of ours is open. The game's own runs on as before, so nothing of the game comes late. A step is taken for one that makes up for time if `Utils.GetGameTime()` has not moved since the last one, it comes within 14 ms, and not more than two were left out in a row. OPEN: that this clock really stands still within a frame has to be seen in the game; "/pad cost" says how many were left out. If it does not, none is, and all is as it was. The interface for mouse and keyboard (`SwlPadDesk`, `SwlPadSmall`) does not do this yet. Test: `madeup`.
 
 ## E2: what is under the mouse
 

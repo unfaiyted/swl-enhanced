@@ -63,8 +63,12 @@ class SwlPadParty {
     }
 
     // ---- drawing ----
-    static function badge(m:MovieClip, r:Number):Void { // 22 wide. Shield, cross or blade on the colour such roles usually have
-        SwlPadArt.wipe(m); SwlPadArt.box(m, 0, 0, 22, 22, 5, [0x3A4250, 0x2F5FC0, 0x2F8A4C, 0xA83A36][r], 95); SwlPadArt.ring(m, .5, .5, 21, 21, 5, 1, 0xFFFFFF, 45); m.beginFill(0xFFFFFF, 95);
+    static function role_(p:MovieClip, n:String, i:Number, on_:Boolean, x:Number, y:Number, h:Number):MovieClip { // the sign of a role as the group finder counts them: 0 tank, 1 damage, 2 healer. on_: in its colour, else grey
+        if (p[n] != undefined) p[n].removeMovieClip(); if (SwlPadIcon.put(p, n, "Icon_Role_" + SwlPadGroupData.ROLE_NAMES[i] + (on_ ? "" : "_Off"), x, y, h) > 0) return p[n]; var m:MovieClip = SwlPadArt.clip(p, n); m._x = x; m._y = y; m._xscale = m._yscale = h / 22 * 100; badge(m, [1, 3, 2][i], !on_); return m;
+    }
+    static function badge(m:MovieClip, r:Number, grey:Boolean):Void { // 22 wide. Shield, cross or blade on the colour such roles usually have
+        SwlPadArt.wipe(m); m["pic"].removeMovieClip(); if (r > 0 && SwlPadIcon.put(m, "pic", "Icon_Role_" + ["", "Tank", "Healer", "Damage"][r], 0, 0, 22) > 0) return; // the game's own sign, or ours where it is missing
+        SwlPadArt.box(m, 0, 0, 22, 22, 5, grey ? 0x5A5A5A : [0x3A4250, 0x2F5FC0, 0x2F8A4C, 0xA83A36][r], 95); SwlPadArt.ring(m, .5, .5, 21, 21, 5, 1, 0xFFFFFF, 45); m.beginFill(0xFFFFFF, 95);
         if (r == 1) { m.moveTo(11, 4); m.lineTo(17, 6); m.lineTo(17, 11); m.curveTo(16, 16, 11, 18); m.curveTo(6, 16, 5, 11); m.lineTo(5, 6); m.lineTo(11, 4); }
         else if (r == 2) { m.moveTo(9, 5); m.lineTo(13, 5); m.lineTo(13, 9); m.lineTo(17, 9); m.lineTo(17, 13); m.lineTo(13, 13); m.lineTo(13, 17); m.lineTo(9, 17); m.lineTo(9, 13); m.lineTo(5, 13); m.lineTo(5, 9); m.lineTo(9, 9); m.lineTo(9, 5); }
         else if (r == 3) { m.moveTo(17.5, 4.5); m.lineTo(17, 8); m.lineTo(10.5, 14.5); m.lineTo(12, 16); m.lineTo(11, 17); m.lineTo(8.6, 15); m.lineTo(6, 17.6); m.lineTo(4.4, 16); m.lineTo(7, 13.4); m.lineTo(5, 11); m.lineTo(6, 10); m.lineTo(7.5, 11.5); m.lineTo(14, 5); m.lineTo(17.5, 4.5); }

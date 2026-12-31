@@ -12,6 +12,7 @@ state.xml, bar.xml   |  numbered lines in ClientLog.txt
 SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
 SwlPadSmall.swf   instead of it when you play without a controller, see native.md
 SwlPadDesk.swf    beside that one, our hotbars for mouse and keyboard (instead of the game's bar, or extra ones), on trial, see styles.md
+SwlPadMove.swf    beside SwlPadSmall, only while somebody moves things on the screen with the mouse, see native.md
 ```
 
 ## Loader and core (`src/`)
@@ -71,7 +72,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 ## The chat
 
-`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. The latest 40 lines go to `chat.xml`, up to 200 to `chatall.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
+`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. Each tab keeps its latest 120 lines (`history.h`), of which those of a fight go first. All of them go to `chatall.xml`, and what came since that was written, but at least the latest 40, to `chat.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
 
 **Links** (`links.h`): items and shared builds in a line go to the UI as numbers with their place in the text, everything else is plain text; see [chat-links.md](chat-links.md). `insert <n> [Name]` puts the name of an item into the typing bar. A link the game itself makes while its window is hidden (`share.h`) goes there as well; the UI hears of it in `typed.xml`: `m` is the name, `k` a count and the numbers as in `chat.xml`.
 
@@ -101,6 +102,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
+| `SwlPadSets.as` | the game's saved sets: whether its list can be believed, names, places, refusals |
 | `SwlPadClaim.as` | delivered items and rewards from PvP ([hud.md](hud.md)) |
 | `SwlPadInspect.as`, `SwlPadInspectView.as` | what another player wears: when it comes and what is asked of the client, and the drawing ([inspect.md](inspect.md)) |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |

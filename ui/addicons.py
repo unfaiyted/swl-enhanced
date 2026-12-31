@@ -5,11 +5,12 @@
 import sys, os, re, zlib, struct
 WANT = [('WalletController', r'T\d+'), ('MainMenuWindow', r'T\d+|MailIcon'), ('AgentSystem', r'T\d+'), ('MissionJournalWindow', r'_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)'),
         ('DialogueController', r'_Icon_Modifier_\w+'), ('ChallengeJournal', r'_Icon_Mission_\w+'), ('TargetInfo', r'MT_\w+'), ('Achievement', r'NewNotification|checkmark|RewardIcon|FilthFilter'),
-        ('CharacterSheet2D', r'Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+'), ('DressingRoom', r'Slot_\d+'), ('SkillHiveSimple', r'(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon'), ('InspectionController', r'Logo(Templar|Illuminati|Dragon)|Cloth_\w+')] # the first file that has a name wins
+        ('CharacterSheet2D', r'Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+'), ('DressingRoom', r'Slot_\d+'), ('SkillHiveSimple', r'(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon'), ('InspectionController', r'Logo(Templar|Illuminati|Dragon)|Cloth_\w+'), ('GroupSearch', r'(?!)')] # the first file that has a name wins
 INSIDE = {'CharacterSheet2D': dict([('Sheet_Hint%d' % i, ('Equipment', 'icon_chakra_%d' % i, 'm_Watermark')) for i in range(1, 8)], Sheet_HintW=('Equipment', 'icon_firstweapon', 'm_Watermark'), Sheet_Ground=('Equipment', 1), Sheet_Level=('CharacterSheet2DContent', 'm_NameBox', 1)),
     'InspectionController': {'Cloth_' + n: ('InspectionWindow', 'm_ClothingIcon' + n) for n in ('Headgear1', 'Headgear2', 'Hats', 'Neck', 'Chest', 'Back', 'Leg', 'Hands', 'Feet', 'Multislot')}} # parts without a name of their own: where they sit in one that has a name, by name or by order
 PARTS = [('AgentSystem', 'Icon_Trait_%d' % (118 + i), 'RosterIcon', 'm_TraitCategories', 'm_' + n) for i, n in enumerate(('Charisma', 'Dexterity', 'Intelligence', 'Power', 'Resilience', 'Supernatural'))] \
-    + [('AgentSystem', 'Icon_Stat_%d' % i, 'RosterIcon', 'm_Stat%d' % i, '') for i in (1, 2, 3)] + [('AgentSystem', 'Icon_Clock', 'MissionSlot', 'm_DurationIcon')] # icons without a name of their own: file, our name, and the way to them by the names inside; '' is a part without one
+    + [('AgentSystem', 'Icon_Stat_%d' % i, 'RosterIcon', 'm_Stat%d' % i, '') for i in (1, 2, 3)] + [('AgentSystem', 'Icon_Clock', 'MissionSlot', 'm_DurationIcon')] \
+    + [('GroupSearch', 'Icon_Role_%s%s' % (r, e), g + 'Icon' + w) for r, g in (('Tank', 'Tank'), ('Damage', 'DPS'), ('Healer', 'Healer')) for e, w in (('', 'Enabled'), ('_Off', 'Disabled'))] # icons without a name of their own: file, our name, and the way to them by the names inside; '' is a part without one
 SHAPES = {2: 1, 22: 2, 32: 3, 83: 4}; PICTURES = (6, 20, 21, 35, 36, 90); u16 = lambda b, o=0: struct.unpack_from('<H', b, o)[0]
 def load(p):
     d = open(p, 'rb').read(); return d[3], (zlib.decompress(d[8:]) if d[:1] == b'C' else d[8:])

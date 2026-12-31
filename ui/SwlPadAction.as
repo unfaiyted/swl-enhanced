@@ -61,6 +61,11 @@ class SwlPadAction {
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
     // What a binding shows: {kind, pos, id}
+    static var PAUSE:Object = {CMDMARK:3, CMDPERF:10, CMDCOST:300}; // seconds until one of our commands can be used again (src/mapper.h, Pause); the last one measures so long
+    static var FIRST:Number = 40; function command(id:Number):Void { // it has run: the slot rests
+        var k:String = ["CMDMARK", "CMDPERF", "CMDCOST"][id - FIRST]; cool(k, PAUSE[k]);
+        for (var i:Number = 0; i < slots.length; i++) if (slots[i].key == k) flash(slots[i]);
+    }
     function describe(key:String):Object {
         var ab:Object = {Q:0, MOUSE1:1, MOUSE2:3, E:5}; ab["1"] = 2; ab["2"] = 4;
         if (ab[key] != undefined) return {kind:"spell", pos:spellBase + ab[key]};
@@ -140,16 +145,16 @@ class SwlPadAction {
     function faces():Void { // a few times a second
         for (var i:Number = 0; i < slots.length; i++) {
             var s:Object = slots[i]; if (face(s).news) host.wake();
-            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; host.awake = true; }
+            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : s.kind == "key" && PAUSE[s.key] != undefined ? cds[s.key] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; host.awake = true; }
         }
     }
     function run(now:Number):Boolean { // cooldowns, a press, a flash; true while one of them goes on
         var more:Boolean = false; for (var i:Number = 0; i < slots.length; i++) {
             var s:Object = slots[i]; var left:Number = s.t1 - now;
             if (left > 0) {
-                more = true; var f:Number = Math.round(200 * left / (s.t1 - s.t0)) / 2; if (f > 100) f = 100; if (!s.cooling) s.cooling = s.cd._visible = true; if (f != s.part) s.cd._yscale = s.part = f; // steps of a fifth of a pixel
+                more = true; var f:Number = Math.round(200 * left / (s.t1 - s.t0)) / 2; if (f > 100) f = 100; if (!s.cooling) { s.cooling = s.cd._visible = true; s.name._visible = s.path != "" || s.t1 - s.t0 < 1.6; /* a word would lie under the number */ } if (f != s.part) s.cd._yscale = s.part = f; // steps of a fifth of a pixel
                 set_(s, "time", (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10));
-            } else if (s.cooling) { s.cooling = s.cd._visible = false; set_(s, "time", ""); }
+            } else if (s.cooling) { s.cooling = s.cd._visible = false; s.name._visible = true; set_(s, "time", ""); }
             if (s.push > 0 || s.lit) { more = true; if (!(s.push > 0)) host.restyle = true; s.lit = s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
             if (s.glow > 0) { more = true; s.flash._alpha = s.glow = s.glow < 8 ? 0 : s.glow - 7; }
         }

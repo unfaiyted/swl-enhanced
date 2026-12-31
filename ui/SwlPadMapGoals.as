@@ -85,7 +85,7 @@ class SwlPadMapGoals {
     }
     static function task(h:Object, label:String):String { return h.goal != undefined ? SwlPadQuestData.goalText(h.goal) : label != "" && label != h.q.name ? label : open_(h.q); } // what is to be done at a marker, h: from hit()
     function about(s:Object):Object { // the quest of a marker on the small map, from hit(); nothing for all others
-        if (s == undefined || s.kind[3] != 1) return undefined; var h:Object = hit(s.w, s.kind[1] == "questlocation"); if (h.q == undefined && s.kind[1] == "questlocation" && !missed[s.id]) { missed[s.id] = true; var o:Array = []; for (var i:Number = 0; i < quests.length; i++) o.push(quests[i].id + "/" + quests[i].quest.m_CurrentTask.m_ID + "/" + quests[i].quest.m_MissionType); SwlPadBar.say("map: no quest for a marker: " + s.kind[0] + ", number " + s.w.m_Id.m_Instance + ", name \"" + s.name + "\"; quests: " + o.join(" ")); }
+        if (s == undefined || s.kind[3] != 1 || s.sign) return undefined; var h:Object = hit(s.w, s.kind[1] == "questlocation"); if (h.q == undefined && s.kind[1] == "questlocation" && !missed[s.id]) { missed[s.id] = true; var o:Array = []; for (var i:Number = 0; i < quests.length; i++) o.push(quests[i].id + "/" + quests[i].quest.m_CurrentTask.m_ID + "/" + quests[i].quest.m_MissionType); SwlPadBar.say("map: no quest for a marker: " + s.kind[0] + ", number " + s.w.m_Id.m_Instance + ", name \"" + s.name + "\"; quests: " + o.join(" ")); }
         return h.q == undefined ? undefined : h;
     }
     static function brief(f:TextField, h:Object, label:String):Void { // the same in one line; several open goals and no word which one: the first, and how many more

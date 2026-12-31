@@ -9,6 +9,7 @@
 #include "../addons/perf/flash.h"
 #include "../addons/perf/tour.h"
 #include "../addons/perf/heaps.h"
+#include "../addons/perf/scripts.h"
 typedef unsigned char B; extern "C" { void* g_f __asm__("_g_f"); B* g_s __asm__("_g_s"); }
 static unsigned ask(void* f, B* s) { g_f = f; g_s = s; __asm__ volatile("pushal; movl _g_s,%%esi; call *_g_f; popal" ::: "memory", "cc"); return *(unsigned*)(s + 0x34); } // as the client calls it: the state in esi
 extern "C" { void* g_ask[4] __asm__("_g_ask"); } __attribute__((naked)) static void noAnswer() { __asm__("ret $20"); } __attribute__((naked)) static void askCrowd() { __asm__("pushal; pushl $0; pushl $0; pushl $0xC350; pushl _g_ask+8; pushl _g_ask+4; movl _g_ask,%ecx; call *_g_ask+12; popal; ret"); } // the question as the client asks it, with the answer left as it is
@@ -91,6 +92,11 @@ static volatile LONG g_tuIn; static bool turnTest() {
     say("refused, nobody inside: free to go", !go([](bool) { return false; })); InterlockedIncrement(&patch::g_in); bool a = go([](bool) { return false; }); InterlockedDecrement(&patch::g_in); say("somebody inside: it must stay", a);
     g_tuIn = 1; a = go([](bool on) { patch::quiet(g_tuIn); return !on; }); g_tuIn = 0; say("the same with a count of its own", a); say("and afterwards free again", !go([](bool) { return false; })); g_stuck = had; return all;
 }
+// scripts: led through us and back, then with functions of our own in the place of the client's
+template <class S> static bool scriptsTest(S same) { bool led = scripts::hook(), other = !same(), back = scripts::unhook(), was = same(); printf("%s scripts: found %d, led through us %d, put back %d, as before %d\n", led && other && back && was ? "ok  " : "FAIL", led, other, back, was); led = led && other && back && was;
+{ char why[96]; using namespace tweak; bool ku = onesweep::can(why, sizeof why) && keepui::can(why, sizeof why) && keepui::set(true); patch::U8* at = ku ? keepui::g_call[2].at : 0; auto to = [&] { return at ? (void*)(at + 5 + *(int*)(at + 1)) : 0; }; bool found = ku && scripts::hook(), front = found && to() == (void*)scripts::onPlay && swlpad_playWas == (void*)keepui::onFrame, back = scripts::unhook() && to() == (void*)keepui::onFrame, off = ku && keepui::set(false) && same(); bool ok = found && front && back && off; printf("%s scripts: with the switch keepui on, as it is for every player: %d, found %d, in front of it %d, then keepui's again %d, as before %d\n", ok ? "ok  " : "FAIL", ku, found, front, back, off); led &= ok; }
+static char w[2]; static auto step = [](void* who) { __asm__ volatile("call *%0" :: "r"((void*)scripts::onStep), "c"(who) : "eax", "edx", "memory", "cc"); }; struct P { static void __attribute__((fastcall)) one(void*) {} static void __stdcall play(float) { for (int i = 0; i < 3; i++) step(w); step(w + 1); Sleep(6); } }; swlpad_stepWas = (void*)P::one; swlpad_playWas = (void*)P::play; // two windows, three steps in one and one in the other
+      LONG h = scripts::g_head; void* volatile play = (void*)scripts::onPlay; ((void(__stdcall*)(float))play)(1); /* volatile: the compiler must not see that it is declared otherwise */ auto t = scripts::g_ring[h & (scripts::MANY - 1)]; LARGE_INTEGER f; QueryPerformanceFrequency(&f); auto s = scripts::in(t.end - f.QuadPart / 500, t.end + f.QuadPart, f.QuadPart); bool ok = scripts::g_head == h + 1 && t.steps == 3 && t.us >= 5000 && t.us < 500000 && s.steps == 3 && s.ms > 1.8 && s.ms < 2.2 && !swlpad_playIn && !patch::g_in; printf("%s scripts: steps %d, %u us, of the last 2 ms %.1f\n", ok ? "ok  " : "FAIL", t.steps, t.us, s.ms); return ok && led; }
 int main(int c, char** v) {
     g_mainThread = GetCurrentThreadId(); SetUnhandledExceptionFilter(crashed);
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
@@ -133,6 +139,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "copies")) { char o_[96]; bool ok = tweak::copies::can(o_, sizeof o_) && copiesTest(); if (!same()) { puts("FAIL copies: the client is not as before"); ok = false; } if (!tweak::copies::set(true) || same() || !tweak::copies::set(false) || !same()) { puts("FAIL copies: on and off"); ok = false; } puts(ok ? "PASS copies" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "onceonly")) { bool ok = onceTest(b); if (!same()) { puts("FAIL onceonly: the client is not as before"); ok = false; } puts(ok ? "PASS onceonly" : "FAIL findperf"); return !ok; } // only this one
     if (c > 2 && !strcmp(v[2], "math")) { bool ok = mathTest(3000000); if (!same()) { puts("FAIL math: the client is not as before"); ok = false; } puts(ok ? "PASS math" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "scripts")) { bool ok = scriptsTest(same); puts(ok ? "PASS scripts" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "lists")) { bool ok = listsTest(b); if (!same()) { puts("FAIL lists: the client is not as before"); ok = false; } puts(ok ? "PASS lists" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "visible")) { bool ok = visibleTest(b); if (!same()) { puts("FAIL visible: the client is not as before"); ok = false; } puts(ok ? "PASS visible" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "seen")) { bool ok = seenTest(b, !getenv("SHORT")); if (!same()) { puts("FAIL seen: the client is not as before"); ok = false; } puts(ok ? "PASS seen" : "FAIL findperf"); return !ok; }
@@ -214,5 +221,6 @@ int main(int c, char** v) {
         { void* h = AddVectoredExceptionHandler(0, behind); g_ours = 1; g_passed = 0; __asm__ volatile("movl (%0),%%eax" :: "c"(gone) : "eax", "memory"); g_ours = 0; RemoveVectoredExceptionHandler(h); say("one outside the hint reaches the next handler", g_passed == 1 && !S::net::g_torn); }
         put(TABLE, 12, (unsigned)gone); g_stop = 0; bool ok = true; HANDLE t = CreateThread(0, 0, sparksThread, 0, 0, 0); for (int i = 0; i < 12; i++) { Sleep(40); ok = S::set(false) && !S::net::g_handler && ok; ok = S::set(true) && ok; } LONG n = g_frames; ok = S::set(false) && ok; g_stop = 1; WaitForSingleObject(t, INFINITE); CloseHandle(t); printf("     %ld frames on the other thread\n", n); say("switched on and off while another thread is in it and places are gone", ok && n > 12 && clean() && same());
         { char o[300]; S::g_seen = {}; S::tell(o, sizeof o); printf("     %s\n", o); } mine(false); g_say = 0; VirtualFree(pool, 0, MEM_RELEASE); VirtualFree(gone, 0, MEM_RELEASE); }
+    bad |= !scriptsTest(same);
     ck("lists", true, "", [] { return flash::start(); }, [] { return flash::stop(); }); puts(bad ? "FAIL findperf" : "PASS findperf"); return bad;
 }

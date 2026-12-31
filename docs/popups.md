@@ -18,6 +18,7 @@
 - Group and raid invitations and requests to join are ordinary questions (`DialogIF`), so `SwlPadTalkAsk` has them. Votes, duels, trades and summons come from the client itself; that they are `DialogIF` questions too is a guess.
 - Our party list hides only parts of the team window, not its module, so invitations and the vote window still come through.
 - The three group windows are marked `GMF_DROPRETICULENORETURN`: the game takes the aim away and does not give it back. We go back to it once, as for loot. The death and report windows have no such mark.
+- Choice of roles: the line below shows the sign of the role under the cursor and whether it is chosen, and beside "Accept" all that are.
 - The countdown before leaving has no line below it: Cross stands on the chosen button, Circle on "Cancel".
 - The windows only ever get the D-pad, Cross and Circle (`screen <n> 21+`). In a fight they get nothing, and a line below them names the button that goes there (`SwlPadPopup.summon`).
 - The game's collect button also opens its bag window, which would end aiming. Ours sends the same answer (`AcceptQuestReward`) and closes the report.

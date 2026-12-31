@@ -8,3 +8,18 @@ Built, waits for its trial: [classic.md](classic.md).
 
 - The user, 2026-12-31: "Secret World controls mode. In The Secret World the mouse worked much like in FFXIV and other standard MMOs. You could move the camera by dragging with the left button, and the right one [turned the character, both ran forward]. You don't need the game's Alt mode. Clicking on people or enemies would target them. I want that to be toggleable when we are using our hotbars fully, and be able to play like before, without the Alt mode locking the mouse. It lets people keep windows open while they are playing. It might need to disable the centre reticle the game uses for targeting now"
 - A choice of its own under "How do you want to play?", only with our hotbars in place of the game's bar. What there is already: the pointer that is always there, clicks that do not attack and the view with the right button held (`src/mouse.h`, on trial), click and Tab targeting, the free camera
+
+## 2. What the raid of 2026-12-31, 12:02, showed
+
+The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 8:40. 159 fps in it, 1 % low 67, longest frame 39 ms, 13 hitches from 25 ms on. The raid at 10:03 had 25 to 36 fps and up to 159 ms, but with about 40 figures instead of 25 and with 20 of the 24 processors busy with tests, now 2. So the two say what load and people cost, not what a change of ours has brought.
+
+- **Clean-up of the memory of all Flash windows:** 28 to 32 ms at once, four times in the fight (t 208, 381, 481, 580 s) and once after it. The longest frames of the fight but one. Find out who makes the garbage and whether it can be cleaned in smaller pieces
+- **The dressing room:** 197 ms to open and 85 ms to close
+- **Leaving and arriving:** 175 ms before the loading screen, 190 ms after it, most of the latter in scripts of the interface
+- **Chat:** one step of 31 ms while at most 12 lines a second came
+- All scripts of the interface take 4 ms a step, of which ours are 1.4
+
+## 3. The dressing room, second pass
+
+- The user, 2026-12-31: "Dressing room also could use some features, it seems lacking, and cleanup and a design pass, and the ability to zoom in and look at the character, so we can get an idea of how things look on the character, and performance stuff for sure"
+- Measured the same day: 197 ms to open, 85 ms to close

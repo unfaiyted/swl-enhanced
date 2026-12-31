@@ -70,13 +70,14 @@ class SwlPadDesk {
     function taken(n:Number, k:String):Number { if (k == "") return -1; k = same(k); for (var i:Number = 0; i < BARS * WIDE; i++) if (i != n && there(i) && act(i) != "NONE" && same(keyOf(i)) == k) return i; return -1; } // another slot with that key. Of two the first one counts, as in keymap.h
     function apply():Void { // everything as the settings say
         var i:Number; var fresh:Boolean = false; for (i = 0; i < BARS; i++) { var on_:Boolean = num("On", i) != 0; if (!on_ && rows[i] != undefined) { rows[i].remove(); rows[i] = undefined; fresh = true; } else if (on_) { if (rows[i] == undefined) rows[i] = new SwlPadDeskRow(i, this); if (rows[i].config()) fresh = true; } }
-        if (fresh) { slots = []; for (i = 0; i < BARS; i++) if (rows[i] != undefined) slots = slots.concat(rows[i].slots); acts.slots = slots; grab = over = undefined; hover(true); } acts.bagNews = true; acts.count(false); for (i = 0; i < slots.length; i++) acts.assign(slots[i], act(slots[i].at)); settle(); target.config(); awake = true; hides = way == 1 && num("Hide") != 0; if (hides) cover(); else give();
+        if (fresh) { slots = []; for (i = 0; i < BARS; i++) if (rows[i] != undefined) slots = slots.concat(rows[i].slots); acts.slots = slots; grab = over = undefined; } acts.bagNews = true; acts.count(false); for (i = 0; i < slots.length; i++) acts.assign(slots[i], act(slots[i].at)); settle(); if (fresh) hover(true); /* they stand where they belong now */ target.config(); awake = true; hides = way == 1 && num("Hide") != 0; if (hides) cover(); else give();
     }
     function low():Number { // the lower end of those without a place of their own: the edge of the screen, or for the extra ones above the game's bar and what stands around it
         var v:Object = Stage["visibleRect"]; if (way != 2) return v.y + v.height - 8; var y:Number = v.y + v.height * .78; var b:Object = _root["abilitybar"].getBounds(_root); return b.yMin > v.y + v.height * .5 ? Math.min(y, b.yMin - 8) : y;
     }
     function settle():Void { // where they stand: their own place, or one above the other
-        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H); /* the window too, on a screen of another size */ var up:Number = low(); for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined && !(grab.row == rows[i])) { var r:SwlPadDeskRow = rows[i]; r.scale(); if (num("PosX", i) >= 0) r.put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); else { r.put(v.x + v.width / 2, up - r.tall() / 2); up -= r.tall() + 4; } }
+        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H); /* the window too, on a screen of another size */ var up:Number = low(); var i:Number; for (i = 0; i < BARS; i++) if (rows[i] != undefined) { rows[i].scale(); if (num("PosX", i) >= 0) rows[i].put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); }
+        for (i = 0; i < BARS; i++) if (rows[i] != undefined && !(num("PosX", i) >= 0)) { var r:SwlPadDeskRow = rows[i]; r.put(v.x + v.width / 2, up - r.tall() / 2); for (var j:Number = 0; j < BARS; j++) { var o:SwlPadDeskRow = rows[j]; if (o != undefined && num("PosX", j) >= 0 && Math.abs(o.x - r.x) < (o.width_() * o.k + r.width_() * r.k) / 2 && Math.abs(o.y - r.y) < (o.tall() + r.tall()) / 2) { r.put(r.x, o.y - (o.tall() + r.tall()) / 2 - 4); j = -1; if (r.y - r.tall() / 2 <= v.y) break; } } /* not on one that has its own place */ up = r.y - r.tall() / 2 - 4; }
     }
 
     // ---- what SwlPadAction asks of its owner ----
@@ -96,7 +97,7 @@ class SwlPadDesk {
     function typing():Void { var p:String = Selection.getFocus(); var f:Boolean = false; if (p != undefined && p != null && p != "") { var t = eval(p); f = t != undefined && t["type"] == "input"; for (; f && t != undefined; t = t._parent) if (t._visible == false) f = false; } if (!f && !CharacterBase.IsInReticuleMode()) f = SwlPadDeskGame.keyed(); var s:String = f || page.asks ? "1" : "0"; if (s != focus) { focus = s; focusAt = tick; send("chatfocus", s); } } // as SwlPadLog.field: a text field of the game has the keyboard
     function pressed(n:Number):Void { for (var i:Number = 0; i < slots.length; i++) if (slots[i].at == n) { slots[i].push = 1; awake = true; } }
     function use(id:Number):Void { // an item or a tag: one press, one use
-        var i:Number; if (id > 12 && id < 19) { Shortcut.UseShortcut(acts.spellBase + id - 13); return; } /* an ability the game has no key for, or one of the mouse buttons while there is a pointer: as a click on the game's bar */ if (id == 19) { message("The game has no key for this. You can give it one in the game's options"); return; } if (id > 20 && id < 27) { page.keys.mouse(id - 20); return; } if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
+        var i:Number; if (id == 40 || id == 41) { acts.command(id); return; } if (id > 12 && id < 19) { Shortcut.UseShortcut(acts.spellBase + id - 13); return; } /* an ability the game has no key for, or one of the mouse buttons while there is a pointer: as a click on the game's bar */ if (id == 19) { message("The game has no key for this. You can give it one in the game's options"); return; } if (id > 20 && id < 27) { page.keys.mouse(id - 20); return; } if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
         acts.scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { message("There is none of these in your bags"); return; } e.inv.UseItem(e.pos); for (i = 0; i < slots.length; i++) if (slots[i].kind == "item" && slots[i].id == id) acts.flash(slots[i]);
     }
 
@@ -111,25 +112,28 @@ class SwlPadDesk {
     function free():Boolean { return page.open || num("Lock") == 0 || Key.isDown(Key.SHIFT); }
     function press(px:Number, py:Number, right:Boolean):Void {
         if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks && (right || !page.keys.run || under(px, py) == undefined)) page.answer(""); /* one slot after the other: a click on a slot goes on there */
-        if (arranging) { if (!right) for (var i:Number = BARS - 1; i >= 0; i--) if (rows[i] != undefined && rows[i].inside(px, py)) { grab = {row:rows[i], x:px, y:py, ox:rows[i].x, oy:rows[i].y}; held = true; return; } return; }
+        if (arranging) return;
         var s:Object = under(px, py); if (s == undefined) { if (live && !right) target.click(px, py); return; } if (right) { if (free()) page.fill(s.at); return; } grab = {slot:s, x:px, y:py}; held = true;
     }
     function move(px:Number, py:Number):Void {
-        x = px; y = py; if (grab == undefined) return; var dx:Number = px - grab.x; var dy:Number = py - grab.y; if (grab.row != undefined) { var v:Object = Stage["visibleRect"]; var nx:Number = grab.ox + dx; if (Math.abs(nx - v.x - v.width / 2) < 7) nx = v.x + v.width / 2; /* the middle holds a little */ grab.row.put(nx, grab.oy + dy); grab.moved = true; return; }
+        x = px; y = py; if (grab == undefined) return; var dx:Number = px - grab.x; var dy:Number = py - grab.y;
         if (ghost == undefined && Math.abs(dx) + Math.abs(dy) > 8 && grab.slot.kind != "empty" && free()) { ghost = root.createEmptyMovieClip("ghost", 9); var S:Number = SwlPadAction.SIZE; SwlPadArt.box(ghost, -S / 2, -S / 2, S, S, 6, 0x0D1016, 70); if (grab.slot.path != "") { var pic:MovieClip = ghost.createEmptyMovieClip("pic", 2); acts.loader.loadClip(grab.slot.path, pic); pic._x = pic._y = -S / 2; pic._xscale = pic._yscale = S; } ghost._xscale = ghost._yscale = grab.slot.mc._parent._xscale; ghost._alpha = 80; } if (ghost != undefined) { ghost._x = px; ghost._y = py; }
     }
     function let(gone:Boolean):Void { // gone: the pointer went away while the button was down, so nothing is meant
         held = false; var g:Object = grab; grab = undefined; var drag:Boolean = ghost != undefined; if (drag) { ghost.removeMovieClip(); ghost = undefined; } if (g == undefined) return;
-        if (g.row != undefined) { if (g.moved) store(g.row); return; } if (gone) return; var t:Object = under(x, y); if (!drag) { if (t == g.slot) { if (page.open) page.fill(t.at); else click(t); } return; }
+        if (gone) return; var t:Object = under(x, y); if (!drag) { if (t == g.slot) { if (page.open) page.fill(t.at); else click(t); } return; }
         if (t == g.slot) return; if (t != undefined) { swap(g.slot.at, t.at); } else if (g.slot.kind == "item" || g.slot.kind == "tag" || g.slot.kind == "key") fill(g.slot.at, "NONE"); // beside the hotbars: what is ours goes; an ability of the game stays
     }
-    function store(r:SwlPadDeskRow):Void { var v:Object = Stage["visibleRect"]; var px:Number = Math.round((r.x - v.x) / v.width * 1000); var py:Number = Math.round((r.y - v.y) / v.height * 1000); change("PosX" + letter(r.n), px); change("PosY" + letter(r.n), py); }
+    function store():Void { // where they stand now is the place of each: one that is moved does not make the others fall down
+        var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined) { keep("PosX" + letter(i), (rows[i].x - v.x) / v.width); keep("PosY" + letter(i), (rows[i].y - v.y) / v.height); }
+    }
+    function keep(k:String, part:Number):Void { var s:String = String(Math.round(part * 10000) / 10); if (values[own(k)] != s) set(own(k), s); } // in thousandths of the screen, so that it stays there on another one
     function fill(n:Number, k:String):Void { change(place(n), k == "" ? "NONE" : k); }
     function swap(a:Number, b:Number):Void { var x_:String = act(a); fill(a, act(b)); fill(b, x_); }
     function click(s:Object):Void { // one click, one use. With a pointer of the game the abilities go the way of its own bar, as in SwlPadMouse
         if (s.kind == "empty") return; s.push = 1; awake = true; if (s.kind == "spell" && !CharacterBase.IsInReticuleMode()) Shortcut.UseShortcut(s.pos); else send("act", s.key);
     }
-    function arrange(v:Boolean):Void { if (arranging == v) return; arranging = v; for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined) rows[i].frame_(v); }
+    function arrange(v:Boolean):Void { arranging = v; hover(true); } // while things are moved about (SwlPadMove): nothing here is pointed at or used
     function dropped(e:Object):Void { // from the game's bags: what lies over one of our slots goes in there. Otherwise nothing is touched, and the game goes on with it
         var d:Object = e.data; if (d == undefined) d = _global.com.Utils.DragObject.GetCurrentDragObject(); if (d.type != "item" || d.inventory_id == undefined || !root._visible) return; var s:Object = under(_root._xmouse, _root._ymouse); if (s == undefined) return;
         var v:Object = acts.bag; var ID:Object = d.inventory_id; var a:Object = acts.quest.GetInventoryID(); var b:Object = acts.bag.GetInventoryID(); if (a.Equal(ID)) v = acts.quest; else if (!b.Equal(ID)) return; var it:Object = v.GetItemAt(d.inventory_slot); var id:Number = it.m_ACGItem.m_TemplateID0; d.DragHandled(); // it stays in the bag: this only says that somebody took care of it, or the game would ask whether to throw it away
@@ -149,7 +153,7 @@ class SwlPadDesk {
     // ---- every frame ----
     function frame():Void {
         if (again == tick) { again = undefined; read(); }
-        if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (hidden != was) { was = hidden; if (was) { page.shut(); arrange(false); let(true); live = false; root._visible = false; give(); } else { root._visible = true; busy = 0; line = undefined; hits = uses = undefined; focus = undefined; said = ""; if (ready) { acts.alive(); acts.bagNews = true; awake = true; } } }
+        if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (hidden != was) { was = hidden; if (was) { page.shut(); let(true); live = false; root._visible = false; give(); } else { root._visible = true; busy = 0; line = undefined; hits = uses = undefined; focus = undefined; said = ""; if (ready) { acts.alive(); acts.bagNews = true; awake = true; } } }
         if (was) return; tick++; if (tick % 2 == 0) poll(); if (!ready) { if (tick % 10 == 1 && cfg != "" && values["Settings.Mode"] != undefined) first(); return; } if (tick % 4 == 1) typing();
         if (!live && (tick & 1) && (held || over != undefined || !CharacterBase.IsInReticuleMode())) { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (nx != x || ny != y) { if (held) move(nx, ny); x = nx; y = ny; hover(false); } }
         cover(); page.frame(tick); game.frame(tick);

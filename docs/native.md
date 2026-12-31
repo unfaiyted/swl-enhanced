@@ -65,6 +65,7 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 - **`/reloadui`, zone change:** the game loads the same UI again. The large UI does not put back the values then, as before; only the switch does.
 - **Relog, another character:** if that character still has the other UI, it loads, sees `Mode`, and hands over. For a moment you may see it.
 - **New files, game not restarted:** the game does not know `SwlPadSmall` yet. The large UI then stays, says so in the chat and sets `Mode` back to 0.
+- **Moving things, and the game ends:** what was moved before is kept as far as the game saved its settings. If our clip is loaded at the next start, it sees that nobody asked and goes. The game does not know a new clip before it is restarted: the chat says so.
 - **Our hotbars, on trial:** they hide the game's ability bar only on the screen and write nothing into its settings or keys. After a crash, or without our files, the game's own bar and keys are there.
 - **Removing the mod:** switch to the game's own controls first. That puts everything back.
 - **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them, and they are installed with the game's own controls, too: they take no key away, and a later change to the controller then needs no restart. `./keys.sh remove` takes them out.
@@ -82,11 +83,27 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 
 ## What the small UI offers
 
-**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
+**The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, Move things on the screen, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
 
 **The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. At the right is a card, always there: about the line that was pointed at or clicked last (what it is for, what you may notice, what was measured, default, short name), and before that about the page. The wheel over it, or the right stick, scrolls it if it is long. The line below the list says what was just done, or what is asked. It has three pages, settings, addons and hotbars. The first line of the settings is "How do you want to play?"; then come the button, what happens when a controller is picked up, the lines about updates and `SmoothUI`. The page Hotbars switches them on, beside the game's bar or instead of it, and leads to the window for their slots. With our hotbars in place of the game's bar, the settings for targets and mouse (`SwlPadDeskTarget.rows()`) stand there, too. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
+
+**Moving things on the screen** (built 2026-12-31, not tried in the game yet): in the settings, in the button's list, in the window of our hotbars ("Shape and place"), or `/padhud`.
+
+- Every display of the game and what is ours (hotbars, dodge, small button) has a frame with its name. Drag it; turn the wheel over it or pull its corner for its size, 50 to 200 %; right click puts it back. Undo goes back 50 steps, "Everything back" is one of them. What is not on the screen now is in a list and can be placed all the same
+- Done, Escape, aiming again, an attack or a cutscene ends it. What was moved is kept
+- Also a loading screen and another way of playing end it. If the button is let go outside of the game, the next click in it puts the thing down first
+- The mouse is only for this meanwhile: no click reaches the game. Keys still do. The windows of the game lie above it and go on working, and a wheel turned in one of them changes nothing here
+- The two sets of the game's places are one: what is moved here is also there for the controller, and the other way round
+- When the resolution changes, the game itself puts all its displays back to their usual places, with or without us. Ours stay where they are, in thousandths of the screen. Undo then begins anew. Without us, the game's lock at the top right moves its displays, and its own reset of the interface puts them back
+- If the file is missing, the chat says so after five seconds
+- "Ultimate ability" is only in the list if the game loads that display. It has switched it off for everybody (`Modules.xml`)
+- In code: `SwlPadMove.swf`, loaded with the value `SwlPadMove` and gone afterwards. It draws in the clip of `SwlPadSmall`, because that one has the game's fonts; so it needs no part of the game itself, and an older updater can bring it. `SwlPadMovePart` is one thing that can be moved. The list of the game's displays, `SwlPadPlaces`, is the one the controller's layout uses, too
+- The game's displays are moved through the game's own settings (`CompassX`, `CompassY`, `CompassScale` and so on), as its own unlocked interface does it, so they stay there without us. That edit mode is on meanwhile, so that empty displays show a placeholder; only its frames do not take the mouse. Afterwards it is as the game's own lock says
+- The game forgets all places at a login when `CustomGUIResolution` is not the present resolution. After something of the game was moved we set it to the present one, or the places would be lost again
+- The compass lies in a layer of the game above ours. Its name stands beside it for that reason
+- The game's messages (subtitles, hints) can still only be moved with the controller's layout: the offsets need `SwlPadMoved` in every frame
 
 The addon Follow is started by you, with "Follow" in the game's menu for a player of your group or with `/padfollow`, and then walks for you as always ([follow.md](follow.md)). The rumble has nothing to shake.
 

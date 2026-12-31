@@ -116,7 +116,7 @@ Only what is on the list in `src/dev.h`, in the DLL. The tool, and whatever is i
 
 | Allowed | |
 |---|---|
-| `perf`, `perf mark <word>`, `perf stop`, `perf shaders`, `perf config`, `watch`, `looks`, `rumble`, `rumble stop`, `pad cost`, `pad cost 60` | whenever a character is in the world |
+| `perf`, `perf record`, `perf record stop`, `perf mark <word>`, `perf stop`, `perf shaders`, `perf config`, `watch`, `looks`, `rumble`, `rumble stop`, `pad cost`, `pad cost 60` | whenever a character is in the world |
 | `perf ab ...`, `perf try <switch>`, `perf config load <name>`, `perf show`, `set ...`, `status ...`, `watch show`, `rumble test`, `padmode game`, `padmode controller`, `page ...` (small interface), `reloadui` | they change the picture or open something: not in a fight, and not while the game is behind another window, as a fight could not be seen then |
 | `perf config save <name>`, `perf shaders clear`, `clear all`, `restore` | they replace or put away something saved: only with `--yes` behind them |
 

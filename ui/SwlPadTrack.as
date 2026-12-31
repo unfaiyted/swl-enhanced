@@ -51,7 +51,7 @@ class SwlPadTrack {
     static var SETTLE:Number = 2500; static var REST:Number = 4000; static var USED:Array = ["Show", "Sort", "Others", "Steps", "Max", "Distance", "HandIn"];
     function onQuests():Void { stale = true; calm = getTimer() + SETTLE; SwlPadQuestData.rev++; }
     function around():String { // everything else the list depends on, all of it cheap
-        var s:String = SwlPadQuestData.tracked() + "|" + covered(host.shown) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
+        var s:String = SwlPadQuestData.tracked() + "|" + (covered(host.shown) && trying != true) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
         var a:Array = SwlPadPost.rows().concat(SwlPadFound.rows()); for (i = 0; i < a.length; i++) s += "|" + a[i].id + a[i].name; var n:Number = SwlPadQuestData.waiting(); if (n > 0) { var r:Object = SwlPadTurnIn.row(); s += "|" + n + SwlPadTurnIn.busy + r.name + r.turn + r.pay; } return s;
     }
     function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
@@ -85,8 +85,9 @@ class SwlPadTrack {
     static function covered(s:Number):Boolean { return !(!s || s == 5 || (s >= 10 && s <= 13) || s == 15 || s == 17 || s == 18 || s == 21 || s == SwlPadFrames.SCREEN || s == SwlPadNotes.SCREEN); } // by any window of ours but this list and the ones at the edges or in the game's own windows
 
     // ---- drawing ----
+    var trying:Boolean; function preview(v:Boolean):Void { trying = v; redraw(); } // while its settings are being changed, see SwlPadTry
     function redraw():Void {
-        mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && !covered(host.shown));
+        mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && (trying == true || !covered(host.shown)));
         if (!mc._visible) return; stale = false; looked = getTimer(); step = 0;
         var keep:Number = rows[sel].id; var next:Array = gather(); whole = SwlPadQuestData.mark(SwlPadQuestData.raw); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }

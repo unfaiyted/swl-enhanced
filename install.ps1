@@ -369,7 +369,7 @@ function Install-Mod {
 function Remove-Mod {
     $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
-    foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
+    foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'SwlPadMove.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'marks.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
     if ($mod -and (Test-Path -LiteralPath (Join-Path $mod 'addons'))) { $names = @($names + @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { $_.Name }) | Select-Object -Unique) }
     $addons = @($names | ForEach-Object { Join-Path $Game "swlpad/addons/$_" })
@@ -570,7 +570,7 @@ function Write-Report {
         Add "the game is from Steam: $($Game -match '[\\/]steamapps[\\/]common[\\/]')"
         $try = Join-Path $Game 'swlpad-may-i-write.tmp'
         try { [IO.File]::WriteAllText($try, ''); [IO.File]::Delete($try); Add 'its folder can be written: yes' } catch { Add 'its folder can be written: NO' }
-        $all = @(@('mod/faultrep.dll', 'faultrep.dll'), @('mod/swlpad_core.dll', 'swlpad_core.dll'), @('mod/swlpad_launcher.dll', 'swlpad_launcher.dll'), @('', "$ui/SwlPadBar.swf"), @('', "$ui/SwlPadSmall.swf"), @('', "$ui/SwlPadDesk.swf"), @('', "$ui/Modules.xml"), @('', "$ui/bar.xml"), @('', "$ui/state.xml"))
+        $all = @(@('mod/faultrep.dll', 'faultrep.dll'), @('mod/swlpad_core.dll', 'swlpad_core.dll'), @('mod/swlpad_launcher.dll', 'swlpad_launcher.dll'), @('', "$ui/SwlPadBar.swf"), @('', "$ui/SwlPadSmall.swf"), @('', "$ui/SwlPadDesk.swf"), @('', "$ui/SwlPadMove.swf"), @('', "$ui/Modules.xml"), @('', "$ui/bar.xml"), @('', "$ui/state.xml"))
         foreach ($n in 'addon.dll', 'options.ini', 'cards.ini', 'swlpad_shaders.exe') { $all += , @("mod/addons/perf/$n", "swlpad/addons/perf/$n") }
         foreach ($a in $all) {
             $there = Join-Path $Game $a[1]

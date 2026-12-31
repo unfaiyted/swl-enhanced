@@ -29,7 +29,7 @@ class SwlPadGear {
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
         SwlPadArt.place(mc, W, H); mc._x = Math.min(mc._x, Stage["visibleRect"].x + 24); // on the left, so the game's two tooltips fit beside it
-        slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); turn(0); if (!told) { told = true; report(); }
+        slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); var home:Boolean = sets.home; sets.home = false; if (home) sets.again = true; turn(home ? 2 : 0); if (!told) { told = true; report(); }
     }
     function stop():Void { clearInterval(sending); hideTip(); sets.listen(false); watchDialogs(false); }
     function turn(n:Number):Void {

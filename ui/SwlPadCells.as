@@ -26,6 +26,7 @@ class SwlPadCells {
     static var GROUPS:Array = ["Weapon", "Chakra", "Gadget", "AegisWeapon", "AegisShield", "AegisGeneric", "AegisSpecial", "CraftingItem", "Consumable", "MissionItem", "MissionItemConsumable"]; // about as the game's own bag sorts them
     static function group(type:Number):Number { var t:Object = _global.Enums.ItemType; for (var i:Number = 0; i < GROUPS.length; i++) { var e:Number = t["e_ItemType_" + GROUPS[i]]; if (e != undefined && e == type) return i; } return GROUPS.length; }
 
+    function pulse(a:Number):Void { for (var c:Number = 0; c < slots.length; c++) { var h:MovieClip = slots[c].halo; if (h._visible) h.ring._alpha = a; } }
     function pos():Number { return list == undefined ? sel : list[sel]; } // the place in the bag
     function item():Object { return sel < most ? inv.GetItemAt(pos()) : undefined; }
     function key():String { return inv.GetInventoryID().GetType() + "/" + pos() + "/" + kind(item()); } // for SwlPadAsk.saw and steady
@@ -41,7 +42,7 @@ class SwlPadCells {
         var row:Number = Math.floor(sel / cols); if (rolled != at()) { rolled = undefined; if (row < top) top = row; if (row > top + rows - 1) top = row - rows + 1; } var lines:Number = Math.ceil(most / cols); if (top > Math.max(0, lines - rows)) top = Math.max(0, lines - rows);
         for (var c:Number = 0; c < slots.length; c++) {
             var s:SwlPadSlot = slots[c]; var i:Number = top * cols + c; s.mc._visible = i < most; if (!s.mc._visible) continue; var p:Number = only == undefined ? i : only[i]; var it:Object = v.GetItemAt(p);
-            s.item(host, it); s.pick._visible = here && i == sel; s.mc._alpha = owner.shade == undefined ? 100 : owner.shade(p, it, this);
+            s.item(host, it); s.glow(owner.marks.n > 0 && SwlPadFresh.has(owner.marks, p, it)); s.pick._visible = here && i == sel; s.mc._alpha = owner.shade == undefined ? 100 : owner.shade(p, it, this);
         }
         SwlPadArt.slide(bar, top, rows, lines);
     }

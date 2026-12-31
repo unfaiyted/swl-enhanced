@@ -9,10 +9,9 @@
 #include <vector>
 #include "patch.h"
 #include "links.h"
+#include "history.h"
 namespace chat {
-enum { KEEP = 200, NEWS = 40 };
-struct Line { unsigned n; std::string tab, channel, from, text, at, links; }; // at: the time of day; links: as links.h tells them
-static std::vector<Line> g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; static volatile LONG g_changed; static void (*g_log)(const char*, ...);
+static history::Lines g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; /* the number of the newest line */ static volatile LONG g_changed; static void (*g_log)(const char*, ...);
 static void** g_slot; typedef void (__fastcall *Handler)(void*, void*, void*, void*); static Handler g_was;
 
 // ---------- the client's objects ----------
@@ -24,7 +23,7 @@ enum { NODE_NAME = 0x30, NODE_NAME2 = 0x4C, CHANNEL_NAME = 0x1C, CHANNEL_NAME2 =
 using links::plain;
 static void add(const std::string& tab, const std::string& channel, const std::string& from, const std::string& text, const std::string& links = "") {
     SYSTEMTIME c; GetLocalTime(&c); char at[8]; snprintf(at, sizeof at, "%02u:%02u", c.wHour % 100u, c.wMinute % 100u);
-    AcquireSRWLockExclusive(&g_lock); g_lines.push_back({++g_count, tab, channel, from, text, at, links}); if (g_lines.size() > KEEP) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
+    AcquireSRWLockExclusive(&g_lock); g_lines.add(tab, channel, from, text, at, links); g_count = g_lines.count; ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
 }
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
@@ -56,16 +55,15 @@ static void** findNote(HMODULE m) { // the tab's own function for a line without
 }
 
 // ---------- for the UI: chat.xml has the latest lines, chatall.xml everything kept ----------
-static std::string xml(const std::string& s) { std::string o; for (char c : s) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
-static void write(const char* path, size_t most) {
-    std::string t = "<Chat>\n"; char n[32]; AcquireSRWLockShared(&g_lock); for (size_t i = g_lines.size() > most ? g_lines.size() - most : 0; i < g_lines.size(); i++) { auto& l = g_lines[i]; snprintf(n, sizeof n, "<L n=\"%u\" w=\"", l.n); t += n + xml(l.tab) + "\" c=\"" + xml(l.channel) + "\" f=\"" + xml(l.from) + "\" t=\"" + xml(l.text) + "\" h=\"" + xml(l.at) + (l.links.empty() ? "" : "\" k=\"" + xml(l.links)) + "\"/>\n"; } ReleaseSRWLockShared(&g_lock); t += "</Chat>\n";
-    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok) MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING); }
+static unsigned write(const char* path, bool everything) { // the number of the newest line in it; 0: not written
+    AcquireSRWLockExclusive(&g_lock); std::string t = g_lines.file(everything); unsigned n = g_lines.count; ReleaseSRWLockExclusive(&g_lock); // only copied in here: the client's thread may be waiting with the next line
+    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && (!everything || (g_lines.whole = n, true))) return n; } return 0;
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
     WIN32_FILE_ATTRIBUTE_DATA a; FILETIME born, x, y, z; if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a)) return; if (!GetProcessTimes(GetCurrentProcess(), &born, &x, &y, &z) || CompareFileTime(&a.ftLastWriteTime, &born) < 0) { DeleteFileA(path); return; }
     FILE* f = fopen(path, "rb"); if (!f) return; static char l[16384]; while (fgets(l, sizeof l, f)) { std::string s = l; auto at = [&](const char* k) { std::string q = std::string(" ") + k + "=\""; size_t i = s.find(q); if (i == std::string::npos) return std::string(); i += q.size(); size_t e = s.find('"', i); return e == std::string::npos ? std::string() : unxml(s.substr(i, e - i)); };
-        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count) { g_count = n; g_lines.push_back({n, at("w"), at("c"), at("f"), at("t"), at("h"), at("k")}); } } fclose(f);
+        if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count && s.back() == '\n') { g_count = n; g_lines.put(n, at("w"), at("c"), s); } } fclose(f);
 }
 static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static unsigned g_told; // the number the UI is given, once the file is there
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {
@@ -74,10 +72,11 @@ static void start(const char* news, const char* all, void (*log)(const char*, ..
     g_was = (Handler)*g_slot; if (!poke(g_slot, (void*)hear)) { g_slot = 0; return; } log("chat: listening");
     g_noteSlot = findNote(GetModuleHandleA(0)); if (g_noteSlot) { g_noteWas = (Note)*g_noteSlot; if (!poke(g_noteSlot, (void*)note)) g_noteSlot = 0; } if (!g_noteSlot) log("chat: answers the game puts into a tab directly are not heard");
 }
-static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, KEEP); } // lets a call in progress finish
-static void publish(DWORD now) {
-    static DWORD next, nextAll; static bool all; if (g_changed && (LONG)(now - next) >= 0) { next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); unsigned n = g_count; ReleaseSRWLockShared(&g_lock); if (!g_told) write(g_all, KEEP); write(g_news, NEWS); g_told = n; all = true; }
-    if (all && (LONG)(now - nextAll) >= 0) { nextAll = now + 5000; all = false; write(g_all, KEEP); }
+static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, true); } // lets a call in progress finish
+static void publish(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
+    static DWORD next, nextAll; if ((LONG)(now - next) < 0) return; bool fresh = g_changed != 0, all = g_told && g_told != g_lines.whole && (LONG)(now - nextAll) >= 0; if (!fresh && !all) return;
+    next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); bool piled = g_lines.piled(); ReleaseSRWLockShared(&g_lock); if (!g_told || piled || all) { nextAll = now + 5000; write(g_all, true); }
+    if (unsigned n = write(g_news, false)) g_told = n; else InterlockedExchange(&g_changed, 1); // told is what the file really has: lines come while we write, and a UI that finds more than it was told takes that for a new start and reads everything again. chat.xml comes last, so it is never behind chatall.xml
 }
 
 }
