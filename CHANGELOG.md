@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **Things for a mission have their picture in the list of what you got,** such as a rat corpse or a lump of coal. The game keeps them in a bag of their own, where the list did not look. Not tried in the game yet
 - **Coordinates on our map:** your place in the corner, small map and large, and below it the place under the cursor or the mouse. On a sign it is the place of the sign. Settings, map: "Coordinates". Not tried in the game yet
 - **Gear sets work for a character without any, and after a change of zone.** The page said "The game has not loaded your sets yet" and offered nothing. The game forgets with every new zone that it has loaded them, so we no longer rely on that. Your first set can be saved at once; Square saves it under a name you type. New in the menu of a set (Square): rename and delete, which asks first. With the controller and the mouse. Not tried in the game yet
 - The warning "in a saved set" before an item is sold or used up in crafting was missing for the same reason, and so was keeping a set from a chat link
