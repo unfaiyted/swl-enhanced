@@ -20,6 +20,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_KEYUP && w == '1') printf("UP 1\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_MOUSEMOVE && g_aiming) { int by = (short)LOWORD(l) - g_mid.x; if (by) { g_turn += by; POINT p = g_mid; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); } }
     if (m == WM_KEYUP && w != 'W') printf("up %02X\n", (unsigned)w);
+    if (getenv("FAKE_CODES") && (m == WM_KEYDOWN || m == WM_KEYUP)) printf("code %02X %lx\n", (unsigned)w, (long)l);
     if (m == WM_KEYDOWN && w != 'W' && g_onKey) g_onKey((int)w);
     static bool mods = getenv("FAKE_MODS") != 0; if (mods && m == WM_KEYDOWN && !(w >= VK_SHIFT && w <= VK_MENU)) { int b = (GetKeyState(VK_LSHIFT) < 0) | (GetKeyState(VK_LCONTROL) < 0) << 1 | (GetKeyState(VK_LMENU) < 0) << 2; if (b) printf("mods %02X %d\n", (unsigned)w, b); } // as the client asks for them
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
@@ -155,6 +156,7 @@ int main(int c, char**) {
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
             else if (n - kt > 45 && (keys[ki] == 0x803 || keys[ki] == 0x804)) { kt = n; pointer(keys[ki++] == 0x804); } // it aims, or shows its pointer
+            else if (n - kt > 45 && (keys[ki] & ~0x10FF) == 0x2000) { kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, vk == VK_NUMPAD1 ? 0x4F : (BYTE)MapVirtualKeyA(vk, 0), keys[ki] & 0x1000 ? KEYEVENTF_KEYUP : 0, 0); ki++; } // 0x20xx: goes down and stays there, 0x30xx: goes up. Wine names no scan code for the number pad; a keyboard has one
             else if (n - kt > 45 && (keys[ki] & ~0xFF) == 0x4000) { kt = n; BYTE vk = (BYTE)keys[ki]; if (!kd) keybd_event(VK_MENU, 0, 0, 0); keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (kd) { keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0); ki++; } kd = !kd; } // 0x40xx: with Alt
             else if (n - kt > 45 && keys[ki] >= 0x800) { kt = n; int v = keys[ki]; if (v >= 0x1000000) { POINT p = {v >> 12 & 0xFFF, v & 0xFFF}; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); ki++; } // 0x1xxxyyy: the mouse goes there, 801 left button, 802 middle, 805 the fourth, 806 right
                 else if (v >= 0x805) { if (v == 0x805) mouse_event(kd ? MOUSEEVENTF_XUP : MOUSEEVENTF_XDOWN, 0, 0, XBUTTON1, 0); else mouse_event(kd ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0); if (kd) ki++; kd = !kd; } else { bool mid = v & 2; mouse_event(kd ? mid ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_LEFTUP : mid ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); if (kd) ki++; kd = !kd; } }
