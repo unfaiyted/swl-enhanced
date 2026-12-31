@@ -44,6 +44,11 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - One thin line without signs, numbers or a second row: the experience, and on it a small orange mark for the next AP and a blue one for the next SP. Signs and numbers were too much and take room; they stay as a choice
 - At the highest level: a setting that takes the line away altogether
 
+## 6. Our map shows what the game's big map shows
+
+- The user, 2026-12-31: quest markers and other things of the big map are missing on ours
+- Each kind of marker the client draws there, compared with what its `WaypointInterface` hands to us. What it leaves out is fetched as the anima wells are ([map.md](map.md)): people with quests to give first, then the rest
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
