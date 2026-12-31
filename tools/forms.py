@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+# What our own logs can say, taken from the sources: every text in them is a form a line may have, every word in them a word a line may hold. src/sieve.h lets nothing else of a log into a problem report (docs/report.md).
+# usage: tools/forms.py > build/gen/forms.h   Made anew by build.sh, so a new line of the log is known without anybody thinking of it.
+import re, sys, os, glob
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+def texts(path):
+    s = open(path, encoding='utf-8', errors='replace').read(); out = []; i = 0; run = None
+    while i < len(s): # texts in quotes, as C joins them; without comments and letters in single quotes
+        m = re.compile(r'\s+|//[^\n]*|/\*.*?\*/', re.S).match(s, i)
+        if m: i = m.end(); continue
+        m = re.compile(r'(?:u8|L)?"((?:[^"\\\n]|\\.)*)"', re.S).match(s, i)
+        if m: run = (run or '') + m.group(1); i = m.end(); continue
+        if run is not None: out.append(run); run = None
+        m = re.compile(r"'(?:[^'\\\n]|\\.)+'|[A-Za-z0-9_]+").match(s, i); i = m.end() if m else i + 1
+    if run is not None: out.append(run)
+    return out
+def plain(t): # the few escapes that a line can have; None: not a line of a log
+    t = re.sub(r'(\\r|\\n|\\t)+$', '', t); t = re.sub(r'^(\\r|\\n)+', '', t); t = t.replace('\\"', '"').replace("\\'", "'"); u = t.replace('\\\\', '\1')
+    return None if '\\' in u or not re.fullmatch(r'[\x20-\x7e\x01]*', u) else u.replace('\1', '\\')
+code = sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp')); addons = sorted(glob.glob('addons/*/*.h') + glob.glob('addons/*/*.cpp')); forms, words = set(), set()
+for f in code + addons:
+    for t in texts(f):
+        u = plain(t)
+        if u is None: continue
+        rest = re.sub(r'%[-+ #0]*[\d*]*(?:\.[\d*]+)?(?:hh|h|ll|l|z|I64)?[a-zA-Z%]', ' ', u)
+        for w in re.findall(r'[A-Za-z]+', rest): words.add(w.lower())
+        if len(re.findall(r'[A-Za-z]', rest)) >= 4 and (' ' in u.strip() or ':' in u) and len(u) <= 400: forms.add(u)
+for f in sorted(glob.glob('ui/*.as')): # what the UI says about itself in the client's log: only how such a line begins
+    for t in re.findall(r'\bsay\("([^"\\]*)"', open(f, encoding='utf-8').read()):
+        if len(re.findall('[A-Za-z]', t)) >= 5 and ':' in t or t.startswith('started'): forms.add('UI ' + t); words.update(w.lower() for w in re.findall('[A-Za-z]+', t))
+for f in sorted(glob.glob('addons/*/*.ini')) + ['src/swlpad.ini']: # the names of switches and settings, and the sections
+    for k in re.findall(r'^\s*\[?([A-Za-z][A-Za-z0-9]*)', open(f, encoding='utf-8', errors='replace').read(), re.M): words.add(re.sub(r'\d+$', '', k).lower())
+words = {w for w in words if 1 < len(w) <= 24} | {'a', 'i', 'x', 'y', 's', 'r', 'l'}
+q = lambda t: '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('??', '?""?') + '"'
+print('// made by tools/forms.py, not kept in the repository\n#pragma once\nnamespace sieve {\nstatic const char* const kForms[] = {'); print(',\n'.join(q(t) for t in sorted(forms))); print('};\nstatic const char* const kWords[] = {')
+print(',\n'.join(','.join(q(w) for w in l) for l in [sorted(words)[i:i + 12] for i in range(0, len(words), 12)])); print('};\n}')

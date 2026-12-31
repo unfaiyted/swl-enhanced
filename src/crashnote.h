@@ -1,0 +1,54 @@
+// A note of our own about a crash of the game, swlpad\logs\0.crash.txt: what happened where, the way there, the DLLs, where the other threads were. Addresses, names of DLLs and numbers only: nothing of what is in memory is copied, for that can be a name, chat or a key.
+// The program is broken when this runs. So a thread that was made at the start does the work, on a stack of its own, while the broken one waits for it, three seconds at most; nothing here takes memory, a lock or a function of the C library, everything read is read so that it may be missing, and what is known is written at once, the riskiest part (other threads) last. Whatever comes of it, the client's own way to deal with a crash goes on as always. Test: test/crash.sh
+#pragma once
+#include <windows.h>
+#include <tlhelp32.h>
+#include "session.h"
+namespace crashnote {
+enum { MODULES = 300, WAYS = 48, THREADWAYS = 12, PATIENCE = 3000, WORKTIME = 2300 };
+struct Module { DWORD base, end, from, to, stamp, ver[2]; char name[40]; }; static Module g_m[MODULES]; static int g_modules;
+static char g_path[MAX_PATH + 48], g_b[4096]; static int g_n; static HANDLE g_file, g_go, g_done; static volatile LONG g_did, g_ready; static DWORD g_writer, g_broken, g_from, g_began, g_since; static CONTEXT g_ctx, g_other; static EXCEPTION_RECORD g_rec; static DWORD g_stack[1024]; static session::Box* g_box; static bool g_itself;
+static bool get(DWORD at, void* to, DWORD n) { SIZE_T r = 0; return ReadProcessMemory(GetCurrentProcess(), (void*)at, to, n, &r) && r == n; }
+static void out() { DWORD w; if (g_n) WriteFile(g_file, g_b, g_n, &w, 0); g_n = 0; }
+static void add(const char* s) { while (*s) { if (g_n == (int)sizeof g_b) out(); g_b[g_n++] = *s++; } }
+static void hex(DWORD v) { char t[9]; int i = 8; t[8] = 0; do t[--i] = "0123456789abcdef"[v & 15]; while (v >>= 4); add(t + i); }
+static void num(DWORD v) { char t[11]; int i = 10; t[10] = 0; do t[--i] = (char)('0' + v % 10); while (v /= 10); add(t + i); }
+static void two(DWORD v) { if (v < 10) add("0"); num(v); }
+
+static void version(Module& m, const IMAGE_NT_HEADERS32& t) { // from its resources as they lie in memory
+    const DWORD root = t.OptionalHeader.DataDirectory[2].VirtualAddress; if (!root || root > m.end - m.base) return; DWORD at = m.base + root; for (int depth = 0; depth < 3; depth++) { IMAGE_RESOURCE_DIRECTORY d; if (!get(at, &d, sizeof d)) return; const int n = d.NumberOfNamedEntries + d.NumberOfIdEntries; bool found = false;
+        for (int i = 0; i < n && i < 200 && !found; i++) { DWORD e[2]; if (!get(at + sizeof d + i * 8, e, 8)) return; if (depth || e[0] == 16) { found = true; at = m.base + root + (e[1] & 0x7FFFFFFF); if (!(e[1] >> 31) != (depth == 2)) return; } } if (!found) return; }
+    DWORD data[2]; if (!get(at, data, 8) || data[1] < 0x5C) return; DWORD info[4]; if (get(m.base + data[0] + 0x28, info, 16) && info[0] == 0xFEEF04BD) { m.ver[0] = info[2]; m.ver[1] = info[3]; } }
+static void modules() { // from the list Windows keeps in the process itself: asking for it could wait for a lock that the broken thread has
+    DWORD peb, ldr, head, at; if (!(peb = __readfsdword(0x30)) || !get(peb + 0xC, &ldr, 4) || !ldr) return; head = ldr + 0xC; if (!get(head, &at, 4)) return; static struct { DWORD link[6], base, entry, size; WORD full[2]; DWORD fullAt; WORD len, room; DWORD nameAt; } e; static WCHAR w[40];
+    for (int i = 0; i < 1000 && at && at != head && g_modules < MODULES; i++) { if (!get(at, &e, sizeof e)) return; at = e.link[0]; if (!e.base) continue; Module& m = g_m[g_modules]; m.base = m.from = e.base; m.end = m.to = e.base + e.size; int n = e.len / 2; if (n > 39) n = 39; if (n < 1 || !get(e.nameAt, w, n * 2)) continue;
+        for (int k = 0; k < n; k++) { const WCHAR c = w[k]; m.name[k] = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '.' || c == '-' ? (char)c : '_'; } m.name[n] = 0; IMAGE_DOS_HEADER d; IMAGE_NT_HEADERS32 t; if (get(m.base, &d, sizeof d) && get(m.base + d.e_lfanew, &t, sizeof t)) { m.stamp = t.FileHeader.TimeDateStamp; m.from = m.base + t.OptionalHeader.BaseOfCode; m.to = m.from + t.OptionalHeader.SizeOfCode; if (m.to > m.end || m.to < m.from) m.to = m.end; version(m, t); } g_modules++; } }
+static const Module* in(DWORD a) { for (int i = 0; i < g_modules; i++) if (a >= g_m[i].base && a < g_m[i].end) return &g_m[i]; return 0; }
+static void place(DWORD a) { if (const Module* m = in(a)) { add(m->name); add("+"); hex(a - m->base); return; } add("?"); MEMORY_BASIC_INFORMATION r; if (VirtualQuery((void*)a, &r, sizeof r) && r.State == MEM_COMMIT) { hex((DWORD)r.AllocationBase); add("+"); hex(a - (DWORD)r.AllocationBase); } else hex(a); } // code outside of any DLL: with the beginning of its piece of memory
+static bool called(DWORD a) { const Module* m = in(a); BYTE c[7]; if (!m || a < m->from + 7 || a >= m->to || !get(a - 7, c, 7)) return false; return c[2] == 0xE8 || (c[5] == 0xFF && (c[6] & 0x38) == 0x10) || (c[4] == 0xFF && (c[5] & 0xF8) == 0x50) || (c[1] == 0xFF && (c[2] & 0x38) == 0x10) || (c[3] == 0xFF && c[4] == 0x54); } // is there a call right before it?
+static void ways(DWORD esp, int most, DWORD bytes) { // what on the stack is a return address. Older calls may be among it
+    int n = 0; bool any = false; DWORD was = 0; for (DWORD at = esp & ~3u, end = at + bytes; at < end && at > 0xFFFF && n < most;) { DWORD size = 4096 - (at & 4095); if (!get(at, g_stack, size)) break; at += size; for (DWORD i = 0; i < size / 4 && n < most; i++) { const DWORD a = g_stack[i]; if (a == was || !called(a)) continue; was = a; add(any ? " " : "  from "); any = true; place(a); n++; } } if (any) add("\r\n"); }
+static void threads() {
+    HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); if (s == INVALID_HANDLE_VALUE) return; static THREADENTRY32 e; e.dwSize = sizeof e; int n = 0; add("other threads\r\n"); out();
+    for (BOOL o = Thread32First(s, &e); o && n < 200; o = Thread32Next(s, &e)) { if (e.th32OwnerProcessID != GetCurrentProcessId() || e.th32ThreadID == g_broken || e.th32ThreadID == g_writer) continue; if (GetTickCount() - g_began > WORKTIME) { add("  no more time\r\n"); break; } HANDLE h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, e.th32ThreadID); if (!h) continue; n++;
+        bool ok = false; if (SuspendThread(h) != (DWORD)-1) { g_other.ContextFlags = CONTEXT_CONTROL; ok = GetThreadContext(h, &g_other); ResumeThread(h); } CloseHandle(h); if (!ok) continue; add("thread "); hex(e.th32ThreadID); add(" at "); place(g_other.Eip); add("\r\n"); ways(g_other.Esp, THREADWAYS, 8192); out(); } // it runs again while its stack is looked through: a stale way back is better than a thread that stands
+    CloseHandle(s); }
+static void write() {
+    g_began = GetTickCount(); if (!g_file) return; SYSTEMTIME t; GetLocalTime(&t); const DWORD at = g_from ? g_from : g_ctx.Eip;
+    add(g_itself ? "The game ended itself after an error\r\nwhen " : "The game crashed\r\nwhen "); num(t.wYear); add("-"); two(t.wMonth); add("-"); two(t.wDay); add(" "); two(t.wHour); add(":"); two(t.wMinute); add(":"); two(t.wSecond); add("\r\n");
+    if (g_box) { add("after "); num(g_box->alive / 1000); add(" s, last picture at "); num(g_box->picture / 1000); add(" s, zone "); num(g_box->zone); add("\r\n"); }
+    add("code "); hex(g_rec.ExceptionCode); if ((g_rec.ExceptionCode == 0xC0000005 || g_rec.ExceptionCode == 0xC0000006) && g_rec.NumberParameters > 1) { add(g_rec.ExceptionInformation[0] == 8 ? " running " : g_rec.ExceptionInformation[0] ? " writing " : " reading "); hex(g_rec.ExceptionInformation[1]); } add("\r\nthread "); hex(g_broken); add("\r\n"); out(); // that much is safe
+    modules(); add("at "); place(at); add("\r\n"); const DWORD r[] = {g_ctx.Eax, g_ctx.Ebx, g_ctx.Ecx, g_ctx.Edx, g_ctx.Esi, g_ctx.Edi, g_ctx.Ebp, g_ctx.Esp, g_ctx.Eip, g_ctx.EFlags}; static const char* const n[] = {"eax ", " ebx ", " ecx ", " edx ", " esi ", " edi ", " ebp ", " esp ", " eip ", " flags "}; for (int i = 0; i < 10; i++) { add(n[i]); hex(r[i]); } add("\r\n"); ways(g_ctx.Esp, WAYS, 64 << 10); out();
+    add("modules\r\n"); for (int i = 0; i < g_modules; i++) { const Module& m = g_m[i]; add("  "); add(m.name); add(" "); hex(m.base); add(" "); hex(m.end - m.base); add(" "); hex(m.stamp); if (m.ver[0] | m.ver[1]) { add(" version "); num(m.ver[0] >> 16); add(","); num(m.ver[0] & 0xFFFF); add(","); num(m.ver[1] >> 16); add(","); num(m.ver[1] & 0xFFFF); } add("\r\n"); } out();
+    threads(); add("that is all of it\r\n"); out(); }
+static DWORD WINAPI run(void*) { g_ready = 1; if (WaitForSingleObject(g_go, INFINITE) == WAIT_OBJECT_0) { write(); SetEvent(g_done); } return 0; }
+static void prepare(const char* dir, session::Box* box) { session::file(g_path, sizeof g_path, dir, 0, "crash.txt"); g_file = CreateFileA(g_path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, CREATE_ALWAYS, FILE_FLAG_WRITE_THROUGH, 0); if (g_file == INVALID_HANDLE_VALUE) g_file = 0; /* open from the start on, and empty: opening takes memory, which a broken heap has none of */ g_box = box; g_go = CreateEventA(0, TRUE, FALSE, 0); g_done = CreateEventA(0, TRUE, FALSE, 0); if (HANDLE t = g_go && g_done ? CreateThread(0, 64 << 10, run, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, &g_writer) : 0) CloseHandle(t); }
+static void leave() { if (g_writer && GetCurrentThreadId() == g_writer) { SetEvent(g_done); ExitThread(0); } } // the note itself broke: only our thread ends, with what it had written, and the game's own way goes on
+// Once for a game: what comes after the first crash is mostly a consequence of it. itself: the client ends its process, from: the place where it does
+__attribute__((noinline)) static void note(EXCEPTION_POINTERS* p, bool itself = false, DWORD from = 0, DWORD code = 0) {
+    if (!*g_path) return; if (InterlockedExchange(&g_did, 1)) { const DWORD t = GetTickCount() - g_since; if (g_ready && t < PATIENCE && GetCurrentThreadId() != g_writer) WaitForSingleObject(g_done, PATIENCE - t); return; } // another thread breaks as well, and would end the game in the middle of the note
+    g_since = GetTickCount(); g_broken = GetCurrentThreadId(); g_itself = itself; g_from = from; if (g_box) { g_box->end = itself ? session::ITSELF : session::CRASHED; g_box->code = p && p->ExceptionRecord ? p->ExceptionRecord->ExceptionCode : code; }
+    if (p && p->ExceptionRecord && p->ContextRecord) { g_rec = *p->ExceptionRecord; g_ctx = *p->ContextRecord; } else { g_rec.ExceptionCode = code; g_ctx.Esp = g_ctx.Ebp = (DWORD)__builtin_frame_address(0); g_ctx.Eip = from; }
+    if (g_ready) { SetEvent(g_go); WaitForSingleObject(g_done, PATIENCE); } else if (g_rec.ExceptionCode != 0xC00000FD) write(); // before our thread could begin: only here, unless it is the stack itself that has run out
+}
+}

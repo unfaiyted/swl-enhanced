@@ -1,0 +1,45 @@
+// How did the last game end? swlpad\logs\0.box is a small file that the loader keeps mapped into the game's memory while it runs: a few numbers, written by plain stores, so they cost nothing and are on the disk also when the game crashes, is ended from outside or never gets as far as our core.
+// At a normal end the mark "closed" is set. The launcher's part asks once if it is not there (launcher.cpp), and the problem report reads it (report.h). Kept with it: the logs of the last five starts, swlpad\logs\1.log and so on, each with its .box and .crash.txt (empty if it did not crash).
+#pragma once
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+namespace session {
+enum { KEPT = 5, SMALL = 300 << 10 }; enum End { RUNNING, CLOSED, CRASHED, ITSELF }; // ITSELF: the client ended its own process after an error it found
+enum Step { LOADED = 1, GRAPHICS, PICTURE, CORE, WORLD };  // how far it came; higher ones say nothing about lower ones
+struct Box { char magic[8]; DWORD size, pid; ULONGLONG started, boot; /* 100 ns, UTC */ volatile DWORD alive, picture /* ms since the start, at the last sign of life and the last picture; 0: none yet */, steps /* bits of Step */, end, code, zone, cores /* how many were loaded */; volatile LONG asked; char exe[32], version[24]; };
+static const char MAGIC[8] = "SWLBOX1";
+inline ULONGLONG clock() { FILETIME f; GetSystemTimeAsFileTime(&f); return (ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime; }
+inline ULONGLONG booted() { static auto ticks = (ULONGLONG(WINAPI*)())(void*)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetTickCount64"); return clock() - (ticks ? ticks() : GetTickCount()) * 10000ull; }
+inline void file(char* o, size_t n, const char* dir, int which, const char* kind) { snprintf(o, n, "%sswlpad\\logs\\%d.%s", dir, which, kind); }
+
+// ---------- in the game: the loader ----------
+inline bool turn(const char* dir) { // the files of the last start move up by one. False: another game holds them, then nothing is kept of this one
+    char a[MAX_PATH + 48], b[MAX_PATH + 48]; snprintf(a, sizeof a, "%sswlpad", dir); CreateDirectoryA(a, 0); snprintf(a, sizeof a, "%sswlpad\\logs", dir); CreateDirectoryA(a, 0);
+    snprintf(a, sizeof a, "%sswlpad.log", dir); file(b, sizeof b, dir, 0, "log"); if (!MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING) && (GetLastError() == ERROR_SHARING_VIOLATION || GetLastError() == ERROR_LOCK_VIOLATION)) return false; // first: if this one is in use, so are the others
+    static const char* const kinds[] = {"log", "box", "crash.txt"}; for (int i = KEPT; i > 0; i--) for (const char* k : kinds) { file(a, sizeof a, dir, i - 1, k); file(b, sizeof b, dir, i, k); if (!MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING)) DeleteFileA(b); } return true;
+}
+inline void trim(const char* dir) { // a long log keeps its beginning and its end. On a thread of ours, after the start
+    char p[MAX_PATH + 48]; file(p, sizeof p, dir, 1, "log"); HANDLE h = CreateFileA(p, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return; const DWORD n = GetFileSize(h, 0); enum { HEAD = 60 << 10, TAIL = 200 << 10 }; if (n == INVALID_FILE_SIZE || n <= SMALL) { CloseHandle(h); return; }
+    static char b[TAIL]; DWORD got = 0, w = 0; SetFilePointer(h, (LONG)(n - TAIL), 0, FILE_BEGIN); if (ReadFile(h, b, TAIL, &got, 0) && got) { DWORD from = 0; while (from < got && b[from] != '\n') from++; SetFilePointer(h, HEAD, 0, FILE_BEGIN); WriteFile(h, "\r\n...\r\n", 7, &w, 0); if (from + 1 < got) WriteFile(h, b + from + 1, got - from - 1, &w, 0); SetEndOfFile(h); } CloseHandle(h);
+}
+inline void name(char (&o)[48], DWORD pid) { snprintf(o, sizeof o, "Local\\swlpad-box-%lu", pid); }
+inline Box* begin(const char* dir, const char* exe) { // null: the folder cannot be written; the game does not care
+    char p[MAX_PATH + 48], n[48]; file(p, sizeof p, dir, 0, "box"); HANDLE f = CreateFileA(p, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, CREATE_ALWAYS, 0, 0); if (f == INVALID_HANDLE_VALUE) return 0; name(n, GetCurrentProcessId());
+    { char zero[sizeof(Box)] = {}; DWORD w = 0; if (!WriteFile(f, zero, sizeof zero, &w, 0) || w != sizeof zero) { CloseHandle(f); DeleteFileA(p); return 0; } } // written once in full: on a full disk a mapped file would end the game at the first store
+    HANDLE m = CreateFileMappingA(f, 0, PAGE_READWRITE, 0, sizeof(Box), n); CloseHandle(f); Box* b = m ? (Box*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Box)) : 0; if (!b) return 0; // m stays open: the core finds it by its name
+    b->size = sizeof(Box); b->pid = GetCurrentProcessId(); b->started = clock(); b->boot = booted(); lstrcpynA(b->exe, exe, sizeof b->exe); b->steps = 1 << LOADED; memcpy(b->magic, MAGIC, 8); return b;
+}
+// ---------- in the game: the core ----------
+inline Box* find() { static Box* b; static bool looked; if (looked) return b; looked = true; char n[48]; name(n, GetCurrentProcessId()); if (HANDLE m = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, n)) { b = (Box*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Box)); CloseHandle(m); if (b && memcmp(b->magic, MAGIC, 8)) { UnmapViewOfFile(b); b = 0; } } return b; } // null with an older loader
+
+// ---------- afterwards ----------
+inline bool read(const char* dir, int which, Box* b) { char p[MAX_PATH + 48]; file(p, sizeof p, dir, which, "box"); HANDLE h = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return false; DWORD n = 0; const bool ok = ReadFile(h, b, sizeof *b, &n, 0) && n == sizeof *b && !memcmp(b->magic, MAGIC, 8) && b->size == sizeof *b; CloseHandle(h); if (ok) b->exe[31] = b->version[23] = 0; return ok; }
+inline void asked(const char* dir) { char p[MAX_PATH + 48]; file(p, sizeof p, dir, 0, "box"); HANDLE h = CreateFileA(p, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return; const LONG yes = 1; DWORD w; SetFilePointer(h, (LONG)offsetof(Box, asked), 0, FILE_BEGIN); WriteFile(h, &yes, 4, &w, 0); CloseHandle(h); }
+enum How { FINE, CRASH, ERROR_, STILL, EARLY, AWAY, OFF }; // STILL: no picture any more, then ended from outside; EARLY: gone while it was starting; AWAY: gone without a word; OFF: the computer was shut down or started anew
+enum { STOOD = 8000, YOUNG = 30000 };
+inline How judge(const Box& b, ULONGLONG boot) { // of a game that does not run any more
+    if (b.end == CLOSED) return FINE; if (b.end == CRASHED) return CRASH; if (b.end == ITSELF) return ERROR_; const DWORD last = b.picture ? b.picture : 0; if (last && b.alive > last + STOOD) return STILL; const LONGLONG d = (LONGLONG)(boot - b.boot); if (d > 600000000 || d < -36000000000ll) return OFF; // a minute: the clock is set now and then; backwards only by more than an hour
+    return !last || b.alive < YOUNG ? EARLY : AWAY; }
+inline const char* text(How h) { return h == FINE ? "closed normally" : h == CRASH ? "crashed" : h == ERROR_ ? "ended itself after an error" : h == STILL ? "stood still and was ended" : h == EARLY ? "ended while it was starting" : h == AWAY ? "was ended from outside, or went without a word" : "was open when the computer was shut down"; }
+}
