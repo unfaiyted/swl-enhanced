@@ -1,9 +1,9 @@
 // Windows that have been closed for a while are taken away with all their parts, and a new one, still without parts, takes their place: the client goes through everything there is, also hidden things (docs/performance.md).
-// When: a minute after it was closed; one that was opened three times within five minutes is in use, and stays until five minutes after. Only in a quiet moment: no fight, no window open, and the player has stood still for two seconds, as taking a large one away is work for the client in one step. One at a time.
+// When: half a minute after it was closed; one that was opened three times within five minutes is in use, and stays until five minutes after. Only in a quiet moment: no fight, no window open, and the player has stood still for two seconds, as taking a large one away is work for the client in one step. One at a time.
 // And all that are closed at once after a teleport within the zone that we stay for (SwlPadArrive), in the long frame there is anyway. Any other change of place loads all of our UI anew, so nothing is left of them.
 // Not here: main menu, target menu and keyboard, which are opened with a press in play, and the small windows.
 class SwlPadIdle {
-    static var LONG:Number = 60000; static var USED:Number = 300000; static var OFTEN:Number = 3; static var STEP:Number = 2000; // ms closed; the same for one in use, and the time in which OFTEN openings make it so; ms between two looks, each takes away one window at most
+    static var LONG:Number = 30000; static var USED:Number = 300000; static var OFTEN:Number = 3; static var STEP:Number = 2000; // ms closed; the same for one in use, and the time in which OFTEN openings make it so; ms between two looks, each takes away one window at most
     static var ALL:Array = [[1, "menu", 20], [2, "bags", 21], [4, "quests", 23], [6, "travel", 24], [7, "gear", 25], [8, "skills", 26], [16, "bankwindow", 33], [19, "agents", 65], [20, "lore", 66], [22, "petwindow", 36], [23, "daily", 37], [24, "tradewindow", 38], [25, "cabal", 39], [26, "craft", 40], [27, "group", 49], [29, "wardrobe", 67], [30, "inspect", 68], [32, "addons", 71], [34, "hotbar", 51], [35, "padmenu", 53]]; // screen, clip, depth: as in SwlPadBar
     static var came:Array = []; // when each was opened, the last few times
     var host:SwlPadBar; var at:Number; var used:Array; var place:String;
