@@ -1,10 +1,10 @@
 # Plan for 0.1.0-pre.8
 
-Written 2026-12-31, after the first evening with pre.7: hotbars and first start are "a good improvement". This is what the user asked for next. Nothing of it is built yet.
+Written 2026-12-31, after the first evening with pre.7: hotbars and first start are "a good improvement". This is what the user asked for next. Being built since the same day.
 
 ## 1. Keys of the hotbars (first, the others lean on it)
 
-**While our hotbars stand in for the game's bar, the game's keys for its ability bar do nothing.**
+**While our hotbars stand in for the game's bar, the game's keys for its ability bar do nothing.** Seen in the game: a key of the game's bar sets something off, and nothing on the screen says why. The user will try the hotbars in fights only when this and the keys for each slot are there.
 
 - Meant are the keys of "Action Bar" in the game's key settings (at first Q, 1, 2, E, Z, the fourth mouse button), and those for potion, gadget and quick items, whose slots are on ours too
 - The DLL keeps the key press from the game; the game's key settings are not changed. So everything is back the moment somebody returns to the game's bar, and also if our mod is taken out or the game ends badly. Our slots send the game's keys themselves, marked as ours, and those still pass
@@ -39,6 +39,11 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - It takes the place of "Move the hotbars", so there is one way to move things
 - Loaded only when it is opened, as the small interface has to stay small
 
+## 5. The experience line, as small as it can be
+
+- One thin line without signs, numbers or a second row: the experience, and on it a small orange mark for the next AP and a blue one for the next SP. Signs and numbers were too much and take room; they stay as a choice
+- At the highest level: a setting that takes the line away altogether
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
@@ -53,9 +58,7 @@ What was built for pre.7 is in the [change list](../CHANGELOG.md). All of it pas
 - **Picking up a controller while playing with the mouse** ([styles.md](styles.md))
 - **Tab and clicks for targets** ([targeting.md](targeting.md)): whether Shift+Tab also dodges, and which way of keeping an enemy is best
 - **The agents' window after a contract:** ours, on the missions
-- **The marks for AP and SP** on the experience line, also with a character at the highest level
-- **Free camera** ([movement.md](movement.md)). Then: for everybody, or only outside fights?
-- **The launcher starting the game by itself**, and Shift held to stop it ([client/launcher.md](client/launcher.md))
+- Seen and fine (2026-12-31): the free camera, used for some time, and the launcher starting the game by itself. Still open: Shift held to stop that
 - **Four switches of Perf that are off:** `keeppics`, `resting`, `foresee`, `beside` ([trials.md](trials.md)). `beside` can only help on real Windows
 - `/pad cost 60` typed before a fight: what the chat costs there is still not known
 
