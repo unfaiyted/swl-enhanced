@@ -2,14 +2,14 @@
 class SwlPadTry {
     static var OF:Object = {Quests:["Quests"], Loot:["Loot"], Party:["Party"], Cast:["Cast"], CastTarget:["Cast", "2"], Health:["Frames"], Target:["Frames", "2"], Xp:["Frames"], Dodge:["Dodge"], Chat:["Chat"]}; static var ALL:Array = ["Quests", "Frames", "Party", "Cast", "Dodge"]; // first word of a setting: what it changes. Not the loot in ALL: at first it has the place of the party list
     static var EDGE:Number = 10; static var STEPS:Number = 6;
-    var host:SwlPadBar; var mc:MovieClip; var lit:Array; var x:Number; var y:Number; var left:Number; var word:String; var late:Boolean; // late: something has just changed its size, and stands where it belongs in the next frame. lit: what is shown now; x, y: where the window goes; left: in how many frames
+    var host:SwlPadBar; var mc:MovieClip; var lit:Array; var x:Number; var y:Number; var left:Number; var word:String; var late:Boolean; var px:Number; var py:Number; var moved:Boolean; var held:Boolean; // px, py: the mouse; moved: since the last choice; held: chosen with the mouse, and the window must not slip away under it. late: something has just changed its size, and stands where it belongs in the next frame. lit: what is shown now; x, y: where the window goes; left: in how many frames
     function SwlPadTry(m:MovieClip, b:SwlPadBar) { mc = m; host = b; lit = []; left = 0; }
     static function parts(key:String):Array { if (key == undefined) return []; if (key == "HUD.Size") return ALL; var p:Array = OF[key.split(".")[0]]; return p == undefined ? [] : p; }
     function has(p:String):Boolean { for (var i:Number = 0; i < lit.length; i++) if (lit[i] == p) return true; return false; }
     function row(key:String):Void { // the setting that is chosen now; undefined: none, or the window is closed
         var now:Array = parts(key); word = key == undefined ? "" : key.split(".")[0]; if (now.join() == lit.join()) return; var was:Array = lit; lit = now; var i:Number;
         for (i = 0; i < was.length; i++) if (!has(was[i])) one(was[i], false); for (i = 0; i < now.length; i++) { var old:Boolean = false; for (var j:Number = 0; j < was.length; j++) if (was[j] == now[i]) old = true; if (!old) one(now[i], true); }
-        if (key != undefined) aim(STEPS);
+        held = moved == true; moved = false; if (key != undefined) aim(STEPS);
     }
     function one(p:String, v:Boolean):Void { if (p == "Quests") host.tracker.preview(v); else if (p == "Frames") host.frames.preview(v); else if (p == "Party") host.party.preview(v); else if (p == "Cast") host.cast.preview(v); else if (p == "Dodge") host.dodge.preview(v); else if (p == "Loot") host.gains.preview(v); }
     function clips():Array {
@@ -24,5 +24,6 @@ class SwlPadTry {
         left = steps; if (!steps) { mc._x = x; mc._y = y; }
     }
     function again():Void { aim(0); late = true; }
-    function frame():Void { if (late) { late = false; if (lit.length) aim(STEPS); } if (left > 0) { mc._x += (x - mc._x) / left; mc._y += (y - mc._y) / left; left--; } }
+    function under():Boolean { return mc._xmouse >= 0 && mc._ymouse >= 0 && mc._xmouse <= SwlPadMenu.W && mc._ymouse <= SwlPadMenu.H; }
+    function frame():Void { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (px != undefined && (nx != px || ny != py)) moved = true; px = nx; py = ny; if (held && left > 0) { if (under()) return; held = false; } if (late) { late = false; if (lit.length) aim(STEPS); } if (left > 0) { mc._x += (x - mc._x) / left; mc._y += (y - mc._y) / left; left--; } }
 }

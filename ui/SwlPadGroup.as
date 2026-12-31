@@ -16,7 +16,7 @@ class SwlPadGroup {
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 344, 12, 320, 14, "right", false, SwlPadArt.FAINT); light = SwlPadArt.clip(body, "light"); light._y = 23; tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
         for (var t:Number = 0; t < ICONS.length; t++) if (SwlPadIcon.put(tabs[t], "pic", "Icon_Mission_" + ICONS[t], 5, 2, 21) > 0) { var l:TextField = tabs[t].t; l._width -= 30; l._x = 26; }
         finder = SwlPadArt.clip(body, "finder"); SwlPadArt.group(finder, 384, LY - 1, PW + 20, 274); keys = new SwlPadHint(finder, "keys", W - 224, 78, 200, 14, "right", false, SwlPadArt.SOFT);
-        list = new SwlPadList(finder, "list", b, LX + 20, LY, 322, ROWS, RH, 126, 14); for (var r:Number = 0; r < ROWS; r++) { boxes.push(box(finder, "box" + r, LX, LY + r * RH + 5)); var h:MovieClip = SwlPadArt.clip(finder, "head" + r); h._y = LY + r * RH + 1; h.t_ = SwlPadArt.heading(h, "h", LX, 0, 342, ""); h.v_ = SwlPadArt.text(h, "v", LX + 162, 1, 174, 13, "right", false, SwlPadArt.FAINT); heads.push(h); }
+        list = new SwlPadList(finder, "list", b, LX + 20, LY, 322, ROWS, RH, 126, 14); for (var r:Number = 0; r < ROWS; r++) { boxes.push(box(finder, "box" + r, LX, LY + r * RH + 5)); var h:MovieClip = SwlPadArt.clip(finder, "head" + r); h._y = LY + r * RH + 1; SwlPadArt.heading(h, "h", LX, 0, 342, ""); SwlPadArt.text(h, "v", LX + 162, 1, 174, 13, "right", false, SwlPadArt.FAINT); heads.push(h); }
         times = new SwlPadList(body, "times", b, 24, 84, W - 52, ROWS, 30, 240, 15);
         var frame_:MovieClip = SwlPadArt.clip(finder, "frame"); SwlPadArt.box(frame_, 394, LY + 5, PW, PH, 3, SwlPadArt.CELL, 80); pic = SwlPadArt.clip(finder, "pic"); pic._x = 394; pic._y = LY + 5; var self:SwlPadGroup = this; loader = new MovieClipLoader(); loader.addListener({onLoadInit:function(c:MovieClip) { self.fit(c); }});
         name = SwlPadArt.text(finder, "name", 392, 213, PW + 4, 16, "left", true, SwlPadArt.TEXT); stop_ = para("stop", SwlPadArt.BAD); about = para("about", SwlPadArt.SOFT); var line:MovieClip = SwlPadArt.clip(finder, "line"); SwlPadArt.rule(line, 24, 384, W - 48, 1, 55);
@@ -137,7 +137,7 @@ class SwlPadGroup {
     }
     function lines_(rows:Array):Void { // what stands beside the names: headings, ticks, and a lock where it is closed
         topAt = list.top; for (var c:Number = 0; c < ROWS; c++) {
-            var i:Number = topAt + c; var x:Object = rows[i]; var h:Object = all[i].head; heads[c]._visible = h != undefined; if (h != undefined) { SwlPadArt.short(heads[c].t_, h.name); SwlPadArt.label(heads[c].v_, h.items.length == 0 ? "nothing listed" : h.items[0].elite && !SwlPadGroupData.eliteOpen() ? "not open to you yet" : ""); }
+            var i:Number = topAt + c; var x:Object = rows[i]; var h:Object = all[i].head; heads[c]._visible = h != undefined; if (h != undefined) { SwlPadArt.short(heads[c].h, h.name); SwlPadArt.label(heads[c].v, h.items.length == 0 ? "nothing listed" : h.items[0].elite && !SwlPadGroupData.eliteOpen() ? "not open to you yet" : ""); }
             var b:MovieClip = boxes[c]; b._visible = x != undefined && h == undefined; if (!b._visible) continue; b.tick._visible = x.on_ == true; if (b.shut !== x.shut) { b.shut = x.shut; b.lock.removeMovieClip(); if (x.shut) SwlPadIcon.put(b, "lock", "Icon_Modifier_Lock", 1, 0, 15); } b._alpha = x.dim ? 50 : 100;
         }
     }
