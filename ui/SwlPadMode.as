@@ -20,9 +20,9 @@ class SwlPadMode {
     }
 
     // The way back, for somebody who changed by picking up a controller (Settings.Before, SwlPadSmallPick): it is gone for ten seconds. r of state.xml is 00 then. Asked in every step.
-    static var GONE:Number = 10000; static var goneAt:Number; static var refused:Boolean; static var offer:SwlPadOffer; static var node:Object; static var aimed:Boolean;
+    static var GONE:Number = 10000; static var goneAt:Number; static var refused:Boolean = false; static var offer:SwlPadOffer; static var node:Object; static var aimed:Boolean;
     static function told(host:SwlPadBar, r:String):Void {
-        if (r != "00") { goneAt = undefined; refused = false; drop(); return; } if (offer != undefined && host.character.IsInCombat()) drop(); /* somebody attacks: aim again, and ask after the fight */ if (goneAt == undefined) goneAt = getTimer(); if (host.tick % 10 != 0 || getTimer() - goneAt < GONE || offer != undefined || refused || left) return;
+        if (r != "00") { goneAt = undefined; drop(); return; } /* a no stays one, also when a controller falls asleep again and again */ if (offer != undefined && host.character.IsInCombat()) drop(); /* somebody attacks: aim again, and ask after the fight */ if (goneAt == undefined) goneAt = getTimer(); if (host.tick % 10 != 0 || getTimer() - goneAt < GONE || offer != undefined || refused || left) return;
         var to:Number = SwlPadCfg.num("Settings.Before"); var how:Number = SwlPadCfg.num("Settings.PickUp"); if ((to != 1 && to != NATIVE) || how == 0 || host.character.IsInCombat() != false || host.cast.bars[0].busy || host.shown > 0 || (SwlPadState.kept.w & 1)) return; if (how == 2) { go(host, to, undefined, true); return; }
         aimed = CharacterBase.IsInReticuleMode(); if (aimed) CharacterBase.ExitReticuleMode(); /* so that there is a pointer */ node = SwlPadOffer.escape(function() { SwlPadMode.offer.shut(); });
         offer = new SwlPadOffer(host.root.createEmptyMovieClip("offer", host.root.getNextHighestDepth()), "Back to mouse and keyboard?", "Your controller is gone. If you change back, the screen is again as you had it before you picked it up. If it comes back, this question goes by itself.", function(n:Number) { SwlPadMode.answer(host, n); });
