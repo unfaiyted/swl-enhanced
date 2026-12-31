@@ -47,7 +47,7 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 | Work of the thread that holds the game back | | | -31% |
 | Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
-Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Visibility answers one frame later"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
+Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Skip the wait for what is hidden"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
 
 That is a place full of people, where the mod helps most. Running through a zone of the open world, one round each:
 
@@ -134,7 +134,7 @@ curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh 
 
 Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
 
-**Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one.
+**Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one; **"Update now"** there does it for you: after a short question it gets the new version, checks it, closes the launcher, installs and opens the launcher again. If that fails, nothing has changed, and it shows this line to paste.
 
 **Remove,** your settings included:
 
@@ -175,7 +175,7 @@ Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unf
 
 ### When it asks GitHub
 
-The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. GitHub sees your address on the internet, as with any page you open. The panel only says that there is a newer version, and its button opens that page in your browser; it never downloads or installs. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
+The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. When you press "Update now" there and confirm, our program `swlpad/swlpad_update.exe` asks for the list, downloads that version and its checksum from this project's releases, and writes it into the game's folder. GitHub sees your address on the internet, as with any page you open. Nothing is downloaded or installed without that click, and nothing about you, the computer or the game is sent. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
 
 ### Building it yourself (Linux)
 

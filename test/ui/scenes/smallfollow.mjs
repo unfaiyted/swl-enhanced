@@ -1,0 +1,19 @@
+// Following somebody of your group with mouse and keyboard: "Follow" in the game's own menu for a player, /padfollow, and every no. The addon's own lines come as in the game, through say.xml.
+export default async ({ st, conf, logs, run, shot, check, saw, fire }) => {
+  const last = s => logs.filter(l => l.startsWith(s)).pop() || '', all = s => logs.filter(l => l.startsWith(s)).length, asked = () => all('CHATINPUT /follow'), sent = () => logs.filter(l => /^follow \d+ now$/.test(l)).length;
+  const no = () => (logs.filter(l => l.includes('follow: no, ')).pop() || '').replace(/.*follow: no, /, ''), nos = () => logs.filter(l => l.includes('follow: no, ')).length, line = async t => { st.say = [[++st.o, t]]; await run(900); }, friend = async n => { await fire('party:focus:' + n, 200); };
+  const labels = async () => { await fire('person:labels', 60); return last('LABELS ').slice(7); };
+  await fire('mode:clear', 60); conf.set('Settings.Mode', '2'); conf.set('Addons.follow', '0'); st.o = 100; st.say = []; st.c++; await run(3000); await fire('party:group:21:77:22', 1000);
+  await fire('person:22', 700); check('small follow: addon off, no entry: ' + await labels(), !(await labels()).includes('Follow')); await line('[follow] start'); check('small follow: addon off, nothing is asked', asked() === 0);
+  conf.set('Addons.follow', '1'); st.c++; await run(2500); check('small follow: tells who is dead', logs.some(l => /^data \d+ fallen=0$/.test(l)));
+  await fire('person:22', 700); await shot('970-follow-menu'); check('small follow: in the menu, once, before the entries for the group: ' + await labels(), /^\S+ Trade Inspect Follow - /.test(await labels()) && (await labels()).split('Follow').length === 2);
+  await fire('person:click:Follow', 1500); check('small follow: they become the target, the game is asked once', last('TARGET') === 'TARGET 22' && asked() === 1 && sent() === 1); check('small follow: the menu is gone', (await labels()) === '');
+  await line('[follow] 1 50000 22'); await line('[follow] start'); check('small follow: not begun twice', asked() === 1); await fire('party:set:22:dead=1', 900); check('small follow: tells that they died', logs.some(l => /^data \d+ fallen=2$/.test(l))); await line('[follow] 0 they died'); await fire('party:set:22:dead=0', 300);
+  await fire('person:29', 700); check('small follow: nobody else gets the entry: ' + await labels(), !(await labels()).includes('Follow'));
+  await friend(22); await line('[follow] start'); await run(1200); check('small follow: /padfollow takes the friend you have chosen', asked() === 2 && last('TARGET') === 'TARGET 22'); await line('[follow] 1 50000 22'); await line('[follow] 0 ');
+  await fire('party:set:21:far=14'); await fire('party:set:22:far=6'); await friend(0); await line('[follow] start'); await run(1200); check('small follow: with nobody chosen the nearest: ' + last('TARGET'), asked() === 3 && last('TARGET') === 'TARGET 22'); await line('[follow] 1 50000 22'); await line('[follow] 0 ');
+  await fire('party:set:21:far=60'); await fire('party:set:22:far=60'); await friend(0); await line('[follow] start'); check('small follow: all too far: ' + no(), asked() === 3 && no().startsWith('nobody of your group')); await fire('party:set:21:far=6'); await fire('party:set:22:far=6');
+  { const n = nos(); await friend(22); await line('[follow] start'); await run(7500); check('small follow: the game stays silent: ' + no(), nos() === n + 1 && no().startsWith('the game did not begin')); }
+  await line('a word from another addon'); check('small follow: other lines still reach the chat', saw('CHAT a word from another addon')); check('small follow: ours do not', !logs.some(l => l.startsWith('CHAT [follow]')));
+  conf.set('Addons.follow', '0'); st.c++; await run(2500); await fire('person:22', 700); check('small follow: switched off, the entry is gone', !(await labels()).includes('Follow'));
+};

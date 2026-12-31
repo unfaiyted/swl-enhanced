@@ -79,11 +79,11 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 
 **The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
 
-**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
+**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. At the right is a card, always there: about the line that was pointed at or clicked last (what it is for, what you may notice, what was measured, default, short name), and before that about the page. The wheel over it, or the right stick, scrolls it if it is long. The line below the list says what was just done, or what is asked. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
 
-The addon Follow is started by you with `/padfollow` and then walks for you as always. The rumble has nothing to shake.
+The addon Follow is started by you, with "Follow" in the game's menu for a player of your group or with `/padfollow`, and then walks for you as always ([follow.md](follow.md)). The rumble has nothing to shake.
 
 ## Our windows with mouse and keyboard (not built)
 

@@ -52,6 +52,10 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
 2. **The first trial** on somebody's Windows, with mouse and keyboard: [windows-trial.md](windows-trial.md)
 3. **A first release** (the licence is MIT)
 4. **To find out on a real Windows:**
+   - Done: v0.1.0-pre.3 went in with the one line at the first try (2026-12-30)
+   - Next, on that same PC: does the small button open addons and settings, and does everything there work with the mouse? What does `/perf` say after some minutes of playing, once its shaders are made?
+   - How long making the shaders takes at the first start, whether the computer stays usable meanwhile, and whether it is quick from the second start on. At the first try it kept the PC busy "for a while"
+   - The update from pre.3 with the line, then the next one with the launcher's button
    - whether Perf makes the game faster there; then whether `consts` does, which is off on Windows until measured
    - the DualSense read directly over USB, and Xbox controllers through XInput
    - that the shader DLLs are there: Steam runs the game's own `dxwebsetup.exe` at the first start, so our installer only points to it if they are missing

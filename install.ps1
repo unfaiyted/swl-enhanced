@@ -142,11 +142,11 @@ function Test-Scanner($e) {
     return $false
 }
 
-# The game or its launcher, by the names of the programs. Elsewhere than in Windows only one from this folder counts
+# The game, its launcher or our program that updates, by the names of the programs. Elsewhere than in Windows only one from this folder counts
 function Test-Running {
     foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
         $name = $p.ProcessName -replace '\.exe$', ''
-        if (@('SecretWorldLegendsDX11', 'SecretWorldLegends', 'ClientPatcher') -notcontains $name) { continue }
+        if (@('SecretWorldLegendsDX11', 'SecretWorldLegends', 'ClientPatcher', 'swlpad_update') -notcontains $name) { continue }
         $path = $null
         try { $path = $p.Path } catch { }
         if ($path -and $path.StartsWith([IO.Path]::GetFullPath($Game), [StringComparison]::OrdinalIgnoreCase)) { return $true }
@@ -156,8 +156,8 @@ function Test-Running {
 }
 function Wait-Game {
     if (-not (Test-Running)) { return }
-    if (-not (Test-Ask)) { Stop-Here 'The game or its launcher is running. Close the game and its launcher and start this again. Nothing was changed.' }
-    Write-Host 'The game or its launcher is running. Close both when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)' -ForegroundColor Yellow
+    if (-not (Test-Ask)) { Stop-Here 'The game, its launcher or the window that updates the mod is open. Close the game, its launcher and that window, and start this again. Nothing was changed.' }
+    Write-Host 'The game, its launcher or the window that updates the mod is open. Close them when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)' -ForegroundColor Yellow
     while (Test-Running) { Start-Sleep -Seconds 2 }
     Start-Sleep -Seconds 1
 }
@@ -172,7 +172,7 @@ function Assert-Package {
         $name = $Matches[2]
         $f = Join-Path $here $name
         if (-not (Test-Path -LiteralPath $f)) {
-            if ($name -like '*.exe') { continue } # not needed, see -Helper
+            if ($name -like '*.exe') { continue } # the mod works without them
             Stop-Here ("$name is missing here. " + $lost)
         }
         if ((Get-Sum $f) -ne $sum) { Stop-Here "$name is damaged. Download the zip again and unpack it into a new folder." }
@@ -204,7 +204,6 @@ function Copy-Over([string]$from, [string]$to) {
     [IO.File]::Copy($from, "$to.new", $true)
     if ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
     [IO.File]::Move("$to.new", $to)
-    if ($env:windir) { Unblock-File -LiteralPath $to -ErrorAction SilentlyContinue } # a copy of a downloaded file is marked as downloaded, too
 }
 
 function Remove-IfEmpty([string]$dir) {
@@ -283,23 +282,69 @@ function Install-Mod {
         Wait-Game
         Assert-Free $check
 
+        # From here on something changes. What is replaced is kept until all is there, and comes back if anything fails
+        $undo = @()
         $maps = Join-Path $Game "$ui/maps"
         $new = Join-Path $made 'maps'
-        if (-not (Test-Same (Join-Path $new 'stamp') (Join-Path $maps 'stamp'))) {
-            [void][IO.Directory]::CreateDirectory("$maps.new")
-            foreach ($f in [IO.Directory]::GetFiles($new)) { [IO.File]::Copy($f, (Join-Path "$maps.new" ([IO.Path]::GetFileName($f))), $true) }
-            if ([IO.Directory]::Exists($maps)) { [IO.Directory]::Delete($maps, $true) }
-            [IO.Directory]::Move("$maps.new", $maps)
-            Write-Host 'installed: maps'
+        $movedMaps = $false
+        try {
+            if (-not (Test-Same (Join-Path $new 'stamp') (Join-Path $maps 'stamp'))) {
+                foreach ($d in "$maps.new", "$maps.old") { if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
+                [void][IO.Directory]::CreateDirectory("$maps.new")
+                foreach ($f in [IO.Directory]::GetFiles($new)) { [IO.File]::Copy($f, (Join-Path "$maps.new" ([IO.Path]::GetFileName($f))), $true) }
+                if ([IO.Directory]::Exists($maps)) { [IO.Directory]::Move($maps, "$maps.old") }
+                $movedMaps = $true
+                [IO.Directory]::Move("$maps.new", $maps)
+                Write-Host 'installed: maps'
+            }
+            if ($text) {
+                $first = Join-Path $work 'Hotkeys.xml'
+                [IO.File]::WriteAllText($first, $text, (New-Object System.Text.UTF8Encoding $false))
+                $todo = @(, @($first, $keys)) + $todo
+            }
+            foreach ($t in $todo) {
+                $kept = ''
+                if ([IO.File]::Exists($t[1])) { $kept = Join-Path $work "old-$($undo.Count)"; [IO.File]::Copy($t[1], $kept) }
+                $undo += , @($kept, $t[1])
+                Copy-Over $t[0] $t[1]
+                if ($t[1] -ne $keys) { Write-Host "installed: $(Split-Path -Leaf $t[1])" }
+            }
+            foreach ($t in $todo) { if (-not (Test-Same $t[0] $t[1])) { Stop-Here "$(Split-Path -Leaf $t[1]) is gone again, or was changed. A virus scanner has probably taken it away: Windows Security > Protection history says so if it was Defender. This installer does not go around that." } }
+        } catch {
+            $why = $_
+            $failed = 0
+            for ($i = $undo.Count - 1; $i -ge 0; $i--) {
+                $to = $undo[$i][1]
+                try {
+                    if ([IO.File]::Exists("$to.new")) { [IO.File]::Delete("$to.new") }
+                    if ($undo[$i][0]) { [IO.File]::Copy($undo[$i][0], $to, $true) } elseif ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
+                } catch { $failed++ }
+            }
+            try {
+                if ($movedMaps) {
+                    if ([IO.Directory]::Exists($maps)) { [IO.Directory]::Delete($maps, $true) }
+                    if ([IO.Directory]::Exists("$maps.old")) { [IO.Directory]::Move("$maps.old", $maps) }
+                }
+                if ([IO.Directory]::Exists("$maps.new")) { [IO.Directory]::Delete("$maps.new", $true) }
+            } catch { $failed++ }
+            Write-Host $(if ($failed) { "$failed files could not be put back as they were. Run the installer again before you play." } else { 'It did not work, and everything was put back as it was.' }) -ForegroundColor Yellow
+            throw $why
         }
-        foreach ($t in $todo) {
-            Copy-Over $t[0] $t[1]
-            Write-Host "installed: $(Split-Path -Leaf $t[1])"
-        }
-        if ($text) {
-            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $keys))
-            [IO.File]::WriteAllText($keys, $text, (New-Object System.Text.UTF8Encoding $false))
-            Write-Host 'keys: / opens the chat, F6 / F7 previous / next enemy'
+        $rest = Join-Path $Game 'swlpad/updating' # of an update that was stopped half way: all of it is new now
+        if ([IO.Directory]::Exists($rest)) { [IO.Directory]::Delete($rest, $true) }
+        if ([IO.Directory]::Exists("$maps.old")) { try { [IO.Directory]::Delete("$maps.old", $true) } catch { } }
+        if ($text) { Write-Host 'keys: / opens the chat, F6 / F7 previous / next enemy' }
+        # "Update now" in the launcher starts this. The mod works without it, so nothing is undone if it cannot be there. Versions up to 0.1.0-pre.3 have none
+        $from = Join-Path $mod 'swlpad_update.exe'
+        $to = Join-Path $Game 'swlpad/swlpad_update.exe'
+        $sums = Join-Path $here 'SHA256SUMS'
+        if ((Test-Path -LiteralPath $from) -or ((Test-Path -LiteralPath $sums) -and [IO.File]::ReadAllText($sums).Contains('mod/swlpad_update.exe'))) {
+            $there = $false
+            try {
+                if (-not (Test-Same $from $to)) { Copy-Over $from $to; Write-Host 'installed: swlpad_update.exe' }
+                $there = Test-Same $from $to
+            } catch { }
+            if (-not $there) { Write-Host 'Note: swlpad_update.exe could not be put there; a virus scanner may have taken it away. That is all right: everything else is installed. "Update now" in the launcher will not work, this installer still does.' -ForegroundColor Yellow }
         }
     } finally { if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) } }
 
@@ -322,7 +367,7 @@ function Install-Mod {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
@@ -338,7 +383,7 @@ function Remove-Mod {
     Wait-Game
     Assert-Free $files
     foreach ($f in $files) { if ([IO.File]::Exists($f)) { [IO.File]::Delete($f) } }
-    foreach ($d in 'maps', 'maps.new') { $d = Join-Path $Game "$ui/$d"; if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
+    foreach ($d in "$ui/maps", "$ui/maps.new", "$ui/maps.old", 'swlpad/updating') { $d = Join-Path $Game $d; if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
     foreach ($d in @($addons) + $run + $scripts + (Join-Path $Game 'swlpad/addons') + (Join-Path $Game 'swlpad') + (Join-Path $Game $ui)) { Remove-IfEmpty $d }
     Write-Host 'Removed.'
     Write-Host $say

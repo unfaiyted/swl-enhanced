@@ -28,4 +28,8 @@ page tab 5
 page row 4
 wait 1
 shot small-perf-5
+page tab 6
+page row 4
+wait 1
+shot small-perf-6
 page close

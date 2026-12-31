@@ -45,15 +45,20 @@ P
     if [ "$newer" = 0 ]; then echo "That is the newest one. Nothing to do."; else echo "Version $v is the newest to be had, and yours is newer. It stays. To go back all the same: version $v"; fi
     channel "$said"; exit 0
   fi
-  running "$G" && { echo "The game or its launcher is running. Close both and start this again. Nothing was changed."; exit 1; }
+  if running "$G"; then
+    [ -t 1 ] || { echo "The game, its launcher or the window that updates the mod is open. Close them and start this again. Nothing was changed."; exit 1; }
+    echo "The game, its launcher or the window that updates the mod is open. Close them when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)"; while running "$G"; do sleep 2; done; sleep 2
+  fi
   [ -n "$zip" ] && [ -n "$sums" ] || { echo "Version $v has nothing to download yet. Try again in a few minutes. Nothing was changed."; exit 1; }
   echo "getting version $v ..."; local N="swl-enhanced-$v"
   curl -fsSL -A swl-enhanced --max-time 600 -o "$T/$N.zip" "$zip" && curl -fsSL -A swl-enhanced --max-time 60 -o "$T/SHA256SUMS" "$sums" || { echo "The download did not work. Nothing was changed."; exit 1; }
   grep -q "^[0-9a-f]\{64\}  $N\.zip$" "$T/SHA256SUMS" && (cd "$T" && grep "  $N\.zip$" SHA256SUMS | sha256sum -c --quiet > /dev/null 2>&1) || { echo "What came is not what was published: its checksum is wrong. Try again; if it stays like that, tell us. Nothing was changed."; exit 1; }
   python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$T/$N.zip" "$T/unpacked"; chmod +x "$T/unpacked/$N/"*.sh "$T/unpacked/$N/tools/"*.sh
   "$T/unpacked/$N/install.sh" $do < /dev/null
+  rm -rf "$G/swlpad/updating"   # versions up to 0.1.0-pre.3 do not know this and the next line's files
+  [ "$do" != remove ] || { rm -f "$G/swlpad/"{update.log,swlpad_update.exe,swlpad_update.old}; rmdir "$G/swlpad" 2> /dev/null || :; }
   [ "$do" != remove ] || exit 0
   channel "$said"; echo "Version $v is installed. The same line again looks for a newer one."
 }
-running() { local p d; for p in $(pgrep '^(SecretWorldLege|ClientPatcher)' 2> /dev/null); do d=$(readlink "/proc/$p/cwd" 2> /dev/null) || continue; [ "$d" -ef "$1" ] && return 0; done; return 1; } # by the names of programs, and only one that runs in this folder
+running() { local p d; for p in $(pgrep '^(SecretWorldLege|ClientPatcher|swlpad_update)' 2> /dev/null); do d=$(readlink "/proc/$p/cwd" 2> /dev/null) || continue; [ "$d" -ef "$1" ] && return 0; done; return 1; } # by the names of programs, and only one that runs in this folder
 main "$@"

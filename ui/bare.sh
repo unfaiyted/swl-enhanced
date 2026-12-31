@@ -8,6 +8,6 @@ S=../build/ui-login; rm -rf $S; mkdir -p $S; for f in Login Create Art Hint Icon
 if grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Login(Create|Art|Hint|Icon|Edge)?|Bar)?$'; then echo "the login clip may only use its own classes"; exit 1; fi
 make $S SwlPadLogin
 # The small UI for playing without a controller (docs/native.md), in the same way.
-S=../build/ui-small; rm -rf $S; mkdir -p $S; for f in Small SmallPage SmallPad SmallData SmallButton SmallSetup SmallDev Art Hint Icon Edge; do sed 's/SwlPadCfg\.num("[A-Za-z.]*")/100/g; s/SwlPadArt/SwlPadSmallArt/g; s/SwlPadHint/SwlPadSmallHint/g; s/SwlPadIcon/SwlPadSmallIcon/g; s/SwlPadEdge/SwlPadSmallEdge/g' SwlPad$f.as > $S/SwlPadSmall${f#Small}.as; done
-if grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Small(Page|Pad|Data|Button|Setup|Dev|Art|Hint|Icon|Edge)?|Bar|Mode|Chat|Data|Command|Args)?$'; then echo "the small UI may only use its own classes"; exit 1; fi
+S=../build/ui-small; rm -rf $S; mkdir -p $S; for f in Small SmallPage SmallPad SmallData SmallButton SmallSetup SmallFollow SmallDev Art Hint Icon Edge; do sed 's/SwlPadCfg\.num("[A-Za-z.]*")/100/g; s/SwlPadArt/SwlPadSmallArt/g; s/SwlPadHint/SwlPadSmallHint/g; s/SwlPadIcon/SwlPadSmallIcon/g; s/SwlPadEdge/SwlPadSmallEdge/g' SwlPad$f.as > $S/SwlPadSmall${f#Small}.as; done
+if grep -ho 'SwlPad[A-Za-z]*' $S/*.as | grep -vE '^SwlPad(Small(Page|Pad|Data|Button|Setup|Follow|Dev|Art|Hint|Icon|Edge)?|Bar|Mode|Chat|Data|Command|Args)?$'; then echo "the small UI may only use its own classes"; exit 1; fi
 make $S SwlPadSmall; cp SwlPad/*.xml "$O/"

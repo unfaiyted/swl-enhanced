@@ -5,8 +5,8 @@ import com.GameInterface.QuestsBase;
 import com.GameInterface.Game.Character;
 class SwlPadSmall {
     static var inst:SwlPadSmall; static var left:Boolean; static var hidden:Boolean; static var was:Boolean; /* by a cutscene; and whether we have done what belongs to it */ static var seq:Number = 0;
-    static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"the addons", padmode:"play with the controller", padsetup:"how do you want to play?", padhelp:"this list", padhud:"", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
-    var root:MovieClip; var page:SwlPadSmallPage; var pad:SwlPadSmallPad; var button:SwlPadSmallButton; var setup:SwlPadSmallSetup; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
+    static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"the addons", padmode:"play with the controller", padsetup:"how do you want to play?", padhelp:"this list", padfollow:"follow the friend you have chosen, or the nearest of your group; stop: end it", padhud:"", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
+    var root:MovieClip; var page:SwlPadSmallPage; var pad:SwlPadSmallPad; var button:SwlPadSmallButton; var setup:SwlPadSmallSetup; var trail:SwlPadSmallFollow; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
     var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs, about}]; [{name, help}]
 
     static function main(mc:MovieClip):Void {
@@ -23,10 +23,10 @@ class SwlPadSmall {
 
     function SwlPadSmall(mc:MovieClip) { root = mc; tick = busy = waits = again = 0; cfg = ""; values = {}; addons = []; list = []; last = {}; }
     function start():Void {
-        front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this);
+        front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
-    function stop():Void { front(3); number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
+    function stop():Void { front(3); trail.stop(); number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
 
     // ---- settings ----
     function read():Void {
@@ -43,9 +43,9 @@ class SwlPadSmall {
     function num(key:String, def:Number):Number { var n:Number = Number(values[key]); return values[key] == undefined || isNaN(n) ? def : n; }
     function change(key:String, v:String):Void { values[key] = v; waits = getTimer() + 1500; send("set", key + "=" + v); if (key == "HUD.MouseButton") button.config(); page.redraw(); }
     function settings():Array { // the rows of the first page
-        var self:SwlPadSmall = this; return [{key:"mode", name:"Controls: the game's own", about:"Switches to the controller: our hotbar, windows, chat and quest list, and the buttons of the pad. Your own settings of the game are noted before, and come back when you switch again.", kind:"go", word:"Use a controller", go:function() { self.controller(); }},
-            {key:"HUD.MouseButton", name:"The small button on the screen", about:"Opens these settings. Drag it to another place. Without it: /pad in the chat.", kind:"b", def:1}, {key:"Settings.Notices", name:"Say when something was updated", about:"A line at the top of the screen when the core or an addon was updated.", kind:"b", def:1}, {key:"Settings.SmoothUI", name:"Less stutter: clean up while standing still", about:"The game regularly cleans up the memory of its windows, and stands still for a moment while it does. This waits until you do nothing.", kind:"b", def:1},
-            {key:"Settings.Updates", name:"Look for a newer version once a day", about:(values["About.version"] == undefined ? "" : "You have version " + values["About.version"] + ". ") + "Our panel in the game's launcher asks GitHub and says when there is one. Nothing about you is sent, and nothing is installed by itself.", kind:"b", def:1}, {key:"Settings.TestVersions", name:"Test versions too", about:"Also says when there is a version for trying out. The installer goes by this, too.", kind:"b", def:0}];
+        var self:SwlPadSmall = this; return [{key:"mode", name:"Controls: the game's own", about:"For playing with a controller: our hotbar, windows, chat and quest list, and the buttons of the pad. Your own settings of the game are noted before, and come back when you switch again.", kind:"go", word:"Use a controller", go:function() { self.controller(); }},
+            {key:"HUD.MouseButton", name:"The small button on the screen", about:"The quickest way to these settings: a small dark button at the top of the screen. Hold Alt for the pointer. Drag it to another place. Without it: /pad in the chat.", kind:"b", def:1}, {key:"Settings.Notices", name:"Say when something was updated", about:"So that you know when SWL Enhanced has changed: a line at the top of the screen when a part of it or an addon was updated.", kind:"b", def:1}, {key:"Settings.SmoothUI", name:"Less stutter: clean up while standing still", about:"Against hitches while you play. The game regularly cleans up the memory of its windows, and stands still for a moment while it does. This waits until you do nothing.", kind:"b", def:1},
+            {key:"Settings.Updates", name:"Look for a newer version once a day", about:(values["About.version"] == undefined ? "" : "You have version " + values["About.version"] + ". ") + "So that you do not miss one. Our panel in the game's launcher asks GitHub and says when there is one. Nothing about you is sent, and nothing is installed by itself.", kind:"b", def:1}, {key:"Settings.TestVersions", name:"Test versions too", about:"If you want to try new things early, and do not mind mistakes in them. Also says when there is a version for trying out. The installer goes by this, too.", kind:"b", def:0}];
     }
     function entries():Array { var self:SwlPadSmall = this; return [{name:"Addons", go:function() { self.page.show("addons"); }}, {name:"Settings", go:function() { self.page.show("settings"); }}, {name:"How do you want to play?", go:function() { self.setup.show(); }}, {name:"Help", go:function() { self.help(); }}]; } // of the button's list
     function help():Void { for (var i:Number = 0; i < list.length; i++) { var h:String = HELP[list[i].name] != undefined ? HELP[list[i].name] : list[i].help; if (h != "" && h != undefined) print("/" + list[i].name + "  " + h); } }
@@ -75,7 +75,7 @@ class SwlPadSmall {
     }
     function heard(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return; pad.heard(a); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
-        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (c.nodeName == "D") { if (i > from && i <= n) SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); } else if (i > from && i <= n && s.substr(0, 9) != "[follow] ") SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
+        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
     }
 
     // ---- what addons want to know, as in SwlPadData ----
@@ -86,7 +86,7 @@ class SwlPadSmall {
     function tell():Void {
         var all:Boolean = wanted(); if (!all && !(num("Addons.stage", 0) != 0 && num("Addon.stage.Commands", 0) != 0)) { last = {}; return; } var n:Number = getTimer(); if (n - again > 20000) { again = n; last = {}; }
         var c:Character = Character.GetClientCharacter(); var lv:Number = _global.Enums.Stat.e_Level; if (c == undefined || (lv != undefined && !(c.GetStat(lv, 2) > 0))) return; // between two servers it is gone, see SwlPadBar.gone
-        data("combat", c.IsInCombat() ? 1 : 0); if (all) { person("", c); var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
+        data("combat", c.IsInCombat() ? 1 : 0); if (all) { person("", c); if (trail.ready()) data("fallen", trail.fallen()); var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
         if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } data("uistart", began); } var pf:Number = c.GetPlayfieldID(); data("zoneid", pf); if (pf != place || ((zone == "" || zone == undefined) && n - asked > 3000)) { place = pf; asked = n; zone = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); } data("zone", zone); // both names cost the client much more than all the rest here, see U1 in docs/client/uicode.md
         if (!all) return; /* for tools/dev, see SwlPadData.few */
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) data("latency", ms); }
@@ -95,7 +95,7 @@ class SwlPadSmall {
     function frame():Void {
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_();
         if (hidden != was) { was = hidden; if (was) rest(); else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; button.config(); } }
-        if (was) return; tick++; if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (page.open) page.frame(); setup.frame(); pad.frame(tick); button.frame(); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle();
+        if (was) return; tick++; if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); trail.frame(tick); if (page.open) page.frame(); setup.frame(); pad.frame(tick); button.frame(); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle();
     }
     static var LONG:Number = 60000; var shutAt:Number; function idle():Void { // windows closed for a minute go with all their parts, as in the large UI: the client goes through everything there is, also what is hidden
         if (page.made) { page.mc.removeMovieClip(); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); } if (setup.made) { setup.mc.removeMovieClip(); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); }

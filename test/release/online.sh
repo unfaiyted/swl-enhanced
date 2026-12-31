@@ -32,9 +32,11 @@ ok "back by the number" "$(line version 0.0.1-pre.1; has)" "0
 touch "$T/at/busy"; ok "GitHub refuses: ends" "$(line; said 'in an hour')" "1
 1"; rm "$T/at/busy"; SWL_SOURCE=http://127.0.0.1:9; ok "no network: ends" "$(line; said 'could not be reached')" "1
 1"; SWL_SOURCE=$U
-cp "$(command -v python3)" "$T/ClientPatcher"; (cd "$G" && exec "$T/ClientPatcher" -c 'import time; time.sleep(600)') & P=$!; sleep .5; ok "the launcher is running: ends, and leaves it alone" "$(line; said 'is running'; kill -0 $P && echo runs)" "1
+cp "$(command -v python3)" "$T/ClientPatcher"; (cd "$G" && exec "$T/ClientPatcher" -c 'import time; time.sleep(600)') & P=$!; sleep .5; ok "the launcher is running: ends, and leaves it alone" "$(line; said 'mod is open'; kill -0 $P && echo runs)" "1
 1
-runs"; kill $P; wait $P 2> /dev/null; ok "in all that nothing was changed" "$(state)" "$with"
+runs"; kill $P; wait $P 2> /dev/null
+cp "$(command -v python3)" "$T/swlpad_update.exe"; (cd "$G" && exec "$T/swlpad_update.exe" -c 'import time; time.sleep(600)') & P=$!; sleep .5; ok "the program that updates is open: the same" "$(line; said 'mod is open')" "1
+1"; kill $P; wait $P 2> /dev/null; ok "in all that nothing was changed" "$(state)" "$with"
 ok "removes" "$(line remove; state)" "0
 $before"; ok "no folder is left behind" "$(command ls "$T/tmp" | wc -l)" 0; ok "nothing but the name of the mod was sent" "$(sed 1d "$T/log" | grep -E '^/(releases|files)' | cut -d'|' -f2- | sort -u)" " swl-enhanced | "
 [ $bad = 0 ] && echo "PASS one line, Linux"; exit $bad

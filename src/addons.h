@@ -198,6 +198,7 @@ static bool setOption(const char* what, const char* val) { // "addon.Key"; only 
     for (auto& o : options(name)) if (!o.act && !strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return false;
         char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); bool ok = inifile::click(f, k, val); if (ok) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return ok; } return false; // the change restarts the addon
 }
+static bool runs(const char* name) { bool r = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) r |= s->a && pad::ieq(s->name, name); ReleaseSRWLockShared(&g_lock); return r; }
 static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
     char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s*.lua", dir); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); if (h == INVALID_HANDLE_VALUE) return; do if (CompareFileTime(&d.ftLastWriteTime, t) > 0) *t = d.ftLastWriteTime; while (FindNextFileA(h, &d)); FindClose(h);
@@ -263,12 +264,12 @@ static int describe(char* o, int cap) { // r: see state()
 // One addon with all it says about itself, for its page in our window: addon.xml, written when the UI asks with "addon <n> <name>". These texts are long, so they are not in bar.xml, which is read at every change of a setting.
 static std::string page(const char* name, unsigned n) {
     Known k = {}; AcquireSRWLockShared(&g_knownLock); for (auto& q : g_known) if (!strcmp(q.name, name)) k = q; ReleaseSRWLockShared(&g_knownLock); if (!*k.name) return "";
-    using cards::xml; auto c = cardsOf(name); std::string o, groups; char f[MAX_PATH + 80], v[24], l[200]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); for (auto& g : c.groups) groups += (groups.empty() ? "" : "|") + xml(g);
+    using cards::xml; auto c = cardsOf(name); std::string o, groups; char f[MAX_PATH + 80], opt[MAX_PATH + 80], v[24], l[200]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); snprintf(opt, sizeof opt, "%s%s\\options.ini", g_root, name); for (auto& g : c.groups) groups += (groups.empty() ? "" : "|") + xml(g);
     snprintf(l, sizeof l, "<Addon n=\"%u\" k=\"%s\" r=\"%d\" t=\"", n, name, state(name)); o = l + xml(k.title) + "\" i=\"" + xml(c.about) + "\" g=\"" + groups + "\">\n";
     for (auto& q : options(name)) {
         if (q.act) *v = 0; else GetPrivateProfileStringA("Settings", q.key, q.def, v, sizeof v, f); const char* t = q.title; while (*t == ' ') t++;
         snprintf(l, sizeof l, "<O k=\"%s\" y=\"%c\" a=\"%g\" b=\"%g\" s=\"%g\" v=\"", q.key, q.act ? 'c' : q.number ? 'n' : 'b', q.min, q.max, q.step); o += l + xml(v) + "\" d=\"" + xml(q.def) + "\" t=\"" + xml(t) + "\"";
-        if (const cards::Card* w = c.find(q.key)) { auto put = [&](const char* as, const std::string& s) { if (!s.empty()) o += std::string(" ") + as + "=\"" + xml(s) + "\""; }; put("g", w->group); put("n", w->name); put("i", w->about); put("c", w->notice); put("m", w->measured); put("z", w->state); put("e", w->wanted); }
+        if (const cards::Card* w = c.find(q.key)) { auto put = [&](const char* as, const std::string& s) { if (!s.empty()) o += std::string(" ") + as + "=\"" + xml(s) + "\""; }; put("g", w->group); put("n", w->name); put("i", w->about); put("c", w->notice); put("m", w->measured); put("z", w->state); char there[16]; put("e", !w->wanted.empty() && otherDefault(opt, q.key, there, sizeof there) ? there : w->wanted); } // what has a default of its own on real Windows is recommended there as that, or "Use the recommended settings" would undo it
         o += "/>\n";
     }
     AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && !strcmp(q.slot->name, name)) o += std::string("<C n=\"") + q.name + "\" d=\"" + std::to_string(q.id) + "\" h=\"" + xml(q.help) + "\"/>\n"; ReleaseSRWLockShared(&g_cmdLock); return o + "</Addon>\n";
