@@ -15,7 +15,7 @@ class SwlPadTrack {
     function rest(v:Boolean):Void { // while a scene hides us, see SwlPadRest: nothing is heard, and afterwards it is as after a new start
         SwlPadTurnIn.start(this, !v); for (var i:Number = 0; i < signals.length; i++) if (v) signals[i][0].Disconnect(signals[i][1], this); else signals[i][0].Connect(signals[i][1], this); if (v) return; known = {}; news = {}; names = {}; strange = {}; tasks = []; notes = []; born = getTimer(); learn(); wake();
     }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; var s:String = looks_(v); if (s === looks0) return; looks0 = s; anew = true; }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; var s:String = looks_(v) + "|" + mc._xscale; if (s === looks0) return; looks0 = s; anew = true; }
     var looks0:String; static function looks_(v:Object):String { var s:String = SwlPadHint.xbox + "|" + v.width + "|" + v.height + "|" + SwlPadCfg.num("HUD.TextSize"); var o:Object = SwlPadCfg.values; for (var k:String in o) { var p:String = k.substr(0, 7); if (p == "Quests." || p == "Buttons" || p == "Setting") s += "|" + k + o[k]; } return s; } // what the lines are made for. Each setting that is changed, also in the middle of moving a slider, takes all settings in again: only if one of these is another one is the list made anew
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 
@@ -24,8 +24,8 @@ class SwlPadTrack {
     function wake():Void { was = ""; dirty = true; }
     function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") != 0) note(s, colour, pic); }
     function note(s:String, colour:Number, pic:String, more:Array):Void { var t:Number = more.length > 0 ? NOTE + 4000 : NOTE; notes.push({text:s, colour:colour, pic:pic, more:more, at:getTimer(), until:getTimer() + t}); /* more: lines below it, {text, colour} */ if (notes.length > 3) notes.shift(); wake(); }
-    var tasks:Array; var strange:Object; // steps the game has told of since our last step; goals that belong to none of the quests we may see, a challenge for instance: they were looked for once
-    function onTask(id:Number):Void { for (var i:Number = 0; i < tasks.length; i++) if (tasks[i] == id) return; tasks.push(id); strange = {}; wake(); } // several come at once when a quest goes on, and each look at all quests takes the client 2 ms. So one look for all of them, in our next step
+    var tasks:Array; var strange:Object; var unsure:Number; // steps the game has told of since our last step; goals that belong to none of the quests we may see, a challenge for instance: they were looked for once. Not right after a new step (unsure: until when), as the game may tell of a goal before its own list has it
+    function onTask(id:Number):Void { for (var i:Number = 0; i < tasks.length; i++) if (tasks[i] == id) return; tasks.push(id); strange = {}; unsure = getTimer() + SETTLE; wake(); } // several come at once when a quest goes on, and each look at all quests takes the client 2 ms. So one look for all of them, in our next step
     function learnt():Void { var a:Array = tasks; tasks = []; var old:Object = {}; for (var i:Number = 0; i < a.length; i++) old["q" + a[i]] = known["q" + a[i]]; learn(); for (var j:Number = 0; j < a.length; j++) task(a[j], old["q" + a[j]]); }
     function task(id:Number, old:Object):Void { // also sent for quests you already had, for instance after entering the world
         var q:Object = known["q" + id]; if (q == undefined || getTimer() - born < 10000) return;
@@ -39,7 +39,7 @@ class SwlPadTrack {
     function handed():Void { SwlPadTurnIn.done(); }
     function noRoom():Void { SwlPadTurnIn.full(); }
     function onReward():Void { SwlPadQuestData.counted = undefined; wake(); }
-    function whose(goal:Number):Object { var k:String = "g" + goal; if (names[k] == undefined && strange[k] != true) { remember(); if (names[k] == undefined) strange[k] = true; } return names[k]; }
+    function whose(goal:Number):Object { var k:String = "g" + goal; if (names[k] == undefined && strange[k] != true) { remember(); if (names[k] == undefined && !(getTimer() < unsure)) strange[k] = true; } return names[k]; }
     function forget(id:Number):Void { delete known["q" + id]; for (var i:Number = tasks.length - 1; i >= 0; i--) if (tasks[i] == id) tasks.splice(i, 1); for (var k:String in names) if (names[k].quest == id) delete names[k]; } // its news stay until they have been seen
     function remember():Void { // which quest a goal belongs to, and its name once it is gone from the quest
         names = {}; var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) { var g:Array = SwlPadQuestData.goals(a[i].id); for (var j:Number = 0; j < g.length; j++) names["g" + g[j].id] = {quest:a[i].id, name:g[j].name}; }

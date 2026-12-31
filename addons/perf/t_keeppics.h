@@ -3,7 +3,7 @@
 // 0xD4D520 gives a picture by its name: there already, then one user more, or made, and then written into two tables. Right before it is written into the second one, one user is added here: us. So it is always there already from then on. All of this is under the client's one lock for drawing, which the caller holds, so our list needs no lock of its own.
 // The other half is for the first time: "is there such a file?" (0x8743C0) opens the folder, looks for the name in it and closes it. Asking for the marks of the file gives the same answer and takes half as long under Wine (0.08 instead of 0.16 ms). Only for plain names; everything else goes the client's way.
 #pragma once
-extern "C" { __attribute__((used)) void *swlpad_kpMake, *swlpad_kpTable, *swlpad_kpHit, *swlpad_kpThere; }
+extern "C" { __attribute__((used)) void *swlpad_kpMake, *swlpad_kpTable, *swlpad_kpHit, *swlpad_kpThere; volatile LONG swlpad_kpIn; } // kpIn: threads that ask for a file here. A count of its own, as the disk may take its time, see patch::g_in
 namespace tweak { namespace keeppics {
 using patch::U8; struct Pic { void** kind; LONG users; void* texture; DWORD w, h; }; // GuiTexture2D
 enum { MOST = 1024, LARGEST = 4 << 20, ROOM = 24 << 20 }; // pictures, and bytes: of one, of all
@@ -17,16 +17,16 @@ extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_kpNew(Pic*
     double t = g_from; g_from = 0; if (!g_want || !tga(name)) return; g_made = g_made + 1; if (t > 0) g_ms += now() - t; unsigned size = p->w * p->h * 4;
     if (g_short || g_n >= MOST || p->w > 2048 || p->h > 2048 || size > LARGEST || g_bytes + size > ROOM) return; p->users++; g_kept[g_n] = p; g_n = g_n + 1; g_bytes = g_bytes + size;
 }
-extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_kpOld(Pic* p) { if (!g_want) return; g_again = g_again + 1; if (p->users == 1) g_only = g_only + 1; } // a picture nobody but us had: without us it would be gone
+extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_kpOld(Pic* p) { if (!g_want) return; g_again = g_again + 1; if (p->users == 1) for (unsigned i = 0; i < g_n; i++) if (g_kept[i] == p) { g_only = g_only + 1; break; } } // a picture nobody but us had: without us it would be gone. One from before we were switched on is not ours, its one user is a window
 extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_kpAsk(const char* p) { // 1 there, 0 not, -1: ask the client's way
     wchar_t w[512]; int n = 0; if (!g_want || !p) return -1; for (; p[n]; n++) { U8 c = (U8)p[n]; if (n >= 500 || c < 0x20 || c > 0x7E || strchr("*?\"<>|", c)) return -1; w[n] = c; } w[n] = 0;
-    if (n < 4 || strchr("\\/. ", p[n - 1])) return -1; g_asked = g_asked + 1; return GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES;
+    if (n < 4 || strchr("\\/. ", p[n - 1])) return -1; bool is = GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES; DWORD e = is ? 0 : GetLastError(); if (e && e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND) return -1; /* there perhaps, but locked or not ours to look at: a search still finds it */ g_asked = g_asked + 1; return is;
 }
 // Each is called in the middle of the client's functions and leaves every register alone. After PATCH_SAVE the stack is 160 bytes lower, and there is the way back.
 __attribute__((naked)) static void onMake() { __asm__(PATCH_IN PATCH_SAVE "call _swlpad_kpFrom; " PATCH_LOAD PATCH_OUT "jmp *_swlpad_kpMake"); }
 __attribute__((naked)) static void onTable() { __asm__(PATCH_IN PATCH_SAVE "leal 244(%esp),%ecx; pushl %ecx; pushl (%eax); call _swlpad_kpNew; addl $8,%esp; " PATCH_LOAD PATCH_OUT "jmp *_swlpad_kpTable"); } // eax: where the picture stands. The name: esp+0x50 of the caller
 __attribute__((naked)) static void onHit() { __asm__(PATCH_IN PATCH_SAVE "pushl %esi; call _swlpad_kpOld; addl $4,%esp; " PATCH_LOAD PATCH_OUT "jmp *_swlpad_kpHit"); }
-__attribute__((naked)) static void onThere() { __asm__(PATCH_IN "pushl %ecx; pushl %ecx; call _swlpad_kpAsk; addl $4,%esp; popl %ecx; testl %eax,%eax; js 1f; " PATCH_OUT "ret; 1: " PATCH_OUT "jmp *_swlpad_kpThere"); } // ecx: the name, al: the answer. eax, ecx, edx are the client's to lose here
+__attribute__((naked)) static void onThere() { __asm__("lock; incl _swlpad_kpIn; pushl %ecx; pushl %ecx; call _swlpad_kpAsk; addl $4,%esp; popl %ecx; testl %eax,%eax; js 1f; lock; decl _swlpad_kpIn; ret; 1: lock; decl _swlpad_kpIn; jmp *_swlpad_kpThere"); } // ecx: the name, al: the answer. eax, ecx, edx are the client's to lose here
 static void giveBack() { // as the client does it at 0xB875B3
     if (!g_n) return; (*g_enter)(g_lock); if (++*g_depth == 1) *g_owner = GetCurrentThreadId(); for (unsigned i = 0; i < g_n; i++) { Pic* p = g_kept[i]; if (!--p->users) (*(Free**)p)[0](p, 1); } g_n = g_bytes = 0; if (!--*g_depth) *g_owner = 0; (*g_leave)(g_lock);
 }
@@ -44,7 +44,7 @@ static bool find() {
 static bool can(char* why, int size) { static bool looked, ok; if (!looked) { looked = true; ok = find(); } snprintf(why, size, "%s", ok ? "the places were found" : NOT_FOUND); return ok; }
 static bool set(bool on) {
     using namespace patch; if (on) { g_made = g_again = g_only = g_asked = 0; g_ms = g_from = 0; bool ok = true; g_want = true; for (auto& c : g_call) ok = ok && lead(c); if (ok) return true; }
-    g_want = false; bool ok = true; for (auto& c : g_call) ok = undo(c) && ok; ok = quiet() && ok; giveBack(); return ok && !on;
+    g_want = false; bool ok = true; for (auto& c : g_call) ok = undo(c) && ok; ok = quiet() && ok; ok = quiet(swlpad_kpIn) && ok; giveBack(); return ok && !on;
 }
 static void tick() { if (g_short && g_n) giveBack(); } // it comes back by itself as windows are opened, when there is room again
 static int tell(char* o, int size) { // since the last time
