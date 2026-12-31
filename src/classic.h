@@ -4,12 +4,12 @@
 #pragma once
 #include "patch.h"
 #include "classicrules.h"
-extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicMoves; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn; } // Skip: a click on nothing keeps the target
+extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicMoves; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho; } // Skip: a click on nothing keeps the target
 namespace classic {
-using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 3 };
+using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 4 };
 static void (*g_log)(const char*, ...); static bool g_found, g_tried; static volatile bool g_on; static patch::Call g_calls[MANY]; static int g_many;
 static volatile bool g_both, g_turns, g_cast; // both buttons are down; A and D turn unless the right button is held; abilities and the dodge without the reticle
-static volatile int& g_mode = swlpad_classicMode; static char** g_ctrl; static void *g_enter, *g_ask, *g_get; static U8* g_side[SIDES]; static int g_fake[16] = {0, 0, 0, 0, 0, 0, AIM}; static int* const g_pretend = g_fake;
+static volatile int& g_mode = swlpad_classicMode; static char** g_ctrl; static void *g_enter, *g_ask, *g_get; static U8* g_side[SIDES]; static void* g_behind; static char* g_nobody; static int g_fake[16] = {0, 0, 0, 0, 0, 0, AIM}; static int* const g_pretend = g_fake;
 
 // ---- on the client's own thread ----
 // All of its ways into another mode: ctrl, from, to. Aiming is refused; from the modes of a scene or a circle on the ground it goes to the pointer instead
@@ -29,6 +29,15 @@ extern "C" __attribute__((force_align_arg_pointer)) void* __cdecl swlpad_classic
 }
 extern "C" __attribute__((force_align_arg_pointer)) void* __cdecl swlpad_classicDodge(void* out) { patch::In in; void* r = ((void* (*)(void*))g_get)(out); return lifts() ? (void*)&g_pretend : r; }
 __attribute__((naked)) static void onSlot() { __asm__("pushl 4(%ebp); pushl 8(%esp); call _swlpad_classicSlot; addl $8,%esp; ret"); }
+// Whom does the ability of a slot go to? The client itself refuses what is out of range (0x9F3CF0), out of sight (0x834650) or behind you (0x675AB0), however the mouse is, but some abilities may skip the last one. While it aims that means nothing, since the reticle has no enemy behind you.
+// Here a chosen enemy stays chosen when you turn away, so for the ability there is nobody then, as while aiming. The enemy stays chosen
+struct Who { int type, id; char* body; int count; }; // the client's shared reference to somebody
+static bool behind(char* me, char* them) { char r; void* own = me; __asm__ volatile("pushl %2; call *%3; addl $4,%%esp" : "=a"(r), "+D"(own) : "S"(them), "b"(g_behind) : "ecx", "edx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); return r; }
+extern "C" __attribute__((force_align_arg_pointer)) void** __cdecl swlpad_classicFront(void** out, char* me) { // out: whom it found, and the reference, one count of which is ours
+    patch::In in; char* holder = me ? *(char**)(me + 0x2B0) : 0; Who* w = out ? (Who*)out[1] : 0; if (!lifts() || !holder || !w || !out[0] || w != *(Who**)(holder + 0x1C) || w->count < 2) return out; // only the chosen enemy, who the client holds too
+    char* them = w->body; if (!them || them == me || !*(void**)(them + 0x20) || !*(void**)(me + 0x20) || !behind(me, them)) return out; w->count--; out[0] = 0; out[1] = g_nobody; ((Who*)g_nobody)->count++; return out;
+}
+__attribute__((naked)) static void onWho() { __asm__("pushl %eax; pushl 8(%esp); call *_swlpad_classicWho; pushl %eax; call _swlpad_classicFront; addl $8,%esp; ret $4"); } // in: ecx the ability, eax you, the place for the answer on the stack, which the client's function clears
 static void enter() { char* c = g_ctrl ? *g_ctrl : 0; if (!g_on || !c) return; g_mode = now(); if (g_mode != AIM) return; ((void(__attribute__((thiscall))*)(void*, int))g_enter)(c, POINTER); g_mode = now(); } // as Alt does it
 
 // ---- finding the places ----
@@ -49,6 +58,9 @@ static bool find(HMODULE m) {
     U8* e = only(m, "8D 44 24 18 50 E8 ?? ?? ?? ?? 8B 08 8B 44 24 1C 83 C4 04 83 79 18 05 0F 94 C3 3B C6 74 0B 8B F8 89 74 24 18 E8 ?? ?? ?? ?? 84 DB 0F 84"); if (!e || target(e + 5) != get) return miss("the key for the dodge"); add(e + 5, (void*)swlpad_classicDodge, get); // and right behind it, the same by pressing a direction twice
     n = 1; calls(m, get, [&](U8* p) { if (p > e + 5 && p < e + 0x700 && same(p + 5, "8B 08 8B 45 ?? 83 C4 04 83 79 18 05 0F 94 C3 85 C0")) { n++; add(p, (void*)swlpad_classicDodge, get); } }); if (n != DODGES) return miss("every dodge");
     U8* r = only(m, "F3 0F 10 45 0C 83 EC 08 F3 0F 11 44 24 04 F3 0F 10 45 08 F3 0F 11 04 24 E8 ?? ?? ?? ?? 83 C4 08 5E 5B 8B E5 5D C2 08 00 CC CC CC CC CC 55 8B EC 80 7D 0C 00"); U8* turn = r ? target(r + 24) : 0; if (!turn) return miss("the turn of the view"); add(r + 24, (void*)onTurn, turn); swlpad_classicTurn = turn;
+    U8 *pick = only(m, "50 6A 00 83 EC 08 54 8B C7 8B CE E8 ?? ?? ?? ?? 8B 46 40 8B 4C 24 20 8B 53 14 50 FF D2"), *who = pick ? target(pick + 11) : 0, *none = who ? who + 0x12A : 0; if (!who || !same(who, "55 8B EC 83 EC 20 53 8B 5D 08 56 8B F0 8B 01 8B 50 30 57 6A 7E") || !same(none, "F6 05 ?? ?? ?? ?? 01 C7 03 00 00 00 00 75 19") || !same(none + 0x28, "C7 43 04 ?? ?? ?? ?? FF 05")) return miss("the target of an ability");
+    g_nobody = *(char**)(none + 0x2B); if (!inside(g_nobody, 16) || *(char**)(none + 0x31) != g_nobody + 12) return miss("nobody"); add(pick + 11, (void*)onWho, who); swlpad_classicWho = who;
+    U8* back = only(m, "8B 4C 24 10 8B 7B 34 51 E8 ?? ?? ?? ?? 83 C4 04 C6 44 24 1B 01 84 C0 75 05"); g_behind = back ? target(back + 8) : 0; if (!g_behind || !same((U8*)g_behind, "55 8B EC 83 E4 F0 83 EC 28 53 8B 5D 08 56 85 DB 0F 84 ?? ?? ?? ?? 85 FF 0F 84")) return miss("who is behind you");
     swlpad_classicSet = set; swlpad_classicShut = shut; swlpad_classicOver = sign; if (g_many != MANY) return miss("the number of places"); return true;
 }
 
