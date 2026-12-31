@@ -46,6 +46,10 @@ One class, two windows: "Settings" is screen 1, "Controller" screen 35. Categori
 
 For the settings window (screen 1). The first word of the chosen setting says which display it belongs to; that one gets `preview(true)`, as in the HUD layout, and the window goes where it covers least of it: its usual place, a side, or up. With a setting of another display, and when the window closes, everything is as before. The chat is there anyway; the map is left out, as it only shows while it is open. Test: `livelook`.
 
+## What is new in the bags (`ui/SwlPadFresh.as`)
+
+What was in the bags, among the mission items and worn is counted when a character has loaded and whenever the bags close. What is more than that when they open is new: a bright edge that swells softly, "NEW", and the number in the line at the top. Compared by name, kind and rarity, not by rank or binding, so wearing or improving something does not make it new; a stack that grows is not new either. An item stops being new when the cursor leaves it. All of them are looked through when the window opens, after a press and once a second, only while it is open. For this session only: after a restart or a reload of the interface nothing is new. Test: `fresh`.
+
 ## Button tips (`ui/SwlPadTip.as`)
 
 - The first two times a window opens, a strip above it (below it, where there is no room above) names two or three buttons that its line of help leaves out. It goes at the first press, after nine seconds, or when a fight begins. It never takes a press and never covers our hotbar, chat, quest list or party list: without a free place it is not shown, and does not count.
