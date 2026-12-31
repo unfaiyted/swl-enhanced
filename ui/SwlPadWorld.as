@@ -23,9 +23,15 @@ class SwlPadWorld {
     function strange(kind:String, c:Object):Void { // they need a moment to build themselves
         var o:Object = odd[c._name]; if (o == undefined) odd[c._name] = {since:n, told:false}; else if (!o.told && n - o.since > 1500) { o.told = true; SwlPadBar.say("world: the game's window (" + kind + ") is not as expected, leaving it alone"); }
     }
-    function rests():Boolean { return now == undefined && !open; } // see SwlPadRota
+    var due:Object; // a window of ours that a picture was opened from, and that comes back after it
+    function from(screen:Number):Void { due = {screen:screen, at:getTimer(), seen:false, gone:0}; }
+    function again():Void {
+        if (now != undefined) { due.seen = true; return; } if (!due.seen) { if (n - due.at > 6000) due = undefined; return; } if (due.gone == 0) { due.gone = n; return; } if (n - due.gone < 200) return;
+        var s:Number = due.screen; due = undefined; if (host.shown != 0 || !host.linked || com.GameInterface.Game.Character.GetClientCharacter().IsInCombat() == true) return; host.quests.resume.again = true; host.request(s);
+    }
+    function rests():Boolean { return now == undefined && !open && due == undefined; } // see SwlPadRota
     function run():Void {
-        tick++; n = getTimer(); var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
+        tick++; n = getTimer(); if (due != undefined) again(); var on1:Boolean = host.linked && SwlPadCfg.num("Settings.OurWorld") != 0;
         if (now != undefined && (!on1 || !now.alive())) { var gone:Boolean = !now.alive(); drop(); if (open) leave(); if (gone && aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false; return; }
         if (!on1) return; if (now == undefined) { if (!SwlPadRota.resting() && tick % 4 != 0) return; var f:Object = find(); if (f == undefined) return; now = f.kind; now.begin(f.c); aimed = n - SwlPadRota.aimAt < 1500; tries = 0; at = 0; SwlPadBar.say("world: " + now.kind + " window, " + (aimed ? "aiming before" : "pointer before")); }
         now.tick(open); if (now == undefined) return; if (open) { draw(); return; } plate._visible = false;

@@ -18,7 +18,7 @@ None of these calls answers. We look whether the wanted state has come, and say 
 ## Left to the game's window (R3)
 - Finishing a mission early and healing an agent. Both cost Marks of Favour and the game asks nothing before it takes them.
 - Buying agents, moving and deleting items in the agents' bag, filters.
-- The window for a new agent opens by itself and works with the pointer.
+- The window for a new agent opens by itself; Cross accepts ([popups.md](popups.md)).
 
 ## Guesses
 - Gear that is not bound yet may become bound when an agent puts it on, so that takes a second press.

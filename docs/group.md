@@ -13,6 +13,7 @@ Group finder, scenario windows and trading with the controller (screen 27). Read
 
 ## Group finder
 
+- It also opens when the game opens its own, as doors of dungeons and its key do (`groupFinder_window`, clip `_root.groupfinder`): `SwlPadGroup.finds()` closes theirs and gives the aim back. The game passes nothing along, so ours cannot start at the dungeon whose door it was. R3 leads to theirs, which then stays.
 - The lists are those of the game's window: random elite dungeons and story dungeons, New York raid, the four kinds of scenario, Shambala.
 - `GroupFinder.CheckQueueRequirements(queue, ownGroup)` returns the reason in the game's words, or nothing. Elite content, PvP and raids have checks of their own on top (`why()`).
 - Roles are stored in the settings of the game's own GroupFinder module, so both windows agree. The game's window writes its roles when it closes, so ours closes it first.

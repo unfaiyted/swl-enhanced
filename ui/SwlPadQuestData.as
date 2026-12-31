@@ -70,11 +70,12 @@ class SwlPadQuestData {
         var out:Array = []; var m:Object = _global.Enums.QuestMediaType; var r:Object = _global.Enums.RDBID; if (m == undefined || r == undefined) return out;
         for (var i:Number = 0; i < q.m_Tiers.length && i < last; i++) {
             var t:Object = q.m_CurrentTask.m_Tier == i + 1 && q.m_CurrentTask.m_MediaRDBID != undefined ? q.m_CurrentTask : q.m_Tiers[i]; if (!(t.m_MediaRDBID > 0)) continue; var y:Number = t.m_MediaType;
-            if (y == m.QuestGiverList_QuestMediaType_Image) out.push({label:"Look at the picture", type:r.e_RDB_GUI_Image, id:t.m_MediaRDBID, tier:i + 1}); else if (y == m.QuestGiverList_QuestMediaType_Audio) out.push({label:"Play the recording", type:r.e_RDB_FlashFile, id:t.m_MediaRDBID, tier:i + 1});
-            else if (y == m.QuestGiverList_QuestMediaType_Video) out.push({label:"Play the film", type:r.e_RDB_USM_Movie, id:t.m_MediaRDBID, tier:i + 1});
+            if (y == m.QuestGiverList_QuestMediaType_Image) out.push({label:"Look at the picture", what:"l", type:r.e_RDB_GUI_Image, id:t.m_MediaRDBID, tier:i + 1}); else if (y == m.QuestGiverList_QuestMediaType_Audio) out.push({label:"Play the recording", what:"p", type:r.e_RDB_FlashFile, id:t.m_MediaRDBID, tier:i + 1});
+            else if (y == m.QuestGiverList_QuestMediaType_Video) out.push({label:"Play the film", what:"f", type:r.e_RDB_USM_Movie, id:t.m_MediaRDBID, tier:i + 1});
         }
         return out;
     }
+    static function newest(q:Object, last:Number):Object { var a:Array = media(q, last); return a[a.length - 1]; } // what belongs to the step you are at, or to the last one that had something
     static function inTeam(me:Object):Boolean { return _global.com.GameInterface.Game.TeamInterface.IsInTeam(me) == true; }
 
     // ---- completed quests: hundreds of them, so only on request ----
