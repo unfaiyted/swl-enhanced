@@ -4,6 +4,7 @@
 #include "../src/front.h"
 #include "../src/circle.h"
 #include "../src/keymap.h"
+#include "../src/pickup.h"
 #include "../src/dualsense.h"
 #include "../src/stage.h"
 #include "../src/dev.h"
@@ -110,6 +111,11 @@ int main(int, char** a) {
       ok("Mode=2: notices and the clean-up stay", c.notices == 1 && c.sweep == 1); parseConfig(u, &d, lg); ok("without Mode it is the controller", d.mode == CONTROLLER && d.freeCam == 1 && d.frontEnd == 1 && d.zoomOut == 200); parseConfig(w, &d, lg); ok("our hotbars for keys without the trial: the game's own controls", d.mode == NATIVE && !d.freeCam); char x[] = "[Settings]\nMode=1\nHotbarTrial=1\nFreeCamera=1\nEvenCamera=1\n", y[] = "[Settings]\nMode=3\nFreeCamera=1\n"; parseConfig(x, &d, lg); ok("and with it, nothing of the controller's settings counts", d.mode == DESK && !d.freeCam && !d.evenCam && !d.frontEnd && !d.freeMouse && !d.desk.freeClicks); parseConfig(y, &d, lg); ok("a mode we do not have is the controller", d.mode == CONTROLLER && d.freeCam == 1);
       auto N = [](const char* v) { char s[200]; snprintf(s, sizeof s, "[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s", v); return nativeLine(s); };
       ok("the lines that count without us", N("set 1 Settings.Mode=0") && N("command 2 105 on") && N("data 3 combat=1") && N("front 4 0") && N("addon 14 perf") && N("deep 15 3 1") && N("back 16 3 4") && N("screen 17 33") && N("press 18 NONE") && N("follow 20 now") && !N("follow 21 A") && !N("follow 22 nowhere") && !N("screen 19 33+") && !N("press 5 M") && !N("act 6 Q") && !N("screen 7 1") && !N("enter 8 now") && !N("look 9 use") && !N("hidden 10 2") && !N("type 11 /tell A ") && !N("quit 12 now") && !N("travel 13 5")); }
+    { // "When you pick up a controller", src/pickup.h
+      PickUp p; ok("pick up: nobody there", p.told(false) == 0 && p.told(true) == 1); ok("pick up: what is held when it comes is no press", !p.look(4) && !p.look(4) && p.told(false) == 1); ok("pick up: a press is one, however long", p.look(4 | 8) && !p.look(4 | 8) && !p.look(0) && p.told(false) == 2);
+      p.rest(); ok("pick up: held while another window was in front", !p.look(8) && !p.look(0) && p.look(8)); p.gone(); ok("pick up: gone, and back with the same number", p.told(false) == 0 && !p.look(0) && p.told(false) == 3); for (int i = 0; i < 300; i++) p.look(0), p.look(1); ok("pick up: always two digits", p.told(false) >= 1 && p.told(false) <= 99);
+      static Config c; char t[] = "[Settings]\nMode=2\n", u[] = "[Settings]\nPickUp=0\nBefore=2\n", w[] = "[Settings]\nPickUp=7\n"; logs = 0; parseConfig(t, &c, lg); ok("pick up: asks, also with a file from before", c.pickUp == PickUp::ASK && c.mode == NATIVE); parseConfig(u, &c, lg); ok("pick up: off", c.pickUp == PickUp::NOTHING && c.mode == CONTROLLER); parseConfig(w, &c, lg); ok("pick up: nonsense asks, and nothing was complained about", c.pickUp == PickUp::ASK && !logs);
+      Menu m; char a[460], b[460]; int n = writeState(a, 460, 0, m, 1), k = writeState(b, 460, 0, m, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, "", 0, "", SHAPES, 42); ok("pick up: told to the UI, same length", n == k && strstr(a, " r=\"00\"") && strstr(b, " r=\"42\"")); }
     { // the hotbars for mouse and keyboard: what stands in the file, and what a key does. docs/styles.md
       static Config c; logs = 0; char t[] = "[Settings]\nMode=1\nHotbarTrial=1\n[Style1]\nOnC=1\nKeysC=2\nOnB=0\nB1=E\nC1=ITEM7000001\nC2=TAG7101\nA2=E\nKeyA1=F\nKeyA3=NONE\nKeyA5=USUAL\nA12=NONE\nColsC=3\nXA=-40\nA13=Q\nF1=Q\nKeyA4=WAT\n"; parseConfig(t, &c, lg); auto& D = c.desk;
       ok("hotbars: from the file, and the only complaint is about a key that does not exist", logs == 1 && D.on[0] && !D.on[1] && D.on[2] && !D.on[3] && D.keys[2] == Desk::SHIFTED && D.act[1].vk == 'E' && D.act[24].vk == ITEM + 7000001 && D.act[25].vk == TAG + 7101);
