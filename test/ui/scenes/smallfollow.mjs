@@ -1,9 +1,9 @@
 // Following somebody of your group with mouse and keyboard: "Follow" in the game's own menu for a player, /padfollow, and every no. The addon's own lines come as in the game, through say.xml.
-export default async ({ st, conf, logs, run, shot, check, saw, fire }) => {
+export default async ({ st, conf, logs, run, shot, check, saw, fire, titles }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', all = s => logs.filter(l => l.startsWith(s)).length, asked = () => all('CHATINPUT /follow'), sent = () => logs.filter(l => /^follow \d+ now$/.test(l)).length;
   const no = () => (logs.filter(l => l.includes('follow: no, ')).pop() || '').replace(/.*follow: no, /, ''), nos = () => logs.filter(l => l.includes('follow: no, ')).length, line = async t => { st.say = [[++st.o, t]]; await run(900); }, friend = async n => { await fire('party:focus:' + n, 200); };
   const labels = async () => { await fire('person:labels', 60); return last('LABELS ').slice(7); };
-  await fire('mode:clear', 60); conf.set('Settings.Mode', '2'); conf.set('Addons.follow', '0'); st.o = 100; st.say = []; st.c++; await run(3000); await fire('party:group:21:77:22', 1000);
+  await fire('chatwindow', 60); await fire('mode:clear', 60); conf.set('Settings.Mode', '2'); conf.set('Addons.follow', '0'); titles.set('Addons.follow', 'Follow'); st.o = 100; st.say = []; st.c++; await run(3000); await fire('party:group:21:77:22', 1000);
   await fire('person:22', 700); check('small follow: addon off, no entry: ' + await labels(), !(await labels()).includes('Follow')); await line('[follow] start'); check('small follow: addon off, nothing is asked', asked() === 0);
   conf.set('Addons.follow', '1'); st.c++; await run(2500); check('small follow: tells who is dead', logs.some(l => /^data \d+ fallen=0$/.test(l)));
   await fire('person:22', 700); await shot('970-follow-menu'); check('small follow: in the menu, once, before the entries for the group: ' + await labels(), /^\S+ Trade Inspect Follow - /.test(await labels()) && (await labels()).split('Follow').length === 2);
