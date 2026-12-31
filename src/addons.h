@@ -26,8 +26,13 @@ static void setData(const char* k, const char* v) {
     AcquireSRWLockExclusive(&g_dataLock); int i = 0; while (i < g_count && strcmp(g_data[i].key, k)) i++;
     if (i < 64) { if (i == g_count) { g_count++; lstrcpynA(g_data[i].key, k, 24); } lstrcpynA(g_data[i].val, v, 128); } ReleaseSRWLockExclusive(&g_dataLock);
 }
+// What our interface says of its own cost while Perf records ("meter <n> ...", ui/SwlPadRecord.as): a line for each second and some for each minute, handed on once, by the key "meter". If nobody takes them the oldest go.
+static struct { char line[64][480]; unsigned in, out; } g_meter; static SRWLOCK g_meterLock = SRWLOCK_INIT;
+static void meter(const char* s) { AcquireSRWLockExclusive(&g_meterLock); if (g_meter.in - g_meter.out == 64) g_meter.out++; char* o = g_meter.line[g_meter.in++ % 64]; int n = 0; for (; *s && *s != '\r' && n < 479; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; ReleaseSRWLockExclusive(&g_meterLock); }
+static int metered(char* o, int n) { int r = -1; AcquireSRWLockExclusive(&g_meterLock); if (g_meter.out != g_meter.in) { const char* s = g_meter.line[g_meter.out++ % 64]; lstrcpynA(o, s, n); r = (int)strlen(s); } ReleaseSRWLockExclusive(&g_meterLock); return r; }
 static int (*g_live)(const char* key); // what the core itself knows at this moment: "input", "screen", "pointer", "world"; -1 for any other key
-static int hData(const AddonHost*, const char* k, char* o, int n) {
+static int hData(const AddonHost* h, const char* k, char* o, int n) {
+    if (h && n > 0 && !strcmp(k, "meter")) { *o = 0; return strcmp(h->name, "perf") ? -1 : metered(o, n); }
     if (int v = g_live ? g_live(k) : -1; v >= 0) { char b[16]; int l = snprintf(b, sizeof b, "%d", v); if (n > 0) lstrcpynA(o, b, n); return l; }
     int r = -1; if (n > 0) *o = 0; AcquireSRWLockShared(&g_dataLock);
     for (int i = 0; i < g_count; i++) if (!strcmp(g_data[i].key, k)) { r = (int)strlen(g_data[i].val); if (n > 0) lstrcpynA(o, g_data[i].val, n); }

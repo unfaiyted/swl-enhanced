@@ -472,3 +472,57 @@ The two functions that take the finished block for a draw (0xDC27B0, 0xDD5240) o
 `keepblocks` runs through the same frames, with `onceonly` and alone: 0 of about 190,000 draws differ each time. Between frames parts change with and without a word, blocks are replaced, options and passes change. A second test asks whether the check value knows everything: for parts of 26 kinds in 10 passes every single word of the part, its parent, the picture drawn into, and the numbers around is changed three times and the block built each time. Of 1.7 million changes 203,536 changed the block, and the check value saw every one. With 16 bytes taken out of the check value on purpose it fails at once and names the two fields.
 
 `onceonly` asks whether a block is from this very list. A kept block gets a new running number, so the two go together.
+
+## A whole run: `/perf record`
+
+Step by step for the player: [trials.md](trials.md#0-one-whole-dungeon). Code: `addons/perf/rec.h` (files and arithmetic, tested in `test/rec_test.cpp`), `record.h` (the thread that writes), `scripts.h` (the time of the scripts), `ui/SwlPadRecord.as` (what our interface says of itself). In the stand-in game: `test/record.sh`; in the player: `test/ui/scenes/record.mjs`.
+
+**What it does.** `/perf record` begins, `/perf record stop` ends. For that time it looks at the threads in long frames as `Watch` does, already from 18 ms on, reads the client's own times, counts the scripts, and starts the meter of our interface. All of it is taken back at the end. It goes on when the addon or our interface starts anew. A game that broke off leaves its folder, and the next start makes the report of it and says so once. It ends after two hours (`RecordSeconds` in `addon.ini`), or when the login screen has been there for five seconds.
+
+**The files,** in `swlpad/addons/perf/recordings/<date and time>/`. In all of them `t_ms` is the time since the beginning, by one clock:
+
+| File | What |
+|---|---|
+| `report.txt` | for people. Its first line says how busy other programs were |
+| `frames.bin` | every frame, two bytes each (0.02 ms), and once a second the time and whether there was a fight, a boss, a loading screen, another window in front |
+| `scripts.bin` | for every turn of the main thread: the time of all scripts of the interface, the game's and ours, and how many steps ran in it |
+| `hitches.csv` | each frame from 25 ms on that took at least 1.5 times the usual: its cause as we reckon it, the client's times, scripts and steps, shaders, files, textures, people arriving, clean-up of the Flash memory, our own step and the largest part in it, and what came in the second before (signals, chat lines, windows opened) |
+| `seconds.csv` | a line each second: frames, threads, things drawn, our interface, scripts, steps, players and enemies near, chat lines, processors that other programs used, what the recording cost |
+| `steps.csv`, `parts.csv` | our slow steps with the part to blame; each minute the sums of all our parts and of the game's signals |
+| `ways.csv` | as `frames.csv` of `Watch`; at most 40 MB |
+| `memory.csv`, `events.csv` | every 30 seconds; zones, fights, loading screens, reloads |
+
+There are no names of people in them, no chat text, nothing of the account.
+
+**How a cause is found.** In this order: a loading screen or the first seconds in a zone; clean-up of the Flash memory, if it was 40% of the time that was too much; our interface, if our steps were half of it; the scripts of all windows, if they were half; else what the client's own times say (files, card, main thread, drawing thread, helpers). What fits nothing is "not known". It is a reckoning for each hitch, not a proof: the paths in `ways.csv` are the way to check it.
+
+**What it cannot tell.** Which window of the game a script belongs to. What the card did inside a frame. Anything about the network. A boss is only told by the mark the game gives an enemy, and only while it is near enough for our interface to know it. Our own parts are measured in whole milliseconds: sums over a minute are right, a single step is not finer than that.
+
+**Other programs.** In the raid of 2026-12-31 they used 15 to 21 of 24 processors. The report says so first, and `tools/recording <one> <other>` refuses to call two runs comparable whose load differs by two processors or more.
+
+**The long report:** `tools/recording <folder> --exe <client>`: fights, minutes, hitches by cause and size, the longest one by one, who takes how much of a second (main thread, all scripts, ours among them, the drawing), our parts, what goes with slow seconds, and the paths of the threads. `tools/recording --perf <addon folder> --zone 7720` reads what Perf writes without a recording.
+
+**What it costs.** The recording says so itself, in the last line of its report. In the stand-in game, on a computer with 18 of 24 processors busy with other things: about 2.6 ms of each second on a thread of its own, at most 8 ms at a time. The game does not wait for that thread. The game's own threads only note the time of each frame and, for the scripts, two more looks at the clock for each frame and a counter for each step. Files are written outside the frame, once a second, into buffers of a fixed size. The meter of our interface costs about 0.07 ms a step (measured in the game with `/pad cost 60`, 2026-12-31), 4 ms of each second, and is itself inside what the report calls ours. Room on the disk: about 1 MB an hour for the frames, 2 to 4 for the scripts, and at most 40 for the paths of the threads. What it costs in the game is not measured yet.
+
+## The chat under load (2026-12-31)
+
+In the game a fight of one player brought 140 lines in a minute. `test/ui/scenes/chatload.mjs` feeds 10, 50 and 100 lines **a second**. The times are of the tests' player on a busy computer, so only before and after can be compared, not with the game:
+
+| All work of the chat, ms of each second (longest step, ms) | before | after |
+|---|---|---|
+| another tab open, 100 lines a second | 47 (24) | 15 (8) |
+| the same, each with two links | 86 (30) | 19 (9) |
+| the tab of the fight open, 10 a second | 42 (16) | 16 (9) |
+| the same, 100 a second | 94 (42) | 31 (13) |
+| 100 a second, each with two links | 234 (72) | 50 (16) |
+| 100 a second, long lines | 87 (25) | 26 (7) |
+
+Nothing grew worse than in proportion, but single steps were long, and **lines were lost**: the window kept 300 lines of all tabs together and the DLL 200, so after 500 lines of a fight no whisper, no word of the group and nothing of the other tabs was left. Above some 200 lines a second, or after a short standstill, lines could also be missing between `chat.xml` (the last 40) and `chatall.xml` (written every 5 seconds). What changed:
+
+- **Each tab keeps 120 lines of its own,** in the DLL (`src/history.h`) and in the window (`SwlPadLogLines`). Of a full tab the oldest line of the fight goes first, so nothing said is pushed out by blows.
+- **The two files together always have everything.** `chatall.xml` is written again after 80 new lines, and `chat.xml` holds all that came since. A window that has fallen behind reads the large one, then has no gap.
+- **Lines of a fight are taken in a few in each frame** (4, more if many wait). What people say, and what else is no blow, at once. Blows that a full page of newer ones would push out at once are left out.
+- **A line is taken apart, measured and painted only when it is seen,** and painted once: when others come it only moves. At most five drawings a second, as before.
+- **Where links stand** is looked for only when a pointer or the cursor can reach them.
+
+How many lines are taken in, measured and painted in one step is counted in the test, so it fails on any computer if this comes back.

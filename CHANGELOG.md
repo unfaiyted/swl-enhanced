@@ -19,6 +19,9 @@
 - The question before joining says for how many you sign up, and no longer says "own group only" for PvP, which does not have that. When a dungeon has begun, the old choice is forgotten
 - The door of a dungeon opens the group finder on the dungeon of that zone. Not tried in the game yet
 - **Our map shows what the game's big map shows:** people and things with a quest for you (with their own sign for a quest you never did), shops, banks, ways to other places, dungeons, Agartha, champions and the markers you set on the game's map. Point at a spot to read the name of the place. The game never told its interface about these, so they are now read from its own list. What you switch off on the game's map is off here too. As on the game's map, people with quests show only when you are near them. Not tried in the game yet
+- **`/perf record` before a dungeon, `/perf record stop` after it,** and there is a report of the whole run: frames a second in fights and outside, every hitch with what is known about its cause, and what our interface cost. In between you have nothing to do: it goes on through loading screens, deaths and a reload of the interface, a crash loses at most the last second, and it ends by itself after two hours or when you log out. No names and no chat are in it, only counts. Needs the addon Perf. Not tried in the game yet
+- **A long fight no longer pushes whispers and group chat out of our chat window.** The window kept the last 300 lines of all tabs together, and a fight writes that in minutes. Now each tab has its own 120, and the messages of the fight go first
+- **Our chat window costs less in a big fight.** Lines of a fight come in a few at a time, those nobody would see are not prepared, and a line that is already there only moves when new ones come. What somebody says is still shown at once
 
 ## 0.1.0-pre.7, 2026-12-31
 

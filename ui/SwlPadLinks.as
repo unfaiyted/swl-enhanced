@@ -4,7 +4,7 @@ class SwlPadLinks {
     static var TONES:Array = [0xFFFFFF, 0xFFFFFF, 0x00FF16, 0x00FF16, 0x02B6FF, 0x02B6FF, 0xD565F8, 0xD565F8, 0xF29F05, 0xF29F05, 0xE62738, 0xEE6A76]; // the game's colours of quality and what we write them in: the red is too dark for our ground
     static var BUILD:Number = 0x8FE3DA; static var PLAIN:Number = 0xFFFFFF; static var WHO:Number = 99; static var REST:Number = 9; static var MOST:Number = 3; static var LONGEST:Number = 1000; // at: on the name; frames until the tooltip; items in a line we send, and its length then: src/direct.h takes 1200
     static var real_:Object; static var known:Number = 0; static var shared:Array = []; static var last:String; // the quality the game itself told of an item, by its numbers; what was put into the typing bar: {name, code}
-    var log:SwlPadLog; var line:Object; var at:Number; var places:Array; var seen:Array; var target:Object; var still:Number; var tip:Object; var beside:Boolean; var flat:TextField; // line, at: the cursor, -1 on the line itself; places: of links in sight; target: {l, k} whose tooltip is wanted; beside: with what you wear
+    var log:SwlPadLog; var line:Object; var at:Number; var places:Array; var seen:Array; var target:Object; var still:Number; var tip:Object; var beside:Boolean; var flat:TextField; var dot:Number; // dot: the width of a point, which is set behind what is measured; line, at: the cursor, -1 on the line itself; places: of links in sight; target: {l, k} whose tooltip is wanted; beside: with what you wear
     function SwlPadLinks(l:SwlPadLog) { log = l; at = -1; places = []; seen = []; still = 0; beside = false; }
 
     // ---- reading ----
@@ -27,22 +27,24 @@ class SwlPadLinks {
     }
 
     // ---- where they stand ----
-    function width(l:Object, a:Number, b:Number):Number { flat.text = "."; var w:Number = flat.textWidth; log.dress(flat, l, a, b, "."); return flat.textWidth - w; }
+    function width(l:Object, a:Number, b:Number):Number { log.dress(flat, l, a, b, "."); return flat.textWidth - dot; }
     function high(l:Object, a:Number, b:Number):Number { log.dress(log.probe, l, a, b, ""); return log.probe.textHeight; }
     function lay(l:Object):Void { // once for each line that has any. A link can go on in the next row, so it is a few boxes: found by how high the text is up to each of its words (half: the sign of the channel is smaller, and no row of its own)
-        if (flat._parent == undefined) { flat = SwlPadArt.text(log.view, "flat", 0, 0, 2000, log.size, "left", false, PLAIN); flat._visible = false; } var half:Number = log.size * .6; var ends:Array = []; for (var i:Number = 1; i <= l.s.length; i++) if (i == l.s.length || (l.s.charAt(i) == " " && l.s.charAt(i - 1) != " ")) ends.push(i);
+        if (flat._parent == undefined) { flat = SwlPadArt.text(log.view, "flat", 0, 0, 2000, log.size, "left", false, PLAIN); flat._visible = false; flat.text = "."; dot = flat.textWidth; } var half:Number = log.size * .6; var ends:Array = []; for (var i:Number = 1; i <= l.s.length; i++) if (i == l.s.length || (l.s.charAt(i) == " " && l.s.charAt(i - 1) != " ")) ends.push(i);
+        var tall:Array = []; var ends_:Number = ends.length; // tall: how high the text is up to the end of a word, looked at once
         for (var n:Number = 0; n < l.links.length; n++) {
-            var k:Object = l.links[n]; k.p = []; var from:Number = l.s.length - k.back; var to:Number = from + k.n; var last:Number = -1; var o:Object; var row:Number;
-            for (var e:Number = 0; e < ends.length; e++) {
-                if (ends[e] <= from) continue; var b:Number = Math.min(ends[e], to); var a:Number = Math.max(from, e ? ends[e - 1] + 1 : 0); if (a >= to) break; var h:Number = high(l, 0, ends[e]);
-                if (h > last + half) { last = h; var lo:Number = 0; var up:Number = e; while (lo < up) { var m:Number = Math.floor((lo + up) / 2); if (high(l, 0, ends[m]) > h - half) up = m; else lo = m + 1; } row = lo ? ends[lo - 1] + 1 : 0; var one:Number = high(l, a, b); o = {x:width(l, row, a), y:h - one, h:one}; k.p.push(o); } o.w = width(l, row, b) - o.x;
+            var k:Object = l.links[n]; k.p = []; var from:Number = l.s.length - k.back; var to:Number = from + k.n; var last:Number = -1; var o:Object = undefined; var row:Number; var till:Number;
+            for (var e:Number = 0; e < ends_; e++) {
+                if (ends[e] <= from) continue; var a:Number = Math.max(from, e ? ends[e - 1] + 1 : 0); if (a >= to) break; if (tall[e] == undefined) tall[e] = high(l, 0, ends[e]); var h:Number = tall[e];
+                if (h > last + half) { if (o != undefined) o.w = width(l, row, till) - o.x; last = h; var lo:Number = 0; var up:Number = e; while (lo < up) { var m:Number = Math.floor((lo + up) / 2); if (tall[m] == undefined) tall[m] = high(l, 0, ends[m]); if (tall[m] > h - half) up = m; else lo = m + 1; } row = lo ? ends[lo - 1] + 1 : 0; var one:Number = high(l, a, Math.min(ends[e], to)); o = {x:width(l, row, a), y:h - one, h:one}; k.p.push(o); } till = Math.min(ends[e], to);
             }
+            if (o != undefined) o.w = width(l, row, till) - o.x;
         }
     }
     function begin():Void { places = []; seen = []; }
-    function drawn(l:Object, y:Number, page:MovieClip):Void { // a line in sight, before its words are drawn
+    function drawn(l:Object, y:Number, page:MovieClip):Void { // a line in sight, before its words are drawn. Where its links stand is looked for only when the pointer or the cursor can get there, as that costs more than drawing the line: not in the middle of a fight
         seen.push(l); if (l == line) { var m:MovieClip = SwlPadArt.clip(page, "sel"); SwlPadArt.box(m, SwlPadLog.LEFT - 5, y, log.W - SwlPadLog.LEFT - 5, l.h - 1, 3, SwlPadArt.LINE, at == -1 ? 16 : 9); if (at == -1) SwlPadArt.ring(m, SwlPadLog.LEFT - 4.5, y + .5, log.W - SwlPadLog.LEFT - 6, l.h - 2, 3, 1, SwlPadArt.LINE, 70); page = SwlPadArt.clip(page, "mark"); if (at == WHO) mark(page, SwlPadLog.LEFT + l.nx, y, l.nw, log.size * 1.35); }
-        for (var i:Number = 0; i < l.links.length; i++) { var k:Object = l.links[i]; if (k.p == undefined) lay(l); for (var j:Number = 0; j < k.p.length; j++) { var p:Object = k.p[j]; places.push({x:SwlPadLog.LEFT + p.x, y:y + p.y, w:p.w, h:p.h, l:l, i:i}); if (l == line && at == i) mark(page, SwlPadLog.LEFT + p.x, y + p.y, p.w, p.h); } }
+        if (log.open || log.near_) for (var i:Number = 0; i < l.links.length; i++) { var k:Object = l.links[i]; if (k.p == undefined) lay(l); for (var j:Number = 0; j < k.p.length; j++) { var p:Object = k.p[j]; places.push({x:SwlPadLog.LEFT + p.x, y:y + p.y, w:p.w, h:p.h, l:l, i:i}); if (l == line && at == i) mark(page, SwlPadLog.LEFT + p.x, y + p.y, p.w, p.h); } }
     }
     function mark(m:MovieClip, x:Number, y:Number, w:Number, h:Number):Void { SwlPadArt.box(m, x - 3, y, w + 6, h + 1, 3, SwlPadArt.GROUND, 70); SwlPadArt.ring(m, x - 2.5, y + .5, w + 5, h, 3, 1.5, SwlPadArt.LINE, 100); }
     function end():Void { if (line == undefined || sees(line)) return; if (has(line)) { if (at != -1) { at = -1; want(undefined); log.keys(); } } else drop(); } // scrolled away: it keeps its place, but nothing of it is open any more
@@ -58,8 +60,8 @@ class SwlPadLinks {
     function step(d:Number):Void { // -1 up. From nothing to the newest line in sight; below the newest line of all it is left again
         var a:Array = log.held; var i:Number; var n:Number = a.length; if (!n) return; var under:Number = 0; var to:Number = -1; // under: how much of the page is below a line
         if (line != undefined && sees(line)) { for (i = 0; i < n; i++) if (a[i] == line) to = i + d; if (to < 0) to = 0; if (to >= n) { log.newest(); return; } }
-        else if (line == undefined && d > 0 && log.off == 0) return; else if (d < 0) { for (i = n - 1; i >= 0; i--) { to = i; if (under >= log.off - 1) break; under += a[i].h; } } else for (i = n - 1; i >= 0; i--) { under += a[i].h; if (to >= 0 && under > log.off + log.high() + 1) break; to = i; }
-        line = a[to]; at = -1; want(undefined); under = 0; for (i = to + 1; i < n; i++) under += a[i].h; if (log.off > under) log.off = under; else if (log.off < under + line.h - log.high()) log.off = under + line.h - log.high(); log.fresh = getTimer(); log.rows(); log.keys();
+        else if (line == undefined && d > 0 && log.off == 0) return; else if (d < 0) { for (i = n - 1; i >= 0; i--) { to = i; if (under >= log.off - 1) break; under += log.measure(a[i]); } } else for (i = n - 1; i >= 0; i--) { under += log.measure(a[i]); if (to >= 0 && under > log.off + log.high() + 1) break; to = i; }
+        line = a[to]; at = -1; want(undefined); under = 0; for (i = to + 1; i < n; i++) under += log.measure(a[i]); if (log.off > under) log.off = under; else if (log.off < under + log.measure(line) - log.high()) log.off = under + log.measure(line) - log.high(); log.fresh = getTimer(); log.rows(); log.keys();
     }
     function side(d:Number):Void { // the name stands on the left of the line, its links on the right
         var n:Number = line.links.length; if (!sees(line)) { step(d); return; } if (at == -1) { if (d > 0 && n) at = 0; else if (d < 0 && line.say) at = WHO; else return; } else if (at == WHO) { if (d < 0) return; at = -1; } else if (at + d >= n) return; else at += d;
@@ -93,7 +95,7 @@ class SwlPadLinks {
     function show():Void { // the game's own, asked for only now
         hide(); var k:Object = target.l.links[target.i]; var T:Object = _global.com.GameInterface.Tooltip; if (k.kind != "i" || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; still = REST + 1; var it:Object = thing(k); var none; var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it, none); if (d == undefined) return;
         var yours:Array = []; if (beside) { var worn:Array = d.m_CurrentlyEquippedItems; for (var i:Number = 0; i < worn.length; i++) { var w:Object = T.TooltipDataProvider.GetInventoryItemTooltipCompareACGItem(new com.Utils.ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0), worn[i], it); if (w != undefined) { w.m_IsEquipped = true; yours.push(w); } } }
-        var M:Object = T.TooltipManager.GetInstance(); var side_:Number = T.TooltipInterface.e_OrientationHorizontal; tip = yours.length ? SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d, yours)) : SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d)); if (learn(k, Number(d.m_Color))) log.rows();
+        var M:Object = T.TooltipManager.GetInstance(); var side_:Number = T.TooltipInterface.e_OrientationHorizontal; tip = yours.length ? SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d, yours)) : SwlPadLinks.stay(M.ShowTooltip(log.ground, side_, 0, d)); if (learn(k, Number(d.m_Color))) log.again();
     }
     static function stay(t:Object):Object { if (t["m_IsClosing"] === true) t["m_IsClosing"] = false; return t; } // while aiming the game marks every tooltip as closed at birth, before its window is loaded (ProjectTooltipInterface). Our windows are used while aiming goes on, so every tooltip of ours is opened through this
     function hide():Void { if (tip != undefined) tip.Close(); tip = undefined; }

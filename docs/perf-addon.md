@@ -38,6 +38,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 | `/perf show` | the same as a small display. While `crowd` is on it also says how many other players are nearby (within 80 m) and how many of them are hidden; not where players may fight each other |
 | `/perf shaders clear`, `clear all`, `restore` | makes our shaders anew at the next start of the game, or takes that back. See [below](#making-the-shaders-anew) |
 | `/perf shaders` | which shaders the game had to make itself while you played with `shipped` or `ready` on, and how many are written down for us. Also without `Record`. See [below](#shaders-nobody-knew-of-missedtxt) |
+| `/perf record`, `/perf record stop` | writes down everything about how the game runs, for up to two hours, through loading screens and a reload of the interface. For a whole dungeon: one word before, one after. See [performance.md](performance.md#a-whole-run-perf-record) |
 | `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
 | `/perf ab all` | everything that makes the game faster and looks the same, together, against nothing |
@@ -191,6 +192,7 @@ Only with `Record`, but for the results of comparisons and for `frames.csv`, whi
 - `memory.csv`: who holds the client's memory, one line for each of its up to 128 kinds of blocks (`Cheetah-Texture Loader`, `Sound`, `Scaleform` ...): bytes, blocks in use, and blocks taken since the start. Written with each `zone`, `zone60` and `perf` line. At 2 MB it becomes `memory.old.csv`. With `store` on also what it keeps, a line for each kind of file, with the kind's number in place of the owner's ("kept by store": bytes, files).
 - `results.txt`: the newest result of everything compared so far, for each zone; first what is clear, the largest gain on top. One that was stopped early never replaces a full one. `results.csv` has all of them.
 
+- Without `Record`, from `/perf record`: `recordings/<date and time>/`, a folder for each recording. Nothing deletes them; you can at any time.
 - Without `Record`, from `ready`: `shaders.bin`, `variants.bin`, `marks.bin`, `missed.txt`, and after a [clearing](#making-the-shaders-anew) the same as `.old`. `anew.bin` is there from the clearing until the next start.
 - Without `Record`, from `foresee`: `files_<zone>.bin`, one for each zone, up to 640 KB: which places of the large files were read there. They can be deleted at any time.
 

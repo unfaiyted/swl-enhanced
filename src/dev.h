@@ -18,7 +18,7 @@ enum { CALM = 1,   // changes the picture or opens something: not in a fight, no
        LASTS = 32 };// says itself how long it takes
 struct Rule { const char* name; const char* words; Where where; int flags, secs, quiet; }; // words: "*" one word, "+" one or more, "#" 5 to 300. secs: how long an answer may take. quiet: after so many ms without a line it is complete
 static const Rule RULES[] = {
-    {"perf", "", ADDON, 0, 30, 1500}, {"perf", "mark *", ADDON, 0, 10, 1500}, {"perf", "stop", ADDON, STOPS, 10, 1500}, {"perf", "shaders", ADDON, 0, 20, 1500}, {"perf", "config", ADDON, 0, 15, 1500},
+    {"perf", "", ADDON, 0, 30, 1500}, {"perf", "mark *", ADDON, 0, 10, 1500}, {"perf", "stop", ADDON, STOPS, 10, 1500}, {"perf", "record", ADDON, 0, 15, 1500}, {"perf", "record stop", ADDON, 0, 60, 2500}, {"perf", "shaders", ADDON, 0, 20, 1500}, {"perf", "config", ADDON, 0, 15, 1500},
     {"perf", "config load *", ADDON, CALM, 60, 2500}, {"perf", "ab +", ADDON, CALM | LASTS, 20, 1500}, {"perf", "try *", ADDON, CALM | LASTS, 20, 1500}, {"perf", "show", ADDON, CALM | ALONE | SILENT, 5, 1500},
     {"perf", "config save *", ADDON, YES | ALONE, 15, 1500}, {"perf", "shaders clear", ADDON, CALM | YES | ALONE, 20, 1500}, {"perf", "shaders clear all", ADDON, CALM | YES | ALONE, 20, 1500}, {"perf", "shaders restore", ADDON, CALM | YES | ALONE, 20, 1500},
     {"watch", "", ADDON, 0, 45, 1500}, {"watch", "show", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"looks", "", ADDON, 0, 10, 1500},
