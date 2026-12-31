@@ -19,5 +19,5 @@ export default async ({ st, logs, press, run, shot, check, saw, fire, entry }) =
   await yes('Character select'); await run(1300); await run(400); await press('cross'); await run(400); check('fight: Cross does not wait for its end', exits() === 3); await fire('prompt:fight:off', 50);
   await yes('Exit game'); await fire('prompt:fight:on', 300); await fire('prompt:leave', 1200); check('fight: one that begins in between counts too', exits() === 3 && mine()); await run(300); await press('circle'); await run(500); await fire('prompt:fight:off', 50);
   // an activity of the group finder
-  await fire('group:init', 200); await fire('group:active', 300); await yes('Character select'); await run(1300); check('activity: the countdown stays', exits() === 3 && mine()); await run(300); await press('circle'); await run(500); check('activity: Circle ends it', last('PROMPT') === 'PROMPT stays');
+  await fire('group:init', 200); await fire('group:finder', 200); await fire('group:active', 300); await yes('Character select'); await run(1300); check('activity: the countdown stays', exits() === 3 && mine()); await run(300); await press('circle'); await run(500); check('activity: Circle ends it', last('PROMPT') === 'PROMPT stays');
 };
