@@ -60,7 +60,7 @@ class SwlPadDeskPage {
 
     // ---- another key ----
     function ask():Void { // a text field of our own has the keyboard while we wait, so the game does nothing with the key
-        if (asks || slot < 0) return; asks = true; said = ""; mc.createTextField("input", 900, -50, -50, 10, 10); input = mc["input"]; input.type = "input"; Selection.setFocus(input); Key.addListener(ear); host.focus = undefined; host.typing(); redraw();
+        if (asks || slot < 0) return; asks = true; said = ""; mc.createTextField("input", 900, -5000, -5000, 10, 10); input = mc["input"]; input.type = "input"; Selection.setFocus(input); Key.addListener(ear); host.focus = undefined; host.typing(); redraw();
     }
     function heard(n:Number):Void { if (!asks || n == 16 || n == 17 || n == 18) return; var k:String = n == 27 || n == 13 ? undefined : SwlPadDeskCap.code(n); if (k == undefined) { answer(""); said = n == 27 ? "" : "This key cannot be used here."; redraw(); return; } answer((Key.isDown(18) ? "ALT+" : Key.isDown(17) ? "CTRL+" : Key.isDown(16) ? "SHIFT+" : "") + k); }
     function answer(k:String):Void { if (!asks) return; asks = false; said = ""; Key.removeListener(ear); Selection.setFocus(null); input.removeTextField(); input = undefined; host.focus = undefined; if (k == "") redraw(); else key(k); }
