@@ -26,8 +26,9 @@ class SwlPadDeskKeys {
     }
     function again(s:String):Void { hint = s + " Press another one."; page.ask(); }
     function give(k:String):Void {
-        shut(); var n:Number = page.slot; if (n < 0) return; if (SwlPadDesk.same(host.keyOf(n)) != SwlPadDesk.same(k)) page.key(k); if (click(k) && host.acts.describe(host.act(n)).kind != "spell") page.said = SwlPadDesk.spoken(k) + ": this slot. It no longer talks or opens; " + SwlPadDesk.pretty(host.game.key(SwlPadDeskGame.find("ActionModeTargeting_Use"))) + " does."; if (run) go(n + 1); else page.redraw();
+        shut(); var n:Number = page.slot; if (n < 0) return; if (SwlPadDesk.same(host.keyOf(n)) != SwlPadDesk.same(k)) page.key(k); if (click(k) && host.acts.describe(host.act(n)).kind != "spell") page.said = SwlPadDesk.spoken(k) + ": this slot. It no longer talks or opens; " + talks() + "."; if (run) go(n + 1); else page.redraw();
     }
+    function talks():String { var g:Number = SwlPadDeskGame.find("ActionModeTargeting_Use"); var k:String = host.game.moved(g); if (k == "") { k = host.game.key(g); if (k == "" || host.taken(-1, k) >= 0) return "nor does a key, see the page \"Keys\""; } return SwlPadDesk.spoken(k) + " does"; } // which key is left for it
     function move(k:String):Void { // another key for what the game used this one for: only one that nothing else has
         var q:Object = moves; var s:String = SwlPadDesk.spoken(k); var g:Number = host.game.foreign(k); if (g < 0) g = host.game.mover(k); var t:Number = host.taken(-1, k); if (click(k)) { again("Not these two buttons."); return; } if (SwlPadDesk.same(k) == SwlPadDesk.same(q.k)) { again(s + " is for the slot."); return; } if (g >= 0 && g != q.g) { again(s + " is " + SwlPadDeskGame.words(g) + "."); return; } if (t >= 0) { again(s + " is on hotbar " + (Math.floor(t / 12) + 1) + "."); return; }
         moves = undefined; host.set(host.own("Move" + SwlPadDeskGame.LIST[q.g][0]), k); give(q.k); if (!run) { page.said = SwlPadDesk.spoken(q.k) + " is this slot's now, and " + s + " is " + SwlPadDeskGame.words(q.g) + "."; page.redraw(); }

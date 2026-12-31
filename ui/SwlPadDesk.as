@@ -76,7 +76,7 @@ class SwlPadDesk {
         var v:Object = Stage["visibleRect"]; if (way != 2) return v.y + v.height - 8; var y:Number = v.y + v.height * .78; var b:Object = _root["abilitybar"].getBounds(_root); return b.yMin > v.y + v.height * .5 ? Math.min(y, b.yMin - 8) : y;
     }
     function settle():Void { // where they stand: their own place, or one above the other
-        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; var up:Number = low(); for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined && !(grab.row == rows[i])) { var r:SwlPadDeskRow = rows[i]; r.scale(); if (num("PosX", i) >= 0) r.put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); else { r.put(v.x + v.width / 2, up - r.tall() / 2); up -= r.tall() + 4; } }
+        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H); /* the window too, on a screen of another size */ var up:Number = low(); for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined && !(grab.row == rows[i])) { var r:SwlPadDeskRow = rows[i]; r.scale(); if (num("PosX", i) >= 0) r.put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); else { r.put(v.x + v.width / 2, up - r.tall() / 2); up -= r.tall() + 4; } }
     }
 
     // ---- what SwlPadAction asks of its owner ----
