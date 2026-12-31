@@ -20,7 +20,7 @@ static volatile int g_window; static volatile bool g_escape; // something of our
 static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
-static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
+static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_clicked)(MSG*); /* and the buttons of the mouse */ static bool (*g_holds)(int); static volatile bool g_veil; static volatile int g_worn; /* the client works on a key that a hotbar has sent: Shift, Ctrl and Alt of the player do not belong to it. g_worn: WORN and those that do, 1 2 4, though no such key is down; 0: another key of ours, with the modifiers we have sent */ static volatile bool g_mods[3]; /* those that we have sent ourselves, as the client gets to know of them */ static volatile bool g_down[256], g_touched[256]; static volatile DWORD g_downAt[256], g_sentAt[256]; static unsigned char g_code[512]; /* the real keys that are down, as their messages say; those that we have sent ourselves meanwhile, so what Windows says of them no longer counts; and which key each place on the keyboard was when it went down */ enum { WORN = 0x80, REPEATS = 1100 }; static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
 static void open(const wchar_t* s, char how = 0, const char* why = "key") {
     AcquireSRWLockExclusive(&g_lock); g_text = !*s && !how ? g_draft : s; g_draft.clear(); g_at = g_text.size(); g_back = g_past.size(); g_how = how; g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
@@ -39,7 +39,7 @@ static void give(const wchar_t* s, const std::string& what) { AcquireSRWLockExcl
 static std::wstring clip() { // asks another program, which may be slow: never while holding the lock
     std::wstring o; if (!OpenClipboard(0)) return o; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(h)) { size_t n = 0, most = GlobalSize(h) / 2; while (n < most && n < MOST && p[n]) n++; o.assign(p, n); GlobalUnlock(h); } CloseClipboard(); return o;
 }
-static bool real(int vk) { return (GetKeyState(vk) & 0x8000) && !g_holds(vk); } // held on the keyboard, not by the pad
+static bool real(int vk) { if (g_turn && vk >= VK_SHIFT && vk <= VK_MENU) { if (g_down[vk] && g_touched[vk]) return true; if (g_mods[vk - VK_SHIFT] && !g_down[vk]) return false; } return (GetKeyState(vk) & 0x8000) && !g_holds(vk); } // held on the keyboard, not by the pad
 static int letter(int vk, LPARAM l, wchar_t* c) { // what the key writes, without the modifiers the pad holds
     BYTE k[256]; if (!GetKeyboardState(k)) return 0; const int mods[] = {VK_CONTROL, VK_LCONTROL, VK_RCONTROL, VK_MENU, VK_LMENU, VK_RMENU, VK_SHIFT, VK_LSHIFT, VK_RSHIFT}; for (int m : mods) if (g_holds(m)) k[m] = 0;
     return ToUnicodeEx(vk, l >> 16 & 0xFF, k, c, 8, 0, GetKeyboardLayout(0));
@@ -80,7 +80,10 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
 // ---------- the client's four imports ----------
 typedef BOOL (WINAPI *Peek)(LPMSG, HWND, UINT, UINT, UINT); typedef SHORT (WINAPI *Key)(int); typedef BOOL (WINAPI *Board)(PBYTE);
 static Peek oPeek; static Key oAsync, oKey; static Board oBoard; struct In { In() { InterlockedIncrement(&g_inside); } ~In() { InterlockedDecrement(&g_inside); } };
-static bool deaf(int vk) { return vk > 6 && vk < 256 && (g_on || closes(vk) || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk); }
+static bool aside(int vk) { return g_veil && ((vk >= VK_SHIFT && vk <= VK_MENU) || (vk >= VK_LSHIFT && vk <= VK_RMENU)) && !(g_worn ? g_worn >> (vk <= VK_MENU ? vk - VK_SHIFT : (vk - VK_LSHIFT) / 2) & 1 : g_mods[vk <= VK_MENU ? vk - VK_SHIFT : (vk - VK_LSHIFT) / 2]); }
+static bool worn(int vk) { return g_veil && g_worn > WORN && ((vk >= VK_SHIFT && vk <= VK_MENU && g_worn >> (vk - VK_SHIFT) & 1) || (vk >= VK_LSHIFT && vk <= VK_RMENU && !((vk - VK_LSHIFT) & 1) && g_worn >> ((vk - VK_LSHIFT) / 2) & 1)); }
+static void sent(int vk) { vk = vk >= VK_LSHIFT && vk <= VK_RMENU ? VK_SHIFT + (vk - VK_LSHIFT) / 2 : vk & 255; g_sentAt[vk] = GetTickCount(); if (g_down[vk]) g_touched[vk] = true; } // we press or let go of a key that the player holds as well
+static bool deaf(int vk) { return aside(vk) || (vk > 6 && vk < 256 && (g_on || closes(vk) || g_eaten[vk] || (vk >= VK_LSHIFT && vk <= VK_RMENU && g_eaten[VK_SHIFT + (vk - VK_LSHIFT) / 2])) && !g_holds(vk)); }
 static bool over(const MSG* m) { // is this click on our chat window? Without a pointer it is not
     if (g_area[2] <= g_area[0]) return false; if (!cursor::shown()) return false; RECT r; if (!GetClientRect(m->hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
     int x = MulDiv((short)LOWORD(m->lParam), 10000, r.right), y = MulDiv((short)HIWORD(m->lParam), 10000, r.bottom); return x >= g_area[0] && x < g_area[2] && y >= g_area[1] && y < g_area[3];
@@ -91,13 +94,21 @@ static void click(MSG* m, bool taken) { // left and right belong to the UI. The 
     if (x || mid) { if (up ? g_eaten[vk] : over(m)) { if (taken) g_eaten[vk] = !up; m->message = WM_NULL; } return; }
     if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
 }
+static bool same(MSG* m, bool down) { // a real key, while the hotbars have the keys. true: it belongs to a press that the game has not seen, though it comes with another name
+    const int vk = (int)m->wParam & 255, at = m->lParam >> 16 & 0x1FF, was = g_code[at]; if (at && was && was != vk && g_down[was] && g_eaten[was] && (!down || m->time - g_downAt[was] < REPEATS)) { if (down) g_downAt[was] = m->time; else { if (g_turn) g_turn(was, false, false); g_down[was] = g_touched[was] = g_eaten[was] = false; g_code[at] = 0; } return true; } // Shift makes 1 of the number pad into End, also while it is held
+    if (!down) { g_down[vk] = g_touched[vk] = false; g_code[at] = 0; return false; }
+    if (g_down[vk] && g_touched[vk] && m->time - g_downAt[vk] < REPEATS) m->lParam |= 1 << 30; else if (!(m->lParam >> 30 & 1)) g_touched[vk] = false; // what we have sent has made Windows believe that it was up, so its next repeat looks like a press
+    if (!g_down[vk] && m->lParam >> 30 & 1 && (g_holds(vk) || GetTickCount() - g_sentAt[vk] < 500)) m->lParam &= ~(1 << 30); // and the other way round: a press, though Windows has the key down already, by us. Slot 3 is held (its 1), and 1 is pressed
+    g_down[vk] = true; g_downAt[vk] = m->time; g_code[at] = (unsigned char)vk; return false; }
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
+    const auto turn = g_turn; const auto clicked = g_clicked; /* the other thread may take them away meanwhile */
+    if (taken && clicked && m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && (ULONG_PTR)GetMessageExtraInfo() != g_tag && clicked(m)) { g_hand = true; m->message = WM_NULL; return; }
     mouse::see(m, taken); if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
     bool down = m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN, up = m->message == WM_KEYUP || m->message == WM_SYSKEYUP; if (!down && !up) return;
-    int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; // the pad
-    if (down) g_hand = true;
-    if (up) { if (taken && g_turn) g_turn(vk, false, false); if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
-    if (taken && g_turn && !g_on && g_turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
+    int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) { if (turn && taken) { if (vk >= VK_SHIFT && vk <= VK_MENU) g_mods[vk - VK_SHIFT] = down; g_veil = true; g_worn = m->lParam >> 16 & WORN ? m->lParam >> 16 & (WORN | 7) : 0; if (m->message >= WM_SYSKEYDOWN && vk != VK_MENU && !(g_worn ? g_worn & 4 : g_mods[2])) { m->message -= WM_SYSKEYDOWN - WM_KEYDOWN; m->lParam &= ~(1 << 29); } } return; } // the pad, or a hotbar: that key alone, whatever else the player holds. The client asks for Shift, Ctrl and Alt while it works on the message (0x8d9800)
+    if (down) g_hand = true; if (turn && taken && same(m, down)) { m->message = WM_NULL; return; }
+    if (up) { if (taken && turn) turn(vk, false, false); if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
+    if (taken && turn && !g_on && turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
     if (m->message == WM_SYSKEYDOWN && (!g_on || vk == VK_F4 || vk == VK_TAB)) return;
     if (!taken) { if (g_on) m->message = WM_NULL; return; } // only a look; it comes again
     if (key(vk, m->lParam)) { g_eaten[vk] = true; m->message = WM_NULL; } else g_eaten[vk] = false;
@@ -108,11 +119,11 @@ static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId
 static void* volatile g_later[2]; static volatile DWORD g_laterFor; static bool later(void (*f)(), HWND w) { // the same without waiting for it, for two askers (marks.h, wells.h): f says itself when it is done. Called only by the thread of the controller
     DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_laterFor = t; for (auto& l : g_later) if (l == (void*)f) return true; for (auto& l : g_later) if (!l) { InterlockedExchangePointer(&l, (void*)f); return true; } return false; }
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
-    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); for (auto& l : g_later) if (l && GetCurrentThreadId() == g_laterFor) if (void* e = InterlockedExchangePointer(&l, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
+    In in; g_veil = false; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); for (auto& l : g_later) if (l && GetCurrentThreadId() == g_laterFor) if (void* e = InterlockedExchangePointer(&l, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
-static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
-static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }
-static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (deaf(i) || mouse::deaf(i, g_holds)) k[i] &= 1; return r; }
+static SHORT WINAPI hAsync(int vk) { In in; if (worn(vk)) return (SHORT)0x8000; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
+static SHORT WINAPI hKey(int vk) { In in; if (worn(vk)) return (SHORT)0x8000; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }
+static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int i = 0; i < 256; i++) if (worn(i)) k[i] |= 0x80; else if (deaf(i) || mouse::deaf(i, g_holds)) k[i] &= 1; return r; }
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
 static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {

@@ -22,6 +22,14 @@
 - **`/perf record` before a dungeon, `/perf record stop` after it,** and there is a report of the whole run: frames a second in fights and outside, every hitch with what is known about its cause, and what our interface cost. In between you have nothing to do: it goes on through loading screens, deaths and a reload of the interface, a crash loses at most the last second, and it ends by itself after two hours or when you log out. No names and no chat are in it, only counts. Needs the addon Perf. Not tried in the game yet
 - **A long fight no longer pushes whispers and group chat out of our chat window.** The window kept the last 300 lines of all tabs together, and a fight writes that in minutes. Now each tab has its own 120, and the messages of the fight go first
 - **Our chat window costs less in a big fight.** Lines of a fight come in a few at a time, those nobody would see are not prepared, and a line that is already there only moves when new ones come. What somebody says is still shown at once
+- **Our hotbars instead of the game's bar: the keys of the game's bar no longer work behind them.** Q, E, Z, C, Tab, Shift+1 to 3 and the fourth mouse button still used the hidden bar. Now they do nothing there unless you give them to a slot. Nothing is changed in the game: back on its own bar all is as before. Not tried in the game yet
+- **Set the keys of a hotbar one after the other:** "Set its keys" beside each hotbar, then press a key for each slot, or Skip, Back, No key, Stop. A click on a slot's key changes only that one
+- **Buttons of the mouse can be keys of a slot.** For the left and the right one you choose: attacks as in the game, attacks nobody, or what a slot holds. Windows, talking and setting down an ability stay as they are. Not tried in the game yet
+- **A key that the game uses for something else:** the window says for what, and you choose: use it here, use it here and give the game's use another key, or take another. All of them are listed under "Keys", with "Give back"
+- **The hotbars know the keys you have changed in the game,** and press those. Not tried in the game yet
+- **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
+- Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
+- **Fewer presses are lost on the hotbars:** two slots pressed one after the other never turn the second into a quick item, a dodge works while an ability key is held, quick items no longer dodge while you walk, and `/` can be a key of a slot. After R (answer in the chat) the first letters reach the chat. Not tried in the game yet
 
 ## 0.1.0-pre.7, 2026-12-31
 
