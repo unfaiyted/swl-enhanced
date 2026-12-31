@@ -10,7 +10,7 @@ class SwlPadSmallButton {
         face.onRelease = face.onReleaseOutside = function() { self.drop(); };
     }
     function light(v:Boolean):Void { hot._visible = v || open; face._alpha = v || open ? 100 : REST; }
-    function config():Void { /* not behind a window of ours, which one can see through */ mc._visible = host.num("HUD.MouseButton", 1) != 0 && host.pad.win == undefined; if (!mc._visible) shut(); if (held == undefined) place(); }
+    function config():Void { /* not behind a window of ours, which one can see through */ mc._visible = host.num("HUD.MouseButton", 1) != 0 && (host.pad.win == undefined || host.move != undefined); if (!mc._visible) shut(); if (held == undefined) place(); }
     function place():Void { // kept in thousandths of the screen, so that it stays where it was on another one
         var v:Object = Stage["visibleRect"]; wide = v.width; high = v.height; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; put(v.x + v.width * host.num("HUD.MouseButtonX", 717) / 1000, v.y + (host.num("HUD.MouseButtonY", -1) < 0 ? 32 * k : v.height * host.num("HUD.MouseButtonY", 0) / 1000));
     }

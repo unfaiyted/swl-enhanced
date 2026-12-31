@@ -3,12 +3,12 @@
 import com.GameInterface.DistributedValue;
 class SwlPadMovePart {
     static var SIZES:Object = {PvPMiniScoreboard:[300, 54], TargetInfo:[260, 60], SignupNotifications:[44, 44], AnimaWheelLink:[44, 44], Minimap:[215, 215]}; // about how large those are that are not there now
-    var host:Object; var kind:String; var p:Array; var n:Number; var name:String; var seen:Boolean; var asked:Boolean; var grew:Boolean; // host: the small UI (SwlPadSmall), in a clip of its own; asked: chosen from the list of what is not there now; kind: "game", "map", "bar", "dodge" or "button"; p: the row of SwlPadPlaces; n: which hotbar; seen: is it on the screen now?
+    var host:Object; var kind:String; var p:Array; var n:Number; var id:Number; var name:String; var seen:Boolean; var asked:Boolean; var grew:Boolean; // host: the small UI (SwlPadSmall), in a clip of its own; asked: chosen from the list of what is not there now; kind: "game", "map", "bar", "dodge" or "button"; p: the row of SwlPadPlaces; n: which hotbar; id: for the names of its clips; seen: is it on the screen now?
     var a:Object; var box:MovieClip; var tag:MovieClip; var drawn:String; var wide:Number; var high:Number; var dx:Number; var dy:Number; var spot:Object; var room:Number; // for SwlPadMove: the area, its frame, its name with its size and where it stands, and as what it was drawn
     function SwlPadMovePart(h:Object, k:String, label:String) { host = h; kind = k; name = label; seen = true; }
     static function all(h:Object):Array { // what there is, ours first
         var o:Array = []; var t:SwlPadMovePart; var i:Number; var D:Object = h.desk() ? desk() : undefined; for (i = 0; i < D.rows.length; i++) if (D.rows[i] != undefined) { t = new SwlPadMovePart(h, "bar", "Hotbar " + (i + 1)); t.n = i; o.push(t); }
-        o.push(new SwlPadMovePart(h, "dodge", "Dodge"), new SwlPadMovePart(h, "button", "Small button")); for (i = 0; i < SwlPadPlaces.PARTS.length; i++) { var p:Array = SwlPadPlaces.PARTS[i]; t = new SwlPadMovePart(h, p[1] == "" ? "map" : "game", plain(p[0])); t.p = p; o.push(t); } return o;
+        o.push(new SwlPadMovePart(h, "dodge", "Dodge"), new SwlPadMovePart(h, "button", "Small button")); for (i = 0; i < SwlPadPlaces.PARTS.length; i++) { var p:Array = SwlPadPlaces.PARTS[i]; if (p[1] == "UltimateAbility" && SwlPadPlaces.module(p[1]) == undefined) continue; /* the game has switched that one off for everybody: it is on the ability bar */ t = new SwlPadMovePart(h, p[1] == "" ? "map" : "game", plain(p[0])); t.p = p; o.push(t); } return o;
     }
     static function plain(s:String):String { if (s.substr(0, 11) == "The game's ") s = s.substr(11); return s.charAt(0).toUpperCase() + s.substr(1); } // here nothing of ours has the same name
     static function desk():Object { return _global.SwlPadDesk.inst; } // the clip of the hotbars. All clips share one space for class names

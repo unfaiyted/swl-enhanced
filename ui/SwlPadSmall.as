@@ -7,7 +7,7 @@ import com.GameInterface.Game.Character;
 class SwlPadSmall {
     static var inst:SwlPadSmall; static var left:Boolean; static var hidden:Boolean; static var was:Boolean; /* by a cutscene; and whether we have done what belongs to it */ static var seq:Number = 0;
     static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"the addons", padmode:"play with the controller; with a word behind it: hotbar, extra or game", padsetup:"how do you want to play?", padhelp:"this list", padfollow:"follow the friend you have chosen, or the nearest of your group; stop: end it", padhud:"move things on the screen", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
-    var root:MovieClip; var page:SwlPadSmallPage; var pad:SwlPadSmallPad; var button:SwlPadSmallButton; var setup:SwlPadSmallSetup; var trail:SwlPadSmallFollow; var pick:SwlPadSmallPick; var dodge:SwlPadSmallDodge; var move:Object; var wants:String; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
+    var root:MovieClip; var page:SwlPadSmallPage; var pad:SwlPadSmallPad; var button:SwlPadSmallButton; var setup:SwlPadSmallSetup; var trail:SwlPadSmallFollow; var pick:SwlPadSmallPick; var dodge:SwlPadSmallDodge; var move:Object; var wants:String; var late:Number; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
     var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs, about}]; [{name, help}]
 
     static function main(mc:MovieClip):Void {
@@ -27,7 +27,7 @@ class SwlPadSmall {
         front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
-    function stop():Void { front(3); trail.stop(); pick.rest(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
+    function stop():Void { front(3); trail.stop(); pick.rest(); unwish(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
 
     // ---- settings ----
     function read():Void {
@@ -50,7 +50,7 @@ class SwlPadSmall {
     function bars(v:Boolean):Void { var now = DistributedValue.GetDValue("SwlPadDesk"); if (v && now == undefined) { if (!unknown) print("The hotbars for mouse and keyboard: restart the game once, as they are new. Until then everything is the game's own."); unknown = true; return; } if (now != undefined && (now == true) != v) DistributedValue.SetDValue("SwlPadDesk", v); } var unknown:Boolean;
     function put(key:String, v:String):Void { if (values[key] != v) change(key, v); }
     function style(to:Number, more:Boolean):Void { // 1 or 2, and more: the extra hotbars. Only what differs is written
-        settle(); if (to == 1 || more) put("Settings.HotbarTrial", "1"); if (to == 2 && (values["Style1.Extra"] != undefined || more)) put("Style1.Extra", more ? "1" : "0"); if (to == 1 ? !trial() : num("Settings.Mode", 0) != 2) put("Settings.Mode", String(to)); bars(desk()); button.config(); page.redraw(); dodging(); if (desk() && unknown) return;
+        move.shut(); settle(); if (to == 1 || more) put("Settings.HotbarTrial", "1"); if (to == 2 && (values["Style1.Extra"] != undefined || more)) put("Style1.Extra", more ? "1" : "0"); if (to == 1 ? !trial() : num("Settings.Mode", 0) != 2) put("Settings.Mode", String(to)); bars(desk()); button.config(); page.redraw(); dodging(); if (desk() && unknown) return;
         print(to == 1 ? "Our hotbars for mouse and keyboard, on trial. What is in them and their keys: /pad > Hotbars." : more ? "The game's own bar stays, and your extra hotbars come beside it, on trial. What is in them: /pad > Hotbars." : "The game's own controls. The small button at the top of the screen, or /pad, opens the addons and settings.");
     }
     function settle():Void { setup.settle(); if (num("Settings.Before", 0) != 0) put("Settings.Before", "0"); } // chosen, so nothing goes back by itself
@@ -61,11 +61,12 @@ class SwlPadSmall {
     function dodgeKey(k:String):String { return SwlPadSmallDodge.key(this, k); }
     function dodgeOn():Boolean { return SwlPadSmallDodge.on_(this) != 0; }
     function dodging():Void { if (!dodgeOn() && move == undefined) { dodge.remove(); dodge = undefined; } else if (dodge == undefined) dodge = new SwlPadSmallDodge(this); else dodge.config(); }
-    // Moving things on the screen: a clip of its own (SwlPadMove), only there while somebody does it. from: where to go back to with "Done", "" for nowhere
+    // Moving things on the screen: a clip of its own (SwlPadMove), only there while somebody does it. late: when it should have come; from: where to go back to with "Done", "" for nowhere
     function moving(from:String):Void {
         if (move != undefined) { move.shut(); return; } if (hidden) return; if (DistributedValue.GetDValue("SwlPadMove") == undefined) { print("Moving things on the screen: restart the game once, as it is new."); return; }
-        page.shut(); setup.shut(); button.shut(); wants = from; DistributedValue.SetDValue("SwlPadMove", false); DistributedValue.SetDValue("SwlPadMove", true);
+        page.shut(); setup.shut(); button.shut(); wants = from; late = getTimer() + 5000; DistributedValue.SetDValue("SwlPadMove", false); DistributedValue.SetDValue("SwlPadMove", true);
     }
+    function unwish():Void { if (wants == undefined || move != undefined) return; wants = undefined; DistributedValue.SetDValue("SwlPadMove", false); } // it has not come yet, and shall not any more
     function moved(done:Boolean):Void { var from:String = wants; move = wants = undefined; dodging(); if (done && from == "hotbars") hotbars(); else if (done && from == "settings") page.show("settings"); } // it is over
 
     function settings():Array { // the rows of the first page
@@ -140,10 +141,10 @@ class SwlPadSmall {
     function frame():Void {
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_();
         if (hidden != was) { was = hidden; if (was) rest(); else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; button.config(); } }
-        if (was) return; tick++; if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); trail.frame(tick); if (page.open) page.frame(); setup.frame(); pick.frame(); pad.frame(tick); button.frame(); dodge.step(tick); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle();
+        if (was) return; tick++; if (wants != undefined && move == undefined && getTimer() > late) { unwish(); print("Moving things on the screen did not open: the file SwlPadMove.swf is missing or damaged. Install SWL Enhanced again."); } if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); trail.frame(tick); if (page.open) page.frame(); setup.frame(); pick.frame(); pad.frame(tick); button.frame(); dodge.step(tick); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle();
     }
     static var LONG:Number = 60000; var shutAt:Number; function idle():Void { // windows closed for a minute go with all their parts, as in the large UI: the client goes through everything there is, also what is hidden
         if (page.made) { page.mc.removeMovieClip(); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); } if (setup.made) { setup.mc.removeMovieClip(); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); }
     }
-    function rest():Void { page.shut(); button.shut(); setup.rest(); pick.rest(); move.shut(); front(3); } // a cutscene: nothing of ours stays open, so the mouse, Escape and a controller are the game's
+    function rest():Void { page.shut(); button.shut(); setup.rest(); pick.rest(); unwish(); move.shut(); front(3); } // a cutscene: nothing of ours stays open, so the mouse, Escape and a controller are the game's
 }
