@@ -276,7 +276,7 @@ Every piece can be installed alone and is of use alone.
 | 5 | Slots and cooldowns in a class of their own (**built**, the comparison of the pictures, `test/ui/same.sh 2847237`, has not run yet) | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
 | 7 | Mouse: clicks free, view with the right button, circle (**built**, off until the half hour in the game; `test/wine.sh barsmouse mouse findchat` has not run yet) | middle | high | `mouse.h`, `desk.h`, `noattack.h` | core tests; then by hand |
-| 8 | The hotbars, style 1, `SwlPadDesk.swf` (**built**, on trial; `test/ui.sh desk native small core` has not run yet, cost not measured) | large | middle | new `SwlPadDesk*`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
+| 8 | The hotbars, style 1, `SwlPadDesk.swf` (**built**, on trial; its scene passes, cost not measured) | large | middle | new `SwlPadDesk*`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
 | 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
 | 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
 | 11 | Real Windows, second player | small | unknown | | fresh install, both mouse styles, removing |
