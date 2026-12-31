@@ -146,6 +146,8 @@ static int tell(char* o, int size) { LONG n = InterlockedExchange(&g_frames, 0),
 #include "t_disk.h"
 #include "t_umbra.h"
 #include "t_groups.h"
+#include "t_logwait.h"
+#include "t_loadsign.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -212,6 +214,8 @@ static Tweak g_all[] = {
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
     {"fetch", "Fetch", "a file that still has to be downloaded holds nobody up while the address of its server is asked for, and is taken as soon as it is there", HOLD, fetching::can, fetching::set, 0, fetching::tell}, // by name until it has run in the game
+    {"logwait", "LogWait", "lines of the game's log are written by a thread of ours, so nobody in the game waits for the disk", HOLD, logwait::can, logwait::set, 0, logwait::tell}, // by name until it has run in the game
+    {"loadsign", "LoadSign", "the sign that something is being downloaded takes the last number instead of waiting for the lock of the downloads", HOLD, loadsign::can, loadsign::set, 0, loadsign::tell}, // by name until it has run in the game
     {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},

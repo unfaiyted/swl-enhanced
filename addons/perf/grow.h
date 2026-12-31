@@ -50,7 +50,7 @@ static void poll() { // every 10 ms, so that a long frame is alone in its turn a
     LeaveCriticalSection(&g_lock);
 }
 static DWORD WINAPI run(void* end) { while (WaitForSingleObject((HANDLE)end, 10) == WAIT_TIMEOUT) poll(); return 0; }
-static bool start(HANDLE end) { if (!find()) return false; int now = *g_now; g_last = now < 0 || now >= SIZE ? 0 : now; g_asked = g_query ? *g_query : 0; g_drawn = g_particles ? *g_particles : 0; InitializeCriticalSection(&g_lock); g_ready = true; hook(); tweak::sunglow::use(tweak::sunglow::COUNTS, true); g_sun = tweak::sunglow::g_waited; g_thread = CreateThread(0, 0, run, end, 0, 0); return g_thread != 0; }
+static bool start(HANDLE end) { if (!find()) return false; int now = *g_now; g_last = now < 0 || now >= SIZE ? 0 : now; g_asked = g_query ? *g_query : 0; g_drawn = g_particles ? *g_particles : 0; InitializeCriticalSection(&g_lock); g_ready = true; hook(); tweak::logwait::use(tweak::logwait::COUNTS, true); tweak::loadsign::use(tweak::loadsign::COUNTS, true); tweak::sunglow::use(tweak::sunglow::COUNTS, true); g_sun = tweak::sunglow::g_waited; g_thread = CreateThread(0, 0, run, end, 0, 0); return g_thread != 0; }
 
 // ---------- the computer ----------
 static ULONGLONG when(FILETIME f) { return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime; }
@@ -80,5 +80,5 @@ static int line(char* o, int size) {
         add(",%.0f", s.worst.total); add(",%s", s.late ? stutter::NAMES[stutter::cause(s.worst)] : ""); add(",%.0f", s.worst.main); add(",%.0f", s.worst.render); add(",%.0f", s.worst.load); add(",%.0f", s.worst.gpu); add(",%d", s.looks ? 100 * s.front / s.looks : 0); }
     Load l = load(); add(",%.1f", l.others); if (g_before.server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::kept::g_on ? (int)(tweak::kept::g_bytes >> 20) : tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
 }
-static bool stop() { bool ok = unhook(); ok = tweak::sunglow::use(tweak::sunglow::COUNTS, false) && ok; if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
+static bool stop() { bool ok = unhook(); ok = tweak::sunglow::use(tweak::sunglow::COUNTS, false) && ok; ok = tweak::logwait::use(tweak::logwait::COUNTS, false) && ok; ok = tweak::loadsign::use(tweak::loadsign::COUNTS, false) && ok; if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
 }

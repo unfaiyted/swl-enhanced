@@ -114,6 +114,24 @@ At 0x9C35C0, for every character and frame, 0x4E2980 works out the place of a bo
 
 Looked at again on 2026-12-30: 1,894 of the 2,404 samples (0.043 ms) lie in the one call for others than the player (0x4D6174); about 0.035 can go. In none of them was a skeleton worked out, only the mark read that it had been (66 samples), so nobody waits for that. It was built as a switch `camera`, tested and taken out again: [open-finds.md](open-finds.md), "Not to be built".
 
+## The log
+
+Added 2026-12-31. PROVEN by reading the code, unless it says otherwise. The switch is `logwait` (`addons/perf/t_logwait.h`).
+
+**Who writes.** One function, 0x4607F0, for all lines of `ClientLog.txt`: errors and warnings of the client (0x460AF0, 0x460A90) and everything Flash says (0xB07665). Any thread can come here. It takes the lock 0x3582634, makes the text, writes it, lets go: while one line waits for the disk, every other thread with a line waits too. A line that comes again is only counted, and "(Previous message was logged ... times in a row)" is written before the next other one.
+
+**How.** One `WriteFile` a line (0x4609F2 > 0x875460 > 0x873380), no buffer, no flush to the disk. The file (0x1F3D814, open: 0x25614FC) is opened for appending, others may read and write it. **The flush after it.** `PrintFlush=true` in the game's own `dbDebug.conf` (0x256B3B8) has each of the three that log (0x460AC5, 0x460B25, 0xB07678) call `fflush(0)` after the line. That is for the C library's files and does nothing for this one. But it takes the lock of every such file, also of those that are only read, and holds the lock for opening and closing files meanwhile. On 2026-12-31 at 14:14:33 the main thread stood there in 3 of 3 looks (25 to 108 ms of a frame of 135), after a line of our own interface. Which file it was is not known. Files the client opens for writing are nearly all closed again in the same function. Two are not: a log of its measurements (0xD3F901) and another list of numbers (0xD8FF6B); nobody saw them open in normal play. What its Lua library and its C++ streams open was not gone through. So the flush is not left out but done by a thread of ours. `OutputDebugStringA` (0x46093D) is called only with `Win32Debug`, which is off, and then instead of the file: it costs nothing.
+
+**Who reads it.** The client itself, the last 10,000 letters, for reports of failed checks and crashes (0x41B0FF) and for an old report by the player (0x569217). Our DLL, all the time: what our interface says to it goes through this file (`src/core.cpp`). The addon `watch`. Both of ours wait for the end of a line before they use it.
+
+**What goes past it.** One place writes into the same file without the function and the lock (0x766031, a group with too many commands).
+
+**The end.** A normal end calls 0x45E790 at 0x403CEA and then `ExitProcess`. A crash comes to 0x45F070, which calls the same function first (0x45F0AB) and reads the log later. A failed check that ends the game: 0x45EFCB, then `TerminateProcess`. Three other places call `TerminateProcess` or its like (0xAC95EB, 0x1197FB5, 0x11A3232): there, as when the game is killed from outside, the store is lost. That is normally less than a few ms of lines; if the disk stands still just then, all since it does.
+
+**The switch** changes the two calls that write a line, the three calls of `fflush(0)`, and the seven places above where the file must be whole. The flush comes at most once a second, on a second thread of ours, so that a file somebody holds does not keep our lines back either; at a normal end it is done at once. Outside the game a line takes the thread 0.3 to 0.5 µs instead of 1 to 2 µs, and is in the file about 1 ms later at most. If the end comes in the middle of a write, that piece can be there twice rather than not at all.
+
+**Our own share** (one session of 22 minutes with the addons Perf, Rumble and Watch on, 2026-12-31): 3,672 of 5,031 lines were ours, about 165 a minute, nearly all for the DLL, and no other line of Flash was among them: a stop below 0xBDC9F7 is one of our lines. See [ui/SwlPadData.as](../../ui/SwlPadData.as): the target's health 26 a minute, the delay to the server 14, your health 9, a cast 8, and all values again every 20 seconds, as the DLL may have missed some.
+
 ## Looked at and dropped
 
 - **Forcing the skeleton through the camera question.** 0x8F6A9A works the skeleton out for whoever asks for a bone, also out of sight. But the mark at `[skeleton+0x50]` is only taken away in frames where the character is animated anyway, so later questions are cheap.

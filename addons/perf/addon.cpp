@@ -251,6 +251,8 @@ static void report() {
     if (char b[300]; tweak::umbra::say(b, sizeof b, n.eye)) tell("  %s", b);
     for (auto& t : tweak::g_all) if (t.on && t.tell) note("", t); else if (t.kind == tweak::START && !t.on && t.tried && !t.able && g_wish & tweak::bit((int)(&t - tweak::g_all))) tell("Perf: %s is off: %s.", t.name, t.why); // wanted, but it cannot
     if (tweak::sunglow::g_users == tweak::sunglow::COUNTS) { char b[300]; tweak::sunglow::tell(b, sizeof b); g_host->log(g_host, "sunglow is off: %s", b); } // to compare with
+    if (tweak::logwait::g_users == tweak::logwait::COUNTS) { char b[400]; tweak::logwait::tell(b, sizeof b); g_host->log(g_host, "logwait is off: %s", b); }
+    if (tweak::loadsign::g_users == tweak::loadsign::COUNTS) { char b[400]; tweak::loadsign::tell(b, sizeof b); g_host->log(g_host, "loadsign is off: %s", b); }
     { char b[400]; depth::say(b, sizeof b); tell("  %s.", b); g_host->log(g_host, "%s", b); }
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     { char b[300]; if (halves::say(b, sizeof b)) tell("%s", b); }
@@ -294,7 +296,7 @@ static void command(const char* w) { // runs in between frames, so it only leave
 }
 static bool stop() { SetEvent(g_end); if (WaitForSingleObject(g_thread, 8000) != WAIT_OBJECT_0) return false; bool ok = flash::stop(); ok = grow::stop() && ok; ok = tweak::downloads::unhook(tweak::downloads::COUNTS) && ok; tweak::downloads::forget(); ok = tour::unhook() && ok && !tweak::g_stuck; CloseHandle(g_thread); CloseHandle(g_end); for (auto h : g_t) if (h) CloseHandle(h); if (g_card) g_card->Release(); return ok; }
 static const Addon g_addon = {ADDON_ABI, "Perf", frame, stop};
-BOOL WINAPI DllMain(HINSTANCE, DWORD why, void*) { if (why == DLL_THREAD_ATTACH) tweak::stacks::begun(); if (why == DLL_THREAD_DETACH) tweak::stacks::ended(); return TRUE; } // each thread of the game that begins or ends, for `stacks`
+BOOL WINAPI DllMain(HINSTANCE, DWORD why, void* ends) { if (why == DLL_PROCESS_DETACH && ends) tweak::logwait::gone(); if (why == DLL_THREAD_ATTACH) tweak::stacks::begun(); if (why == DLL_THREAD_DETACH) tweak::stacks::ended(); return TRUE; } // each thread of the game that begins or ends, for `stacks`
 SWLPAD_ADDON {
     g_host = host; if (host->abi != ADDON_ABI) return 0; tweak::g_say = [](const char* s) { g_host->log(g_host, "%s", s); }; LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_freq = f.QuadPart; Show = num("Show", 0, 0, 1) != 0; Record = num("Record", 0, 0, 1) != 0; Watch = num("Watch", 0, 0, 1) != 0; g_count = Record || Watch; X = num("X", 12, 0, 4000); Y = num("Y", 270, 0, 4000); Every = num("Every", 30, 1, 300); Block = num("Block", 20, 2, 120); Drop = num("Drop", 2, 0, Block - 1); Pairs = num("Pairs", 8, 1, 30); EachBlock = num("EachBlock", 12, 2, 120); EachPairs = num("EachPairs", 6, 1, 30); if (Drop >= EachBlock) Drop = EachBlock - 1; record::g_most = num("RecordSeconds", 7200, 5, 7200); LimitFps = num("LimitFps", 60, 20, 500); RestFps = num("RestFps", 30, 10, 120); lstrcpynA(tweak::forge::g_home, host->dir, sizeof tweak::forge::g_home); tweak::kept::g_most = num("StoreMb", 128, 64, 768); tweak::keeping::g_most = num("TexKeepMb", 512, 64, 2048); tweak::copies::g_early = num("CopiesEarly", 1, 0, 1) != 0;
     for (int i = 0; i < tweak::COUNT; i++) if (num(tweak::g_all[i].key, 0, 0, 1)) g_wish |= tweak::bit(i);
