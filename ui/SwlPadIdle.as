@@ -9,7 +9,8 @@ class SwlPadIdle {
     var host:SwlPadBar; var at:Number; var used:Array; var place:String;
     function SwlPadIdle(b:SwlPadBar) { host = b; at = getTimer(); used = []; came = []; place = ""; }
     static function opened(n:Number):Void { if (!(n > 0)) return; if (came[n] == undefined) came[n] = []; came[n].push(getTimer()); if (came[n].length > OFTEN) came[n].shift(); }
-    static function busy(s:Object):Boolean { return s.open == true || s.parked == true || s.given > 0 || s.seen == true || s.opening > 0 || s.emptying == true || s.wait != undefined || s.who != undefined || s.now != undefined || (s.theirs != undefined && (s.theirs[0].seen || s.theirs[1].seen)) || (s.rests != undefined && !s.rests()); } // open, behind a question, or in the middle of something with the game
+    static function busy(s:Object):Boolean { return s.open == true || s.parked == true || s.given > 0 || s.seen == true || s.opening > 0 || s.emptying == true || some(s.wait) || some(s.who) || some(s.now) || (s.theirs != undefined && (s.theirs[0].seen || s.theirs[1].seen)) || (s.rests != undefined && !s.rests()); } // open, behind a question, or in the middle of something with the game
+    static function some(v:Object):Boolean { return v != undefined && typeof(v) != "function"; } // two windows have a function of that name, and would never be let go
     static function stays(k:Number, n:Number):Number { return came[k].length >= OFTEN && n - came[k][0] < USED ? USED : LONG; } // ms that it may still be there after it was closed
     function away():Boolean { return host.shown != 0 || host.next != 0 || host.editing || SwlPadStage.live; }
     function frame():Void {

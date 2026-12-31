@@ -3,7 +3,7 @@ import com.GameInterface.Game.*; import com.Utils.*;
 class PersonStub {
   static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
   static function start(how:String):Void { // nothing: the game opens it for the player 21; <id>: for that one; mouse: at the pointer; wait: only makes it possible
-    var f:MovieClip = _root.friendlymenu; var G:Object = _global.com.Utils.GlobalSignal; if (f == undefined) { f = _root.createEmptyMovieClip("friendlymenu", 5004); f.m_Name = "Ann"; G.SignalShowFriendlyMenu = new Signal(); G.SignalShowFriendlyMenu.Connect(slot, f); f.m_ReticuleMode = true; }
+    var f:MovieClip = _root.friendlymenu; var U:Object = _global.com.Utils; if (U.GlobalSignal == undefined) U.GlobalSignal = {}; var G:Object = U.GlobalSignal; if (f == undefined) { f = _root.createEmptyMovieClip("friendlymenu", 5004); f.m_Name = "Ann"; G.SignalShowFriendlyMenu = new Signal(); G.SignalShowFriendlyMenu.Connect(slot, f); f.m_ReticuleMode = true; }
     if (how == "wait") return; var n:Number = Number(how) > 0 ? Number(how) : 21; G.SignalShowFriendlyMenu.Emit(new ID32(50000, n), n == 21 ? "Ann" : SwlPadTarget.named(new ID32(50000, n)), how == "mouse"); }
   static function slot(id:ID32, name:String, mouse:Boolean):Void { var f:MovieClip = _root.friendlymenu; f.m_CharID = id; f.m_ReticuleMode = true; PersonStub.open(f, name); }
   static function open(f:MovieClip, who:String):Void {
