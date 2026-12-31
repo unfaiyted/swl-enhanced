@@ -14,12 +14,12 @@ class SwlPadWardrobe {
     var mc:MovieClip; var win:MovieClip; var shape:MovieClip; var host:SwlPadBar; var open:Boolean; var stage:Number; var dirty:Number; var dressing:Boolean; var parked:Boolean; var after:Array; // stage: how far the window is built; dressing: the game's window belongs to us, also while something is written; after: what is still to be put back
     var slots:Array; var tabs:Array; var base:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var sieve:TextField; var count:TextField; var list:SwlPadList; var none:TextField;
     var low:SwlPadPiece; var help:SwlPadHint; var news:SwlPadHint; var sure:SwlPadSure; var pick_:SwlPadPick; var menu:String; var mirror:SwlPadMirror; var looks:SwlPadLooks;
-    var filter_:Number; var words:String; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var order:Array; var ready:Boolean; var asks:Number; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var bought:Object; var said:String; var bad:Boolean; var saidAt:Number; var cache:Object;
+    var filter_:Number; var words:String; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var order:Array; var ready:Boolean; var asks:Number; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var mine:Object; var posed:Boolean; var zoned:Boolean; var wait:Object; var bought:Object; var said:String; var bad:Boolean; var saidAt:Number; var cache:Object;
     var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = whole = ready = rested = seen = aimed = came = dressing = parked = false; slots = []; tabs = []; kinds = []; raw = []; all = []; kept = []; low = new SwlPadPiece(this); after = []; tried = {}; cache = {}; slot = kind = at = turn_ = colour = restAt = saidAt = given = tries = askedAt = shownAt = backAt = stage = dirty = asks = filter_ = 0; said = words = menu = ""; mc._visible = false;
-        SwlPadRota.add(b, "dressclock", this, false);
+        SwlPadRota.add(b, "dressclock", this, false); SwlPadRota.add(b, "dresszone", this, true, "zone"); mine = {}; posed = zoned = false;
     }
     // The parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones. One step in a frame, so that opening it is no hitch. False: all are there.
     var made:Boolean; function make():Void { while (build()) {} }
@@ -45,13 +45,14 @@ class SwlPadWardrobe {
         if (!seen) { seen = true; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (open) { came = true; return; } if (dressing && !parked && tries > 2 && n - askedAt > 3000) { undress(); return; } if (parked || given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == WRITE || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
         tries++; askedAt = n; host.request(ME); // again if the DLL missed it
     }
+    function zone():Void { if (dressing && host.away) zoned = true; } // the character is away, between two servers: what was tried on is gone, and so is the camera. Once there is one again we close: see frame()
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
     function original():Void { given = getTimer(); if (there()) _root[CLIP]._visible = true; else DistributedValue.SetDValue(VAR, true); mirror.end(true); leave(); }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } if (v && !made) build(); open = v; mc._visible = v;
         if (!v) { sure.no(); pick_.hide(); if (host.next == WRITE && dressing) { parked = true; return; } undress(); return; }
         parked = false; saidAt = getTimer(); var back:Boolean = dressing; SwlPadArt.place(mc, W, H); var s:Object = Stage["visibleRect"]; var k:Number = mc._yscale / 100; mc._x = Math.min(mc._x, s.x + s.width * .03); mc._y = s.y + (s.height - H * k) / 2; catch_(s, k); win._visible = true; mirror.alone = false; dirty = EVERYTHING; if (back) { mirror.look(mirror.part); return; }
-        dressing = true; given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; cache = {}; came = there(); if (looks == undefined) looks = new SwlPadLooks(this); after = after[0] == "preview" ? ["preview", "open"] : ["open"]; slots = []; asks = 0; raw = []; all = []; ready = false; list.items = []; mirror.look(SwlPadMirror.of(slot));
+        dressing = true; mine = {}; posed = zoned = false; given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; cache = {}; came = there(); if (looks == undefined) looks = new SwlPadLooks(this); after = after[0] == "preview" ? ["preview", "open"] : ["open"]; slots = []; asks = 0; raw = []; all = []; ready = false; list.items = []; mirror.look(SwlPadMirror.of(slot));
     }
     function catch_(s:Object, k:Number):Void { var c:MovieClip = mc["catcher"]; SwlPadArt.wipe(c); c.beginFill(0, 0); var x:Number = (s.x - mc._x) / k; var y:Number = (s.y - mc._y) / k; SwlPadArt.path(c, x, y, s.width / k, s.height / k, 0); c.endFill(); } // where there is a pointer, a click beside the window is for turning your character, not for the world
     function undress():Void { // back to what you wear, and to the game: your hotbar at once, the rest in the next frames
@@ -81,7 +82,7 @@ class SwlPadWardrobe {
     function saved():Boolean { return slots.length > 0 && slot == slots.length; } // the last tab: your looks
     function named():Boolean { var id:Number = slots[slot].m_NodeId; return id == SKINS || id == BUNDLES; }
     function kindId():Number { return slots[slot].m_NodeId; }
-    function turn(to:Number):Void { var was:Number = slot; slot = to; light(was); light(to); empty(); asks = getTimer(); var p:Number = saved() ? SwlPadMirror.ALL : SwlPadMirror.of(slot); if (p != mirror.part) mirror.look(p); }
+    function turn(to:Number):Void { var was:Number = slot; if (!saved()) outfit(); slot = to; light(was); light(to); empty(); asks = getTimer(); var p:Number = saved() ? SwlPadMirror.ALL : SwlPadMirror.of(slot); if (p != mirror.part) mirror.look(p); }
     function empty():Void { raw = []; kinds = []; kind = 0; all = []; order = undefined; ready = false; list.items = []; list.sel = list.top = 0; wait = undefined; dirty |= EVERYTHING; }
     function load():Void { // the list of this kind of clothing, once you stay at it
         asks = 0; if (saved()) { fill(); return; } var a:Array = pieces(kindId()); if (named()) { kinds = a; var k:Object = kept[slot]; if (k.kind < a.length) kind = k.kind; a = things(1); if (!a.length) kinds = []; } gather(a);
@@ -111,11 +112,15 @@ class SwlPadWardrobe {
     function changed():Void { restAt = getTimer(); rested = false; }
 
     // ---- trying on, wearing and buying ----
-    function any():Boolean { for (var k:String in tried) return true; return false; }
+    function any():Boolean { return some(tried); }
+    static function some(o:Object):Boolean { for (var k:String in o) return true; return false; }
+    function outfit():Void { mine = {}; posed = false; var w:Array = wearable(); for (var i:Number = 0; i < w.length; i++) if (tried["k" + w[i]] > 0) mine["k" + w[i]] = tried["k" + w[i]]; } // what you try on when you go to your looks: that is what is saved there, not the look you rest on
+    function clothes():String { return some(mine) ? "the clothes you tried on" : "what you wear"; }
+    function bare():Void { tried = {}; mine = {}; posed = false; if (saved() && list.items.length) list.items[0].name = "Save " + clothes(); }
     function tryOn():Void {
-        rested = true; if (saved()) { var o:Object = list.current().look; if (o != undefined) looks.tryOn(o); return; } var n:Object = now(); low.picture(n); if (n == undefined) return; var k:String = "k" + kindId(); var worn:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; if (worn && tried[k] == undefined || tried[k] == n.m_NodeId) return; DressingRoom.PreviewNodeItem(n.m_NodeId); tried[k] = n.m_NodeId; dirty |= HELP;
+        rested = true; if (saved()) { var o:Object = list.current().look; if (o != undefined) { posed = true; looks.tryOn(o); } else if (posed) { posed = false; var a:Array = []; for (var m:String in mine) a.push({kind:Number(m.substr(1)), id:mine[m]}); looks.tryOn({on_:a}); } return; } var n:Object = now(); low.picture(n); if (n == undefined) return; var k:String = "k" + kindId(); var worn:Boolean = DressingRoom.NodeEquipped(n.m_NodeId) == true; if (worn && tried[k] == undefined || tried[k] == n.m_NodeId) return; DressingRoom.PreviewNodeItem(n.m_NodeId); tried[k] = n.m_NodeId; dirty |= HELP;
     }
-    function undo():Void { looks.todo = []; DressingRoom.ClearPreview(); tried = {}; rested = true; say("This is what you wear."); }
+    function undo():Void { looks.todo = []; DressingRoom.ClearPreview(); bare(); dirty |= LIST | PANE; rested = true; say("This is what you wear."); }
     function say(s:String, no:Boolean):Void { said = s; bad = no == true; saidAt = getTimer(); dirty |= HELP; if (no) SwlPadSound.play("refuse"); }
     function main():Void {
         var n:Object = now(); if (n == undefined) { if (piece() != undefined) say("The game has nothing to put on here.", true); return; } if (wait != undefined || looks.busy()) return; if (DressingRoom.NodeOwned(n.m_NodeId) != true) { buy(n); return; }
@@ -130,16 +135,16 @@ class SwlPadWardrobe {
         say(wait.buys ? ok ? "It is yours now." : "The game has not given it to you. Look at your money before you try again." : ok ? wait.worn ? "You wear it now." : "Taken off." : wait.worn ? "The game did not put it on." : "The game keeps this on. Wear something else instead.", !ok); if (ok && !wait.buys) delete tried["k" + kindId()]; wait = undefined; again();
     }
     function again():Void { for (var i:Number = 0; i < all.length; i++) if (all[i].worn || all[i] == piece()) look(all[i]); dirty |= LIST | PANE | PAINT | HELP; }
-    function dressed(left:Number, lacks:Number):Void { tried = {}; DressingRoom.ClearPreview(); say(left > 0 ? "The game did not change " + left + (left == 1 ? " thing." : " things.") : lacks > 0 ? "You wear it, without " + lacks + (lacks == 1 ? " thing" : " things") + " not yours yet." : "You wear it now.", left > 0); again(); } // from SwlPadLooks
+    function dressed(left:Number, lacks:Number):Void { bare(); DressingRoom.ClearPreview(); say(left > 0 ? "The game did not change " + left + (left == 1 ? " thing." : " things.") : lacks > 0 ? "You wear it, without " + lacks + (lacks == 1 ? " thing" : " things") + " not yours yet." : "You wear it now.", left > 0); again(); } // from SwlPadLooks
     static function up(n:Object, field:String):Object { var x:Object = n; for (var i:Number = 0; i < 6 && x != undefined; i++) { var v = x[field]; if (v != undefined && v != "" && v != 0) return v; if (!(x.m_NodeId > 0)) break; x = DressingRoom.GetParent(x.m_NodeId); } return undefined; } // the game writes such things on the piece or on the group above it
     static function price(n:Object):Number { if (n.node == undefined) return Number(up(n, "m_Price")); if (n.node.m_Price > 0) return n.node.m_Price; for (var i:Number = 0; i < n.kids.length; i++) if (n.kids[i].m_Price > 0) return n.kids[i].m_Price; return 0; } // of a colour, or of a piece in the list
 
     // ---- your looks ----
-    function fill():Void { var o:Array = [{id:"new", name:"Save what you see now", value:""}]; for (var i:Number = 0; i < looks.all.length; i++) { var l:Object = looks.all[i]; var n:Number = 0; for (var j:Number = 0; j < l.on_.length; j++) if (l.on_[j].id > 0) n++; o.push({id:"l" + i, look:l, name:l.name, value:n + (n == 1 ? " thing" : " things"), vcolour:SwlPadArt.FAINT}); } var s:Number = Math.min(list.sel, o.length - 1); list.items = o; list.sel = s; ready = true; changed(); dirty |= EVERYTHING; }
+    function fill():Void { var o:Array = [{id:"new", name:"Save " + clothes(), value:""}]; for (var i:Number = 0; i < looks.all.length; i++) { var l:Object = looks.all[i]; var n:Number = 0; for (var j:Number = 0; j < l.on_.length; j++) if (l.on_[j].id > 0) n++; o.push({id:"l" + i, look:l, name:l.name, value:n + (n == 1 ? " thing" : " things"), vcolour:SwlPadArt.FAINT}); } var s:Number = Math.min(list.sel, o.length - 1); list.items = o; list.sel = s; ready = true; changed(); dirty |= EVERYTHING; }
     function wearable():Array { var o:Array = []; for (var i:Number = 0; i < slots.length; i++) { var id:Number = slots[i].m_NodeId; if (id != SKINS && id != BUNDLES) o.push(id); } return o; } // weapon skins and bundles are no part of a look
     var into:Object; function keep(l:Object):Void { if (looks.busy()) { say(BUSY); return; } if (l == undefined && looks.all.length >= SwlPadLooks.MOST) { say("There is room for " + SwlPadLooks.MOST + " looks. Delete one first.", true); return; } into = l; say("Looking at what you wear..."); looks.find(wearable(), known); }
-    function known():Void { // what you see: what you wear, and over it what you try on
-        var o:Array = []; var w:Array = wearable(); for (var i:Number = 0; i < w.length; i++) { var k:String = "k" + w[i]; o.push({kind:w[i], id:tried[k] > 0 ? tried[k] : looks.now[k] > 0 ? looks.now[k] : 0}); } if (into != undefined) { into.on_ = o; stored("Saved."); return; } into = {name:"", on_:o}; ask("Name of this look", "Look " + (looks.all.length + 1), titled);
+    function known():Void { // what you wear, and over it what you try on, or did when you came to your looks
+        if (!saved()) outfit(); var o:Array = []; var w:Array = wearable(); for (var i:Number = 0; i < w.length; i++) { var k:String = "k" + w[i]; o.push({kind:w[i], id:mine[k] > 0 ? mine[k] : looks.now[k] > 0 ? looks.now[k] : 0}); } if (into != undefined) { into.on_ = o; stored("Saved."); return; } into = {name:"", on_:o}; ask("Name of this look", "Look " + (looks.all.length + 1), titled);
     }
     function ask(what:String, start:String, then:Function):Void { host.write.ask(what, "Done", start, SwlPadLooks.LETTERS, ME, then, this); }
     function titled(s:String):Void { s = SwlPadLooks.clean(s); if (s == "") s = "Look " + (looks.all.length + 1); var is_:Boolean = into.name == ""; into.name = s; if (is_) looks.all.push(into); if (is_ && saved()) list.sel = looks.all.length; stored("Saved."); }
@@ -152,7 +157,7 @@ class SwlPadWardrobe {
     function more():Void {
         if (looks.working()) { say(BUSY); return; }
         if (pick_ == undefined) pick_ = new SwlPadPick(win, "menu", host, W - 12, H - 60); var o:Array = []; var p:Object = piece(); var n:Number = 0; for (var k:String in tried) n++; menu = "more";
-        if (saved()) { if (list.current().look != undefined) o.push({id:"put", name:"Wear it"}, {id:"name", name:"Another name"}, {id:"over", name:"Save what you see here"}, {id:"gone", name:"Delete"}); if (!o.length) return; }
+        if (saved()) { if (list.current().look != undefined) o.push({id:"put", name:"Wear it"}, {id:"name", name:"Another name"}, {id:"over", name:some(mine) ? "Save what you tried on" : "Save what you wear"}, {id:"gone", name:"Delete"}); if (!o.length) return; }
         else { if (n > 1) o.push({id:"tried", name:"Wear all " + n + " you try on"}); if (p != undefined) o.push({id:"fav", name:looks.fav["i" + p.id] ? "Not a favourite any more" : "Make it a favourite"}); o.push({id:"show", name:"Show..."}, {id:"find", name:"Search..."}); if (words != "") o.push({id:"stop", name:"End the search"}); o.push({id:"keep", name:"Save this look..."}); }
         pick_.show(90, 150, saved() ? list.current().name : p == undefined ? "Dressing room" : p.name, o);
     }
@@ -196,7 +201,7 @@ class SwlPadWardrobe {
     }
     function spot(x:Number, y:Number):Object { return pick_.open || !dressing ? undefined : mirror.spot(x, y); } // the mouse beside the window
     function frame():Void { // the last to run in a frame, so what is put away here stays away. One of the larger things in each
-        var n:Number = getTimer(); hideRest(); if (mirror.hand != (host.hand == true)) dirty |= STRIP; mirror.frame(); if (after.length) { putBack(); return; } var rows_:Boolean = list != undefined && list.whole(); if (rows_ && draw()) return; if ((!rows_ || ready && order == undefined || !slots.length && asks > 0) && build()) { while (getTimer() - n < 1 && build()) {} return; } // the list first, what belongs to a chosen piece after it
+        if (zoned) { zoned = false; leave(); return; } var n:Number = getTimer(); hideRest(); if (mirror.hand != (host.hand == true)) dirty |= STRIP; mirror.frame(); if (after.length) { putBack(); return; } var rows_:Boolean = list != undefined && list.whole(); if (rows_ && draw()) return; if ((!rows_ || ready && order == undefined || !slots.length && asks > 0) && build()) { while (getTimer() - n < 1 && build()) {} return; } // the list first, what belongs to a chosen piece after it
        
         if (!came && shownAt > 0 && n - shownAt > PATIENCE) { shownAt = 0; SwlPadBar.say("dressing room: the game's window did not come, allowed " + DistributedValue.GetDValue("DressingRoom_Allowed", "unknown")); say("The game does not show your character now.", true); }
         if (!slots.length) { if (host.tick % 30 == 0 || raw != undefined && asks == 0) { raw = undefined; strips(); asks = 1; } return; } if (tabs.length <= slots.length) { tab(); if (tabs.length <= slots.length && base != undefined && tabs.length) tab(); return; }

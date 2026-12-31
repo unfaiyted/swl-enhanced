@@ -249,7 +249,7 @@ The first row of each page is the overview: how far you are, what is closest to 
 The window is at the left, your character beside it. What you rest on is tried on.
 
 - **Clothes:** L1 / R1 kind of clothing (the last tab is your saved looks), up / down piece, left / right colour or group, Cross wears, takes off or buys (it asks first), Triangle back to what you wear
-- **Square, more:** wear all you try on, favourite, show (yours, everything, not yours yet, favourites, to buy), search by name or colour, save this look. On a saved look: wear, another name, save over it, delete (the last two ask first)
+- **Square, more:** wear all you try on, favourite, show (yours, everything, not yours yet, favourites, to buy), search by name or colour, save this look. On a saved look: wear, another name, save over it, delete (the last two ask first). What is saved there is what you tried on before you went to your looks, or what you wear if that was nothing
 - **Looking at yourself:** right stick turns you and goes up and down your body, L2 away, R2 nearer, L3 the next part (head, upper body, legs, feet, back, all of you), touchpad puts our window away and back
 - **Mouse:** drag beside the window to turn, the wheel zooms, a right click there puts the window away and back
 - R3 the game's window, Circle back or close
