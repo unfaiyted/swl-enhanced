@@ -88,14 +88,36 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - Every slot takes what the cross hotbar can hold: abilities, gadget, potion, items, mounts, pets, emotes. Filled by dragging and from a list. A lock keeps a slip of the mouse from moving anything
 - A hotbar that is off is not made and costs nothing. More hotbars must not mean more work in each frame: only slots in which something moves are looked at there
 
-**Built** (`SwlPadDesk`, `SwlPadDeskRow`, `SwlPadDeskPage`, `SwlPadDeskTags`), on trial, never seen in the game:
+**Two ways to use them** (decided by the user on 2026-12-31, after the first try in the game). Both are on trial and off for somebody new:
 
-- **How to get there:** `/pad` > "On trial: hotbars for mouse and keyboard" on, then "Try the hotbars now", or `/padmode hotbar`. Back: the same line, `/padmode game`, or `HotbarTrial=0` in the file. Not in the first start's window
-- **The window** ("Hotbars and keys", also from the small button): a page for each hotbar (shown, shape, number of slots, keys, size, move, back to its place), one for all (lock, names of the keys, hide the game's bar), one for the trial (the mouse, see piece 7). While it is open a click on a slot chooses it: a list to fill it, and its key
+| | Instead of the game's bar | Extra hotbars |
+|---|---|---|
+| Settings | `Mode=1` and `HotbarTrial=1` | `Mode=2` and `[Style1] Extra=1`. `HotbarTrial` does not matter |
+| What is in them is kept in | `[Style1]` | `[Style2]`, with the same names |
+| At first | two hotbars, the game's twelve places on the first, 1 to = and Alt with them | one hotbar, empty, no keys |
+| The game's bar | hidden on the screen | never touched; ours begin above it |
+| Keys | as chosen | all are the game's until a slot has a key **and** something in it |
+| Mouse (`FreeClicks`, `ClickWay`, `KeepTarget`) | can be tried | the game's own. Slots are clicked with the pointer (Alt) |
+
+- Each way keeps its own hotbars, so trying the other one mixes nothing up
+- They are changed over in the window ("All of them" > "What they are for"), or in `/pad`. Both at once do not exist: with `Mode=1` the extra ones do not count
+- In code: `Config::hotbars()` in the DLL, `SwlPadDesk.wayOf` and `go`, `SwlPadSmall.hotbarWay`. The lines that change over are sent in an order in which every step is one of the two ways, so that nothing is unloaded in between
+
+**Built** (`SwlPadDesk`, `SwlPadDeskRow`, `SwlPadDeskPage`, `SwlPadDeskFill`, `SwlPadDeskCap`, `SwlPadDeskTags`), on trial. The first way was seen in the game on 2026-12-31 ("a pretty solid start"); the window as it is now and the extra hotbars were not:
+
+- **How to get there:** `/pad` > "On trial: hotbars for mouse and keyboard" on, then "Try the hotbars now", or `/padmode hotbar`. The extra ones: `/pad` > "On trial: extra hotbars, the game's bar stays". Back: the same line, `/padmode game`, or `HotbarTrial=0` or `Extra=0` in the file. Not in the first start's window
+- **The window** ("Hotbars and keys", also from the small button), made like the controller's Hotbar window:
+  - **Slots:** a drawing of all hotbars with their pictures. A click chooses a slot, there or on the hotbars themselves. Below it a card: what is in the slot, what that does, its key drawn as a key, what the game has that key for, and the buttons to change it. "Press the key now" appears where the key is. Under the card everything that can go there, in groups with a sign each
+  - **Shape and place**, for each hotbar: shown, shape, number of slots, keys, size, move, back to its place
+  - **All of them:** which of the two ways, lock, names of the keys, hide the game's bar, and the end of the trial
+  - **Mouse, on trial** (see piece 7), only instead of the game's bar
+  - Closed for a minute it is taken apart, as the windows of the small UI are
+- What a slot is, beside the pointer, never covers a hotbar: it moves up past them, or stands at the side of a column
+- What the game has a key for is a list of ours (`SwlPadDeskCap.GAME`), as the game comes. Keys the player has changed in the game are not known to us
 - **Dragging** changes two slots with each other. It works while the window is open, with Shift held, or without the lock. Dropped beside, an item, mount or key goes; an ability of the game stays
 - **No slot of the game is moved.** What changes is which of the game's keys a slot of ours asks for, so the game cannot refuse, and its own bar is as it was afterwards
 - **Out of the game's bags:** a dropped item goes into the slot under the pointer. It stays in the bag. Whether the game tells a clip of ours about its dragging is to be seen
-- **The game's bar** is hidden on the screen only, each frame anew if the game shows it
+- **The game's bar** is hidden on the screen only, in the frame in which ours appear and whenever the game shows it again
 - **Work in each frame** is the same for one hotbar and for five: six slots are looked at in turn every third frame, and only slots in which something moves are drawn
 - Of two slots with the same key the hotbar with the lower number gets it; the window says so on both pages
 - A right click on a slot opens its page, but not while they are locked: the right button also turns the view
@@ -108,9 +130,9 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - The name of the key stands on the slot. Where the game's own key is used, the game tells its name, also on other keyboard layouts (`<variable name='hotkey_short:Shortcutbar_1'/>`)
 - Another key: point at a slot, press "Change key", press the key. If it is taken, the window says by what
 
-**Built** (`src/keymap.h`, `src/desk.h`), only with `Mode=1` and `HotbarTrial=1`:
+**Built** (`src/keymap.h`, `src/desk.h`), only with one of the two ways:
 
-- `[Style1]` holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default
+- `[Style1]`, or `[Style2]` for the extra hotbars, holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default
 - The real key is kept from the game, down and up, and the controller's thread sends the game's own instead, within about 5 ms, for as long as yours is held. What the keyboard repeats does nothing. A key that began for the game stays the game's until it is up
 - Nothing is turned while a text field has the keyboard, for 0.4 s after Enter or /, while the game shows a pointer or a window of ours is open, for 0.3 s after the game came to the front, outside the world, and until the UI of this style has said that nobody types. So without that UI, or if it dies, the keys are the game's
 - An empty slot takes no key. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go
