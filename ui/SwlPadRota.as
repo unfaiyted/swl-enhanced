@@ -3,7 +3,7 @@
 import com.GameInterface.DistributedValue; import com.GameInterface.Game.CharacterBase;
 class SwlPadRota {
     static var REST:Number = 15; static var FIGHT:Number = 30; static var BLIND:Number = 3; static var AWAKE:Number = 1000; // steps between two looks at rest; without the client's list of windows; ms
-    static var VARS:Array = ["bank_window", "ItemUpgradeWindow", "claim_window", "pvp_spoils_window", "tradepost_window", "dressingRoom_window", "guild_window", "friends_window", "achievement_lore_window", "dailyLogin_window", "challengeJournal_window"];
+    static var VARS:Array = ["bank_window", "ItemUpgradeWindow", "claim_window", "pvp_spoils_window", "tradepost_window", "dressingRoom_window", "guild_window", "groupFinder_window", "friends_window", "achievement_lore_window", "dailyLogin_window", "challengeJournal_window"];
     static var mc:MovieClip; static var host:SwlPadBar; static var L:Array = []; static var heard:Array = []; static var step:Number = 0; static var until:Number = 0; static var made:Number; static var many:Number; static var fight:Boolean = false; static var all:Boolean = true;
     static var ear:Object = {}; static var aimAt:Number = -9999; // when the player was last seen aiming: the game's windows end that
 

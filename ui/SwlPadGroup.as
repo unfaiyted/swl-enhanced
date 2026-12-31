@@ -1,15 +1,15 @@
 // Group finder: choose what to queue for, your roles, join and leave, and what starts over when. Joining and leaving ask first.
-import com.GameInterface.DistributedValue;
+import com.GameInterface.DistributedValue; import com.GameInterface.Game.CharacterBase;
 class SwlPadGroup {
     static var W:Number = 640; static var H:Number = 482; static var ROWS:Number = 10; static var RH:Number = 27; static var TIMES:Number = 4; static var PW:Number = 222; static var PH:Number = 100; static var VAR:String = "groupFinder_window";
     static var TABS:Array = ["Dungeons", "Raids", "Scenarios", "PvP", "Timers"]; static var ICONS:Array = ["Dungeon", "Raid", "Scenario", "PvP"]; static var OWN:Number = 3; static var GO:Number = 4; // OWN, GO: places in the row at the bottom, after the three roles
     var mc:MovieClip; var body:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var parts:Array; var part:Array; var tabs:Array; var list:SwlPadList; var times:SwlPadList; var boxes:Array; var finder:MovieClip; var kinds:MovieClip; var kind:SwlPadHint; var state:TextField; var keys:SwlPadHint;
     var pic:MovieClip; var shown:Number; var loader:MovieClipLoader; var name:TextField; var stop_:TextField; var about:TextField; var opts:Array; var foot:Boolean; var opt:Number; var own:Boolean; var mine:Array; var chosen:Object; var told:SwlPadHint; var help:SwlPadHint; var said:String; var ask_:SwlPadSure; var fine:Boolean; var at:Number;
-    var scene:SwlPadGroupGame; var swap:SwlPadSwap; var now:Object; var quiet:Boolean; var tries:Number; var triedAt:Number; // now: a window of the game that this screen drives instead of showing the finder
+    var scene:SwlPadGroupGame; var swap:SwlPadSwap; var now:Object; var quiet:Boolean; var tries:Number; var triedAt:Number; var seen:Boolean; var given:Number; var cameAt:Number; var asked:Number; var aimed:Boolean; var backAt:Number; var shownAt:Number; // now: a window of the game that this screen drives instead of showing the finder; seen to shownAt: the game's own finder, which ours replaces
 
     function SwlPadGroup(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = foot = own = false; tab = 0; part = [0, 0, 0, 0, 0]; parts = []; boxes = []; opts = []; chosen = {}; mine = [false, false, false]; opt = GO; said = ""; at = 0; mc._visible = false; body = SwlPadArt.clip(mc, "body"); SwlPadParty.BIG.push(27); // our party list makes room for it
-        var self:SwlPadGroup = this; quiet = false; tries = triedAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); SwlPadRota.add(b, "groupclock", this, true, "look");
+        var self:SwlPadGroup = this; quiet = seen = aimed = false; tries = triedAt = given = cameAt = asked = backAt = shownAt = 0; scene = new SwlPadGroupGame(mc, b); swap = new SwlPadSwap(mc, b); SwlPadRota.add(b, "groupclock", this, true, "look");
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(body, W, H, "Group finder"); state = SwlPadArt.text(body, "state", W - 324, 14, 300, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(body, "tab", 24, 44, W - 48, 5, TABS);
@@ -25,11 +25,17 @@ class SwlPadGroup {
     function bare():Void { var d:Number = body.getDepth(); body.removeMovieClip(); body = mc.createEmptyMovieClip("body", d); made = false; parts = []; boxes = []; opts = []; shown = undefined; } // see SwlPadIdle
     function stop():Void { SwlPadRota.end(this); SwlPadGroupData.unlink(); scene.unmark(); swap.stop(); }
     static function ours():Boolean { return SwlPadCfg.num("Settings.OurGroups") != 0; }
-    function rests():Boolean { return !open && now == undefined && swap.w == undefined && scene.w == undefined; }
+    function rests():Boolean { return !open && now == undefined && swap.w == undefined && scene.w == undefined && !seen && !(given > 0) && !(backAt > 0); }
     function look():Void { // see SwlPadRota: has the game opened a window for us?
-        SwlPadGroupData.link(); var trade:Boolean = swap.find(); var setup:Boolean = scene.find(); if (trade) swap.watch_(); if (now != undefined && now.w == undefined) { now.end(false); now = undefined; if (open) away(); return; }
+        SwlPadGroupData.link(); finds(); var trade:Boolean = swap.find(); var setup:Boolean = scene.find(); if (trade) swap.watch_(); if (now != undefined && now.w == undefined) { now.end(false); now = undefined; if (open) away(); return; }
         var want:Object = trade && swap.wants() ? swap : setup && scene.wants() ? scene : undefined; if (want == undefined || !ours()) { tries = 0; return; } if (now != undefined) return;
         if (open) { if (!asking()) { body._visible = false; take(want); } return; } if (host.shown != 0 || asking() || tries > 2 || (tries > 0 && getTimer() - triedAt < 3000)) return; tries++; triedAt = getTimer(); host.request(27);
+    }
+    function finds():Void { // doors of dungeons and the game's key open its window: ours comes instead
+        var n:Number = getTimer(); var there:Boolean = _root["groupfinder"] != undefined && DistributedValue.GetDValue(VAR, false) == true; if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        if (!there) { if (seen || n - given > 4000) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; asked = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || !ours() || now != undefined) return;
+        if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) away(); return; } // its key again while ours is up means close
+        if (host.shown == 10 || host.shown == 14 || host.shown == 21 || asked > 2 || (asked > 0 && n - cameAt < 3000)) return; asked++; cameAt = n; if (asked == 1) SwlPadBar.say("group: the game opened its group finder, ours comes instead"); host.request(27); // again if the DLL missed it
     }
     function take(o:Object):Void { now = o; now.begin(); }
     function para(n:String, col:Number):TextField { var t:TextField = SwlPadArt.text(finder, n, 392, 230, PW + 4, 14, "left", false, col); t.multiline = t.wordWrap = true; return t; }
@@ -45,7 +51,7 @@ class SwlPadGroup {
         if (!v) { if (now != undefined) { now.end(!quiet && host.next == 0); now = undefined; } quiet = false; return; } tries = 0;
         if (!ours()) { host.showScreen(0); SwlPadCfg.tap("SHIFT+V"); return; }
         mc._x = mc._y = 0; mc._xscale = mc._yscale = 100; body._visible = false; if (swap.waits()) { take(swap); return; } if (scene.waits()) { take(scene); return; } body._visible = true;
-        if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); // it would write its own idea of the roles over ours when it closes
+        shownAt = getTimer(); if (DistributedValue.GetDValue(VAR, false) == true) { backAt = shownAt + 250; DistributedValue.SetDValue(VAR, false); } // it would write its own idea of the roles over ours when it closes
         if (SwlPadGroupData.F() == undefined) SwlPadBar.say("group: the game's group finder is not there"); SwlPadGroupData.link(); mine = SwlPadGroupData.roles(); ask(); if (part[0] == 0 && !SwlPadGroupData.eliteOpen()) part[0] = 1; SwlPadArt.place(mc, W, H); turn(tab);
     }
     static function ask():Void { var F:Object = SwlPadGroupData.F(); if (F.RequestNeededRoles != undefined) F.RequestNeededRoles(); }
@@ -64,7 +70,7 @@ class SwlPadGroup {
     function press(b:Number):Void {
         if (now != undefined) { now.press(b); return; } said = ""; fine = false; if (b == SwlPadMenu.SQUARE && ask_.key != "") { back(); return; }
         if (b != SwlPadMenu.CROSS) ask_.no(); var side:Boolean = b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT;
-        if (b == 7) { host.showScreen(0); DistributedValue.SetDValue(tab == TIMES ? "lockoutTimers_window" : VAR, true); SwlPadCfg.tap("NONE"); return; }
+        if (b == 7) { if (tab != TIMES) given = getTimer(); host.showScreen(0); DistributedValue.SetDValue(tab == TIMES ? "lockoutTimers_window" : VAR, true); SwlPadCfg.tap("NONE"); return; }
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { foot = false; turn((tab + (b == SwlPadMenu.L1 ? TABS.length - 1 : 1)) % TABS.length); return; }
         if (tab == TIMES) { times.move(b); return; }
         if (b == SwlPadMenu.SQUARE) { foot = !foot; opt = GO; }
