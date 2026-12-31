@@ -30,7 +30,7 @@ class SwlPadQuests {
     function focus(id):Void { want = id; } // a quest, or "reports"
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; leave(); if (!v) { finish(); regions = undefined; return; }
-        SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
+        SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); body.text = "A"; lineH = body.textHeight; body.text = "A\nA"; lineH = body.textHeight - lineH; body.text = ""; /* the size of the letters is a setting */ var id = want == undefined ? SwlPadQuestData.tracked() : want; want = undefined; var r:Object = resume; resume = undefined; if (r.again) { go(r.tab); region = r.region; redraw(); if (reading()) held = r.id; else { select(r.id); redraw(); } return; } go(id == "reports" ? REPORTS : ACTIVE); if (tab == ACTIVE) { select(id); redraw(); }
     }
     function go(t:Number):Void {
         tab = (t + 4) % 4; list.items = []; list.sel = list.top = 0; shownText = undefined; regions = undefined; region = undefined; leave(); finish();
@@ -58,10 +58,13 @@ class SwlPadQuests {
         else if (b == SwlPadMenu.SQUARE) ask();
         else if (e == undefined) return;
         else if (e.region != undefined) { if (b == SwlPadMenu.CROSS) region = region == e.region ? undefined : e.region; }
+        else if (b == SwlPadMenu.TRIANGLE) { var m:Object = SwlPadQuestData.newest(e.q.quest, seen(e.q)); if (m != undefined) { watch(m); return; } }
         else if (b == SwlPadMenu.CROSS && tab == ACTIVE && !e.q.area) SwlPadQuestData.track(e.id);
         redraw();
     }
     function away():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); } // makes room for a window of the game
+    var resume:Object; // where to go on once the picture is closed
+    function watch(m:Object):Void { var e:Object = list.current(); resume = {tab:tab, id:e.id, region:region}; host.screens[28].from(4); away(); QuestsBase.ShowMedia(m.type, m.id); }
     function map(q:Object):Void { SwlPadMapWin.quest(q.quest.m_ID); } // our large map, or the game's if that is of no use
     function reportPress(b:Number, e:Object):Void {
         if (b == 7 && SwlPadQuestData.waiting() > 0) { host.showScreen(0); SwlPadCfg.tap("CTRL+R"); return; }
@@ -87,7 +90,7 @@ class SwlPadQuests {
         var a:Object = acts.current(); var q:Object = list.current().q; if (acts.move(b)) { sure.no(); redraw(); return; }
         if (b == SwlPadMenu.TRIANGLE || b == SwlPadMenu.SQUARE) { back(); return; }
         else if (b == SwlPadMenu.CROSS && a != undefined && !a.dim) {
-            if (a.id == "map") { map(q); return; } if (a.media != undefined) { away(); QuestsBase.ShowMedia(a.media.type, a.media.id); return; }
+            if (a.id == "map") { map(q); return; } if (a.media != undefined) { watch(a.media); return; }
             if (a.id == "sort") SwlPadCfg.change("Quests.Sort", String((SwlPadCfg.num("Quests.Sort") + 1) % 4));
             else if (a.id != "pause" || sure.yes("p" + q.id)) {
                 asking = false; if (a.id == "pause") { QuestsBase.PauseQuest(q.id); SwlPadSound.play("done"); } else if (a.id == "share") { QuestsBase.ShareQuest(q.id); tell("Offered to your team."); SwlPadSound.play("done"); } else if (a.id == "look") { look = 0; still = 0; }
@@ -113,7 +116,7 @@ class SwlPadQuests {
         return out;
     }
     function read(r:Object):Boolean { // names are looked up only for a region you open, a few of them in every frame; true when all are there
-        if (r.list != undefined) return true; if (r.part == undefined) { r.part = []; held = list.current().id; } var t:Number = getTimer(); var k:Array = SwlPadQuestData.kinds(); while (r.part.length < r.quests.length && getTimer() - t < 4) r.part.push(SwlPadQuestData.entry(r.quests[r.part.length], r.part.length, k));
+        if (r.list != undefined) return true; if (r.part == undefined) { r.part = []; if (held == undefined) held = list.current().id; } var t:Number = getTimer(); var k:Array = SwlPadQuestData.kinds(); while (r.part.length < r.quests.length && getTimer() - t < 4) r.part.push(SwlPadQuestData.entry(r.quests[r.part.length], r.part.length, k));
         if (r.part.length < r.quests.length) return false; r.list = r.part; if (!r.wait) r.list.sortOn("name", Array.CASEINSENSITIVE); return true;
     }
     function reading():Boolean { if (tab != DONE || region == undefined) return false; for (var i:Number = 0; i < regions.length; i++) if (regions[i].name == region) return regions[i].list == undefined; return false; }
@@ -139,11 +142,12 @@ class SwlPadQuests {
         var story:Boolean = q.kind == "Story"; pay.text = story ? "" : SwlPadQuestData.money(d.m_Xp, d.m_Cash); firstAt = story ? 0 : SwlPadQuestData.items(d.m_Rewards).length; prizes = story ? [] : SwlPadQuestData.items(d.m_Rewards).concat(SwlPadQuestData.items(d.m_OptionalRewards));
         var s:Array = []; var now:Number = tab == DONE ? 0 : q.tier; var i:Number; var media:Array = SwlPadQuestData.media(d, seen(q));
         if (now > 0) { if (!q.area && q.tiers > 1) s.push(["Tier " + now + " of " + q.tiers + ", you are here\n", SwlPadArt.TEXT]); var td:String = SwlPadGuide.quest(SwlPadQuestData.plain(d.m_CurrentTask.m_TierDesc)); if (td != "") s.push([td + "\n", SwlPadArt.SOFT]); }
+        if (now > 0 && media[media.length - 1].tier == now) s.push([{l:"A picture shows more about this step", p:"A recording belongs to this step", f:"A film shows more about this step"}[media[media.length - 1].what] + "\n", SwlPadArt.GOLD]);
         for (i = 0; i < g.length; i++) { var end:Number = g[i].done ? 0 : SwlPadQuestData.until(g[i].end); s.push([(g[i].done ? "Done:  " : "-  ") + SwlPadQuestData.goalText(g[i]) + "\n", g[i].done ? SwlPadArt.FAINT : SwlPadArt.COIN]); }
         var about:String = SwlPadGuide.quest(SwlPadQuestData.plain(d.m_MissionDesc)); if (about != "") s.push([(s.length ? "\n" : "") + "About\n", SwlPadArt.TEXT], [about + "\n", SwlPadArt.SOFT]);
         for (i = (now > 0 ? now - 1 : d.m_Tiers.length); i > 0; i--) { var td2:String = SwlPadGuide.quest(SwlPadQuestData.plain(d.m_Tiers[i - 1].m_TierDesc)); if (td2 != "") s.push(["\nTier " + i + (now > 0 ? ", done" : "") + "\n", SwlPadArt.TEXT], [td2 + "\n", SwlPadArt.FAINT]); }
         if (tab == DONE) { var end2:String = SwlPadQuestData.plain(d.m_SolvedText); if (end2 != "") s.push(["\nReport\n", SwlPadArt.TEXT], [end2 + "\n", SwlPadArt.SOFT]); }
-        if (media.length) s.push(["\nAttached: " + media.length + (media.length > 1 ? " items" : " item") + ", under More\n", SwlPadArt.FAINT]); fill(s, list.current().id);
+        if (media.length > 1) s.push(["\n" + media.length + " pictures or recordings so far, all of them under More\n", SwlPadArt.FAINT]); fill(s, list.current().id);
     }
     function report(r:Object):Void {
         look_(r.pic, "Checked", 0, 0); SwlPadArt.label(name, r.name); name.textColor = SwlPadArt.TEXT; meta.textColor = SwlPadArt.COIN; SwlPadArt.label(meta, "Mission report"); prizes = r.items.concat(r.first); firstAt = r.items.length; pay.text = SwlPadQuestData.money(r.xp, r.cash);
@@ -176,6 +180,7 @@ class SwlPadQuests {
         else {
             if (tab == REPORTS) { if (e != undefined) { a.push("Cross: hand in and collect"); if (prizes.length) a.push("Square: look at the items"); } if (SwlPadQuestData.waiting() > 0) a.push("R3: the game's window"); }
             else if (e.region != undefined) a.push(region == e.region ? "Cross: fold up" : "Cross: unfold"); else if (e != undefined) { if (tab == ACTIVE && !e.q.area && !e.mark) a.push("Cross: track"); }
+            if (tab != REPORTS && e.q != undefined) { var m:Object = SwlPadQuestData.newest(e.q.quest, seen(e.q)); if (m != undefined) a.push("Triangle: " + m.label.toLowerCase()); }
             if (tab != REPORTS) a.push("Square: more"); if (body.maxscroll > 1) a.push("Right stick: scroll");
         }
         help.text = host.help(a);

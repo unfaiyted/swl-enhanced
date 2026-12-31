@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More
 - **A door that opens the group finder opens ours.** Until now it only came from our menu; the door of a dungeon, or the game's key, brought up the game's window
 - **A contract for a new agent can be accepted with the controller**, and with the mouse. The game's window came up beside our bags, no button led to it, and our bags kept the clicks from it. The other windows of the game that ask something also take the mouse now
 - **A fight no longer makes our chat window build all its lines anew for lines you do not see.** Each new line of the game's fighting messages did that, also while another tab was open. Now only lines for the open tab are drawn, at most five times a second. `/pad cost` counts the chat's lines too, which it left out until now. Not yet measured in the game

@@ -117,7 +117,7 @@ class SwlPadTrack {
         }
         var hit:MovieClip = body.hit; SwlPadArt.wipe(hit); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.box(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0, 0, 0, 0); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
-        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Cross: hand it in", "Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : ""]));
+        if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Cross: hand it in", "Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : pic_(rows[sel]) != undefined ? "Triangle: " + pic_(rows[sel]).label.toLowerCase() : ""]));
         for (var k:String in kept) if (kept[k].round != round) drop(k); for (var c:String in shown) if (shown[c].round != round) { pics[c].removeMovieClip(); delete shown[c]; }
         var d:String = y > 0 ? broad + "|" + y + "|" + col + "|" + SwlPadCfg.num("Quests.Back") : ""; if (d != shaded) { shaded = d; SwlPadArt.wipe(dark); if (y > 0) SwlPadArt.shade(dark, W - col - broad, 10, broad + col, Math.max(0, y - 20), 34, SwlPadCfg.num("Quests.Back")); } // one soft darkness behind all of it, selected or not: no box, and hardly there in dark places
     }
@@ -164,6 +164,7 @@ class SwlPadTrack {
     function click(n:Number):Void { // the mouse: like Cross. A quest that is tracked already opens
         var q:Object = rows[n]; if (q == undefined) return; if (q.turn != undefined) { SwlPadTurnIn.give(q); redraw(); return; } if (SwlPadTurnIn.resting()) return; if (q.post) { SwlPadPost.read(q.post); return; } if (q.lore) { SwlPadFound.take(q.lore); if (open) host.showScreen(20); else host.request(20); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
     }
+    static function pic_(q:Object):Object { if (!(q.id > 0) || q.area || q.quest == undefined) return undefined; var m:Object = SwlPadQuestData.newest(q.quest, q.tier); return m.tier == q.tier ? m : undefined; } // only what belongs to the step you are at
     static function canTrack(q:Object):Boolean { return q.id > 0 && !q.area && q.id != SwlPadQuestData.tracked(); }
     function press(b:Number):Void {
         var n:Number = rows.length; var q:Object = rows[sel]; if (!n) return;
@@ -172,6 +173,7 @@ class SwlPadTrack {
         else if (b == SwlPadMenu.CROSS && canTrack(q)) SwlPadQuestData.track(q.id); // the same buttons as in the quest window
         else if (q.post && (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE)) { SwlPadPost.read(q.post); return; }
         else if (q.lore && (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE)) { SwlPadFound.take(q.lore); host.showScreen(20); return; }
+        else if (b == SwlPadMenu.TRIANGLE && !canTrack(q) && pic_(q) != undefined) { var m:Object = pic_(q); host.showScreen(0); SwlPadCfg.tap("NONE"); QuestsBase.ShowMedia(m.type, m.id); return; }
         else if (b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE) { host.quests.focus(q.id < 0 ? "reports" : q.id); host.showScreen(4); return; }
         else if (b == SwlPadMenu.SQUARE && q.map) { SwlPadMapWin.quest(q.id); return; }
         redraw(); // follows the selected quest if tracking it moved it to the top
