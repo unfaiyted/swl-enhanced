@@ -16,3 +16,8 @@ The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 
 - **Leaving and arriving:** 175 ms before the loading screen, 190 ms after it, most of the latter in scripts of the interface
 - **Chat:** one step of 31 ms while at most 12 lines a second came
 - All scripts of the interface take 4 ms a step, of which ours are 1.4
+
+## 3. The dressing room, second pass
+
+- The user, 2026-12-31: "Dressing room also could use some features, it seems lacking, and cleanup and a design pass, and the ability to zoom in and look at the character, so we can get an idea of how things look on the character, and performance stuff for sure"
+- Measured the same day: 197 ms to open, 85 ms to close
