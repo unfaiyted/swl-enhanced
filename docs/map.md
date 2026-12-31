@@ -51,22 +51,24 @@ The client keeps one list of markers for the place you are in, and its big map d
 | **Names of places** (8 with the picture `poi`) | always | an empty one: only the name shows, when you point there | no | new: only the name, under the cursor |
 | **Champions (61), defeated ones (67)** | the client's own list for this place | boss, boss_grey | no | new, Everything |
 | **Your markers (9)** | you set them on the game's map by right click | marker | no | new, Everything. Setting them still needs the game's map |
-| **What you track (12), energy (63)** | as named | tracking, energy_cybernetic | no | new, Everything |
+| **What you track (12), energy (63)** | as named | tracking, energy_cybernetic | no | new, Everything. 12 would be somebody you follow (0xEF6EC0); nothing in this client ever sets who. Should it come after all, it is called "Tracked": the DLL leaves the name out, as it can be a player's |
 | Anima wells (7, 28) | you have found them | resurrectionpoint | no | yes, Services, by `src/wells.h` (below) |
 | You (1) | always | arrowself | no | yes, our own reading |
-| Others (10, 11, 15 to 19, 26, 27, 29) | nothing in this game is known to make them | mostly files that do not exist | no | no |
+| Others (10, 11, 15 to 19, 26, 27, 29, 31 to 33) | the client has code for some of them (0x6A1990 for places with resources, 0xAED860 for large PvP areas); none was seen in this game | mostly files that do not exist | no | no: the DLL does not read them either |
 
 When the client's map draws one of them (0xADB410, 0xADBC70), and so do we:
 
 - Its state is not 2 (hidden). State 1 (inactive) is drawn, unless `ShowActiveQuestOnly` is on. Ours are fainter then.
-- The setting it names is on. These are the check boxes on the game's map: `ShowMissionWaypoints`, `ShowShopWaypoints`, `ShowRegionWaypoints`, `ShowDungeonWaypoints`, `ShowCustomWaypoints`, `ShowNPCWaypoints`. ActionScript can read them, so what is switched off there is off on ours too. The wells are not: ours always show them.
+- The setting it names is on. These are the check boxes on the game's map: `ShowMissionWaypoints`, `ShowShopWaypoints`, `ShowRegionWaypoints`, `ShowDungeonWaypoints`, `ShowCustomWaypoints`, `ShowNPCWaypoints`. ActionScript can read them, so what is switched off there is off on ours too. The wells are not: ours always show them. A setting the game does not know counts as off, on theirs and on ours.
+- It belongs to all floors (+0x1B8 is 10000). The game also draws those of the floor you are looking at; ours leaves them out, and the game's files have none.
 - No zoom hides a marker, on theirs or on ours. The filter (L1 / R1) does, and "one quest" on the large map leaves only that quest.
 - At the edge of the small map there are only arrows for quest goals, your group and the place where you died, as before.
 
 How they come here:
 
-- 0x270B318 points to the list's owner; +0x48 is its place, +0x50 the tree, walked as in 0xAD897F. Of a marker we copy kind, number, place, width, state, name (+0x34), title (+0x50, for fixed places a `<localized id=.. category=.. />`, which the UI looks up), picture (+0xA4) and the name of its setting (+0x114). Only kinds that the client's own table leaves out are taken, so nothing can be there twice.
-- The UI writes `marks <n> <place>` when the map opens and every 30 seconds while it is open. The DLL then reads the list about every two seconds, on the thread of the game's window, and stops 45 seconds after the last request. The thread of the controller does not wait for it (`typing::later`). `marks.xml` is written only when something differs, with a new number in `v`; the UI looks at it every two seconds and goes on only if that number is new.
+- 0x270B318 points to the list's owner; +0x48 is its place, +0x50 the tree, walked as in 0xAD897F. Of a marker we copy kind, number, place, width, state, name (+0x34), title (+0x50, for fixed places a `<localized id=.. category=.. />`, which the UI looks up), picture (+0xA4) and the name of its setting (+0x114). Only the kinds of this table that are new on our map are taken, and only if the client's own table leaves them out. So nothing can be there twice, and nobody who plays is ever read.
+- The UI writes `marks <n> <place>` when the map opens and every 30 seconds while it is open. The DLL then reads the list about every two seconds, on the thread of the game's window, and stops when the map closes (`marks <n> 0`) or 45 seconds after the last request. The thread of the controller does not wait for it (`typing::later`). `marks.xml` is written only when something differs, with a new number in `v`; the UI looks at it every two seconds and goes on only if that number is new.
+- What it costs: one reading 0.01 ms with 80 markers and 0.03 with 250 (the most we take), measured outside the game. `marks.xml` is then 14 and 43 KB, written by the controller's thread in 0.2 to 0.3 ms. The search for the places in the client takes about 35 ms, so it is done once when the DLL starts and not when the map opens: a press would wait for it. The UI looks up and makes at most 12 new signs a step, and those that did not change cost next to nothing. In Ruffle the longest step was 9 ms with 60 signs and 24 with 250, and is now 3 and 7 (`test/ui.sh marksload`).
 - Nothing is called and nothing changed in the client. All places are found by their bytes, and what is read must be of the place that was asked for. If one byte differs, nothing is read, `swlpad.log` says `marks: this client is not as expected`, and the map is as it was before. `test/wine.sh findchat` tries it on the installed client.
 - The strings `e_RMWPQuestGiverItem`, `...NPCNew` and `...ItemNew` are in the client, but it never puts them into `Enums.WaypointType`. So 64 to 66 stand in our code as numbers.
 

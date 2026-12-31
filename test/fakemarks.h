@@ -26,9 +26,11 @@ static FakeMark* marksAdd(int kind, unsigned number, float x, float z, float wid
     if (g_head.left == &g_head || n->up->left == n) { FakeNode* f = g_head.up; while (f->left != &g_head) f = f->left; g_head.left = f; } return m;
 }
 static void marksStart(bool moved) {
-    static char place[0x60]; fkm_table[61 - 2] = 1; g_head.left = g_head.up = g_head.right = &g_head; g_head.nil = 1; *(int*)(place + 0x48) = 3140; *(FakeNode**)(place + 0x50) = &g_head; fkm_world = place;
+    static char place[0x60]; fkm_table[61 - 2] = fkm_table[49 - 2] = 1; g_head.left = g_head.up = g_head.right = &g_head; g_head.nil = 1; *(int*)(place + 0x48) = 3140; *(FakeNode**)(place + 0x50) = &g_head; fkm_world = place;
     marksAdd(36, 1022, 400, 500, 40, "A quest of yours", "", "", ""); marksAdd(8, 3, 700.5f, 410, 0, "", "<localized id=29867 category=51000 />", "WorldmapGUI/minimap_bank.tga", "ShowShopWaypoints"); g_giver = marksAdd(65, 501, 310.25f, 420, 0, "Somebody & \"Co\"", "", "", "ShowMissionWaypoints");
     marksAdd(4, 77, 12, 13, 0, "One long name that does not fit into sixteen", "", "", "ShowMissionWaypoints"); marksAdd(3, 9, 1, 2, 0, "", "", "", "", 2); marksAdd(7, 7001, 5, 6, 0, "A well", "", "", ""); marksAdd(1, 1, 7, 8, 0, "You", "", "", ""); marksAdd(61, 8, 90, 91, 25, "Champion", "", "", "", 1); marksAdd(9, 1, 3, 4, 0, "Another layer", "", "", "", 0, 7);
+    marksAdd(12, 55, 21, 22, 0, "A player's name", "A player's name", "", ""); marksAdd(49, 56, 23, 24, 0, "A player's name", "", "", ""); marksAdd(10, 57, 25, 26, 0, "A player's name", "", "", ""); // whoever is followed: without a name; players and kinds nobody knows: never
+    marksAdd(13, 1, 27, 28, 0, "", "", "", ""); char many[101]; for (int i = 0; i < 100; i += 2) { many[i] = '\xC3'; many[i + 1] = '\xBC'; } many[100] = 0; marksAdd(13, 2, 29, 30, 0, many, "a<b>\t'c'", "", ""); // no text at all; a long one of letters of two bytes, which must not end within one
     if (moved) { DWORD o; VirtualProtect(fkm_code + 0x92, 1, PAGE_EXECUTE_READWRITE, &o); fkm_code[0x92] ^= 1; } else printf("marks thread %lu\n", GetCurrentThreadId());
 }
 static void marksKey(WPARAM w) { if (w == 'Q') { g_giver->x += 100; puts("the giver walks"); } if (w == 'M') { *(int*)(fkm_world + 0x48) = 3030; puts("another place"); } }

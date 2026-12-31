@@ -66,10 +66,11 @@ inline const char* uiCommand(const char* s, const char* verb) {
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }
-// "wells <n> <place>": the UI wants wells.xml, with that n in it. "travel <n> <well>": the player chose that anima well on our map. See wells.h. "marks <n> <place>": it wants the other markers of that place while its map is open, see marks.h.
+// "wells <n> <place>": the UI wants wells.xml, with that n in it. "travel <n> <well>": the player chose that anima well on our map. See wells.h. "marks <n> <place>": it wants the other markers of that place while its map is open, place 0: no more, see marks.h.
 inline bool parseWell(const char* s, const char* verb, unsigned* n, unsigned* v) {
     const char* r = uiCommand(s, verb); if (!r || *r < '0' || *r > '9') return false; const char* p = r - 1; while (p > s && p[-1] >= '0' && p[-1] <= '9') p--; char e; int k = sscanf(r, "%10u%c", v, &e); *n = (unsigned)strtoul(p, 0, 10); return *v > 0 && (k == 1 || (k == 2 && e == '\r'));
 }
+inline int parseMarks(const char* s) { unsigned n, v; if (parseWell(s, "marks", &n, &v)) return (int)v; s = uiCommand(s, "marks"); return s && *s == '0' && (!s[1] || s[1] == '\r') ? 0 : -1; } // the place, 0: the map is closed, -1: something else
 // "addon <n> <name>": the UI wants addon.xml about that addon, with that n in it. See page() in addons.h.
 inline bool parseAddon(const char* s, unsigned* n, char* name, int cap) {
     const char* r = uiCommand(s, "addon"); if (!r) return false; const char* p = r - 1; while (p > s && p[-1] >= '0' && p[-1] <= '9') p--; *n = (unsigned)strtoul(p, 0, 10); int l = 0; for (; (*r >= 'a' && *r <= 'z') || (*r >= '0' && *r <= '9'); r++) { if (l >= cap - 1) return false; name[l++] = *r; } name[l] = 0; return l > 0 && (!*r || *r == '\r');

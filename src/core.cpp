@@ -255,7 +255,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (char o[256]; !skip && (!menu.open || !pad::Menu::asks(menu.open)) && typing::g_ours && typing::g_ready && pad::parseInsert(line, o, sizeof o)) { wchar_t w[256]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 256)) typing::insert(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
-        if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::tell(n, (int)v, typing::errand, g_wnd); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v, typing::errand, g_wnd); } else if (!skip && pad::parseWell(line, "marks", &n, &v)) marks::ask((int)v);
+        if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::tell(n, (int)v, typing::errand, g_wnd); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v, typing::errand, g_wnd); } else if (int place = skip ? -1 : pad::parseMarks(line); place >= 0) marks::ask(place);
         if (unsigned n; !skip && pad::parseAddon(line, &n, dk, sizeof dk)) addonPage(n, dk);
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
@@ -356,7 +356,7 @@ static Watch g_watch; static bool g_stuck;
 static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid; Watch& watch = g_watch; watch.get = get; bool wakes = false; // wakes: what is held while the controller takes over does nothing until it is let go
-    timeBeginPeriod(1);
+    timeBeginPeriod(1); marks::look();
     static pad::Mapper mapper(mapped); bool (&move)[4] = g_move;
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; auto motor = [&](BYTE low, BYTE high) { if (hid.isOpen()) return hid.rumble(low, high); XINPUT_VIBRATION v = {(WORD)(low * 257), (WORD)(high * 257)}; return set && slot >= 0 && set(slot, &v) == ERROR_SUCCESS ? 1 : -1; };
