@@ -104,7 +104,7 @@ class SwlPadDesk {
         said = f; for (var i:Number = 0; i < 8; i++) a[i] = parseInt(a[i], 10); var v:Object = Stage["visibleRect"]; live = true; x = v.x + v.width * a[0] / 10000; y = v.y + v.height * a[1] / 10000; var l:Boolean = lefts != undefined && a[3] != lefts && a[3] > 0; var r:Boolean = rights != undefined && a[4] != rights && a[4] > 0; lefts = a[3]; rights = a[4];
         if (l) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, false); else if (r) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, true); if (held && live) { move(x, y); if (a[2] != 1) let(false); } hover(false);
     }
-    function under(px:Number, py:Number):Object { for (var i:Number = BARS - 1; i >= 0; i--) { var s:Object = rows[i] == undefined ? undefined : rows[i].under(px, py); if (s != undefined) return s; } return undefined; }
+    function under(px:Number, py:Number):Object { if (page.covers(px, py)) return undefined; for (var i:Number = BARS - 1; i >= 0; i--) { var s:Object = rows[i] == undefined ? undefined : rows[i].under(px, py); if (s != undefined) return s; } return undefined; }
     function free():Boolean { return page.open || num("Lock") == 0 || Key.isDown(Key.SHIFT); }
     function press(px:Number, py:Number, right:Boolean):Void {
         if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks) page.answer("");

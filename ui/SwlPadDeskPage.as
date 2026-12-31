@@ -57,6 +57,7 @@ class SwlPadDeskPage {
     // ---- moving about ----
     function show():Void { if (!host.ready) return; if (host.arranging) done(); if (!made) make(); if (open) return; open = true; said = ""; slots.load(); if (slot < 0 && host.slots.length) slot = host.slots[0].at; if (slot >= 0) slots.open_(slot); mc._visible = true; SwlPadArt.place(mc, W, H); _global.Mouse.addListener(wheel); wake_(); var self:SwlPadDeskPage = this; node = escape(function() { self.shut(); }); redraw(); }
     function shut():Void { if (host.arranging) done(); if (!open) return; if (asks) answer(""); open = false; shutAt = getTimer(); mc._visible = false; _global.Mouse.removeListener(wheel); unescape_(node); node = undefined; sleep_(); }
+    function covers(x:Number, y:Number):Boolean { return open && x >= mc._x && y >= mc._y && x < mc._x + W * mc._xscale / 100 && y < mc._y + H * mc._yscale / 100; } // a slot behind the window is not under the pointer
     function go(i:Number):Void { if (asks) answer(""); tab = i; said = ""; redraw(); }
     function fill(n:Number):Void { show(); if (asks) answer(""); slot = n; bar = Math.floor(n / 12); tab = 0; said = ""; slots.open_(n); redraw(); } // a click on a slot, here or on the hotbars
     function frame(tick:Number):Void { if (open) { if (tab == 0 && tick % 30 == 7) slots.frame(); } else if (made && getTimer() - shutAt > LONG && tick % 60 == 7) clean(); } // closed for a minute it goes with all its parts: the client goes through everything there is, also what is hidden
