@@ -208,7 +208,7 @@ On by default (Controls > Camera). While you play with the controller, nothing b
 
 ## Free camera and kept targets
 
-The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Controller > Camera) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Your enemy stays the target" (Controller > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
+The free camera is off until switched on, keeping the chosen enemy is on. With the free camera (Controller > Camera) the left stick walks where it points on the screen: pull it back and the character turns round and comes towards you. A dodge goes where the stick points. The right stick only moves the camera. An ability turns the character to the middle of the screen. With "Your enemy stays the target" (Controller > Targets), D-pad left / right chooses another and Circle lets go. More in [movement.md](movement.md).
 
 ## Auction house and mail
 

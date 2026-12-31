@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **Free camera, ready to be tried:** your character runs where the left stick points, also towards you, and the camera stays where you put it. A dodge goes where the stick points, even if you pull it round in the same moment, and walking with the keyboard is as in the game. Off; Controller > Camera > "Free camera: walk where the stick points". Not tried in the game yet
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More
