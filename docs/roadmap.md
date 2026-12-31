@@ -30,13 +30,7 @@ What comes next, part by part: [next.md](next.md).
 ## Next
 - **Performance**: analysed, first a measuring addon, then one thing at a time ([performance.md](performance.md))
 - **Pictures and clips for the README**: planned scene by scene, with a card in the game that says what to do and commands to record ([showcase.md](showcase.md)); when there is an evening for it
-- **AP and SP in the experience line**: built as two short lines below it, waits for a look in the game ([hud.md](hud.md)): do they agree with the numbers the game's bar shows under the mouse, do they begin anew when a point is earned, and what do they show with the most points you can keep?
-- **One experience bar with marks for AP and SP** (wanted 2026-12-31, for the next release), as Funcom's own bar has it: one bar, and on it a mark where the next ability point comes and one where the next skill point comes, counted from the experience you have now.
-  - The marks are not the lines that divide the bar into sections, and must not look like them: AP orange, SP light blue, higher than the bar, with the game's signs
-  - A point that comes only after the next level has no mark, as in the game (`GUI/HUD/XpBar.as`, [hud.md](hud.md)); it appears after the level is reached
-  - A setting: one bar with marks (the default), three lines as today, or experience only
-  - To solve: two marks in the same place; the highest level, where the game shows no marks and says the numbers only. Can be tried on both: one character below the highest level and others at it
-- **Player icon on our map** (reported): the same as on the game's minimap; ours looks bad and confuses. Then a cone that shows where the camera looks
+- **One experience bar with marks for AP and SP**: built, the default, with two more lines or experience only as a setting ([hud.md](hud.md)). To see in the game, below the highest level and at it: do the marks stand where the game's bar has them, do they move on when a point is earned, and do the numbers at the highest level agree with those the game shows under the mouse
 - **The D-pad before login**: built, waits for a try in the game (docs/login.md)
 - **Camera and movement as in FFXIV's legacy mode** (wanted, next after the eighth round is tried out): the camera turns freely around the character; the character turns and walks where the stick points, so pulling back turns around and walks towards the screen instead of stepping backwards. As an option, with settings. To find out first: whether the client can move and look separately with aiming off (`Movement_TurnLeft` / `Right`, `ReticuleModeEnabled`, `CurrentMovementMode`), and what abilities then hit. `CameraFollow` = 2 (never) and `camera_mode` are the first things to try
 - **A map for the controller** (wanted), as a window like FFXIV's instead of the whole screen: movable and resizable (HUD layout, and with the mouse). Square opens it, or gives it the controller again if it is open without it; Circle closes it while it has the controller; with a target or another thing chosen, Square is that one's menu as now. With the controller: sticks move over the map, L1 + right stick zooms, a cursor shows what is under it; the mouse can hover too. It stays open while walking but turns see-through, and solid again when used. Known so far: the map is native (`RegionMapWindow`, variable `fullscreen_map`), its layout is `Views/MapGUI/RegionMapView.xml` and its place is kept in `RegionMapWindowConfig`. First try to make that window small and movable; a map drawn by us would need the map pictures
@@ -45,7 +39,7 @@ What comes next, part by part: [next.md](next.md).
 - **Controller in Funcom's launcher**: built, waits for its first trial in the real launcher ([client/launcher.md](client/launcher.md)). Still wanted there: preparing shaders before the game starts, a proposal in the same file
 - **Controller from the first screen on** (wanted): choosing and entering with a character, dialogs, options, later character creation. These are Flash too (`LoginCharacterSelection`, `CharacterCreation`) and run under `GUIMODEFLAGS_LAUNCHER`, where our UI does not load yet; a small module of its own would. The pointer mode of the DLL should already work there, to be checked. Account name and password are never read or stored
 - **One question instead of two when leaving**: built, and in the game "Character select" and "Exit game" ask once (2026-12-31, [menus.md](menus.md)). Still to see: once in a fight
-- **The agents' window after a new contract** (reported 2026-12-31, for the next release): after accepting, the game opens its own window with the active missions, and the controller cannot use it. Ours has to come instead, on that page, and for every other way the game opens it. Read in the sources: the game opens it by the variable `agentSystem_window`, which is not in `SwlPadRota.VARS`, so nothing of ours notices. Most likely the same repair as for the group finder's door; R3 still leads to the game's own. To check: that the page with the active missions is the one that opens, and the scene with accepting a contract up to our window
+- **The agents' window after a new contract**: built, ours comes instead, on the active missions ([agents.md](agents.md)). To see in the game: once with a real contract. If the game's window stays, its clip has another name than `agentsystem`
 - **The launcher starts the game by itself** (wanted, for a later release): as soon as Start can be pressed, our part presses it, each time.
   - Shift held for a few seconds while the launcher gets ready switches that off for this run only. Our panel then says so at the bottom ("Autostart is off this time"), and the game waits for Start
   - A setting for it, in the panel and in both settings pages. To decide: on or off for somebody new, and a button on the controller that does the same as Shift
@@ -54,7 +48,6 @@ What comes next, part by part: [next.md](next.md).
 - **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
-- Splitting stacks in the bag window
 
 ## Windows (wanted)
 
