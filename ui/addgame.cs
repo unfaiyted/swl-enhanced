@@ -78,7 +78,7 @@ public static class SwlPadGame {
     // ---------- icons (addicons.py; what is wanted and why is explained there) ----------
     static readonly string[,] Want = { { "WalletController", @"T\d+" }, { "MainMenuWindow", @"T\d+|MailIcon" }, { "AgentSystem", @"T\d+" }, { "MissionJournalWindow", @"_Icon_(Mission|Modifier)_\w+|_Icon_(XP|Cash|Member)" },
         { "DialogueController", @"_Icon_Modifier_\w+" }, { "ChallengeJournal", @"_Icon_Mission_\w+" }, { "TargetInfo", @"MT_\w+" }, { "Achievement", @"NewNotification|checkmark|RewardIcon|FilthFilter" },
-        { "CharacterSheet2D", @"Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+" }, { "DressingRoom", @"Slot_\d+" }, { "SkillHiveSimple", @"(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon" }, { "InspectionController", @"Logo(Templar|Illuminati|Dragon)|Cloth_\w+" } };
+        { "CharacterSheet2D", @"Item(Background|Stroke)_(Plain|Chakra\d|Aegis2)|Sheet_\w+" }, { "DressingRoom", @"Slot_\d+" }, { "SkillHiveSimple", @"(Blades|Hammers|Fists|Blood|Chaos|Elementals|Shotguns|Pistols|AssaultRifles|CastTime|ReCastTime)Icon" }, { "InspectionController", @"Logo(Templar|Illuminati|Dragon)|Cloth_\w+" }, { "GroupSearch", @"(?!)" } };
     static List<object[]> Inside() { // file, our name, name to start from, then names or places by order
         List<object[]> r = new List<object[]>(); for (int i = 1; i < 8; i++) r.Add(new object[] { "CharacterSheet2D", "Sheet_Hint" + i, "Equipment", "icon_chakra_" + i, "m_Watermark" });
         r.Add(new object[] { "CharacterSheet2D", "Sheet_HintW", "Equipment", "icon_firstweapon", "m_Watermark" }); r.Add(new object[] { "CharacterSheet2D", "Sheet_Ground", "Equipment", 1 });
@@ -88,7 +88,8 @@ public static class SwlPadGame {
         List<string[]> r = new List<string[]>(); string[] t = { "Charisma", "Dexterity", "Intelligence", "Power", "Resilience", "Supernatural" };
         for (int i = 0; i < 6; i++) r.Add(new string[] { "AgentSystem", "Icon_Trait_" + (118 + i), "RosterIcon", "m_TraitCategories", "m_" + t[i] });
         for (int i = 1; i < 4; i++) r.Add(new string[] { "AgentSystem", "Icon_Stat_" + i, "RosterIcon", "m_Stat" + i, "" });
-        r.Add(new string[] { "AgentSystem", "Icon_Clock", "MissionSlot", "m_DurationIcon" }); return r; }
+        r.Add(new string[] { "AgentSystem", "Icon_Clock", "MissionSlot", "m_DurationIcon" });
+        string[] ours = { "Tank", "Damage", "Healer" }, theirs = { "Tank", "DPS", "Healer" }; for (int i = 0; i < 3; i++) { r.Add(new string[] { "GroupSearch", "Icon_Role_" + ours[i], theirs[i] + "IconEnabled" }); r.Add(new string[] { "GroupSearch", "Icon_Role_" + ours[i] + "_Off", theirs[i] + "IconDisabled" }); } return r; }
     static int ShapeVersion(int kind) { return kind == 2 ? 1 : kind == 22 ? 2 : kind == 32 ? 3 : kind == 83 ? 4 : 0; }
     static bool IsPicture(int kind) { return kind == 6 || kind == 20 || kind == 21 || kind == 35 || kind == 36 || kind == 90; }
     static int Matrix(byte[] b, int o) { Bits r = new Bits(b, o); for (int i = 0; i < 2; i++) if (r.U(1) != 0) r.Skip(2 * r.U(5)); r.Skip(2 * r.U(5)); return r.End(); }

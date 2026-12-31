@@ -46,7 +46,8 @@ class SwlPadSpots2 {
         return undefined;
     }
     static function s27(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the group finder, and in its place trading and the game's windows for scenarios
-        var o:Object = s.now; if (o == undefined) return many("o", s.opts, 0, 5, s.foot ? s.opt : -1, x, y, function(i:Number) { s.ask_.no(); s.said = ""; s.foot = true; s.opt = i; s.redraw(); });
+        var o:Object = s.now; if (o == undefined) for (var c_:Number = 0; c_ < s.chips.length; c_++) if (SwlPadSpot.hit(s.chips[c_].hot, x, y) && SwlPadSpot.seen(s.chips[c_])) { var to:Number = c_; return {key:"k" + c_, box:s.chips[c_].hot, left:function() { s.ask_.no(); s.said = ""; s.goKind(to); s.redraw(); }}; }
+        if (o == undefined) return many("o", s.opts, 0, 5, s.foot ? s.opt : -1, x, y, function(i:Number) { s.ask_.no(); s.said = ""; s.foot = true; s.opt = i; s.redraw(); });
         var i:Number; var r:Object; if (o.parts != undefined) { var P:Array = o.parts(); for (i = 0; i < P.length; i++) if (SwlPadSpot.hit(P[i].m, x, y) && SwlPadSpot.seen(P[i].m)) { r = P[i]; return {key:"x" + i, box:r.m, chosen:o.side == 0 && o.at == r.m, pick:function() { o.asked = o.said = ""; o.still = 0; o.hideTip(); o.view.touch(); o.side = 0; o.at = r.m; o.draw(); }}; } return undefined; }
         var R:Array = o.rows(); for (i = 0; i < R.length; i++) if (SwlPadSpot.hit(R[i].b, x, y) && SwlPadSpot.seen(R[i].b)) { r = R[i]; var k:Number = i; var c:Object = SwlPadSpot.rect(r.b); var z:Object = {key:"g" + i, rect:c, chosen:o.sel == i, pick:function() { o.sure.no(); o.note = ""; o.sel = k; o.draw(); }}; if (r.key != undefined) { var b:Number = x < (c.xMin + c.xMax) / 2 ? SwlPadMenu.LEFT : SwlPadMenu.RIGHT; z.first = true; z.left = press(h, b); } return z; }
         return o.kind == "report" && SwlPadSpot.hit(o.w, x, y) ? {key:"", wheel:SwlPadSpots.steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN)} : undefined;
