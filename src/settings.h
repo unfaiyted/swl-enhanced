@@ -85,9 +85,11 @@ inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
 }
-// With the game's own controls only these lines count: settings, chat commands, what addons want to know or say of themselves, where the game is, and that a window of the small UI wants the buttons of a controller or lets go of them. All others press keys, move the mouse or open screens of ours.
+// "follow <n> now": the small UI has put the game's /follow into its chat input, after the player chose "Follow" or typed /padfollow; one tap of Enter sends it. The only key pressed with the game's own controls, and only while the addon follow runs.
+inline bool parseFollow(const char* s) { s = uiCommand(s, "follow"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
+// With the game's own controls only these lines count: settings, chat commands, what addons want to know or say of themselves, where the game is, that somebody is to be followed, and that a window of the small UI wants the buttons of a controller or lets go of them. All others press keys, move the mouse or open screens of ours.
 inline bool nativeLine(const char* s) {
-    for (auto v : {"set", "command", "data", "front", "addon", "deep", "back"}) if (uiCommand(s, v)) return true; Bind b; return parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
+    for (auto v : {"set", "command", "data", "front", "addon", "deep", "back"}) if (uiCommand(s, v)) return true; Bind b; return parseFollow(s) || parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
 }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {

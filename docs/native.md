@@ -83,7 +83,7 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
 
-The addon Follow is started by you with `/padfollow` and then walks for you as always. The rumble has nothing to shake.
+The addon Follow is started by you, with "Follow" in the game's menu for a player of your group or with `/padfollow`, and then walks for you as always ([follow.md](follow.md)). The rumble has nothing to shake.
 
 ## Our windows with mouse and keyboard (not built)
 

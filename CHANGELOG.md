@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **Following with mouse and keyboard:** "Follow" is in the game's own menu for a player of your group, and `/padfollow` takes the friend you have chosen, or the nearest of your group. Before, `/padfollow` did nothing there and did not say so
+
 - **Our interface does less while nothing happens, and in fights.** In our tests it calls less than half as many of its own functions, and has 1,401 elements after the start instead of 6,542. How many milliseconds that is in the game is not measured yet. Buttons, hotbar, casts, dodge, targets and pointer are looked after in every step as before. The windows that wait for something of the game to open (bank, shop, trade, prompts and so on) rest until the game says so; without such a word, as when another player starts a trade, ours comes up to 0.25 s later, 0.5 s in a fight
 - **Settings, Controller and the window for the hotbar are made when you open them**, and let go again a while after you closed them. The first opening takes a little longer, about a hundredth or two of a second by our estimate; a loading screen or teleport has that much less to do
 - **The small interface for mouse and keyboard** lets its windows go a minute after you closed them, and asks the game for the names of quest and zone only now and then, when an addon needs them

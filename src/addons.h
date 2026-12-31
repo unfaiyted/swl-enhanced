@@ -193,6 +193,7 @@ static void setOption(const char* what, const char* val) { // "addon.Key"; only 
     for (auto& o : options(name)) if (!o.act && !strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
         char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); if (inifile::click(f, k, val)) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return; } // the change restarts the addon
 }
+static bool runs(const char* name) { bool r = false; AcquireSRWLockShared(&g_lock); for (auto s : g_slots) r |= s->a && pad::ieq(s->name, name); ReleaseSRWLockShared(&g_lock); return r; }
 static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
     char p[MAX_PATH + 80]; snprintf(p, sizeof p, "%s*.lua", dir); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); if (h == INVALID_HANDLE_VALUE) return; do if (CompareFileTime(&d.ftLastWriteTime, t) > 0) *t = d.ftLastWriteTime; while (FindNextFileA(h, &d)); FindClose(h);
