@@ -48,6 +48,7 @@ static volatile LONG g_held, g_pressed, g_lx, g_ly, g_ry, g_pad /* 0 none, 1 wit
 
 // ---------- which controls are used in the game: Mode in swlpad.ini ----------
 static char g_ini[MAX_PATH + 32]; static volatile LONG g_mode; static bool g_unsaved; // unsaved: the file could not be changed
+static int g_pictures; // ButtonPictures, as in the game; g_pad counts its kinds as pad::SHAPES and LETTERS do
 static int modeNow() { return GetPrivateProfileIntA("Settings", "Mode", 0, g_ini) == 2 ? 2 : 0; }
 static bool setMode(int m) { // only this line of the file and the one below, as the game's menu does it
     static char t[65536]; FILE* f = fopen(g_ini, "rb"); if (!f) return false; size_t n = fread(t, 1, sizeof t - 1, f); fclose(f); t[n] = 0; if (!n || n >= sizeof t - 1 || strlen(t) != n || !pad::setIni(t, sizeof t, "Settings", "Mode", m == 2 ? "2" : "0")) return false;
@@ -211,7 +212,7 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
     }
     BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = g_news = false;
     if (o.laid && g_hook && !o.refused && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush();
-        launch::Panel p; p.map = o.map; p.hints = o.hints; p.shapes = pad == 1; p.able = o.able; p.over = g_over || (o.show && g_brain.chosen() == launch::OURS); p.asleep = pad && asleep; p.button = g_mode == 2 ? launch::T_GAME : launch::T_PAD; p.state = g_unsaved ? launch::T_NOFILE : dx9 ? launch::T_DX9 : g_mode == 2 ? launch::T_NATIVE : pad == 1 ? launch::T_DUALSENSE : pad ? launch::T_XINPUT : launch::T_NOPAD;
+        launch::Panel p; p.map = o.map; p.hints = o.hints; p.shapes = pad::pictures(g_pictures, pad) == pad::SHAPES; p.able = o.able; p.over = g_over || (o.show && g_brain.chosen() == launch::OURS); p.asleep = pad && asleep; p.button = g_mode == 2 ? launch::T_GAME : launch::T_PAD; p.state = g_unsaved ? launch::T_NOFILE : dx9 ? launch::T_DX9 : g_mode == 2 ? launch::T_NATIVE : pad == 1 ? launch::T_DUALSENSE : pad ? launch::T_XINPUT : launch::T_NOPAD;
         p.overNews = o.show && g_brain.chosen() == launch::NEWS ? 1 : o.show && g_brain.chosen() == launch::WHATS ? 2 : g_overNews; p.update = launch::T_UPDATE; static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 32]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); snprintf(w, sizeof w, g_unfinished ? "An update was not finished" : "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
         p.newsId = inked; p.news = !inked ? 0 : g_busy ? launch::T_BUSY : g_page == 1 ? launch::T_OPENED : g_page == 2 ? launch::T_NOWEB : launch::T_NEWS;
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
@@ -235,7 +236,7 @@ static void box(HWND fg, bool pad, WORD held, WORD pressed) {
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
     InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
-    snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
+    snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN
     g_known = (const LauncherKnown*)GetProcAddress((HMODULE)g_base, "standin_known"); if (!g_known) { logf_("no stand-in"); return; } while (!*(volatile DWORD*)&g_known->size) Sleep(1); // it is still filling it in

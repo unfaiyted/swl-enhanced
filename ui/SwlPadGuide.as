@@ -37,7 +37,7 @@ class SwlPadGuide {
         bare = !pictures; var o:String = s; var n:String = fill(o, "(", ")", false); if (n != "") o = n; n = fill(o, "[", "]", false); if (n != "") o = n; bare = false; return o;
     }
     static var bare:Boolean = false;
-    static function said(b:String):String { return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
+    static function said(b:String):String { for (var n:String in SwlPadHint.LETTERS) b = b.split(n).join(SwlPadHint.word(n)); return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
     static function fill(s:String, a:String, z:String, all:Boolean):String { // all: every one of them must have a button, or nothing is said
         var o:String = ""; var at:Number = 0; var did:Boolean = false; while (true) {
             var i:Number = s.indexOf(a, at); var e:Number = i < 0 ? -1 : s.indexOf(z, i + 1); if (e < 0) return did || all ? o + s.substr(at) : ""; var k:String = s.substring(i + 1, e).toUpperCase().split(" + ").join("+"); var b:String = k.length > 0 && k.length < 13 && k.indexOf(" ") < 0 ? how(k) : "";

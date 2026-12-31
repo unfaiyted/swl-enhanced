@@ -47,6 +47,6 @@ class SwlPadActions {
         if (d.kind == "spell" && ABOUT[k] == undefined) return "Place " + (d.pos - host.spellBase + 1) + " of your ability bar. Menu > Abilities is where you choose what is in it.";
         if (d.kind == "item") { var e:Object = host.items["i" + d.id]; return e == undefined ? "You have none of these in your bags now. The slot works again when you do." : "Uses one from your bags. You have " + e.count + "."; }
         if (d.kind == "tag") { if (d.id < 3) return d.id == 1 ? "One of your mounts, a different one each time. If you marked favourites, one of those." : "One of your pets, a different one each time. If you marked favourites, one of those."; var t:Number = SwlPadPets.kindOf(d.id); return t == SwlPadPets.MOUNTS ? "Gets on this mount, or off it." : t == SwlPadPets.PETS ? "Calls this pet, or sends it away." : "Your character does this."; }
-        if (k.substr(0, 4) == "PAGE") return "Shows page " + k.charAt(4) + " of the hotbar. R1 and a shape does the same."; if (in_(k, GROUPS[10][2])) return "The game's own window, for the pointer, unless ours takes its place (see Settings)."; return ABOUT[k] == undefined ? "" : ABOUT[k];
+        if (k.substr(0, 4) == "PAGE") return "Shows page " + k.charAt(4) + " of the hotbar. R1 and " + SwlPadHint.word("shape") + " does the same."; if (in_(k, GROUPS[10][2])) return "The game's own window, for the pointer, unless ours takes its place (see Settings)."; return ABOUT[k] == undefined ? "" : ABOUT[k];
     }
 }

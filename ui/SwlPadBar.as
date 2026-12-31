@@ -100,7 +100,7 @@ class SwlPadBar {
         for (var g:Number = 0; g < 2; g++) for (var i:Number = 0; i < 4; i++) // a cross as in FFXIV: up and down touch in the middle, left and right stand beside them at half height
             slots.push(makeSlot(m, h * 8 + g * 4 + i, (g ? SPREAD : -SPREAD) + (i == 1 ? STEP : i == 3 ? -STEP : 0), i == 0 ? -STEP / 2 : i == 2 ? STEP / 2 : 0, g == 1, i));
         var tag:MovieClip = SwlPadArt.clip(m, "tag"); SwlPadArt.box(tag, -17, -43, 34, 18, 6, 0x101318, 92); SwlPadArt.ring(tag, -17, -43, 34, 18, 6, 1, 0xFFFFFF, 35);
-        SwlPadArt.text(tag, "t", -20, -43, 40, 12, "center", true, 0xFFFFFF).text = h ? "R2" : "L2";
+        SwlPadArt.named(SwlPadArt.text(tag, "t", -20, -43, 40, 12, "center", true, 0xFFFFFF), h ? "{R2}" : "{L2}");
         var e:MovieClip = SwlPadArt.clip(m, "energy"); e._y = 21; var pips:Array = [];
         for (var p:Number = 0; p < 15; p++) { var q:MovieClip = SwlPadArt.clip(e, "p" + p); q._x = -41 + p * 5.6; SwlPadArt.box(q, 0, 16, 4, 7, 1, h ? 0xFFB347 : 0x5CC8FF, 100); pips.push(q); }
         energy.push({mc:e, pips:pips, num:SwlPadFrames.twice(e, "n", -20, -3, 40, 13, "center", h ? 0xFFCB85 : 0xA5E1FF), was:-1});

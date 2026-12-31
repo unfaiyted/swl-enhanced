@@ -17,7 +17,7 @@
 In the UI:
 
 - `SwlPadIcon.put(clip, name, icon, x, y, height)` draws one and returns its width, 0 if it is missing.
-- Any `SwlPadHint` text may hold `{T10}`, `{Icon_XP}`, a colour `{#FF7A70}` and its end `{#}`. A missing icon becomes a word.
+- Any `SwlPadHint` text may hold `{T10}`, `{Icon_XP}`, a colour `{#FF7A70}` and its end `{#}`. A missing icon becomes a word. `{Cross}` is the picture of that button, wherever it stands in the sentence.
 - `SwlPadIcon.named(id)` is picture and name of a currency, for the places that should teach it.
 - `SwlPadList` rows take `coins` (such a text, on the right) and `pic` with `badge` (mission icon and mark, on the left).
 

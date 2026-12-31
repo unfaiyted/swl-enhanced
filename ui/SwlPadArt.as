@@ -93,7 +93,9 @@ class SwlPadArt {
         var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
         SwlPadArt.label(text(t, "t", 0, 3, w, 13, "center", false, TEXT), label); return t;
     }
-    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k.btn = name; k._x = x; k._y = y; SwlPadHint.icon(k, SwlPadHint.find(name), 16); return k; }
+    static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k.btn = name; k._x = x; k._y = y; k.picture = true; press(k); return k; }
+    static function press(k:MovieClip):Void { wipe(k); for (var c:String in k) { if (k[c]._parent != k || c == "_parent" || c == "ink") continue; if (typeof(k[c]) == "movieclip") k[c].removeMovieClip(); else if (k[c] instanceof TextField) k[c].removeTextField(); } SwlPadHint.icon(k, SwlPadHint.find(k.btn), 16); } // draws the picture of a key(), again if the buttons changed
+    static function named(t:TextField, s:String):Void { var o:Object = t._parent.sized[t._name]; o.named = s; t.text = o.saying = SwlPadHint.words(s); } // a plain text with "{L2}" in it, which follows the buttons
     // A row of tabs with the buttons that go through them drawn at its ends. x and w include those buttons. The result's "ends" are the two pictures.
     static function strip(m:MovieClip, n:String, x:Number, y:Number, w:Number, gap:Number, labels:Array, a:String, b:String):Array {
         var room:Number = 33; var each:Number = (w - 2 * room + gap) / labels.length; var o:Array = []; o["base"] = clip(m, n + "base"); box(o["base"], x + room, y + 25, w - 2 * room, 1, 0, RULE, 100); for (var i:Number = 0; i < labels.length; i++) o.push(tab(m, n + i, x + room + i * each, y, each - gap, labels[i])); var all:Array = []; for (var j:Number = 0; j < o.length; j++) all.push(o[j].t); level(all);
@@ -148,14 +150,22 @@ class SwlPadArt {
     static function words(t:TextField, s:String):Void { // a paragraph in a field with a fixed height: larger letters only as far as there is room
         var o:Object = t._parent.sized[t._name]; o.tall = true; t.text = s; if (grown == 1 && o.now == o.size) return; var z:Number = letters(o.size, growth(t._parent)); for (;; z--) { resize(t, z); if (z <= o.size || t.textHeight + 4 <= t._height) return; }
     }
-    // d-pad arrow (0 up, 1 right, 2 down, 3 left) or PlayStation shape (triangle, circle, cross, square), centred on the clip
+    // d-pad arrow (0 up, 1 right, 2 down, 3 left) or one of the four buttons (triangle, circle, cross, square; Y, B, A, X), centred on the clip. These need a clip of their own: it is cleared when the buttons change
     static function glyph(c:MovieClip, face:Boolean, i:Number, k:Number):Void {
         if (!face) { c.lineStyle(); c.beginFill(0xFFFFFF, 90); c.moveTo(0, -4 * k); c.lineTo(4 * k, 3 * k); c.lineTo(-4 * k, 3 * k); c.lineTo(0, -4 * k); c.endFill(); c._rotation = i * 90; return; }
-        var w:Number = 1.6 * k;
+        c.shape = i; c.shapeK = k; var w:Number = 1.6 * k; if (SwlPadHint.xbox) { letter(c, i, k); return; }
         if (i == 0) { c.lineStyle(w, 0x40E2A0, 100); c.moveTo(0, -4 * k); c.lineTo(4 * k, 3 * k); c.lineTo(-4 * k, 3 * k); c.lineTo(0, -4 * k); }
         else if (i == 1) { c.lineStyle(w, 0xFF6666, 100); c.moveTo(4 * k, 0); for (var a:Number = 1; a <= 16; a++) c.lineTo(4 * k * Math.cos(a * Math.PI / 8), 4 * k * Math.sin(a * Math.PI / 8)); }
         else if (i == 2) { c.lineStyle(w, 0x8CC0F5, 100); c.moveTo(-3.5 * k, -3.5 * k); c.lineTo(3.5 * k, 3.5 * k); c.moveTo(3.5 * k, -3.5 * k); c.lineTo(-3.5 * k, 3.5 * k); }
         else { c.lineStyle(w, 0xFF85F9, 100); c.moveTo(-3.5 * k, -3.5 * k); c.lineTo(3.5 * k, -3.5 * k); c.lineTo(3.5 * k, 3.5 * k); c.lineTo(-3.5 * k, 3.5 * k); c.lineTo(-3.5 * k, -3.5 * k); }
+        c.lineStyle();
+    }
+    static function letter(c:MovieClip, i:Number, k:Number):Void { // Y, B, A or X, as strokes: the fonts have no letters of this size that are strong enough
+        c.lineStyle(1.7 * k, [0xFFD24A, 0xFF7A70, 0x86DE6A, 0x7DB9FF][i], 100); var x:Number = 3.1 * k; var y:Number = 4 * k;
+        if (i == 0) { c.moveTo(-x, -y); c.lineTo(0, 0); c.lineTo(x, -y); c.moveTo(0, 0); c.lineTo(0, y); }
+        else if (i == 1) { c.moveTo(-2.4 * k, 0); c.lineTo(-2.4 * k, -y); c.lineTo(.6 * k, -y); c.curveTo(2.7 * k, -y, 2.7 * k, -2 * k); c.curveTo(2.7 * k, 0, .6 * k, 0); c.lineTo(-2.4 * k, 0); c.lineTo(-2.4 * k, y); c.lineTo(.8 * k, y); c.curveTo(x, y, x, 2 * k); c.curveTo(x, 0, .8 * k, 0); }
+        else if (i == 2) { c.moveTo(-x, y); c.lineTo(0, -y); c.lineTo(x, y); c.moveTo(-2 * k, 1.4 * k); c.lineTo(2 * k, 1.4 * k); }
+        else { c.moveTo(-x, -y); c.lineTo(x, y); c.moveTo(x, -y); c.lineTo(-x, y); }
         c.lineStyle();
     }
 }

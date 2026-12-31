@@ -100,7 +100,7 @@ All this is on when you say yes to Perf at the first start. Every part is a swit
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
 - Rumble in fights: hits, dodging, low health and finds, and if you want your own blows and the shakes of the picture
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
-- Xbox-style controllers (XInput), tried with a simulated one only
+- Xbox-style controllers (XInput), tried with a simulated one only. They get their own button pictures, or choose them yourself
 
 **Missing**
 

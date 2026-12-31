@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **Xbox button pictures.** With an Xbox-style controller the hotbar, the lines of help, our windows, the login screens, the launcher and the game's own hints show A, B, X, Y, LB, RB, LT, RT, View and Menu. They follow the controller, also when you plug in another one while playing. Controller > Buttons > "Pictures of the buttons" fixes them to PlayStation or Xbox. Only the pictures change, not what a button does. Not tried in the game yet
+- **Create (View) alone does what the touchpad does**, as Xbox-style controllers have no touchpad: a short press, counted when you let go. Held with another button it does only what it did before. `Back=NONE` under `[Buttons]` turns it off
 - **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Every setting of the addons has a name and a text that say what it is for.** The names of Perf spoke of how the game is made ("A frequent check done once"); now they say what a setting is about ("Smoother arrival of other players", "Uses less memory: sound"), and the first sentence says why you would want it. The commands and the short names (`arrive`, `soundroom`) are the same, stand small on the card, and everything you have set stays as it is
 - **Perf begins with a page of its own, "Start here"**: whether everything is as recommended, the button that sets it, the fps on the screen and the fps limit. After it: Against stutter, More fps, Less memory, Simpler picture, For testing

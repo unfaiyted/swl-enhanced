@@ -153,7 +153,7 @@ struct Menu {
     // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
     enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false, want = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet. want: the screen moves something with the left stick, which then is no d-pad there
     void forget() { deep = held = want = false; asked = 0; why = ""; }
-    void opens() { forget(); id = id % 99999 + 1; turning = true; }
+    void opens() { forget(); lone = false; id = id % 99999 + 1; turning = true; }
     bool turning = false; // the right stick was held when the screen came: it was turning the view, and scrolls nothing until it is let go
     unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
     void setDeep(unsigned which, unsigned v) { if (which != opening() || !which || v > 3) return; deep = v & 1; want = v & 2; }
@@ -172,6 +172,11 @@ struct Menu {
         if (l1 && rx * rx + ry * ry > .16f) l1Used = true; if (now - zAt < 30) return; zAt = now;
         auto q = [](float a, float b) { float l = a * a + b * b; int v = l < .04f ? 10 : (int)(a * 10 + 10.5f); return v < 0 ? 0 : v > 20 ? 20 : v; };
         snprintf(z, sizeof z, "%02d%02d%02d%02d%d", all ? q(lx, ly) : 10, all ? q(ly, lx) : 10, q(rx, ry), q(ry, rx), all && l1 ? 1 : 0); // every other full window: the right stick alone, for long texts (SwlPadScroll)
+    }
+    // Create (View) alone, let go within holdMs and with no other button meanwhile, is the touchpad here too, see Mapper::touch. also: buttons that something else has used, holdMs: HoldTime; both from outside
+    uint32_t also = 0, loneAt = 0; int holdMs = 300; bool lone = false;
+    bool tapped(uint32_t down, uint32_t hit, uint32_t let, uint32_t now) { // hit and let: only real buttons
+        const uint32_t me = 1u << BACK; if ((down | also) & ~me) lone = false; else if (hit & me) { lone = true; loneAt = now; } if (!(let & me)) return false; bool yes = lone && (int32_t)(now - loneAt) < holdMs; lone = false; return yes;
     }
     int felt = 0; // what the player should feel of this round's buttons, one of FEEL_... in addon.h, the strongest; click.h takes it away
     void feel(int what) { if (what > felt) felt = what; }
@@ -198,11 +203,12 @@ struct Menu {
     // Returns true while the game should see nothing.
     bool update(uint32_t down, float lx, float ly, uint32_t now) {
         if (!open) { if (waitRelease && !down) waitRelease = false; return waitRelease; }
-        float tilt = lx * lx + ly * ly; if (tilt < .09f) still = false; else if (want) still = true; // when it is a d-pad again, it has to be let go first
+        const bool pad = tapped(down, down & ~prev, prev & ~down, now); float tilt = lx * lx + ly * ly; if (tilt < .09f) still = false; else if (want) still = true; // when it is a d-pad again, it has to be let go first
        
         if (open != MAP && !want && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
         if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) { push(LB); feel(2); } } // there L1 is also half of the zoom, so on its own it counts when it is let go
+        hit &= ~(1u << BACK); if (pad) { push(TOUCH); feel(kind(TOUCH)); newsAt = now; }
         if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
         if (hit >> 13 & 1) { if (!asked) askedAt = now; held = true; heldAt = now; } else if (!(down >> 13 & 1)) held = false;
@@ -216,8 +222,8 @@ struct Menu {
 // Place on the cross hotbar of a button pressed while a trigger is held, in the UI's order (SwlPadCfg.SLOTS), or -1. side: 1 left, 2 right.
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "") { // shaders: only on the character list, "done all seconds", see src/early.h
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" a=\"%d\" f=\"%s\" e=\"%d\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, placing, mouse, stage, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "", int pictures = SHAPES) { // pictures: the buttons to draw, SHAPES or LETTERS; shaders: only on the character list, "done all seconds", see src/early.h
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, placing, mouse, stage, pictures, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
