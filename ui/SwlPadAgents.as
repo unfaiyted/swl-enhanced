@@ -33,16 +33,16 @@ class SwlPadAgents {
     // ---- coming and going ----
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurAgents") == 0) { host.showScreen(0); SwlPadCfg.tap("P"); return; } if (v && !made) make(); open = v; mc._visible = v; hideTip(); asked = {}; said = ""; sure.no(); past = undefined; if (!v) return;
-        shownAt = getTimer(); if (DistributedValue.GetDValue(VAR, false) == true) { backAt = shownAt + 250; DistributedValue.SetDValue(VAR, false); } tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); redraw();
+        shownAt = getTimer(); if (DistributedValue.GetDValue(VAR, false) == true) { if (!seen) aimed = shownAt - SwlPadRota.aimAt < 1500; /* else it is from another time */ backAt = shownAt + 250; DistributedValue.SetDValue(VAR, false); } tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); redraw();
     }
     function rests():Boolean { return !seen && !(given > 0) && !(backAt > 0); }
     function finds():Void { // see SwlPadRota. After a new contract, from its menu and with its key the game opens its own window: ours comes instead, on the active missions
         var n:Number = getTimer(); if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
-        if (_root["agentsystem"] == undefined || DistributedValue.GetDValue(VAR, false) != true) { if (seen || n - given > 4000) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; calls = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurAgents") == 0) return;
+        var on_:Boolean = DistributedValue.GetDValue(VAR, false) == true; if (!on_ && (seen || n - given > 4000)) given = 0; if (!on_ || _root["agentsystem"] == undefined) { seen = false; return; } /* a scene and the dressing room take it away for a while: then on_ stays, and so does what R3 asked for */ var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; calls = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurAgents") == 0) return;
         if (open) { var again:Boolean = cameAt - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) { host.showScreen(0); SwlPadCfg.tap("NONE"); } return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || host.shown == 21 || calls > 2 || (calls > 0 && n - cameAt < 3000)) return; calls++; cameAt = n; if (calls == 1) SwlPadBar.say("agents: the game opened its window, ours comes instead"); host.request(19); // again if the DLL missed it
     }
-    function original():Void { given = getTimer(); host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
+    function original():Void { given = getTimer(); backAt = 0; /* no aiming while theirs needs the pointer */ host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
     function sound(s:String):Void { SwlPadSound.game(host.character, "agent_system_" + s); }
 
     // ---- controller ----

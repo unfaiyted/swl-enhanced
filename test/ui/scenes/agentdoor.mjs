@@ -11,7 +11,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) =>
   // its key again while ours is up means close
   await fire('agents:door', 1500); check('key: opens ours', st.m === 19); await fire('agents:door', 1000); check('key: and closes it', st.m === 0 && gone() === 4); await run(1500); check('key: it stays closed', st.m === 0);
   // R3: theirs, and it stays. After it was closed, ours again
-  st.m = 19; await run(500); await press('r3'); await run(200); await fire('agents:door', 2500); check('r3: the game\'s window stays', st.m === 0 && gone() === 4); await run(5000); check('r3: also after a while', st.m === 0 && gone() === 4); await fire('allshut', 600); await fire('agents:door', 1500); check('r3: closed, and next time it is ours again', st.m === 19); st.m = 0; await run(600);
+  st.m = 19; await run(500); await press('r3'); await run(200); await fire('agents:door', 2500); check('r3: the game\'s window stays', st.m === 0 && gone() === 4); await run(5000); check('r3: also after a while', st.m === 0 && gone() === 4); await fire('agents:hides', 1500); await fire('agents:door', 2500); check('r3: and after a scene that took it away', st.m === 0 && gone() === 4); await fire('allshut', 600); await fire('agents:door', 1500); check('r3: closed, and next time it is ours again', st.m === 19); st.m = 0; await run(600);
   // left to the game
   conf.set('Settings.OurAgents', '0'); st.c++; await run(1500); const n = gone(); await fire('agents:door', 2000); check('off: the game\'s window stays', st.m === 0 && gone() === n);
 };

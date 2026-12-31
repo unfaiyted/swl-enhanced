@@ -129,7 +129,8 @@ class SwlPadFrames {
     // ---- experience ----
     function xp():Void { // over the current level. At the highest one it is full, or the lines of the two points take its place, or it shows the way to the next ability point if nothing of the points is shown
         var c:Object = me.who; var S:Object = _global.Enums.Stat; var r:Number = -1; points.due = false; var want:Boolean = c != undefined && used[2]; var level:Number = c.GetStat(S.e_Level, 2); var how:Number = want ? SwlPadCfg.num("Xp.Points") : 0; var was:Number = points.how; var next:Number = 0; var last:Number = 0; var x:Number = 0;
-        if (want) { x = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } next = c.GetStat(S.e_NextXP, 2); last = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0; }
+        if (want) { x = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } next = c.GetStat(S.e_NextXP, 2); last = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0;
+            if (!(next > last) && (next > 0 || !(x > 0))) { known = false; return; } } // not all of it is there yet: right after login, or in the middle of a new level. That is not the highest one; what is shown stays, and we look again soon
         var some:Boolean = points.read(how, level, x, last, next);
         if (want) { if (next > last) r = (x - last) / (next - last); else if (how == SwlPadPoints.MARKS) r = 1; else { var C:Object = CharacterBase; var per:Number = C.GetXPPerAP(level); var to:Number = C.GetXPToNextAP(); r = per > 0 && to > 0 && to <= per ? 1 - to / per : 1; } r = isNaN(r) ? -1 : Math.max(0, Math.min(1, r)); }
         known = r >= 0; if (some && !(next > last)) r = -1;
