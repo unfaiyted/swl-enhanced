@@ -6,7 +6,7 @@ import com.GameInterface.QuestsBase;
 import com.GameInterface.Game.Character;
 class SwlPadSmall {
     static var inst:SwlPadSmall; static var left:Boolean; static var hidden:Boolean; static var was:Boolean; /* by a cutscene; and whether we have done what belongs to it */ static var seq:Number = 0;
-    static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"the addons", padmode:"play with the controller; with a word behind it: hotbar, extra or game", padsetup:"how do you want to play?", padhelp:"this list", padfollow:"follow the friend you have chosen, or the nearest of your group; stop: end it", padhud:"move things on the screen", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
+    static var HELP:Object = {pad:"these settings", padsettings:"these settings", padaddons:"the addons", padmode:"play with the controller; with a word behind it: hotbar, extra, game, or mouse for the mouse of The Secret World", padsetup:"how do you want to play?", padhelp:"this list", padfollow:"follow the friend you have chosen, or the nearest of your group; stop: end it", padhud:"move things on the screen", padtarget:"", padchat:"", padecho:""}; // our own commands; "": does nothing here
     var root:MovieClip; var page:SwlPadSmallPage; var pad:SwlPadSmallPad; var button:SwlPadSmallButton; var setup:SwlPadSmallSetup; var trail:SwlPadSmallFollow; var pick:SwlPadSmallPick; var dodge:SwlPadSmallDodge; var move:Object; var wants:String; var late:Number; var number:DistributedValue; var tick:Number; var cfg:String; var busy:Number; var line:XML; var told:Number; var waits:Number; var last:Object; var again:Number; var began:Number; var warned:Boolean;
     var values:Object; var addons:Array; var list:Array; // of bar.xml: settings; [{key, title, main, kind, def, low, high, step, runs, about}]; [{name, help}]
 
@@ -52,6 +52,9 @@ class SwlPadSmall {
     function style(to:Number, more:Boolean):Void { // 1 or 2, and more: the extra hotbars. Only what differs is written
         move.shut(); settle(); if (to == 1 || more) put("Settings.HotbarTrial", "1"); if (to == 2 && (values["Style1.Extra"] != undefined || more)) put("Style1.Extra", more ? "1" : "0"); if (to == 1 ? !trial() : num("Settings.Mode", 0) != 2) put("Settings.Mode", String(to)); bars(desk()); button.config(); page.redraw(); dodging(); if (desk() && unknown) return;
         print(to == 1 ? "Our hotbars for mouse and keyboard, on trial. What is in them and their keys: /pad > Hotbars." : more ? "The game's own bar stays, and your extra hotbars come beside it, on trial. What is in them: /pad > Hotbars." : "The game's own controls. The small button at the top of the screen, or /pad, opens the addons and settings.");
+    }
+    function mouse(yes:Boolean, quiet:Boolean):Void { // as in The Secret World (docs/classic.md), only with our hotbars instead of the game's
+        put("Style1.ClassicMouse", yes ? "1" : "0"); page.redraw(); if (!quiet) print(yes ? "The mouse is as in The Secret World now: left button turns the camera, right button the camera and you, both run, a click chooses a target. /padmode mouse switches back at any time." : "The mouse is as in Secret World Legends again: walk one step, or press Alt, and you aim.");
     }
     function settle():Void { setup.settle(); if (num("Settings.Before", 0) != 0) put("Settings.Before", "0"); } // chosen, so nothing goes back by itself
     function hotbars():Void { page.shut(); DistributedValue.SetDValue("SwlPadDeskDo", "page"); }
@@ -108,7 +111,7 @@ class SwlPadSmall {
     function typed():Void {
         var n:Number = Number(number.GetValue()); if (!(n > 0) || hidden) return; var w:String = words(); number.SetValue(0); DistributedValue.SetDValue("SwlPadArgs", "none"); say("small: command " + n);
         if (n >= 100) { send("command", n + " " + w); return; } if (n == 8) return; if (n == 3 && w == "") { moving(""); return; } if (n == 1 && w != "") { var a:Object = {settings:2, addons:4, help:6, mode:9, setup:10}; n = a[w.toLowerCase()]; if (n == undefined) n = 3; else w = ""; }
-        if (n == 1 || n == 2 || n == 4) { if (page.open) page.shut(); else page.show(n == 4 ? "addons" : "settings"); } else if (n == 9) { w = w.toLowerCase(); if (w == "game" || w == "native") { if (desk()) style(2, false); else print("These are the game's own controls."); } else if (w == "hotbar" || w == "hotbars") { if (trial()) hotbars(); else style(1, false); } else if (w == "extra") { if (extra()) hotbars(); else style(2, true); } else controller(); }
+        if (n == 1 || n == 2 || n == 4) { if (page.open) page.shut(); else page.show(n == 4 ? "addons" : "settings"); } else if (n == 9) { w = w.toLowerCase(); if (w == "game" || w == "native") { if (desk()) style(2, false); else print("These are the game's own controls."); } else if (w == "hotbar" || w == "hotbars") { if (trial()) hotbars(); else style(1, false); } else if (w == "mouse") { if (trial()) mouse(num("Style1.ClassicMouse", 0) == 0); else print("That mouse belongs to our hotbars: /padmode hotbar first."); } else if (w == "extra") { if (extra()) hotbars(); else style(2, true); } else controller(); }
         else if (n == 6) help(); else if (n == 10) { if (setup.open) setup.shut(); else setup.show(); }
         else print("That is only there with the controller. /padmode switches to it.");
     }

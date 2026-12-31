@@ -101,8 +101,10 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadPicker.as`, `SwlPadSide.as`, `SwlPadActions.as` | choosing what a slot or button does: the list, its column of groups, and what there is with a sentence for each |
 | `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
-| `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
-| `SwlPadSets.as` | the game's saved sets: whether its list can be believed, names, places, refusals |
+| `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats |
+| `SwlPadBuilds.as`, `SwlPadBuildView.as`, `SwlPadBuildFacts.as` | the page of saved builds, the same one in the character screen and in the abilities window: what it does, the drawn preview, and what is in a build and differs from now |
+| `SwlPadSetKey.as` | a saved build in a slot of a hotbar, part of `SwlPadAction`: its picture, whether it is worn, putting it on, saving a new one. The slot holds `TAG` and a number made of the name (from 10,000,000 on, far above the game's own) |
+| `SwlPadSets.as` | the game's saved builds: whether its list can be believed, names, places, refusals |
 | `SwlPadClaim.as` | delivered items and rewards from PvP ([hud.md](hud.md)) |
 | `SwlPadInspect.as`, `SwlPadInspectView.as` | what another player wears: when it comes and what is asked of the client, and the drawing ([inspect.md](inspect.md)) |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |

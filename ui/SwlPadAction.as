@@ -13,9 +13,9 @@ import com.Utils.ID32;
 class SwlPadAction {
     static var SIZE:Number = 42; static var POTION:Number = 9269472;
     var host:Object; var slots:Array; var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array;
+    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array; var builds:SwlPadSetKey;
 
-    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; bagNews = true; signals = []; }
+    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; bagNews = true; signals = []; builds = new SwlPadSetKey(this); }
     function first():Void { // where the places of the ability bar begin, and whose bags they are
         spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
@@ -29,7 +29,7 @@ class SwlPadAction {
 
     // ---- the character's things ----
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
-        var q:Number; if (!v) {
+        var q:Number; if (!v) { builds.stop();
             gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this); quest.SignalItemCooldown.Disconnect(onQuestCd, this);
             for (q = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this); signals = []; return;
         }
@@ -74,7 +74,7 @@ class SwlPadAction {
         if (key == "TAB") return {kind:"potion"};
         if (key.length == 7 && key.substr(0, 6) == "SHIFT+" && "123".indexOf(key.charAt(6)) > -1) return {kind:"pocket", pos:pocketBase + Number(key.charAt(6)) - 1};
         if (key.substr(0, 4) == "ITEM") return {kind:"item", id:Number(key.substr(4))};
-        if (key.substr(0, 3) == "TAG" && Number(key.substr(3)) > 0) return {kind:"tag", id:Number(key.substr(3))}; // a mount, pet or emote
+        if (key.substr(0, 3) == "TAG" && Number(key.substr(3)) > 0) return {kind:SwlPadSetKey.mine(Number(key.substr(3))) ? "set" : "tag", id:Number(key.substr(3))}; // a saved build; a mount, pet or emote
         if (key == "RECALL") return {kind:"key"}; return {kind:(key == "NONE" || key == "") ? "empty" : "key"};
     }
     // Live {icon, count, name} for a described binding
@@ -87,13 +87,14 @@ class SwlPadAction {
         } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
         else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
         else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
+        else if (d.kind == "set") return builds.look(d.id);
         else if (d.kind == "tag") { var g:Object = host.tag(d.id); r.icon = g.icon; r.name = g.name; r.caption = g.caption; }
         return r;
     }
     function title(key:String):String {
         var a:Array = host.named(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
         var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
-        if (d.kind == "item") return n;
+        if (d.kind == "item" || d.kind == "set") return n;
         if (d.kind == "tag") return n == undefined ? "Mount, pet or emote" : n;
         var base:String = a == undefined ? "Key " + key : a[1]; return n == undefined || a == undefined ? base : base + ": " + n;
     }
@@ -135,17 +136,23 @@ class SwlPadAction {
     function onPotionCd(sec:Number):Void { if (sec > 0) cool("potion", sec); }
     function onPotionCdEnd():Void { cool("potion", 0); }
     function face(s:Object):Object { // picture, number and word of a slot. true in its "news": it looks different now
-        var l:Object = look(s); if (s.kind == "tag") s.caption = l.caption; setIcon(s, path(l.icon)); // the names may arrive after the bindings
-        set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = s.path == "" && s.caption != undefined ? s.caption : ""; if (s.isname !== cap) { set_(s, "name", cap); l.news = true; var nk:Number = Math.min(1, 35 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
-        if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0); var full:Boolean = s.path != "" || (cap != "" && s.kind != "pocket"); /* an empty quick item is an empty slot that says what it is */ if (full != s.filled) { s.filled = full; l.news = true; } return l;
+        var l:Object = look(s); if (s.kind == "tag" || s.kind == "set") s.caption = l.caption; setIcon(s, path(l.icon)); // the names may arrive after the bindings
+        set_(s, "count", l.count == undefined || (l.count == 1 && s.kind != "potion") ? "" : String(l.count)); var cap:String = (s.path == "" || s.kind == "set") && s.caption != undefined ? s.caption : ""; if (s.isname !== cap) { set_(s, "name", cap); l.news = true; var nk:Number = Math.min(1, 35 / Math.max(1, s.name.textWidth)); s.name._xscale = 100 * nk; s.name._x = (SIZE - (SIZE + 8) * nk) / 2; }
+        band(s, l); if (s.kind == "set") s.dim._visible = l.off == true; if (s.kind == "item" || s.kind == "potion") s.dim._visible = !(l.count > 0); var full:Boolean = s.path != "" || (cap != "" && s.kind != "pocket"); /* an empty quick item is an empty slot that says what it is */ if (full != s.filled) { s.filled = full; l.news = true; } return l;
+    }
+
+    static function band(s:Object, l:Object):Void { // a build has its name above its picture, and a line below while you wear it: builds may have the same picture
+        var w:String = s.kind != "set" ? "" : (s.path == "" ? "a" : "b") + (l.worn == true); if (s.band === w || s.band == undefined && w == "") return; s.band = w; s.strip.removeMovieClip(); s.name._y = w.charAt(0) == "b" ? -1 : 12; if (w == "") return;
+        s.strip = s.art.createEmptyMovieClip("strip", 5); if (w.charAt(0) == "b") SwlPadArt.box(s.strip, 0, 0, SIZE, 14, 0, 0x05070A, 78); if (l.worn == true) SwlPadArt.box(s.strip, 0, SIZE - 5, SIZE, 5, 0, 0xFFD24A, 100);
     }
 
     // ---- all of them ----
     function count(slow:Boolean):Void { if (!bagNews && !slow) return; for (var j:Number = 0; j < slots.length; j++) if (slots[j].kind == "item") { scanBag(); return; } } // slow: for whatever the game does not announce
     function faces():Void { // a few times a second
+        builds.frame();
         for (var i:Number = 0; i < slots.length; i++) {
             var s:Object = slots[i]; if (face(s).news) host.wake();
-            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : s.kind == "key" && PAUSE[s.key] != undefined ? cds[s.key] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; host.awake = true; }
+            var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : s.kind == "key" && PAUSE[s.key] != undefined ? cds[s.key] : s.kind == "set" ? cds[s.id == SwlPadSetKey.SAVE ? "save" : "set"] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; host.awake = true; }
         }
     }
     function run(now:Number):Boolean { // cooldowns, a press, a flash; true while one of them goes on

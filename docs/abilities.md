@@ -22,7 +22,7 @@ Screen 8. The layout is that of the game's own window (`SkillHiveSimple`): tabs,
 
 ## Buttons
 
-D-pad through the tree, L1 / R1 tabs, L2 / R2 weapon, R3 the game's own window, Square your saved builds (character screen, "Gear sets"). Cross learns (asks first), or equips and then chooses the slot; on an equipped one it moves it. Triangle unequips. While choosing a slot: Left / Right, Cross puts it there, Triangle empties the slot, Square or Circle goes back.
+D-pad through the tree, L1 / R1 tabs, L2 / R2 weapon, R3 the game's own window, Square your saved builds (the last tab). Cross learns (asks first), or equips and then chooses the slot; on an equipped one it moves it. Triangle unequips. While choosing a slot: Left / Right, Cross puts it there, Triangle empties the slot, Square or Circle goes back.
 
 The D-pad goes to the nearest one in the direction pressed, where a step aside counts 2.2 times as much as one ahead (`SwlPadSkillTree.next`). The scene `skills` proves that every place can be reached from every other one.
 
@@ -53,7 +53,7 @@ Each says so once in `ClientLog.txt`, in a line that begins with `abilities:`.
 
 The lines between the pictures are the game's decoration, not read from the client. A refusal by the server is silent, so after every change the window compares for three seconds what it asked for with what the game shows. While the game's introductions run, nothing can be changed here.
 
-Unlocking a weapon costs another currency and is left to the game's window. So are saved builds of its "Build Manager": ours are on the character screen, page "Gear sets"; Square goes there.
+Unlocking a weapon costs another currency and is left to the game's window. Saved builds are the last tab, "Builds": the same page as in the character screen, with one more column that lists what will change (`SwlPadBuilds.as`).
 
 ## Tests
 

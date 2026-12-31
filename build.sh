@@ -46,6 +46,7 @@ if [ "$1" = test ]; then
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
+  $CXX -DFAKE_CLASSIC -o build/test/fakeclassic.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -shared -o build/test/testaddon.dll test/addon/addon.cpp -Isrc -luser32; for v in 6 99; do $CXX -DBUILT_FOR=$v -shared -o build/test/testaddon$v.dll test/addon/addon.cpp -Isrc -luser32 2> /dev/null; done
 fi
 [ "$(test/built.sh)" = "$K" ] || { echo "a source changed while this was built: build again"; exit 1; }

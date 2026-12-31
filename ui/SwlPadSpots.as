@@ -4,15 +4,15 @@ class SwlPadSpots {
     static function on_(n:Number, h:SwlPadBar, s:Object, x:Number, y:Number):Object { // nothing else is open in the window
         var F:Function = n == 1 || n == 34 || n == 35 ? SwlPadSpots3["s" + n] : n < 15 ? SwlPadSpots["s" + n] : SwlPadSpots2["s" + n]; return F == undefined ? undefined : F(h, s, x, y);
     }
-    static function dead(n:Number, s:Object, o:Object):Boolean { return n == 7 && o == s.sets.parts || n == 24 && o == s.grid && s.form != undefined; } // only to be read, or not now
+    static function dead(n:Number, s:Object, o:Object):Boolean { return (n == 7 || n == 8) && o == s.sets.changes || n == 24 && o == s.grid && s.form != undefined; } // only to be read, or not now
     static function redraw(n:Number, s:Object):Void { if (n == 27 && s.now != undefined) s.now.draw(); else if (n == 26) s.view.redraw(); else s.redraw(); }
     static function focus(n:Number, s:Object, o:Object, i:Number):Void { // the part of a window with this list or grid gets the cursor
-        if (n == 16) { var p:Number = o == s.panes[0] ? 0 : 1; if (s.side != p && (o == s.panes[0] || o == s.panes[1])) s.step(p); } else if (n == 24 && (o == s.filters || o == s.found)) s.inList = o == s.found; else if (n == 27) { if (s.now != undefined) s.now.side = 1; else s.foot = false; }
+        if (n == 16) { var p:Number = o == s.panes[0] ? 0 : 1; if (s.side != p && (o == s.panes[0] || o == s.panes[1])) s.step(p); } else if (n == 24 && (o == s.filters || o == s.found)) s.inList = o == s.found; else if ((n == 7 || n == 8) && o == s.sets.list) s.sets.side = 0; else if (n == 27) { if (s.now != undefined) s.now.side = 1; else s.foot = false; }
     }
     static function sel(n:Number, s:Object, o:Object, i:Number):Boolean { // lists that only show where the cursor is. true: done
         if (n == 7 && s.page == 0) s.ask.no(); if (n != 6) return false; s.sure.no(); s.why = false; s.sel = o == s.areas ? s.groups[i].from : s.groups[s.list[s.sel].at].from + i; SwlPadSound.before(); s.redraw(); SwlPadSound.after(SwlPadMenu.DOWN); return true;
     }
-    static function more(n:Number, s:Object):Boolean { return n == 2 ? !s.placing : n == 4 ? s.tab != SwlPadQuests.REPORTS && !s.asking : n == 7 ? s.page == 0 && !s.mode && s.sel < 10 || s.page == 2 : true; } // is Square a menu now?
+    static function more(n:Number, s:Object):Boolean { return n == 2 ? !s.placing : n == 4 ? s.tab != SwlPadQuests.REPORTS && !s.asking : n == 7 ? s.page == 0 && !s.mode && s.sel < 10 || s.page == 2 : n == 8 ? s.page == 3 : true; } // is Square a menu now?
     static function part(n:Number, s:Object, o:Object, i:Number, l:Object, x:Number, y:Number):Object { // values in a row that are changed in place
         if (n == 6 && o == s.areas) return {chosen:false}; var h:SwlPadBar = SwlPadBar.inst; var way:Number = -1; var v:TextField = l.val; var a:Object = v == undefined ? undefined : SwlPadSpot.area(l.mc, v._x, 0, v._width, o.rh - 2); var in_:Boolean = SwlPadSpot.within(a, x, y); var left:Boolean = a.xMin + a.xMax > 2 * x;
         if (n == 11 && in_ && SwlPadMap.ROWS[i][1] != undefined) way = SwlPadMap.ROWS[i][2] == undefined ? SwlPadMenu.CROSS : left ? SwlPadMenu.LEFT : SwlPadMenu.RIGHT;
@@ -49,15 +49,18 @@ class SwlPadSpots {
         return text(s, s.body, x, y, function() { s.moveBar(); });
     }
     static function s7(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the character
-        if (s.page) return undefined; var F:Object = s.figure; var pick:Function = function(i:Number) { if (i < 10 && s.slots[i] == undefined) return; s.ask.no(); s.ask.touch(); s.say(""); s.mode = 0; s.sel = i; s.redraw(); }; var now:Number = s.mode ? -1 : s.sel;
+        if (s.page) return s.page == 2 ? builds(s.sets, x, y) : undefined; var F:Object = s.figure; var pick:Function = function(i:Number) { if (i < 10 && s.slots[i] == undefined) return; s.ask.no(); s.ask.touch(); s.say(""); s.mode = 0; s.sel = i; s.redraw(); }; var now:Number = s.mode ? -1 : s.sel;
         var z:Object = many("g", F.cells, 0, s.slots.length, now, x, y, pick); if (z == undefined) z = many("l", F.links, 10, 10 + F.links.length, now, x, y, pick); if (z == undefined) z = many("n", [F.title], SwlPadGearFigure.TITLE, 99, now, x, y, pick); return z;
     }
     static function s8(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // abilities, passives and the anima
-        var v:Object = s.view; var clean:Function = function() { s.forget(); s.placing = s.calm = false; s.said = ""; s.hideTip(); s.still = 0; }; if (s.page == 2) return anima(h, s.anima, x, y);
+        var v:Object = s.view; var clean:Function = function() { s.forget(); s.placing = s.calm = false; s.said = ""; s.hideTip(); s.still = 0; }; if (s.page == 2) return anima(h, s.anima, x, y); if (s.page == 3) return builds(s.sets, x, y);
         for (var w:Number = 0; w < v.arms.length; w++) if (SwlPadSpot.seen(v.arms[w].mc) && SwlPadSpot.hit(v.arms[w].mc.cold, x, y)) { var to:Number = w; return {key:"w" + w, box:v.arms[w].mc.cold, wheel:steps(h, 16, 17), left:function() { if (to == s.weapon) return; clean(); s.turn(0, to - s.weapon); }}; }
         if (s.placing) { var z:Object = many("s", list(v.cells, "slot"), 0, s.slots(), s.slot, x, y, function(i:Number) { s.slot = i; s.redraw(); }); if (z != undefined) return z; }
         if (SwlPadSpot.seen(v.panel.act) && SwlPadSpot.hit(v.panel.act, x, y)) return {key:"act", box:v.panel.act, left:function() { h.press(12); }};
         var N:Array = []; var t:Object = s.tree(); for (var i:Number = 0; i < t.nodes.length; i++) N.push(t.nodes[i].spot.node); return many("n", N, 0, N.length, s.placing ? -1 : s.sel(), x, y, function(i:Number) { clean(); s.spots[s.page + "/" + s.weapon] = i; s.redraw(); });
+    }
+    static function builds(s:Object, x:Number, y:Number):Object { // the parts of a build: a click only looks, as Cross there would equip all of it
+        if (!s.view.mc._visible) return undefined; var P:Array = s.view.spots; for (var i:Number = 0; i < P.length; i++) if (SwlPadSpot.hit(P[i].box, x, y)) { var k:Number = i; return {key:"b" + i, box:P[i].box, left:function() { s.ask.no(); s.ask.touch(); s.say(""); s.hideTip(); s.still = 0; s.side = 1; s.spot = k; s.redraw(); }}; } return undefined;
     }
     static function list(a:Array, k:String):Array { var o:Array = []; for (var i:Number = 0; i < a.length; i++) o.push(a[i][k]); return o; }
     static function anima(h:SwlPadBar, a:Object, x:Number, y:Number):Object { // the marker goes to where the mouse is

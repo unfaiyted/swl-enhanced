@@ -4,6 +4,7 @@
 #include <windows.h>
 #include "keynames.h"
 #include "typing.h"
+#include "classic.h"
 namespace bars {
 static SRWLOCK g_lock = SRWLOCK_INIT; static pad::KeyMap g_keys; static pad::KeyGate g_gate; static volatile bool g_on, g_world, g_window, g_asks, g_through, g_heard; static volatile int g_asked; static pad::GameKeys g_theirs; static pad::KeyNames g_names; static pad::Desk g_desk; // g_window: a window of ours is open for a controller; g_asks: the window of the hotbars waits for a key, g_asked: and this button of the mouse was pressed; g_through: a click can be given an ability (noattack.h); g_heard: the UI has told the keys of the game, g_theirs
 static bool front() { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); return p == GetCurrentProcessId(); }
@@ -23,7 +24,7 @@ static bool click(MSG* m) { // a real button of the mouse, on the thread of the 
     int vk; bool down; if (!g_on || !buttonOf(m->message, m->wParam, &vk, &down)) return false; static UINT last; static DWORD when; if (down && m->message == last && m->time == when) return false; last = down ? m->message : 0; typing::g_down[vk] = down; typing::g_touched[vk] = false; when = m->time; /* the same one again, by the other way: it was let through */
     static bool answer[8]; if (down) answer[vk] = false; else if (answer[vk]) { answer[vk] = mouse::g_ate[vk] = false; return true; } if (g_asks && vk != VK_LBUTTON && down && front()) { g_asks = false; /* one answer for one question: if the window is gone, the button is not */ g_asked = vk; answer[vk] = mouse::g_ate[vk] = true; return true; } AcquireSRWLockExclusive(&g_lock); int r = pad::KeyMap::PASS; const int side = vk == VK_LBUTTON ? 0 : vk == VK_RBUTTON ? 1 : -1;
     if (!down) { r = g_keys.up(vk); if (mouse::g_ate[vk] && side < 0) { mouse::g_ate[vk] = false; r = pad::KeyMap::EAT; } }
-    else if (!(side >= 0 && (cursor::shown() || mouse::g_row || mouse::g_circle || mouse::g_stay))) r = g_keys.down(vk, typing::real(VK_SHIFT), typing::real(VK_CONTROL), typing::real(VK_MENU), false, may(GetTickCount())); // with a pointer the left and the right button are for windows; an ability with a circle is set down by them; and with ViewButton they turn the view and choose
+    else if (!(side >= 0 && (cursor::shown() || classic::g_on || mouse::g_row || mouse::g_circle || mouse::g_stay))) r = g_keys.down(vk, typing::real(VK_SHIFT), typing::real(VK_CONTROL), typing::real(VK_MENU), false, may(GetTickCount())); // with a pointer the left and the right button are for windows; an ability with a circle is set down by them; and with ViewButton or as in The Secret World they turn the view and choose
     if (side >= 0) { if (down) { int n = r == pad::KeyMap::THROUGH ? g_keys.ability(vk) : 0; noattack::g_now[side] = n ? noattack::FIRST + n - 1 : 0; } if (r == pad::KeyMap::EAT) mouse::g_ate[vk] = down; }
     else if (down) mouse::g_ate[vk] = r == pad::KeyMap::EAT; ReleaseSRWLockExclusive(&g_lock); return r == pad::KeyMap::EAT;
 }
