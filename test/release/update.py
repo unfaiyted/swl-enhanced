@@ -73,7 +73,8 @@ try:
     if OLD: mixed(); raise SystemExit
     unchanged('nothing is published: says so', 'There is no finished version yet'); publish('0.0.1', 'one'); unchanged('the newest is there already', 'You have the newest version, 0.0.1.'); publish('0.0.3-pre.1', 'test'); unchanged('a test version is not offered to who did not ask', 'You have the newest version'); publish('0.0.2', 'two')
     fresh(); said = launcher(); w = installed('0.0.2', 'two'); ok('from the launcher: installed as the other installers do it, settings kept', not w, w); ok('the launcher closed by itself and was opened again, once', said == ['ready', 'closed', 'opened'] and 'the launcher is open again' in log(), said)
-    asked = open(T + '/log').read().split('\n')[1:-1]; ok('nothing is sent about anybody', all(l.split(' | ')[1:] in (['swl-enhanced', ''], ['swl-enhanced']) for l in asked[-5:]), asked[-5:])
+    asked = [l for l in open(T + '/log').read().split('\n')[1:-1] if not l.startswith('/ | ')]; # '/' is nothing of ours: other programs on a computer look at every port that opens
+    ok('nothing is sent about anybody', len(asked) >= 3 and all(l.split(' | ')[1:] in (['swl-enhanced', ''], ['swl-enhanced']) for l in asked[-5:]), asked[-5:])
     fresh(); said = launcher(FAKE_OPEN='gone', FAKE_LAUNCHER='slow'); w = installed('0.0.2', 'two'); ok('the launcher does not stay open: says that the update worked, and does not try again', not w and said == ['ready', 'closed', 'opened'] and 'Updated to version 0.0.2.' in log() and 'from Steam as always' in log(), [w, said])
     fresh(); write('swlpad.ini', b'[Settings]\nTestVersions=1\n; mine\n'); alone(); w = installed('0.0.3-pre.1', 'test'); ok('with TestVersions=1 the test version; started by itself, it opens no launcher', not w and not os.path.exists(p('said.txt')), w)
     unchanged('no network', 'GitHub could not be reached', port='9')
