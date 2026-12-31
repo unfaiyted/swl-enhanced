@@ -6,7 +6,7 @@
 #include "legacy.h"
 extern "C" { void* swlpad_rollWas; volatile LONG swlpad_rollWay; bool __stdcall swlpad_rollAsk(char* keys, int id); }
 namespace roll {
-enum { COMMAND = 0x12, LATE = 300, ALIVE = 0x3BAA0C40 }; // LATE: ms after which a dodge nobody has carried out is no longer wanted
+enum { COMMAND = 0x12, LATE = 1000, ALIVE = 0x3BAA0C40 }; // LATE: ms after which a dodge nobody has carried out is no longer wanted. The key has no limit at all, and a dodge that gets lost in a hitch looks like a button that does nothing
 static void (*g_log)(const char*, ...); static bool g_found, g_tried, g_on; static patch::Call g_calls[6]; static void *g_send, *g_turned, *g_object; static char **g_keys, **g_gui; static bool g_hit; static unsigned g_lines;
 enum { NONE, WAITS, RUNS, DONE }; static volatile LONG g_state; static float g_stick; static bool g_out; static DWORD g_since; enum { SENT, KEYS, REFUSED, BUSY, TOOLATE }; static int g_result; // handed over to the client's thread and back
 static int turned(char* keys, int id) { int a, c, d; __asm__ volatile("pushl %[i]; call *%[f]" : "=a"(a), "=c"(c), "=d"(d) : "a"(keys), [i] "S"(id), [f] "m"(g_turned) : "memory", "cc"); return a; } // something in the world may have swapped the player's ways: then that counts for the stick as for the keys
@@ -43,6 +43,7 @@ static bool press(bool out, float stick, HWND w, bool (*later)(void (*)(), HWND)
     if (!g_on) return false; step(); if (g_state == RUNS || (g_state == WAITS && GetTickCount() - g_since <= LATE)) return true; /* the last one is still on its way: two presses do not become two at once */ InterlockedCompareExchange(&g_state, NONE, WAITS); step(); if (g_state != NONE) return true;
     g_out = out; g_stick = stick; g_since = GetTickCount(); InterlockedExchange(&g_state, WAITS); if (later(run, w)) return true; return InterlockedCompareExchange(&g_state, NONE, WAITS) != WAITS; // nobody comes by there
 }
+static void forget() { InterlockedCompareExchange(&g_state, NONE, WAITS); } // from the controller thread, with order::clear(): the one that still waits is not wanted any more
 static void start(void (*log)(const char*, ...)) { g_log = log; }
 static void stop() { if (g_on) for (auto& c : g_calls) patch::undo(c); g_on = false; }
 }

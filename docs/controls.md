@@ -75,13 +75,17 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 
 What stands on the hotbar or on a button is given to the game directly, so it does not matter which keys you have set in the game, or whether there is one. It counts for the controller and for our hotbars for mouse and keyboard. Read in the client's program and tested with a copy of it; not tried in the game yet.
 
-**How** (`src/order.h`): every hotkey of the client, first or second key, ends in one place (0xB22D60) with the number of its command, once when it goes down and once when it goes up. We go in there, on the client's own thread, and ask the client for the number by the command's name. The command cannot tell the difference: it is asked the same things (may the character act, does it aim, is it alive), and it sends what it always sends. It comes no later than a key, as both wait for the same turn of the client's thread. One press is one press; a hitch loses none of them, but what is older than 1.5 s is dropped.
+**How** (`src/order.h`): every hotkey of the client, first or second key, ends in one place (0xB22D60) with the number of its command, once when it goes down and once when it goes up. We go in there, on the client's own thread, and ask the client for the number by the command's name. The command cannot tell the difference: it is asked the same things (may the character act, does it aim, is it alive), and it sends what it always sends. It comes no later than a key, as both wait for the same turn of the client's thread. One press is one press and one action at most; pressing twice quickly or holding does not repeat it.
+
+**In which order.** Abilities 2 and 4 and walking still go as mouse buttons and keys, and the client takes those from its queue once a frame, all that are there. So each command remembers how many of our keys went out before it, and goes in right behind the last of them (`between()` in `src/typing.h`). Ability 2 and then 1, walking and then jumping, an ability and then the dodge stay in the order of your presses, also after a hitch.
+
+**After a hitch** the client carries out every key that was pressed meanwhile, however old. Ours do the same, each once, up to 1.5 s; what is older is dropped, the dodge after 1 s. If meanwhile another window came to the front, the zone was left or somebody began to write in a text field of the game, nothing that waits is carried out. A release always goes, but only for a press that went out. When the DLL is exchanged while the game runs, whatever is down is let go of first.
 
 | Action | Way now | Before | Why, or what speaks against a direct way |
 |---|---|---|---|
 | Dodge | direct | Shift | with a controller the way of the stick goes along, see [movement.md](movement.md#the-dodge-without-a-key) |
 | Abilities 1, 3, 5, 6, ultimate | direct | key | the client uses an ability when the key goes down and has nothing for when it goes up. So holding, channelled abilities, a circle on the ground and the next ability in line are the same. It is the call that a click on the game's bar ends in, without the way through the interface |
-| Abilities 2, 4 | mouse button | mouse button | not a key that anybody can change. The click also talks, opens doors and sets down a circle. With a pointer on the screen, or if you gave them a key: direct |
+| Abilities 2, 4 | mouse button | mouse button | not a key that anybody can change. The click also talks, opens doors and sets down a circle. With a pointer on the screen: direct. If you gave them a key in the game: that key. If you have swapped the buttons of the mouse in Windows, they may be the wrong way round; that was so before and is not solved |
 | Gadget, potion, quick items, changing the weapon | direct | key | only going down counts |
 | Jumping, sprinting, talking and opening, drawing the weapon | direct | key | only going down counts |
 | Choosing people of the group, the target of a friend | direct | key | the same place |
@@ -94,8 +98,10 @@ What stands on the hotbar or on a button is given to the game directly, so it do
 | Esc, Enter, wheel, mouse buttons, F6 / F7 | fixed | the same | F6 / F7 are our own keys for the game's enemy cycling, see targeting.md |
 
 - **A key that you put into swlpad.ini yourself stays a key.** On the hotbar the names of the abilities and the like always mean the ability. Everything with a pointer (`[Cursor]`) or before the world (`[FrontEnd]`) is a key as well
-- **While you write in a text field of the game** nothing goes out. A key would have become a letter
-- **If a place in the client is not found** (after an update of the game) the key counts that the game has for the action now, then the one it comes with. The game says its keys a second or two after you enter the world. If something has no key, the screen says so once; an ability is then used by our interface. `swlpad.log` tells which way it is: `buttons: the game's commands are given directly` or `go by their keys`
+- **While you write in a text field of the game** nothing goes out. A key would have become a letter. Our interface reports the field, which takes some hundredths of a second; within that time an ability can still go off where a key would have written its letter
+- **While the game asks a question** nothing goes out but the options, screenshots and the report to the makers, as with their keys
+- **Back to keys:** `DirectCommands=0`, or "Actions need no keys of the game" (controller settings, Sticks, "If something does not work"), or "The slots need no keys of the game" (`/pad`, Hotbars). It counts within a second, without a new start. Everything then presses the key that the game has for it, as before. R1 keeps its direct dodge, as the way of the stick goes with it; a dodge in a slot presses its key
+- **If a place in the client is not found** (after an update of the game) the key counts that the game has for the action now, then the one it comes with. The game says its keys a second or two after you enter the world. If something has no key, the screen says so once; an ability is then used by our interface. `swlpad.log` tells which way it is: `buttons: the game's commands are given directly`, `go by their keys, as set (DirectCommands=0)`, or `go by their keys, their place in this client was not found`
 - `G` on Create + L1 and `K` on Options + R1 are nothing in the game as it comes. If you have given one of these keys to something, that button does nothing, so that Create + L1 does not dodge
 
 ## Hold another button
