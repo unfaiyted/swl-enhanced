@@ -86,8 +86,8 @@ class SwlPadLinks {
     static function short(s:String):String { return s.length > 24 ? s.substr(0, 22) + "..." : s; }
     function press(x:Number, y:Number):Boolean { var z:Object = find(x, y); if (z == undefined) return false; open(z.l, z.i, x, y, true); return true; }
     static function keep(k:Object):Void { // the game would do this with a build of the same name too, and what becomes of yours then we do not know
-        var G:Object = _global.com.GameInterface.GearManager; var name:String = k.id.substr(0, k.id.indexOf("/")); if (G.DecodeGearLink == undefined || SwlPadSets.state() == SwlPadSets.ASKING) { SwlPadChat.print("Asking the game for your sets, try again in a moment."); return; }
-        var a:Array = G.GetBuildList(); for (var i:Number = 0; i < a.length; i++) if (a[i] == name) { SwlPadChat.print("You already have a set with this name. Rename yours first."); return; } SwlPadChat.print(G.DecodeGearLink("buildref://" + k.id) ? "The build is with your sets now." : "The game does not take this build.");
+        var G:Object = _global.com.GameInterface.GearManager; var name:String = k.id.substr(0, k.id.indexOf("/")); if (G.DecodeGearLink == undefined || SwlPadSets.state() == SwlPadSets.ASKING) { SwlPadChat.print("Asking the game for your builds, try again in a moment."); return; }
+        var a:Array = G.GetBuildList(); for (var i:Number = 0; i < a.length; i++) if (a[i] == name) { SwlPadChat.print("You already have a build with this name. Rename yours first."); return; } SwlPadChat.print(G.DecodeGearLink("buildref://" + k.id) ? "The build is with yours now." : "The game does not take this build.");
     }
 
     // ---- tooltips ----

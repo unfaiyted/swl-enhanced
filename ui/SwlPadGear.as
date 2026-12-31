@@ -1,17 +1,17 @@
-// Character screen: what you wear, in the places where you wear it, and the bag items that fit each. SwlPadGearFigure draws the first page; the other two are SwlPadGearStats and SwlPadGearSets.
+// Character screen: what you wear, in the places where you wear it, and the bag items that fit each. SwlPadGearFigure draws the first page; the other two are SwlPadGearStats and SwlPadBuilds.
 import com.GameInterface.Game.Character;
 import com.GameInterface.LoreBase;
 import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
 class SwlPadGear {
-    static var W:Number = 582; static var H:Number = 654; static var TABS:Array = ["Equipment", "All stats", "Gear sets"]; static var FITS:Number = 1; static var MENU:Number = 2; static var TITLES:Number = 3; // what the left side shows instead of the values
+    static var W:Number = 582; static var H:Number = 654; static var TABS:Array = ["Equipment", "All stats", "Builds"]; static var FITS:Number = 1; static var MENU:Number = 2; static var TITLES:Number = 3; // what the left side shows instead of the values
     // enum name, our label, the game's hint for an empty slot (GenericGUI). The game's own sheet shows these ten; it leaves the auxiliary weapon out too.
     static var PLACES:Array = [["e_Wear_First_WeaponSlot", "Primary weapon", ""], ["e_Wear_Second_WeaponSlot", "Secondary weapon", ""], ["e_Aegis_Talisman_1", "Gadget", "Gadget_shorttext"], ["e_Chakra_7", "Head", "AstralChakra_shorttext"],
         ["e_Chakra_4", "Finger", "HeartChakra_shorttext"], ["e_Chakra_5", "Neck", "CreationChakra_shorttext"], ["e_Chakra_6", "Wrist", "ProphecyChakra_shorttext"],
         ["e_Chakra_1", "Luck", "BodyChakra_shorttext"], ["e_Chakra_2", "Waist", "InstinctChakra_shorttext"], ["e_Chakra_3", "Occult", "MightChakra_shorttext"]];
     static var ABOUT:Array = ["Make an item better, in the game's own window.", "Try on and change clothes, in the game's own window.", "Your sprints, mounts and pets.", "Everything your character can act out.", "Abilities and passives of your weapons.", "The title others see below your name."];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var slots:Array; var sel:Number; var mode:Number; var list:SwlPadList; var more:SwlPadList; var figure:SwlPadGearFigure; var stats:SwlPadGearStats; var sets:SwlPadGearSets;
-    var name:TextField; var worth:TextField; var info:SwlPadHint; var help:SwlPadHint; var ask:SwlPadAsk; var edge:MovieClip; var said:String; var bad:Boolean; var calm:Boolean; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean; static var sending:Number;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var page:Number; var tabs:Array; var body:MovieClip; var slots:Array; var sel:Number; var mode:Number; var list:SwlPadList; var more:SwlPadList; var figure:SwlPadGearFigure; var stats:SwlPadGearStats; var sets:SwlPadBuilds;
+    var foot:MovieClip; var name:TextField; var worth:TextField; var info:SwlPadHint; var help:SwlPadHint; var ask:SwlPadAsk; var edge:MovieClip; var said:String; var bad:Boolean; var calm:Boolean; var wait:Object; var acted:Number; var tip:Object; var tipKey:String; var still:Number; var pow:Object; var todo:Array; var told:Boolean; static var sending:Number;
 
     function SwlPadGear(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; page = 0; sel = 3; mode = 0; tabs = []; slots = []; pow = {}; todo = []; said = ""; still = 0; acted = -1000; told = bad = false; mc._visible = false;
@@ -22,18 +22,18 @@ class SwlPadGear {
         tabs = SwlPadArt.strip(mc, "tab", 200, 10, W - 214, 5, TABS);
         body = SwlPadArt.clip(mc, "wear"); figure = new SwlPadGearFigure(body, this); var x:Number = SwlPadGearFigure.LEFT; var w:Number = SwlPadGearFigure.LW;
         list = new SwlPadList(figure.side, "fits", b, x + 4, 152, w - 12, 13, 32, 44, 14); more = new SwlPadList(figure.side, "more", b, x + 4, 152, w - 12, 13, 32, 34, 14);
-        stats = new SwlPadGearStats(SwlPadArt.clip(mc, "stats"), this); sets = new SwlPadGearSets(SwlPadArt.clip(mc, "sets"), this);
-        SwlPadArt.rule(mc, 14, 578, W - 28, 1, 55); name = SwlPadArt.text(mc, "name", 20, 580, W - 170, 17, "left", true, SwlPadArt.TEXT); worth = SwlPadArt.text(mc, "worth", W - 150, 582, 130, 14, "right", false, SwlPadArt.COIN);
+        stats = new SwlPadGearStats(SwlPadArt.clip(mc, "stats"), this); 
+        foot = SwlPadArt.clip(mc, "foot"); SwlPadArt.rule(foot, 14, 578, W - 28, 1, 55); name = SwlPadArt.text(mc, "name", 20, 580, W - 170, 17, "left", true, SwlPadArt.TEXT); worth = SwlPadArt.text(mc, "worth", W - 150, 582, 130, 14, "right", false, SwlPadArt.COIN);
         info = new SwlPadHint(mc, "info", 22, 604, W - 44, 14, "left", false, SwlPadArt.SOFT); ask = new SwlPadAsk(mc, "ask", 14, 604, W - 28); help = new SwlPadHint(mc, "help", 10, H - 25, W - 20, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; sets.listen(false); watchDialogs(v); if (!v) return;
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); say(""); ask.no(); ask.touch(); mode = 0; wait = undefined; todo = []; pow = {}; watchDialogs(v); if (!v) { sets.show(false); return; }
         SwlPadArt.place(mc, W, H); mc._x = Math.min(mc._x, Stage["visibleRect"].x + 24); // on the left, so the game's two tooltips fit beside it
-        slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); var home:Boolean = sets.home; sets.home = false; if (home) sets.again = true; turn(home ? 2 : 0); if (!told) { told = true; report(); }
+        slots = places(); if (sel < slots.length && slots[sel] == undefined) step(SwlPadMenu.DOWN); list.sel = 0; figure.enter(); turn(sets.comes() ? 2 : 0); if (!told) { told = true; report(); }
     }
-    function stop():Void { clearInterval(sending); hideTip(); sets.listen(false); watchDialogs(false); }
+    function stop():Void { clearInterval(sending); hideTip(); sets.stop(); watchDialogs(false); }
     function turn(n:Number):Void {
-        page = n; mode = 0; say(""); ask.no(); name.text = worth.text = ""; wait = undefined; body._visible = n == 0; stats.mc._visible = n == 1; sets.mc._visible = n == 2; sets.listen(n == 2); if (n == 1) stats.enter(); else if (n == 2) sets.enter(); else fresh(); redraw();
+        page = n; mode = 0; hideTip(); still = 0; say(""); ask.no(); name.text = worth.text = ""; wait = undefined; body._visible = n == 0; stats.mc._visible = n == 1; foot._visible = n != 2; if (n == 2 && sets == undefined) { var m:MovieClip = SwlPadArt.clip(mc, "sets"); m._y = 46; m._visible = false; sets = new SwlPadBuilds(m, host, 7, false, edge, W, H); } sets.show(n == 2); if (n == 1) stats.enter(); else if (n == 0) fresh(); redraw();
     }
     static function fresh():Void { _global.com.GameInterface.SkillsBase.UpdateAllSkills(); } // the game's sheet asks for fresh values too
     // If the game asks something because of what we just did, its window needs the pad: get out of the way.
@@ -64,20 +64,20 @@ class SwlPadGear {
     function say(s:String, no:Boolean):Void { said = s; bad = no == true; calm = false; if (bad) SwlPadSound.play("refuse"); }
     function remark(s:String):Void { say(s); calm = true; } // nothing was done and nothing refused
     function tell(s:String):Void { info.text = ask.open() ? "" : said != "" ? said : s; info.textColor = said == "" ? SwlPadArt.SOFT : SwlPadDetail.tone(bad, calm); } // the line below the name: a message, or s
-    function key():String { if (page == 2) return "s" + sets.key(); if (page == 1) return ""; var p:Number = list.current().id; return mode == FITS ? "b" + p + sig(host.bag.GetItemAt(p)) : "w" + sel + sig(worn(sel)); } // what is under the cursor
+    function key():String { if (page) return ""; var p:Number = list.current().id; return mode == FITS ? "b" + p + sig(host.bag.GetItemAt(p)) : "w" + sel + sig(worn(sel)); } // what is under the cursor
 
     // ---- one step back ----
-    function deep():Boolean { return open && (ask.open() || (page == 0 && mode > 0) || (page == 2 && sets.pick.open)); }
-    function back():Void { say(""); if (ask.open()) ask.no(); else if (page == 2) sets.pick.hide(); else mode = 0; redraw(); }
+    function deep():Boolean { return open && (page == 2 ? sets.deep() : ask.open() || (page == 0 && mode > 0)); }
+    function back():Void { if (page == 2) { sets.back(); redraw(); return; } say(""); if (ask.open()) ask.no(); else mode = 0; redraw(); }
 
     // ---- buttons ----
     function step(b:Number):Void { // the way the figure is laid out, past places this client does not have
         var way:Number = b == SwlPadMenu.UP ? 0 : b == SwlPadMenu.DOWN ? 1 : b == SwlPadMenu.LEFT ? 2 : 3; for (var i:Number = 0; i < 16; i++) { sel = SwlPadGearFigure.NEXT[sel][way]; if (sel >= PLACES.length || slots[sel] != undefined) return; }
     }
     function press(b:Number):Void {
-        ask.touch(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); return; } if (ask.press(b)) { redraw(); return; } say("");
+        if (page == 2 && b != SwlPadMenu.L1 && b != SwlPadMenu.R1) { sets.press(b); redraw(); return; } ask.touch(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); return; } if (ask.press(b)) { redraw(); return; } say("");
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((page + (b == SwlPadMenu.L1 ? 2 : 1)) % 3); return; }
-        if (page == 1) stats.press(b); else if (page == 2) sets.press(b);
+        if (page == 1) stats.press(b);
         else if ((b == SwlPadMenu.CROSS || b == SwlPadMenu.TRIANGLE) && sel < PLACES.length && !ask.steady(key())) say(SwlPadAsk.CHANGED, true); // titles and links cannot change
         else if (mode) {
             var l:SwlPadList = mode == FITS ? list : more; if (b == SwlPadMenu.SQUARE || b == SwlPadMenu.LEFT) mode = 0; else if (b != SwlPadMenu.CROSS) l.move(b);
@@ -132,7 +132,7 @@ class SwlPadGear {
     // ---- drawing ----
     function redraw():Void {
         if (!open) return; for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == page);
-        if (page == 0) drawWear(); else if (page == 1) stats.redraw(); else sets.redraw(); ask.saw(key());
+        if (page == 0) drawWear(); else if (page == 1) stats.redraw(); else { sets.redraw(); info.text = ""; help.text = sets.help(); } ask.saw(key());
     }
     function drawWear():Void {
         if (wait != undefined) { var now:String = sig(host.gadgets.GetItemAt(wait.pos)); if (now != wait.was) { say(now == "" ? "Taken off." : "Equipped."); SwlPadSound.play("done"); wait = undefined; } else if (getTimer() > wait.end) { say("Nothing changed. The game may refuse this, for example in combat.", true); wait = undefined; } }
@@ -170,7 +170,7 @@ class SwlPadGear {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        still++; work(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && page == 0) showTip(); if (host.tick % 12 == 0) redraw(); 
+        if (page == 2) { sets.frame(); if (host.tick % 12 == 0) redraw(); return; } still++; work(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && page == 0) showTip(); if (host.tick % 12 == 0) redraw(); 
         if (tipKey != ask.seen) { tipKey = ask.seen; hideTip(); still = 0; } // another thing is chosen, or has come to this place
     }
     function report():Void { // one look at the real values in ClientLog.txt, since the tests only have stand-ins
