@@ -29,6 +29,7 @@ for at, _, files in os.walk(root):
     for f in files:
         p = os.path.join(at, f); n = os.path.relpath(p, root).replace(os.sep, '/'); names.append(n); d = open(p, 'rb').read()
         if not re.fullmatch(MAY, n): bad.append(n + ': is not on the list')
+        if re.search(r'(^|/)(addons/(stage|dev)/|tools/(stage|dev|shoot|ask\.sh)$)', n): bad.append(n + ': a tool for developers')
         if os.path.islink(p): bad.append(n + ': a link')
         if n.endswith('.swf'): swf(n, d)
         if n.endswith(('.dll', '.exe')): dll(n, d)

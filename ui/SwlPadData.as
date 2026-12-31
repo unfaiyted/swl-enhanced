@@ -4,6 +4,11 @@ class SwlPadData {
     static var last:Object = {}; static var again:Number = 0; static var seq:Number = 0; static var began:Number;
     static var place:Number; static var zone:String = ""; static var mission:String = ""; static var from:Number = -1; static var due:Number = 0; static var asked:Number = 0; // names of the zone and of the tracked quest, kept: asking for that one name costs the client half a millisecond
     static function wanted():Boolean { for (var i:Number = 0; i < SwlPadCfg.ADDONS.length; i++) if (SwlPadCfg.ADDONS[i][1].substr(0, 7) == "Addons." && SwlPadCfg.ADDONS[i][1] != "Addons.stage" && SwlPadCfg.ADDONS[i][1] != "Addons.rumble" && SwlPadCfg.num(SwlPadCfg.ADDONS[i][1]) != 0) return true; return false; }
+    static function few():Boolean { return SwlPadCfg.num("Addons.stage") != 0 && SwlPadCfg.num("Addon.stage.Commands") != 0; } // tools/dev has to know of a fight and the zone, and of nobody's name
+    static function where(c:Character):Void {
+        send("combat", c.IsInCombat() ? 1 : 0); var pf:Number = c.GetPlayfieldID(); send("zoneid", pf);
+        if (pf != place || ((zone == "" || zone == undefined) && getTimer() - asked > 3000)) { place = pf; asked = getTimer(); zone = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); } send("zone", zone);
+    }
     static function send(k:String, v:Object):Void {
         var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100);
         if (last[k] === s) return; last[k] = s; seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "data " + seq + " " + k + "=" + s);
@@ -27,12 +32,11 @@ class SwlPadData {
         var q:Object = QuestsBase.GetQuest(id, false, false); mission = q == undefined || q.m_MissionName == undefined ? "" : q.m_MissionName; due = now + (news || (id > 0 && mission == "") ? 1000 : 15000);
     }
     static function frame(host:SwlPadBar):Void {
-        follow(host); if (!wanted()) { last = {}; return; }
+        follow(host); var all:Boolean = wanted(); if (!all && !few()) { last = {}; return; }
         if (getTimer() - again > 20000) { again = getTimer(); last = {}; } // in case the DLL missed some, as it does while the game is in the background
-        var c:Character = Character.GetClientCharacter(); if (c == undefined) return; person("", c); send("combat", c.IsInCombat() ? 1 : 0); if (SwlPadFollow.ready()) send("fallen", host.trail.fallen());
+        var c:Character = Character.GetClientCharacter(); if (c == undefined) return; if (!all) { where(c); return; } person("", c); where(c); if (SwlPadFollow.ready()) send("fallen", host.trail.fallen());
         var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
-        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } send("uistart", began); send("zoneid", c.GetPlayfieldID());
-        var pf:Number = c.GetPlayfieldID(); if (pf != place || ((zone == "" || zone == undefined) && getTimer() - asked > 3000)) { place = pf; asked = getTimer(); zone = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); } send("zone", zone);
+        if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } send("uistart", began);
         var P:Object = _global.com.GameInterface.ClientServerPerfTracker; if (P.GetLatency != undefined) { var ms:Number = Math.round(P.GetLatency() * 1000 / 5) * 5; if (last.latency == undefined || Math.abs(ms - Number(last.latency)) >= 10) send("latency", ms); }
         quest(); send("quest", mission);
     }

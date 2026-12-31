@@ -1,6 +1,6 @@
 # Stage: pictures of our screens
 
-A tool for developers, not for playing. The addon `stage` opens our own screens in the running game, moves the marks in them and takes pictures; `tools/stage` tells it what to do. It is not part of a normal install.
+A tool for developers, not for playing. The addon `stage` opens our own screens in the running game, moves the marks in them and takes pictures; `tools/stage` tells it what to do. It is not part of a normal install. The same addon can run our own chat commands for `tools/dev`, see [below](#commands-from-a-shell-toolsdev).
 
 ```
 ./install.sh stage        once; later installs keep it up to date
@@ -80,3 +80,65 @@ A clip is recorded from the screen the game fills, or from the place of its wind
 The director ([showcase.md](showcase.md)) uses the same way, with the commands `shoot on`, `shoot off`, `play`, `card`, `say`, `buzz`, `roll` and `still`, and a second mode, `play`, in which only names are hidden and the stage can open and press nothing.
 
 `STAGE_DIR`, `STAGE_OUT` and `STAGE_WAIT` change the addon's folder, the folder for pictures and how many seconds to wait for a quiet moment.
+
+## Commands from a shell: `tools/dev`
+
+Runs our own chat commands in the running game and prints their answers, so that nobody has to type them. Made for the developer's assistant, on the same computer. It is **off until the player switches it on**: main menu > Addons > Stage, then on its page "Commands of the assistant".
+
+```
+tools/dev perf ab off mine    as typed in the game, without the slash; the answer comes when it is there, here after minutes
+tools/dev set perf.cores 1    one setting of perf, looks, watch or status, by its key or its short name
+tools/dev list                what is allowed
+tools/dev state               zone, fight, window, frames a second, for how many seconds nobody has touched anything
+tools/dev wait still 120      until all is calm, 120 seconds at most
+tools/dev run measure.txt     a sequence; "-" reads it from the shell
+tools/dev answer              the last answer once more, or go on waiting for it
+tools/dev stop                ends what is running
+```
+
+What a single command changes stays, as if typed. A sequence puts the settings back:
+
+```
+wait still          # measure.txt
+perf config load none
+wait 20
+perf
+perf config load mine
+wait 20
+perf
+```
+
+### What it may do
+
+Only what is on the list in `src/dev.h`, in the DLL. The tool, and whatever is in its files, cannot add to it.
+
+| Allowed | |
+|---|---|
+| `perf`, `perf mark <word>`, `perf stop`, `perf shaders`, `perf config`, `watch`, `looks`, `rumble`, `rumble stop`, `pad cost`, `pad cost 60` | whenever a character is in the world |
+| `perf ab ...`, `perf try <switch>`, `perf config load <name>`, `perf show`, `set ...`, `status ...`, `watch show`, `rumble test`, `padmode game`, `padmode controller` | they change the picture or open something: not in a fight, and not while the game is behind another window, as a fight could not be seen then |
+| `perf config save <name>`, `perf shaders clear`, `clear all`, `restore` | they replace or put away something saved: only with `--yes` behind them |
+
+Everything else is refused: every command of the client, so nothing is said, sent, bought or used and nobody walks; `/perf heaps`, which can make the game stand still; a note for `/watch`; `/note`, `/padfollow`; our screens, which `tools/stage` opens; the switch for these commands. `/reloadui` as well: it is the client's, and we could only press a key for it.
+
+- Nothing goes through the chat line and no key is pressed. The addon's own function is called, as the chat does it. Only `pad cost` belongs to our interface and is handed to that, and `padmode` is a line in `swlpad.ini`.
+- **What comes back** are the lines this addon writes while the answer is waited for. They are in your chat, too. Lines of the chat are never read, and the state has no names but that of the zone.
+- **One answer at a time.** Meanwhile only `perf stop` and `rumble stop` are taken. Each command has its time limit; a comparison gets twice the time it names.
+- While the stage is on or somebody is filmed, addons rest or must not be disturbed, and commands are refused. `pad cost` goes with the stage on: so the cost of an open window can be measured.
+
+### What the player sees
+
+A small line at the top says what was sent, as long as it runs, and some seconds more. **`/dev stop`** in the chat ends it at once, puts back what a sequence has changed and refuses everything until `/dev go`. Switching off the setting or the addon does the same for good.
+
+### A sequence
+
+Before its first command, all settings of `perf`, `looks`, `watch` and `status` and the mode are written into `before.txt` in the addon's folder. They are put back at the end, after an error, Ctrl+C or `/dev stop`, when the tool has said nothing for 15 seconds, and at the next start if the game ended meanwhile. In a fight, or with another window in front, that waits; `tools/dev state` says `back=1` until it is done, and no other command is taken before. **What you change yourself in these addons during a sequence is put back as well.** What cannot be put back, such as `perf show` or saving, is refused in one. The whole file is looked at before anything begins.
+
+Switches of Perf that count only from the start of the game (`steps`, `stacks`, `texts` and others say so) do nothing in a sequence.
+
+### The state
+
+`moving` means that a key for walking or both mouse buttons are down, autorun is on, or you follow somebody. `untouched` is exact for the controller; keys and mouse are only looked at while the tool asks and for two minutes after, so the first answer is 0. Turning the view with the mouse is not noticed. `window` names our screens, or `pointer` when the game shows its pointer, as for one of its windows. `still=1` is what `wait still` waits for: in the world, in front, no fight, no window, nobody types, walks or has touched anything for 3 seconds.
+
+### How it works
+
+`dev do <command>` in the same `do.txt`; the answer is fetched with `dev said <line>`. A file without the end of its line, with odd letters or with an old number is no command. The addon looks at the file 30 times a second for ten seconds after a command and 5 times otherwise, on a thread of its own; without the addon nothing of it runs. `src/dev.h` has the list and knows when an answer is complete, `src/devhand.h` the rest, `ui/SwlPadDev.as` the part for `pad cost`. The release has neither the addon nor the tools (`release/check.py`), and the core offers this to no other addon. Tests: `test/dev.sh`, `build/mapper_test`, scene `meter`.

@@ -35,6 +35,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/looks.sh` | the addon looks: its places in the installed client, and the client's own round over a character's animations with it: killed by you, not by you, gone or switched off meanwhile, the longest wait; and another client is left alone |
 | `test/perf.sh` | the addon `perf`: its table, switches that are turned on, compared and put back, configurations, and another client |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
+| `test/dev.sh` | `tools/dev`: what is refused, answers at once and late, a fight, and sequences that are put back however they end |
 | `test/shoot.sh` | the director, `tools/shoot`, with the real ffmpeg: scenes of the tool and of the player, its buttons and commands, the seconds before a fight, no card in any film, nothing while names could be seen, and an end that leaves nothing behind. `SHEET=<folder>`: also pictures of the card in every state |
 | `test/chat.sh` | chat lines are heard, passed on, cleaned and kept over a core swap; the typing bar gets real key presses and the game none of them |
 | `test/direct.sh` | `DirectChat=1`: each line goes to the game once, only after a press of send, and not at all in a client that is not as expected |

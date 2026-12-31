@@ -15,8 +15,9 @@ static bool run(const AddonHost*, const char* words, char* answer, int size) { /
     if (size > 0) lstrcpynA(answer, why, size); ReleaseSRWLockExclusive(&g_turn); return ok;
 }
 static void state(const AddonHost*, AddonStageState* s) { int n = s->size; AcquireSRWLockShared(&g_lock); if (n > 0 && n <= (int)sizeof g_state) memcpy(s, &g_state, n); ReleaseSRWLockShared(&g_lock); s->size = n; if (g_gone && n >= (int)sizeof g_state) s->live = s->ready = s->shooting = 0; }
-static const AddonStage g_face = {1, run, state};
-static const AddonStage* offer(const AddonHost* h, int version) { return !strcmp(h->name, "stage") && version == 1 ? &g_face : 0; } // an addon only runs while it is switched on
+static bool dev(const AddonHost*, const char*, char*, int); // devhand.h
+static const AddonStage g_face = {2, run, state, dev};
+static const AddonStage* offer(const AddonHost* h, int version) { return !strcmp(h->name, "stage") && (version == 1 || version == 2) ? &g_face : 0; } // an addon only runs while it is switched on
 
 // What the player touches. Moving the mouse shows as many small steps; one jump is the game putting its pointer somewhere, which it does all the time while the view follows the mouse
 static const char* touched(const XINPUT_GAMEPAD& g, DWORD tick, bool typed, bool fresh) {

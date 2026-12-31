@@ -1,0 +1,39 @@
+#!/bin/bash
+# Runs our own chat commands in the running game, through the addon "stage", and prints their answers. docs/stage.md
+#   tools/dev perf ab off mine     any command on the list, as typed in the game but without the slash. What it changes stays
+#   tools/dev list                 what is on the list. Everything else is refused
+#   tools/dev state                zone, fight, window, frames a second, how many seconds nobody has touched anything ...
+#   tools/dev wait still [120]     until the character stands, no fight, no window, nobody touches anything; so many seconds at most
+#   tools/dev run FILE             a sequence, "-": from here. A command a line, also "wait 20" and "wait still". At its end, or if it is broken off, the settings are as before
+#   tools/dev answer               the answer to the last command, again or while it is still coming
+#   tools/dev stop                 ends what is running
+# STAGE_DIR: the addon's folder.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ME=dev; . "$root/tools/ask.sh"; TRIES=160 # 8 seconds: the addon answers at once, or it is not there
+[ $# -gt 0 ] || { sed -n '2,10s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+ask() { send dev "$@"; }; words() { [[ "$*" != *[![:print:]]* ]] && [ ${#1} -le 120 ] || die "one line of plain letters, 120 at most"; }
+follow() { # prints lines from number $1 on until the answer is complete. False: it did not come to its end
+    local at="$1" note; while :; do ask "said $at" || { echo "dev: $(get text)" >&2; return 1; }; sed -n 's/^line=//p' <<< "$answer"; at=$(get next); [ "$(get busy)" = 1 ] || break; sleep .4; done; note=$(get note); [ -z "$note" ] || { echo "dev: $note" >&2; return 1; }
+}
+order() { words "$2"; ask "$1 $2" || { echo "dev: $(get text)" >&2; return 1; }; follow "$(get from)"; } # do, or in: only within a sequence
+still() { # false: that moment did not come
+    local end=$((SECONDS + ${1:-120})); while :; do ask state || die "$(get text)"; [ "$(get still)" != 1 ] || return 0; [ $SECONDS -lt $end ] || { echo "dev: no quiet moment: $(sed -n '/^\(world\|front\|fight\|moving\|window\|typing\|untouched\)=/p' <<< "$answer" | paste -sd' ')" >&2; return 1; }; sleep .5; done
+}
+rest() { local end=$((SECONDS + $1)); while [ $SECONDS -lt $end ]; do sleep 1; ask ping || { echo "dev: $(get text)" >&2; return 1; }; [ "$(get seq)" = 1 ] || { echo "dev: the sequence was ended in the game" >&2; return 1; }; done; } # the addon ends it if it hears nothing for 15 seconds
+number() { [[ "$1" =~ ^[0-9]{1,4}$ ]]; }
+finish() { # whatever happened: puts back, and says whether that is done
+    trap '' INT TERM HUP; trap - EXIT; ask end || true; for ((k = 0; k < 40; k++)); do ask state || break; [ "$(get back)" != 0 ] || { echo "dev: the settings are as before"; return; }; sleep .5; done; echo "dev: the settings are NOT as before yet. That happens as soon as the game is in front and there is no fight, or at its next start" >&2
+}
+run() {
+    local L=() line a b c; [ "$1" = - ] || [ -r "$1" ] || die "no such file: $1"; while IFS= read -r line || [ -n "$line" ]; do line="${line%%#*}"; read -r a b c <<< "$line"; [ -n "$a" ] || continue; line="$a${b:+ $b}${c:+ $c}"; L+=("$line"); done < <(cat -- "$1"); [ ${#L[@]} -gt 0 ] && [ ${#L[@]} -le 200 ] || die "1 to 200 lines"
+    for line in "${L[@]}"; do read -r a b c <<< "$line"; if [ "$a" = wait ]; then [ "$b" = still ] && { [ -z "$c" ] || number "$c"; } || { number "$b" && [ -z "$c" ]; } || die "wait 20, wait still or wait still 120: $line"; else words "$line"; ask "check $line" || die "$line: $(get text)"; fi; done # all of them before the first one
+    ask begin || die "$(get text)"; trap 'finish; exit 1' EXIT; trap 'exit 1' INT TERM HUP
+    for line in "${L[@]}"; do echo "> $line"; read -r a b c <<< "$line"; case "$a $b" in "wait still") still "$c";; "wait "*) rest "$b";; *) order in "$line";; esac || { echo "dev: broken off at: $line" >&2; exit 1; }; done; finish
+}
+case "$1" in
+list|state) ask "$1" || die "$(get text)"; if [ "$1" = list ]; then sed -n 's/^line=//p' <<< "$answer"; else sed -n '/^world=/,$p' <<< "$answer"; fi;;
+wait) [ "$2" = still ] && [ $# -le 3 ] && { [ -z "$3" ] || number "$3"; } || die "wait still, or wait still 120"; still "$3";;
+answer) follow 0;;
+stop) ask stop || die "$(get text)"; sed -n 's/^line=//p' <<< "$answer";;
+run) [ $# = 2 ] || die "run FILE"; run "$2";;
+*) order do "$*";;
+esac

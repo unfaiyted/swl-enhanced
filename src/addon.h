@@ -49,6 +49,7 @@ struct AddonStage {
     int version;
     bool (*run)(const AddonHost*, const char* words, char* answer, int size); // one command, from a thread of yours: waits until it is done. False: the answer says why not
     void (*state)(const AddonHost*, AddonStageState*);                        // any thread; set size first
+    bool (*dev)(const AddonHost*, const char* words, char* answer, int size); // since version 2: our own chat commands for tools/dev, src/devhand.h. The answer is lines of "key=value"
 };
 // The one export, called on a thread of ours. Return null to refuse.
 #define SWLPAD_ADDON extern "C" { extern __declspec(dllexport) const int swlpad_abi; const int swlpad_abi = ADDON_ABI; } \

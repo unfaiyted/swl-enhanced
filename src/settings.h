@@ -55,12 +55,14 @@ inline bool setIni(char* text, int cap, const char* sec, const char* key, const 
     int L = (int)strlen(line), R = (int)strlen(rest); if ((from - text) + L + R + 1 > cap) return false;
     memmove(from + L, rest, R + 1); memcpy(from, line, L); return true;
 }
-// Returns what follows "<verb> <number> " in a line the UI's own logger produced, else null. Chat text cannot match the fixed prefix.
-inline const char* uiCommand(const char* s, const char* verb) {
+inline const char* uiLine(const char* s) { // what the UI's own logger wrote, or null. Chat text cannot match the fixed prefix
     if (*s != '[' || !(s = strchr(s, ']')) || strncmp(s, "] [ID:", 6)) return 0;
     for (s += 6; *s >= '0' && *s <= '9'; s++) {}
-    static const char pre[] = "] WARNING: Scaleform.SwlPad - "; if (strncmp(s, pre, sizeof pre - 1)) return 0;
-    s += sizeof pre - 1; size_t n = strlen(verb); if (strncmp(s, verb, n) || s[n] != ' ') return 0;
+    static const char pre[] = "] WARNING: Scaleform.SwlPad - "; return strncmp(s, pre, sizeof pre - 1) ? 0 : s + sizeof pre - 1;
+}
+// Returns what follows "<verb> <number> " in a line the UI's own logger produced, else null.
+inline const char* uiCommand(const char* s, const char* verb) {
+    if (!(s = uiLine(s))) return 0; size_t n = strlen(verb); if (strncmp(s, verb, n) || s[n] != ' ') return 0;
     for (s += n + 1; *s >= '0' && *s <= '9'; s++) {} // sequence number: the game merges identical lines
     return *s == ' ' ? s + 1 : 0;
 }

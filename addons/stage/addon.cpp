@@ -2,6 +2,7 @@
 // do.txt   "<number> <command>", put there by renaming; a number that was there when we started is old
 // done.txt the answer: "<number> ok|no", then one "key=value" a line
 // The director, tools/shoot, uses the same two files and card.txt, and what the camera hands over: film.h, card.h, docs/showcase.md. While it is not there none of that runs.
+// tools/dev runs our own chat commands through the same two files ("dev ...", docs/stage.md), if the player has switched that on: Commands in the settings of this addon. What it may do is in the core, src/dev.h.
 // The core decides what is allowed and ends it when the player touches anything. This file only takes pictures: of the game's own picture, so nothing else of the desktop can be in them.
 #include <windows.h>
 #define COBJMACROS
@@ -9,11 +10,12 @@
 #include <dxgi.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <vector>
 #include "addon.h"
 #include "film.h"
 #include "card.h"
-static const AddonHost* H; static const AddonStage* S; static HANDLE g_thread, g_end; static volatile LONG g_w, g_h;
+static const AddonHost* H; static const AddonStage* S; static HANDLE g_thread, g_end; static volatile LONG g_w, g_h, g_fps, g_fpsAt; static bool g_dev; // g_dev: Commands is on
 
 // ---------- a picture: asked for by our thread, copied by the game's drawing thread, fetched some frames later so that the game never waits ----------
 enum { IDLE, ASKED, COPIED, HERE, FAILED }; static volatile LONG g_shot; static std::vector<BYTE> g_rgb; static UINT g_pw, g_ph; static char g_why[96];
@@ -39,6 +41,15 @@ static void fetch() {
     for (UINT y = 0; y < g_ph; y++) { const BYTE* p = (const BYTE*)m.pData + y * m.RowPitch; for (UINT x = 0; x < g_pw; x++, p += 4, o += 3) { if (kind == 3) { UINT v = *(const UINT*)p; o[0] = v >> 22; o[1] = v >> 12; o[2] = v >> 2; } else { o[0] = p[kind == 1 ? 2 : 0]; o[1] = p[1]; o[2] = p[kind == 1 ? 0 : 2]; } } }
     g_ctx->Unmap(g_copy, 0); drop(); g_shot = HERE;
 }
+// ---------- commands of tools/dev ----------
+static SRWLOCK g_signLock = SRWLOCK_INIT; static char g_sign[160]; static volatile LONG g_signed, g_typed; static char g_reply[32768]; // g_sign: what the player sees while one runs. g_typed: /dev was typed, 1 stop, 2 go; our thread does it
+static void devTyped(const char* w) { bool stop = !_stricmp(w, "stop"), go = !_stricmp(w, "go"); if (stop || go) g_typed = stop ? 1 : 2; H->print(H, stop ? "The assistant's commands are stopped, and what a sequence changed is put back. /dev go allows them again." : go ? "The assistant may send commands again." : "/dev stop ends the assistant's commands, /dev go allows them again. Main menu > Addons > Stage switches them off for good."); }
+static void devSign(const AddonCanvas* c) { char s[160]; AcquireSRWLockShared(&g_signLock); lstrcpynA(s, g_sign, sizeof s); ReleaseSRWLockShared(&g_signLock); if (!*s) return; float w = c->textWidth(c, 14, s) + 24; c->panel(c, (c->width - w) / 2, 6, w, 24); c->box(c, 0, 0, w, 24, 5, 0xc0101318); c->text(c, w / 2, 4, 14, 0xffd9b45a, s, 1); }
+static bool dev(const char* words) { g_reply[0] = 0; return S->dev(H, words, g_reply, sizeof g_reply); }
+static void devRound(DWORD t) { // what is not asked by the tool: the player's /dev, and the sign, for some minutes after the last command
+    static DWORD next; if (LONG v = InterlockedExchange(&g_typed, 0)) dev(v == 1 ? "block" : "allow"); if (!g_signed || (LONG)(t - next) < 0) return; next = t + 500; dev("sign"); bool any = !strncmp(g_reply, "sign=", 5); if (char* e = strchr(g_reply, '\n')) *e = 0;
+    AcquireSRWLockExclusive(&g_signLock); snprintf(g_sign, sizeof g_sign, "%.110s%s", any ? g_reply + 5 : "", any ? "     /dev stop" : ""); ReleaseSRWLockExclusive(&g_signLock); if (!any) g_signed = 0;
+}
 // ---------- the director ----------
 static volatile LONG g_shoot; static DWORD g_heard; static card::Card g_card; static SRWLOCK g_cardLock = SRWLOCK_INIT; // g_shoot: it is there. g_heard: when it last asked for something
 static SRWLOCK g_wordLock = SRWLOCK_INIT; static char g_word[80]; static unsigned g_words; // the last chat command of its own, and how many there were
@@ -53,9 +64,11 @@ static bool readCard() {
 static void shootOver(const char* why) { if (!g_shoot) return; char a[128]; g_shoot = 0; S->run(H, "shoot off", a, sizeof a); film::end(g_end); AcquireSRWLockExclusive(&g_cardLock); g_card = card::Card(); ReleaseSRWLockExclusive(&g_cardLock); H->log(H, "the director has gone%s", why); }
 
 static void frame(const AddonCanvas* c) {
+    if (c->frame % 30 == 0) { static DWORD was; DWORD t = GetTickCount(); if (t != was) g_fps = 30000 / (t - was); g_fpsAt = was = t; }
     auto sc = (IDXGISwapChain*)c->swapChain; DXGI_SWAP_CHAIN_DESC d; if (c->frame % 60 == 0 && SUCCEEDED(sc->GetDesc(&d))) { g_w = d.BufferDesc.Width; g_h = d.BufferDesc.Height; }
     if (g_shot == ASKED) copy(sc); else if (g_shot == COPIED) fetch();
     if (film::g_state) film::frame(sc, film::g_state == film::ON && ready(), bytes); if (g_shoot) { AcquireSRWLockExclusive(&g_cardLock); if (g_card.on) card::draw(c, g_card, GetTickCount()); ReleaseSRWLockExclusive(&g_cardLock); } // the card last: everything was copied before it
+    if (g_signed && !g_shoot) { AddonStageState s; s.size = sizeof s; S->state(H, &s); if (!s.live) devSign(c); }
 }
 static bool shoot(const char* name, char* why, int cap) {
     auto no = [&](const char* s) { snprintf(why, cap, "%s", s); return false; }; int n = 0; for (; name[n]; n++) if (!((name[n] >= 'a' && name[n] <= 'z') || (name[n] >= '0' && name[n] <= '9') || (name[n] == '-' && n))) return no("a name of small letters, digits and -"); if (!n || n > 48) return no("a name of small letters, digits and -");
@@ -69,20 +82,25 @@ static bool shoot(const char* name, char* why, int cap) {
 
 // ---------- commands ----------
 static bool read(unsigned* n, char* words, int cap) {
-    char p[MAX_PATH + 32], b[400] = ""; snprintf(p, sizeof p, "%sdo.txt", H->dir); FILE* f = fopen(p, "rb"); if (!f) return false; size_t k = fread(b, 1, sizeof b - 1, f); fclose(f); b[k] = 0; if (char* e = strpbrk(b, "\r\n")) *e = 0;
+    char p[MAX_PATH + 32], b[400] = ""; snprintf(p, sizeof p, "%sdo.txt", H->dir); FILE* f = fopen(p, "rb"); if (!f) return false; size_t k = fread(b, 1, sizeof b - 1, f); fclose(f); b[k] = 0; char* e = strpbrk(b, "\r\n"); if (!e) return false; *e = 0; // without its end it is only half written, or too long
     char* q; *n = strtoul(b, &q, 10); if (q == b || *q != ' ') return false; snprintf(words, cap, "%s", q + 1); return true;
 }
-static void answer(unsigned n, bool ok, const char* text) {
+static void answer(unsigned n, bool ok, const char* text, const char* more = "") { // more: further lines, as they are
     AddonStageState s; s.size = sizeof s; S->state(H, &s); char p[MAX_PATH + 32], t[MAX_PATH + 40]; snprintf(p, sizeof p, "%sdone.txt", H->dir); snprintf(t, sizeof t, "%s.new", p); FILE* f = fopen(t, "wb"); if (!f) return;
     fprintf(f, "%u %s\ntext=%s\nstage=%s\nscreen=%s\nready=%d\nfront=%d\nsize=%ldx%ld\nwhy=%s\n", n, ok ? "ok" : "no", text, !s.live ? "off" : s.live == 3 ? "play" : s.live == 2 ? "clean" : "names", s.screen ? s.name : "none", s.ready, s.front, g_w, g_h, s.live ? "" : s.why);
     if (g_shoot) { AcquireSRWLockShared(&g_wordLock); fprintf(f, "go=%d\nagain=%d\nwriting=%d\nflags=%u\nhanded=%u\nwords=%u\nword=%s\nfilm=%s\nfilmwhy=%s\n", s.go, s.again, s.writing, s.flags, s.handed, g_words, g_word, film::g_state == film::ON ? "on" : "off", film::g_why); ReleaseSRWLockShared(&g_wordLock); }
-    fprintf(f, "shoot=%d\n", (int)g_shoot); fclose(f); MoveFileExA(t, p, MOVEFILE_REPLACE_EXISTING);
+    fprintf(f, "shoot=%d\n%s", (int)g_shoot, more); fclose(f); MoveFileExA(t, p, MOVEFILE_REPLACE_EXISTING);
 }
 static DWORD WINAPI run(void*) {
-    unsigned last = 0, n; char w[380], a[128]; read(&last, w, sizeof w); bool busy = false; answer(last, true, "here");
-    while (WaitForSingleObject(g_end, 30) == WAIT_TIMEOUT) {
+    unsigned last = 0, n; char w[380], a[128]; read(&last, w, sizeof w); bool busy = false; answer(last, true, "here"); DWORD asked = GetTickCount();
+    while (WaitForSingleObject(g_end, g_shoot || GetTickCount() - asked < 10000 ? 30 : 200) == WAIT_TIMEOUT) { // when nobody has asked for a while, five looks a second will do
+        if (g_dev) devRound(GetTickCount());
+
         if (g_shoot && GetTickCount() - g_heard > 6000) shootOver(": no word for six seconds"); // killed, perhaps: nothing of it stays
-        if (!read(&n, w, sizeof w) || n == last) continue; last = n; g_heard = GetTickCount(); a[0] = 0; bool ok; int ms; char e;
+        if (!read(&n, w, sizeof w) || n == last) continue; last = n; asked = GetTickCount(); if (strncmp(w, "dev ", 4)) g_heard = asked; a[0] = 0; bool ok; int ms; char e;
+        if (!strncmp(w, "dev ", 4)) { // its answers have keys of their own, "text" is the reason for a no
+            static const char OFF[] = "text=the commands are switched off: main menu > Addons > Stage > Commands\n"; ok = g_dev && dev(w + 4); if (ok) g_signed = 1; const char* r = g_dev ? g_reply : OFF; if (!ok && !busy) H->log(H, "dev, refused: %.*s", (int)strcspn(r, "\n"), r); busy = !ok;
+            char fps[32] = ""; if (ok && !strcmp(w, "dev state")) snprintf(fps, sizeof fps, "fps=%ld\n", GetTickCount() - (DWORD)g_fpsAt < 3000 ? (long)g_fps : 0); std::string m = std::string(r) + fps; char* t = ok ? 0 : strstr(&m[0], "text="); if (t) { snprintf(a, sizeof a, "%s", t + 5); a[strcspn(a, "\n")] = 0; } answer(n, ok, a, ok ? m.c_str() : ""); continue; }
         if (!strcmp(w, "state")) ok = true; else if (!strncmp(w, "shot ", 5)) ok = shoot(w + 5, a, sizeof a);
         else if (!strcmp(w, "shoot on")) { ok = S->run(H, w, a, sizeof a); g_shoot = ok; } else if (!strcmp(w, "shoot off")) { ok = true; shootOver(""); }
         else if (!strcmp(w, "card")) { ok = g_shoot && readCard(); if (!ok) strcpy(a, "no card"); } else if (!strncmp(w, "say ", 4)) { ok = g_shoot != 0; if (ok) H->print(H, w + 4); }
@@ -93,10 +111,10 @@ static DWORD WINAPI run(void*) {
         else ok = S->run(H, w, a, sizeof a);
         if (!ok && !busy) H->log(H, "refused: %s", a); busy = !ok; answer(n, ok, a); // only the first of several
     }
-    return 0;
+    if (g_dev) dev("leave"); return 0;
 }
 static bool stop() { SetEvent(g_end); bool ok = WaitForSingleObject(g_thread, 2500) == WAIT_OBJECT_0; if (ok) { film::leave(); CloseHandle(g_thread); CloseHandle(g_end); drop(); char p[MAX_PATH + 32]; snprintf(p, sizeof p, "%sdone.txt", H->dir); DeleteFileA(p); } return ok; }
 static const Addon g_addon = {ADDON_ABI, "Stage, for developers", frame, stop};
 SWLPAD_ADDON {
-    H = host; if (host->abi != ADDON_ABI || !(S = host->stage(host, 1))) return 0; g_end = CreateEventA(0, TRUE, FALSE, 0); commands(); g_thread = CreateThread(0, 0, run, 0, 0, 0); return g_thread ? &g_addon : 0;
+    H = host; if (host->abi != ADDON_ABI || !(S = host->stage(host, 2))) return 0; char v[8]; host->setting(host, "Commands", "0", v, sizeof v); g_dev = atoi(v) == 1; if (g_dev) host->command(host, "dev", "the commands of the assistant: stop, go", devTyped); g_end = CreateEventA(0, TRUE, FALSE, 0); commands(); g_thread = CreateThread(0, 0, run, 0, 0, 0); return g_thread ? &g_addon : 0;
 }

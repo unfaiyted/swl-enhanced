@@ -8,18 +8,8 @@
 #   tools/stage tour [FILE]       a list of these commands, one a line; tools/tours/all.txt if none is given
 #   tools/stage focus             brings the game's window to the front, which nothing else here does
 # STAGE_DIR: the addon's folder. STAGE_OUT: where pictures go. STAGE_WAIT: seconds to wait until the game is in front and nobody touches it.
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; D="${STAGE_DIR:-$HOME/.local/share/Steam/steamapps/common/Secret World Legends/swlpad/addons/stage}"; O="${STAGE_OUT:-$root/build/showcase}"; W="${STAGE_WAIT:-60}"; CLASS=steam_app_215280
-die() { echo "stage: $*" >&2; exit 1; }
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ME=stage; . "$root/tools/ask.sh"; O="${STAGE_OUT:-$root/build/showcase}"; W="${STAGE_WAIT:-60}"; CLASS=steam_app_215280
 [ $# -gt 0 ] || { sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
-answer=""; get() { sed -n "s/^$1=//p" <<< "$answer" | head -1; }
-send() { # one command; false if the addon says no. Only one at a time, also from two terminals
-    [ -e "$D/addon.dll" ] || die "the addon is not installed: ./install.sh stage, then switch it on in the settings under Addons"
-    [ -e "$D/done.txt" ] || die "the addon does not run: start the game and switch on Stage in the settings under Addons"
-    exec 7> "${XDG_RUNTIME_DIR:-/tmp}/swlpad-stage.lock"; flock -w 60 7 || die "another command does not come to an end"
-    local n; n=$(( $(date +%s%3N) % 4000000000 )); [ "$(cut -d' ' -f1 "$D/do.txt" 2>/dev/null)" != "$n" ] || n=$((n+1)); echo "$n $*" > "$D/do.new"; mv "$D/do.new" "$D/do.txt"
-    for ((i = 0; i < 500; i++)); do answer=$(cat "$D/done.txt" 2>/dev/null); case "$answer" in "$n "*) break;; esac; sleep .05; done; flock -u 7
-    case "$answer" in "$n ok"*) return 0;; "$n no"*) return 1;; esac; answer="text=no answer. Is the game running, and is it drawing?"; return 1
-}
 begin() { # waits for the player to let go
     local told; for ((s = 0; ; s++)); do send start "$@" && { echo "stage: on, $(get stage)"; return; }; case "$(get text)" in *"not in front"*|*"player is busy"*) [ $s -lt "$W" ] || die "$(get text)"; [ -n "$told" ] || echo "stage: waiting until the game is in front and nobody touches it"; told=1; sleep 1;; *) die "$(get text)";; esac; done
 }

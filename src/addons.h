@@ -47,10 +47,12 @@ static void hSave(const AddonHost* h, const char* k, const char* v) { char p[MAX
     say("addon %s: %s could not be saved (%lu)", h->name, k, GetLastError()); }
 
 // ---------- lines for the chat window: say.xml, printed by the UI when the number in state.xml goes up ----------
-struct Line { unsigned n; std::string text; }; static std::vector<Line> g_lines; static SRWLOCK g_lineLock = SRWLOCK_INIT; static volatile unsigned g_line;
+struct Line { unsigned n; std::string text; int dev = 0; }; /* dev: no line for the chat but an order for our UI, for tools/dev, with this number */ static std::vector<Line> g_lines; static SRWLOCK g_lineLock = SRWLOCK_INIT; static volatile unsigned g_line;
 static volatile LONG g_following; static volatile DWORD g_followEnd; // the addon "follow" walks after somebody: it says so in lines for our UI, "[follow] 1 ..." and "[follow] 0 ..."
 static void following(bool v) { if (!v && g_following) g_followEnd = GetTickCount(); g_following = v; }
-static void hPrint(const AddonHost* h, const char* t) { if (t && !strcmp(h->name, "follow") && !strncmp(t, "[follow] ", 9) && (t[9] == '0' || t[9] == '1')) following(t[9] == '1'); AcquireSRWLockExclusive(&g_lineLock); if (!g_line) g_line = GetTickCount() / 1000; g_lines.push_back({++g_line, t ? t : ""}); if (g_lines.size() > 20) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lineLock); }
+static void addLine(const char* t, int dev) { AcquireSRWLockExclusive(&g_lineLock); if (!g_line) g_line = GetTickCount() / 1000; g_lines.push_back({++g_line, t, dev}); if (g_lines.size() > 20) g_lines.erase(g_lines.begin()); ReleaseSRWLockExclusive(&g_lineLock); }
+static void (*g_heard)(const char* who, const char* text); static void (*g_tick)(); // devhand.h: what addons say, and a turn twice a second
+static void hPrint(const AddonHost* h, const char* t) { if (t && !strcmp(h->name, "follow") && !strncmp(t, "[follow] ", 9) && (t[9] == '0' || t[9] == '1')) following(t[9] == '1'); addLine(t ? t : "", 0); if (g_heard) g_heard(h->name, t ? t : ""); }
 
 // ---------- panels: painted on the CPU, and only when something in them changed ----------
 struct Cmd { bool text; int align; float x, y, w, h, r; unsigned col; std::wstring s; bool operator==(const Cmd& o) const { return text == o.text && align == o.align && x == o.x && y == o.y && w == o.w && h == o.h && r == o.r && col == o.col && s == o.s; } };
@@ -177,6 +179,9 @@ static void command(int id, const char* words) { // the UI saw a command of an a
     Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.id == id) c = q; for (auto& q : g_entries) if (q.id == id) { c.slot = q.slot; c.run = q.run; } ReleaseSRWLockShared(&g_cmdLock); if (!c.run) return;
     AcquireSRWLockExclusive(&g_lock); if (c.slot->a || c.slot->lua) c.run(words); ReleaseSRWLockExclusive(&g_lock);
 }
+static bool typed(const char* name, const char* words) { // as if the player had typed it, from a thread of ours that holds no lock. Looked up under the lock, so that its addon cannot go away meanwhile
+    AcquireSRWLockExclusive(&g_lock); Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && q.run && !strcmp(q.name, name)) c = q; ReleaseSRWLockShared(&g_cmdLock); bool ok = c.run && (c.slot->a || c.slot->lua); if (ok) c.run(words); ReleaseSRWLockExclusive(&g_lock); return ok;
+}
 // ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step or Key=Title|c|words of a chat command of the addon, without the slash ----------
 struct Option { char key[25], title[64], def[40]; bool number, act; double min, max, step; };
 static std::vector<Option> options(const char* addon) {
@@ -188,10 +193,10 @@ static std::vector<Option> options(const char* addon) {
     }
     return o;
 }
-static void setOption(const char* what, const char* val) { // "addon.Key"; only what options.ini allows
-    char name[25] = ""; const char* k = strchr(what, '.'); if (!k || k - what > 24) return; memcpy(name, what, k - what); k++; if (!goodName(name)) return;
-    for (auto& o : options(name)) if (!o.act && !strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return;
-        char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); if (inifile::click(f, k, val)) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return; } // the change restarts the addon
+static bool setOption(const char* what, const char* val) { // "addon.Key"; only what options.ini allows. True: it is written
+    char name[25] = ""; const char* k = strchr(what, '.'); if (!k || k - what > 24) return false; memcpy(name, what, k - what); k++; if (!goodName(name)) return false;
+    for (auto& o : options(name)) if (!o.act && !strcmp(o.key, k)) { char* e; double v = strtod(val, &e); if (e == val || *e || !(o.number ? v >= o.min && v <= o.max : v == 0 || v == 1)) return false;
+        char f[MAX_PATH + 80]; snprintf(f, sizeof f, "%s%s\\addon.ini", g_root, name); bool ok = inifile::click(f, k, val); if (ok) say("addon %s: %s=%s", name, k, val); else say("addon %s: %s could not be set to %s, as addon.ini cannot be written now", name, k, val); return ok; } return false; // the change restarts the addon
 }
 static void again(const char* name) { AcquireSRWLockShared(&g_lock); for (auto s : g_slots) if (s->kept && pad::ieq(s->name, name)) s->again = true; ReleaseSRWLockShared(&g_lock); } // switched on in the menu, though it is on in the file already
 static void newest(const char* dir, FILETIME* t) { // of a Lua addon's files, any of which restarts it
@@ -226,7 +231,7 @@ static void scan() {
     }
     if (!off.empty()) notice("The game ended early twice, so these addons stay off: %s", off.c_str()); // seen at the login already. In the world our UI asks, see SwlPadAgain
 }
-static DWORD WINAPI run(void*) { ownCommands(); do scan(); while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
+static DWORD WINAPI run(void*) { ownCommands(); do { scan(); if (g_tick) g_tick(); } while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
 static void start(const char* dir, const char* iniFile, void (*log)(const char*, ...)) {
     say = log; snprintf(g_root, sizeof g_root, "%sswlpad\\addons\\", dir); snprintf(g_scripts, sizeof g_scripts, "%sScripts\\", dir); lstrcpynA(g_ini, iniFile, sizeof g_ini); g_stopping = CreateEventA(0, TRUE, FALSE, 0); g_thread = CreateThread(0, 0, run, 0, 0, 0);
 }
@@ -237,7 +242,7 @@ static bool stop() { // the loader has already stopped calling draw()
 // The rows of the settings page, for bar.xml: values from swlpad.ini, titles from each addon.ini.
 static std::string escaped(const char* s) { std::string t; for (; *s && t.size() < 280; s++) { if (*s == '&') t += "&amp;"; else if (*s == '<') t += "&lt;"; else if (*s == '"') t += "&quot;"; else if ((BYTE)*s >= 32) t += *s; } return t; }
 static int lines(char* o, int cap) { // say.xml
-    std::string t = "<Say>\n"; char l[64]; AcquireSRWLockShared(&g_lineLock); for (auto& x : g_lines) { snprintf(l, sizeof l, "<L n=\"%010u\" t=\"", x.n); t += l + escaped(x.text.c_str()) + "\"/>\n"; } ReleaseSRWLockShared(&g_lineLock); t += "</Say>\n";
+    std::string t = "<Say>\n"; char l[64]; AcquireSRWLockShared(&g_lineLock); for (auto& x : g_lines) { if (x.dev) snprintf(l, sizeof l, "<D n=\"%010u\" i=\"%d\" c=\"", x.n, x.dev); else snprintf(l, sizeof l, "<L n=\"%010u\" t=\"", x.n); t += l + escaped(x.text.c_str()) + "\"/>\n"; } ReleaseSRWLockShared(&g_lineLock); t += "</Say>\n";
     if ((int)t.size() >= cap) { *o = 0; return 0; } strcpy(o, t.c_str()); return (int)t.size();
 }
 static int state(const char* name) { // 1 running, 0 off, 2 switched on but not running, 3 kept off after two starts that ended early

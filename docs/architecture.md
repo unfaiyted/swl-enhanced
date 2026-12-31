@@ -31,6 +31,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
 | `click.h` | which presses in our screens are felt, and what the UI corrects about it |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends, and the mode in which the player plays and is filmed; its Windows side ([stage.md](stage.md)). The director's camera and card are in `addons/stage` ([showcase.md](showcase.md)) |
+| `dev.h`, `devhand.h` | our own chat commands for `tools/dev`: the list, when an answer is complete, and putting back after a sequence; its Windows side ([stage.md](stage.md#commands-from-a-shell-toolsdev)) |
 | `front.h`, `early.h` | the screens before the world, and what the client does there ([login.md](login.md)) |
 | `core.cpp` | pad thread, input injection, sticks, pointer mode, test display |
 | `circle.h`, `place.h` | abilities placed on the ground: which button does what (testable), and the client's side of it |
@@ -58,6 +59,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `now <n> <opening> <screen>` says that the UI went to another of its screens by itself; 256 is added for one beside the game. Chat, map and screens beside the game are handled differently in the DLL, so it must know. It answers by changing `m`, which `SwlPadBar.onState` recognises as an echo. If the DLL closes a screen within 0.6 s of the game opening another one over it, the UI asks for the new one again
 - `beside <n> 0|1` says whether our map window is open beside the game, so that Escape has something to close
 - `stage <n> <screen> <deep> <names hidden> <last press> <let through>` tells the stage how things are, twice a second and on every change; `stage <n> no <screen> <why>` refuses a screen, `stage <n> stop <why>` ends it. `stage <n> play <names hidden> <what goes on> <reports handed in>` is said instead while the player plays for a film: 1 a fight, 2 a loot window, 4 a conversation, added up. Sent only while it is on
+- `dev <n> <job> ok`, `no <why>` or `over` answers what `tools/dev` asked of the UI: a line `<D n= i= c="cost 60"/>` in `say.xml`, between those for the chat ([stage.md](stage.md#commands-from-a-shell-toolsdev))
 - `press <n> <key>` closes the screen and taps that key once (`NONE` only closes)
 
 `<n>` counts up because the game merges identical consecutive lines. The line prefix must match exactly, so chat text cannot pass. `set` accepts only known sections and plain values. `press` refuses Alt and Ctrl, except Ctrl+R (send mission report) and Ctrl+Shift+F1 (reload the UI).
