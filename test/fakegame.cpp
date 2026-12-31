@@ -122,6 +122,7 @@ int main(int c, char**) {
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "perf") && (int)n / 5000 > step) { step = (int)n / 5000; Sleep(70); } // a long frame now and then, for the counter "watch"
+        if (is("FAKE_DO", "perf") && frames % 4 == 0) { static bool away; bool now = GetFileAttributesA("away.txt") != INVALID_FILE_ATTRIBUTES; if (now != away || (now && GetForegroundWindow() == h)) { SetForegroundWindow((away = now) ? GetDesktopWindow() : h); DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); printf("in front: %s\n", p == GetCurrentProcessId() ? "the game" : "another window"); fflush(stdout); } } // another window is in front for as long as the file is there
         if (is("FAKE_DO", "jump") && n > 3200 && !step) { step++; POINT p; GetCursorPos(&p); rawPos(p.x - 80, p.y); } // the pointer is put elsewhere, once
         if (is("FAKE_DO", "mouse") && n > 3200 && step < 20) { step++; INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = -2; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); }
         if (is("FAKE_DO", "aim")) { // 1 s: aims. 2 s: a hand moves the mouse. 3.5 s: a pointer. 4 s: the hand again

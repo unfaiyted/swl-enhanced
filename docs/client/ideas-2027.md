@@ -38,7 +38,7 @@ Which zone is coming is known from the client's number, or sooner from its first
 
 ## 3. Fewer frames behind another window: `resting`
 
-**PROVEN.** Minimised, the client works only every 500 ms (0x421071). Behind another window it draws at full speed. `resting` holds the frames there to `RestFps` (30), with the exact wait of `limit`. Not in a fight and not while a zone loads. When the game is in front again, the next frame is a normal one.
+**PROVEN.** Minimised, the client works only every 500 ms (0x421071). Behind another window it draws at full speed. `resting` holds the frames there to `RestFps` (30), with the exact wait of `limit`. Not if the player left during a fight or a loading screen; what begins while he is away is not noticed, as the core reads the UI's words only while the game is in front. When the game is in front again, the next frame is a normal one.
 
 ## 4. How a frame is handed to Windows
 

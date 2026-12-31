@@ -66,7 +66,7 @@ static bool set(bool on) { bool ok = byte(g_at[0], on ? 0 : 1); ok = byte(g_at[1
 namespace limit { static volatile LONG g_on; static bool can(char* why, int size) { snprintf(why, size, "ready"); return true; } static bool set(bool on) { g_on = on; return true; } }
 
 // ---------- resting: fewer frames while another window is in front, kept in frame() too ----------
-// Not in a fight, not while a zone loads (it would load slower), and not while Perf compares. That another window is in front is seen within 0.2 s; that ours is back, at the next frame.
+// Not if there was a fight or a zone was loading when the player left (what our UI says is only read while the game is in front, so this stays until he is back), and not while Perf compares. That another window is in front is seen within 0.2 s; that ours is back, at the next frame.
 namespace resting { static volatile LONG g_on, g_now, g_frames, g_waited; static bool can(char* why, int size) { snprintf(why, size, "ready"); return true; } static bool set(bool on) { g_now = 0; g_frames = g_waited = 0; g_on = on; return true; }
 static int tell(char* o, int size) { LONG n = InterlockedExchange(&g_frames, 0), ms = InterlockedExchange(&g_waited, 0); return std::min(snprintf(o, size, "%ld frames while another window was in front, %.1f s of rest between them", n, ms / 1e3), size - 1); } }
 
