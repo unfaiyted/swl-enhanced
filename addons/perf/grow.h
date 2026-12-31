@@ -12,8 +12,8 @@ struct Column { const char* name; bool real, sum; float by; }; // real: from the
 static const Column COLS[COLUMNS] = {{"DrawCalls", true, false, 1}, {"State Changes", true, false, 1}, {"Triangles per Frame", true, false, 1}, {"World Render Objects", false, false, 1}, {"Characters", false, false, 1}, {"SimpleDynels", false, false, 1}, {"Streamed Meshes", false, true, 1}, {"Shader Compilations", false, true, 1}, {"Used Texture Size", false, false, 1 / 1024.f},
     {"Used Vertex Buffer", false, false, 1 / 1024.f}, {"RT Pool Allocated VRAM", true, false, 1}, {"Main thread time", true, false, 1}, {"Render thread time", true, false, 1}, {"Thread Sync Time", true, false, 1}, {"Thread Job Wait", true, false, 1}, {"Scaleform Time", true, false, 1}, {"Step Time", true, false, 1}, {"Step Particles Time", true, false, 1}, {"Sync Loads Time", true, true, 1}};
 static const volatile LONG *g_now, *g_cols[COLUMNS], *g_total, *g_particles; static const volatile float* g_query; static HANDLE g_thread; static CRITICAL_SECTION g_lock; static bool g_ready; static int g_last; static float g_asked; static LONGLONG g_sun; static stutter::Frame g_old[2];
-static float g_gpu[SIZE]; static volatile LONG g_ui[SIZE], g_uiCount, g_opened; // for the same frames: waiting for the graphics card in ms, opening files for the UI in microseconds
-static struct Sum { double col[COLUMNS] = {}, lost = 0, gpu = 0, rest = 0, ui = 0; int n = 0, late = 0, asked = 0, looks = 0, front = 0, by[stutter::CAUSES] = {}; stutter::Frame worst; } g_sum; static ULONGLONG g_busy, g_own, g_server; static DWORD g_at, g_drawn;
+static float g_gpu[SIZE], g_uiMs[SIZE]; static volatile LONG g_ui[SIZE], g_uiCount, g_opened; // for the same frames: waiting for the graphics card in ms, opening files for the UI in microseconds
+static struct Sum { double col[COLUMNS] = {}, lost = 0, gpu = 0, rest = 0, ui = 0; int n = 0, late = 0, asked = 0, looks = 0, front = 0, by[stutter::CAUSES] = {}; stutter::Frame worst; } g_sum; struct Before { ULONGLONG busy = 0, own = 0, server = 0; DWORD at = 0; }; static Before g_before; static DWORD g_drawn;
 
 // ---------- opening files for the UI ----------
 static patch::Call g_calls[16]; static int g_callCount;
@@ -45,7 +45,7 @@ static void poll() { // every 10 ms, so that a long frame is alone in its turn a
     if (often) { DWORD id = 0; GetWindowThreadProcessId(GetForegroundWindow(), &id); front = id == GetCurrentProcessId(); std::vector<float> all; for (int i = 0; i < SIZE; i++) if (float t = frame(i).total) all.push_back(t); usual = stutter::usual(all); }
     if (!n && !often) return; EnterCriticalSection(&g_lock); if (often) { g_sum.looks++; g_sum.front += front; }
     if (n && g_query) { float asked = *g_query, d = (asked - g_asked) / n; if (!(d >= 0 && d < 1e5f)) d = 0; g_asked = asked; LONGLONG sun = tweak::sunglow::g_waited; if (tweak::sunglow::g_freq) d += (float)((sun - g_sun) * 1e3 / tweak::sunglow::g_freq / n); /* the client counts this wait nowhere */ g_sun = sun; for (int k = 0; k < n; k++) g_gpu[(g_last + k) % SIZE] = d; }
-    for (; n; n--, g_last = (g_last + 1) % SIZE) { g_sum.n++; for (int c = 0; c < COLUMNS; c++) g_sum.col[c] += value(c, g_last); stutter::Frame f = frame(g_last); f.gpu = g_gpu[g_last]; float ui = InterlockedExchange(&g_ui[g_last], 0) / 1000.f; f.load += ui; g_sum.ui += ui; g_sum.gpu += f.gpu; g_sum.asked += f.gpu >= 1; g_sum.rest += f.total - std::max(f.main, f.render); /* also below 0: the client's times of one frame partly belong to its neighbour, over many it evens out */ // judged is the one before it, as its neighbour is known only now
+    for (; n; n--, g_last = (g_last + 1) % SIZE) { g_sum.n++; for (int c = 0; c < COLUMNS; c++) g_sum.col[c] += value(c, g_last); stutter::Frame f = frame(g_last); f.gpu = g_gpu[g_last]; float ui = InterlockedExchange(&g_ui[g_last], 0) / 1000.f; g_uiMs[g_last] = ui; f.load += ui; g_sum.ui += ui; g_sum.gpu += f.gpu; g_sum.asked += f.gpu >= 1; g_sum.rest += f.total - std::max(f.main, f.render); /* also below 0: the client's times of one frame partly belong to its neighbour, over many it evens out */ // judged is the one before it, as its neighbour is known only now
         if (stutter::isLong(g_old[1].total, usual)) { stutter::Frame w = stutter::around(g_old[0], g_old[1], f, usual); g_sum.late++; g_sum.lost += w.total - usual; g_sum.by[stutter::cause(w)]++; if (w.total > g_sum.worst.total) g_sum.worst = w; } g_old[0] = g_old[1]; g_old[1] = f; }
     LeaveCriticalSection(&g_lock);
 }
@@ -60,9 +60,9 @@ static ULONGLONG server() {
     char* p = strstr(b, "(wineserver"); p = p ? strrchr(p, ')') : 0; unsigned long long u, k; return p && sscanf(p + 1, " %*c %*s %*s %*s %*s %*s %*s %*s %*s %*s %*s %llu %llu", &u, &k) == 2 ? (u + k) * 100000 : 0;
 }
 struct Load { double others = 0, server = 0; };
-static Load load() { // processors kept busy since the last call: by everything but the game and its wineserver, and by that
+static Load load(Before& w = g_before) { // each who asks has a "before" of its own. processors kept busy since the last call: by everything but the game and its wineserver, and by that
     FILETIME a, b, idle, k, u; DWORD t = GetTickCount(); Load r; if (!GetSystemTimes(&idle, &k, &u)) return r; ULONGLONG busy = when(k) + when(u) - when(idle); if (!GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u)) return r; ULONGLONG own = when(k) + when(u), srv = server();
-    if (g_at && t != g_at) { double ms = 1e4 * (t - g_at); if (srv && g_server) r.server = std::max(0., (double)(LONGLONG)(srv - g_server) / ms); r.others = std::max(0., ((double)(LONGLONG)(busy - g_busy) - (double)(LONGLONG)(own - g_own)) / ms - r.server); } g_busy = busy; g_own = own; g_server = srv; g_at = t; return r;
+    if (w.at && t != w.at) { double ms = 1e4 * (t - w.at); if (srv && w.server) r.server = std::max(0., (double)(LONGLONG)(srv - w.server) / ms); r.others = std::max(0., ((double)(LONGLONG)(busy - w.busy) - (double)(LONGLONG)(own - w.own)) / ms - r.server); } w.busy = busy; w.own = own; w.server = srv; w.at = t; return r;
 }
 static double calc(int* cpu) { // on the processors the render thread may use
     struct { LONG status; void* teb; HANDLE id[2]; DWORD_PTR mask; LONG a, b; } info = {}; typedef LONG (WINAPI *Query)(HANDLE, int, void*, ULONG, ULONG*); auto q = (Query)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread"); DWORD_PTR old = 0;
@@ -78,7 +78,7 @@ static int line(char* o, int size) {
         if (g_query) { add(",%.2f", s.gpu / s.n); add(",%.2f", std::max(0., s.rest / s.n)); add(",%d", 100 * s.asked / s.n); } else { add(",,%.2f", std::max(0., s.rest / s.n)); add("%s", ","); } if (g_particles && more < 0x80000000u) add(",%.0f", (double)more / s.n); else add("%s", ",");
         if (g_callCount) { add(",%ld", opened); add(",%.0f", s.ui); } else add("%s", ",,"); add(",%d", s.late); add(",%.0f", s.lost); for (int v : s.by) add(",%d", v);
         add(",%.0f", s.worst.total); add(",%s", s.late ? stutter::NAMES[stutter::cause(s.worst)] : ""); add(",%.0f", s.worst.main); add(",%.0f", s.worst.render); add(",%.0f", s.worst.load); add(",%.0f", s.worst.gpu); add(",%d", s.looks ? 100 * s.front / s.looks : 0); }
-    Load l = load(); add(",%.1f", l.others); if (g_server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::kept::g_on ? (int)(tweak::kept::g_bytes >> 20) : tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
+    Load l = load(); add(",%.1f", l.others); if (g_before.server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::kept::g_on ? (int)(tweak::kept::g_bytes >> 20) : tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
 }
 static bool stop() { bool ok = unhook(); ok = tweak::sunglow::use(tweak::sunglow::COUNTS, false) && ok; if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
 }
