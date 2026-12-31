@@ -71,7 +71,7 @@ The game has few active abilities. There are twelve real slots, and that fills o
 
 The five passive abilities are never pressed, so they are not on the bar.
 
-The second row is ours: any usable item from the bags, mounts, pets, emotes, and commands. The cross hotbar can do all of that today. It starts empty.
+The second row is ours: any usable item from the bags, mounts, pets, emotes, saved builds, and commands. The cross hotbar can do all of that today. It starts empty.
 
 - **One to five hotbars of 12 slots** (the user, 2026-12-30; before, the plan was up to four rows). See "Five hotbars" below
 - **No pages.** With 12 real slots there is nothing to hide on a second page
@@ -85,7 +85,7 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - Each has its own shape, by the number of columns: 12x1, 6x2, 4x3, 3x4, 2x6, 1x12. The rows follow from it
 - Each has its own place and size, moved with the mouse
 - Each has its own keys: none, the row 1 to =, or that row with Shift, Ctrl or Alt. The name of the key stands small on the slot. A click always works. If a key belongs to two slots, or to something of the game, the player is told
-- Every slot takes what the cross hotbar can hold: abilities, gadget, potion, items, mounts, pets, emotes. Filled by dragging and from a list. A lock keeps a slip of the mouse from moving anything
+- Every slot takes what the cross hotbar can hold: abilities, gadget, potion, items, mounts, pets, emotes, saved builds. Filled by dragging and from a list. A lock keeps a slip of the mouse from moving anything
 - A hotbar that is off is not made and costs nothing. More hotbars must not mean more work in each frame: only slots in which something moves are looked at there
 
 **Two ways to use them** (decided by the user on 2026-12-31, after the first try in the game). Both are on trial and off for somebody new:

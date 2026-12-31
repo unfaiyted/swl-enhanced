@@ -1,6 +1,6 @@
 // The column at the left of a window with the groups of what is on the right: a sign, the name, and how many things are in it. L1 / R1 go through them; the window sees to that.
 class SwlPadSide {
-    static var RH:Number = 25; static var TOP:Number = 31; // of a line; where they begin, below the two buttons
+    static var RH:Number = 23; static var TOP:Number = 31; // of a line; where they begin, below the two buttons
     var mc:MovieClip; var most:Number; var cells:Array; var groups:Array; var now:Number; var names:String;
     function SwlPadSide(p:MovieClip, n:String, x:Number, y:Number, w:Number, rows:Number, what:String) { // what: the word between the two buttons
         mc = SwlPadArt.clip(p, n); mc._x = x; mc._y = y; most = rows; cells = []; groups = []; now = 0;

@@ -66,7 +66,7 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 | page | 1 | 2 | 3 | 4 |
 
 - The four shapes in the middle of the hotbar show the page, its shape lit. Every start of the game begins on page 1.
-- Fill them in the main menu under Hotbar: L2 / R2 turns the page there, also while you carry a slot from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
+- Fill them in the main menu under Hotbar: L2 / R2 turns the page there, also while you carry a slot from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same. The group "Builds" has your saved builds and "Save as a new build": one press puts a build on or saves one. A gold line on the slot says that you wear it. Not in a fight.
 - An empty slot on page 2 to 4 does nothing. It does not jump or interact.
 - **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Hotbar > Look > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed.
 - Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.

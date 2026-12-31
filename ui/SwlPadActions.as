@@ -1,13 +1,13 @@
 // What a slot of the hotbar or a button can do, in groups with a sign each, and one sentence for everything. SwlPadCfg.ACTIONS has the keys and their names, this only sorts them; what is in no group turns up under "More".
 import com.GameInterface.LoreBase;
 class SwlPadActions {
-    // name, sign (SwlPadSign), and its actions, or what is looked up when the list opens: "bag", "quest", or a page of the mounts window
+    // name, sign (SwlPadSign), and its actions, or what is looked up when the list opens: "bag", "quest", "sets" (saved builds), or a page of the mounts window
     static var GROUPS:Array = [
         ["Abilities", "abilities", ["Q", "MOUSE1", "1", "MOUSE2", "2", "E", "Z", "C", "SHIFT+R"]], ["Potion, quick items", "flask", ["TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3"]],
-        ["From your bags", "bags", "bag"], ["Mission items", "quests", "quest"], ["Mounts", "horseshoe", 0], ["Pets", "paw", 1], ["Emotes", "smile", 2],
+        ["From your bags", "bags", "bag"], ["Mission items", "quests", "quest"], ["Mounts", "horseshoe", 0], ["Pets", "paw", 1], ["Emotes", "smile", 2], ["Builds", "character", "sets"],
         ["Targets and group", "target", ["TARGETNEXT", "TARGETPREV", "TARGETBACK", "TARGETMENU", "PARTYNEXT", "PARTYPREV", "PLAYERNEXT", "PLAYERPREV", "FOLLOW"]], ["Moving, camera", "move", ["F", "SPACE", "SHIFT", "X", "MOUSE3", "CTRL", "ALT", "ESC", "WHEELUP", "WHEELDOWN", "V"]],
         ["Our windows", "window", ["MAINMENU", "BAGS", "GEAR", "SKILLS", "QUESTS", "TRACKER", "MAPWINDOW", "TELEPORT", "RECALL", "PETS", "CHAT", "WRITE", "FOCUS"]], ["Game's windows", "lines", ["I", "N", "J", "M", "L", "Y", "H", "P", "SHIFT+V", "SHIFT+I", "SHIFT+J", "SHIFT+F", "SHIFT+G", "SHIFT+P", "O", "SHIFT+T", "B"]], ["Pages, commands", "hotbar", ["PAGE1", "PAGE2", "PAGE3", "PAGE4", "CMDMARK", "CMDPERF", "CMDCOST"]]];
-    static var MOST:Number = 13; // groups, with "More"
+    static var MOST:Number = 14; // groups, with "More"
     static var ABOUT:Object = say([
         "MAINMENU", "The menu with everything in it, as on Options.", "BAGS", "What you carry.", "GEAR", "Your equipment, your stats and your builds.", "SKILLS", "Learn abilities and passives, and choose the ones you use.", "QUESTS", "What you are doing, what is paused and what you have finished.", "TRACKER", "Goes into the quest list at the right edge of the screen.", "MAPWINDOW", "The small map. You can walk on while it is open.", "TELEPORT", "Travel to a place you have already found.", "RECALL", "Teleports you to Agartha at once.", "PETS", "The window with your mounts, pets and emotes.", "CHAT", "Read back in the chat and answer.", "WRITE", "Opens the line for writing in the chat.", "FOCUS", "Goes from one part of the screen to the next: quest list, effects, chat, minimap.",
         "F", "Talk, open, pick up: whatever is in front of you.", "SPACE", "Jump.", "SHIFT", "A quick roll out of danger.", "X", "Run faster, or get on your mount.", "MOUSE3", "You keep running until you stop it.", "CTRL", "Aims at an enemy for you.", "ALT", "Changes between aiming and the mouse pointer.", "ESC", "Closes or cancels something. If there is nothing to close, the game's menu.", "WHEELUP", "The camera comes closer.", "WHEELDOWN", "The camera goes further away.", "V", "Looks at your character from the front.",
@@ -20,7 +20,7 @@ class SwlPadActions {
     static function groups(host:SwlPadBar):Array { // [{name, sign, count, grid, items:[{id (= act), act, name, icon, coins (where it already is), left}]}], only those with something in them
         host.scanBag(); var at:Object = places(); var o:Array = []; var used:Object = {NONE:true}; for (var g:Number = 0; g < GROUPS.length; g++) {
             var G:Array = GROUPS[g]; var a:Array = []; if (G[2] instanceof Array) { for (var i:Number = 0; i < G[2].length; i++) { var k:String = G[2][i]; if (SwlPadCfg.action(k) != undefined) { a.push(item(host, k, at)); used[k] = true; } } }
-            else if (typeof(G[2]) == "string") a = things(host, G[2] == "quest", at); else a = tags(Number(G[2]), host, at); if (a.length) o.push({name:G[0], sign:G[1], count:a.length, items:a, grid:typeof(G[2]) == "string"}); }
+            else if (G[2] == "sets") { a = SwlPadSetKey.list(); for (var b:Number = 0; b < a.length; b++) { a[b].id = a[b].act; a[b].coins = at["a" + a[b].act]; } } else if (typeof(G[2]) == "string") a = things(host, G[2] == "quest", at); else a = tags(Number(G[2]), host, at); if (a.length) o.push({name:G[0], sign:G[1], count:a.length, items:a, grid:G[2] == "bag" || G[2] == "quest"}); }
         var rest:Array = []; for (var r:Number = 0; r < SwlPadCfg.ACTIONS.length; r++) if (used[SwlPadCfg.ACTIONS[r][0]] != true) rest.push(item(host, SwlPadCfg.ACTIONS[r][0], at)); if (rest.length) o.push({name:"More", sign:"dots", count:rest.length, items:rest}); return o;
     }
     static function item(host:SwlPadBar, k:String, at:Object):Object { var d:Object = host.describe(k); return {id:k, act:k, name:name(host, k), icon:SwlPadBar.path(host.look(d).icon), coins:at["a" + k]}; }
@@ -46,7 +46,8 @@ class SwlPadActions {
         if (d.kind == "pocket") { var n:Number = Number(k.charAt(6)); return SwlPadQuick.at(n - 1) == undefined ? "It uses whatever you put in the game's quick item " + n + ". Nothing is there yet. To fill it: in your bags, choose something and press Square: then \"Quick item...\"." : "It uses whatever is in the game's quick item " + n + ". To change it: in your bags, choose something and press Square: then \"Quick item...\"."; }
         if (d.kind == "spell" && ABOUT[k] == undefined) return "Place " + (d.pos - host.spellBase + 1) + " of your ability bar. Menu > Abilities is where you choose what is in it.";
         if (d.kind == "item") { var e:Object = host.items["i" + d.id]; return e == undefined ? "You have none of these in your bags now. The slot works again when you do." : "Uses one from your bags. You have " + e.count + "."; }
+        if (d.kind == "set") return SwlPadSetKey.about(d.id);
         if (d.kind == "tag") { if (d.id < 3) return d.id == 1 ? "One of your mounts, a different one each time. If you marked favourites, one of those." : "One of your pets, a different one each time. If you marked favourites, one of those."; var t:Number = SwlPadPets.kindOf(d.id); return t == SwlPadPets.MOUNTS ? "Gets on this mount, or off it." : t == SwlPadPets.PETS ? "Calls this pet, or sends it away." : "Your character does this."; }
-        if (k.substr(0, 4) == "PAGE") return "Shows page " + k.charAt(4) + " of the hotbar. R1 and " + SwlPadHint.word("shape") + " does the same."; if (in_(k, GROUPS[10][2])) return "The game's own window, for the pointer, unless ours takes its place (see Settings)."; return ABOUT[k] == undefined ? "" : ABOUT[k];
+        if (k.substr(0, 4) == "PAGE") return "Shows page " + k.charAt(4) + " of the hotbar. R1 and " + SwlPadHint.word("shape") + " does the same."; if (in_(k, GROUPS[11][2])) return "The game's own window, for the pointer, unless ours takes its place (see Settings)."; return ABOUT[k] == undefined ? "" : ABOUT[k];
     }
 }
