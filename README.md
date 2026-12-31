@@ -9,7 +9,7 @@ An unofficial mod for **Secret World Legends** that adds what the game never had
 A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
-> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense over USB**, the game in English. There is an installer for Windows, but nobody has tried the mod in the game there yet.
+> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English. A first try on a real Windows PC worked at once (2026-12-30); there is little experience there yet, and no measurement.
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
@@ -47,7 +47,7 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 | Work of the thread that holds the game back | | | -31% |
 | Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
-These numbers are from 29 December 2026, with `latent` on. That switch is no longer recommended, as it changes who can be targeted, so expect about 3.5% fewer frames than "On" says until it is measured anew.
+Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Visibility answers one frame later"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
 
 That is a place full of people, where the mod helps most. Running through a zone of the open world, one round each:
 
@@ -72,7 +72,7 @@ That is a place full of people, where the mod helps most. Running through a zone
 
 > Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the first table in Agartha, standing still, in 8 pairs of 20 seconds; the second in one round each, so it is less certain. In the round before those, right after switching, the game still made about 100 shaders, with hitches; we are working on that. Other places and computers will differ, and Windows has not been tried. If the graphics card is your limit, expect less.
 
-All this is on when you install the mod for the first time. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md). What is built and waits for a trial: [docs/trials.md](docs/trials.md).
+All this is on when you say yes to Perf at the first start. Every part is a switch of its own in the main menu under Addons > Perf, with a card that says what it does and what was measured, and `/perf ab off now` measures it on your computer. More: [docs/perf-addon.md](docs/perf-addon.md), [docs/performance.md](docs/performance.md). What is built and waits for a trial: [docs/trials.md](docs/trials.md).
 
 ## Features
 
@@ -89,22 +89,25 @@ All this is on when you install the mod for the first time. Every part is a swit
 - The controller on the login screens and the character list
 - Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
 - Addons in Lua or as DLLs, which reload while the game runs, with a window of their own that explains every setting ([docs/addons.md](docs/addons.md))
+- Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons, with a small button that opens them ([docs/native.md](docs/native.md))
+- The controller in the game's launcher
+- Rumble in the menus (addon, off at first; [docs/rumble.md](docs/rumble.md))
+- Enemies that fall when your blow lands, not before (addon Looks, off at first; [docs/addons.md](docs/addons.md#looks))
 
 **Built and tested outside the game, not yet confirmed in it**
 
-- Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons ([docs/native.md](docs/native.md))
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Following a member of your group (addon, off at first; [docs/follow.md](docs/follow.md))
-- Rumble: hits, dodging, low health and finds can be felt (addon, off at first, not yet tried in the game; [docs/rumble.md](docs/rumble.md))
-- Enemies that fall when your blow lands, not before (addon Looks, off at first; [docs/addons.md](docs/addons.md#looks))
+- Rumble in fights: hits, dodging, low health and finds, and if you want your own blows and the shakes of the picture
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only
 
 **Missing**
 
-- Windows in practice: the installer is there, but the mod needs somebody to try it in the game ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
-- DualSense over Bluetooth is untested, other controllers only work if they appear as an Xbox-style one
-- Vibration, light bar and motion
+- Windows over a longer time: a first try worked, but how much Perf gains there is not measured ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
+- Steam Deck: not tried yet, planned ([docs/roadmap.md](docs/roadmap.md#steam-deck-wanted))
+- Controllers other than the DualSense only work if they appear as an Xbox-style one
+- Light bar, adaptive triggers and motion
 - Names in character creation need a keyboard, and so does the login with name and password
 - Our own texts are in English only
 - PvP has had no testing
@@ -115,18 +118,18 @@ What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md
 
 Install the game in Steam and start it once. Then close it and its launcher.
 
-> There is no finished version yet. Until then the short lines say so and stop; the ones for [test versions](#test-versions) take what there is, and as long as there is none of those either, use the way [below](#building-it-yourself-linux).
+> There is no finished version yet, only test versions. So for now the lines here take those (`-Pre`, `pre`). Once there is a finished one, they get shorter.
 
 **Windows 10 and 11:** open PowerShell (Start, type "PowerShell", Enter; not as administrator) and paste this line:
 
 ```powershell
-irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
 ```
 
 **Linux** (needs `curl` and `python3`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
 Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
@@ -155,7 +158,7 @@ It needs no administrator, changes no setting of Windows, and sends nothing abou
 
 ### Test versions
 
-For trying out what is not finished. The line remembers it, so later the short one is enough:
+For trying out what is not finished; for now that is all there is. The line remembers it, so later the short one is enough: `irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex` on Windows, `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash` on Linux.
 
 | | Windows: behind `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1)))` | Linux: behind `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s --` |
 |---|---|---|

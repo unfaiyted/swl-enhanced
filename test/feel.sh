@@ -1,0 +1,9 @@
+#!/bin/sh
+# addons/rumble: its two places in the installed client, run with the client's own shake and its own way of showing results. No game. Then the addon in the real DLL: another client is left alone.
+cd "$(dirname "$0")/.." || exit 1; trap "\"$PWD/tools/winedone\"" EXIT; D="$HOME/.local/share/Steam/steamapps/common"; W="$D/Proton - Experimental/files/bin"; export WINEPREFIX="${TESTPFX:-$PWD/build/test/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="; mkdir -p "$WINEPREFIX"
+toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wall -Wno-misleading-indentation -Isrc -o build/test/findfeel.exe test/findfeel.cpp || exit 1
+t=$(mktemp build/test/said.XXXXXX); env -u DISPLAY -u WAYLAND_DISPLAY nice -n 15 timeout 120 "$W/wine" build/test/findfeel.exe "Z:$D/Secret World Legends/SecretWorldLegendsDX11.exe" > "$t"; r=$?; tr -d '\r' < "$t"; grep -q '^PASS' "$t" || { echo "FAIL findfeel: ended without a result"; r=1; }; rm -f "$t"; "$W/wineserver" -k
+T=build/test; U="$T/Data/Gui/Custom/Flash/SwlPad"; A="$T/swlpad/addons"; L="$T/swlpad.log"; rm -rf "$T/swlpad" "$T/Data" "$T/Scripts"; mkdir -p "$U" "$A/rumble" "$T/Scripts"; rm -f "$L"; cp build/addons/rumble/* "$A/rumble/"; printf '[Settings]\nShakes=1\nBlows=1\n' > "$A/rumble/addon.ini"; { cat test/test.ini; printf '\n[Addons]\nrumble=1\n'; } > "$T/swlpad.ini"; : > "$T/ClientLog.txt"; cp build/swlpad_core.dll "$T/"
+FAKE_MS=5000 ./test/headless.sh > /dev/null; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; r=1; fi; }
+ck "in another client: says so, and the rest of the addon works" 'grep -q "shakes: this client is not as expected" $L && grep -q "blows: this client is not as expected" $L && grep -q "addon rumble: started" $L && grep -q "^frames" $T/out.txt'
+[ $r = 0 ] || cat "$L"; rm -rf "$T/swlpad" "$T/Data" "$T/ClientLog.txt" "$T/Scripts"; cp test/test.ini "$T/swlpad.ini"; [ $r = 0 ] && echo "PASS feel"; exit $r

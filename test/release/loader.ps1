@@ -13,8 +13,8 @@ function Start-Stand([string]$dir, [string]$name, [int]$ms) { # the stand-in und
     $env:FAKE_MS = "$ms"
     $p = Start-Process -FilePath (Join-Path $dir $name) -WorkingDirectory $dir -PassThru -RedirectStandardOutput (Join-Path $dir 'out.txt') -RedirectStandardError (Join-Path $dir 'err.txt')
     $null = $p.Handle # or the exit code is lost
-    # a 32-bit program shows its 32-bit DLLs only to another one
-    $look = "foreach (`$i in 1..20) { `$m = @((Get-Process -Id $($p.Id) -ErrorAction SilentlyContinue).Modules | Where-Object { `$_.ModuleName -like 'faultrep*' -or `$_.ModuleName -like 'swlpad*' } | ForEach-Object { `$_.FileName }); if (`$m -match 'perf') { break }; Start-Sleep -Milliseconds 300 }; `$m"
+    # a 32-bit program shows its 32-bit DLLs only to another one. What was seen last stays, also when the program has ended meanwhile: this Windows may take seconds to start the other one
+    $look = "foreach (`$i in 1..20) { `$n = @((Get-Process -Id $($p.Id) -ErrorAction SilentlyContinue).Modules | Where-Object { `$_.ModuleName -like 'faultrep*' -or `$_.ModuleName -like 'swlpad*' } | ForEach-Object { `$_.FileName }); if (`$n.Count) { `$m = `$n }; if (`$m -match 'perf|swlpad_launcher_') { break }; Start-Sleep -Milliseconds 300 }; `$m"
     $script:loaded = @(& "$env:windir\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command $look)
     if (-not $p.WaitForExit($ms + 30000)) { $p.Kill(); Say 'it had to be stopped' }
     Say "$name ended with $($p.ExitCode), its modules of ours:"
@@ -58,7 +58,7 @@ try {
     Ok 'the next start clears away what the last one left' (@(Get-ChildItem -LiteralPath (Join-Path $dir 'swlpad\run') -Filter '*.dll' | Where-Object { $_.Name -match "_$($first)_" }).Count -eq 0)
     [IO.File]::Delete((Join-Path $dir 'swlpad.log'))
     $its = Join-Path $dir 'swlpad_launcher.log'
-    Ok 'neither core nor addons start in the launcher' ((Start-Stand $dir 'ClientPatcher.exe' 4000) -eq '')
+    Ok 'neither core nor addons start in the launcher' ((Start-Stand $dir 'ClientPatcher.exe' 8000) -eq '')
     Ok 'and the controller stays off there' ([IO.File]::ReadAllText($its) -match 'no controller is read')
     Ok 'its DLL runs from the folder of the game, too' ([bool]($script:loaded -match 'swlpad\\run\\swlpad_launcher_'))
     $ini = Join-Path $dir 'swlpad.ini'

@@ -73,6 +73,7 @@ Copy `addons/status`, the example, to `addons/<name>`; `./build.sh` builds every
 - `host->stage` belongs to our developer's tool for taking pictures ([stage.md](stage.md)) and returns null for every other addon. It came with interface 4.
 - `host->rest(host, time)`, from `frame` only: this frame is shown no sooner than at that `QueryPerformanceCounter` time, at most 100 ms later. The core waits, after all addons have drawn. It came with interface 6.
 - `host->rumble(host, steps, count)` lets the controller rumble, for example `AddonRumble s[] = {{200, 80, 90}, {60, 0, 60}};`: strong motor, light motor, milliseconds. 2 seconds at most; several at once are mixed. It came with interface 6, see [rumble.md](rumble.md).
+- `host->feel(host, what, steps, count)` says how a button in our own screens feels: a step (`FEEL_MOVE`), each further one while held (`FEEL_HELD`), another button (`FEEL_PRESS`), back (`FEEL_BACK`), nothing more in that direction (`FEEL_END`, not used yet), refused, done. The core plays it itself at the press. Steps under 60 ms last half as long again on pads other than the DualSense. Null and 0 take it back. It came with interface 8.
 - `host->person(host, text, who, otherwise, run)` puts an entry into the menu for another player, see [below](#entries-in-the-menu-for-a-player). It came with interface 7.
 - `stop` must end every thread and undo every hook the addon made.
 
@@ -176,7 +177,7 @@ A crash takes the game with it. If it happens within the first 120 frames, the a
 
 ## Rumble
 
-`addons/rumble` lets the controller rumble when you are hit, low on health, dodge or find something rare. `/rumble test` plays all patterns. Everything about it: [rumble.md](rumble.md).
+`addons/rumble` lets the controller rumble at each press in our menus, when you are hit, low on health, dodge, find something rare, finish a quest, and, if you want, when your blows land and when the game shakes the picture. `/rumble test` plays all patterns. Everything about it: [rumble.md](rumble.md).
 
 ## Limits
 

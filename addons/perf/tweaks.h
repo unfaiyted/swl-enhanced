@@ -129,9 +129,11 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_cold.h"
 #include "t_bones.h"
 #include "t_starts.h"
+#include "t_letgo.h"
 #include "t_news.h"
 #include "t_told.h"
 #include "t_tide.h"
+#include "t_sunglow.h"
 #include "t_gather.h"
 #include "t_steps.h"
 #include "t_umbra.h"
@@ -224,6 +226,7 @@ static Tweak g_all[] = {
     {"range", "LookRange", "smoke, sparks and marks only up to 100 m", LOOK, looks::can, looks::set<looks::RANGE>, looks::tick, 0},
     {"latent", "Latent", "visibility answers one frame later, no waiting for them; what comes into view may be missing for a frame", LOOK, latent::can, latent::set, 0, 0},
     {"tide", "LookTide", "water in view is drawn without waiting for the answer whether it still is; up to three frames longer than needed", LOOK, tide::can, tide::set, 0, tide::tell},
+    {"sunglow", "LookSunGlow", "the glow of the sun goes by the last answer that is there, no waiting for the new one; it follows a few frames late", LOOK, sunglow::can, sunglow::set, 0, sunglow::tell},
     {"people", "LookPeople", "does nothing: the game hides only other players by this distance, and only asks for those within 80 m; see crowd", LOOK, looks::can, looks::set<looks::PEOPLE>, looks::tick, 0},
     {"crowd", "LookCrowd", "only the 12 nearest other players are shown; group, targets and enemies always", LOOK, crowded::can, crowded::set, 0, crowded::tell},
     // for testing
@@ -233,6 +236,7 @@ static Tweak g_all[] = {
     {"starts", "Starts", "only counts: how often more than about 100 files are wanted in one turn, and what the loaders do meanwhile", HOLD, starts::can, starts::set, 0, starts::tell},
     {"reads", "Reads", "only counts: which files the main thread reads from the disk itself, how long that takes, and how many of them while somebody is being made", HOLD, reads::can, reads::set, 0, reads::tell},
     {"physics", "Physics", "only counts: how long the main thread waits for the physics, in how many steps, and whether anybody was at work on it meanwhile", HOLD, physics::can, physics::set, 0, physics::tell},
+    {"letgo", "LetGo", "only counts: textures that windows of the interface threw away and the drawing thread gives back, how many in a frame and how long the slowest took", HOLD, letgo::can, letgo::set, 0, letgo::tell},
     {"lockwait", "LockWait", "only counts: who waits for the client's one lock for drawing, for whom, and how much of it in long frames. Costs a little time", HOLD, lockwait::can, lockwait::set, 0, lockwait::tell},
     {"news", "News", "only counts: which groups of things to draw have news, who tells, and whether ever one has news that nobody told", HOLD, telling::can, telling::set, telling::tick, telling::tell},
     {"groups", "Groups", "only counts: how many things in the colour of the picture are drawn alone and why, and how often the material changes from one to the next", HOLD, groups::can, groups::set, 0, groups::tell},

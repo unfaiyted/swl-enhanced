@@ -11,7 +11,7 @@ enum { SIZE = 300, COLUMNS = 19, C_SHADERS = 7, C_MAIN = 11, C_RENDER = 12, C_JO
 struct Column { const char* name; bool real, sum; float by; }; // real: from the table of times. by: turns it into our unit
 static const Column COLS[COLUMNS] = {{"DrawCalls", true, false, 1}, {"State Changes", true, false, 1}, {"Triangles per Frame", true, false, 1}, {"World Render Objects", false, false, 1}, {"Characters", false, false, 1}, {"SimpleDynels", false, false, 1}, {"Streamed Meshes", false, true, 1}, {"Shader Compilations", false, true, 1}, {"Used Texture Size", false, false, 1 / 1024.f},
     {"Used Vertex Buffer", false, false, 1 / 1024.f}, {"RT Pool Allocated VRAM", true, false, 1}, {"Main thread time", true, false, 1}, {"Render thread time", true, false, 1}, {"Thread Sync Time", true, false, 1}, {"Thread Job Wait", true, false, 1}, {"Scaleform Time", true, false, 1}, {"Step Time", true, false, 1}, {"Step Particles Time", true, false, 1}, {"Sync Loads Time", true, true, 1}};
-static const volatile LONG *g_now, *g_cols[COLUMNS], *g_total, *g_particles; static const volatile float* g_query; static HANDLE g_thread; static CRITICAL_SECTION g_lock; static bool g_ready; static int g_last; static float g_asked; static stutter::Frame g_old[2];
+static const volatile LONG *g_now, *g_cols[COLUMNS], *g_total, *g_particles; static const volatile float* g_query; static HANDLE g_thread; static CRITICAL_SECTION g_lock; static bool g_ready; static int g_last; static float g_asked; static LONGLONG g_sun; static stutter::Frame g_old[2];
 static float g_gpu[SIZE]; static volatile LONG g_ui[SIZE], g_uiCount, g_opened; // for the same frames: waiting for the graphics card in ms, opening files for the UI in microseconds
 static struct Sum { double col[COLUMNS] = {}, lost = 0, gpu = 0, rest = 0, ui = 0; int n = 0, late = 0, asked = 0, looks = 0, front = 0, by[stutter::CAUSES] = {}; stutter::Frame worst; } g_sum; static ULONGLONG g_busy, g_own, g_server; static DWORD g_at, g_drawn;
 
@@ -44,13 +44,13 @@ static void poll() { // every 10 ms, so that a long frame is alone in its turn a
     static float usual; static int turn; bool often = turn++ % 25 == 0; int now = *g_now; if (now < 0 || now >= SIZE) return; int n = stutter::fresh(g_last, now, SIZE); bool front = false;
     if (often) { DWORD id = 0; GetWindowThreadProcessId(GetForegroundWindow(), &id); front = id == GetCurrentProcessId(); std::vector<float> all; for (int i = 0; i < SIZE; i++) if (float t = frame(i).total) all.push_back(t); usual = stutter::usual(all); }
     if (!n && !often) return; EnterCriticalSection(&g_lock); if (often) { g_sum.looks++; g_sum.front += front; }
-    if (n && g_query) { float asked = *g_query, d = (asked - g_asked) / n; if (!(d >= 0 && d < 1e5f)) d = 0; g_asked = asked; for (int k = 0; k < n; k++) g_gpu[(g_last + k) % SIZE] = d; }
+    if (n && g_query) { float asked = *g_query, d = (asked - g_asked) / n; if (!(d >= 0 && d < 1e5f)) d = 0; g_asked = asked; LONGLONG sun = tweak::sunglow::g_waited; if (tweak::sunglow::g_freq) d += (float)((sun - g_sun) * 1e3 / tweak::sunglow::g_freq / n); /* the client counts this wait nowhere */ g_sun = sun; for (int k = 0; k < n; k++) g_gpu[(g_last + k) % SIZE] = d; }
     for (; n; n--, g_last = (g_last + 1) % SIZE) { g_sum.n++; for (int c = 0; c < COLUMNS; c++) g_sum.col[c] += value(c, g_last); stutter::Frame f = frame(g_last); f.gpu = g_gpu[g_last]; float ui = InterlockedExchange(&g_ui[g_last], 0) / 1000.f; f.load += ui; g_sum.ui += ui; g_sum.gpu += f.gpu; g_sum.asked += f.gpu >= 1; g_sum.rest += f.total - std::max(f.main, f.render); /* also below 0: the client's times of one frame partly belong to its neighbour, over many it evens out */ // judged is the one before it, as its neighbour is known only now
         if (stutter::isLong(g_old[1].total, usual)) { stutter::Frame w = stutter::around(g_old[0], g_old[1], f, usual); g_sum.late++; g_sum.lost += w.total - usual; g_sum.by[stutter::cause(w)]++; if (w.total > g_sum.worst.total) g_sum.worst = w; } g_old[0] = g_old[1]; g_old[1] = f; }
     LeaveCriticalSection(&g_lock);
 }
 static DWORD WINAPI run(void* end) { while (WaitForSingleObject((HANDLE)end, 10) == WAIT_TIMEOUT) poll(); return 0; }
-static bool start(HANDLE end) { if (!find()) return false; int now = *g_now; g_last = now < 0 || now >= SIZE ? 0 : now; g_asked = g_query ? *g_query : 0; g_drawn = g_particles ? *g_particles : 0; InitializeCriticalSection(&g_lock); g_ready = true; hook(); g_thread = CreateThread(0, 0, run, end, 0, 0); return g_thread != 0; }
+static bool start(HANDLE end) { if (!find()) return false; int now = *g_now; g_last = now < 0 || now >= SIZE ? 0 : now; g_asked = g_query ? *g_query : 0; g_drawn = g_particles ? *g_particles : 0; InitializeCriticalSection(&g_lock); g_ready = true; hook(); tweak::sunglow::use(tweak::sunglow::COUNTS, true); g_sun = tweak::sunglow::g_waited; g_thread = CreateThread(0, 0, run, end, 0, 0); return g_thread != 0; }
 
 // ---------- the computer ----------
 static ULONGLONG when(FILETIME f) { return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime; }
@@ -80,5 +80,5 @@ static int line(char* o, int size) {
         add(",%.0f", s.worst.total); add(",%s", s.late ? stutter::NAMES[stutter::cause(s.worst)] : ""); add(",%.0f", s.worst.main); add(",%.0f", s.worst.render); add(",%.0f", s.worst.load); add(",%.0f", s.worst.gpu); add(",%d", s.looks ? 100 * s.front / s.looks : 0); }
     Load l = load(); add(",%.1f", l.others); if (g_server) add(",%.2f", l.server); else add("%s", ","); int cpu; add(",%.0f", calc(&cpu)); add(",%d", cpu); add(",%d", tweak::kept::g_on ? (int)(tweak::kept::g_bytes >> 20) : tweak::smallcache::held()); if (n >= size) *o = 0; return *o ? n : 0;
 }
-static bool stop() { bool ok = unhook(); if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
+static bool stop() { bool ok = unhook(); ok = tweak::sunglow::use(tweak::sunglow::COUNTS, false) && ok; if (g_thread) { if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; } if (g_ready) { g_ready = false; DeleteCriticalSection(&g_lock); } return ok; }
 }

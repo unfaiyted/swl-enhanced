@@ -6,7 +6,7 @@
 #include "dualsense.h"
 class HidPad {
     HANDLE h = INVALID_HANDLE_VALUE; OVERLAPPED ov = {}; BYTE buf[128]; DWORD len = 0; bool pending = false, bt = false, got = false; ds::State st = {};
-    OVERLAPPED wo = {}; BYTE out[1024]; DWORD outLen = 0; bool writing = false, writable = false; BYTE count = 0; // rumble, the only thing we ever send
+    OVERLAPPED wo = {}; BYTE out[1024]; DWORD outLen = 0; bool writing = false, writable = false, newer = false; BYTE count = 0; // rumble, the only thing we ever send
     static void again(OVERLAPPED& o) { HANDLE e = o.hEvent; o = {}; o.hEvent = e; ResetEvent(e); }
     void take(DWORD n) { if (ds::parse(buf, n, bt, &st)) got = true; }
 public:
@@ -27,7 +27,8 @@ public:
                 if (c.UsagePage == 1 && (c.Usage == 5 || c.Usage == 4) && c.InputReportByteLength && c.InputReportByteLength <= sizeof buf) {
                     h = f; len = c.InputReportByteLength; bt = len != 64; outLen = c.OutputReportByteLength; writable = both && outLen >= (bt ? 1u : (DWORD)ds::USB_OUT) && outLen <= sizeof out;
                     if (bt) { BYTE cal[64] = {5}; HidD_GetFeature(h, cal, 41); } // asks a Bluetooth pad for full reports
-                    log("DualSense opened directly (%s, %lu-byte reports%s)", bt ? "Bluetooth" : "USB", len, writable ? "" : ", no rumble");
+                    BYTE v[1024] = {ds::VERSION}; DWORD vl = c.FeatureReportByteLength; if (vl < ds::VERSION_LEN) vl = ds::VERSION_LEN; unsigned ver = writable && vl <= sizeof v && HidD_GetFeature(h, v, vl) ? ds::version(v) : 0; newer = ds::newer(ver, a.ProductID == 0x0DF2); // read once, as every driver does; unknown: the older way, which all know
+                    log("DualSense opened directly (%s, %lu-byte reports%s), firmware %x.%02x, motors the %s way", bt ? "Bluetooth" : "USB", len, writable ? "" : ", no rumble", ver >> 8, ver & 255, newer ? "newer" : "older");
                 }
             }
             if (h != f) CloseHandle(f);
@@ -57,7 +58,7 @@ public:
     // Never waits. 1: on its way, 0: the last one is not through yet, -1: refused.
     int rumble(BYTE low, BYTE high) {
         DWORD n = 0; if (!canRumble()) return -1; if (writing) { if (GetOverlappedResult(h, &wo, &n, FALSE)) writing = false; else if (GetLastError() == ERROR_IO_INCOMPLETE) return 0; else { writing = false; return -1; } }
-        ZeroMemory(out, sizeof out); DWORD size = ds::rumble(out, bt, count++, low, high); if (size < outLen) size = outLen; // Windows wants the length of the longest report
+        ZeroMemory(out, sizeof out); DWORD size = ds::rumble(out, bt, count++, low, high, newer); if (size < outLen) size = outLen; // Windows wants the length of the longest report
         again(wo); if (WriteFile(h, out, size, 0, &wo) || GetLastError() == ERROR_IO_PENDING) { writing = true; return 1; } return -1;
     }
     void finish(DWORD ms) { if (isOpen() && writing) WaitForSingleObject(wo.hEvent, ms); } // before closing, so that a stop is not cancelled

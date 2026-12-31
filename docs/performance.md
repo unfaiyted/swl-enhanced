@@ -4,12 +4,16 @@
 
 **No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
 
-**One thing was loosened on 2026-12-30: how soon somebody is made.** A frame of 184 ms after a jump pad is worse than a person who appears a little later: in a long frame nobody can be seen, aimed at or answered. So characters that the server has just named may be made over several frames. **Smooth frames come first**: the user decided the same day, after the first try, that enemies may come later than the 50 ms allowed before if the game gets smoother by it. The measure is the end of the one long frame there would have been:
+**One thing was loosened on 2026-12-30, and again later that day: how soon somebody is made.** In a long frame nobody can be seen, aimed at or answered, so it is worse than a person who appears later. The user's decision: characters may take much longer to appear as long as the game stays smooth, on slow computers too; there is no tight limit. So characters that the server has just named may be made over as many frames as it takes:
 
-- possible enemies first, before everybody else, up to about 250 ms after it. If that is not enough, larger parts, up to 40 ms of a frame and slowly more, but not all in one
-- everybody else up to half a second after it
-- at once: who has a target, attacks, casts, is held; your target, group, raid and pet; whom a message names; everybody in a fight and where players may fight each other
-- nothing sent to the server changes, and each character's messages keep their order
+- the frame decides, not the clock: new people may make a frame longer by a quarter of what it takes on this computer at that time, 2 to 8 ms. A dear one is paid off by frames without anybody. A slow computer makes fewer in a second
+- one person is the smallest part. Whoever alone takes 45 ms still makes one frame that much longer
+- possible enemies first, then everybody else, each time the nearest first
+- at once: who has a target, attacks, casts, marks the ground, is held; your target, group, raid and pet; whom a message names that has to be done now; everybody in a fight and where players may fight each other, also those who still wait when a fight begins
+- nobody stays missing: a possible enemy after 3 s, anybody else after 10 s, goes before all others, and frames then give twice as much. At most 300 people and 6000 messages wait
+- nothing sent to the server is changed by us, and each character's messages keep their order
+
+In tests with 40 people of 4.5 ms and frames of 12 ms the last possible enemy (of 15) was there after 0.5 s and the last other after 0.9 s; with 12 ms each and frames of 30 ms the last of 40 after 2.4 s.
 
 For everybody who has been made, the rule above holds as it did. `arrive` is the only switch that uses this.
 
@@ -62,13 +66,16 @@ The other switches in use:
 | Switch | Keeps the rule? | How known |
 |---|---|---|
 | `asked`, `onceonly`, `tide` | yes | none changes a byte between the search and those who ask, nor the word that says how the search asks (tested). What they do change was read, not run in this test |
+| `sunglow` | yes | one call it replaces (0xDCF69D) stands after the drawing of the main view, so the test finds it on the way. It only puts the question about the sun, or leaves it out as the client does where a sky has none; no mark, no question of the search and no number of the frame is touched (read, not run) |
 | `tree` | yes | it is part of the search, and the same people were seen, as far as two runs of the same agree (0.6% apart, with `latent` 5%) |
 | `told` | yes, **as long as no report is missed** | it tells when the bounds of a group are out of date. Its own test misses none. A missed one would last up to 16 frames, and `news` has to show in the game that there is none |
 | `lumps` | **as far as anybody can be aimed at, with one exception; beyond that not to the letter** | see "Steps of detail and the outline" below |
 | `far`, `small`, `detail`, `range` | they show less, by the user's choice | they lower the client's own borders for size and distance, so things in the distance go sooner and nothing stays longer. The test knows the four by name and by place; anybody else who changes the look at a thing (0xD99149) or these borders fails it |
 | `checks`, `math`, `blocks`, `news`, `query` | yes, by their own tests of the same results | they change code on the way, so they are in the list of the test |
 
-There is no cheap repair: the late frame is what `latent` is. So the repair is not to use it, at the price of about 3.5% (1.7 to 5.3).
+There is no cheap repair: the late frame is what `latent` is. Without it the game loses about 3.5% (1.7 to 5.3).
+
+**Recommended all the same, decided on 2026-12-30:** a smoother game is worth one frame of delay. So `latent` is an exception to the rule, known and written on its card, not a precedent: a new switch still has to keep it.
 
 ### Steps of detail and the outline: `lumps` (2026-12-30)
 
@@ -123,7 +130,7 @@ What would keep the rule, not studied: do other work of the drawing thread while
 | main thread, time a frame | | | -17.7% (16.3 to 19.0) |
 | draw calls a frame | about 3,400 | about 1,500 | |
 
-`latent` was on in this. It is off for somebody new and no longer recommended since 2026-12-30, because it breaks the rule above, so expect about 3.5% less. Not measured without it.
+`latent` was on in this, and is recommended although it is an exception to the rule above. Since 2026-12-30 everything the author plays with is recommended and on for somebody new, about 20 switches more than here; the whole has to be measured anew.
 
 Steps on the way, same place: the first ten together +18.4%; `latent` +3.5%, `asked` +3.0%, `sparks` +2.3%; `instance`, `shade`, `consts`, `twice` together +11.7% (11.1 to 12.4); `math` and `distances` together +2.1% (-1.3 to +5.6, not certain). **One place, one computer.** Fights, indoor areas, other processors and Windows are not measured.
 
@@ -190,7 +197,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `onesweep` | Flash looks through its memory once when all windows close, not once for each | against stutter: about 45 ms of a teleport's long frame, reckoned from recordings | written, tests not run yet |
 | `keepui` | windows that show only yourself stay open at a teleport within the zone | against stutter: a part of the 250 to 300 ms for closing and opening all windows; how much is not known yet | tested outside the game, not tried in it yet |
-| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | game, once, its first version (2026-12-30, Agartha, pads, processors 94% busy): nobody missing; long frames 273, 128, 153, 122, 141, 225 ms without, 164 and 170 with. The version of now only in tests: 40 people, longest part 19 ms instead of 186 |
+| `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | game, once, its first version (2026-12-30, Agartha, pads, processors 94% busy): nobody missing; long frames 273, 128, 153, 122, 141, 225 ms without, 164 and 170 with. The second version, 16:29 to 16:36 the same day: the longest time for messages in a frame still 166 ms of 179, mostly because lists of movements made everybody at once. The third, of now, only in tests: 40 people, longest part 5 ms instead of 186 |
 | `mapback` | old pieces of the map given back at the end of the frame when the drawing thread holds its lock | against stutter: small, about 20 ms of a frame of 213 at the end of a cutscene, reckoned | tested outside the game, not tried in it yet |
 | `keepscene` | the same windows only hidden during a cutscene, not thrown away and made anew | against stutter: a part of the 0.8 to 1.4 s of long frames at the end of a scene (four slow cores); how much is not known yet | tested outside the game, not tried in it yet |
 | `splash` | the picture of a teleport is made in the one size that is looked at | against stutter: about 50 of 100 ms, measured outside the game | written, tests not run yet |
@@ -241,6 +248,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `lists` | short lists sorted by hand, the three lists of all models searched eight entries at a time ([client/lists.md](client/lists.md), 1 and 2) | at most 0.8% (estimate); perhaps a long frame at a change of zone | tests only: a list of 4 things 2,360 to 870 ticks, a model out of three lists of 10,000 19,300 to 3,950 |
 | `told` | groups of things to draw tell when something is new, instead of being asked in every frame ([client/less.md](client/less.md), A) | at most 0.34 ms a frame, 3.3% of the drawing thread in Agartha at 88 fps, 0.26 ms at 30 fps; at most 1.6% more than `ahead` | tests only: with the client's own functions the same groups, order and tree in 1,500 frames, nothing missed in 4,000 with three threads. `news` has to say 0 in the game first |
 | `tide` | no waiting for the answer about water while it is in view ([client/less.md](client/less.md), D) | at most 0.18 ms a frame near water, 0.05 on average (samples), only while it is in view; hardly anything if the card answers three frames late | tests only: water never missing, with answers 0 to 4 frames late |
+| `sunglow` | no waiting for the answer how much of the sun is in view ([perf-addon.md](perf-addon.md)) | in one hour of 2026-12-30 the wait was in 65 long frames, about 3.4 s of 140 s, the longest 0.25 s. Between them: not known | tests only: answers 0 to 5 frames late, or none |
 | `cold` | changes nothing, times the first read of parts in a list | costs a little | tests only |
 | `blocks` | changes nothing, counts whether `keepblocks` would have been right | costs time | first version ran in the game |
 | `shade` | no lamp shadows of figures whose shadow cannot reach the picture | below 6.5%, only near lamps | yes |
@@ -249,6 +257,7 @@ Where the time of the render thread goes, from one recorded scene (inclusive, th
 | `passes` | changes nothing, times the parts of a frame | | twice |
 | `starts` | changes nothing, counts files that wait because of the limit of 100 a turn, and loaders with nothing to do meanwhile ([client/data.md](client/data.md), section 3) | | tests only |
 | `physics` | changes nothing, counts how long the main thread waits for the physics ([client/loading.md](client/loading.md#the-wait-for-the-physics)) | costs next to nothing | game: 0.33 to 0.36 ms on average, longest 9.6, so not worth work in Agartha |
+| `letgo` | changes nothing, counts the textures that the drawing thread gives back for the interface | costs next to nothing | not in the game yet |
 | `reads` | changes nothing, counts the files that the main thread reads from the disk itself | costs next to nothing | tests only |
 | `lockwait` | changes nothing, counts who waits for the lock for drawing and how much of it falls into long frames ([client/models.md](client/models.md), 2 and 3) | costs a little | tests only |
 | `news` | changes nothing, counts whether groups of things to draw could tell their news instead of being asked in every frame ([client/less.md](client/less.md), A) | costs a little | tests only |
@@ -267,6 +276,8 @@ In zone 3030 at about 134 fps the render thread uses 93% of a core, the main thr
 **Direct3D calls on a thread of ours: not built.** 26.6% of the render thread's samples lie outside the client's code, but only 11.7% (about 0.77 ms a frame) is work that could move; 8.9% (0.6 ms) is waiting for visibility answers, about 4% our own Perf. The work comes in bursts, most of it after the last wait, so in a simulation on 5,818 recorded frames a second thread saves 0.2 to 0.3 ms, 0.4 at best, and nothing on a slow core. For that every call of the context would need a hook, and `consts` and `instance` reduce the same work.
 
 **What came out of it:** the waiting. About 0.46 ms is the loop at 0xDA13D2, which `latent` is made for (not measured yet), and about 0.14 ms a loop at 0xD57820 that asks whether water is to be seen, which `tide` was built for later. All of these are estimates from samples.
+
+**`latent` can move a wait instead of ending it.** The drawing thread waits for the card at 0xDA13D2, and right after that part of the frame at 0xC78FC0 for how much of the sun is in view, a question from the frame before. With the first wait the card has caught up, and the second answer should be there. Without it (`latent`) the second wait can show instead, up to 0.25 s. This order is read from the client. In the game all 65 long frames with the sun's wait had `latent` on, and two stretches without it had none, but other switches changed too, and nobody knows whether the sun was in view then. So this is likely, not shown. `sunglow` takes the second wait away as well; what the card is behind then shows in `c_rest_ms`, if anywhere.
 
 ## Would not help
 

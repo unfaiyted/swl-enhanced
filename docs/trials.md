@@ -52,8 +52,9 @@ The new setting in the camera section, once off and once on, turning evenly at t
 | `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
 | `keepui` | `watch` and `onesweep` on. Three teleports inside a zone without, three with it, `/perf` after each three. Once with the bags open. Then a jump pad to another zone, and a teleport with somebody chosen as target | the long frame shorter; the log says "a teleport within the zone" and names the windows that stayed, and "arrived somewhere else, the interface stayed"; `/perf` says 0 given up. Everything on the screen right afterwards: hotbar, cooldowns, energy, quests, group, target |
-| `arrive`, second version | with `reads` and `watch` on. In Agartha four jump pads without, the same four with it, `/perf` after each four. Then one arrival from another zone, and a run past many enemies | "the longest time for messages in a frame" at 40 ms or less, before it was 138; frames after a pad clearly under 100. Look at the kinds after "everybody at once for another message": there should be none. Enemies "later: ... by at most" about 250 ms; more is allowed if the processor is busy. On the screen: nobody missing, nobody without clothes, name or buffs, nobody standing where he has left |
+| `arrive`, third version | with `reads` and `watch` on. In Agartha four jump pads without, the same four with it, then walk up to a crowd, `/perf` after each. Then one arrival from another zone, a run past many enemies, and a fight that begins right after an arrival | "the longest time for messages in a frame" near what making one took, before it was 166; people appear one after the other, the nearest first, the last after a few seconds. On the screen: nobody missing after 15 s, nobody without clothes, name or buffs, nobody standing where he has left. A fight right after an arrival still makes all who wait at once |
 | `physics` | on during a run through 3120 past many enemies, `/perf` afterwards | "nobody at work" near the whole wait: no processor was free, and the main thread could do the work itself. Near 0: the physics itself is slow. "in more than one step" often: the long frame before is the cause |
+| `letgo` | on, `watch` on. Two changes of character, two of zone, each followed by half a minute of walking and `/perf` | a long frame of its line with one slow texture: spreading would not help. With many short ones: it would |
 | `keepscene` | `watch` and `onesweep` on. A cutscene that can be seen twice, once without and once with it, `/perf` after each. Then: skip one; one that ends in another place; one that begins out of a talk; one with the bags open. Leave the game during one | the frames at the end shorter; the log says "a scene has begun, at rest" with the names; `swlpad.log` says "the interface rests" and "the interface is back". During the scene nothing of the windows seen or heard. Afterwards everything on the screen right: hotbar, cooldowns, energy, quests, bags, target, chat; the ability bar not doubled. After a scene out of a talk `swlpad.log` says "windows ended for it: 10", and the next talk opens as ever. Weapon gauges: no sound in the scene, right afterwards, and again in the next fight |
 | `mapback` | `watch` on. A cutscene, and the large map opened, moved, zoomed and closed a few times, without and with it, `/perf` after each | little: look at "instead of waiting" and "at most ... in a frame". The map whole and right at every size. If nearly all found the lock free, it can go again |
 | `outside` | the same, and one change of zone, with `lockwait` on both times | shorter waits for the drawing lock. Also walk through a new zone for some minutes: "taken in on the spot ... to unpack" says whether the second way is worth building |
@@ -79,12 +80,24 @@ Good is: few or none held up the drawing, the plainer ones in use for less than 
 | `steps` | the same for the heap | on, start anew; look at "came as a large page" first, 0 means no gain |
 | `ahead`, then `told` | 2% each at most | for `told` first a long walk with `news` on and both off: it must say "nobody told: 0" |
 | `tide` | at water only | `/perf ab long tide` where much water is in the picture |
+| `sunglow` | where the sun is in the sky, `latent` on | first off with `Record` on: two minutes, `/perf`, and `swlpad.log` says how long the client waited. Then on, the same way. Look at the sun past trees and corners: the glow comes and goes smoothly |
 | `copies` | 0 to 1% | on for two minutes; its line must show at least 0.03 ms less, else leave it off |
 | `pointer`, `held`, `odds` | 0.1, 0.02 and 0.02 ms | their "worth ... ms" lines |
 
 ## 6. Only counting
 
 `groups` for half a minute each in Agartha, outdoors and indoors, with `instance` on. The line about the other half of the drawing thread's core comes with every `/perf`. `cold` and `starts` now and then, but not during `/perf ab`.
+
+## Rumble
+
+In this order, by cable. Details: [rumble.md, "The test"](rumble.md#the-test).
+
+| What | How | Good is |
+|---|---|---|
+| Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step and a button can be told apart |
+| Shakes (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
+| Blows (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |
+| Casts (off) | last, a few long casts | helps, or annoys |
 
 ## Our own interface (branch `lighter`)
 
@@ -99,7 +112,7 @@ Built on 2026-12-30, not run in the game yet; what it does and what the tests sa
 
 ## 7. The whole, anew
 
-`/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with `latent` on, which is no longer recommended ([why](performance.md)).
+`/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with about 20 switches fewer than are recommended now.
 
 ## keepui, first try in the game (2026-12-30, about 12:03)
 
