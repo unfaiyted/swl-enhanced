@@ -182,7 +182,7 @@ class SwlPadMapWin {
     function draw():Void {
         ground._xscale = ground._yscale = k * 100; ground._x = VW / 2 - cx * k; ground._y = VH / 2 - (Number(pic.h) - cz) * k; if (pic != undefined) fill();
         for (var i:Number = 0; i < list.length; i++) {
-            var m:Object = list[i]; var c:MovieClip = m.mc; var a:Number = sx(m.x); var b:Number = sy(m.z); var out:Boolean = a < 0 || b < 0 || a > VW || b > VH; c._visible = !out || m.edge; if (m.arrow != undefined) { c.i._visible = !(out && m.edge); m.arrow._visible = out && m.edge; if (out && m.edge) m.arrow._rotation = Math.atan2(a - VW / 2, VH / 2 - b) * 180 / Math.PI; } if (out && m.edge) { a = Math.max(12, Math.min(VW - 12, a)); b = Math.max(12, Math.min(VH - 12, b)); } c._x = a; c._y = b;
+            var m:Object = list[i]; var c:MovieClip = m.mc; var a:Number = sx(m.x); var b:Number = sy(m.z); var out:Boolean = a < 0 || b < 0 || a > VW || b > VH; if (out && !m.edge && m.far === true && m.area == undefined && !(m.radius > 0)) continue; /* out of sight already */ m.far = out && !m.edge; c._visible = !m.far; if (m.arrow != undefined) { c.i._visible = !(out && m.edge); m.arrow._visible = out && m.edge; if (out && m.edge) m.arrow._rotation = Math.atan2(a - VW / 2, VH / 2 - b) * 180 / Math.PI; } if (out && m.edge) { a = Math.max(12, Math.min(VW - 12, a)); b = Math.max(12, Math.min(VH - 12, b)); } c._x = a; c._y = b;
             var r:Number = m.radius * k; if (r > 0 || m.area != undefined) { var u:Number = sx(m.x); var v:Number = sy(m.z); if (m.area == undefined) m.area = SwlPadArt.clip(areas, "a" + m.id); m.area._x = u; m.area._y = v; m.area._visible = r > 5 && u > -r && v > -r && u < VW + r && v < VH + r; if (m.drawn != r) { m.drawn = r; SwlPadMapSigns.area(m.area, r, m.active); } } // on a layer of its own: it stays when its middle is out of sight and its sign has become an arrow
         }
         me._x = cone._x = sx(px); me._y = cone._y = sy(pz); drawn.x = px; drawn.z = pz; aim(); stale = false;
@@ -208,7 +208,7 @@ class SwlPadMapWin {
         var p:Number = Number(host.character.GetPlayfieldID()); if (maps == undefined || p == pf || !(p > 0)) return; pf = p; floor = 0; fit = undefined; choose(); where(); cx = px; cz = pz; keep(); if (big) whole(); else read(); stale = true;
     }
     function always():Void { // every frame, with or without the pad
-        var now:Number = getTimer(); var dt:Number = Math.min(.1, (now - last) / 1000); last = now; if (!open || maps == undefined) return; var t:Number = host.tick;
+        var now:Number = getTimer(); var dt:Number = Math.min(.1, (now - last) / 1000); last = now; if (!open || maps == undefined) { signs.closed(); return; } var t:Number = host.tick;
         if (pf < 0 || t % 15 == 0) locate();
         if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } wells.always(); signs.always(); if (t % 12 == 0) read(); // every frame while something moves
         hand.always(); if (hand.drag == "" && focused) sticks(dt);
