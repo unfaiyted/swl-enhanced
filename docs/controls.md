@@ -68,8 +68,25 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 - The four shapes in the middle of the hotbar show the page, its shape lit. Every start of the game begins on page 1.
 - Fill them in the main menu under Hotbar: L2 / R2 turns the page there, also while you carry a slot from page to page. "Put on the hotbar" in the bags, mounts, pets and emotes does the same.
 - An empty slot on page 2 to 4 does nothing. It does not jump or interact.
-- **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Hotbar > Look > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed.
+- **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Hotbar > Look > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed. It does not matter which key the dodge has in the game.
 - Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.
+
+## Keys that you have changed in the game
+
+A button in `swlpad.ini` has the key that something has in the game when nobody has changed any: `Y=SPACE` is jumping. If you have given jumping another key in the game's options, the button now presses that one. Not tried in the game yet.
+
+| Goes to the game without a key | Uses the key that the game has now |
+|---|---|
+| dodge | abilities 1 to 6, ultimate, gadget, potion, quick items 1 to 3, changing the weapon |
+| | jumping, sprinting, talking and opening, the help with aiming (L1), pointer or reticle (R3), walking (the left stick) |
+| | windows of the game: map, bags, abilities, lore, browser, vanity camera, crafting, agents, challenges, dressing room, auction house, group finder, friends, cabal, emotes; also when our menu opens them |
+| | the keyboard's keys for answering (R) and whispering (Ctrl+T), which open our chat line |
+
+- **A key that you put into the file yourself stays as it is,** if the game has something on it. Abilities and the like on the hotbar are always meant by their name
+- **Nothing has a key:** an ability is then used by our interface, as a click on the game's bar does it. For anything else the screen says once that no key is set for it
+- Not translated: Esc, Enter, the wheel, the mouse buttons for pointing, autorun on L3 (that is ours), F6 / F7 (our own keys for the game's enemy cycling, see targeting.md), and everything while there is a pointer (`[Cursor]`) or before the world (`[FrontEnd]`). The game tells its interface only the first key of a command
+- `G` on Create + L1 and `K` on Options + R1 are nothing in the game as it comes. If you have given one of these keys to something, that button does nothing, so that Create + L1 does not dodge
+- The game says its keys a second or two after you enter the world, and again when you change one. Until then the usual keys count
 
 ## Hold another button
 

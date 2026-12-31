@@ -23,7 +23,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - **Never faster than by hand:** while you walk and aim, the client turns the character to the camera at once, however far that is (0xA2F750, from an angle of 0.001 on). We take a quarter of a second for half a turn; only an ability turns at once, as a flick of the mouse does. The measure is a player with mouse and keyboard: the keys for turning alone have a speed of their own (+0x17C, +0x180), which was not compared
 - Place and speed are never written, and no message is made or changed by us
 
-**The dodge knows four ways.** When Shift comes, the client asks which walking keys are down (0x42DFB2: right, left, ahead, back, the first that is) and sends only that number (0x9C4B30, `ToggleDodge`): ahead, back, left or right of the character. Without a walking key it sends nothing. It asks with `GetKeyState`, so it sees the keys as they were when Shift was pressed, also after a hitch. See below for what that means here.
+**The dodge knows four ways.** When its key goes down, the client asks which walking keys are down (0x42DFB2: right, left, ahead, back, the first that is; the keys for turning count as well) and sends only that number (0x9C4B30, `ToggleDodge`): ahead, back, left or right of the character. Without a walking key it sends nothing. It asks with `GetKeyState`, so it sees the keys as they were when the dodge's key was pressed, also after a hitch. See [The dodge without a key](#the-dodge-without-a-key) for what that means here.
 
 ## What is built
 `src/patch.h` finds places by their exact bytes, each of which must exist exactly once, and leads single calls through our code. If one byte differs, nothing is touched and the log says so. With both settings off nothing in the client is changed at all. Switching off, or a new core, puts the calls back and waits until no game thread is in our code.
@@ -33,7 +33,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - Where the client itself would not turn somebody (stunned, scenes, special vehicles) we do not either.
 - Fighting changes nothing by itself. An ability key turns the character at once to the middle of the screen, where the reticle is; it is never turned to an enemy, the aim stays the player's; it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
 - The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse (see [Even turning](#even-turning)).
-- **Dodge:** it goes where the stick points, also if you pull the stick round and dodge before the character has turned. With W alone it would then dodge the old way. So if more than 45 degrees are left, the key that is nearest to the stick's way goes down just before Shift, for 60 ms. The dodge itself does not wait.
+- **Dodge:** it goes where the stick points, also if you pull the stick round and dodge before the character has turned. With W alone it would then dodge the old way. So the dodge gets the way that is nearest to the stick's, see [The dodge without a key](#the-dodge-without-a-key). Where that is not possible, the walking key for that way goes down just before the dodge's key, for 60 ms. The dodge itself does not wait.
 - **Real keyboard keys walk as in the game**, and the mouse steers: whoever walks without the stick gets the client's own way in that frame. Without a controller connected the free camera is off altogether, within a second. An ability pressed on the keyboard while a controller is connected does not turn the character.
 - Autorun is the stick, so it runs where it pointed, and turning the camera turns the run.
 
@@ -48,8 +48,19 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 | Camera free, character walks to the stick | good | the same state the client is in when not aiming, and its own turning function |
 | Other players see it properly, no jerks | unknown | the function also reports the new heading, as it does when aiming |
 | Abilities hit a kept target outside the reticle | unknown | the client passes on the kept one; the server decides |
-| A dodge right after pulling the stick round goes the stick's way | good for the key, unknown for the rest | the client sends one of four ways; the server may still know the old heading for up to 0.2 s |
+| The dodge without a key is what the client does for its own key | high for the call, not tried in the game | the whole way from the key to the message was read; `findchat` runs the client's own end of it, with a made-up character |
+| A dodge right after pulling the stick round goes the stick's way | good for the number that is sent, unknown for the rest | the client sends one of four ways; the server may still know the old heading for up to 0.2 s |
 | 0.7 s and "casting" are right for all abilities | guess | the list of running commands with type 4 is read as "casting" |
+
+## The dodge without a key
+Until now R1 pressed Shift. Whoever had given the dodge another key in the game's options could not dodge with the controller. `src/roll.h` does it without any key. **Not tried in the game yet.**
+
+- **What the client does with a hotkey:** a key goes down (0x438BB0), the client looks whether a text field or a question of the game wants it and whether hotkeys are on (0x436390), finds the command (number 0x12 for the dodge), asks whether the character may act now (0xB22D60) and runs it (0x42DE40). That asks whether you aim and whether there is a character, then for the walking keys, and sends the way (0 ahead, 1 back, 2 left, 3 right)
+- **We go in at 0xB22D60,** on the client's own thread, with the number of the dodge. So everything the client asks from there on is asked by the client itself: dead, stunned, a scene, not aiming. What comes before it is asked by us: hotkeys are off, the options wait for a new key, a question of the game is open. While somebody writes in a text field of the game, or a place loads, nothing goes out
+- **The way** is the stick's as seen from the character, the nearest of the four. The client asks six times whether a walking key is down; for our call alone the answer is the stick's. Where the game has swapped the ways of the character, the stick's are swapped as well. With the stick at rest the client asks for the real keys as ever, and without one it sends nothing
+- One press is one call at most, never repeated, and the message is made and sent by the client. A press that the client's thread has not taken after 0.3 s is dropped. The log says what became of it (`dodge: handed to the game`, `dodge: the game does not allow it now`)
+- **If a place in the client is not found** (after an update of the game) R1 presses the key that the game has for the dodge, and Shift if nobody knows that. If it has none, the screen says so once
+- A dodge with the keyboard is untouched, and so are the hotbars for mouse and keyboard, which press the game's key
 
 ## Trying it
 Changes: main menu > System > Controller, "Camera" for the free camera, "Targets" for the kept enemy. Then look at `swlpad.log` (`move:`, `keep:`) and `ClientLog.txt` (`target:`) in the game folder. Best in a quiet place, one setting at a time.
@@ -58,7 +69,7 @@ Changes: main menu > System > Controller, "Camera" for the free camera, "Targets
 2. Stand and turn the right stick: the camera circles, the character does not turn.
 3. Pull the left stick towards yourself for two seconds: the character turns round and walks towards the screen. `move: stick 180, character 0 off, walked 3.0 m 0 off, camera moved 0`. "off" means degrees away from where the stick points; anything under about 10 is right. If "character" is far off, something turns it back; if only "walked" is, the server or another part of the client disagrees; if "camera moved" is large without the right stick, the camera follows.
 4. Then left, right, and in circles; the camera must not jump.
-   Then dodge while running towards the screen, and once in the same moment as you pull the stick round: `move: dodge, the character still had 150 to turn, so with S`. It must go where the stick points.
+   Then dodge while running towards the screen, and once in the same moment as you pull the stick round: `dodge: handed to the game`. It must go where the stick points.
 5. Walk towards the screen and use an ability: `move: attack, facing the middle of the screen, turned 170, 0 left`. "0 left" means that it was turned before the ability started.
 6. **Keep the chosen enemy on**, with tab targeting: `keep: on`. Choose an enemy with the D-pad (`keep: chosen`), then move the reticle over another: `keep: the reticle is on another, yours kept`, and the target display does not change. Look away for some seconds: `keep: the reticle left your target, still kept`.
 7. Attack while the reticle is on somebody else: who loses health?

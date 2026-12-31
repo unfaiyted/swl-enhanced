@@ -9,10 +9,10 @@
 
 namespace pad {
 enum { BACK = 5, L3 = 6, R3 = 7, TOUCH = 11, LB = 8, RB = 9, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
-enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, MAPWINDOW, PETS, FOLLOW, PLAYERPREV, PLAYERNEXT, PAGE1, PAGE2, PAGE3, PAGE4, CMDMARK, CMDPERF, CMDCOST, DODGE, ABILITY1, ABILITY2, ABILITY3, ABILITY4, ABILITY5, ABILITY6, NOKEY, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range. DODGE: whatever the game's key for it is. ABILITY1 to ABILITY6 and NOKEY are never in the file: something the game has no key for, see GameKeys::real
+enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, MAPWINDOW, PETS, FOLLOW, PLAYERPREV, PLAYERNEXT, PAGE1, PAGE2, PAGE3, PAGE4, CMDMARK, CMDPERF, CMDCOST, DODGE, ABILITY1, ABILITY2, ABILITY3, ABILITY4, ABILITY5, ABILITY6, NOKEY, COMMANDS = 0x10000, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range. DODGE: whatever the game's key for it is. ABILITY1 to ABILITY6 and NOKEY are never in the file: something the game has no key for, see GameKeys::real. COMMANDS + Bind::as: a command of the game, whatever its key is, see names.h
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
-struct Bind { int vk; bool shift, ctrl, alt; };
+struct Bind { int vk; bool shift, ctrl, alt; unsigned char as; }; // as: 0, or this key stands for a command of the game, see names.h
 struct Pause { // a command of ours on a slot: a press that comes too soon after the last one that counted does nothing. The same times are in SwlPadAction.PAUSE, which draws them
     uint32_t at[3] = {}; bool was[3] = {}; bool may(int which, uint32_t now) { static const uint32_t ms[3] = {3000, 10000, 5000}; if (was[which] && now - at[which] < ms[which]) return false; was[which] = true; at[which] = now; return true; }
 };
@@ -239,6 +239,7 @@ private:
     static int weight(uint32_t m) { return bits(m) * 2 + (m & (1u << LT | 1u << RT) ? 1 : 0); } // of two single buttons the trigger counts: with R1 held too, the hotbar goes on working
     void key(const Bind& b, bool d) {
         if (!b.vk || b.vk == NONE) return; if (b.vk >= PAGE1 && b.vk <= PAGE4) { if (d) page = b.vk - PAGE1; return; }
+        if (b.as) { sink(COMMANDS + b.as, d); return; }
         if (d) { if (b.shift) sink(0xA0, 1); if (b.ctrl) sink(0xA2, 1); if (b.alt) sink(0xA4, 1); }
         if (d || b.vk < 0x100) sink(b.vk, d);
         if (!d) { if (b.alt) sink(0xA4, 0); if (b.ctrl) sink(0xA2, 0); if (b.shift) sink(0xA0, 0); }

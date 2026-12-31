@@ -63,6 +63,8 @@ What stands around the bar are settings in `[Dodge]`: `Button`, `Name`, `Time` (
 
 The same bar for mouse and keyboard is `SwlPadSmallDodge` (in `SwlPadSmall.swf`), with settings of its own: `Dodge` (0 no, 1 always, 2 in a fight and while it recharges), `DodgeName`, `DodgeTime`, `DodgeX`, `DodgeY` (its middle in thousandths of the screen, X -1: by itself) and `DodgeSize`, in `[Style1]` with our hotbars instead of the game's bar and in `[Style2]` otherwise. It is on by itself only in the first case. Without a place of its own it stands above the first hotbar, and above any that would be under it. At rest it looks once in three frames.
 
+R1 needs no key for the dodge any more, see [movement.md](movement.md#the-dodge-without-a-key). What follows is for the case that the direct way is not found.
+
 How the key works (0x436390, read from the program, not seen running): when Shift goes down, the client goes through all keys that are down already and tries each together with Shift. Only if none of these is a hotkey does Shift alone count, which is the dodge. Shift+W, A, S and D mean nothing, so walking does not matter; Shift+1, 2 and 3 are the pocket items, Shift+R changes weapons, Shift+F, C, V, P and others open windows. `freeShift` in `core.cpp` lets go of such keys first, and `Mapper` presses Shift for 60 ms only, or shorter if another button comes. `test/dodge.sh` checks both.
 
 A display with settings of its own needs its section in `uiSection` (`src/settings.h`) and in the list of `src/mapper.h`, or the DLL refuses to write them. The unit test compares them with `SwlPadCfg.as`.
