@@ -38,7 +38,7 @@
 - **Controller in Funcom's launcher**: built, waits for its first trial in the real launcher ([client/launcher.md](client/launcher.md)). Still wanted there: preparing shaders before the game starts, a proposal in the same file
 - **Controller from the first screen on** (wanted): choosing and entering with a character, dialogs, options, later character creation. These are Flash too (`LoginCharacterSelection`, `CharacterCreation`) and run under `GUIMODEFLAGS_LAUNCHER`, where our UI does not load yet; a small module of its own would. The pointer mode of the DLL should already work there, to be checked. Account name and password are never read or stored
 - **One question instead of two when leaving** (wanted): "Character select" and "Exit game" in our main menu ask once, and then the game asks again in its own window (`_root.logoutwindow`), with our button pictures on its buttons and our line of hints below it, which is one thing too many. Wanted: only our question, and the game's window not needed at all. To find out first: whether `StartQuitGame` and closing the window can go past the game's question, or whether our yes can answer it unseen; and what its countdown is for, as in a fight or a dungeon it may have to stay. If the game's window cannot be avoided, ours is the one to leave out, and the hints stand in one place only
-- **"Update automatically"** (wanted, after the update button has proved itself): a checkbox in the launcher's panel and in the settings, off at first. With it on, a new version is installed when the launcher opens, without a click, and the panel says what was done. Never while the game runs, and never holding up Start for long; if it fails, the old version stays and the button is there as before
+- **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
 - **Xbox-style button pictures** (wanted): A, B, X, Y, LB, RB, LT, RT, View and Menu instead of the PlayStation shapes, everywhere we show or name a button: hotbar, lines of hints, windows, launcher, login screens, help and the words we put into the game's own texts. A setting with "by the controller" (the default), PlayStation and Xbox, changed at once while playing. Only the pictures and words change, not what a button does. Such pads have no touchpad: a short press of View (Create on the DualSense) takes its place, as that button does nothing alone today, only held with another one. Held it keeps its layer. What is on the held touchpad (zoom, crafting, agents, challenges, dressing room, auction house) has another way already: L1 + right stick, or the main menu. Also needed for the Steam Deck
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
@@ -64,11 +64,11 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
 
 ## Steam Deck (wanted)
 
-Not started; after the first release. The Deck is Linux with Proton, so much of what we have should carry over, and there is one to test on.
+Prepared by reading only; nobody has run it there. The steps for the first trial, and what is not known: [steam-deck.md](steam-deck.md).
 
-- **Install with one line** in the desktop mode, with `get.sh`. To find out: whether everything it needs is there (`curl`, `python3`), as the Deck's system is read-only; the game on a memory card
-- **Update by itself or with one press**, also from the gaming mode, where there is no terminal
-- **The controller of the Deck:** how it appears to the game with Steam Input on and off. Our DLL reads a DualSense itself and others through XInput, so the Deck's own probably comes as an Xbox-style pad through Steam Input; our advice "Steam Input off" would then be wrong there. Its pictures for the buttons, the back buttons and the touchpads
+- **Install with one line** in the desktop mode, with `get.sh`: it needs no administrator, and looks for the game on memory cards too. To confirm: that SteamOS has `curl` and `python3`
+- **Update by itself or with one press**, also from the gaming mode: built for all systems, to confirm there
+- **The controller of the Deck:** we expect it only through Steam Input, as an Xbox-style pad, so there Steam Input stays on. To confirm, also in the launcher. Then: the back buttons and the touchpads
 - **The screen:** 1280x800, 7 inches. Sizes of menus and text for it, as a proposal at the first start
 - **Perf there:** another processor, and one memory for processor and graphics card. The switches have to be measured anew; `cores` and those about memory first
 - Sleep and waking up, and the game's launcher in the gaming mode

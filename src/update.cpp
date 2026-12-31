@@ -2,6 +2,8 @@
 // Nothing happens without a click: from the launcher the question was asked there, by itself it has a button. No administrator, no setting of Windows, and what a virus scanner stops stays stopped.
 // The order: ask, download, compare the checksum, unpack in memory, add the parts of the player's own game (gameparts.h), write all that is new into swlpad\updating and copy there what it replaces. Until here nothing of the mod has changed.
 // Then the launcher closes in its own way, and each file changes places in one step, so that at no time one is missing or half written; swlpad.version is the last. If anything fails, what was there comes back. If the program itself is stopped in between, swlpad\updating\plan is left, and the next start puts everything back first.
+// With "Update automatically" (AutoUpdate=1, off until the player switches it on) the launcher starts it with "auto": no window, below normal priority. It prepares everything, waits for the launcher's word that Start can be pressed, as then nothing of the game is being changed, and swaps the files while the launcher stays open. The launcher runs from a copy of our part; only the loader is in use, so a version with another loader is left to the button.
+// When the launcher closes before that, or the game runs, nothing is changed and it is tried the next time. What comes out is its exit code (updater.h).
 // What is written into swlpad\update.log is what the window said, without folders.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -18,16 +20,16 @@
 #include "updates.h"
 #include "xpad.h"
 namespace fs = std::filesystem; using gameparts::readAll; using gameparts::writeAll;
-struct Fail { std::wstring text; bool line = true; }; // line: with the line to paste
-static fs::path g_game, g_self, g_work; static HWND g_wnd, g_text, g_bar, g_copy, g_go; static HFONT g_font; static FILE* g_log; static std::atomic<bool> g_stop, g_fixed; static bool g_now, g_changed, g_undone = true, g_waits, g_renamed, g_lost, g_mixed, g_restored; static HANDLE g_ready, g_launcher; static std::wstring g_line;
-// now: started by the launcher; fixed: files are being changed, the window cannot be closed; changed, undone: did it touch anything, and is it as before again; renamed: this running program has its other name; lost: a file and its copy are both gone; mixed: files of two versions, and no way back, so all of the newest is installed
+struct Fail { std::wstring text; bool line = true; int code = updater::FAILED; }; // line: with the line to paste; code: for "auto"
+static fs::path g_game, g_self, g_work; static HWND g_wnd, g_text, g_bar, g_copy, g_go; static HFONT g_font; static FILE* g_log; static std::atomic<bool> g_stop, g_fixed; static bool g_now, g_auto, g_changed, g_undone = true, g_waits, g_renamed, g_lost, g_mixed, g_restored; static HANDLE g_ready, g_go_, g_launcher; static int g_code; static std::wstring g_line;
+// now: started by the launcher after a click; auto: by itself; go_: the launcher's word for "auto"; fixed: files are being changed, the window cannot be closed; changed, undone: did it touch anything, and is it as before again; renamed: this running program has its other name; lost: a file and its copy are both gone; mixed: files of two versions, and no way back, so all of the newest is installed
 enum { SAY = WM_APP + 1, STEP, DONE, LEAVE }; // to the window: text; 0..100 or -1; the end, with (1) or without the line; close
 static bool wine() { HMODULE n = GetModuleHandleA("ntdll.dll"); return n && GetProcAddress(n, "wine_get_version"); }
 static std::wstring wide(const std::string& s) { std::wstring r(s.size() + 1, 0); r.resize(MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &r[0], (int)r.size())); return r; }
 static void logf_(const char* f, ...) { if (!g_log) return; va_list a; va_start(a, f); vfprintf(g_log, f, a); va_end(a); fputc('\n', g_log); fflush(g_log); }
 static void say(const std::wstring& t) { logf_("%ls", t.c_str()); SendMessageW(g_wnd, SAY, 0, (LPARAM)t.c_str()); }
 static void step(int percent) { PostMessageW(g_wnd, STEP, percent, 0); }
-static void check() { if (g_stop && !g_fixed) throw Fail{L"Stopped.", false}; }
+static void check() { if (g_fixed) return; if (g_stop) throw Fail{L"Stopped.", false, updater::LATER}; if (g_auto && WaitForSingleObject(g_launcher, 0) != WAIT_TIMEOUT) throw Fail{L"The launcher was closed before the update was ready. It is tried again the next time.", false, updater::LATER}; }
 
 // ---------- GitHub ----------
 struct Web { HINTERNET h = 0; ~Web() { if (h) WinHttpCloseHandle(h); } operator HINTERNET() const { return h; } };
@@ -44,12 +46,12 @@ static Bytes get(std::string host, std::string path, size_t most, DWORD* status,
         const std::wstring at = wide(host);
 #endif
         Web c, r; c.h = WinHttpConnect(s, at.c_str(), port, 0); if (c.h) r.h = WinHttpOpenRequest(c, L"GET", wide(path).c_str(), 0, 0, 0, flags); n = WINHTTP_DISABLE_REDIRECTS; if (!r.h || !WinHttpSetOption(r, WINHTTP_OPTION_DISABLE_FEATURE, &n, sizeof n)) throw Fail{off};
-        if (!WinHttpSendRequest(r, 0, 0, 0, 0, 0, 0) || !WinHttpReceiveResponse(r, 0)) { const DWORD e = GetLastError(); logf_("network error %lu", e); if (e == ERROR_WINHTTP_SECURE_FAILURE) throw Fail{L"The connection to GitHub is not safe: its certificate was not accepted. The computer's clock may be wrong, or something stands in between."}; throw Fail{off}; }
+        if (!WinHttpSendRequest(r, 0, 0, 0, 0, 0, 0) || !WinHttpReceiveResponse(r, 0)) { const DWORD e = GetLastError(); logf_("network error %lu", e); if (e == ERROR_WINHTTP_SECURE_FAILURE) throw Fail{L"The connection to GitHub is not safe: its certificate was not accepted. The computer's clock may be wrong, or something stands in between."}; throw Fail{off, true, updater::LATER}; }
         DWORD code = 0, size = sizeof code; WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, 0, &code, &size, 0); *status = code;
         if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) { wchar_t to[4096]; size = sizeof to; if (!WinHttpQueryHeaders(r, WINHTTP_QUERY_LOCATION, 0, to, &size, 0)) throw Fail{off}; std::string u; for (wchar_t* p = to; *p; p++) u += *p < 128 ? (char)*p : '\\'; const size_t e = u.find('/', 8); if (u.compare(0, 8, "https://") || e == std::string::npos) throw Fail{L"GitHub sent this program to an address it does not know, so it stopped."}; host = u.substr(8, e - 8); path = u.substr(e); continue; }
         if (code != 200) return {}; DWORD whole = 0; size = sizeof whole; if (!WinHttpQueryHeaders(r, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER, 0, &whole, &size, 0)) whole = 0;
-        Bytes d; uint8_t b[32768]; for (;;) { check(); if (!WinHttpReadData(r, b, sizeof b, &n)) throw Fail{L"The download broke off."}; if (!n) break; if (d.size() + n > most) throw Fail{L"What GitHub sent is larger than it can be."}; d.insert(d.end(), b, b + n); if (bar && whole) step((int)(d.size() * 60ull / whole)); }
-        if (whole && d.size() != whole) throw Fail{L"The download broke off."}; return d; }
+        Bytes d; uint8_t b[32768]; for (;;) { check(); if (!WinHttpReadData(r, b, sizeof b, &n)) throw Fail{L"The download broke off.", true, updater::LATER}; if (!n) break; if (d.size() + n > most) throw Fail{L"What GitHub sent is larger than it can be."}; d.insert(d.end(), b, b + n); if (bar && whole) step((int)(d.size() * 60ull / whole)); }
+        if (whole && d.size() != whole) throw Fail{L"The download broke off.", true, updater::LATER}; return d; }
     throw Fail{off};
 }
 static std::string sum(const Bytes& d) { uint8_t o[32]; BCRYPT_ALG_HANDLE a = 0; BCRYPT_HASH_HANDLE h = 0; bool ok = !BCryptOpenAlgorithmProvider(&a, BCRYPT_SHA256_ALGORITHM, 0, 0) && !BCryptCreateHash(a, &h, 0, 0, 0, 0, 0) && !BCryptHashData(h, (PUCHAR)d.data(), (ULONG)d.size(), 0) && !BCryptFinishHash(h, o, 32, 0); if (h) BCryptDestroyHash(h); if (a) BCryptCloseAlgorithmProvider(a, 0); if (!ok) throw Fail{L"Windows could not work out a checksum."}; std::string r; char t[3]; for (int x : o) { snprintf(t, 3, "%02x", x); r += t; } return r; }
@@ -62,11 +64,15 @@ static bool launcherRuns() { // one from this folder, or one whose folder cannot
     for (BOOL ok = Process32FirstW(s, &e); ok && !found; ok = Process32NextW(s, &e)) if (!_wcsicmp(e.szExeFile, L"ClientPatcher.exe")) { DWORD n = 4096; HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, e.th32ProcessID); found = !h || !QueryFullProcessImageNameW(h, 0, p, &n) || same(p, mine.c_str()); if (h) CloseHandle(h); }
     CloseHandle(s); return found;
 }
-static void game() { if (updater::gameRuns()) throw Fail{L"The game is running. Close it, then press \"Update now\" in the launcher again.", false}; }
+static void game() { if (updater::gameRuns()) throw Fail{L"The game is running. Close it, then press \"Update now\" in the launcher again.", false, updater::LATER}; }
 static void closeLauncher() { // the launcher closes itself, as with its own Quit, when it is told that all is ready. Nobody is ended from here
     if (g_ready) SetEvent(g_ready); const DWORD begun = GetTickCount(); bool told = false; while (launcherRuns()) { check(); if (!told && GetTickCount() - begun > (g_ready ? 10000u : 0u)) { told = true; say(L"Everything is ready. Please close the launcher, then this goes on by itself."); } Sleep(100); } g_waits = true;
     for (int i = 0; i < 10; i++) { check(); game(); Sleep(100); } // "Start" in the launcher closes it, too
 }
+
+// For "auto": what of the game is read here must be the same at the end, for its launcher may be bringing the game up to date
+static std::string gameStamp() { std::string r; for (const char* n : {"RDB\\le.idx", "Data\\Gui\\Default\\Hotkeys.xml", "Data\\Gui\\Default\\Flash\\gfxfontlib.swf", "Data\\Gui\\Default\\Flash\\MainMenuWindow.swf"}) { WIN32_FILE_ATTRIBUTE_DATA a = {}; GetFileAttributesExW((g_game / n).c_str(), GetFileExInfoStandard, &a); char t[80]; snprintf(t, sizeof t, "%lx.%lx.%lx;", a.nFileSizeLow, a.ftLastWriteTime.dwHighDateTime, a.ftLastWriteTime.dwLowDateTime); r += t; } return r; }
+static void waitGo(const std::string& was) { SetEvent(g_ready); while (WaitForSingleObject(g_go_, 100) == WAIT_TIMEOUT) check(); check(); game(); if (gameStamp() != was) throw Fail{L"The game was brought up to date meanwhile. It is tried again the next time.", false, updater::LATER}; }
 
 // ---------- changing the files ----------
 static std::vector<plan::Item> g_items; static bool g_maps, g_hadMaps;
@@ -124,16 +130,18 @@ static bool reopen() { // once, and whether it stays: the launcher itself, as it
 static std::wstring work() { // returns the last words; empty: nothing more to say, close
     game(); if (!there(g_game / "RDB" / "le.idx") || !there(g_game / "Data" / "Gui" / "Default" / "Flash" / "gfxfontlib.swf")) throw Fail{L"This program has to be in the folder \"swlpad\" of Secret World Legends, and the game has to be downloaded completely.", false};
     { const Bytes l = there(g_game / "faultrep.dll") ? readAll(g_game / "faultrep.dll") : Bytes(); static const char ours[] = "swlpad_core.dll"; if (!l.empty() && std::search(l.begin(), l.end(), ours, ours + sizeof ours - 1) == l.end()) throw Fail{L"In the game's folder is a faultrep.dll of another mod, and only one can be there.", false}; }
-    if (interrupted()) { closeLauncher(); recover(); } else wipe();
+    if (interrupted()) { if (g_auto) throw Fail{L"An update was stopped half way before. That needs a click.", false, updater::LATER}; closeLauncher(); recover(); } else wipe();
     say(L"Asking GitHub for the newest version ..."); step(-1); const std::string ini = textOf(g_game / "swlpad.ini"), have = trim(textOf(g_game / "swlpad.version")); const bool tests = ("\n" + ini).find("\nTestVersions=1") != std::string::npos; DWORD code = 0;
-    auto busy = [&] { if (code == 403 || code == 429) throw Fail{L"GitHub answers no more questions from this connection for now. Try again in an hour.", false}; }; const Bytes a = get("api.github.com", std::string("/repos/unfaiyted/swl-enhanced/releases") + (tests ? "?per_page=30" : "/latest"), 4 << 20, &code, false); busy();
-    char v[updates::TEXT]; const std::string answer(a.begin(), a.end()); if (code == 404) throw Fail{L"There is no finished version yet.", false}; if (code != 200 || !updates::newest(answer.c_str(), tests, v)) throw Fail{L"GitHub did not name a version (its answer: " + std::to_wstring(code) + L")."}; const std::wstring V = wide(v);
-    if (!g_mixed && updates::valid(have.c_str()) && updates::compare(v, have.c_str()) <= 0) return L"You have the newest version, " + wide(have) + (g_waits ? L".\n\nStart the game from Steam as always." : L".");
-    say(L"Downloading version " + V + L" ..."); const std::string top = std::string("swl-enhanced-") + v, from = std::string("/unfaiyted/swl-enhanced/releases/download/v") + v + "/"; const std::wstring none = L"Version " + V + L" has nothing to download yet. Try again in a few minutes."; auto came = [&] { if (code == 404) throw Fail{none, false}; if (code != 200) throw Fail{L"GitHub could not send the new version (its answer: " + std::to_wstring(code) + L"). Try again later."}; };
+    auto busy = [&] { if (code == 403 || code == 429) throw Fail{L"GitHub answers no more questions from this connection for now. Try again in an hour.", false, updater::LATER}; }; const Bytes a = get("api.github.com", std::string("/repos/unfaiyted/swl-enhanced/releases") + (tests ? "?per_page=30" : "/latest"), 4 << 20, &code, false); busy();
+    char v[updates::TEXT]; const std::string answer(a.begin(), a.end()); if (code == 404) throw Fail{L"There is no finished version yet.", false, updater::LATER}; if (code != 200 || !updates::newest(answer.c_str(), tests, v)) throw Fail{L"GitHub did not name a version (its answer: " + std::to_wstring(code) + L").", true, updater::LATER}; const std::wstring V = wide(v);
+    if (!g_mixed && updates::valid(have.c_str()) && updates::compare(v, have.c_str()) <= 0) { g_code = updater::NEWEST; return L"You have the newest version, " + wide(have) + (g_waits ? L".\n\nStart the game from Steam as always." : L"."); }
+    say(L"Downloading version " + V + L" ..."); const std::string top = std::string("swl-enhanced-") + v, from = std::string("/unfaiyted/swl-enhanced/releases/download/v") + v + "/"; const std::wstring none = L"Version " + V + L" has nothing to download yet. Try again in a few minutes."; auto came = [&] { if (code == 404) throw Fail{none, false, updater::LATER}; if (code != 200) throw Fail{L"GitHub could not send the new version (its answer: " + std::to_wstring(code) + L"). Try again later.", true, updater::LATER}; };
     const Bytes sums = get("github.com", from + "SHA256SUMS", 1 << 16, &code, false); busy(); came(); const Bytes zip = get("github.com", from + top + ".zip", 64 << 20, &code, true); busy(); came();
     { const std::string want = plan::sumOf(std::string(sums.begin(), sums.end()), top + ".zip"); if (want.empty() || sum(zip) != want) throw Fail{L"What came is not what was published: its checksum is wrong. It may have been damaged on the way."}; }
     say(L"Checked. Adding the fonts, icons and maps of your game ..."); step(62); auto f = unzip::files(zip, top); const std::string UI = "mod/ui/SwlPad/"; auto text = [&](const char* n) { return f.count(n) ? trim(std::string(f[n].begin(), f[n].end())) : std::string(); };
     for (const std::string& n : {std::string("mod/faultrep.dll"), std::string("mod/swlpad_core.dll"), std::string("mod/swlpad_launcher.dll"), std::string("mod/swlpad.ini"), UI + "SwlPadBar.swf", UI + "SwlPadLogin.swf", UI + "SwlPadSmall.swf"}) if (!f.count(n)) throw Fail{L"The download is not complete."}; if (text("VERSION") != v || text("mod/swlpad.version") != v) throw Fail{L"The download says it is another version."};
+    if (g_auto && (!there(g_game / "faultrep.dll") || readAll(g_game / "faultrep.dll") != f["mod/faultrep.dll"])) throw Fail{L"This version brings a new loader, which is in use while the launcher is open. \"Update now\" installs it.", false, updater::BUTTON};
+    const std::string stamp = gameStamp();
     { ULARGE_INTEGER left; if (GetDiskFreeSpaceExW(g_game.c_str(), &left, 0, 0) && left.QuadPart < 300ull << 20) throw Fail{L"There is too little room on the disk of the game. The update needs 300 MB for a moment.", false}; }
     gameparts::Said said; gameparts::all(g_game, f[UI + "SwlPadBar.swf"], f[UI + "SwlPadLogin.swf"], f[UI + "SwlPadSmall.swf"], said); check(); step(68);
     { std::error_code e; fs::create_directories(g_work / "new", e); fs::create_directories(g_work / "old", e); fs::create_directories(at(MAPS).parent_path(), e); const fs::path t = at(MAPS).parent_path() / "swlpad-may-i-write.tmp"; try { writeAll(g_work / "try", (const uint8_t*)"", 0); writeAll(t, (const uint8_t*)"", 0); } catch (const std::exception&) { throw Fail{L"Windows does not let this program write in the game's folder. The mod needs that while you play, too, so an administrator would not help: move the game to another place in Steam (Properties > Installed Files)."}; } DeleteFileW(t.c_str()); }
@@ -143,15 +151,15 @@ static std::wstring work() { // returns the last words; empty: nothing more to s
     for (auto& i : f) if (!i.first.compare(0, 11, "mod/addons/")) { const std::string to = "swlpad/addons/" + i.first.substr(11), name = to.substr(to.rfind('/') + 1); const bool had = there(at(to)); if (name == "addon.ini" ? had : name.size() > 4 && !name.compare(name.size() - 4, 4, ".exe") && !had) continue; stage(to, i.second); } // the player's settings stay; the maker of shaders only where it is already
     if (!there(g_game / "swlpad.ini")) stage("swlpad.ini", f["mod/swlpad.ini"]); if (f.count("mod/swlpad_update.exe")) stage("swlpad/swlpad_update.exe", f["mod/swlpad_update.exe"]);
     for (const char* n : {"swlpad_core.dll", "swlpad_launcher.dll", "faultrep.dll", "swlpad.version"}) stage(n, f[std::string("mod/") + n]); // the version last
-    say(g_ready ? L"Everything is ready. The launcher closes now." : L"Everything is ready."); step(80); if (!g_waits) closeLauncher(); game(); if (launcherRuns()) throw Fail{L"The launcher was opened again meanwhile. Close it and try once more.", false};
-    say(L"Installing version " + V + L" ..."); change(); step(100); logf_("installed");
+    say(g_ready && !g_auto ? L"Everything is ready. The launcher closes now." : L"Everything is ready."); step(80); if (g_auto) waitGo(stamp); else if (!g_waits) closeLauncher(); game(); if (!g_auto && launcherRuns()) throw Fail{L"The launcher was opened again meanwhile. Close it and try once more.", false};
+    say(L"Installing version " + V + L" ..."); change(); step(100); logf_("installed"); if (g_auto) return L"Updated to version " + V + L".";
     if (!g_now) return L"Version " + V + L" is installed. Your settings are kept.\n\nStart the game as always."; say(L"Version " + V + L" is installed. The launcher opens again ..."); return reopen() ? L"" : L"Updated to version " + V + L".\n\nStart the game from Steam as always.";
 }
 static DWORD WINAPI worker(void*) {
-    std::wstring end; bool line = false; auto failed = [&](const std::wstring& why, bool l) { if (g_changed) g_undone = back() && !g_lost; else if (!interrupted()) wipe(); g_fixed = false; line = l; // a plan that is still there is needed the next time
+    std::wstring end; bool line = false; auto failed = [&](const std::wstring& why, bool l) { g_code = updater::FAILED; if (g_changed) g_undone = back() && !g_lost; else if (!interrupted()) wipe(); g_fixed = false; line = l; // a plan that is still there is needed the next time
         end = why + (!g_undone ? L"\n\nNot everything could be put back. Close the game and everything of it, then start this program again: it settles that first." : interrupted() ? L"\n\nAn update that was stopped half way before is still not finished, and the mod may not work until it is. Start this program again for that." : g_changed || g_restored ? L"\n\nThe version you had is back, and everything is as it was." : L"\n\nNothing was changed.") + (g_waits && g_undone ? L" Start the game from Steam as always." : L""); };
-    try { end = work(); } catch (const Fail& f) { failed(f.text, f.line); } catch (const Broken& e) { failed(L"It did not work: " + wide(e.what()) + L".", true); } catch (const std::bad_alloc&) { failed(L"There is not enough memory.", true); } catch (const std::exception& e) { failed(L"It did not work: something in the files is not as expected.", true); }
-    g_fixed = false; if (end.empty()) { logf_("end"); PostMessageW(g_wnd, LEAVE, 0, 0); } else { say(end); logf_("end"); PostMessageW(g_wnd, DONE, line, 0); } return 0;
+    try { end = work(); } catch (const Fail& f) { failed(f.text, f.line); g_code = f.code; } catch (const Broken& e) { failed(L"It did not work: " + wide(e.what()) + L".", true); } catch (const std::bad_alloc&) { failed(L"There is not enough memory.", true); } catch (const std::exception& e) { failed(L"It did not work: something in the files is not as expected.", true); }
+    g_fixed = false; if (end.empty()) { logf_("end"); PostMessageW(g_wnd, LEAVE, 0, 0); } else { say(end); logf_("end"); PostMessageW(g_wnd, g_auto ? LEAVE : DONE, line, 0); } return 0;
 }
 
 // ---------- the window ----------
@@ -167,7 +175,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case SAY: SetWindowTextW(g_text, (const wchar_t*)l); return 0;
     case STEP: { LONG s = GetWindowLongW(g_bar, GWL_STYLE); const bool run = (int)a < 0; if (run != !!(s & PBS_MARQUEE)) { SetWindowLongW(g_bar, GWL_STYLE, run ? s | PBS_MARQUEE : s & ~PBS_MARQUEE); SendMessageW(g_bar, PBM_SETMARQUEE, run, 40); } if (!run) SendMessageW(g_bar, PBM_SETPOS, a, 0); return 0; }
     case DONE: g_done = true; ShowWindow(g_bar, SW_HIDE); SetWindowTextW(g_go, L"Close"); EnableWindow(g_go, TRUE);
-        if (a) { layout(true); wchar_t t[1200]; GetWindowTextW(g_text, t, 1200); std::wstring s = t; s += wine() ? L"\n\nYou can also update by hand. Copy the line, close this window and the launcher, open a terminal, paste this line and press Enter:\n\n" : L"\n\nYou can also update by hand. Copy the line, close this window and the launcher, open PowerShell from the Start menu, paste this line and press Enter:\n\n"; SetWindowTextW(g_text, (s + g_line).c_str()); ShowWindow(g_copy, SW_SHOW); logf_("the line is offered"); }
+        if (a) { layout(true); wchar_t t[1200]; GetWindowTextW(g_text, t, 1200); std::wstring s = t; s += wine() ? L"\n\nYou can also update by hand. Copy the line, close this window and the launcher, open a terminal (on a Steam Deck in the desktop mode), paste this line and press Enter:\n\n" : L"\n\nYou can also update by hand. Copy the line, close this window and the launcher, open PowerShell from the Start menu, paste this line and press Enter:\n\n"; SetWindowTextW(g_text, (s + g_line).c_str()); ShowWindow(g_copy, SW_SHOW); logf_("the line is offered"); }
         SetForegroundWindow(w); SetFocus(a ? g_copy : g_go); FlashWindow(w, TRUE);
 #ifdef STANDIN
         if (!GetEnvironmentVariableA("FAKE_KEEP", 0, 0)) DestroyWindow(w);
@@ -188,11 +196,12 @@ static DWORD WINAPI controller(void*) { // the buttons with a controller, only w
         if (!ok) { last = 0xFFFF; continue; } const WORD p = s.buttons & ~last; last = s.buttons; if (p & 0x1000) key(VK_SPACE); else if (p & 0x2000) PostMessageW(g_wnd, WM_CLOSE, 0, 0); else if (p & 15) key(VK_TAB); }
 }
 int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
-    wchar_t p[2048]; const DWORD n = GetModuleFileNameW(0, p, 2048); if (!n || n >= 2048) return 1; { static wchar_t l[2048]; const DWORD k = GetLongPathNameW(p, l, 2048); if (k && k < 2048) wcscpy(p, l); } g_self = p; g_game = g_self.parent_path().parent_path(); g_work = g_game / "swlpad" / "updating"; g_line = wine() ? updater::lineLinux : updater::lineWindows; g_now = !wcsncmp(args, L"now ", 4);
+    wchar_t p[2048]; const DWORD n = GetModuleFileNameW(0, p, 2048); if (!n || n >= 2048) return 1; { static wchar_t l[2048]; const DWORD k = GetLongPathNameW(p, l, 2048); if (k && k < 2048) wcscpy(p, l); } g_self = p; g_game = g_self.parent_path().parent_path(); g_work = g_game / "swlpad" / "updating"; g_line = wine() ? updater::lineLinux : updater::lineWindows; g_now = !wcsncmp(args, L"now ", 4); g_auto = !wcsncmp(args, L"auto ", 5);
     if (const fs::path real = at("swlpad/swlpad_update.exe"); !_wcsicmp(real.c_str(), g_self.c_str())) g_self = real; // started with other capitals it is still this file
-    HANDLE busy = CreateMutexA(0, FALSE, "Local\\swlpad-update-busy"); if (WaitForSingleObject(busy, 0) == WAIT_TIMEOUT) { if (HWND w = FindWindowW(L"swlpad-update", 0)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); } return updater::BUSY; } // one is enough
+    HANDLE busy = CreateMutexA(0, FALSE, "Local\\swlpad-update-busy"); if (WaitForSingleObject(busy, 0) == WAIT_TIMEOUT) { if (HWND w = g_auto ? 0 : FindWindowW(L"swlpad-update", 0)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); } return updater::BUSY; } // one is enough
     { fs::path old = g_self; old.replace_extension(".old"); DeleteFileW(old.c_str()); }
-    if (g_now) { HANDLE began = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-began"); g_ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-ready"); if (!began || !g_ready) return 1; /* the launcher has given up waiting and said so */ g_launcher = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)_wtoi(args + 4)); SetEvent(began); CloseHandle(began); }
+    if (g_now || g_auto) { HANDLE began = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-began"); g_ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-ready"); g_go_ = g_auto ? OpenEventA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-go") : 0; if (!began || !g_ready || (g_auto && !g_go_)) return 1; /* the launcher has given up waiting and said so */ g_launcher = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)_wtoi(args + (g_auto ? 5 : 4))); if (g_auto && !g_launcher) return 1; SetEvent(began); CloseHandle(began); }
+    if (g_auto) SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w");
 #ifdef STANDIN
     { char r[32]; if (GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r)) gameparts::room = atoll(r); }
@@ -202,12 +211,12 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
     auto child = [&](const wchar_t* k, const wchar_t* t, DWORD s, int id) { HWND w = CreateWindowExW(0, k, t, WS_CHILD | s, 0, 0, 10, 10, g_wnd, (HMENU)(INT_PTR)id, me, 0); SendMessageW(w, WM_SETFONT, (WPARAM)g_font, 0); return w; }; g_font = CreateFontW(-MulDiv(10, g_dpi, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, FF_SWISS, L"Segoe UI");
     g_text = child(L"STATIC", L"", WS_VISIBLE | SS_NOPREFIX | SS_LEFT, 10); g_bar = child(PROGRESS_CLASSW, L"", 0, 11); g_copy = child(L"BUTTON", L"Copy the line", WS_TABSTOP | BS_PUSHBUTTON, 1); g_go = child(L"BUTTON", L"Update", WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 2); layout(false);
     RECT r, d; GetWindowRect(g_wnd, &r); SystemParametersInfoW(SPI_GETWORKAREA, 0, &d, 0); SetWindowPos(g_wnd, 0, (d.left + d.right - r.right + r.left) / 2, (d.top + d.bottom - r.bottom + r.top) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
-    ShowWindow(g_wnd, SW_SHOWNORMAL); SetForegroundWindow(g_wnd); SetFocus(g_go); bool auto_ = g_now;
+    if (!g_auto) { ShowWindow(g_wnd, SW_SHOWNORMAL); SetForegroundWindow(g_wnd); SetFocus(g_go); } bool auto_ = g_now || g_auto;
 #ifndef STANDIN // a test leaves the real controller alone
-    if (HANDLE t = CreateThread(0, 0, controller, 0, 0, 0)) CloseHandle(t);
+    if (HANDLE t = g_auto ? 0 : CreateThread(0, 0, controller, 0, 0, 0)) CloseHandle(t);
 #else
     auto_ = auto_ || GetEnvironmentVariableA("FAKE_GO", 0, 0);
 #endif
     if (auto_) { g_begun = true; go(); } else { const std::string have = trim(textOf(g_game / "swlpad.version")); SetWindowTextW(g_text, ((!updates::valid(have.c_str()) ? L"SWL Enhanced" : L"SWL Enhanced, version " + wide(have)) + L"\n\n\"Update\" asks GitHub for a newer version and installs it. Your settings are kept.").c_str()); }
-    MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) if (!IsDialogMessageW(g_wnd, &m)) { TranslateMessage(&m); DispatchMessageW(&m); } ExitProcess(0);
+    MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) if (!IsDialogMessageW(g_wnd, &m)) { TranslateMessage(&m); DispatchMessageW(&m); } ExitProcess(g_auto ? g_code : 0); // the launcher asks a click's update only whether it ran
 }

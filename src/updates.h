@@ -24,10 +24,10 @@ inline bool newest(const char* json, bool tests, char* out) {
     static const char key[] = "\"tag_name\":"; *out = 0; for (const char* p = json; (p = strstr(p, key));) { p += sizeof key - 1; while (*p == ' ') p++; if (*p++ != '"') continue; if (*p == 'v') p++; char v[TEXT]; int n = (int)strcspn(p, "\""); if (n >= TEXT || !p[n]) continue; memcpy(v, p, n); v[n] = 0; if (valid(v) && (tests || !test(v)) && (!*out || compare(v, out) > 0)) strcpy(out, v); }
     return *out;
 }
-// swlpad/update.txt: when GitHub was asked last, in seconds, and the newest version it named, or a dash
-struct Note { long long at = 0; char version[TEXT] = ""; };
-inline Note readNote(const char* s) { Note n; char v[TEXT] = ""; if (sscanf(s, "%lld %79s", &n.at, v) < 1) n.at = 0; if (valid(v)) strcpy(n.version, v); return n; }
-inline int writeNote(char* o, int cap, const Note& n) { return snprintf(o, cap, "%lld %s\n", n.at, *n.version ? n.version : "-"); }
+// swlpad/update.txt: when GitHub was asked last, in seconds, and the newest version it named, or a dash; then the version that could not be installed by itself, which is left to the button. Older versions read only the first two
+struct Note { long long at = 0; char version[TEXT] = "", failed[TEXT] = ""; };
+inline Note readNote(const char* s) { Note n; char v[TEXT] = "", f[TEXT] = ""; if (sscanf(s, "%lld %79s %79s", &n.at, v, f) < 1) n.at = 0; if (valid(v)) strcpy(n.version, v); if (valid(f)) strcpy(n.failed, f); return n; }
+inline int writeNote(char* o, int cap, const Note& n) { return snprintf(o, cap, "%lld %s%s%s\n", n.at, *n.version ? n.version : "-", *n.failed ? " " : "", n.failed); }
 inline bool due(const Note& n, long long now) { return n.at > now || now - n.at >= DAY; } // a clock that was set back does not stop it for good
 inline bool worth(const Note& n, const char* mine, bool tests) { return *n.version && valid(mine) && (tests || !test(n.version)) && compare(n.version, mine) > 0; }
 // The program that updates (update.cpp) asks nobody but these: GitHub about this project's versions, their files, and the place GitHub sends a download on to (sentOn)
