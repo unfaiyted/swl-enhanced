@@ -1,12 +1,8 @@
 # Changelog
 
-## 2026-12-29, the store counts what it really holds
-
-- **`store` held about ten times the memory it said**: 170 MB where it counted 16, and 4 to 5 MB more each minute in a busy place. The game's own numbers for the size of its files, which we trusted, are far too small for some kinds. Now it counts what they really take, main memory and graphics card, and no longer keeps textures that are only read to make something else, or lists that hold many other files. So `StoreMb` now means what it says
-- `StoreMb` is 128 for somebody new, instead of 256. **If you set more, set it to 128**: the same number now keeps less, but the old one was never meant to be this much
-- `/perf` and `memory.csv` say what kinds of files the store keeps
-
 ## Not released
+
+## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet
 - **One experience line that shows where the next ability point and skill point come**, as on the game's own bar: an orange mark for AP and a light blue one for SP, with the game's signs. A point that comes only after the next level has no mark yet. At the highest level the line is full, and below it stands how much experience is missing. This takes the place of the two lines below it; Settings, Health and casts, "Next ability and skill point" brings them back, or shows neither (`[Xp] Points`). Not tried in the game yet
@@ -18,6 +14,16 @@
 - **Less work at once when a quest is handed in, and while you change settings.** New lines of the quest list and of what you got come in over a few frames, and the quest list is no longer made anew for settings that have nothing to do with it. Closed windows give their memory back after half a minute instead of a minute. Measured in tests, not in the game yet
 - **A shorter hitch when you open one of the game's own windows again.** The game threw the pictures of a window away each time it closed. The new setting `KeepPics` of Perf (Against stutter, "Open the game's own windows faster") keeps them. Off, and not tried in the game yet
 - **The launcher can start the game by itself**, as soon as it is ready. Our panel there counts down from 3 before. To stay there this time, hold Shift, or L1 on the controller, for two seconds; the panel says so at once. It waits for an update of this mod, never answers a question or the licence, does not start with DirectX 9 chosen, and does not start again right after a game that ended within a minute. **Off:** "Start by itself" in the panel, or "Start the game by itself from the launcher" in the settings. Not tried in the real launcher yet
+- The mouse beside these hotbars, also on trial: the pointer always there, clicks that do not attack, and the view with the right button held. Off until you switch it on. These are two settings now: "Clicks do not attack" and "The right button turns the view"
+- **Beside these hotbars, Tab is the next enemy, and a click on somebody makes them your target.** Shift+Tab goes back. A click needs a pointer: hold Alt, or let the right button turn the view. Both only choose, they never attack, and your target stays until you aim at another. The potion is on 9. Two settings, on with our hotbars; with the game's own controls Tab and clicks are as ever. Not tried in the game yet
+- **Extra hotbars, and the game's bar stays**, on trial: one to five hotbars for mounts, pets, items and emotes beside the game's own ability bar. They begin empty and take no key of the game until you give one to a slot. `/padmode extra`, or `/pad` > Hotbars. They keep their own things, apart from the hotbars that stand in for the game's bar; you can change over in their window. Not tried in the game yet
+- **The window for these hotbars looks like the controller's:** a drawing of them to click a slot on, what goes there with pictures and in groups, and the slot's key drawn as a key, with what the game uses that key for. Not tried in the game yet
+- These hotbars: the name of a slot no longer covers the hotbar above it, the numbers can be read while you move them, a "Done" button ends moving, and the game's bar is no longer seen beside ours for a moment at the start
+- **Three new settings in Perf, all off, none tried in the game yet.** "Fewer fps behind another window": a cooler and quieter computer while you do something else. "Read a zone's files before they are asked": for quicker loading from a hard disk or a memory card, from the second visit on. "Read game files side by side (Windows)": the game's helpers no longer wait for each other at a file. Why, and what else was looked at: [ideas-2027.md](docs/client/ideas-2027.md)
+- The quest window: the rewards of a quest and the line below them stay inside their frame
+
+## 0.1.0-pre.6, 2026-12-31
+
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More
@@ -32,15 +38,9 @@
 - **The game no longer freezes for good when you leave the barber shop.** The game's Flash engine cleaned up its memory while it was still giving up the objects of the closed window, and went round in circles. This clean-up now waits. It works with a controller and with the game's own controls, and has no switch
 
 - **On trial: hotbars for mouse and keyboard.** One to five hotbars instead of the game's ability bar, each in a row, a column or a block (12 x 1, 6 x 2, 3 x 4 and so on), with its own place, size and keys: 1 to =, or those with Shift, Ctrl or Alt, or a key of your own for a slot. They hold abilities, potion, gadget, items, mounts, pets and emotes. **Off, and not tried in the game yet:** `/pad` > "On trial: hotbars for mouse and keyboard" makes them ready to be chosen. Nothing of the game's keys or settings is changed, so its own bar is back at once when you leave them. Needs one restart of the game after the update
-- The mouse beside these hotbars, also on trial: the pointer always there, clicks that do not attack, and the view with the right button held. Off until you switch it on. These are two settings now: "Clicks do not attack" and "The right button turns the view"
-- **Beside these hotbars, Tab is the next enemy, and a click on somebody makes them your target.** Shift+Tab goes back. A click needs a pointer: hold Alt, or let the right button turn the view. Both only choose, they never attack, and your target stays until you aim at another. The potion is on 9. Two settings, on with our hotbars; with the game's own controls Tab and clicks are as ever. Not tried in the game yet
-- **Extra hotbars, and the game's bar stays**, on trial: one to five hotbars for mounts, pets, items and emotes beside the game's own ability bar. They begin empty and take no key of the game until you give one to a slot. `/padmode extra`, or `/pad` > Hotbars. They keep their own things, apart from the hotbars that stand in for the game's bar; you can change over in their window. Not tried in the game yet
-- **The window for these hotbars looks like the controller's:** a drawing of them to click a slot on, what goes there with pictures and in groups, and the slot's key drawn as a key, with what the game uses that key for. Not tried in the game yet
-- These hotbars: the name of a slot no longer covers the hotbar above it, the numbers can be read while you move them, a "Done" button ends moving, and the game's bar is no longer seen beside ours for a moment at the start
 - The mouse beside these hotbars, also on trial: the pointer always there, clicks that do not attack, and the view with the right button held. Off until you switch it on
 - **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Every setting of the addons has a name and a text that say what it is for.** The names of Perf spoke of how the game is made ("A frequent check done once"); now they say what a setting is about ("Smoother arrival of other players", "Uses less memory: sound"), and the first sentence says why you would want it. The commands and the short names (`arrive`, `soundroom`) are the same, stand small on the card, and everything you have set stays as it is
-- **Three new settings in Perf, all off, none tried in the game yet.** "Fewer fps behind another window": a cooler and quieter computer while you do something else. "Read a zone's files before they are asked": for quicker loading from a hard disk or a memory card, from the second visit on. "Read game files side by side (Windows)": the game's helpers no longer wait for each other at a file. Why, and what else was looked at: [ideas-2027.md](docs/client/ideas-2027.md)
 - **Perf begins with a page of its own, "Start here"**: whether everything is as recommended, the button that sets it, the fps on the screen and the fps limit. After it: Against stutter, More fps, Less memory, Simpler picture, For testing
 - **With mouse and keyboard the settings have the same card as with a controller**, always visible beside the list: what a setting is for, what you may notice, what was measured, its default. It shows the line you point at or click, and before that what the page is about. The wheel scrolls it. Not tried in the game yet
 - **On real Windows "Use the recommended settings" no longer switches on `consts` and `jobstacks`**, which are off there on purpose. The first question ("make the game run better") did so, too. If you have said yes to it on Windows, press "Use the recommended settings" once
@@ -182,6 +182,12 @@
 - Our own UI files are stored unpacked, so the game has 4 to 6 ms less to do when it loads them. They take about 1 MB more on the disk
 - `bones` ("Less work when monsters appear"), off by default and not tried in the game yet: the moment in which many people or monsters appear at once may be up to 4 ms shorter
 - `texts` ("Uses less memory: game texts"), off by default and not tried in the game yet: the game no longer prepares all of its 395,000 texts when it starts, only those that are shown. About 68 MB less. Counts from the next start of the game
+
+## 2026-12-29, the store counts what it really holds
+
+- **`store` held about ten times the memory it said**: 170 MB where it counted 16, and 4 to 5 MB more each minute in a busy place. The game's own numbers for the size of its files, which we trusted, are far too small for some kinds. Now it counts what they really take, main memory and graphics card, and no longer keeps textures that are only read to make something else, or lists that hold many other files. So `StoreMb` now means what it says
+- `StoreMb` is 128 for somebody new, instead of 256. **If you set more, set it to 128**: the same number now keeps less, but the old one was never meant to be this much
+- `/perf` and `memory.csv` say what kinds of files the store keeps
 
 ## 2026-12-29, items in the chat
 
