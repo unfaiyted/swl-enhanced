@@ -37,7 +37,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
 | `test/clicks.sh` | every press in a menu is felt: quick, in turn, two at once and held; how long after the press; `FRAME=33` for a slow UI |
 | `test/feel.sh` | the camera's shake and the landing of a blow in the installed client, with its own code; run it after a game update |
-| `test/looks.sh` | the addon looks: its places in the installed client, and the client's own round over a character's animations with it: killed by you, not by you, gone or switched off meanwhile, the longest wait; and another client is left alone |
+| `test/looks.sh` | the addon looks: how the client takes distances of names and works out its camera for them (`test/findflat.cpp`); its places in the installed client, and the client's own round over a character's animations with it: killed by you, not by you, gone or switched off meanwhile, the longest wait; and another client is left alone |
 | `test/perf.sh` | the addon `perf`: its table, switches that are turned on, compared and put back, configurations, and another client |
 | `test/stage.sh` | the developer's stage and `tools/stage`: refusals, pictures, clips (with a stand-in recorder), and the end at every touch; `FMT=msaa` or `srgb` for other kinds of back buffer |
 | `test/dev.sh` | `tools/dev`: what is refused, answers at once and late, a fight, and sequences that are put back however they end; pictures, steps of the stage, the page of the small UI, and `reloadui` |

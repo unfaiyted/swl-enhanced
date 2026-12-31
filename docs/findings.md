@@ -106,3 +106,13 @@ An `Inventory` made before the client has that container (bank, cabal bank, sale
 ## Quick items
 
 The three places (`PlayerStartSlotPocket` + 0 to 2 in `Shortcut.m_ShortcutList`, keys Shift + 1 to 3) hold nothing themselves: each points at a place in a bag (`m_InventoryId`, `m_InventoryPos`). That is either the backpack or `e_Type_GC_QuestContainer`, the small bag for mission items. The game's bag window shows that one as a box of its own. `Shortcut.AddItem(place, inventory, position)`, `RemoveFromShortcutBar` and `MoveShortcut` change them, as dragging onto the game's bar does; the game lets one thing have one place only. No Flash code puts mission items there by itself, so the client or the server does; which place it takes when all three are used is not known.
+
+## Names and signs that fill the screen
+
+Seen rarely, on two PCs: fight numbers, a player's name at a certain angle, the sign of an object. Not proven what does it.
+
+- **Not the scripts, as far as they can be read.** Names are 60 to 140 %, a critical hit begins at 300 and is at 100 after 0.3 s, the sign of an object is never scaled. Our interface scales none of the three.
+- **Not the distance.** `GetCameraDistance` (0xB8BBC0) gives 0 without an object or a camera and never less. It goes into `_z` as it is. The function for `_z` (0x126BF80) leaves "not a number" alone and makes 0 of infinity. The eye is about 36,900 units in front of a screen 1920 points wide (55 degrees, in twentieths of a point), so 25 m makes a name 0.07 % smaller and 10,000 m makes it 0.79 as large. To draw it three times as large `_z` would have to be about -24,600.
+- **But any `_z` takes a clip out of the ordinary drawing** into the one for pictures in space, with a camera of its own. Only names, the sign of an object, conversations and waypoints use it. That camera (0x1301C10, worked out when the byte at +0x270 is set; three callers: 0x14A8A3F, 0x14A8DDF, 0x14A9134) is fitted to the size of the picture that is drawn into. One made for a small picture of its own, 256 wide, and kept for a screen of 1920 draws 7.5 times too large; `test/findflat.cpp` shows that with the client's own code. **That is the likely cause, not a proven one:** every place found that changes the size also sets the byte. For fight numbers, which have no `_z`, it explains nothing by itself.
+- `_z` is set in 0x1352D00, for the scripts' additions of this Flash; the value becomes a number at 0x1352F91. The clip's picture has the function in place 0x54 of its table.
+- What is written down when it happens: [addons.md](addons.md), "Too big on the screen".

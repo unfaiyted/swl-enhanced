@@ -195,13 +195,47 @@ The server decides damage, cooldowns and loot, so addons change how the game loo
 
 ## Looks
 
-`addons/looks` is for things that look wrong though the game counts them right. So far one: **enemies that you kill fall over when your blow lands**, not as soon as the server says they are dead. The game already waits like this with the damage numbers. Only the start of the fall waits, up to `Longest` (600 ms, at most 700); health, target, collision, loot and experience are as quick as ever, and nothing is sent. Players, bosses, finishing moves, and what others or lasting effects kill fall as before, with two small exceptions that [client/deaths.md](client/deaths.md) names, as it does everything else about it.
+`addons/looks` is for things that look wrong though the game counts them right. **Enemies that you kill fall over when your blow lands**, not as soon as the server says they are dead. The game already waits like this with the damage numbers. Only the start of the fall waits, up to `Longest` (600 ms, at most 700); health, target, collision, loot and experience are as quick as ever, and nothing is sent. Players, bosses, finishing moves, and what others or lasting effects kill fall as before, with two small exceptions that [client/deaths.md](client/deaths.md) names, as it does everything else about it.
 
 - `Falls`, off at first: the falls wait.
 - `Log`, off at first: a line in `swlpad.log` for each of your kills, with times and reasons and without names, 400 at most. With `Falls` off it only watches.
 - `/looks`: deaths seen, falls that waited, how long on average and at most, and why others did not.
 
-With both off nothing in the client is touched. If its places are not found in the client, the addon says so and does nothing. Its test is `test/looks.sh`; run it after a game update.
+- `Flat`, "Fight text and names never fill the screen", off at first, and `Big`, "Note when a name or number is far too big", on at first: see below.
+
+With `Falls`, `Log`, `Flat` and `Big` off nothing in the client is touched. If its places are not found in the client, the addon says so and does nothing. Its test is `test/looks.sh`; run it after a game update.
+
+### Too big on the screen
+
+Now and then a name, a fight number or the sign of an object suddenly fills the screen. What is known about it: [findings.md](findings.md), "Names and signs that fill the screen".
+
+**When you see it:** mark the moment while it is still there: `/perf mark big`, or the slot action "Mark this moment", which needs no typing in a fight. With the controller, put it on a slot once: main menu, Hotbar, choose a slot, group "Pages, commands", "Mark this moment". The chat answers how many names, numbers and signs were written down. It works with Perf off and in all three ways to play. If it is gone already, mark all the same: what the client drew before stays in the counts.
+
+Two kinds of lines go into `swlpad.log`. They hold no name, no text and no number of a character, so a problem report can take them as they are: every line that goes on with `big <count> ` or `[looks] big view ` right after the time (`hh:mm:ss.mmm `). Words are always in this order and separated by one space; `-` is "there is none", `nan` "not a number".
+
+1. From our interface (`ui/SwlPadBig.as`), which looks at the game's own clips four times a second. `Big` switches it; without the addon Looks it is on. Six lines a minute at most, each clip once for each reason; for a mark one line about all and up to 20 more, the largest first.
+
+`big <count> <kind> <why> own=<x>,<y> holder=<n> screen=<x>,<y> size=<w>x<h> z=<n> away=<n> at=<x>,<y> side=<n> alpha=<n> age=<ms> moves=<0|1> fixed=<0|1> res=<n> stage=<w>x<h> zone=<n> gap=<ms> there=<plates>,<numbers>,<signs>`
+
+`big <count> all mark modules=<plates>,<numbers>,<sign> root=<n> res= stage= zone= gap= there=`
+
+| Word | What it is |
+|---|---|
+| kind | `plate` a name, `hit` a fight number, `buff` the text of an effect, `sign` the sign of an object |
+| why | `nan` a size or place that is no number, `z` a distance below 0 or above 10,000, `scale` above what the game makes itself (145 % a name, 305 % a number, 101 % a sign), `stuck` a number still above 160 % after a second, `parent` the module around it is too big, `size` the drawing is wider than 70 % of the screen; `mark` marked and nothing wrong, `mark-<why>` marked and wrong |
+| own, holder | its own scale and that of the clip around it, in percent |
+| screen, size | the same with everything around it, and width and height on the screen |
+| z, away | the distance the client was given, and the one the plate knows, in metres |
+| at, side | place on the screen; side: -1 left edge, 0 middle, 1 right edge, which stands for the angle to the camera |
+| age, moves | since we first saw it; whether it is still changing its size |
+| fixed | put back to its usual size |
+| res, gap | the game's interface scale; time since the look before, about 250 |
+
+2. From the addon, which sees how the client draws: `[looks] big view <mark|wild|odd> now= least= most= worst= cams= looks= wild= mended= kept= set= odd= z= flat= frame= longest=`. `now`, `least`, `most` and `worst` are how large the client's camera draws, 1 is right; `wild` how often it was below 0.3 or above 2.5; `odd` distances that make no sense; `frame` and `longest` the last frame and the longest of the last 60, in ms.
+
+How to read a mark: sizes in 1 are wrong: the game's scripts did it. Sizes in 1 are right and `most` or `worst` is far from 1: the client's camera did it, and `Flat` is the cure. Both are right though the picture was huge: it is neither, look further in the drawing.
+
+`Flat` does two things. The client is not told distances any more, so names and signs are drawn like the rest of the interface, and a camera that fits another picture is worked out again. And our interface gives whatever has a wrong size its usual one back; it never hides anything, and leaves `parent` and `size` alone. Critical hits still begin at 300 %.
 
 ## Watch, the debug log
 

@@ -180,12 +180,14 @@ static bool hPerson(const AddonHost* h, const char* text, int who, const char* w
     else { if (i == g_entries.size()) g_entries.push_back({100 + g_nextCmd++, who, s, "", "", run}); Entry& e = g_entries[i]; e.who = who; lstrcpynA(e.text, text, sizeof e.text); lstrcpynA(e.why, why ? why : "", sizeof e.why); }
     ReleaseSRWLockExclusive(&g_cmdLock); g_changed = 1; if (!ok) say("[%s] no room for \"%s\" in the menu of a player", h->name, text); return ok;
 }
+static volatile LONG g_marks; // how often somebody marked the moment ("/perf mark", also from a slot): our UI then writes down how large names, fight numbers and signs are (SwlPadBig), and an addon may ask for the count, "marks"
+static void marked(const char* name, const char* words) { if (strcmp(name, "perf") || _strnicmp(words, "mark", 4) || (words[4] && words[4] != ' ')) return; InterlockedIncrement(&g_marks); addLine("big", -1); }
 static void command(int id, const char* words) { // the UI saw a command of an addon, or its entry was chosen
     Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.id == id) c = q; for (auto& q : g_entries) if (q.id == id) { c.slot = q.slot; c.run = q.run; } ReleaseSRWLockShared(&g_cmdLock); if (!c.run) return;
-    AcquireSRWLockExclusive(&g_lock); if (c.slot->a || c.slot->lua) c.run(words); ReleaseSRWLockExclusive(&g_lock);
+    AcquireSRWLockExclusive(&g_lock); if (c.slot->a || c.slot->lua) c.run(words); ReleaseSRWLockExclusive(&g_lock); marked(c.name, words);
 }
 static bool typed(const char* name, const char* words) { // as if the player had typed it, from a thread of ours that holds no lock. Looked up under the lock, so that its addon cannot go away meanwhile
-    AcquireSRWLockExclusive(&g_lock); Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && q.run && !strcmp(q.name, name)) c = q; ReleaseSRWLockShared(&g_cmdLock); bool ok = c.run && (c.slot->a || c.slot->lua); if (ok) c.run(words); ReleaseSRWLockExclusive(&g_lock); return ok;
+    AcquireSRWLockExclusive(&g_lock); Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.slot && q.run && !strcmp(q.name, name)) c = q; ReleaseSRWLockShared(&g_cmdLock); bool ok = c.run && (c.slot->a || c.slot->lua); if (ok) c.run(words); ReleaseSRWLockExclusive(&g_lock); if (ok) marked(name, words); return ok;
 }
 // ---------- options: options.ini says what the settings menu may change in addon.ini. Key=Title|b|default or Key=Title|n|default|min|max|step or Key=Title|c|words of a chat command of the addon, without the slash ----------
 struct Option { char key[25], title[64], def[40]; bool number, act; double min, max, step; };
