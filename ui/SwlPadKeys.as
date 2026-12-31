@@ -4,19 +4,23 @@ class SwlPadKeys {
     static var BAR:Array = [["m_HotkeyLabel0", "Q"], ["m_LMB_Hotkey", "MOUSE1"], ["m_HotkeyLabel2", "1"], ["m_RMB_Hotkey", "MOUSE2"], ["m_HotkeyLabel4", "2"], ["m_HotkeyLabel5", "E"], ["m_HotkeyLabel_Gadget", "C"], ["m_HotkeyLabel_Potion", "TAB"], ["m_HotkeyLabel_Sprint", "X"]]; // the ability bar's labels and the game's own keys for them
     static var S:Number = 14; // pictures are drawn at this text size and then scaled
     var host:SwlPadBar; var mc:MovieClip; var held:Array; var tick:Number; var ids:Number; var told:Object;
-    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = 0; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); SwlPadRota.add(b, "keys", this, true, "frame", true); }
+    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = rested = 0; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); SwlPadRota.add(b, "keys", this, true, "frame", true); }
     function stop():Void { SwlPadRota.end(this); drop(undefined, 0); mc.removeMovieClip(); }
     function on_():Boolean { return host.linked && !host.hand && SwlPadCfg.num("Settings.ButtonHints") != 0; }
     function once(s:String):Void { if (told[s]) return; told[s] = true; SwlPadBar.say("keys: " + s); }
 
     // ---- which button ----
-    static function button(key:String):String { // as SwlPadHint writes it, with the colon it takes as the sign that the button is meant; "" if there is none
+    static var found_:Object; static var of:Object; static var page:Number; // what was found, until a setting or the page of the hotbar changes: a thing you can use is asked about in every step
+    static function button(key:String):String { if (of !== SwlPadCfg.nums || page != SwlPadCfg.page || found_ == undefined) { of = SwlPadCfg.nums; page = SwlPadCfg.page; found_ = {}; } var b:String = found_["k" + key]; if (b == undefined) b = found_["k" + key] = seek(key); return b; }
+    static function seek(key:String):String { // as SwlPadHint writes it, with the colon it takes as the sign that the button is meant; "" if there is none
         var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0;
         for (var i:Number = 0; i < PAD.length; i++) { var v:String = tab ? SwlPadCfg.str("TabTarget." + PAD[i][0]) : ""; if (v == "") v = SwlPadCfg.str("Buttons." + PAD[i][0]); if (v.toUpperCase() == key) return PAD[i][1] + ":"; }
         for (var s:Number = 0; s < 16; s++) if (SwlPadCfg.slot(s) == key) for (var p:Number = 0; p < PAD.length; p++) if (PAD[p][0] == SwlPadCfg.SLOTS[s % 8]) return (s < 8 ? "L2 " : "R2 ") + PAD[p][1] + ":";
         return "";
     }
     static function keyOf(s:String, def:String, small:Boolean):String { // the client puts the key into the text itself. Whether we then read "F" or still its "<variable ...>" is not known, so both work
+        if (s === lastText && def === lastDef && small === lastSmall) return lastKey; lastText = s; lastDef = def; lastSmall = small; return lastKey = keyOf_(s, def, small); } static var lastText:String; static var lastDef:String; static var lastSmall:Boolean; static var lastKey:String;
+    static function keyOf_(s:String, def:String, small:Boolean):String {
         if (s == undefined || s.indexOf("<") >= 0) return def; s = s.split(" ").join("").toUpperCase(); if (s.length < 2 || SwlPadCfg.action(s) != undefined) return s; return small ? def : s; // short labels are abbreviated in a way we do not know
     }
 
@@ -28,8 +32,8 @@ class SwlPadKeys {
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
     // ---- "(L) to view": the notice for something you found. The touchpad opens it while it is there ----
     var found:Object; // {id, screen, at}: what the last notice was about
-    function notice():Object { // the clips all have the same name, so by depth, the newest first. Never compare with m_TutorialClip: Flash finds a clip by its name, so once that hint is gone the variable means whatever notice came after it
-        var g:MovieClip = MovieClip(part("GetEffectsController")); if (g == undefined) return undefined; var top:Number = Math.min(200, g.getNextHighestDepth()); for (var d:Number = top - 1; d >= 0; d--) { var c:MovieClip = g.getInstanceAtDepth(d); if (c != undefined && c.m_Id > 0 && c.m_DismissClip == undefined && (SwlPadPost.is_(c) || screenOf(c.m_Id))) return c; } return undefined;
+    var none:Number; var rested:Number; function notice():Object { // the clips all have the same name, so by depth, the newest first. Never compare with m_TutorialClip: Flash finds a clip by its name, so once that hint is gone the variable means whatever notice came after it
+        var g:MovieClip = MovieClip(part("GetEffectsController")); if (g == undefined) return undefined; var high:Number = g.getNextHighestDepth(); if (high === none && ++rested % 4 != 0 && !(MovieClip(g.getInstanceAtDepth(high - 1))["m_Id"] > 0)) return undefined; none = undefined; /* nothing the last time, and nothing on top of it since */ var top:Number = Math.min(200, high); for (var d:Number = top - 1; d >= 0; d--) { var c:MovieClip = g.getInstanceAtDepth(d); if (c != undefined && c.m_Id > 0 && c.m_DismissClip == undefined && (SwlPadPost.is_(c) || screenOf(c.m_Id))) return c; } none = high; return undefined;
     }
     static function screenOf(id:Number):Number { var E:Object = _global.Enums.LoreNodeType; var y:Number = com.GameInterface.LoreBase.GetTagType(id); if (y == undefined) return 0; if (y == E.e_Pets || y == E.e_Mounts || y == E.e_Emotes) return 22; if (y == E.e_Teleports) return 6; return y == E.e_Lore || y == E.e_Achievement || y == E.e_SubAchievement || y == E.e_SeasonalAchievement || y == E.e_SeasonalSubAchievement ? 20 : 0; }
     function view(o:Array):Void {
@@ -66,7 +70,7 @@ class SwlPadKeys {
     // ---- drawing ----
     var box:Object; function frame():Void { // in every step, as the key of a thing just looked at must not be seen first; that is one look while there is none
         tick++; if (held.length == 0 && tick % 10 != 1) { if (box == undefined || box._parent == undefined) box = part("CrosshairController"); if (box["m_UseBox"]["UseBoxHotKey"] == undefined) return; } if (!on_()) { if (held.length > 0) drop(undefined, 0); return; }
-        put(quick(), 1); if (tick % 10 == 1) put(rest(), 2); else for (var i:Number = 0; i < held.length; i++) if (held[i].set == 2) place(held[i]);
+        put(quick(), 1); if (tick % 10 == 1) put(rest(), 2); else for (var i:Number = 0; i < held.length; i++) if (held[i].set == 2) { var h:Object = held[i]; if (h.inside || h.hint == undefined || (tick + i) % 3 == 0) place(h); else { if (h.f._visible) h.f._visible = false; if (h.also._visible) h.also._visible = false; } } // the game's label must not be seen in any step; where it is, and how strong, may follow two later
     }
     function put(a:Array, set:Number):Void {
         for (var i:Number = 0; i < a.length; i++) { var h:Object = undefined; for (var k:Number = 0; k < held.length; k++) if (held[k].f == a[i].f) h = held[k];
@@ -81,7 +85,7 @@ class SwlPadKeys {
         if (f.text == undefined) return f.getBounds(host.root); var a:Object = {x:f._x, y:f._y}; var b:Object = {x:f._x + f._width, y:f._y + f._height}; f._parent.localToGlobal(a); f._parent.localToGlobal(b); host.root.globalToLocal(a); host.root.globalToLocal(b); return {xMin:a.x, yMin:a.y, xMax:b.x, yMax:b.y};
     }
     function place(h:Object):Void {
-        var f:Object = h.f; f._visible = false; if (h.also != undefined) h.also._visible = false;
+        var f:Object = h.f; if (f._visible) f._visible = false; if (h.also != undefined && h.also._visible) h.also._visible = false;
         if (h.inside) { if (h.hint == undefined) make(h, f); h.c._x = f._x + f._width / 2; h.c._y = h.left ? f._y + (f._height - h.hint.high) / 2 : f._y; h.c._visible = true; return; } // the game's window lies above everything of ours, so ours goes into it
         var a:Number = f._alpha / 100; var p:Object = f._parent; while (p != undefined && p != _root) { a *= p._visible ? p._alpha / 100 : 0; p = p._parent; }
         var r:Object = room(f); var x:Number = (r.xMin + r.xMax) / 2; var y:Number = (r.yMin + r.yMax) / 2; if (!(a > .02) || !(r.xMax - r.xMin > 0) || covered(x, y)) { h.c._visible = false; return; }
