@@ -1,1802 +1,1870 @@
-scenes addons:6089efbf addonsmouse:c258bbff again:830c66c7 agents:8f0c9093 anima:acfb12ed arrive:705b46a4 asks:a1fd5dd8 bank:ce3c75b3 cabal:9a37360a camera:c88a5ea3 chatflood:a0885726 chatlinks:97d7db1a chatlog:71cdcc61 claims:15b0fee1 clicks:bb4cdb12 core:0b2a23a2 cost:8df43fdd craft:f33d04af craft2:6cac5e84 craft3:d0f290a8 craft4:042502f0 craft5:f9589291 create:64516a1f daily:ef780cda desk:88190330 direct:03df5b96 dodge:462a23a1 elements:cd17e2d5 escape:4bff2597 follow:1b6c754f found:e442db98 frames:67bd600b gains:9eec2843 gains2:127daf28 gear:55604c2d gone:0b9ad5c6 ground:f6c20c1c ground2:9d2d009d ground3:bdc9157d group:3531734c group2:d25c309a handin:e3faf6af hotbar:b4ee0796 hub:1baffa1f idle:362ca7a9 inspect:30567253 items:00833095 later:3714f93c leave:360975ef login:93cd1019 loot:3de9ac0f lore:1ec4b21e lore2:0742723d map:ef08083d maparea:e073a2c0 maplarge:8158e28d mapmouse:8f72067c meter:75f05063 mouse1:83eb707b mouse2:eb8aade6 mouse3:8a902a7a mouse4:de2e207e mouse5:4ef2c37f moved:f9f89454 native:d4fe6fa9 notes:d58dfbe6 opened:16da4b67 pages:731b9819 party:c0bb575c pausing:ed198de9 people:f02a5247 person:f68efd75 pets:93303f0e pictures:ee7b79f0 points:684c3479 popups:08dcf82b post:cac277ff questkeys:eab83986 questpic:52a5533b quests:28d2e2e5 quests2:fdb6b927 rest:52556edb rumble:b0fce116 scroll:3f4769bf settings:549f78db settings2:119cb2bb setup:1a41dc01 shop:6ef7e72c sizes:e10ebc58 sizes1:9ed1384d sizes2:6a9c04ea sizes3:d8cd0531 skills:de91bcc9 slots:94126ba7 small:55d457f3 smallfollow:69003986 stage:8e1366e7 stageplay:b9ad0185 steps:87f74469 style:125dc196 talk:f00b70da target:34443b67 theirs:8627fbbb tipat:9ab98b14 tips:f1f9615f trade:2c4ac28f travel:aa763e6d turnin:958539f3 wardrobe:93b2a23b wells:00e68f1b work:e72ec66f world:3add23f6 write:a30349b5
-reads addons/follow/addon.ini 2404000000000002000000043
-reads addons/follow/cards.ini 2404000000000002000000043
-reads addons/follow/options.ini 2000000000000002000000043
-reads addons/looks/addon.ini 2404000000000002000000043
-reads addons/looks/cards.ini 2404000000000002000000043
-reads addons/looks/options.ini 2000000000000002000000043
-reads addons/notes/addon.ini 2404000000000002000000043
-reads addons/notes/cards.ini 2404000000000002000000043
-reads addons/notes/options.ini 2000000000000002000000043
-reads addons/perf/addon.ini 2404000010000002000000043
-reads addons/perf/cards.ini 2404000010000002000000043
-reads addons/perf/options.ini 2404000010000002000000043
-reads addons/rumble/addon.ini 2404000000000002000000043
-reads addons/rumble/cards.ini 2404000000000002000000043
-reads addons/rumble/options.ini 2000000000000002000000043
-reads addons/stage/addon.ini 2000000000000002000000043
-reads addons/stage/cards.ini 2000000000000002000000043
-reads addons/stage/options.ini 2000000000000002000000043
-reads addons/status/addon.ini 2404000000000002000000043
-reads addons/status/cards.ini 2404000000000002000000043
-reads addons/status/options.ini 2000000000000002000000043
-reads addons/watch/addon.ini 2000000000000002000000043
-reads addons/watch/cards.ini 2000000000000002000000043
-reads addons/watch/options.ini 2000000000000002000000043
-reads src/stage.h 2000000000000000000000000
-reads ui/SwlPad/CharPrefs.xml 1000
-reads ui/SwlPadAction.as 9800
-reads ui/SwlPadActions.as 9800
-reads ui/SwlPadAddonData.as 9800
-reads ui/SwlPadAddons.as 9800
-reads ui/SwlPadAgain.as 9800
-reads ui/SwlPadAgents.as 9800
-reads ui/SwlPadAgentsData.as 9800
-reads ui/SwlPadAgentsView.as 9800
-reads ui/SwlPadAnima.as 9800
-reads ui/SwlPadAnimaMath.as 9800
-reads ui/SwlPadAnimaView.as 9800
-reads ui/SwlPadArrive.as 9800
-reads ui/SwlPadArt.as 9800
-reads ui/SwlPadAsk.as 9800
-reads ui/SwlPadBag.as 9800
-reads ui/SwlPadBank.as 9800
-reads ui/SwlPadBar.as 9800
-reads ui/SwlPadBuy.as 9800
-reads ui/SwlPadCabal.as 9800
-reads ui/SwlPadCabalData.as 9800
-reads ui/SwlPadCast.as 9800
-reads ui/SwlPadCells.as 9800
-reads ui/SwlPadCfg.as 9800
-reads ui/SwlPadChat.as 9800
-reads ui/SwlPadClaim.as 9800
-reads ui/SwlPadComputer.as 9800
-reads ui/SwlPadCraft.as 9800
-reads ui/SwlPadCraftFacts.as 9800
-reads ui/SwlPadCraftPanes.as 9800
-reads ui/SwlPadCraftView.as 9800
-reads ui/SwlPadCreate.as 1800
-reads ui/SwlPadCross.as 9800
-reads ui/SwlPadDaily.as 9800
-reads ui/SwlPadDailyData.as 9800
-reads ui/SwlPadDailyGame.as 9800
-reads ui/SwlPadData.as 9800
-reads ui/SwlPadDesk.as 1800
-reads ui/SwlPadDeskPage.as 1800
-reads ui/SwlPadDeskRow.as 1800
-reads ui/SwlPadDeskTags.as 1800
-reads ui/SwlPadDetail.as 9800
-reads ui/SwlPadDev.as 9800
-reads ui/SwlPadDodge.as 9800
-reads ui/SwlPadEdge.as 9800
-reads ui/SwlPadFeel.as 9800
-reads ui/SwlPadFollow.as 9800
-reads ui/SwlPadFound.as 9800
-reads ui/SwlPadFrames.as 9800
-reads ui/SwlPadGains.as 9800
-reads ui/SwlPadGear.as 9800
-reads ui/SwlPadGearFigure.as 400009800
-reads ui/SwlPadGearSets.as 9800
-reads ui/SwlPadGearStats.as 9800
-reads ui/SwlPadGroup.as 9800
-reads ui/SwlPadGroupData.as 9800
-reads ui/SwlPadGroupGame.as 9800
-reads ui/SwlPadGuide.as 9800
-reads ui/SwlPadHint.as 9800
-reads ui/SwlPadHotbar.as 9800
-reads ui/SwlPadHub.as 9800
-reads ui/SwlPadIcon.as 9800
-reads ui/SwlPadIdle.as 9800
-reads ui/SwlPadInspect.as 9800
-reads ui/SwlPadInspectView.as 9800
-reads ui/SwlPadKept.as 9800
-reads ui/SwlPadKeypad.as 9800
-reads ui/SwlPadKeys.as 9800
-reads ui/SwlPadLater.as 9800
-reads ui/SwlPadLayout.as 9800
-reads ui/SwlPadLeave.as 9800
-reads ui/SwlPadLinks.as 9800
-reads ui/SwlPadList.as 9800
-reads ui/SwlPadLog.as 9800
-reads ui/SwlPadLogin.as 1800
-reads ui/SwlPadLoot.as 9800
-reads ui/SwlPadLore.as 9800
-reads ui/SwlPadLoreData.as 9800
-reads ui/SwlPadLoreIcons.as 9800
-reads ui/SwlPadLoreMarks.as 9800
-reads ui/SwlPadLoreNear.as 9800
-reads ui/SwlPadLoreView.as 9800
-reads ui/SwlPadMap.as 9800
-reads ui/SwlPadMapGoals.as 9800
-reads ui/SwlPadMapMouse.as 9800
-reads ui/SwlPadMapSigns.as 9800
-reads ui/SwlPadMapWells.as 9800
-reads ui/SwlPadMapWin.as 9800
-reads ui/SwlPadMedia.as 9800
-reads ui/SwlPadMenu.as 9800
-reads ui/SwlPadMenuRows.as 9800
-reads ui/SwlPadMeter.as 9800
-reads ui/SwlPadMiniMouse.as 9800
-reads ui/SwlPadMode.as 9800
-reads ui/SwlPadMore.as 9800
-reads ui/SwlPadMouse.as 9800
-reads ui/SwlPadMouseTag.as 9800
-reads ui/SwlPadMoved.as 9800
-reads ui/SwlPadNotes.as 9800
-reads ui/SwlPadOpened.as 9800
-reads ui/SwlPadParty.as 9800
-reads ui/SwlPadPerson.as 9800
-reads ui/SwlPadPets.as 9800
-reads ui/SwlPadPick.as 9800
-reads ui/SwlPadPicker.as 9800
-reads ui/SwlPadPlace.as 9800
-reads ui/SwlPadPoints.as 9800
-reads ui/SwlPadPopup.as 9800
-reads ui/SwlPadPost.as 9800
-reads ui/SwlPadPrompt.as 9800
-reads ui/SwlPadQuestData.as 9800
-reads ui/SwlPadQuests.as 9800
-reads ui/SwlPadQuick.as 9800
-reads ui/SwlPadRest.as 9800
-reads ui/SwlPadRota.as 9800
-reads ui/SwlPadRows.as 9800
-reads ui/SwlPadScroll.as 9800
-reads ui/SwlPadShop.as 9800
-reads ui/SwlPadSide.as 9800
-reads ui/SwlPadSign.as 9800
-reads ui/SwlPadSkillFacts.as 9800
-reads ui/SwlPadSkillNode.as 9800
-reads ui/SwlPadSkillPanel.as 9800
-reads ui/SwlPadSkillTree.as 9800
-reads ui/SwlPadSkills.as 9800
-reads ui/SwlPadSkillsView.as 9800
-reads ui/SwlPadSlot.as 9800
-reads ui/SwlPadSmall.as 1800
-reads ui/SwlPadSmallButton.as 1800
-reads ui/SwlPadSmallData.as 1800
-reads ui/SwlPadSmallDev.as 1800
-reads ui/SwlPadSmallFollow.as 1800
-reads ui/SwlPadSmallPad.as 1800
-reads ui/SwlPadSmallPage.as 1800
-reads ui/SwlPadSmallSetup.as 1800
-reads ui/SwlPadSound.as 9800
-reads ui/SwlPadSplit.as 9800
-reads ui/SwlPadSpot.as 9800
-reads ui/SwlPadSpots.as 9800
-reads ui/SwlPadSpots2.as 9800
-reads ui/SwlPadSpots3.as 9800
-reads ui/SwlPadStage.as 9800
-reads ui/SwlPadStageLook.as 9800
-reads ui/SwlPadStageNames.as 9800
-reads ui/SwlPadStagePlay.as 9800
-reads ui/SwlPadState.as 9800
-reads ui/SwlPadSure.as 9800
-reads ui/SwlPadSwap.as 9800
-reads ui/SwlPadTalk.as 9800
-reads ui/SwlPadTalkAsk.as 9800
-reads ui/SwlPadTarget.as 9800
-reads ui/SwlPadTargetMenu.as 9800
-reads ui/SwlPadTheirs.as 9800
-reads ui/SwlPadTip.as 9800
-reads ui/SwlPadTipAt.as 9800
-reads ui/SwlPadTouch.as 9800
-reads ui/SwlPadTrack.as 9800
-reads ui/SwlPadTrade.as 9800
-reads ui/SwlPadTradeData.as 9800
-reads ui/SwlPadTravel.as 9800
-reads ui/SwlPadTurnIn.as 9800
-reads ui/SwlPadWardrobe.as 9800
-reads ui/SwlPadWorld.as 9800
-reads ui/SwlPadWorldWrite.as 9800
-reads ui/SwlPadWrite.as 9800
-AgentSystem 8 AcceptMissionReward EquipItemOnAgent EquipPassive GetAgentForPassiveSlot GetAgentXPForLevel GetItemOnAgent GetPassiveInSlot GetTraitName StartMission UnequipItemOnAgent UnequipPassive
+scenes addons:6089efbf addonsmouse:c258bbff again:830c66c7 agentdoor:8f342dd9 agents:8f0c9093 anima:acfb12ed arrive:705b46a4 asks:a1fd5dd8 bank:ce3c75b3 cabal:9a37360a camera:e08f8b30 chatflood:a0885726 chatlinks:97d7db1a chatlog:71cdcc61 claims:15b0fee1 clicks:bb4cdb12 core:0b2a23a2 cost:8df43fdd craft:f33d04af craft2:6cac5e84 craft3:d0f290a8 craft4:042502f0 craft5:f9589291 create:64516a1f daily:ef780cda desk:a0bd31ee deskextra:248e0b72 desktarget:df7301cd direct:03df5b96 dodge:462a23a1 elements:cd17e2d5 escape:4bff2597 follow:1b6c754f found:e442db98 frames:5603778e gains:9eec2843 gains2:127daf28 gear:55604c2d gone:0b9ad5c6 ground:f6c20c1c ground2:9d2d009d ground3:bdc9157d group:3531734c group2:d25c309a handin:e3faf6af hotbar:b4ee0796 hub:1baffa1f idle:362ca7a9 inspect:30567253 items:00833095 later:3714f93c leave:360975ef login:93cd1019 loot:3de9ac0f lore:1ec4b21e lore2:0742723d map:ef08083d maparea:e073a2c0 maplarge:8158e28d mapmouse:8f72067c meter:75f05063 mouse1:83eb707b mouse2:eb8aade6 mouse3:8a902a7a mouse4:de2e207e mouse5:4ef2c37f moved:f9f89454 native:a52846fd notes:d58dfbe6 opened:16da4b67 pages:731b9819 party:c0bb575c pausing:ed198de9 people:f02a5247 person:f68efd75 pets:93303f0e pictures:ee7b79f0 pointmarks:e698414f points:7e127e37 popups:08dcf82b post:cac277ff questburst:a259bc43 questkeys:eab83986 questpic:52a5533b quests:28d2e2e5 quests2:fdb6b927 rest:52556edb rumble:b0fce116 scroll:3f4769bf settings:549f78db settings2:119cb2bb setup:f00312c0 shop:6ef7e72c sizes:e10ebc58 sizes1:9ed1384d sizes2:6a9c04ea sizes3:d8cd0531 skills:de91bcc9 slots:94126ba7 small:78d1d65c smallfollow:69003986 stage:8e1366e7 stageplay:b9ad0185 steps:87f74469 style:125dc196 styles:7b78d989 talk:f00b70da target:34443b67 theirs:8627fbbb tipat:9ab98b14 tips:f1f9615f trade:2c4ac28f travel:aa763e6d turnin:958539f3 wardrobe:93b2a23b wells:00e68f1b work:e72ec66f world:3add23f6 write:a30349b5
+reads addons/follow/addon.ini 48080000000000010000000083
+reads addons/follow/cards.ini 48080000000000010000000083
+reads addons/follow/options.ini 40000000000000010000000083
+reads addons/looks/addon.ini 48080000000000010000000083
+reads addons/looks/cards.ini 48080000000000010000000083
+reads addons/looks/options.ini 40000000000000010000000083
+reads addons/notes/addon.ini 48080000000000010000000083
+reads addons/notes/cards.ini 48080000000000010000000083
+reads addons/notes/options.ini 40000000000000010000000083
+reads addons/perf/addon.ini 48080000080000010000000083
+reads addons/perf/cards.ini 48080000080000010000000083
+reads addons/perf/options.ini 48080000080000010000000083
+reads addons/rumble/addon.ini 48080000000000010000000083
+reads addons/rumble/cards.ini 48080000000000010000000083
+reads addons/rumble/options.ini 40000000000000010000000083
+reads addons/stage/addon.ini 40000000000000010000000083
+reads addons/stage/cards.ini 40000000000000010000000083
+reads addons/stage/options.ini 40000000000000010000000083
+reads addons/status/addon.ini 48080000000000010000000083
+reads addons/status/cards.ini 48080000000000010000000083
+reads addons/status/options.ini 40000000000000010000000083
+reads addons/watch/addon.ini 40000000000000010000000083
+reads addons/watch/cards.ini 40000000000000010000000083
+reads addons/watch/options.ini 40000000000000010000000083
+reads src/stage.h 40000000000000000000000000
+reads ui/SwlPad/CharPrefs.xml 2000
+reads ui/SwlPadAction.as 13000
+reads ui/SwlPadActions.as 13000
+reads ui/SwlPadAddonData.as 13000
+reads ui/SwlPadAddons.as 13000
+reads ui/SwlPadAgain.as 13000
+reads ui/SwlPadAgents.as 13000
+reads ui/SwlPadAgentsData.as 13000
+reads ui/SwlPadAgentsView.as 13000
+reads ui/SwlPadAnima.as 13000
+reads ui/SwlPadAnimaMath.as 13000
+reads ui/SwlPadAnimaView.as 13000
+reads ui/SwlPadArrive.as 13000
+reads ui/SwlPadArt.as 13000
+reads ui/SwlPadAsk.as 13000
+reads ui/SwlPadBag.as 13000
+reads ui/SwlPadBank.as 13000
+reads ui/SwlPadBar.as 13000
+reads ui/SwlPadBuy.as 13000
+reads ui/SwlPadCabal.as 13000
+reads ui/SwlPadCabalData.as 13000
+reads ui/SwlPadCast.as 13000
+reads ui/SwlPadCells.as 13000
+reads ui/SwlPadCfg.as 13000
+reads ui/SwlPadChat.as 13000
+reads ui/SwlPadClaim.as 13000
+reads ui/SwlPadComputer.as 13000
+reads ui/SwlPadCraft.as 13000
+reads ui/SwlPadCraftFacts.as 13000
+reads ui/SwlPadCraftPanes.as 13000
+reads ui/SwlPadCraftView.as 13000
+reads ui/SwlPadCreate.as 3000
+reads ui/SwlPadCross.as 13000
+reads ui/SwlPadDaily.as 13000
+reads ui/SwlPadDailyData.as 13000
+reads ui/SwlPadDailyGame.as 13000
+reads ui/SwlPadData.as 13000
+reads ui/SwlPadDesk.as 3000
+reads ui/SwlPadDeskCap.as 3000
+reads ui/SwlPadDeskFill.as 3000
+reads ui/SwlPadDeskPage.as 3000
+reads ui/SwlPadDeskRow.as 3000
+reads ui/SwlPadDeskTags.as 3000
+reads ui/SwlPadDeskTarget.as 3000
+reads ui/SwlPadDetail.as 13000
+reads ui/SwlPadDev.as 13000
+reads ui/SwlPadDodge.as 13000
+reads ui/SwlPadEdge.as 13000
+reads ui/SwlPadFeel.as 13000
+reads ui/SwlPadFollow.as 13000
+reads ui/SwlPadFound.as 13000
+reads ui/SwlPadFrames.as 13000
+reads ui/SwlPadGains.as 13000
+reads ui/SwlPadGear.as 13000
+reads ui/SwlPadGearFigure.as 2000013000
+reads ui/SwlPadGearSets.as 13000
+reads ui/SwlPadGearStats.as 13000
+reads ui/SwlPadGroup.as 13000
+reads ui/SwlPadGroupData.as 13000
+reads ui/SwlPadGroupGame.as 13000
+reads ui/SwlPadGuide.as 13000
+reads ui/SwlPadHint.as 13000
+reads ui/SwlPadHotbar.as 13000
+reads ui/SwlPadHub.as 13000
+reads ui/SwlPadIcon.as 13000
+reads ui/SwlPadIdle.as 13000
+reads ui/SwlPadInspect.as 13000
+reads ui/SwlPadInspectView.as 13000
+reads ui/SwlPadKept.as 13000
+reads ui/SwlPadKeypad.as 13000
+reads ui/SwlPadKeys.as 13000
+reads ui/SwlPadLater.as 13000
+reads ui/SwlPadLayout.as 13000
+reads ui/SwlPadLeave.as 13000
+reads ui/SwlPadLinks.as 13000
+reads ui/SwlPadList.as 13000
+reads ui/SwlPadLog.as 13000
+reads ui/SwlPadLogin.as 3000
+reads ui/SwlPadLoot.as 13000
+reads ui/SwlPadLore.as 13000
+reads ui/SwlPadLoreData.as 13000
+reads ui/SwlPadLoreIcons.as 13000
+reads ui/SwlPadLoreMarks.as 13000
+reads ui/SwlPadLoreNear.as 13000
+reads ui/SwlPadLoreView.as 13000
+reads ui/SwlPadMap.as 13000
+reads ui/SwlPadMapGoals.as 13000
+reads ui/SwlPadMapMouse.as 13000
+reads ui/SwlPadMapSigns.as 13000
+reads ui/SwlPadMapWells.as 13000
+reads ui/SwlPadMapWin.as 13000
+reads ui/SwlPadMedia.as 13000
+reads ui/SwlPadMenu.as 13000
+reads ui/SwlPadMenuRows.as 13000
+reads ui/SwlPadMeter.as 13000
+reads ui/SwlPadMiniMouse.as 13000
+reads ui/SwlPadMode.as 13000
+reads ui/SwlPadMore.as 13000
+reads ui/SwlPadMouse.as 13000
+reads ui/SwlPadMouseTag.as 13000
+reads ui/SwlPadMoved.as 13000
+reads ui/SwlPadNotes.as 13000
+reads ui/SwlPadOffer.as 13000
+reads ui/SwlPadOpened.as 13000
+reads ui/SwlPadParty.as 13000
+reads ui/SwlPadPerson.as 13000
+reads ui/SwlPadPets.as 13000
+reads ui/SwlPadPick.as 13000
+reads ui/SwlPadPicker.as 13000
+reads ui/SwlPadPlace.as 13000
+reads ui/SwlPadPoints.as 13000
+reads ui/SwlPadPopup.as 13000
+reads ui/SwlPadPost.as 13000
+reads ui/SwlPadPrompt.as 13000
+reads ui/SwlPadQuestData.as 13000
+reads ui/SwlPadQuests.as 13000
+reads ui/SwlPadQuick.as 13000
+reads ui/SwlPadRest.as 13000
+reads ui/SwlPadRota.as 13000
+reads ui/SwlPadRows.as 13000
+reads ui/SwlPadScroll.as 13000
+reads ui/SwlPadShop.as 13000
+reads ui/SwlPadSide.as 13000
+reads ui/SwlPadSign.as 13000
+reads ui/SwlPadSkillFacts.as 13000
+reads ui/SwlPadSkillNode.as 13000
+reads ui/SwlPadSkillPanel.as 13000
+reads ui/SwlPadSkillTree.as 13000
+reads ui/SwlPadSkills.as 13000
+reads ui/SwlPadSkillsView.as 13000
+reads ui/SwlPadSlot.as 13000
+reads ui/SwlPadSmall.as 3000
+reads ui/SwlPadSmallButton.as 3000
+reads ui/SwlPadSmallData.as 3000
+reads ui/SwlPadSmallDev.as 3000
+reads ui/SwlPadSmallFollow.as 3000
+reads ui/SwlPadSmallPad.as 3000
+reads ui/SwlPadSmallPage.as 3000
+reads ui/SwlPadSmallPick.as 3000
+reads ui/SwlPadSmallSetup.as 3000
+reads ui/SwlPadSound.as 13000
+reads ui/SwlPadSplit.as 13000
+reads ui/SwlPadSpot.as 13000
+reads ui/SwlPadSpots.as 13000
+reads ui/SwlPadSpots2.as 13000
+reads ui/SwlPadSpots3.as 13000
+reads ui/SwlPadStage.as 13000
+reads ui/SwlPadStageLook.as 13000
+reads ui/SwlPadStageNames.as 13000
+reads ui/SwlPadStagePlay.as 13000
+reads ui/SwlPadState.as 13000
+reads ui/SwlPadSure.as 13000
+reads ui/SwlPadSwap.as 13000
+reads ui/SwlPadTalk.as 13000
+reads ui/SwlPadTalkAsk.as 13000
+reads ui/SwlPadTarget.as 13000
+reads ui/SwlPadTargetMenu.as 13000
+reads ui/SwlPadTheirs.as 13000
+reads ui/SwlPadTip.as 13000
+reads ui/SwlPadTipAt.as 13000
+reads ui/SwlPadTouch.as 13000
+reads ui/SwlPadTrack.as 13000
+reads ui/SwlPadTrade.as 13000
+reads ui/SwlPadTradeData.as 13000
+reads ui/SwlPadTravel.as 13000
+reads ui/SwlPadTurnIn.as 13000
+reads ui/SwlPadWardrobe.as 13000
+reads ui/SwlPadWorld.as 13000
+reads ui/SwlPadWorldWrite.as 13000
+reads ui/SwlPadWrite.as 13000
+AgentSystem 10 AcceptMissionReward EquipItemOnAgent EquipPassive GetAgentForPassiveSlot GetAgentXPForLevel GetItemOnAgent GetPassiveInSlot GetTraitName StartMission UnequipItemOnAgent UnequipPassive
 AgentSystem 0 ExpediteMission GetAgentById RecoverAgent
-AgentSystem 13030f10030814299ca0288781a9 GetActiveMissions
-AgentSystem 1000002000000008 GetAgentOnMission GetMissionCompleteTime GetMissionOverride GetMissionReport IsMissionComplete
-AgentSystem 1000000000000008 GetAgentOverride GetAgentRecoverTime GetMissionRefreshTime GetSuccessChanceForAgent GetTraitCategoryName HasAgent IsAgentFatigued IsAgentOnMission IsMissionActive
-AgentSystem 2000000001000000000000008 GetAgents GetMissionsByStarRating
-AgentsStub 8 accept begin gear lend log start wear
-AgentsStub 1000002000000008 agent go locks mission person report run start_
-AgentsStub 1000000000000008 chance
-AnimaStub 1000000000000010 fire gives log one start
-AnimaStub 10 sums
-BankStub f0000000800414010000080 log
-BankStub 800400000000080 move
-BankStub e0000002800414010000080 start
-BankStub f0000000800400000000080 tell
-BankStub 2000e0000002800414010002080 thing
-BuyStub 1000000000000100000 buy
-BuyStub 1000000000000300000 item log tell
-BuyStub 10008000040003e0000 money start
-CabalStub 3000000401000002000000100 all info log people person setup start
-CabalStub 1000000000000100 find
-CabalStub 100 later records window
-Camera 21270000020001e0081098008000 RequestCameraPosRotUpdates
-Character +1ffffffffffffffffffffffffffff Character GetClientCharID GetClientCharacter GetDefensiveTarget GetOffensiveTarget GetPlayfieldID IsInCombat
-Character +1bf7f3ffabbfddf9fffebfbfeffff ConnectToCommandQueue
-Character 20000000000000000000000000 GetCameraDistance
-Character 4020800000d120000050a0005020 GetCharacter
-Character 400000000001080001000 GetCommandProgress casting
-Character 20000000400000004000001020 GetDistanceToPlayer IsRendered
-Character 323df4010d18c00984328011067 GetName
-Character 21270e008a0015e01c1198008080 GetPosition
-Character 21270000820001e0081098008000 GetRotation
-Character 20000000402000004020005020 GetScreenPosition
-Character +1bffffffbfffffffffffffbffffff GetStat
-Character 17931f9a0b1d3e29fded38bf99f9 GetTokens
-Character a200000978780521e420005074 IsDead
-Character 20000000d00000004020001020 IsEnemy IsNPC
+AgentSystem 4c061e2001840a14ce501410f0359 GetActiveMissions
+AgentSystem 8000010000000018 GetAgentOnMission GetMissionCompleteTime GetMissionOverride GetMissionReport IsMissionComplete
+AgentSystem 8000000000000018 GetAgentOverride GetAgentRecoverTime GetMissionRefreshTime GetSuccessChanceForAgent GetTraitCategoryName HasAgent IsAgentFatigued IsAgentOnMission
+AgentSystem 40000000008000000000000018 GetAgents GetMissionsByStarRating
+AgentSystem 8000000000000010 IsMissionActive
+AgentsStub 10 accept begin gear lend start wear
+AgentsStub 8000010000000018 agent go locks mission person report run start_
+AgentsStub 8000000000000018 chance
+AgentsStub 8 door
+AgentsStub 18 log
+AnimaStub 8000000000000020 fire gives log one start
+AnimaStub 20 sums
+BankStub 1e000000040020a0080000100 log
+BankStub 4002000000000100 move
+BankStub 1c000000140020a0080000100 start
+BankStub 1e00000004002000000000100 tell
+BankStub 8001c000000140020a0080004100 thing
+BuyStub 8000000000000200000 buy
+BuyStub 8000000000000600000 item log tell
+BuyStub 80040000200007c0000 money start
+CabalStub 60000002008000010000000200 all info log people person setup start
+CabalStub 8000000000000200 find
+CabalStub 200 later records window
+Camera 848e0000010000f004084c0010000 RequestCameraPosRotUpdates
+Character +7fffffffffffffffffffffffffffff Character GetClientCharID GetClientCharacter GetDefensiveTarget GetOffensiveTarget GetPlayfieldID IsInCombat
+Character +6fdfe7ff6d9ffefdfeff5fd3fcfbff ConnectToCommandQueue
+Character 800000000000000000000000000 GetCameraDistance
+Character 10081000000689000002850800a040 GetCharacter
+Character 200008000000000008400002000 GetCommandProgress
+Character 800000002000000020008002040 GetDistanceToPlayer IsRendered
+Character c87be801068c6004c219480220c7 GetName
+Character 848e1c0109040ef09e18cc0012108 GetPosition
+Character 848e0001010000f004084c0010000 GetRotation
+Character 80000000201000002010800a040 GetScreenPosition
+Character +6fffffff7dffffffffffffdfffffff GetStat
+Character 5e463f34098e9f14fef69c17f33f9 GetTokens
+Character 284000008bc3c0290f210800a0ec IsDead
+Character 800000006800000020108002040 IsEnemy
 Character 0 IsMember
-Character 20000000400000004000000020 IsPet
-Character 1831e0802081001102408010010 IsThreatened
-CharacterBase 20404002010002000000400000 ExitReticuleMode
-CharacterBase 1831e0802001000102408010010 GetLevelForWeapon GetXPForWeaponLevel
-CharacterBase +1bfff3ffbfbffffffffff7bffffff GetXPToNextAP
-CharacterBase +1bfff3ffbfbffffffffff7bfeffff GetXPToNextSP
-CharacterBase +1ffffffffffffffffffffffffffff IsInReticuleMode
-CharacterBase 9072c04248a1611420c030001900 SetReticuleMode
-Claim 800000 ClaimReward
-Claim 13030f10030814299ca0288781a9 GetNumRewardTracks
-Claim 1000000000800000 GetReward
-Claim 1000002000800000 GetRewardTrackLength GetRewardTrackPos RewardAvailable
-ClaimStub 2000 api drop fill log one start
-Cost 4000000000000000000000010000 all
-Cost 200000000010000 bar
-Cost 40 game
+Character 800000006800000020100002040 IsNPC
+Character 800000002000000020008000040 IsPet
+Character 6063c10010408008812040020020 IsThreatened
+Character 8000000000008400002000 casting
+CharacterBase 808080010080010000000800000 ExitReticuleMode
+CharacterBase 6063c10010008000812040020020 GetLevelForWeapon GetXPForWeaponLevel GetXPToNextAP
+CharacterBase 62000000008000000000000020 GetXPToNextSP
+CharacterBase +7fffffffffffffffffffffffffffff IsInReticuleMode
+CharacterBase 241c580848850b08a1060180003208 SetReticuleMode
+Claim 1000000 ClaimReward
+Claim 4c061e2001840a14ce501410f0351 GetNumRewardTracks
+Claim 8000000001000000 GetReward
+Claim 8000010001000000 GetRewardTrackLength GetRewardTrackPos RewardAvailable
+ClaimStub 4000 api drop fill log one start
+Cost 100000000200000000000000020000 all
+Cost 1000000000020000 bar
+Cost 200000000000000000080 game
 Cost 0 k
-Cost 10000100009000000 many
-Cost 10000 parts
-Cost 4000000000000200100008010040 run
-Cost 4000000000000000000000010040 wrap
-CraftStub 3e0000 ask move preview tell told
-CraftStub e0000 better work
-CraftStub 8000040003e0000 chat glyph log module signet start
-CraftStub 1e0000 copy
-CraftStub 10008000040003e0000 need thing
-CreateStub 400000 advanced clik clip faction fill fire gate grid hex list log looks name payment sixes start state tabs video word
-DailyStub 800000 button close log window
-DailyStub 1008082040800008 item
-DailyStub 20e0000001000102000800000 list
-DailyStub 1000082000800000 one start
-DailyStub 8020001d80000000a0040800000 take
-DailyStub 13030f10030814299ca0288781a9 waiting
-DialogIF 214008208002002000010841080 DialogIF Go
-DialogIF 214008208002002000010840080 Respond
-DialogueBase 10000000000000000000000000 JumpToTopic
+Cost 8000080004e000000 many
+Cost 20000 parts
+Cost 100000000200001000800040020080 run
+Cost 100000000200000000000000020080 wrap
+CraftStub 7c0000 ask move preview tell told
+CraftStub 1c0000 better work
+CraftStub 40000200007c0000 chat glyph log module signet start
+CraftStub 3c0000 copy
+CraftStub 80040000200007c0000 need thing
+CreateStub 800000 advanced clik clip faction fill fire gate grid hex list log looks name payment sixes start state tabs video word
+DailyStub 1000000 button close log window
+DailyStub 8040410201000018 item
+DailyStub 41c00000008000810001000000 list
+DailyStub 8000410001000000 one start
+DailyStub 20040003b80000000500201000000 take
+DailyStub 4c061e2001840a14ce501410f0351 waiting
+DialogIF 8480104080010010000081082100 DialogIF Go
+DialogIF 8480104080010010000081080100 Respond
+DialogueBase 400000000000000000000000000 JumpToTopic
 DialogueBase 0 StartConversation
-DistributedValue +1004ce5a031112181020c9000040 Create
-DistributedValue +4001003000200000009000040 DistributedValue
-DistributedValue +1ffffffffffffffffffffffffffff GetDValue SetDValue lost
-DistributedValue +24c0520311020010008b001060 GetValue
-DistributedValue +2440520301020000000b001040 SetValue
-DressingRoom 1000000000001000000000000000 ClearPreview GetParent PreviewNodeItem
-DressingRoom 1000000000000000000000000000 EquipNode
-DressingRoom 10030e0000001000002400000000 GetChildren GetRootNodeId
+DistributedValue +40299cb40188890c081064e000080 Create
+DistributedValue +28002001800100000004e000080 DistributedValue
+DistributedValue +7fffffffffffffffffffffffffffff GetDValue SetDValue lost
+DistributedValue +a980a401888100080045e0020c0 GetValue
+DistributedValue +a880a401808100000005e002080 SetValue
+DressingRoom 40000000000008000000000000000 ClearPreview GetParent PreviewNodeItem
+DressingRoom 40000000000000000000000000000 EquipNode
+DressingRoom 40061c00000008000012000000000 GetChildren GetRootNodeId
 DressingRoom 0 IsEventActive PurchaseNode
-DressingRoom 1000000000001000002000000000 NodeEquipped NodeOwned
-FeatInterface 13831f18030814299ca4288781b9 BuildFeatList add make
-FeatInterface 100000000000000000000000 TrainFeat
-FeatInterface 13931f1b830814299ca4288781b9 log
-FeatInterface +13871f18030816299ca4288781f9 tooltips
-Fills +1ffffffffffffffffffffffffffff at begin done
-Fills +4001003000200000008000040 over start
+DressingRoom 40000000000008000010000000000 NodeEquipped NodeOwned
+FeatInterface 4e063e3001840a14ce521410f0371 BuildFeatList add make
+FeatInterface 2000000000000000000000000 TrainFeat
+FeatInterface 4e463e3701840a14ce521410f0371 log
+FeatInterface +4e0e3e3001840b14ce521410f03f9 tooltips
+Fills +7fffffffffffffffffffffffffffff at begin done
+Fills +80020018001000000040000080 over start
 Fills 0 tell
-FramesStub 4000000404002200001084000000 ConnectToCommandQueue FramesStub GetStat clips
-FramesStub 4000000000000000001080000000 GetLockedTo IsBoss IsEnemy IsNPC IsRare
-FramesStub 1080000000 IsQuestTarget
-FramesStub 40000f2404002288241084200000 begin of
-FramesStub 4000000000080000000 point say
+FramesStub 100000008260011000008420000000 ConnectToCommandQueue FramesStub GetStat clips
+FramesStub 100000000000000000008400000000 GetLockedTo IsBoss IsEnemy IsNPC IsRare
+FramesStub 8400000000 IsQuestTarget
+FramesStub 100001e48260011441208422400000 begin of
+FramesStub 60000000000400000000 mark number point say
 Friends 0 AddFriend CanAddFriend CanInviteToGroup CanKickFromGroup CanRemoveFriend Ignore KickFromGroup MeetUp RemoveFriend
-Friends 401000000000000100 CanIgnore
-Friends 100 InviteToGroup log
-Gallery 8000000000000000000000000 show
-GameWindows 214008208002002000010841080 ask
-GameWindows 82368e821cf67e2661f3b2be7ca4 box
-GameWindows e0000000000000090000000 boxes
-GameWindows 1fff7fffedffffffffffff7feffff fire
-GameWindows +4001003000200000008000040 init person start
-GameWindows 4000 keysOf mid spots
-GameWindows 1ffffffffffffffffffffffffffff log
-GameWindows +36001203002200004018000040 mission row
-GameWindows 200001407c01040000000002 peek
-GameWindows 1000007c00040000000002 places span_
-GameWindows 10000000000000000000000000 topic
-GameWindows 201001407c01040000000002 value
-GearStub 80000000004800202400000000 all install item log people
-GearStub 400000000 swap
-GearStub 80000000000800002400000000 tooltip
-GearStub +4001003000200000008000040 watch
-GoneStub 200000000000800000040 guard start
-GroupStub 1008000000000 G
-GroupStub 40000000000000008000000000 door
-GroupStub 8000000000 enter
-GroupStub 100101a000000000 field finder init
-GroupStub 4000000000100101a000000000 log start
-GroupStub 100001a000000000 text
-Harness +4001003000200000008000040 main
-HubStub 12000010010800290c8000828189 coin
-HubStub 1040130061900200c0080009280 cut
-HubStub 13060130071900294c808082938f fire
-HubStub 13060f30071900292c8080b2938f text
-ID32 41b38f020add3a197878f983d960 Equal
-ID32 +1ffffffffffffffffffffffffffff GetInstance GetType ID32
-ID32 4020801013d040102050e0005020 IsNull
-ID32 4020000000d020002050a0005020 IsPlayer
-ID32 +36809203d062002050b8004060 toString
-InspectStub 4000200000000000 aimed close cloth install log open player start tooltip
-Inventory 8000 AddItem
-Inventory 70f1202080800dc2801028020 CanAddItemToShortcuts
-Inventory 1008002040800008 CreateACGItemFromTemplate
-Inventory 8 GetFirstFreeItemSlot
-Inventory 3931f820a1d2e01d96c19bf98e8 GetInventoryID
-Inventory +1ffffffffffffffffbfffffc1ffff GetItemAt
-Inventory +1fdf73fffffffbfff9ffbffc1f7ff GetMaxItems
-Inventory +1ffffffffffffffffffffffffffff Inventory
+Friends 2008000000000000200 CanIgnore
+Friends 200 InviteToGroup log
+Gallery 100000000000000000000000000 show
+GameWindows 8480104080010010000081082100 ask
+GameWindows 208cd1d041e7b3f1330f9d917cf944 box
+GameWindows 1c00000000000000480000000 boxes
+GameWindows 7ffeffffdbffffffffffffbffdffff fire
+GameWindows +80020018001000000040000080 init person start
+GameWindows 8000 keysOf mid spots
+GameWindows 7fffffffffffffffffffffffffffff log
+GameWindows +cc00240180110000200c0000080 mission row
+GameWindows 400000a03e00820000000000a peek
+GameWindows 2000003e000200000000002 places span_
+GameWindows 400000000000000000000000000 topic
+GameWindows 402000a03e00820000000000a value
+GearStub 2000000000024001012000000000 all install item log people
+GearStub 2000000000 swap
+GearStub 2000000000004000012000000000 tooltip
+GearStub +80020018001000000040000080 watch
+GoneStub 4000000000004000000080 guard start
+GroupStub 8040000000000 G
+GroupStub 1000000000000000040000000000 door
+GroupStub 40000000000 enter
+GroupStub 80080d0000000000 field finder init
+GroupStub 10000000000080080d0000000000 log start
+GroupStub 80000d0000000000 text
+Harness +80020018001000000040000080 main
+HubStub 48000020008400148640001050311 coin
+HubStub 4280260070c80100600400012500 cut
+HubStub 4c2c0260078c8014a640401052717 fire
+HubStub 4c2c1e60078c80149640401652717 text
+ID32 106c71e04096e9d0cbc3c7cb07b2c8 Equal
+ID32 +7fffffffffffffffffffffffffffff GetInstance GetType ID32
+ID32 100a1002011e82008102870e00a040 IsNull
+ID32 10080000000681000102850800a040 IsPlayer
+ID32 +cd012401e8310010285c00080c0 toString
+InspectStub 20001000000000000 aimed close cloth install log open player start tooltip
+Inventory 10000 AddItem
+Inventory e1e24010404006e1400e050040 CanAddItemToShortcuts
+Inventory 8040010201000018 CreateACGItemFromTemplate
+Inventory 10 GetFirstFreeItemSlot
+Inventory e463f04090e9700ecb60c37f31d8 GetInventoryID
+Inventory +7f7ffffffffffffffdffffff83ffff GetItemAt
+Inventory +7f7ee7fffffffdfffcffdfff83efff GetMaxItems
+Inventory +7fffffffffffffffffffffffffffff Inventory
 Inventory 0 IsInitialized SplitItem
-Inventory 2000200040000000801008000 UseItem
-LDBFormat +1b7f7dfda83d53ffad853fbbfb9ff LDBGetText
-LDBFormat 1831e0802001000100008010010 Printf
-LDBFormat 3831f09e20015b811a0489f4018 Translate
-LaterStub 800000000000 fire log make parts tell
-Light 3000002000000007000000000 clean log texts tones two walk
-Light 7000000000 hide hold
-Light +4001003000200000008000040 start
-LinkStub 800 fire ids log thing window
-LogBase +1ffffffffffffffffffffffffffff Warning
-LoginStub 2000002000000000000 bar list make
-LoginStub 2000002000000400000 button fire start
-LoginStub 2000000000000 log login wait
-LootStub 2000008002004000000000000 give
-LootStub 4000000000000 help
-LootStub 2000008002004004000000000 log slot start
-LoreBase 8000040000000 GetCounterCurrentValue GetCounterTargetValue GetPointsValue GetRewardIdArray HasCounter
-LoreBase +5870f5a83111e189c24c9018060 GetHeaderNodeId GetTagChildrenIdArray
-LoreBase 5872f1081001c089c2449018020 GetIcon
-LoreBase 1000800001018000040000000 GetMediaId GetTagViewpoint LoadTagSound
-LoreBase 30e0001001000102400000000 GetRank
-LoreBase 60010010010000c2000008000 GetTagMountType
-LoreBase +5872f5a83111e189c24c9018060 GetTagName
-LoreBase 5872f1081001c18982449018020 GetTagParent
-LoreBase 5030f0080000400982008010020 GetTagTeleportLockout
-LoreBase 5030f0881001418982048010020 GetTagText
-LoreBase 1872e18030018181c2441008000 GetTagType
-LoreBase +5870f5a83111e189824c9010060 HasPlayerFaction
-LoreBase 17871f1883081c399ca568bf81b9 IsLocked
-LoreBase 1030e0800001018102040000000 IsNew
+Inventory 40004000200000004002010000 UseItem
+LDBFormat +6dfefbfb501ea9ffd6c29fd37f73ff LDBGetText
+LDBFormat 6063c10010008000800040020020 Printf
+LDBFormat e063e13c1000adc08d02413e8038 Translate
+LaterStub 4000000000000 fire log make parts tell
+Light 60000010000000038000000000 clean log texts tones two walk
+Light 38000000000 hide hold
+Light +80020018001000000040000080 start
+LinkStub 1000 fire ids log thing window
+LogBase +7fffffffffffffffffffffffffffff Warning
+LoginStub 10000010000000000000 bar list make
+LoginStub 10000010000000800000 button fire start
+LoginStub 10000000000000 log login wait
+LootStub 40000080010020000000000000 give
+LootStub 20000000000000 help
+LootStub 40000080010020020000000000 log slot start
+LoreBase 40000200000000 GetCounterCurrentValue GetCounterTargetValue GetPointsValue GetRewardIdArray HasCounter
+LoreBase +162e1eb501888f0c4e1264e0300c0 GetHeaderNodeId GetTagChildrenIdArray
+LoreBase 160e5e2100800e044e1224e030040 GetIcon
+LoreBase 200100000080c0000200000000 GetMediaId GetTagViewpoint LoadTagSound
+LoreBase 61c00008008000812000000000 GetRank
+LoreBase c002000800800061000e010000 GetTagMountType
+LoreBase +162e5eb501888f0c4e1264e0300c0 GetTagName
+LoreBase 160e5e2100800e0c4c1224e030040 GetTagParent
+LoreBase 14061e01000002004c10040020040 GetTagTeleportLockout
+LoreBase 14061e1100800a0c4c10240020040 GetTagText
+LoreBase 60e5c3001800c0c0e1220e010000 GetTagType
+LoreBase +162e1eb501888f0c4c126420200c0 HasPlayerFaction
+LoreBase 5e0e3e3101840e1cce52b4f7f0379 IsLocked
+LoreBase 4061c100000080c0810200000000 IsNew
 LoreBase 0 IsPlayingTagSound SetSelectedTag
-LoreBase 800000018000040000000 MarkAsOld
-LoreBase 8000000000000 PauseTagSound PlayTagSound
-LoreBase 800001018000040000000 StopTagSound
-LoreStub +5870f5a83111e189824c9010060 get
-LoreStub 800001018000040000000 log
-LoreStub 802001018002040000000 piece tag
-LoreStub 803001018002040000000 start
-MapStub 21000000000001e0001010000000 add start
-MapStub 1a0000010000000 sign
-MapStub 20000000000001e0000010000000 tell
-MiniStub 100000000000000 FindEntry MiniStub ReplaceEntry at box come draw frame start
-Modules 10000000001000000 again
-Modules 400000000000000000000000 cards
-Modules 1000000 desk drop_
-Modules c04000010000000001000000 drop fire load look start
-Modules 4000010000000001000000 tell
-MovedStub 8000000000000040 fire
-MovedStub 8000000000000000 log say
-Nametags 20001013400010004040000020 RefreshNametags
-PartyStub 8000005000000010a0004000 GetDistanceToPlayer team windows
-PartyStub 40008000005000000010a4004000 GetName
-PartyStub 40008004045022000010a4004000 GetStat IsDead PartyStub start
-PartyStub 5000000000a0004000 IsEnemy IsNPC
-PartyStub 40000004045022000010a4004000 IsGhosting
-PartyStub 100000000000000000 tell
-PartyStub +1ffffffffffffffffffffffffffff who
-PersonItem 20000000d02000204020000000 IsEnabled
-PersonItem 20800000d02000204020000000 PersonItem
-PersonStub 800000000000000000000000 click labels
-PersonStub 20800000d02000204020000000 entry fill log open slot start
-PetsStub 100100005a000000000 archive copy
-PetsStub 400000001001000000000000000 log
-PetsStub 1001000000000000000 mount
-PetsStub 1000000000000000000 show
-PetsStub 1001000042000000000 start
-PetsStub 4000008030010180c2040000000 tag
-PostStub 10020000000000000000 log start
-ProjectUtils 20000000000000000000000000 GetInteractionType
-ProjectUtils +4005203110200000089000040 GetUint32TweakValue
-ProjectUtils 80001000000000000 StartQuitGame
-ProjectUtilsBase 80 BuyInventorySlots CalculateNextExpansionPrice GetNextExpansionSize GetNextExpansionToken
-PromptStub 40000008000000000000000000 agent
-PromptStub 4000000828200101c000000000 button pane
-PromptStub 8002000004000000000 death
-PromptStub 800000000c000000000 group
-PromptStub 8000000004000000000 kick
-PromptStub 80001000000000000 leaving
-PromptStub 8282001004000000000 log
-PromptStub 4000001b28a01101c040000000 module
-PromptStub 40000008000000004000000000 one reward
-PromptStub 200000000000000000 pause
-PromptStub 80000000000000000 pictures tip
-PromptStub 4000004828200101c000000004 start
-QuestsBase 10000000000000000000000000 AcceptQuestFromQuestgiver
-QuestsBase 8020001d80000000a0040800000 AcceptQuestReward
-QuestsBase 1180000000a0000000000 AnyUnsentReports
-QuestsBase 10001c0000000000000000000 GetAllAbandonedQuests GetAllCompletedQuestsByRegion
-QuestsBase 20e0000001000102000800000 GetAllActiveChallenges GetAllCompletedChallenges
-QuestsBase +1fff73fffffffffffffffffffffff GetAllActiveQuests setup some
-QuestsBase 13030f10030814299ca0288781a9 GetAllChallengeRewards
-QuestsBase +8060011d30002000a0048000040 GetAllCompletedQuests
-QuestsBase +1ffffffffffffffffffffffffffff GetAllRewards GetMainQuestIDByQuestID event item
+LoreBase 100000000c0000200000000 MarkAsOld
+LoreBase 40000000000000 PauseTagSound PlayTagSound
+LoreBase 100000080c0000200000000 StopTagSound
+LoreStub +162e1eb501888f0c4c126420200c0 get
+LoreStub 100000080c0000200000000 log
+LoreStub 100100080c0010200000000 piece tag
+LoreStub 100180080c0010200000000 start
+MapStub 84000000000000f00008080000000 add start
+MapStub d00000080000000 sign
+MapStub 80000000000000f00000080000000 tell
+MiniStub 800000000000000 FindEntry MiniStub ReplaceEntry at box come draw frame start
+Modules 80000000002000000 again
+Modules 6000000 at_ tip
+Modules 21808000008000000000e000000 both_ drop fire load look start
+Modules 200000000000000000000000000 calm
+Modules 8000000000000000000000000 cards
+Modules e000000 desk
+Modules 2000000 drop_ escapes
+Modules 20008000008000000000e000000 tell
+MovedStub 40000000000000080 fire
+MovedStub 40000000000000000 log say
+Nametags a0002011a00008002020e000040 RefreshNametags
+PartyStub 10000002800000008500008000 GetDistanceToPlayer team windows
+PartyStub 100010000002800000008520008000 GetName
+PartyStub 100010008262811000008520008000 GetStat IsDead PartyStub start
+PartyStub 2800000000500008000 IsEnemy IsNPC
+PartyStub 100000008262811000008520008000 IsGhosting
+PartyStub 800000000000000000 tell
+PartyStub +7fffffffffffffffffffffffffffff who
+PersonItem 800000006810001020100000000 IsEnabled
+PersonItem 810000006810001020100000000 PersonItem
+PersonStub 10000000000000000000000000 click labels
+PersonStub 810000006810001020100000000 entry fill log open slot start
+PetsStub 80080002d0000000000 archive copy
+PetsStub 10000000008008000000000000000 log
+PetsStub 8008000000000000000 mount
+PetsStub 8000000000000000000 show
+PetsStub 8008000210000000000 start
+PetsStub 100000100180080c0610200000000 tag
+PostStub 100100000000000000000 log start
+ProjectUtils 800000000000000000000000000 GetInteractionType
+ProjectUtils +2800a401888100000044e000080 GetUint32TweakValue
+ProjectUtils 400008000000000000 StartQuitGame
+ProjectUtilsBase 100 BuyInventorySlots CalculateNextExpansionPrice GetNextExpansionSize GetNextExpansionToken
+PromptStub 1000000080000000000000000008 agent
+PromptStub 10000000814100080e0000000008 button pane
+PromptStub 80010000020000000000 death
+PromptStub 80000000060000000000 group
+PromptStub 80000000020000000000 kick
+PromptStub 400008000000000000 leaving
+PromptStub 81410008020000000008 log
+PromptStub 10000001994500880e0200000008 module
+PromptStub 1000000080000000020000000000 one reward
+PromptStub 1000000000000000000 pause
+PromptStub 400000000000000000 pictures tip
+PromptStub 10000008814100080e000000000c start
+QuestsBase 400000000000000000000000000 AcceptQuestFromQuestgiver
+QuestsBase 20040003b80000000500201000000 AcceptQuestReward
+QuestsBase 2380000000500000000000 AnyUnsentReports
+QuestsBase 20003800000000000000000000 GetAllAbandonedQuests GetAllCompletedQuestsByRegion
+QuestsBase 41c00000008000810001000000 GetAllActiveChallenges GetAllCompletedChallenges
+QuestsBase +7ffee7fffffffffffffffff3ffffff GetAllActiveQuests setup some
+QuestsBase 4c061e2001840a14ce501410f0351 GetAllChallengeRewards
+QuestsBase +200c0023b18001000500240000080 GetAllCompletedQuests
+QuestsBase +7fffffffffffffffffffffffffffff GetAllRewards GetMainQuestIDByQuestID event item
 QuestsBase 0 GetMainQuestLevel IsMissionPaused
-QuestsBase +1fff7ffffffffffffffffffffffff GetQuest make many
-QuestsBase +36001203002200004018000040 GetQuestGiver IsMissionActive IsSwitchNecessary offer
-QuestsBase 800000100000000000000000000 GetSolvedTextForQuest MissionReportWindowOpened
-QuestsBase +1fff73ffffffffffdffffffbfffff IsChallengeMission
-QuestsBase 80000000000000000000 PauseQuest ShareQuest
-QuestsBase 8c0000000000000000000 ShowMedia
-QuestsBase 800000a0000000000000 ShowQuestOnMap
-QuestsBase 10000c0000000000000000000 finished
-QuestsBase 8130009f80000a00a0040800000 log
-Resource +1ffffffffffffffffffffffffffff GetResourceAmount
-ShopInterface 8000000000000000000000 BuyItem SellItem UndoSell
-ShopInterface 10008200000820004000000000 CloseShop IsVendorSellOnly ShopInterface log
-ShopInterface 5030f0081000400982008010020 GetTagPriceInfo
-Shortcut 400000000000 AddItem
-Shortcut 100000000000000000000000 AddSpell MoveShortcut
-Shortcut +4205203190200040089008040 RefreshShortcuts
-Shortcut 100000000000400000000000 RemoveFromShortcutBar
-Shortcut 1004000 UseShortcut
-Shortcut 100000000000400001004000 log
-Shortcut +4001003000200000008000040 make
-Signal +1ffffffffffffffffffffffffffff Connect Signal name
-Signal 1ffffffffffffffffffffffffffff Disconnect left
-Signal +da77efdfffff7b3f7bf7ffbe7de8 Emit
+QuestsBase +7ffefffffffffffffffffff3ffffff GetQuest make many
+QuestsBase +cc00240180110000200c0000080 GetQuestGiver IsMissionActive IsSwitchNecessary offer
+QuestsBase 20000002000000000000000000000 GetSolvedTextForQuest MissionReportWindowOpened
+QuestsBase +7ffee7ffffffffffeffffff37fffff IsChallengeMission
+QuestsBase 1000000000000000000000 PauseQuest ShareQuest
+QuestsBase 11800000000000000000000 ShowMedia
+QuestsBase 1000000500000000000000 ShowQuestOnMap
+QuestsBase 20001800000000000000000000 finished
+QuestsBase 20460013f80000500500201000000 log
+Resource +7fffffffffffffffffffffffffffff GetResourceAmount
+ShopInterface 100000000000000000000000 BuyItem SellItem UndoSell
+ShopInterface 400104000004100020000000000 CloseShop IsVendorSellOnly ShopInterface log
+ShopInterface 14061e01008002004c10040020040 GetTagPriceInfo
+Shortcut 2000000000000 AddItem
+Shortcut 2000000000000000000000000 AddSpell MoveShortcut
+Shortcut +2840a4018c8100020044e010080 RefreshShortcuts
+Shortcut 2000000000002000000000000 RemoveFromShortcutBar
+Shortcut 2008000 UseShortcut
+Shortcut 2000000000002000002008000 log
+Shortcut +80020018001000000040000080 make
+Signal +7fffffffffffffffffffffffffffff Connect Signal name
+Signal 7fffffffffffffffffffffffffffff Disconnect left
+Signal +369efdfbfffffbd9fbdfbfff7cfbd8 Emit
 SizesStub 0 fault
-SizesStub f2000000000240000300000 field fire frame walk
-SizesStub +4001003000200000008000040 init
-SkillsStub 100000000000000000000000 esc
-SkillsStub 100800000000000000000000 fire
-SkillsStub +4001003000200000008000040 init
-SkillsStub 13831f18030814299ca4288781b9 late
-SkillsStub 1831e0802001000102408010010 level
-SkillsStub 1831e0802001000100408010010 spell
-SkillsStub +1bffffffbfffffffffffffbffffff stat
-SkillsStub 13831f18030814299ca4288381b9 tweak
-SpeedStub 1000000000000000000 learn start
-SpeedStub 1000000000000100000 level
+SizesStub 1e40000000001200000600000 field fire frame walk
+SizesStub +80020018001000000040000080 init
+SkillsStub 2000000000000000000000000 esc
+SkillsStub 2010000000000000000000000 fire
+SkillsStub +80020018001000000040000080 init
+SkillsStub 4e063e3001840a14ce521410f0371 late
+SkillsStub 6063c10010008000812040020020 level
+SkillsStub 6063c10010008000802040020020 spell
+SkillsStub +6fffffff7dffffffffffffdfffffff stat
+SkillsStub 4e063e3001840a14ce52141070371 tweak
+SpeedStub 8000000000000000000 learn start
+SpeedStub 8000000000000200000 level
 Spell 0 GetBuffData
-Spell +4005203110200000089000040 GetSpellData
-SpellBase 10020000000000000000 ActivateNotification GetStat
-SpellBase 1000000000000000000 CastEmoteFromTag SummonPetFromTag
-SpellBase 400000080000000000000000000 CastTeleportFromTag
-SpellBase 100000000000000000000000 EquipPassiveAbility MovePassiveAbility UnequipPassiveAbility late
-SpellBase 3100000001000000000000010 GetPassiveAbility GetSpellData
-SpellBase 100000000000002000000000 GetSpellDescription
-SpellBase 1001000000000000000 SummonMountFromTag
-SpellBase 100011020000000000000000 log
-Steps 4000000000000000000000000 Steps back deep frame press redraw show start wraps
+Spell +2800a401888100000044e000080 GetSpellData
+SpellBase 100100000000000000000 ActivateNotification GetStat
+SpellBase 8000000000000000000 CastEmoteFromTag SummonPetFromTag
+SpellBase 10000001000000000000000000000 CastTeleportFromTag
+SpellBase 2000000000000000000000000 EquipPassiveAbility MovePassiveAbility UnequipPassiveAbility late
+SpellBase 62000000008000000000000020 GetPassiveAbility GetSpellData
+SpellBase 2000000000000010000000000 GetSpellDescription
+SpellBase 8008000000000000000 SummonMountFromTag
+SpellBase 2000108100000000000000000 log
+Steps 80000000000000000000000000 Steps back deep frame press redraw show start wraps
 Steps 0 stop
-SwapStub 2000010000000000 U close drop init log open setup side start
-SwapStub 10000000000 mine report
-SwlPadAction +4005203110200000089000040 SwlPadAction first
-SwlPadAction 4000000604002200101085000020 alive
-SwlPadAction +bbf72ff7ffd9effc6fb7ffa4f3cf assign
-SwlPadAction +1ffffffffffffffffffffffffffff belongings count face faces hear look path potions run setIcon set_
-SwlPadAction +62f5203190200dc2089008040 bind
+SwapStub 10000080000000000 U close drop init log open setup side start
+SwapStub 80000000000 mine report
+SwlPadAction +2800a401888100000044e000080 SwlPadAction first
+SwlPadAction 10000000c260011000808426000040 alive
+SwlPadAction +2efee5fefffecf7fe37dbfff49e79f assign
+SwlPadAction +7fffffffffffffffffffffffffffff belongings count face faces hear look path potions run setIcon set_
+SwlPadAction +2c5ea4018c81006e1044e010080 bind
 SwlPadAction 0 cool onBagCd onEnabled onGadgetCd onGadgetCdEnd onPotionCd onPotionCdEnd onQuestCd onUsed
-SwlPadAction +62f7203190200dc2089008240 describe
-SwlPadAction +4205203190200000089000040 find onCooldown onRange shade
-SwlPadAction 1000000000001000000 flash
-SwlPadAction +60f52031902009c2089008040 make
-SwlPadAction 4002000408042004020300000000 onBag
-SwlPadAction 60f1202080000dc2801008020 scan scanBag
-SwlPadAction 60f32020800009c2001008200 title
-SwlPadActions 60f12020800009c2000008000 about hold name
-SwlPadActions 60010000000000c2000008000 buttons groups item places tags things
-SwlPadActions 60010000000000c0000008000 in_
+SwlPadAction +2c5ee4018c81006e1044e010480 describe
+SwlPadAction +2840a4018c8100000044e000080 find onCooldown onRange shade
+SwlPadAction 8000000000002000000 flash
+SwlPadAction +2c1ea4018c81004e1044e010080 make
+SwlPadAction 100040008280210020101800000000 onBag
+SwlPadAction c1e24010400006e1400e010040 scan scanBag
+SwlPadAction 2c1e64010400004e1000e010400 title
+SwlPadActions c1e24010400004e10000010000 about hold name
+SwlPadActions c0020000000000610000010000 buttons groups item places tags things
+SwlPadActions c0020000000000600000010000 in_
 SwlPadActions 0 say
-SwlPadAddonData +4005203110200000089000040 SwlPadAddonData
-SwlPadAddonData 2000000000000002000000007 advises
-SwlPadAddonData 2000000000000002000000003 ask changed frame num open take text wanted words
+SwlPadAddonData +2800a4018881000000442000080 SwlPadAddonData
+SwlPadAddonData 40000000000000010000000007 advises
+SwlPadAddonData 40000000000000010000000003 ask changed frame num open take text wanted words
 SwlPadAddonData 1 does plain
 SwlPadAddonData 3 put
-SwlPadAddons +4005203110200000089000040 SwlPadAddons
-SwlPadAddons 220e0000000000082000000007 all asked deep drawList frame mark nameOf now redraw show tell turn word
+SwlPadAddons +2800a4018881000000442000080 SwlPadAddons
+SwlPadAddons 841c00000000000410000000007 all asked deep drawList frame mark nameOf now redraw show tell turn word
 SwlPadAddons 3 back change leave many_ question recommend roll
-SwlPadAddons 2000000000000002000000003 came draw drawPage enter more onPage strip
-SwlPadAddons 220e0000000000082008000007 card flip line make
-SwlPadAddons +bbf72ff7ffd9effc6fb7ffa4f3cf config
-SwlPadAddons 2000000000000000000000003 go
-SwlPadAddons 2000000000000000000000000 next peek
+SwlPadAddons 40000000000000010000000003 came draw drawPage enter more onPage strip
+SwlPadAddons 841c00000000000410040000007 card flip line make
+SwlPadAddons +2efee5fefffecf7fe37dbff349e79f config
+SwlPadAddons 40000000000000000000000003 go
+SwlPadAddons 40000000000000000000000000 next peek
 SwlPadAddons 1 off standard
 SwlPadAddons 7 power
-SwlPadAddons 2000000000000002000000007 press rows
-SwlPadAddons 200e0000000000080000000005 rest
-SwlPadAddons 1ffffffffffffffffffffffffffff stop
-SwlPadAgain +4005203110200000089000040 SwlPadAgain
+SwlPadAddons 40000000000000010000000007 press rows
+SwlPadAddons 801c00000000000400000000005 rest
+SwlPadAddons 7fffffffffffffffffffffffffffff stop
+SwlPadAgain +2800a4018881000000442000080 SwlPadAgain
 SwlPadAgain 5 alive begin end make names ours ready tick wants
 SwlPadAgain 4 answer box busy colour hint place press shown stay title
-SwlPadAgain +1fff73fffffffffffffffffffffff find off
+SwlPadAgain +7ffee7fffffffffffffffffbffffff find off
 SwlPadAgain 0 over
-SwlPadAgents +4005203110200100089000040 SwlPadAgents
-SwlPadAgents 1000000000000008 about bonusLine chanceHue goes kind lasts level offers
-SwlPadAgents 2000000001000000000000008 agents offersNow press
-SwlPadAgents 8 ask asks away back begin choose costs details fillList move news options original person send sign sound tell wear
-SwlPadAgents 20e0000001000102000000008 bar check deep frame hold missions now one redraw show showTip
-SwlPadAgents 1000002000000008 coinsAnd hue told xp
-SwlPadAgents 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadAgents +1ffffffffffffffffffffffffffff listen
-SwlPadAgents 20e0000001000102008000008 make
-SwlPadAgents 20e0000000000100000000008 say
-SwlPadAgents +60e5203111200102089000048 view
-SwlPadAgentsData 8 ability coinName find gear gearOf knows store talent
-SwlPadAgentsData 2000000001000000000000008 agents offers stars urgent
-SwlPadAgentsData 1000000000000008 bonus chance clock fitting needs offered pay person price rate refusal stat statPic top trait traitPic wants
-SwlPadAgentsData 1000002000000008 changed coins entry items ldb override portrait report
-SwlPadAgentsData 20e0000001000100000000008 free
-SwlPadAgentsData 20e0000001000102000000008 have reset running total
-SwlPadAgentsData 2000000000000000000000008 known sorted
-SwlPadAgentsData 13030f10030814299ca0288781a9 locked open waiting
-SwlPadAgentsView 20e0000001000102008000008 SwlPadAgentsView agent ground mission portrait thing
-SwlPadAgentsView 20e0000001000102000000008 draw show tint wrap
-SwlPadAgentsView 1000002000000008 fill head paint
-SwlPadAgentsView 1000000000000008 time
-SwlPadAnima 1831e0802001000102408010010 SwlPadAnima
-SwlPadAnima 2100000001000000000000010 allocation analog asking changed check deep forget frame gain help lib read redraw reset show shown stat steer stuck value
-SwlPadAnima 10 back locked menu preset push refuse
-SwlPadAnima 1000000000000010 barred commit look press put
-SwlPadAnima 1831e0800001000102408010010 stop
-SwlPadAnimaMath 1831e0802001000102408010010 high
-SwlPadAnimaMath 1000000000000010 inside ratio same shares whole
-SwlPadAnimaMath 10 pace push
-SwlPadAnimaMath 2100000001000000000000010 place valid
-SwlPadAnimaView 1831e0802001000102408010010 SwlPadAnimaView arc arrow between box circles corners disc dist emblem field grid half line links outline row shape sign text
-SwlPadAnimaView 2100000001000000000000010 draw figure move plus say say_
-SwlPadArrive +4005203110200000089000040 SwlPadArrive
-SwlPadArrive 200000000100000000020 changed here
-SwlPadArrive +1ffffffffffffffffffffffffffff frame
-SwlPadArrive 1ffffffffffffffffffffffffffff stop
-SwlPadArt 4a1f000202380011a5003e0010 able
-SwlPadArt f3000000000240000200001 again
-SwlPadArt 19fff5fffef5f7fb9fdedfbbffbff appear fade_
-SwlPadArt +1ffffffffffffffffffffffffffff box clip path ring sheet style text tone work
-SwlPadArt 1cb5f4002033c0291a5093f0000 button
-SwlPadArt +1bdf5fdbeb5f3fb9fdedd9bfd9fb cap tab
-SwlPadArt +4c05203110202000089400040 chooseFonts width works
-SwlPadArt +bfffdfffef5f7ffbfdedd9bffbff chosen wash
-SwlPadArt 21000000000001e0001110000000 circle
-SwlPadArt +ffffdfffff7ffffffffffdffffff fade
-SwlPadArt 19fff5fffef5f7fbbfdedfbbffbff fit
-SwlPadArt +bfffdfffff7ffffbfdfffdffffff glass grey mix
-SwlPadArt +1bfff5ffffffffffffdffffffffff glyph growth letters
-SwlPadArt 3ffb5fcbeb5f7ff9f9ed58bff9ff group
-SwlPadArt +bbf72ff7ffd9effc6fb7ffa4f3cf grow
-SwlPadArt 219f1f3e0e1d7ff9fd6dd8bf9af0 heading
-SwlPadArt +9fff1fffff5fbfb9fdffddffdffb key press
-SwlPadArt +1bfff5fffef5f7ffbfdedfbbffbff label
-SwlPadArt 2000000000000000000 letter
-SwlPadArt +1bdf1fffef5f3fb9fdedd9bfdbfb level resize
-SwlPadArt 1bdf5fdbeb5f3fb9fded79bfd9fb lit
-SwlPadArt +4005203110200000089000040 named shadow
-SwlPadArt +9fff5fffef5f7fbbfdedd9bffbff panel rule
-SwlPadArt 19fff5fffef5f7fb9fdecfb87fbff place
-SwlPadArt +83ef5f5a031b3e029de5893fd85f plate
-SwlPadArt 1bfffdfffffdffffbfdefffbffbff scale
-SwlPadArt +3fff5fffef5f7ff9fdedd9bffbff scroller
-SwlPadArt +bbf72ff7ffdbeffc6fb7ffa4f3cf shade
-SwlPadArt +ffbf5fffffdffffdfffffdbffbff short
-SwlPadArt +3fff5fffef5f7ff9fdedf9bffbff slide
-SwlPadArt +1bdf1fdbeb5f3fb9fdedd9bfd9fb strip
-SwlPadArt 807200024820200301c010000004 strip_
-SwlPadArt 1bfffdffffffffffffdefffbffbff wanted
-SwlPadArt +ffff3fffffffffffffffffffffff wipe
-SwlPadArt 11e31e080342701839a44881011f words
-SwlPadAsk 3931f820a1d2e21f96c1883b8e0 SwlPadAsk no open saw touch
-SwlPadAsk 200008000000800400400002080 ask
-SwlPadAsk 3931f820a1d2e21f86c1883b8e0 look
-SwlPadAsk 410400002080 lost
-SwlPadAsk 283008200082a0041440002a8a0 press
-SwlPadAsk 20200800008080041040002a880 steady
-SwlPadBag +400520b110200100089000060 SwlPadBag
-SwlPadBag 2000000080800400000028800 act
-SwlPadBag 800400000000800 back
-SwlPadBag 1930f020a1d2a01782818839860 bag deep frame gather hideTip idOf kind make onBar order redraw say settle shade show showTip
-SwlPadBag 400000008800 carry
-SwlPadBag 80800400000028800 chosen menu
+SwlPadAgents +2800a4018881000800442000080 SwlPadAgents
+SwlPadAgents 8000000000000018 about bonusLine chanceHue kind lasts level
+SwlPadAgents 40000000008000000000000010 agents
+SwlPadAgents 10 ask asks away back begin choose costs details fillList news options person send sign sound tell wear
+SwlPadAgents 41c00000008000810000000018 bar check deep frame hold missions now one redraw show showTip
+SwlPadAgents 8000010000000018 coinsAnd hue told xp
+SwlPadAgents +7fffffffffffffffffffffffffffff finds listen rests
+SwlPadAgents 8000000000000010 goes offers
+SwlPadAgents 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadAgents 41c00000008000810040000018 make
+SwlPadAgents 18 move original
+SwlPadAgents 40000000008000000000000018 offersNow press
+SwlPadAgents 41c00000000000800000000010 say
+SwlPadAgents +2c1ca4018889000810442000098 view
+SwlPadAgentsData 10 ability coinName find gear gearOf knows store talent
+SwlPadAgentsData 40000000008000000000000018 agents offers stars urgent
+SwlPadAgentsData 8000000000000010 bonus fitting offered refusal
+SwlPadAgentsData 8000000000000018 chance clock needs pay person price rate stat statPic top trait traitPic wants
+SwlPadAgentsData 8000010000000018 changed coins entry items ldb override portrait report
+SwlPadAgentsData 41c00000008000800000000010 free
+SwlPadAgentsData 41c00000008000810000000018 have reset running total
+SwlPadAgentsData 40000000000000000000000010 known sorted
+SwlPadAgentsData 4c061e2001840a14ce501410f0359 locked open waiting
+SwlPadAgentsView 41c00000008000810040000018 SwlPadAgentsView agent ground mission portrait thing
+SwlPadAgentsView 41c00000008000810000000018 draw show tint wrap
+SwlPadAgentsView 8000010000000018 fill head paint
+SwlPadAgentsView 8000000000000018 time
+SwlPadAnima 6063c10010008000812040020020 SwlPadAnima
+SwlPadAnima 42000000008000000000000020 allocation analog asking changed check deep forget frame gain help lib read redraw reset show shown stat steer stuck value
+SwlPadAnima 20 back locked menu preset push refuse
+SwlPadAnima 8000000000000020 barred commit look press put
+SwlPadAnima 6063c10000008000812040020020 stop
+SwlPadAnimaMath 6063c10010008000812040020020 high
+SwlPadAnimaMath 8000000000000020 inside ratio same shares whole
+SwlPadAnimaMath 20 pace push
+SwlPadAnimaMath 42000000008000000000000020 place valid
+SwlPadAnimaView 6063c10010008000812040020020 SwlPadAnimaView arc arrow between box circles corners disc dist emblem field grid half line links outline row shape sign text
+SwlPadAnimaView 42000000008000000000000020 draw figure move plus say say_
+SwlPadArrive +2800a4018881000000442000080 SwlPadArrive
+SwlPadArrive 4000000000800000000040 changed here
+SwlPadArrive +7fffffffffffffffffffffffffffff frame
+SwlPadArrive 7fffffffffffffffffffffffffffff stop
+SwlPadArt 1143e0001011c0008d280e7c0020 able
+SwlPadArt 1e60000000001200000400001 again
+SwlPadArt 67ffebfffcfafbfdcfef6fdf7ff7ff appear fade_
+SwlPadArt +7fffffffffffffffffffffffffffff box path ring sheet style text tone work
+SwlPadArt 736be8001019e0148d284e7e0000 button
+SwlPadArt +6f7ebfb7c9af9fdcfef6ecf7fb3fb cap tab
+SwlPadArt +2980a401888101000044e800080 chooseFonts width works
+SwlPadArt +2ffffbfffcfafbffdfef6ecf7ff7ff chosen wash
+SwlPadArt 84000000000000f00008880000000 circle
+SwlPadArt +7ffffbffffffffffffffffffffffff clip
+SwlPadArt +3ffffbfffffbffffffffffefffffff fade
+SwlPadArt 67ffebfffcfafbfddfef6fdf7ff7ff fit
+SwlPadArt +2ffffbfffdfbffffdfefffefffffff glass grey mix
+SwlPadArt +6fffebfffdffffffffeffff3ffffff glyph growth letters
+SwlPadArt fff6bf97c9afbffcfcf6ac57ff3ff group
+SwlPadArt +2efee5fefffecf7fe37dbff349e79f grow
+SwlPadArt 867e3e7c0f0ebffcfeb6ec17f35e8 heading
+SwlPadArt +27ffe3fffdfafdfdcfeffee3ffbffb key press
+SwlPadArt +6fffebfffcfafbffdfef6fdf7ff7ff label
+SwlPadArt 10000000000000000000 letter
+SwlPadArt +6f7e3fffcfaf9fdcfef6ec37fb7fb level resize
+SwlPadArt 6f7ebfb7c9af9fdcfef6bcf7fb3fb lit
+SwlPadArt +2800a4018881000000442000080 named shadow
+SwlPadArt +27ffebfffcfafbfddfef6ecf7ff7ff panel rule
+SwlPadArt 67ffebfffcfafbfdcfef67df0ff7ff place
+SwlPadArt +20fbebeb4018d9f014ef2c4e7fb0bf plate
+SwlPadArt 6ffffbfffdfeffffdfef7fff7ff7ff scale
+SwlPadArt +fffebfffcfafbffcfef6ecf7ff7ff scroller
+SwlPadArt +26cee1fefffed914e17cbf43494799 shade
+SwlPadArt +3fefebfffffeffffefffffef7ff7ff short
+SwlPadArt +fffebfffcfafbffcfef6fcf7ff7ff slide
+SwlPadArt +6f7e3fb7c9af9fdcfef6ec37fb3fb strip
+SwlPadArt 201c400048810100180e008000000c strip_
+SwlPadArt 6ffffbfffdffffffffef7fff7ff7ff wanted
+SwlPadArt +3fffe7ffffffffffffffffffffffff wipe
+SwlPadArt 47863c1001a1380c1cd224f02023f words
+SwlPadAsk e463f04090e9710fcb60c10771c8 SwlPadAsk no open saw touch
+SwlPadAsk 8000100000004002002000004100 ask
+SwlPadAsk e463f04090e9710fc360c10771c8 look
+SwlPadAsk 2082000004100 lost
+SwlPadAsk a0601040004150020a2000055140 press
+SwlPadAsk 8040100000404002082000055100 steady
+SwlPadBag +2800a4098c810008004420020c8 SwlPadBag
+SwlPadBag 40000000404002000000051000 act
+SwlPadBag 4002000000001000 back
+SwlPadBag 6461e04090e9500bc140c10730c8 bag deep frame gather hideTip idOf kind make onBar order redraw say settle shade show showTip
+SwlPadBag 2000000011000 carry
+SwlPadBag 404002000000051000 chosen menu
 SwlPadBag 0 extra
-SwlPadBag 400000000000 heard
-SwlPadBag 800 inChat
-SwlPadBag 1000000000800400000008000 page
-SwlPadBag 83000200082a00400000028820 press
-SwlPadBag 42b30f861814ac24cb63843e3000 rarity
-SwlPadBag 40000000000000000 remark
-SwlPadBag 80000400000028800 still_
-SwlPadBag 2000000040000400000008000 use
-SwlPadBank +4005203110200000089000040 SwlPadBank
-SwlPadBank 800400000000080 across act chosen fits mailed menu press send step still_
-SwlPadBank e0000000800404010000080 arrived deep frame hasCabal inv key merge redraw say settle shade show showTip wanted
-SwlPadBank 800400000000000 back heard
-SwlPadBank 80 extra hand
-SwlPadBank 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadBank +40e5203110a004040990000c0 look
-SwlPadBank e0000000800404018000080 make
-SwlPadBank 400000000080 remark
-SwlPadBank +1ffffffffffffffffffffffffffff rests tick win
-SwlPadBar +4005203110200000089000040 SwlPadBar makeHalf makePages start
-SwlPadBar 4000000604002200101084000020 alive
-SwlPadBar +bbf7eff7ffd9effc6fb7ffa4f3cf applyConfig
-SwlPadBar 1080000400000008000 arrange put
-SwlPadBar +bbf72ff7ffd9effc6fb7ffa4f3cf assign
-SwlPadBar 60f12020800009c2000008000 bind
-SwlPadBar +4c05203110200000089000040 boot
-SwlPadBar 1bff71fbfff5ffff9fdfffebfffff circle help rank
-SwlPadBar +1ffffffffffffffffffffffffffff deep frame front gone hotbar keepHidden left onState poll refresh reticle say tellBeside tellDeep
-SwlPadBar 60f32020800009c2000008200 describe look title
-SwlPadBar +bbf72ff7ffd9fffc7fb7ffa4f3cf drawPages
-SwlPadBar 10030e0001081000502400008000 edit turn
-SwlPadBar 400000000010000002 escaped
-SwlPadBar 1000000000000000000 flash
-SwlPadBar +1fff73fffffffffffffffffffffff follow
-SwlPadBar 40060010000000000c2000018000 get_items
-SwlPadBar 21040010004800c0040000000001 goBack
-SwlPadBar 6201080814018004184003e219b helpAsk
-SwlPadBar +4005003010200000009000040 main
-SwlPadBar +60f52031902009c2089008040 makeSlot
-SwlPadBar +4005203110200000889000040 mine
-SwlPadBar 20010010000000c0000008000 moveCursor
-SwlPadBar +62f7203190200dc2089008240 named
-SwlPadBar +4205203190200401089018040 near
-SwlPadBar 4fb71fbfdb1dfe3dffffdcbfbaf8 path
+SwlPadBag 2000000000000 heard
+SwlPadBag 1000 inChat
+SwlPadBag 20000000004002000000010000 page
+SwlPadBag 2060004000415002000000051040 press
+SwlPadBag 10ac61f0c380a561265b1c207c6000 rarity
+SwlPadBag 200000000000000000 remark
+SwlPadBag 400002000000051000 still_
+SwlPadBag 40000000200002000000010000 use
+SwlPadBank +2800a4018881000000442000080 SwlPadBank
+SwlPadBank 4002000000000100 across act chosen fits mailed menu press send step still_
+SwlPadBank 1c00000004002020080000100 arrived deep frame hasCabal inv key merge redraw say settle shade show showTip wanted
+SwlPadBank 4002000000000000 back heard
+SwlPadBank 100 extra hand
+SwlPadBank 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadBank +281ca40188850020204c2000180 look
+SwlPadBank 1c000000040020200c0000100 make
+SwlPadBank 2000000000100 remark
+SwlPadBank +7fffffffffffffffffffffffffffff rests tick win
+SwlPadBar +2800a4018881000000442000080 SwlPadBar makeHalf makePages start
+SwlPadBar 10000000c260011000808420000040 alive
+SwlPadBar +2efefdfefffecf7fe37dbfff49e79f applyConfig
+SwlPadBar 8400002000000010000 arrange put
+SwlPadBar +2efee5fefffecf7fe37dbff349e79f assign
+SwlPadBar c1e24010400004e10000010000 bind
+SwlPadBar +2980a401888100000044e000080 boot
+SwlPadBar 6ffee3f7fdfaffffcfeffff17fffff circle help rank
+SwlPadBar +7fffffffffffffffffffffffffffff deep frame front gone hotbar keepHidden left onState poll refresh reticle say tellBeside tellDeep
+SwlPadBar c1e64010400004e10000010400 describe look title
+SwlPadBar +2efee5fefffecfffe3fdbff349e79f drawPages
+SwlPadBar 40061c00008408002812000010000 edit turn
+SwlPadBar 2000000000080000002 escaped
+SwlPadBar 8000000000000000000 flash
+SwlPadBar +7ffee7fffffffffffffffffbffffff follow
+SwlPadBar 1000c0020200000000610000030000 get_items
+SwlPadBar 84080020002400600200000000001 goBack
+SwlPadBar 1880210100a00c0020c20007c4333 helpAsk
+SwlPadBar +2800a0018081000000042000080 main
+SwlPadBar +2c1ea4018c81004e10442010080 makeSlot
+SwlPadBar +2800a4018881000004442000080 mine
+SwlPadBar 40020008000000600000010000 moveCursor
+SwlPadBar +2c5ee4018c81006e10442010480 named
+SwlPadBar +2840a4018c81002008442030080 near
+SwlPadBar 13ece3f7fb98eff1effffee17f75f8 path
 SwlPadBar 0 pickOrDrop set_ showLight
-SwlPadBar 1bfb711bffffbfffdfdf7f6bebfbf press
-SwlPadBar +bbf7eff7ffd9eff46fb7ffa4f3cf readConfig
-SwlPadBar b2760e9248d069f461c430867184 request
-SwlPadBar +1ffffffffffffffffbfffffffffff resourceOf
-SwlPadBar 60f12020800009c2800008020 scanBag
-SwlPadBar 7fbf1fbffb5dfffdfffffcbffbf8 setIcon
-SwlPadBar 1bff71fbffffffffdfdfffebfffff showScreen
-SwlPadBar 1ffffffffffffffffffffffffffff stop
-SwlPadBar 201001000000040000000000 tag
-SwlPadBar 3a341091abc225f8ac84d0868989 tell
-SwlPadBar 2420000201d001e00048b0009020 useItem
-SwlPadBar +bbf73ff7ffd9fffc7ff7ffa5f3cf wake
-SwlPadBuy 20f00030008000005003e0000 SwlPadBuy calm draw ground hide row
-SwlPadBuy 1000000000000300000 allowed amount back cross deep fit frame have key load no owned press read shop show text
-SwlPadBuy 100000 end locked lost onNews refuse
-SwlPadBuy 1000000000000100000 go hand look
-SwlPadBuy 20f00010008000005003e0000 settle stop
-SwlPadCabal +4005203110200100089000040 SwlPadCabal
-SwlPadCabal 100 act back busy history key leave leaves no original quits still tell whisper
-SwlPadCabal 1000000000000000000000100 allowed
-SwlPadCabal 30e0000401000102000000100 ask can deep frame mine overview redraw refresh settle show turn
-SwlPadCabal 401000000000000100 choose entries find
-SwlPadCabal 3000000401000000000000100 fill people press
-SwlPadCabal +1ffffffffffffffffffffffffffff follow rests tick
-SwlPadCabal 30e0000401000102008000100 make
+SwlPadBar 6feee237fdffdfffefefbfb17d7f7f press
+SwlPadBar +2efefdfefffecf7fa37dbfff49e79f readConfig
+SwlPadBar 2c9cc1d24886834fa30e21810ce30c request
+SwlPadBar +7f7ffffffffffffffdffffffffffff resourceOf
+SwlPadBar c1e24010400004e14000010040 scanBag
+SwlPadBar 1fede3f7ff9aefffefffffe17ff7f8 setIcon
+SwlPadBar 6ffee3f7fdffffffefeffff17fffff showScreen
+SwlPadBar 7fffffffffffffffffffffffffffff stop
+SwlPadBar 4020008000000200000000000 tag
+SwlPadBar e8c8212349e112fc56426810d1319 tell
+SwlPadBar 9080000400e800f00024580012040 useItem
+SwlPadBar +2efee7fefffecfffe3ffbff34be79f wake
+SwlPadBuy 41e000180040000028007c0000 SwlPadBuy calm draw ground hide row
+SwlPadBuy 8000000000000600000 allowed amount back cross deep fit frame have key load no owned press read shop show text
+SwlPadBuy 200000 end locked lost onNews refuse
+SwlPadBuy 8000000000000200000 go hand look
+SwlPadBuy 41e000080040000028007c0000 settle stop
+SwlPadCabal +281ca4018881000800442000080 SwlPadCabal
+SwlPadCabal 200 act back busy history key leave leaves no original quits still tell whisper
+SwlPadCabal 20000000000000000000000200 allowed
+SwlPadCabal 61c00002008000810000000200 ask can deep frame mine overview redraw refresh settle show turn
+SwlPadCabal 2008000000000000200 choose entries find
+SwlPadCabal 60000002008000000000000200 fill people press
+SwlPadCabal +7fffffffffffffffffffffffffffff follow rests tick
+SwlPadCabal 61c00002008000810040000200 make
 SwlPadCabal 0 roll
-SwlPadCabal 1ffffffffffffffffffffffffffff stop
-SwlPadCabalData 100 act askLog kindOf leader records
-SwlPadCabalData 401000000000000100 actions question
-SwlPadCabalData 30e0000401000102000000100 ask game guild member mine name people plain rank ranks
-SwlPadCabalData 30e0000401000002000000100 government message rights
-SwlPadCabalData 2000000401000000000000100 midnight
-SwlPadCabalData 3000000001000000000000100 order rankName
-SwlPadCabalData 3000000401000000000000100 seen sort
-SwlPadCabalData 3000000401000002000000100 society
-SwlPadCast +4005203110200000089000040 SwlPadCast
-SwlPadCast 4000000404002200001084000000 alive
-SwlPadCast +bbf72ff7ffd9effcefb7ffa4f3cf apply shows
-SwlPadCast 400000000001080001000 begin
-SwlPadCast +1ffffffffffffffffffffffffffff follow frame
-SwlPadCast +1ffff3fffffffffffffffffffffff game
-SwlPadCast 23010010108400882384001000 preview
-SwlPadCast 1ffffffffffffffffffffffffffff stop
-SwlPadCells 3930f020a1d2a017968188398e0 SwlPadCells at draw item key pos room used
-SwlPadCells 80800400000028880 clip
-SwlPadCells 200000000000800400400000080 free
-SwlPadCells 400000000000 group num
-SwlPadCells 3931f820a1d6e21f96d18bf98e0 kind
-SwlPadCells +2140ed203110a20c041993e00c0 live store
-SwlPadCells 283000200082a004100000288a0 move
+SwlPadCabal 7fffffffffffffffffffffffffffff stop
+SwlPadCabalData 200 act askLog kindOf leader records
+SwlPadCabalData 2008000000000000200 actions question
+SwlPadCabalData 61c00002008000810000000200 ask game guild member mine name people plain rank ranks
+SwlPadCabalData 61c00002008000010000000200 government message rights
+SwlPadCabalData 40000002008000000000000200 midnight
+SwlPadCabalData 60000000008000000000000200 order rankName
+SwlPadCabalData 60000002008000000000000200 seen sort
+SwlPadCabalData 60000002008000010000000200 society
+SwlPadCast +2800a4018881000000442000080 SwlPadCast
+SwlPadCast 100000008260011000008420000000 alive
+SwlPadCast +2efee5fefffecf7fe77dbff349e79f apply shows
+SwlPadCast 8000000000008400002000 begin
+SwlPadCast +7fffffffffffffffffffffffffffff follow frame
+SwlPadCast +7fffe7fffffffffffffffff3ffffff game
+SwlPadCast 860200100842004411c20002000 preview
+SwlPadCast 7fffffffffffffffffffffffffffff stop
+SwlPadCells e461e04090e9500bcb40c10731c8 SwlPadCells at draw item key pos room used
+SwlPadCells 404002000000051100 clip
+SwlPadCells 8000000000004002002000000100 free
+SwlPadCells 2000000000000 group num
+SwlPadCells e463f04090eb710fcb68c17f31c8 kind
+SwlPadCells +8681da4018885106020cc27c0180 live store
+SwlPadCells a060004000415002080000051140 move
 SwlPadCells 0 roll
-SwlPadCells 3931e8200004c20f16408010080 sig
-SwlPadCells +1fff73fffffffffffffffffffffff size
-SwlPadCells 1000000000800400000008000 sorted
-SwlPadCfg +62f7203190200dc2089008240 action
-SwlPadCfg b2760e9240d069f469c03084f184 ask
-SwlPadCfg 804200004828200500c000000004 askLight
-SwlPadCfg +bbf72fffffddfffcefb7ffa4ffcf at size
-SwlPadCfg 21270114831985e04c139c009007 change
-SwlPadCfg +1ffffffffffffffffffffffffffff def lib num str
-SwlPadCfg 1ffffffffffffffffffffffffffff flush
-SwlPadCfg +bbf7eff7ffd9eff46fb7ffa4f3cf load
-SwlPadCfg 1930f020b1d3a01782818839860 onBar
-SwlPadCfg 80001000000000000 quit
-SwlPadCfg +bbf72ff7ffdffffdffbfffa7fbef slot
-SwlPadCfg +bbf7eff7ffdffffdffbfffa7fbef slotKey
-SwlPadCfg 3fb61091abca3df9eda4d0beb99b steps
-SwlPadCfg 136761e9bd9fa75b5edc4229439be tap
-SwlPadCfg 800000000000001000 whisper
-SwlPadCfg +bbf72fffffdffffcefb7ffa4ffcf whole
-SwlPadChat +4005203110200000089000040 SwlPadChat
-SwlPadChat +1fff7ffffffffffffffffffffffff news
-SwlPadChat 180220008008c02000011a2005c00 print
-SwlPadChat 1ffffffffffffffffffffffffffff stop
-SwlPadChat 20005200010200000002001000 typed words
-SwlPadClaim +4005203110200800089000040 SwlPadClaim
-SwlPadClaim 2000 act api arrived days deep frame gather key original plain press real redraw say show showTip take
+SwlPadCells e463d040000261078b2040020100 sig
+SwlPadCells +7ffee7fffffffffffffffffbffffff size
+SwlPadCells 20000000004002000000010000 sorted
+SwlPadCfg +2c5ee4018c81006e10442010480 action
+SwlPadCfg 2c9cc1d24806834fa34e018109e30c ask
+SwlPadCfg 201040000881410028060000000004 askLight
+SwlPadCfg +2efee5fffffeefffe77dbff349ff9f at size
+SwlPadCfg 84ae0221018cc2f02609ce0012007 change
+SwlPadCfg +7fffffffffffffffffffffffffffff def lib num str
+SwlPadCfg 7fffffffffffffffffffffffffffff flush
+SwlPadCfg +2efefdfefffecf7fa37dbfff49e79f load
+SwlPadCfg 6461e04098e9d00bc140c10730c8 onBar
+SwlPadCfg 400008000000000000 quit
+SwlPadCfg +2efee5fefffeffffeffdfff34ff7df slot
+SwlPadCfg +2efefdfefffeffffeffdffff4ff7df slotKey
+SwlPadCfg fecc212349e51efcf6d26817d733b steps
+SwlPadCfg 4d9cc3d3798fd3adaf6e211128737e tap
+SwlPadCfg 4000000000000002000 whisper
+SwlPadCfg +2efee5fffffeffffe77dbff349ff9f whole
+SwlPadChat +2800a4018881000000442000080 SwlPadChat
+SwlPadChat +7ffeffffffffffffffffffffffffff news
+SwlPadChat 600840010004601000008d1000b800 print
+SwlPadChat 7fffffffffffffffffffffffffffff stop
+SwlPadChat a000a4000081000000010002000 typed words
+SwlPadClaim +2800a4018881004000442000080 SwlPadClaim
+SwlPadClaim 4000 act api arrived days deep frame gather key original plain press real redraw say show showTip take
 SwlPadClaim 0 back
-SwlPadClaim +1ffbfffffffffffffffffffffffff find
-SwlPadClaim 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadClaim 8002000 make
-SwlPadClaim +1ffffffffffffffffffffffffffff rests tick wanted
-SwlPadComputer +4005203110200000089000040 SwlPadComputer
-SwlPadComputer 8000000000000000000000000000 alive begin box close end field fits follow from hidden hint line look move page pages plain press put read send shown tick title words_ written
-SwlPadComputer +1ffffffffffffffffffffffffffff like part
-SwlPadCraft 8000000003e0000 CI adopt arrived place size wanted worked
-SwlPadCraft +4005203110200000189000040 SwlPadCraft
-SwlPadCraft e0000 about answer begin go question sig
-SwlPadCraft 60000 actions
-SwlPadCraft 20000 apart chosen
-SwlPadCraft 320000 back
-SwlPadCraft 100000 bought
-SwlPadCraft 20f00020008000005003e0000 busy changed coin current deep frame fusing has price show source state used why
-SwlPadCraft 3e0000 clear home onResult put tell turn use
-SwlPadCraft 1fff73fffffffffffffffffe7ffff count leftovers
-SwlPadCraft 2e0000 empty
-SwlPadCraft a0000 finish
-SwlPadCraft 4003e0000 free hasGlyph hasSignet
-SwlPadCraft 140000 hand
-SwlPadCraft 20f80020808004005003e8800 kind
-SwlPadCraft 800000000020000 menu
-SwlPadCraft 8000004003e0000 need
-SwlPadCraft 300000 offer shut
-SwlPadCraft 1ffffffffffffffffffffffffffff ours stop
-SwlPadCraft 20000000008000000003e0000 press
-SwlPadCraft +1ffffffffffffffffffffffffffff rests tick win
-SwlPadCraft 800000000360000 spots
-SwlPadCraft 400060000 start
-SwlPadCraft +4005203110a000001893e0040 table
-SwlPadCraftFacts 8000000003e0000 about top
-SwlPadCraftFacts 20f00020008000005003e0000 changes ldb trim why
-SwlPadCraftFacts e0000 digit figure fixed read snap warnings
-SwlPadCraftFacts 300000 epic offer offers
-SwlPadCraftFacts 8000004003e0000 full type
-SwlPadCraftFacts c0000 inSet
-SwlPadCraftFacts 1000000000000300000 make
-SwlPadCraftFacts a0000 outcome
-SwlPadCraftFacts 80000 rival
-SwlPadCraftFacts 4003e0000 row
-SwlPadCraftFacts 3e0000 rule
-SwlPadCraftPanes 20f00020008000005003e0000 SwlPadCraftPanes bar draw emblem inner mark rules side
-SwlPadCraftPanes e0000 extra
-SwlPadCraftPanes 4003e0000 fill part
-SwlPadCraftPanes 180000 tint
-SwlPadCraftView 20f00020008000005003e0000 SwlPadCraftView bottom cell dim draw fill gather hideTip question redraw settle sort work
-SwlPadCraftView 800000000020000 menu
+SwlPadClaim +7feffffffffffffffffffffffffff7 find
+SwlPadClaim 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadClaim 40004000 make
+SwlPadClaim +7fffffffffffffffffffffffffffff rests tick wanted
+SwlPadComputer +2800a4018881000000442000080 SwlPadComputer
+SwlPadComputer 200000000000000000000000000000 alive begin box close end field fits follow from hidden hint line look move page pages plain press put read send shown tick title words_ written
+SwlPadComputer +7fffffffffffffffffffffffffffff like part
+SwlPadCraft 40000000007c0000 CI adopt arrived place size wanted worked
+SwlPadCraft +2800a4018881000000c42000080 SwlPadCraft
+SwlPadCraft 1c0000 about answer begin go question sig
+SwlPadCraft c0000 actions
+SwlPadCraft 40000 apart chosen
+SwlPadCraft 640000 back
+SwlPadCraft 200000 bought
+SwlPadCraft 41e000100040000028007c0000 busy changed coin current deep frame fusing has price show source state used why
+SwlPadCraft 7c0000 clear home onResult put tell turn use
+SwlPadCraft 7ffee7fffffffffffffffffbcfffff count leftovers
+SwlPadCraft 5c0000 empty
+SwlPadCraft 140000 finish
+SwlPadCraft 20007c0000 free hasGlyph hasSignet
+SwlPadCraft 280000 hand
+SwlPadCraft 41f000104040020028007d1000 kind
+SwlPadCraft 4000000000040000 menu
+SwlPadCraft 40000020007c0000 need
+SwlPadCraft 600000 offer shut
+SwlPadCraft 7fffffffffffffffffffffffffffff ours stop
+SwlPadCraft 400000000040000000007c0000 press
+SwlPadCraft +7fffffffffffffffffffffffffffff rests tick win
+SwlPadCraft 40000000006c0000 spots
+SwlPadCraft 20000c0000 start
+SwlPadCraft +2800a4018885000000c427c0080 table
+SwlPadCraftFacts 40000000007c0000 about top
+SwlPadCraftFacts 41e000100040000028007c0000 changes ldb trim why
+SwlPadCraftFacts 1c0000 digit figure fixed read snap warnings
+SwlPadCraftFacts 600000 epic offer offers
+SwlPadCraftFacts 40000020007c0000 full type
+SwlPadCraftFacts 180000 inSet
+SwlPadCraftFacts 8000000000000600000 make
+SwlPadCraftFacts 140000 outcome
+SwlPadCraftFacts 100000 rival
+SwlPadCraftFacts 20007c0000 row
+SwlPadCraftFacts 7c0000 rule
+SwlPadCraftPanes 41e000100040000028007c0000 SwlPadCraftPanes bar draw emblem inner mark rules side
+SwlPadCraftPanes 1c0000 extra
+SwlPadCraftPanes 20007c0000 fill part
+SwlPadCraftPanes 300000 tint
+SwlPadCraftView 41e000100040000028007c0000 SwlPadCraftView bottom cell dim draw fill gather hideTip question redraw settle sort work
+SwlPadCraftView 4000000000040000 menu
 SwlPadCraftView 0 place
-SwlPadCraftView 8000000003e0000 showTip
-SwlPadCreate 400000 area arm back beside bounds box chosen click draw enter face forward frame go group hex hints items middle next num picture point press put quiet row settle show shut size tab tell turn typing zoom
-SwlPadCreate 2000002000000400000 clear leave light look ok stick which
-SwlPadCross 60f12020800009c2008008000 SwlPadCross
-SwlPadCross 60f12020800009c2000008000 draw
-SwlPadDaily +40e5203110200100089000040 SwlPadDaily
-SwlPadDaily 800000 calendar leave onNew original tell
-SwlPadDaily 20e0000001000102008800000 cell dress make slot
-SwlPadDaily 20e0000001000102000800000 challenges check fill frame redraw row show showTip side
-SwlPadDaily 1000000000800000 count login press
-SwlPadDaily 1000002000800008 cut
-SwlPadDaily 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadDaily 800000100000000020000800000 onFull
-SwlPadDaily +1ffffffffffffffffffffffffffff rests tick
+SwlPadCraftView 40000000007c0000 showTip
+SwlPadCreate 800000 area arm back beside bounds box chosen click draw enter face forward frame go group hex hints items middle next num picture point press put quiet row settle show shut size tab tell turn typing zoom
+SwlPadCreate 10000010000000800000 clear leave light look ok stick which
+SwlPadCross c1e24010400004e10040010000 SwlPadCross
+SwlPadCross c1e24010400004e10000010000 draw
+SwlPadDaily +281ca4018881000800442000080 SwlPadDaily
+SwlPadDaily 1000000 calendar leave onNew original tell
+SwlPadDaily 41c00000008000810041000000 cell dress make slot
+SwlPadDaily 41c00000008000810001000000 challenges check fill frame redraw row show showTip side
+SwlPadDaily 8000000001000000 count login press
+SwlPadDaily 8000010001000018 cut
+SwlPadDaily 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadDaily 20000002000000000100001000000 onFull
+SwlPadDaily +7fffffffffffffffffffffffffffff rests tick
 SwlPadDaily 0 roll
-SwlPadDaily 10430e000042300011a408800100 tick_
-SwlPadDaily 1000002000800000 wrap
-SwlPadDailyData 13030f10030814299ca02887a1a9 allowed
-SwlPadDailyData 20e0000001000102000800000 challenges
-SwlPadDailyData 800000 claim
-SwlPadDailyData 1000002000800000 entry period pic word
-SwlPadDailyData 1000000000800000 label reward
-SwlPadDailyData 20e000000100010a000800000 left
-SwlPadDailyData 1008002040800008 make
-SwlPadDailyData 20e0000000000100000800000 open
-SwlPadDailyData 13030f10030814299ca0288781a9 ready tracks
-SwlPadDailyData 13030f10030804298ca0288781a9 waiting
-SwlPadDailyGame +40e5203110200100089000040 SwlPadDailyGame
-SwlPadDailyGame 800000 bounds can claimable close content draw find letIn news press side skin theirs
-SwlPadDailyGame +40e5203110200100089800040 called
-SwlPadDailyGame 20e0000001000102000800000 show
-SwlPadDailyGame 1ffffffffffffffffffffffffffff stop unmark
-SwlPadDailyGame +1ffffffffffffffffffffffffffff take tick
-SwlPadData +1ffffffffffffffffffffffffffff few follow frame wanted
-SwlPadData 80000000080 mark works
-SwlPadData 4000010000000020000047 person quest
-SwlPadData 40004000010000000020000047 send where
-SwlPadDesk 1000000 SwlPadDesk act apply arrange boot change click dropped fill first frame free give heard hover keyOf leave let letter load main move named num ordered place poll press pressed pretty read same say send settle start stop store tag taken told typing under use wake work
+SwlPadDaily 41061c000021180008d2041000200 tick_
+SwlPadDaily 8000010001000000 wrap
+SwlPadDailyData 4c061e2001840a14ce501410f4351 allowed
+SwlPadDailyData 41c00000008000810001000000 challenges
+SwlPadDailyData 1000000 claim
+SwlPadDailyData 8000010001000000 entry period pic word
+SwlPadDailyData 8000000001000000 label reward
+SwlPadDailyData 41c00000008000850001000000 left
+SwlPadDailyData 8040010201000018 make
+SwlPadDailyData 41c00000000000800001000000 open
+SwlPadDailyData 4c061e2001840a14ce501410f0351 ready tracks
+SwlPadDailyData 4c061e2001840214c6501410f0351 waiting
+SwlPadDailyGame +281ca4018881000800442000080 SwlPadDailyGame
+SwlPadDailyGame 1000000 bounds can claimable close content draw find letIn news press side skin theirs
+SwlPadDailyGame +281ca4018881000800443000080 called
+SwlPadDailyGame 41c00000008000810001000000 show
+SwlPadDailyGame 7fffffffffffffffffffffffffffff stop unmark
+SwlPadDailyGame +7fffffffffffffffffffffffffffff take tick
+SwlPadData +7fffffffffffffffffffffffffffff few follow frame wanted
+SwlPadData 400000000100 mark works
+SwlPadData 80000080000000100000087 person quest
+SwlPadData 1000080000080000000100000087 send where
+SwlPadDesk 20000000000000000000e000000 SwlPadDesk act apply beside boot clear cover first frame give heard hover keyOf letter load low main named num own place poll pretty read say send settle start stop told typing under wake wayOf work
+SwlPadDesk 6000000 arrange fill leave tag
+SwlPadDesk e000000 change click let move ordered press same set taken there
+SwlPadDesk 2000000 dropped free pointed pressed store swap
+SwlPadDesk 4000000 go
 SwlPadDesk 0 message
-SwlPadDeskPage 1000000 SwlPadDeskPage answer arrange ask at button clash done escape fields fill go home itemOf lineOf make pane pick redraw rows shapes show shut sideOf sleep_ solid tabOf take tell turn unescape_ usual value wake_
-SwlPadDeskPage 0 code end heard roll
-SwlPadDeskRow 1000000 SwlPadDeskRow clamp config frame_ height_ inside make names pointer put remove scale tall under width_
-SwlPadDeskTags 1000000 SwlPadDeskTags caption frame kindOf pictures stop title
-SwlPadDeskTags 0 add any children favourites gather header module refuse running use
-SwlPadDetail 3930f820a1d2a21f9681883b8e0 SwlPadDetail
-SwlPadDetail 3930f820a1d2a2179681883b8e0 quality show
-SwlPadDetail 200008000000800000000000000 red
-SwlPadDetail 2000080000c080041040000a880 tone
-SwlPadDetail 200000000000000000000000000 white
-SwlPadDev 200000000000000 line over run
-SwlPadDodge +4005203110200000089000040 SwlPadDodge
-SwlPadDodge +bbf72ff7ffd9effc6fb7ffa4f3cf apply paint shape
-SwlPadDodge +1ffffffffffffffffffffffffffff frame left tidy
-SwlPadDodge 23010010108400882384001000 preview
-SwlPadEdge +cbbf1fffff1fbfb5ff7fddbffaf8 SwlPadEdge
-SwlPadEdge 40020f00020008000005003f0000 get__alpha
-SwlPadEdge +1ffff3fffffffffffffffffffffff get_text set_text
-SwlPadEdge 42230f041814a404ca63843f1000 get_textColor get_textWidth
-SwlPadEdge +cbb72fdfffdffeb5ff7ffdbff0f8 make
-SwlPadEdge 20f00020008000005003e0000 set__alpha
-SwlPadEdge 42230f041814a404ca63843e1000 set_textColor
-SwlPadFeel 400000000000000000000 cast event line reward rewarded rewards state
-SwlPadFeel +1ffffffffffffffffffffffffffff frame works
-SwlPadFeel 42020e04080420044243003e0000 gained rare
-SwlPadFeel 1ffffffffffffffffffffffffffff stop
-SwlPadFeel 1bfb71fbffffb9ffdfdf7f6bebfbf wants
-SwlPadFollow +4005203110200000089000040 SwlPadFollow
-SwlPadFollow 20000000 chosen look name no start told words
-SwlPadFollow 20000040 fallen
-SwlPadFollow +1ffffffffffffffffffffffffffff frame
-SwlPadFollow 10000000000000000000020000000 heard
-SwlPadFollow c02000000020000000 may
-SwlPadFollow 4000c12000000020000047 ready
-SwlPadFound 12000010000040000000 fresh
-SwlPadFound +1ffffffffffffffffffffffffffff list rows
-SwlPadFound 1000018000040000000 onTag
-SwlPadFound +4005203110200000089000040 start
-SwlPadFound 1ffffffffffffffffffffffffffff stop
-SwlPadFound 10000040000000 take
-SwlPadFrames +4005203110200000089000040 SwlPadFrames make
-SwlPadFrames 4000000404002200001084000000 alive
-SwlPadFrames +1ffffffffffffffffffffffffffff always follow frame_ game read whom
-SwlPadFrames +bbf72ff7ffd9effc6fb7ffa4f3cf apply
-SwlPadFrames 80000000 back press room
-SwlPadFrames +fbf72ff7ffd9effc6fb7ffa4f3cf below
-SwlPadFrames 2000000080000000 choose deep frame hold mark show showTip
-SwlPadFrames 4020000000400000005080000020 danger
-SwlPadFrames 40230100105084008833a4004000 dye
-SwlPadFrames +1ffff3fffffffffffffffffffffff gather lay now times write
-SwlPadFrames 20000002020000000080000000 has
-SwlPadFrames 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadFrames 40a3010414d0fe00a877a4005030 life shields under
-SwlPadFrames 4023010010d084008873a4005020 name_
-SwlPadFrames 4000000000102000001080000000 place short
-SwlPadFrames 23010010108400882384001000 preview sample
-SwlPadFrames 4020000000d000000050a0005020 title
-SwlPadFrames +4004005203112200001089000040 twice
-SwlPadFrames +1ffff3ffffffffffffffffffeffff xp
-SwlPadGains +4005203110200000089000040 SwlPadGains
-SwlPadGains 42020e04080420044243003e0000 add same
-SwlPadGains +bbf72ff7ffd9effc6fb7ffa4f3cf apply
-SwlPadGains +1fff73fffffffffffffffffffffff count look
-SwlPadGains 1f7f73fbdfffffffffff7feffffff dealing
-SwlPadGains +fbf72ff7ffddeffceff7ffbef3cf draw level order
-SwlPadGains 40000000100000000 find settle
-SwlPadGains 2020e0408002004400300000000 forget
-SwlPadGains +1ffffffffffffffffffffffffffff frame learn still unwire wire
+SwlPadDesk a000000 use
+SwlPadDeskCap e000000 before draw
+SwlPadDeskCap 2000000 code
+SwlPadDeskCap 0 pairs
+SwlPadDeskFill e000000 SwlPadDeskFill board_ build cellOf face frame hear keys lines list load open_ redraw sentence sideOf tags things touch
+SwlPadDeskFill +80020018001000000040000080 pairs
+SwlPadDeskFill 6000000 pick take
+SwlPadDeskFill 0 roll
+SwlPadDeskPage 20000000000000000000e000000 SwlPadDeskPage clean covers frame redraw shut
+SwlPadDeskPage 2000000 answer arrange ask done heard home usual
+SwlPadDeskPage e000000 at barOf button clash escape free_ go lineOf make rows show sleep_ solid tabOf tell turn unescape_ value wake_
+SwlPadDeskPage 6000000 fill key shapes
+SwlPadDeskPage a000000 trials
+SwlPadDeskRow 20000000000000000000e000000 SwlPadDeskRow clamp config height_ inside make names put remove scale tall under width_ write
+SwlPadDeskRow 2000000 frame_
+SwlPadDeskRow 6000000 pointer
+SwlPadDeskTags 20000000000000000000e000000 SwlPadDeskTags frame stop
+SwlPadDeskTags e000000 add children favourites gather header kindOf module pictures title
+SwlPadDeskTags 0 any refuse running use
+SwlPadDeskTags 6000000 caption
+SwlPadDeskTarget 20000000000000000000e000000 SwlPadDeskTarget add ask config frame key look lost open real stop untag usual
+SwlPadDeskTarget 8000000 choose click covered enemies good remove said settle step under use
+SwlPadDeskTarget 20000000000000000000a000000 rows
+SwlPadDetail e461f04090e9510fcb40c10771c8 SwlPadDetail
+SwlPadDetail e461f04090e9510bcb40c10771c8 quality show
+SwlPadDetail 8000100000004000000000000000 red
+SwlPadDetail 8000100000604002082000015100 tone
+SwlPadDetail 8000000000000000000000000000 white
+SwlPadDev 1000000000000000 line over run
+SwlPadDodge +2800a4018881000000442000080 SwlPadDodge
+SwlPadDodge +2efee5fefffecf7fe37dbff349e79f apply paint shape
+SwlPadDodge +7fffffffffffffffffffffffffffff frame left tidy
+SwlPadDodge 860200100842004411c20002000 preview
+SwlPadEdge +32efe3fffff8fdfdaffbfeef7ff5f8 SwlPadEdge
+SwlPadEdge 100041e002100040000028007e0000 get__alpha
+SwlPadEdge +7fffe7ffffffffffffffffffffffff get_text set_text
+SwlPadEdge 100861e083a0a52026531c207e2000 get_textColor get_textWidth
+SwlPadEdge +32eee5fbfffefff5affbffef7fe1f8 make
+SwlPadEdge 41e000100040000028007c0000 set__alpha
+SwlPadEdge 100861e083a0a52026531c207c2000 set_textColor
+SwlPadFeel 8000000000000000000000 cast event line reward rewarded rewards state
+SwlPadFeel +7fffffffffffffffffffffffffffff frame works
+SwlPadFeel 100041c082a02100221218007c0000 gained
+SwlPadFeel 100041c082802100221218007c0000 rare
+SwlPadFeel 7fffffffffffffffffffffffffffff stop
+SwlPadFeel 6feee3f7fdffdcffefefbfb17d7f7f wants
+SwlPadFollow +2800a4018881000000442000080 SwlPadFollow
+SwlPadFollow 100000000 chosen look name no start told words
+SwlPadFollow 100000080 fallen
+SwlPadFollow +7fffffffffffffffffffffffffffff frame
+SwlPadFollow 400000000000000000000100000000 heard
+SwlPadFollow 6010000000100000000 may
+SwlPadFollow 80006090000000100000087 ready
+SwlPadFound 110000080000200000000 fresh
+SwlPadFound +7fffffffffffffffffffffffffffff list rows
+SwlPadFound 80000c0000200000000 onTag
+SwlPadFound +2800a4018881000000442000080 start
+SwlPadFound 7fffffffffffffffffffffffffffff stop
+SwlPadFound 80000200000000 take
+SwlPadFrames +2800a4018881000000442000080 SwlPadFrames make
+SwlPadFrames 100000008260011000008420000000 alive
+SwlPadFrames +7fffffffffffffffffffffffffffff always follow frame_ game read whom xp
+SwlPadFrames +2efee5fefffecf7fe37dbff349e79f apply
+SwlPadFrames 400000000 back press room
+SwlPadFrames +3efee5fefffecf7fe37dbff349e79f below
+SwlPadFrames 10000000400000000 choose deep frame hold mark show showTip
+SwlPadFrames 100800000002000000028400000040 danger
+SwlPadFrames 100860200102842004419d20008000 dye
+SwlPadFrames +7fffe7fffffffffffffffffbffffff gather lay now times write
+SwlPadFrames 800000010100000000400000000 has
+SwlPadFrames 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadFrames 10286020836687f00543bd2000a060 life shields under
+SwlPadFrames 100860200106842004439d2000a040 name_
+SwlPadFrames 100000000000810000008400000000 place short
+SwlPadFrames 860200100842004411c20002000 preview sample
+SwlPadFrames 10080000000680000002850000a040 title
+SwlPadFrames +1002800a4018891000008442000080 twice
+SwlPadGains +2800a4018881000000442000080 SwlPadGains
+SwlPadGains 100041c082a02100221218007c0000 add news
+SwlPadGains +2efee5fefffecf7fe37dbff349e79f apply
+SwlPadGains +7ffee7fffffffffffffffffbffffff count look
+SwlPadGains 7dfee7f7bfffffffffffbff1ffffff dealing
+SwlPadGains +3efee5fefffeef7fe77fbff37de79f draw level order
+SwlPadGains 200000000800000000 find settle
+SwlPadGains 41c082a0010022001800000000 forget
+SwlPadGains +7fffffffffffffffffffffffffffff frame learn still unwire wire
 SwlPadGains 0 has
-SwlPadGains 2020e0408002004400300040000 leave moving step
-SwlPadGains 42230f041814a404ca63843e1000 money row said there
-SwlPadGains 4002000408042004020300000000 onChange
-SwlPadGains 40000000300000000 onCoins
-SwlPadGains 23010010108400882384001000 preview sample
-SwlPadGains 1ffffffffffffffffffffffffffff stop
-SwlPadGains 40000000100001000 word
-SwlPadGear +4005203110200100089000040 SwlPadGear
-SwlPadGear 1831e0000004c00b02408010000 about colour num wear
-SwlPadGear 800000400000000 back hidden offer
-SwlPadGear 400000000 begin binding choose equip gather leave onDialog remark takeOff titles upgrade wear_ window
-SwlPadGear 1831e0000000c00902408010000 deep drawWear fits fitting frame fresh key make power redraw report say show sig tell turn work worn
-SwlPadGear 1ffffffffffffffffffffffffffff hideTip stop watchDialogs
-SwlPadGear 1831f0803005c18b025083f0018 ldb
-SwlPadGear 1831f0002004c00b025083f0000 places
-SwlPadGear 83000000000800000400000000 press
-SwlPadGear 1830e0000000c00902408010000 showTip
-SwlPadGear 1831e0000000400900408010000 step
-SwlPadGearFigure 1831e0000000c00902408010000 SwlPadGearFigure all arrow cell current draw drawCell drawHead enter numbers part rankNow
-SwlPadGearFigure 1831e0000004c00b02408010000 back fill ground make paint ring warn
+SwlPadGains 41c082a0010022001800080000 leave moving step
+SwlPadGains 100861e083a0a52026531c207c2000 money row said there
+SwlPadGains 100040008280210020101800000000 onChange
+SwlPadGains 200000001800000000 onCoins
+SwlPadGains 860200100842004411c20002000 preview sample
+SwlPadGains 100041c082802100221218007c0000 same
+SwlPadGains 7fffffffffffffffffffffffffffff stop
+SwlPadGains 200000000800002000 word
+SwlPadGear +2800a4018881000800442000080 SwlPadGear
+SwlPadGear 6063c00000026005812040020000 about colour num wear
+SwlPadGear 4000002000000000 back hidden offer
+SwlPadGear 2000000000 begin binding choose equip gather leave onDialog remark takeOff titles upgrade wear_ window
+SwlPadGear 6063c00000006004812040020000 deep drawWear fits fitting frame fresh key make power redraw report say show sig tell turn work worn
+SwlPadGear 7fffffffffffffffffffffffffffff hideTip stop watchDialogs
+SwlPadGear 6063e1001802e0c58128407e0038 ldb
+SwlPadGear 6063e000100260058128407e0000 places
+SwlPadGear 2060000000004000002000000000 press
+SwlPadGear 6061c00000006004812040020000 showTip
+SwlPadGear 6063c00000002004802040020000 step
+SwlPadGearFigure 6063c00000006004812040020000 SwlPadGearFigure all arrow cell current draw drawCell drawHead enter numbers part rankNow
+SwlPadGearFigure 6063c00000026005812040020000 back fill ground make paint ring warn
 SwlPadGearFigure 0 disc fade
-SwlPadGearFigure 80000000000800002400000000 kids leaves
-SwlPadGearFigure 1831f0002004c00b025083f0000 pips
-SwlPadGearFigure 800000000048002024003e0000 tag
-SwlPadGearFigure 400000000 titles
-SwlPadGearSets 100000000800000400000000 G enter key redraw
-SwlPadGearSets 1831e0000000c00902408010000 SwlPadGearSets listen
-SwlPadGearSets 400000000 freeName onData onError press save wear wornKey
-SwlPadGearSets 800000400000000 load space wearing
-SwlPadGearStats 1831e0000000c00902408010000 SwlPadGearStats skill stat
-SwlPadGearStats 3000000000800000400000000 about all enter redraw
-SwlPadGearStats 83000000000800002400000000 long
-SwlPadGearStats 800000400000000 press
-SwlPadGroup +4005203110200000089000040 SwlPadGroup
-SwlPadGroup 8000000000 act asks closed ids toggle
-SwlPadGroup 420e000002300011a000000000 ask asking current deep detail frame headline ours picks redraw short show turn
-SwlPadGroup 40000000000000018000000000 away
-SwlPadGroup 18000000000 back
-SwlPadGroup 100000000000 bare
-SwlPadGroup 420e000002300011a008000000 box make option para
-SwlPadGroup +1ffffffffffffffffffffffffffff finds look rests
-SwlPadGroup 100001a000000000 fit locked on_ tight word
-SwlPadGroup 2000000003000018000000000 press
+SwlPadGearFigure 2000000000004000012000000000 kids leaves
+SwlPadGearFigure 6063e000100260058128407e0000 pips
+SwlPadGearFigure 20000000000240010120007c0000 tag
+SwlPadGearFigure 2000000000 titles
+SwlPadGearSets 2000000004000002000000000 G enter key redraw
+SwlPadGearSets 6063c00000006004812040020000 SwlPadGearSets listen
+SwlPadGearSets 2000000000 freeName onData onError press save wear wornKey
+SwlPadGearSets 4000002000000000 load space wearing
+SwlPadGearStats 6063c00000006004812040020000 SwlPadGearStats skill stat
+SwlPadGearStats 60000000004000002000000000 about all enter redraw
+SwlPadGearStats 2060000000004000012000000000 long
+SwlPadGearStats 4000002000000000 press
+SwlPadGroup +2800a4018881000000442000080 SwlPadGroup
+SwlPadGroup 40000000000 act asks closed ids toggle
+SwlPadGroup 1041c000001180008d0000000000 ask asking current deep detail frame headline ours picks redraw short show turn
+SwlPadGroup 10000000000000000c0000000000 away
+SwlPadGroup c0000000000 back
+SwlPadGroup 800000000000 bare
+SwlPadGroup 1041c000001180008d0040000000 box make option para
+SwlPadGroup +7fffffffffffffffffffffffffffff finds look rests
+SwlPadGroup 80000d0000000000 fit locked on_ tight word
+SwlPadGroup 400000000180000c0000000000 press
 SwlPadGroup 0 roll
-SwlPadGroup 1ffffffffffffffffffffffffffff stop
-SwlPadGroup 2000010000000000 take
-SwlPadGroupData +1ffffffffffffffffffffffffffff F link
-SwlPadGroupData 12430e10000a340919a000000189 P inMatch me signed state
-SwlPadGroupData 100001a000000000 T about entry keyText leads lock need needs roleId why word
-SwlPadGroupData 420e000002300011a000000000 blocked config eliteOpen keys module range roles sections story waited
-SwlPadGroupData 1203001000080409088000000189 brief
-SwlPadGroupData 8000000000 join joined keepRoles leave matched timers unmatched
-SwlPadGroupData 1008000000000 left
-SwlPadGroupData 100101a000000000 signals
-SwlPadGroupData 1ffffffffffffffffffffffffffff unlink
-SwlPadGroupGame +4005203110200000089000040 SwlPadGroupGame
-SwlPadGroupGame 10000000000 back go press say turn
-SwlPadGroupGame 2000010000000000 begin bounds deep draw end fight question ring rows tick under wants words
-SwlPadGroupGame +1ffffffffffffffffffffffffffff find report setup there
-SwlPadGroupGame 1ffffffffffffffffffffffffffff unmark
-SwlPadGroupGame 420e020002300011a000000000 waits
-SwlPadGuide 20080000000000000000 fill how
-SwlPadGuide +1fff73fffffffffffffffffffffff quest
-SwlPadGuide 20000000000000000000 said
-SwlPadGuide 80000000000000000 twice words
-SwlPadHint +bfff5fffff5ffffbfdfffdfffbff SwlPadHint
-SwlPadHint +1bfff5ffffffffffffdffffffffff draw finish icon lay
-SwlPadHint +9fff1fffff5fbfb9fdffddffdffb find
-SwlPadHint +1ffff7fffffffffffffffffffffff get_text starts
-SwlPadHint 5fc31f8d834f3c18fde54cbfa9bb get_textColor
-SwlPadHint 57e71f3e871b3c299da5a8bf93bf get_visible
-SwlPadHint 60e32020000009c2000008200 known
-SwlPadHint +81971f5a0b1d3a03fc6cb9c398f0 line
-SwlPadHint +1fff7ffffffffffffffffffffffff pads
-SwlPadHint 2000002000000400000 repaint
-SwlPadHint +1bfff7fffffffffffffffffffffff set_text
-SwlPadHint +bfff3fffffdffffdffffffbffbff set_textColor
-SwlPadHint 17e71f3e871b3c299da5a8bf93bf set_visible
-SwlPadHint 823000bfa0200900010c0001c00 wide
-SwlPadHint +1bfff5fffffdffffbfdfffffffffb word
-SwlPadHint +81070f7e079d06209c31ab01dec0 words
-SwlPadHotbar +4005203110200900089000040 SwlPadHotbar
-SwlPadHotbar +4005203110200000089000040 add
-SwlPadHotbar +bbf72ff7ffd9effc6fb7ffa4f3cf again fit
-SwlPadHotbar 4001000000000040000000000 back
-SwlPadHotbar 60f12020800009c2000008000 deep frame key show stop_
-SwlPadHotbar 80000040000008000 drop put
-SwlPadHotbar 60f12020800009c2008008000 make
-SwlPadHotbar 2000000000000000000000000 peek
-SwlPadHotbar 60010000800000c2000008000 press
-SwlPadHotbar +bbf72ff7ffd9effcffb7ffa4f3cf redraw
-SwlPadHotbar 40000000000 standard
-SwlPadHotbar 1ffffffffffffffffffffffffffff stop
-SwlPadHub +4005203110200800089000040 SwlPadHub make
-SwlPadHub 13030f10030804298ca0288781a9 about coins count deep frame picture redraw sentence show waiting
-SwlPadHub 80000000000000000 back
-SwlPadHub +60e5203111200902089000048 badge
-SwlPadHub 3030f10030804218ca0288381a8 full
-SwlPadHub 13030f10030814299ca0288781a9 mark
-SwlPadHub 13030010010804298c8000828189 press
-SwlPadHub 400080000000000 spare
-SwlPadHub 2000010010804298c8000828189 start
-SwlPadHub 80000000000 tell
-SwlPadIcon 17931f820b1d3e21786d18bf98e8 coin
-SwlPadIcon 36100e8200040820204300000008 coinName
-SwlPadIcon +1f971f9be3005fa0b9e408b10048 has
-SwlPadIcon +1fff73ffffffffffdffffffbfffff mission
-SwlPadIcon 16101e820100182021e400300000 named
-SwlPadIcon +fff73fffffdbfffcfff7ffb5f3ef ok
-SwlPadIcon +ffff3fffffdffffdffffffbffbff put
-SwlPadIcon +3f3f0fdbe3593ff8fde4f987e9f8 quest
-SwlPadIcon +1bfff5ffffffffffffdffffffffff starts
+SwlPadGroup 7fffffffffffffffffffffffffffff stop
+SwlPadGroup 10000080000000000 take
+SwlPadGroupData +7fffffffffffffffffffffffffffff F link
+SwlPadGroupData 49061c2000051a048cd0000000311 P inMatch me signed state
+SwlPadGroupData 80000d0000000000 T about entry keyText leads lock need needs roleId why word
+SwlPadGroupData 1041c000001180008d0000000000 blocked config eliteOpen keys module range roles sections story waited
+SwlPadGroupData 48060020000402048440000000311 brief
+SwlPadGroupData 40000000000 join joined keepRoles leave matched timers unmatched
+SwlPadGroupData 8040000000000 left
+SwlPadGroupData 80080d0000000000 signals
+SwlPadGroupData 7fffffffffffffffffffffffffffff unlink
+SwlPadGroupGame +2800a4018881000000442000080 SwlPadGroupGame
+SwlPadGroupGame 80000000000 back go press say turn
+SwlPadGroupGame 10000080000000000 begin bounds deep draw end fight question ring rows tick under wants words
+SwlPadGroupGame +7fffffffffffffffffffffffffffff find report setup there
+SwlPadGroupGame 7fffffffffffffffffffffffffffff unmark
+SwlPadGroupGame 1041c040001180008d0000000000 waits
+SwlPadGuide 400400000000000000000 fill how
+SwlPadGuide +7ffee7fffffffffffffffff3ffffff quest
+SwlPadGuide 400000000000000000000 said
+SwlPadGuide 400000000000000000 twice words
+SwlPadHint +2fffebfffffaffffdfefffe7fff7ff SwlPadHint
+SwlPadHint +6fffebfffdffffffffeffff3ffffff draw finish icon lay
+SwlPadHint +27ffe3fffdfafdfdcfeffee3ffbffb find
+SwlPadHint +7fffeffffffffffffffffff3ffffff get_text
+SwlPadHint 17f263f1b21a79e0c7ef2a617f537b get_textColor
+SwlPadHint 15fae3e7d278d9e14ced2d417f277f get_visible
+SwlPadHint c1c64010000004e10000010400 known
+SwlPadHint +2066e3eb4098e9d01fe365c38731e8 line
+SwlPadHint +7ffeffffffffffffffffffffffffff pads
+SwlPadHint 10000010000000800000 repaint
+SwlPadHint +6fffeffffffffffffffffff7ffffff set_text
+SwlPadHint +2fffe7fffffeffffeffffff37ff7ff set_textColor
+SwlPadHint 5fae3e7d078d9e14ced2d417f277f set_visible
+SwlPadHint +7fffebfffffffffffffffff3ffffff starts
+SwlPadHint 20860017d90100480008600003800 wide
+SwlPadHint +6fffebfffdfeffffdfeffff3fffffb word
+SwlPadHint +2042e1efc07ce83104e18d5203bd80 words
+SwlPadHotbar +281ca4018c81004800442000080 SwlPadHotbar
+SwlPadHotbar +2800a4018881000000442000080 add
+SwlPadHotbar +2efee5fefffecf7fe37dbff349e79f again fit
+SwlPadHotbar 80020000000000200000000000 back
+SwlPadHotbar c1e24010400004e10000010000 deep frame key show stop_
+SwlPadHotbar 400000200000010000 drop put
+SwlPadHotbar c1e24010400004e10040010000 make
+SwlPadHotbar 40000000000000000000000000 peek
+SwlPadHotbar c0020000400000610000010000 press
+SwlPadHotbar +2efee5fefffecf7fe7fdbff349e79f redraw
+SwlPadHotbar 200000000000 standard
+SwlPadHotbar 7fffffffffffffffffffffffffffff stop
+SwlPadHub +2800a4018881004000442000080 SwlPadHub make
+SwlPadHub 4c061e2001840214c6501410f0351 about coins count deep frame picture redraw sentence show waiting
+SwlPadHub 400000000000000000 back
+SwlPadHub +2c1ca4018889004810442000098 badge
+SwlPadHub c061e2001840210c650141070350 full
+SwlPadHub 4c061e2001840a14ce501410f0359 mark
+SwlPadHub 4c06002000840214c640001050311 press
+SwlPadHub 2000400000000000 spare
+SwlPadHub 800002000840214c640001050311 start
+SwlPadHub 400000000000 tell
+SwlPadIcon 5e463f04098e9f10bc368c17f31d8 coin
+SwlPadIcon d8401d04000204101021800000010 coinName
+SwlPadIcon +7e4e3f37c1802fd05cf2041620098 has
+SwlPadIcon +7ffee7ffffffffffeffffff37fffff mission
+SwlPadIcon 58403d0400800c1010f2000600000 named
+SwlPadIcon +3ffee7fffffedfffe7ffbff36be7df ok
+SwlPadIcon +3fffe3fffffeffffefffffe37ff7f9 put
+SwlPadIcon +fcfe1fb7c1ac9ffc7ef27c30fd3f0 quest
+SwlPadIcon +6fffebfffdffffffffeffff3ffffff starts
 SwlPadIcon 0 word
-SwlPadIdle +4005203110200000089000040 SwlPadIdle
-SwlPadIdle e02080000001001000000a0 anew kind renew
-SwlPadIdle 30e0208001c001c01000010a0 away
-SwlPadIdle 17f71f3fef5f7fb97de558bfdbbf busy
-SwlPadIdle +1ffffffffffffffffffffffffffff frame
-SwlPadIdle 1bff71fbffffffffdfdfffebfffff opened
-SwlPadIdle 17f71f3feb5f3fb97de558bfdbad some
-SwlPadIdle 17f71f3feb5f3fb97de558a7db8d stays
-SwlPadIdle 200000000100000000020 sweep
-SwlPadInspect +4005203110200000089000040 SwlPadInspect
-SwlPadInspect 4000200000000000 any clean cloth deep drop frame gap gather has hide item key known label learn onAsk part press put redraw roll show shut stat stores take told values waiting windows word worth
-SwlPadInspect 200000000000 away leave onGone original people say
-SwlPadInspect +1ffffffffffffffffffffffffffff rests tick
-SwlPadInspect 1ffffffffffffffffffffffffffff stop
-SwlPadInspectView 4000200000000000 SwlPadInspectView details draw drawHead faction long named part roll row slide
-SwlPadInspectView 200000000000 step
-SwlPadKept c04000010000000001000000 back
-SwlPadKept +4001003010200000008000040 before
-SwlPadKept +1ffffffffffffffffffffffffffff code read
-SwlPadKept 200 own
-SwlPadKept +1ffff3fffffffffffffffffffffff put write
-SwlPadKept c04000010000000001000200 value
-SwlPadKeypad +4005203110200000089000040 SwlPadKeypad
-SwlPadKeypad 8000000000002000004000000000 alive begin box close end fits hidden hint keys look shown tick title up_
-SwlPadKeypad 8000000000002000000000000000 hit press
-SwlPadKeypad +1ffffffffffffffffffffffffffff like
-SwlPadKeys +4005203110200000089000040 SwlPadKeys
-SwlPadKeys +1ffffffffffffffffffffffffffff add button drop frame notice on_ part put quick rest sentence tip view
-SwlPadKeys 8000000010000010000040000000 bare
-SwlPadKeys 8000000000000000000000000000 covered keyOf keyOf_ room
-SwlPadKeys 20000000500020004080000000 dismiss
-SwlPadKeys 8000000013080010000040000000 make place
-SwlPadKeys 8000000000080010000000000000 once
-SwlPadKeys 8220001fb0200900010c0000000 open
-SwlPadKeys 3000010000040000000 screenOf
-SwlPadKeys +bbf72ff7ffdbeff46fb7ffa4f3cf seek
-SwlPadKeys 1ffffffffffffffffffffffffffff stop
-SwlPadLater +4005203110200800089000040 SwlPadLater frame
-SwlPadLayout +4005203110200800089000040 SwlPadLayout
-SwlPadLayout 230f101810fd008c2394005002 area note
-SwlPadLayout 23010010108400882384001000 frame list mode redraw show show_
-SwlPadLayout 20000000108400000384001000 limit
-SwlPadLayout 2301001010840088238c001000 make
-SwlPadLayout 20000000000000000000000000 map
-SwlPadLayout 23010012128400882384001000 module
-SwlPadLayout 20000010108400000384001000 move own
-SwlPadLayout 210e1008007d00040290004002 num
-SwlPadLayout 23000010108000000384001000 press
-SwlPadLayout 20000000008000000080000000 reset
-SwlPadLayout 8000000000000000 shift
-SwlPadLayout 20000000108000000084000000 size
-SwlPadLeave 80001000000000000 busy held meant
-SwlPadLeave +1ffffffffffffffffffffffffffff look window
-SwlPadLeave 1ffffffffffffffffffffffffffff stop
-SwlPadLinks +4005203110200000089000040 SwlPadLinks
-SwlPadLinks 800 act anchor back code digits four hex high item keep key lay learn num open quality remember share short show thing tone width
-SwlPadLinks 80020008008c00000011a2005c00 always hover
-SwlPadLinks 8023000a028e00000011a2005c00 begin end
-SwlPadLinks 80800400000028800 can clean
-SwlPadLinks 2000800840000001182005c00 drawn read
-SwlPadLinks 21000802020000001080001c00 drop
-SwlPadLinks 10000000000000400000022001800 expand
-SwlPadLinks 8000000000000000000000005800 find under
-SwlPadLinks 2001800 given
+SwlPadIdle +2800a4018881000000442000080 SwlPadIdle
+SwlPadIdle 1c04080400100800800002148 anew kind renew
+SwlPadIdle 4061c2408040e109e10800012148 away
+SwlPadIdle 5fee3e7fcfafbfdcbef2ac17fb77f busy
+SwlPadIdle +7fffffffffffffffffffffffffffff frame
+SwlPadIdle 6ffee3f7fdffffffefeffff17fffff opened
+SwlPadIdle 5fce3e7fcbaf9fdcbef2ac17fb75d some
+SwlPadIdle 5fce3e7fcbaf9fdcbef2ac14fb71d stays
+SwlPadIdle 4000000000800000000040 sweep
+SwlPadInspect +2800a4018881000000442000080 SwlPadInspect
+SwlPadInspect 20001000000000000 any clean cloth deep drop frame gap gather has hide item key known label learn onAsk part press put redraw roll show shut stat stores take told values waiting windows word worth
+SwlPadInspect 1000000000000 away leave onGone original people say
+SwlPadInspect +7fffffffffffffffffffffffffffff rests tick
+SwlPadInspect 7fffffffffffffffffffffffffffff stop
+SwlPadInspectView 20001000000000000 SwlPadInspectView details draw drawHead faction long named part roll row slide
+SwlPadInspectView 1000000000000 step
+SwlPadKept 21808000008000000000e000000 back
+SwlPadKept +80020018081000000040000080 before
+SwlPadKept +7fffffffffffffffffffffffffffff code read
+SwlPadKept 400 own
+SwlPadKept +7fffe7fffffffffffffffff3ffffff put write
+SwlPadKept 21808000008000000000e000400 value
+SwlPadKeypad +2800a4018881000000442000080 SwlPadKeypad
+SwlPadKeypad 200000000000010000020000000000 alive begin box close end fits hidden hint keys look shown tick title up_
+SwlPadKeypad 200000000000010000000000000000 hit press
+SwlPadKeypad +7fffffffffffffffffffffffffffff like
+SwlPadKeys +2800a4018881000000442000080 SwlPadKeys
+SwlPadKeys +7fffffffffffffffffffffffffffff add button drop frame notice on_ part put quick rest sentence tip view
+SwlPadKeys 200000000100000080000200000000 bare
+SwlPadKeys 200000000000000000000000000000 covered keyOf keyOf_ room
+SwlPadKeys 800000002800100020400000000 dismiss
+SwlPadKeys 200000000118400080000200000000 make place
+SwlPadKeys 200000000000400080000000000000 once
+SwlPadKeys 20840003d98100480008600000000 open
+SwlPadKeys 18000080000200000000 screenOf
+SwlPadKeys +2efee5fefffedf7fa37dbff349e79f seek
+SwlPadKeys 7fffffffffffffffffffffffffffff stop
+SwlPadLater +2800a4018881004000442000080 SwlPadLater frame
+SwlPadLayout +2800a4018881004000442000080 SwlPadLayout
+SwlPadLayout 861e2018087e804611ca000a002 area note
+SwlPadLayout 860200100842004411c20002000 frame list mode redraw show show_
+SwlPadLayout 800000000842000001c20002000 limit
+SwlPadLayout 860200100842004411c60002000 make
+SwlPadLayout 800000000000000000000000000 map
+SwlPadLayout 860200110942004411c20002000 module
+SwlPadLayout 800000100842000001c20002000 move own
+SwlPadLayout 821c2008003e800201480008002 num
+SwlPadLayout 860000100840000001c20002000 press
+SwlPadLayout 800000000040000000400000000 reset
+SwlPadLayout 40000000000000000 shift
+SwlPadLayout 800000000840000000420000000 size
+SwlPadLeave 400008000000000000 busy held meant
+SwlPadLeave +7fffffffffffffffffffffffffffff look window
+SwlPadLeave 7fffffffffffffffffffffffffffff stop
+SwlPadLinks +2800a4018881000000442000080 SwlPadLinks
+SwlPadLinks 1000 act anchor back code digits four hex high item keep key lay learn num open quality remember share short show thing tone width
+SwlPadLinks 200040010004600000008d1000b800 always hover
+SwlPadLinks 200860014014700000008d1000b800 begin end
+SwlPadLinks 404002000000051000 can clean
+SwlPadLinks 40010004200000008c1000b800 drawn read
+SwlPadLinks 820010010100000008400003800 drop
+SwlPadLinks 400000000000002000000110003000 expand
+SwlPadLinks 20000000000000000000000000b000 find under
+SwlPadLinks 10003000 given
 SwlPadLinks 0 has
-SwlPadLinks 1800 help mark press sees side
-SwlPadLinks 1ffffffffffffffffffffffffffff hide
-SwlPadLinks 292108b88003824406490be2888 stay
-SwlPadLinks 1000000000000000000001800 step
-SwlPadLinks 80230008028e00000011a2005c00 want
-SwlPadList +3fdf1fffef5f3ff9fdedd9bffbf8 SwlPadList
-SwlPadList 3f7f1f9be15a3df8fde47887e9b8 at draw
-SwlPadList 3bb31f8be0583db8f8646883e998 current
-SwlPadList 3f3f0f9be1583df8fde47887e9b8 fit
-SwlPadList 22230099c0583c8064e42082a998 move
-SwlPadList 800000000000000 roll
-SwlPadList 2b7f1f9be05a3de07de43883e998 set
-SwlPadList 3f3f0f9be1583df8fde47883e9b8 weak
-SwlPadLog +4005203110200000089000040 SwlPadLog
-SwlPadLog 1800 act ask back light near newest offer wheel
-SwlPadLog 2000800840000001182005c00 add compose form measure paint sort
-SwlPadLog +1ffffffffffffffffffffffffffff always heard news typed work
-SwlPadLog +bbf72fffffddfffc6fb7ffa4ffcf apply place
-SwlPadLog 182030e0800840400803182005c00 bare kind
-SwlPadLog 1000 channel drag
-SwlPadLog 1ffffffffffffffffffffffffffff cover hide line stop
-SwlPadLog 21000a02020000001080001c00 deep frame show
-SwlPadLog 2000000 direct hand
-SwlPadLog 5800 down within
-SwlPadLog +40f76071102882c038f201841 draw
-SwlPadLog 800 dress
-SwlPadLog 2001000 echo
-SwlPadLog 80000000000400000011a0000000 fail
-SwlPadLog 80020008008c00000011a2005c00 field guard report
-SwlPadLog +600180380020000000a005c40 forced
-SwlPadLog 800040000001000005c00 grab
-SwlPadLog +80270f7e079f02882c13af205c41 high keys
-SwlPadLog 800840000001082005c00 hue span
-SwlPadLog 2001800 lift text
-SwlPadLog 8023000a028e00000011a2005c00 marks rows slide
-SwlPadLog 40000000000000000 note
-SwlPadLog 8000000000000000000000005800 point
-SwlPadLog 1bff71fbfffffa3fdfdfffebffffd pointer
-SwlPadLog 1000000000000000000001c00 press
-SwlPadLog 10000000000000400000022001800 put send waits
-SwlPadLog +bbf72fffffdffffc6fb7ffa4ffcf redraw wanted
-SwlPadLog 800000000000000000000 roll
-SwlPadLog 800000000000000005800 scroll step1
-SwlPadLog +80270f7e0f9f7f882c13af205c43 shut
-SwlPadLog 20008008c00000011a2005c00 take
-SwlPadLog 2000800800000000002005c00 tell
-SwlPadLog 182010e0000000400802082001800 tone
-SwlPadLog 1c00 turn
-SwlPadLogin 2000002000000400000 SwlPadLogin alive boot clear drop find frame free look main onState poll redraw say shaders shown start target tell watch
-SwlPadLogin 2000000000000 about act enter go middle onAsk open panel pick progress question release thousands
-SwlPadLogin 2000002000000000000 add area create newOne newRow onto
-SwlPadLogin 2000000400000 press stop unwatch
-SwlPadLoot +4005203110200000089000040 SwlPadLoot
-SwlPadLoot 2000008002004004000000000 alive away begin box end gone hideTip item left look near ready showTip shown side tick unmark whole
-SwlPadLoot +1ffffffffffffffffffffffffffff bag find
-SwlPadLoot 2000008002004000000000000 check expect has like off press same total waits
+SwlPadLinks 3000 help mark press sees side
+SwlPadLinks 7fffffffffffffffffffffffffffff hide
+SwlPadLinks a44211708001c1220324817c5110 stay
+SwlPadLinks 20000000000000000000003000 step
+SwlPadLinks 200860010014700000008d1000b800 want
+SwlPadList +ff7e3fffcfaf9ffcfef6ec37ff7f8 SwlPadList
+SwlPadList fdde3f37c0ad1efc7ef23c10fd370 at draw
+SwlPadList eec63f17c02c1edc7c3234107d330 current
+SwlPadList fcde1f37c0ac1efc7ef23c10fd370 fit
+SwlPadList 88860133802c1e403272101055330 move
+SwlPadList 4000000000000000 roll
+SwlPadList adde3f37c02d1ef03ef21c107d330 set
+SwlPadList fcde1f37c0ac1efc7ef23c107d370 weak
+SwlPadLog +2800a4018881000000442000080 SwlPadLog
+SwlPadLog 3000 act ask back light near newest offer wheel
+SwlPadLog 40010004200000008c1000b800 add compose form measure paint sort
+SwlPadLog +7fffffffffffffffffffffffffffff always heard news typed work
+SwlPadLog +2efee5fffffeefffe37dbff349ff9f apply place
+SwlPadLog 608061c10004202004018c1000b800 bare kind
+SwlPadLog 2000 channel drag
+SwlPadLog 7fffffffffffffffffffffffffffff cover hide line stop
+SwlPadLog 820014010100000008400003800 deep frame show
+SwlPadLog 10000000 direct hand
+SwlPadLog b000 down within
+SwlPadLog +281ee4278881441601c72403081 draw
+SwlPadLog 1000 dress
+SwlPadLog 10002000 echo
+SwlPadLog 200000000000200000008d00000000 fail
+SwlPadLog 200040010004600000008d1000b800 field guard report
+SwlPadLog +c003001c00100000005000b880 forced
+SwlPadLog 1000020000000800000b800 grab
+SwlPadLog +200ae1ef427cf81441609d7240b881 high keys
+SwlPadLog 1000420000000841000b800 hue span
+SwlPadLog 10003000 lift text
+SwlPadLog 200860014014700000008d1000b800 marks rows slide
+SwlPadLog 200000000000000000 note
+SwlPadLog 20000000000000000000000000b000 point
+SwlPadLog 6ffee3f7fdfffd1fefeffff17ffffd pointer
+SwlPadLog 20000000000000000000003800 press
+SwlPadLog 400000000000002000000110003000 put send waits
+SwlPadLog +2efee5fffffeffffe37dbff349ff9f redraw wanted
+SwlPadLog 10000000000000000000000 roll
+SwlPadLog 1000000000000000000b000 scroll step1
+SwlPadLog +200ae1ef42fcfbfc41609d7240b883 shut
+SwlPadLog 40010004600000008d1000b800 take
+SwlPadLog 4001000400000000001000b800 tell
+SwlPadLog 608021c00000002004010410003000 tone
+SwlPadLog 3800 turn
+SwlPadLogin 10000010000000800000 SwlPadLogin alive boot clear drop find frame free look main onState poll redraw say shaders shown start target tell watch
+SwlPadLogin 10000000000000 about act enter go middle onAsk open panel pick progress question release thousands
+SwlPadLogin 10000010000000000000 add area create newOne newRow onto
+SwlPadLogin 10000000800000 press stop unwatch
+SwlPadLoot +2800a4018881000000442000080 SwlPadLoot
+SwlPadLoot 40000080010020020000000000 alive away begin box end gone hideTip item left look near ready showTip shown side tick unmark whole
+SwlPadLoot +7fffffffffffffffffffffffffffff bag find
+SwlPadLoot 40000080010020000000000000 check expect has like off press same total waits
 SwlPadLoot 0 colour title
-SwlPadLoot 4000000000000 fits go say sure twin
-SwlPadLoot 4002000408042004020300000000 onGot
-SwlPadLoot 2004000000000000 ours take went
-SwlPadLoot 1ffffffffffffffffffffffffffff stop
-SwlPadLoot 2000008000004000000000000 takeAll
-SwlPadLore +4005203110200000089000040 SwlPadLore
-SwlPadLore 100000000000 bare
-SwlPadLore 1030e0800001018102040000000 fill frame hints long paint pick rest rows settle show strips unfold
-SwlPadLore 1018000040000000 go
-SwlPadLore 1ffffffffffffffffffffffffffff hush stop
-SwlPadLore 8000000000000 lacking leaf say seat speak
-SwlPadLore 10000000000000 leave original
-SwlPadLore 1030e0800001018102048000000 make
-SwlPadLore 18000000000000 next
-SwlPadLore 3000800001018000000000000 press
-SwlPadLore +1ffffffffffffffffffffffffffff rests tick
-SwlPadLore 800001000000000000000 roll
-SwlPadLore 800001018000000000000 toggle
-SwlPadLore 1030e0800001018102000000000 turn
-SwlPadLoreData 1030e0801001018102040000000 E
-SwlPadLoreData 800000018000040000000 add remember seen
-SwlPadLoreData 1030e0800001018102040000000 count deed entry kids node pages read root shows single title
-SwlPadLoreData 8000040000000 counter face gifted icon points_ progress rewards steps
-SwlPadLoreData 10000040000000 find
-SwlPadLoreData 800001018002040000000 listed
-SwlPadLoreData 1000018000040000000 onTag pageOf
-SwlPadLoreData 1000800001018000040000000 parts picture views
-SwlPadLoreData 3000000000008000040000000 points
-SwlPadLoreData 1ffffffffffffffffffffffffffff reset stop
-SwlPadLoreData 800001018000000000000 season
-SwlPadLoreData +4005203110200000089000040 start
-SwlPadLoreData 18000000000000 viewName
-SwlPadLoreIcons 1030e0800001018102048000000 SwlPadLoreIcons
-SwlPadLoreIcons 1030e0800001018102040000000 frame show
-SwlPadLoreIcons 8000040000000 loaded set
-SwlPadLoreMarks 1030e0800001018102040000000 brief fill make pair sign
+SwlPadLoot 20000000000000 fits go say sure twin
+SwlPadLoot 100040008280210020101800000000 onGot
+SwlPadLoot 10020000000000000 ours take went
+SwlPadLoot 7fffffffffffffffffffffffffffff stop
+SwlPadLoot 40000080000020000000000000 takeAll
+SwlPadLore +2800a4018881000000442000080 SwlPadLore
+SwlPadLore 800000000000 bare
+SwlPadLore 4061c100000080c0810200000000 fill frame hints long paint pick rest rows settle show strips unfold
+SwlPadLore 80c0000200000000 go
+SwlPadLore 7fffffffffffffffffffffffffffff hush stop
+SwlPadLore 40000000000000 lacking leaf say seat speak
+SwlPadLore 80000000000000 leave original
+SwlPadLore 4061c100000080c0810240000000 make
+SwlPadLore c0000000000000 next
+SwlPadLore 600100000080c0000000000000 press
+SwlPadLore +7fffffffffffffffffffffffffffff rests tick
+SwlPadLore 10000008000000000000000 roll
+SwlPadLore 100000080c0000000000000 toggle
+SwlPadLore 4061c100000080c0810000000000 turn
+SwlPadLoreData 4061c100080080c0810200000000 E
+SwlPadLoreData 100000000c0000200000000 add remember seen
+SwlPadLoreData 4061c100000080c0810200000000 count deed entry kids node pages read root shows single title
+SwlPadLoreData 40000200000000 counter face gifted icon points_ progress rewards steps
+SwlPadLoreData 80000200000000 find
+SwlPadLoreData 100000080c0010200000000 listed
+SwlPadLoreData 80000c0000200000000 onTag pageOf
+SwlPadLoreData 200100000080c0000200000000 parts picture views
+SwlPadLoreData 60000000000040000200000000 points
+SwlPadLoreData 7fffffffffffffffffffffffffffff reset stop
+SwlPadLoreData 100000080c0000000000000 season
+SwlPadLoreData +2800a4018881000000442000080 start
+SwlPadLoreData c0000000000000 viewName
+SwlPadLoreIcons 4061c100000080c0810240000000 SwlPadLoreIcons
+SwlPadLoreIcons 4061c100000080c0810200000000 frame show
+SwlPadLoreIcons 40000200000000 loaded set
+SwlPadLoreMarks 4061c100000080c0810200000000 brief fill make pair sign
 SwlPadLoreMarks 0 draw
-SwlPadLoreMarks 1030e0800001018102048000000 meter
-SwlPadLoreNear 1030e0000000008100000000000 frame key
-SwlPadLoreNear 1030e0800001018102000000000 last
-SwlPadLoreNear 8000000000000 look
-SwlPadLoreView 1030e0800001018102048000000 SwlPadLoreView field
-SwlPadLoreView 1030e0800001018102000000000 below card done grid recent
-SwlPadLoreView 1030e0800001018102040000000 compose frame hide layout loadPicture long measure moveBar murky pick picturePath rest rowsOf where
-SwlPadLoreView 1000800001018000040000000 dress tell tile tiles tint
-SwlPadLoreView 800001018000000000000 ends
-SwlPadLoreView 8000000000000 leaf other step
-SwlPadLoreView 800001018000040000000 linesOf loaded reading
-SwlPadLoreView 800001000000000000000 roll
-SwlPadLoreView 800000008000000000000 shift
-SwlPadMap +4005203110200000089000040 SwlPadMap
-SwlPadMap 210e0000000500000000000000 beside frame redraw show
-SwlPadMap 21000000000400000000000000 press
-SwlPadMapGoals +4005203110200000089000040 SwlPadMapGoals
-SwlPadMapGoals +21270052831103e0081099008040 about
-SwlPadMapGoals 21000000000001e0000010000000 add hit one
-SwlPadMapGoals 21020000000001e0000010000000 begin build current done draw fit learn put row start
-SwlPadMapGoals 20000000000001e0000000000000 brief task
-SwlPadMapGoals 20020000000001e0000000000000 canTrack
-SwlPadMapGoals 2000000000000080000000000000 chosen
-SwlPadMapGoals 1ffffffffffffffffffffffffffff end
-SwlPadMapGoals 20020000000001a0000000000000 go
-SwlPadMapGoals 800000a0000000000000 here
-SwlPadMapGoals 2000000000000180000000000000 menu
-SwlPadMapGoals 80000000000000 narrow show
+SwlPadLoreMarks 4061c100000080c0810240000000 meter
+SwlPadLoreNear 4061c00000000040800000000000 frame key
+SwlPadLoreNear 4061c100000080c0810000000000 last
+SwlPadLoreNear 40000000000000 look
+SwlPadLoreView 4061c100000080c0810240000000 SwlPadLoreView field
+SwlPadLoreView 4061c100000080c0810000000000 below card done grid recent
+SwlPadLoreView 4061c100000080c0810200000000 compose frame hide layout loadPicture long measure moveBar murky pick picturePath rest rowsOf where
+SwlPadLoreView 200100000080c0000200000000 dress tell tile tiles tint
+SwlPadLoreView 100000080c0000000000000 ends
+SwlPadLoreView 40000000000000 leaf other step
+SwlPadLoreView 100000080c0000200000000 linesOf loaded reading
+SwlPadLoreView 10000008000000000000000 roll
+SwlPadLoreView 10000000040000000000000 shift
+SwlPadMap +2800a4018881000000442000080 SwlPadMap
+SwlPadMap 821c00000002800000000000000 beside frame redraw show
+SwlPadMap 820000000002000000000000000 press
+SwlPadMapGoals +2800a4018881000000442000080 SwlPadMapGoals
+SwlPadMapGoals +84ae00a5018881f004084c2010080 about
+SwlPadMapGoals 84000000000000f00000080000000 add hit one
+SwlPadMapGoals 84040000000000f00000080000000 begin build current done draw fit learn put row start
+SwlPadMapGoals 80000000000000f00000000000000 brief task
+SwlPadMapGoals 80040000000000f00000000000000 canTrack
+SwlPadMapGoals 80000000000000400000000000000 chosen
+SwlPadMapGoals 7fffffffffffffffffffffffffffff end
+SwlPadMapGoals 80040000000000d00000000000000 go
+SwlPadMapGoals 1000000500000000000000 here
+SwlPadMapGoals 80000000000000c00000000000000 menu
+SwlPadMapGoals 400000000000000 narrow show
 SwlPadMapGoals 0 onNews
-SwlPadMapGoals 20000000000e0000000000000 open_
-SwlPadMapGoals 2002000000000080000000000000 step
-SwlPadMapGoals 180000000000000 track
-SwlPadMapMouse +4005203110200000089000040 SwlPadMapMouse
-SwlPadMapMouse 21270000020001e0081098008000 always at
-SwlPadMapMouse 120000000000000 cursor dragging grab help holds top zoom
-SwlPadMapMouse 1270000020001a0081098008000 drop
+SwlPadMapGoals 40000000000700000000000000 open_
+SwlPadMapGoals 80040000000000400000000000000 step
+SwlPadMapGoals c00000000000000 track
+SwlPadMapMouse +2800a4018881000000442000080 SwlPadMapMouse
+SwlPadMapMouse 848e0000010000f004084c0010000 always at
+SwlPadMapMouse 900000000000000 cursor dragging grab help holds top zoom
+SwlPadMapMouse 48e0000010000d004084c0010000 drop
 SwlPadMapMouse 0 home
-SwlPadMapMouse 1ffffffffffffffffffffffffffff hush stop
-SwlPadMapMouse 21270000020001e0081098009800 inside
-SwlPadMapMouse 100000000000000 key line pick push rect rows
-SwlPadMapMouse 8076009248007d2405c010005802 spot
-SwlPadMapSigns 21000000000001e0001010000000 area halo kindOf name tint
-SwlPadMapSigns +4005203110200000089000040 cursor fan
-SwlPadMapSigns 1a0000000000000 pennant
-SwlPadMapWells +4005203110200000089000040 SwlPadMapWells
-SwlPadMapWells 2000000000000000000000000000 about go kind nameOf price verb
-SwlPadMapWells 21270000020001e0081098008000 always ask load opened take
-SwlPadMapWin +4005203110200000089000040 SwlPadMapWin
-SwlPadMapWin 2000000000000120000000000000 act release
-SwlPadMapWin 21270000020001e0081098008000 aim apart appear draw fill looking sx sy watchCamera
-SwlPadMapWin +1ffffffffffffffffffffffffffff always
-SwlPadMapWin +bbf72ff7ffd9effc6fb7ffa4f3cf apply choose floors place size stand
-SwlPadMapWin 21000000000001c0000000000000 back
-SwlPadMapWin +21270052831103e0081099008040 clear placeName words
-SwlPadMapWin 100000000000000 click
-SwlPadMapWin 1270000020001a0081098008000 close
-SwlPadMapWin 2000000000000180000000000000 cross_
-SwlPadMapWin 21270000020001e0081018008000 deep frame near pick show sticks
-SwlPadMapWin 21000000000001e0001010000000 degrees mark
-SwlPadMapWin 21020000000001e0000010000000 enlarge largeHelp shrink whole
-SwlPadMapWin 21270000820001e0081098008000 flag keep least load locate read size512 waypoints where
-SwlPadMapWin 80000000000000 flagHere
-SwlPadMapWin 20200000800001e0080010008000 get
-SwlPadMapWin 2001000000000060000000000000 jump
+SwlPadMapMouse 7fffffffffffffffffffffffffffff hush stop
+SwlPadMapMouse 848e0000010000f004084c0013000 inside
+SwlPadMapMouse 800000000000000 key line pick push rect rows
+SwlPadMapMouse 201cc012488003e9202e008000b00a spot
+SwlPadMapSigns 84000000000000f00008080000000 area halo kindOf name tint
+SwlPadMapSigns +2800a4018881000000442000080 cursor fan
+SwlPadMapSigns d00000000000000 pennant
+SwlPadMapWells +2800a4018881000000442000080 SwlPadMapWells
+SwlPadMapWells 80000000000000000000000000000 about go kind nameOf price verb
+SwlPadMapWells 848e0000010000f004084c0010000 always ask load opened take
+SwlPadMapWin +2800a4018881000000442000080 SwlPadMapWin
+SwlPadMapWin 80000000000000900000000000000 act release
+SwlPadMapWin 848e0000010000f004084c0010000 aim apart appear draw fill looking sx sy watchCamera
+SwlPadMapWin +7fffffffffffffffffffffffffffff always
+SwlPadMapWin +2efee5fefffecf7fe37dbff349e79f apply choose floors place size stand
+SwlPadMapWin 84000000000000e00000000000000 back
+SwlPadMapWin +84ae00a5018881f004084c2010080 clear placeName words
+SwlPadMapWin 800000000000000 click
+SwlPadMapWin 48e0000010000d004084c0010000 close
+SwlPadMapWin 80000000000000c00000000000000 cross_
+SwlPadMapWin 848e0000010000f004080c0010000 deep frame near pick show sticks
+SwlPadMapWin 84000000000000f00008080000000 degrees mark
+SwlPadMapWin 84040000000000f00000080000000 enlarge largeHelp shrink whole
+SwlPadMapWin 848e0001010000f004084c0010000 flag keep least load locate read size512 waypoints where
+SwlPadMapWin 400000000000000 flagHere
+SwlPadMapWin 80800001000000f00400080010000 get
+SwlPadMapWin 80020000000000300000000000000 jump
 SwlPadMapWin 0 keepPlace missing
-SwlPadMapWin 20020000000001a0000000000000 large
-SwlPadMapWin 20000000000001a0000000000000 look
-SwlPadMapWin +21270052031103e0081099008040 paint
-SwlPadMapWin 2000000000000160000000000000 pan
-SwlPadMapWin 21030000000001e0000010000000 press
-SwlPadMapWin 800000a0000000000000 quest
-SwlPadMapWin 1a0000000000000 quests shows
-SwlPadMapWin 21270000020001a0081098008000 remember
-SwlPadMapWin 23010010d084008833a4005000 settle
-SwlPadMapWin 8076009248007d2405c010005802 spot
-SwlPadMapWin 20200000000001e0080010008000 start
-SwlPadMapWin 1ffffffffffffffffffffffffffff stop
-SwlPadMapWin 160000000000000 zoom
-SwlPadMedia +4005203110200000089000040 SwlPadMedia
-SwlPadMedia 8000000040000000000000000000 alive begin box close end film fits hidden hint over shown tick title
-SwlPadMedia +1ffffffffffffffffffffffffffff like
-SwlPadMedia 8000000000000000000000000000 press
-SwlPadMenu +40052031102009000890000c0 SwlPadMenu
-SwlPadMenu 4001000000000000000000000 back
-SwlPadMenu 1070f36061104209c2088019280 deep frame make show stop_ turn
-SwlPadMenu +bbf72ff7ffd9effc6fb7ffa4f3cf fit
-SwlPadMenu 40010000000000c0000000000 pick
-SwlPadMenu 1070134061104201c0080009280 press
-SwlPadMenu +bbf72ff7ffd9effcffb7ffa5f3cf redraw
-SwlPadMenuRows 1070f36061104209c2088019280 build sorted
-SwlPadMenuRows 1070f36061904209c2088019280 def isRow known pick row tables
-SwlPadMenuRows 60f12020800009c2008008000 look
-SwlPadMenuRows 1070f36041104209c2088019280 moved
-SwlPadMenuRows 1270f36061904209c2088019285 plain
-SwlPadMeter 200000000000000 around before finish hear line ms start step took walk weigh
-SwlPadMeter 1ffffffffffffffffffffffffffff stop
-SwlPadMiniMouse +4005203110300000089000040 SwlPadMiniMouse kept
-SwlPadMiniMouse 1008007d00040000004002 area on_ spot
-SwlPadMiniMouse 1ffffffffffffffffffffffffffff back stop
-SwlPadMiniMouse 100000000000000 button fail large marker push read scale turn wait
-SwlPadMiniMouse +1ffffffffffffffffffffffffffff pointer
-SwlPadMode 10000000000000000 choose go
-SwlPadMode c04000010000000001000000 leave rows
-SwlPadMode +bbf7eff7ffd9effc6fb7ffa4f3cf leaves wanted
-SwlPadMode 4000010000000001000000 print
-SwlPadMode 4000000000000000000000 setup
-SwlPadMore 1930f020a1d2a017868188398e0 SwlPadMore frame
-SwlPadMore 80 buy deal offer print say
-SwlPadMouse +4005203110200000089000040 SwlPadMouse
-SwlPadMouse 4000 act person slot
-SwlPadMouse a1270008028c01e00811ba00dc00 at
-SwlPadMouse 8076009248207d2405c010005802 hover on_ under
-SwlPadMouse 1008007d00040000004002 let
-SwlPadMouse 10020000000001800 mine
-SwlPadMouse 1008207d20040000004802 ours
-SwlPadMouse +1ffffffffffffffffffffffffffff pointer told
-SwlPadMouse 1008007d00040000004802 press
-SwlPadMouse +1bff73ffffffffffdffffffbffbff take
-SwlPadMouse 1000005d00040000004002 turn
-SwlPadMouse 1bff71fbffffffffdfdfffebfffff window
-SwlPadMouseTag 1ffffffffffffffffffffffffffff hide
-SwlPadMouseTag 8076009248207d2405c010005802 show
-SwlPadMoved +4005203110200000089000040 SwlPadMoved
-SwlPadMoved 23010010108400882384001040 apply fresh subtitles
-SwlPadMoved 1000000008000000000000000 area live unit
-SwlPadMoved 8000000000000000 begin found title
-SwlPadMoved +1ffffffffffffffffffffffffffff frame rests
-SwlPadMoved +bbf72ff7ffd9eff4efb7fda4f3cf get read scales
-SwlPadMoved 23010010108400882384001000 middle module part place point
-SwlPadMoved 1ffffffffffffffffffffffffffff stop
-SwlPadNotes +4005203110200000089000040 SwlPadNotes
-SwlPadNotes 20000000000000000 badge draw frame mark press show take
-SwlPadNotes 20000002020000000080000000 gather has up
-SwlPadOpened 2000200040000400800008000 begin clothes effects finish left
-SwlPadOpened 40000000000000000 fresh
-SwlPadOpened 42020e04080420044243003e0000 gained
-SwlPadOpened +1ffff3ffffffffffffffffffeffff start
-SwlPadOpened 1000018000040000000 tag
-SwlPadOpened +1ffffffffffffffffffffffffffff tick xp
-SwlPadParty +4005203110200000089000040 SwlPadParty tweak
-SwlPadParty 4000000604002200001084000000 alive
-SwlPadParty +bbf72ff7ffd9effc6fb7ffa4f3cf apply
-SwlPadParty 23010010d084008833a4005000 badge buffs build covered draw icons key look make
-SwlPadParty 20000000502000204020004000 belongs
-SwlPadParty +fbf72ff7ffd9effcefb7ffa4f3cf changed
-SwlPadParty 30100105084008833a4005000 crown
-SwlPadParty 4080000404507a002034a4004010 dead
-SwlPadParty 4023010010d084008873a4005020 fit
-SwlPadParty +1ffffffffffffffffffffffffffff frame game shows veil
-SwlPadParty 5000000010a0004000 has
-SwlPadParty 20000000d000000090a0004000 join
-SwlPadParty 100000000000000000 named
-SwlPadParty +1fff73fffffffffffffffffffffff order
-SwlPadParty 20000000d084000013a4005000 place
-SwlPadParty +27015213d186008833ad005040 plain
-SwlPadParty 23010010108400882384001000 preview
-SwlPadParty 5000000030a4004000 role
-SwlPadParty 1ffffffffffffffffffffffffffff stop
-SwlPadParty 40a301041450fe00a837a4005010 thousands
-SwlPadParty 20000000d00000000080000000 wake
-SwlPadPerson +4005203110200000089000040 SwlPadPerson
-SwlPadPerson c02000000000000000 ask remark
-SwlPadPerson 800000000000000000 back
-SwlPadPerson c02000000020000000 begin close deep frame item leave other press redraw row show step usable
-SwlPadPerson 20000000d00000200020004000 build
-SwlPadPerson +1ffffffffffffffffffffffffffff extra game menu ready rests tick
-SwlPadPerson 402000204000000000 give
-SwlPadPerson 20000000502000204020000000 grab
-SwlPadPerson c00000000000000000 original
-SwlPadPerson 20000000d02000204020004000 ours
-SwlPadPerson 20000000d02000200000000000 serious word
-SwlPadPerson 20000000d02000200020000000 shown_
-SwlPadPerson 1ffffffffffffffffffffffffffff stop
-SwlPadPerson 20000000500000200020004000 take
-SwlPadPets +4005203110200100089000040 SwlPadPets
-SwlPadPets 1001000000000000000 about act onBar running use write
-SwlPadPets +1ffffffffffffffffffffffffffff always
-SwlPadPets 1000000000000000000 any back bought drawSpeeds feat has levels next onFeat place refuse settle shut speed top_ turnTo used
-SwlPadPets 201001000000040000000000 caption
-SwlPadPets 70e10010010001c2400008000 children config entry favourites gather header module
-SwlPadPets 30e0001001000102400000000 current deep facts filter frame hidden load rank read redraw show style turn
-SwlPadPets 30e0001001000102408000000 die make
-SwlPadPets 72e10010010001c2400008000 icon title
-SwlPadPets 62010010010000c2000008000 kindOf
-SwlPadPets 5030f0081001400982008010020 lines
-SwlPadPets 1000018000040000000 onTag
-SwlPadPets 62010010000000c2000008000 pictures
-SwlPadPets 3000001001000000000000000 press
-SwlPadPets 30e0001001000102408000008 star
-SwlPadPets 1ffffffffffffffffffffffffffff stop
-SwlPadPick 21931f0a0a5d3fe1f86d18bf99f0 SwlPadPick
-SwlPadPick 21931f020a5d3be1786d18bf99f0 hide
-SwlPadPick 2000000000080880400400028990 press
-SwlPadPick 2000000000080980400400028990 show
-SwlPadPicker 1070f36061904209c2088019280 SwlPadPicker close
-SwlPadPicker 60010000000000c2000008000 about current draw enter helps items long_ open_
-SwlPadPicker 20010000000000c0000008000 enter2 press
-SwlPadPicker 2001000000000040000008000 where
-SwlPadPlace +4005203110200000089000040 SwlPadPlace
-SwlPadPlace 80000000000000000 build look
-SwlPadPlace +1fff7ffffffffffffffffffffffff told
-SwlPadPoints +4005203110200000089000040 SwlPadPoints
-SwlPadPoints 4000000404000200001080000000 heard
-SwlPadPoints +1ffff3ffffffffffffffffffeffff read
-SwlPadPoints +fbf72ff7ffd9effc6fb7ffa4f3cf seat
-SwlPadPopup +4005203110200000089000040 SwlPadPopup
-SwlPadPopup 4200000828200500c000000004 aim frame leave show
-SwlPadPopup +1ffffffffffffffffffffffffffff asks remind tick
-SwlPadPopup 2000008002004004000000000 beside
-SwlPadPopup 5200000828200700c000000004 draw
-SwlPadPopup 10000008002003000000000004 key
-SwlPadPopup 8254008208282001004010841080 mark
-SwlPadPopup 4004210400040804 message
-SwlPadPopup 2000008282005004000000004 press
-SwlPadPopup 8202004000000000000 spot
-SwlPadPopup 4200000828200500c000000005 start
-SwlPadPopup 200000800200400c000000000 steer
-SwlPadPopup 1ffffffffffffffffffffffffffff stop
-SwlPadPopup 8220001fb0220900010c0000004 summon
-SwlPadPost 10020000008000000000 about number
-SwlPadPost 13000010000040000000 is_
-SwlPadPost +1ffffffffffffffffffffffffffff list rows
-SwlPadPost 10020000000000000000 read
-SwlPadPrompt +4005203110200000089000040 SwlPadPrompt
-SwlPadPrompt 4000000828200100c000000000 alive bare begin end fight look ready shown tick unmark wants
-SwlPadPrompt 8282001000000000000 answer
-SwlPadPrompt 4000000820200100c000000000 box colour hint title
-SwlPadPrompt 4000000838200100c000000000 choices
-SwlPadPrompt 8002000000000000000 click
-SwlPadPrompt 8280001004000000000 dead ours press stay
-SwlPadPrompt 40000008000000000000000000 fill
-SwlPadPrompt +1ffffffffffffffffffffffffffff find pausing top up windows
-SwlPadPrompt 8000000004000000000 first
-SwlPadPrompt 8280000004000000000 go
-SwlPadPrompt 40000008202000004000000000 label plain
-SwlPadPrompt 8280000014000000000 middle
-SwlPadPrompt 8282001004000000000 off
-SwlPadPrompt 8000001000000000000 over
-SwlPadPrompt 8000000000000000000 say well
-SwlPadPrompt 8202000000000000000 spot
-SwlPadPrompt 40000008282000004000000000 wells
-SwlPadQuestData c0000000000000000000 again
-SwlPadQuestData +1fff73ffffffffffdffffffbfffff detail entry kind kinds list
-SwlPadQuestData +1ffffffffffffffffffffffffffff distance distanceText finished items number timeLeft tracked until waiting
-SwlPadQuestData +1fff73fffffffffffffffffffffff goalText goals mark plain
-SwlPadQuestData 80000480002000000000 inTeam
-SwlPadQuestData 21030f09e00005a0102008014000 level
-SwlPadQuestData 1010f09f80005a0103008014000 media newest
-SwlPadQuestData 2d030f09e00015a099a008810028 member
-SwlPadQuestData 9010f09e00015a0102008810000 money
+SwlPadMapWin 80040000000000d00000000000000 large
+SwlPadMapWin 80000000000000d00000000000000 look
+SwlPadMapWin +84ae00a4018881f004084c2010080 paint
+SwlPadMapWin 80000000000000b00000000000000 pan
+SwlPadMapWin 84060000000000f00000080000000 press
+SwlPadMapWin 1000000500000000000000 quest
+SwlPadMapWin d00000000000000 quests shows
+SwlPadMapWin 848e0000010000d004084c0010000 remember
+SwlPadMapWin 860200106842004419d2000a000 settle
+SwlPadMapWin 201cc012488003e9202e008000b00a spot
+SwlPadMapWin 80800000000000f00400080010000 start
+SwlPadMapWin 7fffffffffffffffffffffffffffff stop
+SwlPadMapWin b00000000000000 zoom
+SwlPadMedia +2800a4018881000000442000080 SwlPadMedia
+SwlPadMedia 200000000800000000000000000000 alive begin box close end film fits hidden hint over shown tick title
+SwlPadMedia +7fffffffffffffffffffffffffffff like
+SwlPadMedia 200000000000000000000000000000 press
+SwlPadMenu +2800a4018881004800442000180 SwlPadMenu
+SwlPadMenu 80020000000000000000000000 back
+SwlPadMenu 42e1e6c070882104e10440032500 deep frame make show stop_ turn
+SwlPadMenu +2efee5fefffecf7fe37dbff349e79f fit
+SwlPadMenu 80020000000000600000000000 pick
+SwlPadMenu 42e0268070882100e00400012500 press
+SwlPadMenu +2efee5fefffecf7fe7fdbff34be79f redraw
+SwlPadMenuRows 42e1e6c070882104e10440032500 build sorted
+SwlPadMenuRows 42e1e6c070c82104e10440032500 def isRow known pick row tables
+SwlPadMenuRows c1e24010400004e10040010000 look
+SwlPadMenuRows 42e1e6c060882104e10440032500 moved
+SwlPadMenuRows 4ae1e6c070c82104e10440032505 plain
+SwlPadMeter 1000000000000000 around before finish hear line ms start step took walk weigh
+SwlPadMeter 7fffffffffffffffffffffffffffff stop
+SwlPadMiniMouse +2800a4018881800000442000080 SwlPadMiniMouse kept
+SwlPadMiniMouse 2008003e800200000008002 area on_ spot
+SwlPadMiniMouse 7fffffffffffffffffffffffffffff back stop
+SwlPadMiniMouse 800000000000000 button fail large marker push read scale turn wait
+SwlPadMiniMouse +7fffffffffffffffffffffffffffff pointer
+SwlPadMode 200000000000000000000000000 answer put told
+SwlPadMode 200000000080000000000000000 choose go pick
+SwlPadMode +2980a401808100000004e000080 drop
+SwlPadMode 21808000008000000000e000000 leave rows
+SwlPadMode +2efefdfefffecf7fe37dbfff49e79f leaves wanted
+SwlPadMode 42e1e6c070c82104e10400012500 picks
+SwlPadMode 20008000008000000000a000000 print
+SwlPadMode 80000000000000000000000 setup
+SwlPadMore 6461e04090e9500bc340c10731c8 SwlPadMore frame
+SwlPadMore 100 buy deal offer print say
+SwlPadMouse +2800a4018881000000442000080 SwlPadMouse
+SwlPadMouse 8000 act person slot
+SwlPadMouse 2848e0010014600f00408dd001b800 at
+SwlPadMouse 201ec012488103e9202e008000b00a hover under
+SwlPadMouse 2008003e800200000008002 let
+SwlPadMouse 80100000000003000 mine
+SwlPadMouse 201cc012488103e9202e008000b00a on_
+SwlPadMouse 20002008103e900200000009002 ours
+SwlPadMouse +7fffffffffffffffffffffffffffff pointer told
+SwlPadMouse 2008003e800200000009002 press
+SwlPadMouse +67fee3fffffffffdeffffff37ff7ff take
+SwlPadMouse 2000002e800200000008002 turn
+SwlPadMouse 6ffee3f7fdffffffefeffff17fffff window
+SwlPadMouseTag 7fffffffffffffffffffffffffffff hide
+SwlPadMouseTag 201ec012488103e9202e008000b00a show
+SwlPadMoved +2800a4018881000000442000080 SwlPadMoved
+SwlPadMoved 860200100842004411c20002080 apply fresh subtitles
+SwlPadMoved 20000000040000000000000000 area live unit
+SwlPadMoved 40000000000000000 begin found title
+SwlPadMoved +7fffffffffffffffffffffffffffff frame rests
+SwlPadMoved +2efee5fefffecf7fa77dbfe349e79f get read scales
+SwlPadMoved 860200100842004411c20002000 middle module part place point
+SwlPadMoved 7fffffffffffffffffffffffffffff stop
+SwlPadNotes +2800a4018881000000442000080 SwlPadNotes
+SwlPadNotes 100000000000000000 badge draw frame mark press show take
+SwlPadNotes 800000010100000000400000000 gather has up
+SwlPadOffer 200000000000000000000000000 SwlPadOffer answer deep key pad press redraw shut
+SwlPadOffer 0 back
+SwlPadOffer 208080000080000000004000000 escape unescape_
+SwlPadOpened 40004000200002004000010000 begin clothes effects finish left
+SwlPadOpened 200000000000000000 fresh
+SwlPadOpened 100041c082802100221218007c0000 gained
+SwlPadOpened +7fffe7fffffffffffffffff3fdffff start
+SwlPadOpened 80000c0000200000000 tag
+SwlPadOpened +7fffffffffffffffffffffffffffff tick xp
+SwlPadParty +2800a4018881000000442000080 SwlPadParty tweak
+SwlPadParty 10000000c260011000008420000000 alive
+SwlPadParty +2efee5fefffecf7fe37dbff349e79f apply
+SwlPadParty 860200106842004419d2000a000 badge buffs build covered draw icons key look make
+SwlPadParty 800000002810001020100008000 belongs
+SwlPadParty +3efee5fefffecf7fe77dbff349e79f changed
+SwlPadParty 60200102842004419d2000a000 crown
+SwlPadParty 10200000826283d00101a520008020 dead
+SwlPadParty 100860200106842004439d2000a040 fit
+SwlPadParty +7fffffffffffffffffffffffffffff frame game shows veil
+SwlPadParty 2800000008500008000 has
+SwlPadParty 800000006800000048500008000 join
+SwlPadParty 800000000000000000 named
+SwlPadParty +7ffee7fffffffffffffffffbffffff order
+SwlPadParty 800000006842000009d2000a000 place
+SwlPadParty +ae02a417e8c3004419d6200a080 plain
+SwlPadParty 860200100842004411c20002000 preview
+SwlPadParty 2800000018520008000 role
+SwlPadParty 7fffffffffffffffffffffffffffff stop
+SwlPadParty 10286020836287f00541bd2000a020 thousands
+SwlPadParty 800000006800000000400000000 wake
+SwlPadPerson +2800a4018881000000442000080 SwlPadPerson
+SwlPadPerson 6010000000000000000 ask remark
+SwlPadPerson 4000000000000000000 back
+SwlPadPerson 6010000000100000000 begin close deep frame item leave other press redraw row show step usable
+SwlPadPerson 800000006800001000100008000 build
+SwlPadPerson +7fffffffffffffffffffffffffffff extra game menu ready rests tick
+SwlPadPerson 2010001020000000000 give
+SwlPadPerson 800000002810001020100000000 grab
+SwlPadPerson 6000000000000000000 original
+SwlPadPerson 800000006810001020100008000 ours
+SwlPadPerson 800000006810001000000000000 serious word
+SwlPadPerson 800000006810001000100000000 shown_
+SwlPadPerson 7fffffffffffffffffffffffffffff stop
+SwlPadPerson 800000002800001000100008000 take
+SwlPadPets +2800a4018881000800442000080 SwlPadPets
+SwlPadPets 8008000000000000000 about act onBar running use write
+SwlPadPets +7fffffffffffffffffffffffffffff always
+SwlPadPets 8000000000000000000 any back bought drawSpeeds feat has levels next onFeat place refuse settle shut speed top_ turnTo used
+SwlPadPets 4020008000000200000000000 caption
+SwlPadPets e1c20008008000e12000010000 children config entry favourites gather header module
+SwlPadPets 61c00008008000812000000000 current deep facts filter frame hidden load rank read redraw show style turn
+SwlPadPets 61c00008008000812040000000 die make
+SwlPadPets e5c20008008000e12000010000 icon title
+SwlPadPets c4020008008000610000010000 kindOf
+SwlPadPets 14061e0100800a004c10040020040 lines
+SwlPadPets 80000c0000200000000 onTag
+SwlPadPets c4020008000000610000010000 pictures
+SwlPadPets 60000008008000000000000000 press
+SwlPadPets 61c00008008000812040000018 star
+SwlPadPets 7fffffffffffffffffffffffffffff stop
+SwlPadPick 86463e14092e9ff0fc368c17f33e8 SwlPadPick
+SwlPadPick 86463e04092e9df0bc368c17f33e8 hide
+SwlPadPick 80000000000404402002000051320 press
+SwlPadPick 80000000000404c02002000051320 show
+SwlPadPicker 42e1e6c070c82104e10440032500 SwlPadPicker close
+SwlPadPicker c0020000000000610000010000 about current draw enter helps items long_ open_
+SwlPadPicker 40020000000000600000010000 enter2 press
+SwlPadPicker 40020000000000200000010000 where
+SwlPadPlace +2800a4018881000000442000080 SwlPadPlace
+SwlPadPlace 400000000000000000 build look
+SwlPadPlace +7ffeffffffffffffffffffffffffff told
+SwlPadPoints +2800a4018881000000442000080 SwlPadPoints
+SwlPadPoints 100000008260011000008420000000 apart inside makeMark place sign
+SwlPadPoints 100000008060001000008400000000 heard
+SwlPadPoints 60000000000000000000 makeLine
+SwlPadPoints 20000000000400000000 makeNumber
+SwlPadPoints 7f5dc423eeffbf9fff7fdf70d5f3ee marks numbers read
+SwlPadPoints +3efee5fefffecf7fe37dbff349e79f seat
+SwlPadPopup +2800a4018881000000442000080 SwlPadPopup
+SwlPadPopup 104000008141002806000000000c aim frame leave show
+SwlPadPopup +7fffffffffffffffffffffffffffff asks remind tick
+SwlPadPopup 40000080010020020000000000 beside
+SwlPadPopup 144000008141003806000000000c draw
+SwlPadPopup 400000080010018000000000004 key
+SwlPadPopup 209480104081410008020081082108 mark
+SwlPadPopup 20021082000081004 message
+SwlPadPopup 4000008141002802000000000c press
+SwlPadPopup 81010020000000000000 spot
+SwlPadPopup 104000008141002806000000000d start
+SwlPadPopup 40000080010020060000000000 steer
+SwlPadPopup 7fffffffffffffffffffffffffffff stop
+SwlPadPopup 20840003d98110480008600000004 summon
+SwlPadPost 100100000040000000000 about number
+SwlPadPost 118000080000200000000 is_
+SwlPadPost +7fffffffffffffffffffffffffffff list rows
+SwlPadPost 100100000000000000000 read
+SwlPadPrompt +2800a4018881000000442000080 SwlPadPrompt
+SwlPadPrompt 1000000081410008060000000008 alive bare begin end fight look ready shown tick unmark wants
+SwlPadPrompt 81410008000000000008 answer
+SwlPadPrompt 1000000081010008060000000008 box colour hint title
+SwlPadPrompt 1000000081c10008060000000008 choices
+SwlPadPrompt 80010000000000000000 click
+SwlPadPrompt 81400008020000000008 dead press
+SwlPadPrompt 1000000080000000000000000008 fill
+SwlPadPrompt +7fffffffffffffffffffffffffffff find pausing top up windows
+SwlPadPrompt 80000000020000000000 first
+SwlPadPrompt 81400000020000000000 go
+SwlPadPrompt 1000000081010000020000000008 label plain
+SwlPadPrompt 814000000a0000000000 middle
+SwlPadPrompt 81410008020000000008 off
+SwlPadPrompt 81400008020000000000 ours stay
+SwlPadPrompt 80000008000000000008 over
+SwlPadPrompt 80000000000000000000 say well
+SwlPadPrompt 81010000000000000000 spot
+SwlPadPrompt 1000000081410000020000000008 wells
+SwlPadQuestData 1800000000000000000000 again
+SwlPadQuestData +7ffee7ffffffffffeffffff37fffff detail entry kind kinds list
+SwlPadQuestData +7fffffffffffffffffffffffffffff distance distanceText finished items number timeLeft tracked until waiting
+SwlPadQuestData +7ffee7fffffffffffffffff3ffffff goalText goals mark plain
+SwlPadQuestData 1000002400010000000000 inTeam
+SwlPadQuestData 84061e13c00002d00810040028000 level
+SwlPadQuestData 4021e13d80002d00818040028000 media newest
+SwlPadQuestData b4061e13c0000ad04cd0041020058 member
+SwlPadQuestData 24021e13c0000ad00810041020000 money
 SwlPadQuestData 0 open
-SwlPadQuestData 20f21e40015a830b080a00048 pad span
-SwlPadQuestData 10001c0000000000000000000 regions
-SwlPadQuestData 800000100000000080000000000 reports
-SwlPadQuestData a00001a0000000004000 track
-SwlPadQuests +4005203110200100089000040 SwlPadQuests
-SwlPadQuests 180000480002000000000 actions ask
-SwlPadQuests 8c0000000000000000000 away watch
-SwlPadQuests 180000400000000000000 back
-SwlPadQuests 10001c0000000080000000000 blank
-SwlPadQuests 9030f09f00015a01a2048814008 colour
-SwlPadQuests 9010f09e00005a0182008014000 deep drawPrizes fill finish frame go helpText leave look_ make moveBar reading redraw rows show
-SwlPadQuests 8000001a00001a0080000004000 focus
-SwlPadQuests 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadQuests 80000080000000000000 map
-SwlPadQuests 180000480000000000000 menuPress
-SwlPadQuests 8020001d80000000a0040000000 onChange
-SwlPadQuests 800000100000000020000800000 onNoRoom
-SwlPadQuests 10009c0000480002000000000 press
-SwlPadQuests 1010f09e00005a0102008014000 quest seen select
-SwlPadQuests c0000000000000000000 read
-SwlPadQuests 800000100000000000000000000 report
-SwlPadQuests 100000000000000000000 reportPress
-SwlPadQuests 800000000000000000000 roll
-SwlPadQuests 180000000000000000000 showTip
-SwlPadQuests 800000180000000020000800000 tell
-SwlPadQuests 1010f09e00005a0182008014000 tint
-SwlPadQuick +1fff73fffffffffffffffffffffff at place watch
-SwlPadQuick 1930f020a1d2a01782818839860 holds news of
-SwlPadQuick 400000000000 off put rows
-SwlPadRest 200000000000000000000 busy down empty parts up
-SwlPadRest +4c05003010200000009000040 gone
-SwlPadRest +1ffffffffffffffffffffffffffff hold
-SwlPadRest +4c05203010200000009000040 hush
-SwlPadRest +4005003010200000009000040 watch
-SwlPadRota +40e5203110200900189000040 add
-SwlPadRota 1ffffffffffffffffffffffffffff end
-SwlPadRota +1ffffffffffffffffffffffffffff often resting run stop
-SwlPadRota 1bff71fbffffffffdfdfffebfffff opens
-SwlPadRota +1bff71ffffffffffffdffffbfffff wake
-SwlPadRota +4001003008200000008000040 windows
-SwlPadRows 1070f36061904209c2088019280 SwlPadRows calm changed deep draw ends foot get_ helps kind line long_ names one place words
-SwlPadRows 1040114020904000c0000008080 adjust
-SwlPadRows 1000010000100000c0000000080 follow
-SwlPadRows 1000000000080000000000 page
-SwlPadRows 1070114060904200c0000009280 press step
-SwlPadRows 114020804000c0000008000 set
-SwlPadRows 1070f36061104209c2088019280 show
-SwlPadRows 110000000000c0000008000 standard
-SwlPadRows 1270f36061904209c2088019287 tri
-SwlPadScroll 100001a000800000 cut
-SwlPadScroll 800005000200000000003 field
-SwlPadScroll +1ffffffffffffffffffffffffffff frame
-SwlPadScroll 420e000002300011a000800000 more
-SwlPadShop +4005203110200800089000040 SwlPadShop
-SwlPadShop 10008200000820004000000000 add afford deep frame gather have key now onGone onOpen pages price sellable showTip tag verb wallet
-SwlPadShop 8000000000000000000000 all costly go precious valued
+SwlPadQuestData 41e43c6000ad41858401400098 pad span
+SwlPadQuestData 20003800000000000000000000 regions
+SwlPadQuestData 20000002000000000400000000000 reports
+SwlPadQuestData 1400000d00000000008000 track
+SwlPadQuests +2800a4018881100800442000080 SwlPadQuests
+SwlPadQuests 3000002400010000000000 actions ask
+SwlPadQuests 11800000000000000000000 away watch
+SwlPadQuests 3000002000000000000000 back
+SwlPadQuests 20003800000000400000000000 blank
+SwlPadQuests 24061e13f0000ad00d10241028018 colour
+SwlPadQuests 24021e13c00002d00c10040028000 deep drawPrizes fill finish frame go helpText leave look_ make moveBar reading redraw rows show
+SwlPadQuests 20000003400000d00400000008000 focus
+SwlPadQuests 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadQuests 1000000400000000000000 map
+SwlPadQuests 3000002400000000000000 menuPress
+SwlPadQuests 20040003b80000000500200000000 onChange
+SwlPadQuests 20000002000000000100001000000 onNoRoom
+SwlPadQuests 20013800002400010000000000 press
+SwlPadQuests 4021e13c00002d00810040028000 quest seen select
+SwlPadQuests 1800000000000000000000 read
+SwlPadQuests 20000002000000000000000000000 report
+SwlPadQuests 2000000000000000000000 reportPress
+SwlPadQuests 10000000000000000000000 roll
+SwlPadQuests 3000000000000000000000 showTip
+SwlPadQuests 20000003000000000100001000000 tell
+SwlPadQuests 4021e13c00002d00c10040028000 tint
+SwlPadQuick +7ffee7fffffffffffffffffbffffff at place watch
+SwlPadQuick 6461e04090e9500bc140c10730c8 holds news of
+SwlPadQuick 2000000000000 off put rows
+SwlPadRest 4000000000000000000000 busy down empty parts up
+SwlPadRest +2980a001808100000004e000080 gone
+SwlPadRest +7fffffffffffffffffffffffffffff hold
+SwlPadRest +2980a401808100000004e000080 hush
+SwlPadRest +2800a0018081000000042000080 watch
+SwlPadRota +281ca4018881004800c42000080 add
+SwlPadRota 7fffffffffffffffffffffffffffff end
+SwlPadRota +7fffffffffffffffffffffffffffff often resting run stop
+SwlPadRota 6ffee3f7fdffffffefeffff17fffff opens
+SwlPadRota +6ffee3fffdffffffffeffff37fffff wake
+SwlPadRota +80020018041000000040000080 windows
+SwlPadRows 42e1e6c070c82104e10440032500 SwlPadRows calm changed deep draw ends foot get_ helps kind line long_ names one place words
+SwlPadRows 4280228010482000600000010100 adjust
+SwlPadRows 4200020000080000600000000100 follow
+SwlPadRows 20000000000400000000000 page
+SwlPadRows 42e0228070482100600000012500 press step
+SwlPadRows 220010402000600000010000 set
+SwlPadRows 42e1e6c070882104e10440032500 show
+SwlPadRows 220000000000600000010000 standard
+SwlPadRows 4ae1e6c070c82104e10440032507 tri
+SwlPadScroll 80000d0001000000 cut
+SwlPadScroll 10000028001000000000003 field
+SwlPadScroll +7fffffffffffffffffffffffffffff frame
+SwlPadScroll 1041c000001180008d0001000000 more
+SwlPadShop +2800a4018881004000442000080 SwlPadShop
+SwlPadShop 400104000004100020000000000 add afford deep frame gather have key now onGone onOpen pages price sellable showTip tag verb wallet
+SwlPadShop 100000000000000000000000 all costly go precious valued
 SwlPadShop 0 back
-SwlPadShop +1400d203110a20804089000040 back_
-SwlPadShop 7930f820a1d2a217868188398e0 count
-SwlPadShop 1ffffffffffffffffffffffffffff drop hideTip stop
-SwlPadShop 10008200000820804000000000 end redraw show
-SwlPadShop 8000000020800000000000 leave
-SwlPadShop 10008200000820804008000000 make
-SwlPadShop 8000000800000000000000 no trade
-SwlPadShop 8000000800004000000000 press
-SwlPadShop 3930f820a1d6a21796c18bfb8e0 rarityName
-SwlPadShop +1ffffffffffffffffffffffffffff release rests tick win
-SwlPadShop 210008200000820004000000000 told
-SwlPadSide 1070f36061904209c2088019280 SwlPadSide
-SwlPadSide 1070f36061104209c2088019280 draw
-SwlPadSide 30034041100201c0080009280 step
-SwlPadSign 13070f36071904299ca0a88793a9 find put ring
-SwlPadSkillFacts 1831e0802001000102408010010 about ask coloured elite kind level light next row seconds tooltip weapon word
-SwlPadSkillFacts 1831e0802001000100408010010 filled
-SwlPadSkillFacts 13831f18030814299ca4288781b9 most stat
-SwlPadSkillFacts 100000000000002000000000 once
-SwlPadSkillNode 1831e0802001000102408010010 SwlPadSkillNode disc dress line outline put
-SwlPadSkillPanel 1831e0802001000102408010010 SwlPadSkillPanel draw fill how lines time tint
-SwlPadSkillPanel 2100000000000000000000000 cost
-SwlPadSkillPanel 2100000000000002400000000 n
-SwlPadSkillPanel 800000000000000000000 roll
-SwlPadSkillTree 1831e0802001000102408010010 SwlPadSkillTree band build colX cursor draw feat high middle name path piece rowY spot wire
+SwlPadShop +6801a4018885104020442000080 back_
+SwlPadShop 1e461f04090e9510bc340c10731c8 count
+SwlPadShop 7fffffffffffffffffffffffffffff drop hideTip stop
+SwlPadShop 400104000004104020000000000 end redraw show
+SwlPadShop 100000000104000000000000 leave
+SwlPadShop 400104000004104020040000000 make
+SwlPadShop 100000004000000000000000 no trade
+SwlPadShop 100000004000020000000000 press
+SwlPadShop e461f04090eb510bcb60c17f71c8 rarityName
+SwlPadShop +7fffffffffffffffffffffffffffff release rests tick win
+SwlPadShop 8400104000004100020000000000 told
+SwlPadSide 42e1e6c070c82104e10440032500 SwlPadSide
+SwlPadSide 42e1e6c070882104e10440032500 draw
+SwlPadSide 60068060800100e00400012500 step
+SwlPadSign 4c2e1e6c078c8214ce5054f0f2751 find put ring
+SwlPadSkillFacts 6063c10010008000812040020020 about ask coloured elite kind level light next row seconds tooltip weapon word
+SwlPadSkillFacts 6063c10010008000802040020020 filled
+SwlPadSkillFacts 4e063e3001840a14ce521410f0371 most stat
+SwlPadSkillFacts 2000000000000010000000000 once
+SwlPadSkillNode 6063c10010008000812040020020 SwlPadSkillNode disc dress line outline put
+SwlPadSkillPanel 6063c10010008000812040020020 SwlPadSkillPanel draw fill how lines time tint
+SwlPadSkillPanel 42000000000000000000000000 cost
+SwlPadSkillPanel 42000000000000012000000000 n
+SwlPadSkillPanel 10000000000000000000000 roll
+SwlPadSkillTree 6063c10010008000812040020020 SwlPadSkillTree band build colX cursor draw feat high middle name path piece rowY spot wire
 SwlPadSkillTree 0 at
-SwlPadSkillTree 2100000000000000000000000 before
-SwlPadSkillTree 3100800000000000000000000 next
-SwlPadSkills +4005203110200100089000040 SwlPadSkills
-SwlPadSkills 80100000001000002000000000 act busy
-SwlPadSkills 1831e0802001000102408010010 analog canEquip capstone capstones check closed cluster combat current deep feat first forget frame helps isActive make points readList redraw sel show showTip signs slotLook slotOf slots spellAt state tree turn unit unlock unlockOf verb worn
-SwlPadSkills 80100000001000000000000010 back
-SwlPadSkills 100000000000000000000000 builds clear learn theirs
-SwlPadSkills 1ffffffffffffffffffffffffffff hideTip stop
-SwlPadSkills 3100000001000000000000010 isPassive
-SwlPadSkills 100000000000002400000000 marks
-SwlPadSkills 80100000000000000000000000 place
-SwlPadSkills 83100800001000002000000010 press
-SwlPadSkills 800000000000000000000 roll
-SwlPadSkills 13831f18030814299ca4288781b9 token
-SwlPadSkillsView 1831e0802001000102408010010 SwlPadSkillsView arm button draw legend points slots weapons
-SwlPadSlot +7fff1fffff5fbffdffefddbffbf8 SwlPadSlot
-SwlPadSlot 3f2f0f19e1583df8fde47887e9b8 bare
-SwlPadSlot 4bb30f9fdb1dbe2dff6fdcbfb8e8 cutsOf item
-SwlPadSlot 4bbf1fbfff1dbfadff6fdcbffaf8 dress groundOf outline
-SwlPadSlot 4bb31f9fdb1dfe2dff6fdcbfb8e8 frameOf
-SwlPadSmall c04000010000000001000000 SwlPadSmall bars boot frame front heard load main num poll read say send start tell trial wanted
-SwlPadSmall 404000010000000001000000 change typed words
-SwlPadSmall 4000010000000001000000 controller leave rest stop
-SwlPadSmall c04000010000000000000000 data person
-SwlPadSmall 400000000000000000000000 entries
+SwlPadSkillTree 42000000000000000000000000 before
+SwlPadSkillTree 62010000000000000000000000 next
+SwlPadSkills +2800a4018881000800442000080 SwlPadSkills
+SwlPadSkills 2002000000008000010000000000 act busy
+SwlPadSkills 6063c10010008000812040020020 analog canEquip capstone capstones check closed cluster combat current deep feat first forget frame helps isActive make points readList redraw sel show showTip signs slotLook slotOf slots spellAt state tree turn unit unlock unlockOf verb worn
+SwlPadSkills 2002000000008000000000000020 back
+SwlPadSkills 2000000000000000000000000 builds clear learn theirs
+SwlPadSkills 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadSkills 62000000008000000000000020 isPassive
+SwlPadSkills 2000000000000012000000000 marks
+SwlPadSkills 2002000000000000000000000000 place
+SwlPadSkills 2062010000008000010000000020 press
+SwlPadSkills 10000000000000000000000 roll
+SwlPadSkills 4e063e3001840a14ce521410f0371 token
+SwlPadSkillsView 6063c10010008000812040020020 SwlPadSkillsView arm button draw legend points slots weapons
+SwlPadSlot +1fffe3fffffafdffefff7ee37ff7f8 SwlPadSlot
+SwlPadSlot fc9e1e33c0ac1efc7ef23c10fd370 bare
+SwlPadSlot 12ec61f3fb98edf16ffb7ee17f71d8 cutsOf item
+SwlPadSlot 12efe3f7fff8edfd6ffb7ee17ff5f8 dress groundOf outline
+SwlPadSlot 12ec63f3fb98eff16ffb7ee17f71d8 frameOf
+SwlPadSmall 21808000008000000000e000000 SwlPadSmall bars boot desk extra frame front heard load main num poll read say send start tell trial wanted
+SwlPadSmall 20808000008000000000e000000 change typed words
+SwlPadSmall 200080000080000000002000000 controller leave stop
+SwlPadSmall 18080000080000000000000000 data person
+SwlPadSmall 8000000000000000000000000 entries
 SwlPadSmall 0 help turnOn
-SwlPadSmall 1000000 hotbars style
-SwlPadSmall 10000000000000000 idle
-SwlPadSmall 804000010000000001000000 print
-SwlPadSmall 400000010000000000000000 settings
-SwlPadSmallButton c04000010000000001000000 SwlPadSmallButton config frame place put
-SwlPadSmallButton 400000000000000000000000 drag drop light make row show
-SwlPadSmallButton 404000010000000000000000 hit
-SwlPadSmallButton 404000010000000001000000 shut
-SwlPadSmallData c04000010000000001000000 SwlPadSmallData
-SwlPadSmallData 400000010000000000000000 advises
-SwlPadSmallData 404000010000000000000000 ask frame num open take text wanted
+SwlPadSmall 200000000000000000000000000 hotbarRows theirs
+SwlPadSmall e000000 hotbars
+SwlPadSmall 80000000004000000 idle
+SwlPadSmall 208000000080000000004000000 playing settings
+SwlPadSmall 21008000008000000000e000000 print
+SwlPadSmall 20000000000000000000e000000 put
+SwlPadSmall 200080000080000000006000000 rest
+SwlPadSmall 20008000008000000000e000000 settle
+SwlPadSmall 20008000000000000000e000000 style
+SwlPadSmallButton 21808000008000000000e000000 SwlPadSmallButton config frame place put
+SwlPadSmallButton 8000000000000000000000000 drag drop light make row show
+SwlPadSmallButton 208080000080000000004000000 hit
+SwlPadSmallButton 208080000080000000006000000 shut
+SwlPadSmallData 21808000008000000000e000000 SwlPadSmallData
+SwlPadSmallData 8000000080000000000000000 advises
+SwlPadSmallData 8080000080000000000000000 ask num open take text wanted
 SwlPadSmallData 0 does plain
-SwlPadSmallData 404000000000000000000000 put recommend
-SwlPadSmallDev 400000000000000000000000 does line run
-SwlPadSmallFollow c04000010000000001000000 SwlPadSmallFollow frame hear ready
-SwlPadSmallFollow 800000000000000000000000 aim ask belongs chosen fallen far first game group join nearest no picked real shown start
-SwlPadSmallFollow 800000010000000000000000 message told
-SwlPadSmallFollow 4000010000000001000000 stop
-SwlPadSmallPad c04000010000000001000000 SwlPadSmallPad frame heard
-SwlPadSmallPad 404000010000000000000000 escape let take unescape_
-SwlPadSmallPage c04000010000000001000000 SwlPadSmallPage config
-SwlPadSmallPage 400000010000000000000000 add advice at back card commands deep frame go key main make mark nameOf now over_ page press_ rows say show stick strip tabOf tell turn turnTo value word
-SwlPadSmallPage 404000010000000000000000 addon
-SwlPadSmallPage 400000000000000000000000 certain press
+SwlPadSmallData 208080000080000000004000000 frame
+SwlPadSmallData 8080000000000000000000000 put recommend
+SwlPadSmallDev 8000000000000000000000000 does line run
+SwlPadSmallFollow 21808000008000000000e000000 SwlPadSmallFollow frame hear ready
+SwlPadSmallFollow 10000000000000000000000000 aim ask belongs chosen fallen far first game group join nearest no picked real shown start
+SwlPadSmallFollow 10000000080000000000000000 message told
+SwlPadSmallFollow 200080000080000000002000000 stop
+SwlPadSmallPad 21808000008000000000e000000 SwlPadSmallPad frame heard
+SwlPadSmallPad 208080000080000000004000000 let take
+SwlPadSmallPage 21808000008000000000e000000 SwlPadSmallPage config
+SwlPadSmallPage 208000000080000000004000000 add at_ deep frame go key make mark over_ page press_ rows say show stick strip tabOf tell value word
+SwlPadSmallPage 8080000080000000000000000 addon
+SwlPadSmallPage 8000000080000000000000000 advice back commands main nameOf now
+SwlPadSmallPage 208000000080000000000000000 at card turn turnTo
+SwlPadSmallPage 8000000000000000000000000 certain press
 SwlPadSmallPage 0 read
-SwlPadSmallPage 404000010000000001000000 redraw shut
-SwlPadSmallPage 10000000000000000 roll
-SwlPadSmallSetup c04000010000000001000000 SwlPadSmallSetup config frame
-SwlPadSmallSetup 4000000000000000000000 back card cell deep dot go key line make part perf picture press redraw show wait words
-SwlPadSmallSetup 4000010000000001000000 rest settle shut
-SwlPadSound 1bfb711bffffbfffdfdf7f6bebfbf after before
-SwlPadSound 1bff71fbfffffffbdfdfffabfffff closing
-SwlPadSound 9000000000001000008000000018 game
-SwlPadSound 1bfff1fbffffffffdfffffebfffff menu play
-SwlPadSound 19ff71fbfffffffb9fdeffebffbff name
-SwlPadSplit 1930f020a1d2a017868188398e0 SwlPadSplit drop frame hide
-SwlPadSplit 20e0000080800404010028880 busy
-SwlPadSplit 800400000000000 draw same set start told why
-SwlPadSplit 400000000000 go press tell
-SwlPadSpot +4005203110200000089000040 SwlPadSpot
-SwlPadSpot 1000007d00040000004002 area
-SwlPadSpot 1000005c00040000000002 button key word
-SwlPadSpot 2800000000000800 cell place
-SwlPadSpot 3c00040000000000 choose
-SwlPadSpot 1008007d00040000004802 click
-SwlPadSpot 1000007d20040000004802 done
-SwlPadSpot 8076009248207d2405c010005802 find hit look modal press rect walk within
-SwlPadSpot 8076008248207d2405c010005802 ground rows
-SwlPadSpot 1d00040000000002 lit
-SwlPadSpot 1000001c00040000000002 local
-SwlPadSpot 40008000003d2005c000004800 row
-SwlPadSpot 40009200007d2005c000004802 seen
-SwlPadSpot 40008000003d2005c000004802 tab
-SwlPadSpot 1c00040000000002 turn
-SwlPadSpots 1000000000000000 anima list s8
-SwlPadSpots 3c00040000000800 dead focus
+SwlPadSmallPage 20808000008000000000e000000 redraw shut
+SwlPadSmallPage 80000000000000000 roll
+SwlPadSmallPick 21808000008000000000e000000 SwlPadSmallPick frame told
+SwlPadSmallPick 200000000000000000000000000 answer busy how typing
+SwlPadSmallPick 200080000080000000006000000 rest
+SwlPadSmallSetup 21808000008000000000e000000 SwlPadSmallSetup config frame fresh
+SwlPadSmallSetup 80000000000000000000000 back press wait
+SwlPadSmallSetup 200080000000000000000000000 box card cell deep dot go hand key line make part perf picture redraw show words
+SwlPadSmallSetup 200080000080000000006000000 rest
+SwlPadSmallSetup 20008000008000000000e000000 settle
+SwlPadSmallSetup 200080000080000000002000000 shut
+SwlPadSound 6feee237fdffdfffefefbfb17d7f7f after before
+SwlPadSound 6ffee3f7fdfffffdefefffd17fffff closing
+SwlPadSound 240000000000008000040000000030 game
+SwlPadSound 6fffe3f7ffffffffeffffff17fffff menu play
+SwlPadSound 67fee3f7fdfffffdcfef7ff17ff7ff name
+SwlPadSplit 6461e04090e9500bc340c10731c8 SwlPadSplit drop frame hide
+SwlPadSplit 41c00000404002020080051100 busy
+SwlPadSplit 4002000000000000 draw same set start told why
+SwlPadSplit 2000000000000 go press tell
+SwlPadSpot +2800a4018881000000442000080 SwlPadSpot
+SwlPadSpot 2000003e800200000008002 area
+SwlPadSpot 2000002e000200000000002 button key word
+SwlPadSpot 80014000000000001008 cell
+SwlPadSpot 1e000200000000000 choose
+SwlPadSpot 2008003e800200000009002 click
+SwlPadSpot 20002000003e900200000009002 done
+SwlPadSpot 201ec012488103e9202e008000b00a find hit look modal press rect walk within
+SwlPadSpot 201cc010488103e9202e008000b00a ground rows
+SwlPadSpot e800200000000002 lit
+SwlPadSpot 2000000e000200000000002 local
+SwlPadSpot 14000000000001000 place
+SwlPadSpot 100010000001e9002e0000009000 row
+SwlPadSpot 120012408003e9002e000000900a seen
+SwlPadSpot 100010008001e9002e000000900a tab
+SwlPadSpot e000200000000002 turn
+SwlPadSpots 8000000000000000 anima list s8
+SwlPadSpots 1e000200000001000 dead focus
 SwlPadSpots 0 hotbar redraw
-SwlPadSpots 40000000005c00058000000802 many
-SwlPadSpots 3c00000000000800 more
-SwlPadSpots 8076009248207d2405c010005802 on_
-SwlPadSpots 3c00040000000000 part sel
-SwlPadSpots 36000000002000000010001000 s10
-SwlPadSpots 400000000000000 s13 s3
-SwlPadSpots 400000000000800 s14 up
-SwlPadSpots 2800000000000800 s2
-SwlPadSpots 500000000004000 s4
-SwlPadSpots c00000000000000 s7
-SwlPadSpots 1c00000000000800 small
-SwlPadSpots 1200001c20040000000002 steps
-SwlPadSpots 1500000000004000 text
-SwlPadSpots2 40000000005800018000000002 many
-SwlPadSpots2 2000000000000000 one s17 s75
+SwlPadSpots 100000000002e0002c0000001002 many
+SwlPadSpots 1e000000000001000 more
+SwlPadSpots 201ec012488103e9202e008000b00a on_
+SwlPadSpots 1e000200000000000 part sel
+SwlPadSpots cc0000000010000000080002000 s10
+SwlPadSpots 2000000000000000 s13 s3
+SwlPadSpots 2000000000001000 s14 up
+SwlPadSpots 80014000000000001008 s2
+SwlPadSpots 2800000000008000 s4
+SwlPadSpots 6000000000000000 s7
+SwlPadSpots e000000000001000 small
+SwlPadSpots 20002400000e100200000000002 steps
+SwlPadSpots a800000000008000 text
+SwlPadSpots2 100000000002c0000c0000000002 many
+SwlPadSpots2 10000000000000000 one s17 s75
 SwlPadSpots2 0 press
-SwlPadSpots2 1000000000000000 s19 s20 s22 s23 s25 s29
-SwlPadSpots2 8202004000000000000 s21
-SwlPadSpots2 800000000000000 s24 s26
-SwlPadSpots2 40000000003000018000000000 s27
-SwlPadSpots2 8000000040002000000000000000 s28
-SwlPadSpots2 4000000000000000 s30
+SwlPadSpots2 8000000000000000 s19 s20 s22 s23 s25 s29
+SwlPadSpots2 81010020000000000000 s21
+SwlPadSpots2 4000000000000000 s24 s26
+SwlPadSpots2 10000000000180000c0000000000 s27
+SwlPadSpots2 200000000800010000000000000000 s28
+SwlPadSpots2 20000000000000000 s30
 SwlPadSpots2 2 s32
-SwlPadSpots3 1200000420040000000000 groups
-SwlPadSpots3 40000000000 picker s34
-SwlPadSpots3 1200000400040000000000 rows
-SwlPadSpots3 1200000420000000000000 s1
-SwlPadSpots3 1000000000000000000000 s35
-SwlPadStage 3000000000000000000000000 deep line may press show why windows
-SwlPadStage 1000000000000000000000000 finish word
-SwlPadStage +1ffffffffffffffffffffffffffff frame told
-SwlPadStageLook 2000000000000000000000000 can go may
-SwlPadStageLook 3000000000000000000000000 inside
-SwlPadStageNames 3000000000000000000000000 away begin change collect end frame hidden letter person tidy walk
-SwlPadStagePlay 2000000000000000000000000 frame what
-SwlPadStagePlay +1ffffffffffffffffffffffffffff told
-SwlPadStagePlay 3000000000000000000000000 writes
-SwlPadState 2000000000000000000 away pictures
-SwlPadState +1ffffffffffffffffffffffffffff chat same
-SwlPadState +1fff7ffffffffffffffffffffffff hear
-SwlPadSure +fff1fffef5f3fa1fded99bffbff SwlPadSure
-SwlPadSure 7b31f828b1d2e21f9ec18bfb9ef asks
-SwlPadSure +1ffffffffffffffffffffffffffff no
-SwlPadSure 176f1fb787db3ca9fde4a8bff3bf show
-SwlPadSure 6281080814818014184803e219b yes
-SwlPadSwap +4005203110200000089000040 SwlPadSwap
-SwlPadSwap +1ffffffffffffffffffffffffffff U find win
-SwlPadSwap 10000000000 ask confirm fewer free give go here loading mark_ onCash say table use
+SwlPadSpots3 200024000002100200000000000 groups
+SwlPadSpots3 200000000000 picker s34
+SwlPadSpots3 200024000002000200000000000 rows
+SwlPadSpots3 200024000002100000000000000 s1
+SwlPadSpots3 20000000000000000000000 s35
+SwlPadStage 60000000000000000000000000 deep line may press show why windows
+SwlPadStage 20000000000000000000000000 finish word
+SwlPadStage +7fffffffffffffffffffffffffffff frame told
+SwlPadStageLook 40000000000000000000000000 can go may
+SwlPadStageLook 60000000000000000000000000 inside
+SwlPadStageNames 60000000000000000000000000 away begin change collect end frame hidden letter person tidy walk
+SwlPadStagePlay 40000000000000000000000000 frame what
+SwlPadStagePlay +7fffffffffffffffffffffffffffff told
+SwlPadStagePlay 60000000000000000000000000 writes
+SwlPadState 10000000000000000000 away pictures
+SwlPadState +7fffffffffffffffffffffffffffff chat same
+SwlPadState +7ffeffffffffffffffffffffffffff hear
+SwlPadSure +3ffe3fffcfaf9fd0fef6cc37ff7ff SwlPadSure
+SwlPadSure 1ec63f05098e9710fcf60c17f73df asks
+SwlPadSure +7fffffffffffffffffffffffffffff no
+SwlPadSure 5dbe3f6f07ed9e54fef25417fe777 show
+SwlPadSure 1890210100a40c00a0c24007c4333 yes
+SwlPadSwap +2800a4018881000000442000080 SwlPadSwap
+SwlPadSwap +7fffffffffffffffffffffffffffff U find win
+SwlPadSwap 80000000000 ask confirm fewer free give go here loading mark_ onCash say table use
 SwlPadSwap 0 back
-SwlPadSwap 2000010000000000 bag begin c deep draw end goods inv key make many mineOk offered one parts place press print shade showTip slots theirsOk tick wants watch_
-SwlPadSwap 1ffffffffffffffffffffffffffff hideTip stop unmark
-SwlPadSwap 420e020002300011a000000000 waits
-SwlPadTalk +4005203110200000089000040 SwlPadTalk
-SwlPadTalk 214008208202000000000841080 away
-SwlPadTalk 10000000000000000000000000 back pick swaps
-SwlPadTalk 32000200002000004010000000 can draw end find m_text onUse rows settle
+SwlPadSwap 10000080000000000 bag begin c deep draw end goods inv key make many mineOk offered one parts place press print shade showTip slots theirsOk tick wants watch_
+SwlPadSwap 7fffffffffffffffffffffffffffff hideTip stop unmark
+SwlPadSwap 1041c040001180008d0000000000 waits
+SwlPadTalk +2800a4018881000000442000080 SwlPadTalk
+SwlPadTalk 8480104081010000000001082100 away
+SwlPadTalk 400000000000000000000000000 back pick swaps
+SwlPadTalk c40004000010000020080000000 can draw end find m_text onUse rows settle
 SwlPadTalk 0 choice key
-SwlPadTalk 1ffffffffffffffffffffffffffff dark stop
-SwlPadTalk 236008200002000004010841080 deep
-SwlPadTalk 236008208002000004010841080 frame
-SwlPadTalk 32000200402000004010000000 gameWin
-SwlPadTalk 10000208202000000000001000 leave
-SwlPadTalk 214008208002000000000840080 press
-SwlPadTalk +1ffffffffffffffffffffffffffff rests tick
-SwlPadTalk 236008208202000004010841080 show
-SwlPadTalkAsk +4005203110200000089000040 SwlPadTalkAsk
-SwlPadTalkAsk 214008208002002000010841080 alive onAsk
-SwlPadTalkAsk 214008208002000000000840080 answer press
-SwlPadTalkAsk 214008208002000000010841080 begin free redraw words
-SwlPadTalkAsk +1ffffffffffffffffffffffffffff current tick
-SwlPadTalkAsk 32008208202000004010001000 dismiss
-SwlPadTalkAsk 214008208002000000010840080 reply
-SwlPadTalkAsk 1ffffffffffffffffffffffffffff stop unmark
-SwlPadTarget +4005203110200100089000060 SwlPadTarget
-SwlPadTarget 20000000400000000000000000 act aim
-SwlPadTarget 20001013400010004040001020 add players
-SwlPadTarget 20000000400000004000001020 around step
-SwlPadTarget 20001013400010004040000020 ask
-SwlPadTarget 20000000500020004080000000 back
-SwlPadTarget 20000000d000000040a0005020 choose said
-SwlPadTarget +1ffffffffffffffffffffffffffff current follow frame key real
-SwlPadTarget 20000000000000000000000000 face good kindOf learn look remove spot step1
-SwlPadTarget 20000000d00000000080000000 group
-SwlPadTarget 20000013400010000040000000 lost
-SwlPadTarget 20000001000000000020000000 message
-SwlPadTarget 20800000d000000040a0005020 named
-SwlPadTarget 1ffffffffffffffffffffffffffff stop untag
-SwlPadTarget 2020000000d001e0004090005020 use
-SwlPadTargetMenu +4005203110200800089000040 SwlPadTargetMenu make
-SwlPadTargetMenu 400000200000000000 about
-SwlPadTargetMenu 20000000502000200020000000 act press serious
-SwlPadTargetMenu 20000000502000204020004000 addons beside deep entries frame redraw rows
-SwlPadTargetMenu 20000000400000000000000000 back
-SwlPadTargetMenu 20000000d02000204020004000 fill
-SwlPadTargetMenu 400000000000000000 original turn
-SwlPadTargetMenu 2020000000d021e0204030004000 show
-SwlPadTargetMenu 402000204000000000 theirs
-SwlPadTargetMenu +1ffffffffffffffffffffffffffff wait
-SwlPadTheirs 40000000000000000000000000 open up
-SwlPadTip +104005203110200000089000040 SwlPadTip
-SwlPadTip 100000000000000000000000000 again
-SwlPadTip 1bff71fbfffdffffdfdfff8bffbff count fight
-SwlPadTip +1ffffffffffffffffffffffffffff frame
-SwlPadTip 1bff71fbffffffffdfdfffebfffff gone
-SwlPadTip 3f971fbbef1d7ff9fcedf8bffbe9 keep
-SwlPadTip 3fb71fbbef1d7ff9fcfdf8bffbe9 put room
-SwlPadTip 1bff71fbbffdffffdfdfff8bffbff table
-SwlPadTipAt 80000000000000000000000000 at box
-SwlPadTipAt 290108b80001820406410be2888 beside
-SwlPadTipAt b931f8bea1d3fa1f86d18bff8f8 room
-SwlPadTouch 1bfb711bffffbfffdfdf7f6bebfbf before
-SwlPadTouch 1bfb711bffffb9ffdfdf7f6bebfbf press
-SwlPadTouch 1bfff1fbffffffffdfffffebfffff says
-SwlPadTrack +4005203110200000089000040 SwlPadTrack
-SwlPadTrack 8020007d00000000a1040000000 animate wake
-SwlPadTrack +bbf72ff7ffd9effc6fb7ffa4f3cf apply
-SwlPadTrack 3fb71fbbef1d7ff9fcfffcbffbe9 area
-SwlPadTrack +1ffffffffffffffffffffffffffff around covered facts look newer over times
-SwlPadTrack 8010001f8000080001040004000 canTrack
-SwlPadTrack 4000 click
-SwlPadTrack +fbf72ff7ffdbeffc6fb7ffa4f3cf draw line picture side
-SwlPadTrack 20001f80201b00a1040004040 drop
-SwlPadTrack 500000000021000000000 forget onDone onRemoved
-SwlPadTrack 8230001fa0200900010c0000000 frame hint show
-SwlPadTrack +1fff73ffffffffffdffffffbfffff gather redraw
-SwlPadTrack 8020001d80000000a0040000000 handed
+SwlPadTalk 7fffffffffffffffffffffffffffff dark stop
+SwlPadTalk 8cc0104000010000020081082100 deep
+SwlPadTalk 8cc0104080010000020081082100 frame
+SwlPadTalk c40004002010000020080000000 gameWin
+SwlPadTalk 400004081010000000000002000 leave
+SwlPadTalk 8480104080010000000001080100 press
+SwlPadTalk +7fffffffffffffffffffffffffffff rests tick
+SwlPadTalk 8cc0104081010000020081082100 show
+SwlPadTalkAsk +2800a4018881000000442000080 SwlPadTalkAsk
+SwlPadTalkAsk 8480104080010010000081082100 alive onAsk
+SwlPadTalkAsk 8480104080010000000001080100 answer press
+SwlPadTalkAsk 8480104080010000000081082100 begin free redraw words
+SwlPadTalkAsk +7fffffffffffffffffffffffffffff current tick
+SwlPadTalkAsk c40104081010000020080002000 dismiss
+SwlPadTalkAsk 8480104080010000000081080100 reply
+SwlPadTalkAsk 7fffffffffffffffffffffffffffff stop unmark
+SwlPadTarget +2800a40188810008004420000c0 SwlPadTarget
+SwlPadTarget 800000002000000000000000000 act aim
+SwlPadTarget 80002011a000080020200002040 add players
+SwlPadTarget 800000002000000020000002040 around step
+SwlPadTarget 80002011a000080020200000040 ask
+SwlPadTarget 800000002800100020400000000 back
+SwlPadTarget 80000000680000002050000a040 choose said
+SwlPadTarget +7fffffffffffffffffffffffffffff current follow frame key real
+SwlPadTarget 800000000000000000000000000 face good kindOf learn look remove spot step1
+SwlPadTarget 800000006800000000400000000 group
+SwlPadTarget 80000011a000080000200000000 lost
+SwlPadTarget 800000008000000000100000000 message
+SwlPadTarget 81000000680000002050000a040 named
+SwlPadTarget 7fffffffffffffffffffffffffffff stop untag
+SwlPadTarget 80800000006800f0002048000a040 use
+SwlPadTargetMenu +2800a4018881004000442000080 SwlPadTargetMenu make
+SwlPadTargetMenu 2000001000000000000 about
+SwlPadTargetMenu 800000002810001000100000000 act press serious
+SwlPadTargetMenu 800000002810001020100008000 addons beside deep entries frame redraw rows
+SwlPadTargetMenu 800000002000000000000000000 back
+SwlPadTargetMenu 800000006810001020100008000 fill
+SwlPadTargetMenu 2000000000000000000 original turn
+SwlPadTargetMenu 80800000006810f01020180008000 show
+SwlPadTargetMenu 2010001020000000000 theirs
+SwlPadTargetMenu +7fffffffffffffffffffffffffffff wait
+SwlPadTheirs 1200000000000000000000000000 open up
+SwlPadTip +42800a4018881000000442000080 SwlPadTip
+SwlPadTip 4000000000000000000000000000 again
+SwlPadTip 6ffee3f7fdfeffffefefffc17ff7ff count fight
+SwlPadTip +7fffffffffffffffffffffffffffff frame
+SwlPadTip 6ffee3f7fdffffffefeffff17fffff gone
+SwlPadTip fe6e3f77cf8ebffcfe76fc17ff7d9 keep
+SwlPadTip feee3f77cf8ebffcfe7efc17ff7d9 put room
+SwlPadTip 6ffee3f77dfeffffefefffc17ff7ff table
+SwlPadTipAt 2000000000000000000000000000 at box
+SwlPadTipAt a40211700000c1020320817c5110 beside
+SwlPadTipAt 2e463f17c90e9fd0fc368c17ff1f8 room
+SwlPadTouch 6feee237fdffdfffefefbfb17d7f7f before
+SwlPadTouch 6feee237fdffdcffefefbfb17d7f7f press
+SwlPadTouch 6fffe3f7ffffffffeffffff17fffff says
+SwlPadTrack +2800a4018881000000442000080 SwlPadTrack
+SwlPadTrack +202c00aff98981080508642000080 animate
+SwlPadTrack +2efee5fefffecf7fe37dbff349e79f apply looks_
+SwlPadTrack feee3f77cf8ebffcfe7ffe17ff7d9 area
+SwlPadTrack +7fffffffffffffffffffffffffffff around covered facts look newer over times
+SwlPadTrack 20020003d80000400008200008000 canTrack
+SwlPadTrack 8000 click
+SwlPadTrack +3efee5fefffedf7fe37dbff349e79f draw line picture side
+SwlPadTrack 840003f80140d80508200008080 drop
+SwlPadTrack a200000000108000000000 forget onDone onRemoved
+SwlPadTrack 20860003d90100480008600000000 frame hint show
+SwlPadTrack +7ffee7ffffffffffeffffff37fffff gather redraw
+SwlPadTrack 20040003b80000000500200000000 handed
 SwlPadTrack 0 hasNews onFailed onReward
-SwlPadTrack +4005343110200000089000040 learn
-SwlPadTrack +1fff73fffffffffffffffffffffff lines sum
-SwlPadTrack 800000100000000020000800000 noRoom
-SwlPadTrack 8020001d00000000a0040000000 note
-SwlPadTrack 4000000100000000001000000000 onGoal
-SwlPadTrack 100000000000000000000 onGoalDone tell
-SwlPadTrack 48020007f80000001a1840000060 onQuests
-SwlPadTrack 140000000000000000000 onTask
-SwlPadTrack 8010001f8000080001000000000 pic_
-SwlPadTrack 8030001f0000080001040000000 press
-SwlPadTrack 8020001d00000000a1040000000 pulse
-SwlPadTrack 4000000000000000000000000000 remember
-SwlPadTrack 200000000000000000000 rest
-SwlPadTrack 1ffffffffffffffffffffffffffff stop
-SwlPadTrade +4005203110200000089000040 SwlPadTrade
-SwlPadTrade 200000000000000000000000000 add back begin claim claimable confirm drawList drawMail end far gotWords inForm mails nudge offer onMail onNews openMail order pay refusal rows sell takeBack throwAway typed
-SwlPadTrade 200000000000800000000000000 arrange busy buy choose coins drawSell hindrance inFilters inFound onResults press question shade start unsellable
-SwlPadTrade 2000e0000000800004000000000 balance drawSearch frame key pickType redraw say show showTip show_ watchIt
-SwlPadTrade 2000e0000000800004008000000 buildMail buildSell make
+SwlPadTrack +2800a6a18881000000442000080 learn
+SwlPadTrack 2a00000000000000000000 learnt onTask task
+SwlPadTrack +7ffee7fffffffffffffffff3ffffff lines sum
+SwlPadTrack 20000002000000000100001000000 noRoom
+SwlPadTrack 20040003b00000000500200000000 note
+SwlPadTrack 100000002200000000008000000000 onGoal whose
+SwlPadTrack 2000000000000000000000 onGoalDone tell
+SwlPadTrack 12004000ff80000000d0c2000000c0 onQuests
+SwlPadTrack 20020003d80000400008000000000 pic_
+SwlPadTrack 20060003d00000400008200000000 press
+SwlPadTrack 20040003b00000000508200000000 pulse
+SwlPadTrack 100000000200000000000000000000 remember
+SwlPadTrack 4000000000000000000000 rest
+SwlPadTrack 7fffffffffffffffffffffffffffff stop
+SwlPadTrack 2004000fb00000000508200000000 wake
+SwlPadTrade +2800a4018881000000442000080 SwlPadTrade
+SwlPadTrade 8000000000000000000000000000 add back begin claim claimable confirm drawList drawMail end far gotWords inForm mails nudge offer onMail onNews openMail order pay refusal rows sell takeBack throwAway typed
+SwlPadTrade 8000000000004000000000000000 arrange busy buy choose coins drawSell hindrance inFilters inFound onResults press question shade start unsellable
+SwlPadTrade 8001c00000004000020000000000 balance drawSearch frame key pickType redraw say show showTip show_ watchIt
+SwlPadTrade 8001c00000004000020040000000 buildMail buildSell make
 SwlPadTrade 0 roll
-SwlPadTrade 1ffffffffffffffffffffffffffff stop
-SwlPadTrade +2040e5203110a00004089000040 stores
-SwlPadTrade +1ffffffffffffffffffffffffffff tick typing
-SwlPadTradeData +1ffffffffffffffffffffffffffff api
-SwlPadTradeData 200000000000800000000000000 closed days results search sort used
-SwlPadTradeData 2000e0000000800004000000000 coin game long types
-SwlPadTradeData 200000000000000000000000000 date fee forget full gain holds inside key priced sum things
-SwlPadTradeData 200000000000800004000000000 kinds named
-SwlPadTravel +4005203110200900089000060 SwlPadTravel
-SwlPadTravel 400000080000000000000000000 against go
-SwlPadTravel 400000000000000000000000000 amount back lost
-SwlPadTravel 5030f0080000400982008010020 ask asks deep frame here image left load lockout make picture poor price redraw row show state wallet widen words
-SwlPadTravel 5030f0080000400980008010020 bare
-SwlPadTravel +5070f5283110600982089010060 collect hub kids places
-SwlPadTravel 400000000000000002000000000 fill have
-SwlPadTravel 403000080000000002000000000 press
-SwlPadTravel 400000000000000080000000000 recall
-SwlPadTurnIn 8020001d80000000a0040000000 done
-SwlPadTurnIn 20000000000 filled
-SwlPadTurnIn 800000100000000020000800000 full
-SwlPadTurnIn 8020000d0000000000040000000 give
-SwlPadTurnIn +1ffffffffffffffffffffffffffff itself open_ pays row start things tick title
-SwlPadTurnIn 8020001f0000000000040004000 resting
-SwlPadTurnIn 8020000d00000000a0040000000 send
-SwlPadWardrobe +4005203110200000089000040 SwlPadWardrobe
-SwlPadWardrobe 10030e0000001000002400000000 any dot frame gather hints kids named now piece redraw show strips turn undress
-SwlPadWardrobe 1000000000001000000000000000 changed filter follow pick price tones tryOn up
-SwlPadWardrobe 1000000000000000000000000000 leave original say things wear
-SwlPadWardrobe 1000000000001000002000000000 look read
-SwlPadWardrobe 10030e0000001000002408000000 make
-SwlPadWardrobe 1003000000001000000000000000 press
-SwlPadWardrobe +1ffffffffffffffffffffffffffff rests there tick
-SwlPadWardrobe 1ffffffffffffffffffffffffffff stop
-SwlPadWorld +4005203110200000089000040 SwlPadWorld
-SwlPadWorld 8c0000000000000000000 again from
-SwlPadWorld 8000000040002000004000000000 draw fill frame show up
-SwlPadWorld 1ffffffffffffffffffffffffffff drop stop unmark
-SwlPadWorld +1ffffffffffffffffffffffffffff find rests run
+SwlPadTrade 7fffffffffffffffffffffffffffff stop
+SwlPadTrade +8281ca4018885000020442000080 stores
+SwlPadTrade +7fffffffffffffffffffffffffffff tick typing
+SwlPadTradeData +7fffffffffffffffffffffffffffff api
+SwlPadTradeData 8000000000004000000000000000 closed days results search sort used
+SwlPadTradeData 8001c00000004000020000000000 coin game long types
+SwlPadTradeData 8000000000000000000000000000 date fee forget full gain holds inside key priced sum things
+SwlPadTradeData 8000000000004000020000000000 kinds named
+SwlPadTravel +2800a40188810048004420000c0 SwlPadTravel
+SwlPadTravel 10000001000000000000000000000 against go
+SwlPadTravel 10000000000000000000000000000 amount back lost
+SwlPadTravel 14061e01000002004c10040020040 ask asks deep frame here image left load lockout make picture poor price redraw row show state wallet widen words
+SwlPadTravel 14061e01000002004c00040020040 bare
+SwlPadTravel +142e1ea5018883004c104420200c0 collect hub kids places
+SwlPadTravel 10000000000000000010000000000 fill have
+SwlPadTravel 10060001000000000010000000000 press
+SwlPadTravel 10000000000000000400000000000 recall
+SwlPadTurnIn 20040003b80000000500200000000 done
+SwlPadTurnIn 100000000000 filled
+SwlPadTurnIn 20000002000000000100001000000 full
+SwlPadTurnIn 20040001900000000000200000000 give
+SwlPadTurnIn +7fffffffffffffffffffffffffffff itself open_ pays row start things tick title
+SwlPadTurnIn 20040003d00000000000200008000 resting
+SwlPadTurnIn 20040001b00000000500200000000 send
+SwlPadWardrobe +2800a4018881000000442000080 SwlPadWardrobe
+SwlPadWardrobe 40061c00000008000012000000000 any dot frame gather hints kids named now piece redraw show strips turn undress
+SwlPadWardrobe 40000000000008000000000000000 changed filter follow pick price tones tryOn up
+SwlPadWardrobe 40000000000000000000000000000 leave original say things wear
+SwlPadWardrobe 40000000000008000010000000000 look read
+SwlPadWardrobe 40061c00000008000012040000000 make
+SwlPadWardrobe 40060000000008000000000000000 press
+SwlPadWardrobe +7fffffffffffffffffffffffffffff rests there tick
+SwlPadWardrobe 7fffffffffffffffffffffffffffff stop
+SwlPadWorld +2800a4018881000000442000080 SwlPadWorld
+SwlPadWorld 11800000000000000000000 again from
+SwlPadWorld 200000000800010000020000000000 draw fill frame show up
+SwlPadWorld 7fffffffffffffffffffffffffffff drop stop unmark
+SwlPadWorld +7fffffffffffffffffffffffffffff find rests run
 SwlPadWorld 0 leave
-SwlPadWorld 8000000000000000000000000000 next strange tell
-SwlPadWorld 8000000000002000000000000000 press way
-SwlPadWorld 8000000000002000004000000000 put
-SwlPadWorldWrite 8000000000000000000000000000 SwlPadWorldWrite beside redraw send start
+SwlPadWorld 200000000000000000000000000000 next strange tell
+SwlPadWorld 200000000000010000000000000000 press way
+SwlPadWorld 200000000000010000020000000000 put
+SwlPadWorldWrite 200000000000000000000000000000 SwlPadWorldWrite beside redraw send start
 SwlPadWorldWrite 0 choose ready
-SwlPadWrite +8004005203110200800089000040 SwlPadWrite key make
-SwlPadWrite 200000000000000000000000000 ask
-SwlPadWrite 10001000000000000000000001000 choose
-SwlPadWrite 182370e8208202400806012841880 drop
-SwlPadWrite 102010e0000000400802002001800 frame
-SwlPadWrite 10000000000000400000002001800 full
-SwlPadWrite 182010e0000000400802002001800 letter possible redraw show
-SwlPadWrite 18000000000000000000000000000 move
-SwlPadWrite 18201000000000400000002001800 press
-SwlPadWrite 10000000000000000000002001000 ready
-SwlPadWrite 10200000000000400000002001800 send
-SwlPadWrite 10201000000000000000000000000 side
-SwlPadWrite 18200000000000400000002001800 type
-SwlPadWrite 1000 whom
-SwlPadWrite 182010e0000000400802022001800 word
-TargetingInterface 20800000d000000040a0005020 SetTarget
+SwlPadWrite +2002800a4018881004000442000080 SwlPadWrite key make
+SwlPadWrite 8000000000000000000000000000 ask
+SwlPadWrite 400020000000000000000000002000 choose
+SwlPadWrite 608ce1d04081012004030091083100 drop
+SwlPadWrite 408021c00000002004010010003000 frame
+SwlPadWrite 400000000000002000000010003000 full
+SwlPadWrite 608021c00000002004010010003000 letter possible redraw show
+SwlPadWrite 600000000000000000000000000000 move
+SwlPadWrite 608020000000002000000010003000 press
+SwlPadWrite 400000000000000000000010002000 ready
+SwlPadWrite 408000000000002000000010003000 send
+SwlPadWrite 408020000000000000000000000000 side
+SwlPadWrite 608000000000002000000010003000 type
+SwlPadWrite 2000 whom
+SwlPadWrite 608021c00000002004010110003000 word
+TargetingInterface 81000000680000002050800a040 SetTarget
 TeamInterface 0 CanLeaveTeam IsClientTeamLeader IsInClientTeam LeaveTeam PromoteToLeader log
-TeamInterface +1fff7bfffffffffffffffffffffff GetClientRaidInfo GetClientTeamInfo
-TeamInterface 80000480002000000000 IsInTeam
-TipBox 80000000000000000000000000 fire open
+TeamInterface +7ffef7fffffffffffffffffbffffff GetClientRaidInfo GetClientTeamInfo
+TeamInterface 1000002400010000000000 IsInTeam
+TipBox 2000000000000000000000000000 fire open
 TipBox 0 made
-TradeStub 200000000000800000000000000 answer
-TradeStub +4001003000200000008000040 init
-TradeStub 2000e0000000800004000000000 letter start thing
-TradeStub 2000f0000000800004000000000 log tell
-TravelStub 5030f0081000400982008010020 price
-TravelStub 400000000000000082000000000 start
-Utils +1ffffffffffffffffffffffffffff CreateResourceString GetGameTime
+TradeStub 8000000000004000000000000000 answer
+TradeStub +80020018001000000040000080 init
+TradeStub 8001c00000004000020000000000 letter start thing
+TradeStub 8001e00000004000020000000000 log tell
+TravelStub 14061e01008002004c10040020040 price
+TravelStub 10000000000000000410000000000 start
+Utils +7fffffffffffffffffffffffffffff CreateResourceString GetGameTime
 Utils 0 GetGameTweak
-Utils +1bfff3ffbfbfffffffeff7bffffff GetNormalTime
-Utils 10f21e40015a8203080a00048 GetServerSyncedTime
-WardrobeStub 1000000000001000002000000000 any log node start
-WardrobeStub 1000000000000000000000000000 equip
-WardrobeStub 10030e0000001000002400000000 look
-WorldStub 8000000000000000000000000000 adventure bar box computer count label overlay
-WorldStub 8000000000002000004000000000 key keypad
-WorldStub 8000000040002000004000000000 log module start
-WorldStub 8000000040000000000000000000 media
+Utils +6fffe7ff7d9ffffffff7fbdbffffff GetNormalTime
+Utils 21e43c6000ad41018401400098 GetServerSyncedTime
+WardrobeStub 40000000000008000010000000000 any log node start
+WardrobeStub 40000000000000000000000000000 equip
+WardrobeStub 40061c00000008000012000000000 look
+WorldStub 200000000000000000000000000000 adventure bar box computer count label overlay
+WorldStub 200000000000010000020000000000 key keypad
+WorldStub 200000000800010000020000000000 log module start
+WorldStub 200000000800000000000000000000 media
