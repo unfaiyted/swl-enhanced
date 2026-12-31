@@ -39,4 +39,11 @@ cp "$(command -v python3)" "$T/swlpad_update.exe"; (cd "$G" && exec "$T/swlpad_u
 1"; kill $P; wait $P 2> /dev/null; ok "in all that nothing was changed" "$(state)" "$with"
 ok "removes" "$(line remove; state)" "0
 $before"; ok "no folder is left behind" "$(command ls "$T/tmp" | wc -l)" 0; ok "nothing but the name of the mod was sent" "$(sed 1d "$T/log" | grep -E '^/(releases|files)' | cut -d'|' -f2- | sort -u)" " swl-enhanced | "
+# where the game may be, with an invented home: in Steam's list, on a memory card Steam's list does not name (Steam Deck), as a Flatpak. Both searches, get.sh and where.sh, are the same
+found() { rm -rf "$T/home" "$T/media"; mkdir -p "$T/home/$1/steamapps" "$T/media" "$2/steamapps/common"; [ -z "$3" ] || printf '"libraryfolders"\n{\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$3" > "$T/home/$1/steamapps/libraryfolders.vdf"; cp -r build/release-test/game "$2/steamapps/common/Secret World Legends"
+  ( unset SWL_DIR; export HOME="$T/home" SWL_MEDIA="$T/media" SWL_OS="$T/os"; echo ID=steamos > "$T/os"; . ./where.sh; echo "$G"; line; cat "$2/steamapps/common/Secret World Legends/swlpad.version" ); }
+want() { printf '%s\n0\n%s' "$1/steamapps/common/Secret World Legends" "$V"; }; V=$(cd "$T/at" && sed -n 's/.*swl-enhanced-\(.*\)\.zip$/\1/p' */SHA256SUMS | grep -v pre | sort -V | tail -1)
+L="$T/other drive"; ok "finds the game in a library of Steam's list" "$(found .local/share/Steam "$L" "$L")" "$(want "$L")"
+L="$T/media/deck/my card"; ok "on a memory card that is mounted elsewhere than Steam's list says" "$(found .local/share/Steam "$L" /run/media/gone)" "$(want "$L")"; ok "on SteamOS it says to leave Steam Input on" "$(said 'leave Steam Input on')" 1; ok "and the line for the shader DLLs is one without the folder" "$(said 'get.sh | bash -s -- directx')" 1
+L="$T/home/.var/app/com.valvesoftware.Steam/data/Steam"; ok "with Steam as a Flatpak" "$(found .var/app/com.valvesoftware.Steam/data/Steam "$L")" "$(want "$L")"
 [ $bad = 0 ] && echo "PASS one line, Linux"; exit $bad

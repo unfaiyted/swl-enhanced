@@ -105,7 +105,7 @@ All this is on when you say yes to Perf at the first start. Every part is a swit
 **Missing**
 
 - Windows over a longer time: a first try worked, but how much Perf gains there is not measured ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
-- Steam Deck: not tried yet, planned ([docs/roadmap.md](docs/roadmap.md#steam-deck-wanted))
+- Steam Deck: prepared, but nobody has tried it yet: [docs/steam-deck.md](docs/steam-deck.md)
 - Controllers other than the DualSense only work if they appear as an Xbox-style one
 - Light bar, adaptive triggers and motion
 - Names in character creation need a keyboard, and so does the login with name and password
@@ -132,7 +132,7 @@ Install the game in Steam and start it once. Then close it and its launcher.
 curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
-Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
+Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller). On a Steam Deck leave it on for the built-in controls: [docs/steam-deck.md](docs/steam-deck.md).
 
 **Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one; **"Update now"** there does it for you: after a short question it gets the new version, checks it, closes the launcher, installs and opens the launcher again. If that fails, nothing has changed, and it shows this line to paste. **"Update automatically"** beside it is off at first; switched on, new versions go in by themselves while the launcher is open, and the panel says so. You can start the game at any time.
 
@@ -166,6 +166,7 @@ For trying out what is not finished; for now that is all there is. The line reme
 | Only finished ones again | `-Stable` | `stable` |
 | One version by its number, also an older one | `-Version 0.1.0` | `version 0.1.0` |
 | Something does not work: a report for us, without names | `-Report` | |
+| The game stutters badly: Microsoft's shader compiler (96 MB) | | `directx` |
 
 It never goes back to an older version by itself. After `-Version` the short line updates again.
 
@@ -191,7 +192,7 @@ The installer when you run it, and once a day our panel in the game's launcher, 
    ```
 
    It fetches the compilers and other people's files (about 700 MB on disk, checked by hash), builds everything with the fonts and maps of your own game, and copies the result into the game's folder. It looks for the game in all your Steam libraries. If it does not find it: `SWL_DIR="/path/to/Secret World Legends" ./start.sh`
-4. In Steam, turn **Steam Input off** for the game (Properties > Controller). The DLL reads the controller itself.
+4. In Steam, turn **Steam Input off** for the game (Properties > Controller). The DLL reads the controller itself. On a Steam Deck leave it on for the built-in controls: [docs/steam-deck.md](docs/steam-deck.md).
 5. Start the game. If it was running, restart it once.
 
 **Check that it works:** in the world the cross hotbar is at the bottom, and **Options** opens the main menu.
@@ -204,7 +205,7 @@ The installer when you run it, and once a day our panel in the game's launcher, 
 
 | What you see | What helps |
 |---|---|
-| The controller does nothing | Is Steam Input off? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
+| The controller does nothing | Is Steam Input off (on a Steam Deck: on, with a "Gamepad" layout)? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
 | The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why. `Launcher=0` in `swlpad.ini` switches this part off |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
 | The game stutters badly | `./install-directx.sh`: Proton's own shader compiler cannot build this game's shaders |

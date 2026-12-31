@@ -1,0 +1,58 @@
+# Steam Deck: first trial
+
+**Nobody has run the mod on a Steam Deck yet.** What stands here comes from reading our own scripts and from what is generally known about the Deck. It is written for the first person who tries it. About half an hour, best with a keyboard for the first part.
+
+## What should work, and what is not known
+
+| | |
+|---|---|
+| Installing | `get.sh` needs `bash`, `curl`, `python3` and `sha256sum`. It writes only into the game's folder and a temporary one, needs no `sudo` and changes nothing of SteamOS, so the read-only system should be no obstacle. That SteamOS brings all four along is expected, not seen |
+| Game on a memory card | The script asks Steam's own list of libraries, and then looks at everything mounted under `/run/media`. Tried with neither |
+| Steam as a Flatpak, on other systems | Its two usual folders are looked at. Not tried |
+| Updating | The button in the launcher and "Update automatically" need no terminal, so they should work in the gaming mode. Not tried. The line to paste, shown if an update fails, needs the desktop mode |
+| The built-in controls | See below. The most uncertain part |
+| Buttons in our pictures | PlayStation shapes. On the Deck: Cross is A, Circle is B, Square is X, Triangle is Y, L1/R1 and L2/R2 have the same names |
+| Speed | The switches in Perf were measured on a desktop computer only |
+
+## Steam Input: on, for the built-in controls
+
+For a DualSense on a computer we say "turn Steam Input off", because the mod reads that controller itself. **For the Deck's own controls that advice should be wrong.** As far as we know they reach a game as an Xbox-style controller only through Steam Input. The mod can read such a controller.
+
+- Leave Steam Input **on**, and choose a **Gamepad** layout for the game: Controller settings > the current layout > Templates > one whose name begins with "Gamepad". Steam may otherwise choose keyboard and mouse for this game, as it does not name controller support itself. Then the mod sees no controller at all.
+- The back buttons do nothing in the mod by themselves. In Steam's layout they can stand for another button.
+- **A DualSense connected to the Deck** is the other case: by USB, with Steam Input off for that controller, the mod reads it directly.
+- Not known: whether Steam's controller is there while the game's launcher is in front, and whether Steam moves the mouse with it at the same time. Then one press could count twice there.
+
+## The trial
+
+1. In the gaming mode: install the game, start it once, let the launcher finish, and close both. Note whether the game itself runs at all; if not, stop here, the mod cannot help with that.
+2. Hold the power button > **Switch to Desktop**. Open **Konsole**. For the keyboard on the screen press the Steam button and X.
+3. Paste this line and press Enter. It takes the newest test version:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
+   ```
+
+   It should end with "Done". If it does not find the game, put the folder into the line: `... | SWL_DIR="/run/media/.../steamapps/common/Secret World Legends" bash -s -- pre`. If it says that something is missing, stop and note what. Do not unlock the system for it.
+4. **Return to Gaming Mode.** On the game's page: the controller symbol > choose a "Gamepad" layout from the templates. Steam Input stays on.
+5. **Start the game and look at the launcher.** Is our panel there, with "Play with: ..."? Does it show a controller, or "No controller found"? Try the D-pad and A. Does one press do one thing? If the controls do nothing, use the touch screen.
+6. **Enter the world** and answer "How do you want to play?" with the controller. Then try: walking, the camera, the hotbar with L2 and R2, the main menu, a fight. Can the text be read at 1280x800?
+7. **Speed:** stand still in Agartha for a minute and read the frame rate from the Deck's own display (the "..." button > Performance). Type `/perf` in the chat if a keyboard is there.
+8. **Sleep:** press the power button, wait a minute, wake it up. Are the controls still there?
+9. **Update**, when the next version is out: "Update now" in the panel, in the gaming mode. Later "Update automatically".
+
+**Taking it out again**, in the desktop mode:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- remove
+```
+
+## If the controls do nothing
+
+Look into `swlpad.log` in the game's folder. "controller 0 connected" means that the mod sees Steam's controller. If that line is missing, the layout is probably keyboard and mouse: choose a "Gamepad" template and start the game again. If it is still missing, turn Steam Input off once and note whether that changes anything; we expect that it does not help.
+
+## What we need to know afterwards
+
+- Where the game was installed (inside or memory card), and what the script said at the end
+- The lines about controllers in `swlpad.log`
+- For steps 5 to 9: works, does not work, or odd, with a photo if something looks wrong

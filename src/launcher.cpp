@@ -131,7 +131,7 @@ static int ask(const wchar_t* text, UINT kind) { logf_("asked or said: %.60ls", 
 static void sayLine(const wchar_t* why) {
     wchar_t t[1400]; const bool windows = onWindows(); const wchar_t* const line = windows ? updater::lineWindows : updater::lineLinux;
     _snwprintf(t, 1400, windows ? L"%ls Nothing was changed.\n\nYou can update by hand: close the launcher, open PowerShell from the Start menu, paste this line and press Enter. No administrator is needed.\n\n%ls\n\nCopy the line?"
-        : L"%ls Nothing was changed.\n\nYou can update by hand: close the launcher, open a terminal, paste this line and press Enter.\n\n%ls\n\nCopy the line?", why, line); t[1399] = 0; if (ask(t, MB_OKCANCEL | MB_ICONINFORMATION) == IDOK) logf_(updater::copyText(line) ? "the line is copied" : "the line could not be copied");
+        : L"%ls Nothing was changed.\n\nYou can update by hand: close the launcher, open a terminal (on a Steam Deck in the desktop mode), paste this line and press Enter.\n\n%ls\n\nCopy the line?", why, line); t[1399] = 0; if (ask(t, MB_OKCANCEL | MB_ICONINFORMATION) == IDOK) logf_(updater::copyText(line) ? "the line is copied" : "the line could not be copied");
 }
 static void update(const wchar_t* v) {
     wchar_t dir[MAX_PATH], t[1000]; DWORD n = GetModuleFileNameW(0, dir, MAX_PATH); if (!n || n >= MAX_PATH) { sayLine(L"The name of the game's folder is too long for this."); return; } if (wchar_t* e = wcsrchr(dir, L'\\')) *e = 0;

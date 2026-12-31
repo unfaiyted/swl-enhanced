@@ -15,18 +15,19 @@ if [ ! -f "$G/SecretWorldLegendsDX11.exe" ] && [ ! -f "$G/SecretWorldLegends.exe
 [ -w "$G" ] || { echo "you may not write in the game's folder"; exit 1; }
 export SWL_DIR="$G"
 case "$1" in
-directx) tools/directx.sh; exit;;
-remove) tools/directx.sh remove; SWL_BUILD="$PWD/mod" tools/install.sh remove; exit;;
+directx) bash tools/directx.sh; exit;;
+remove) bash tools/directx.sh remove; SWL_BUILD="$PWD/mod" bash tools/install.sh remove; exit;;
 esac
 sha256sum -c --quiet SHA256SUMS || { echo "these files are damaged, download the zip again"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; cp -r mod/. "$T/"
 echo "adding the fonts, icons and maps of your game (a few seconds) ..."
-tools/addgame.sh "$G" "$T/ui/SwlPad" || { echo "that did not work, nothing was changed. Is the game downloaded completely?"; exit 1; }
+bash tools/addgame.sh "$G" "$T/ui/SwlPad" || { echo "that did not work, nothing was changed. Is the game downloaded completely?"; exit 1; }
 if [ ! -e "$G/swlpad.ini" ]; then
   if [ "$1" = native ]; then export SWL_MODE=native; fi   # else the game asks: docs/native.md
 elif [ "$1" = native ]; then echo "your settings are kept: type /padmode in the game's chat to switch"; fi
-SWL_BUILD="$T" tools/install.sh
-[ -e "$G/d3dcompiler_43.dll" ] || echo "If the game stutters badly: ./install.sh directx fetches Microsoft's shader compiler (96 MB, checked), Proton's own cannot build this game's shaders."
-echo; if grep -q "^Setup=1" "$G/swlpad.ini"; then echo "Done. Start the game. Once you are in the world it asks how you want to play. If you choose the controller, turn Steam Input off for the game in Steam (Properties > Controller)."; exit; fi
+SWL_BUILD="$T" bash tools/install.sh
+[ -e "$G/d3dcompiler_43.dll" ] || echo "If the game stutters badly: $([ -n "$SWL_LINE" ] && echo "curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- directx" || echo "./install.sh directx") fetches Microsoft's shader compiler (96 MB, checked), Proton's own cannot build this game's shaders."
+pad="turn Steam Input off for the game in Steam (Properties > Controller)"; ! grep -qs "^ID=steamos" "${SWL_OS:-/etc/os-release}" || pad="leave Steam Input on for the built-in controls and choose a layout template whose name begins with \"Gamepad\" for the game (not tried yet; docs/steam-deck.md on the project's page)"
+echo; if grep -q "^Setup=1" "$G/swlpad.ini"; then echo "Done. Start the game. Once you are in the world it asks how you want to play. If you choose the controller, $pad."; exit; fi
 if grep -q "^Mode=2" "$G/swlpad.ini"; then echo "Done. Start the game, or restart it once if it is running. For the settings hold Alt and click the small button under the bar at the top, or type /pad in the chat."; exit; fi
-echo "Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it, or restart it once if it is running."
+echo "Done. With a controller: $pad. Then start the game, or restart it once if it is running."

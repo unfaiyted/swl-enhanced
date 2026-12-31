@@ -57,7 +57,8 @@ LINUX (Steam with Proton)
 
 
 WITH A CONTROLLER
-  In Steam, turn Steam Input off for the game (Properties > Controller). Start the game; if it was running, restart it once.
+  In Steam, turn Steam Input off for the game (Properties > Controller). Only on a Steam Deck, for its built-in controls, leave it on and
+  choose a layout whose name begins with "Gamepad"; nobody has tried the mod there yet. Start the game; if it was running, restart it once.
   In the world the cross hotbar is at the bottom, the Options button opens the main menu, and Create + Options the settings.
 
 

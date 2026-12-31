@@ -64,11 +64,11 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
 
 ## Steam Deck (wanted)
 
-Not started; after the first release. The Deck is Linux with Proton, so much of what we have should carry over, and there is one to test on.
+Prepared by reading only; nobody has run it there. The steps for the first trial, and what is not known: [steam-deck.md](steam-deck.md).
 
-- **Install with one line** in the desktop mode, with `get.sh`. To find out: whether everything it needs is there (`curl`, `python3`), as the Deck's system is read-only; the game on a memory card
-- **Update by itself or with one press**, also from the gaming mode, where there is no terminal
-- **The controller of the Deck:** how it appears to the game with Steam Input on and off. Our DLL reads a DualSense itself and others through XInput, so the Deck's own probably comes as an Xbox-style pad through Steam Input; our advice "Steam Input off" would then be wrong there. Its pictures for the buttons, the back buttons and the touchpads
+- **Install with one line** in the desktop mode, with `get.sh`: it needs no administrator, and looks for the game on memory cards too. To confirm: that SteamOS has `curl` and `python3`
+- **Update by itself or with one press**, also from the gaming mode: built for all systems, to confirm there
+- **The controller of the Deck:** we expect it only through Steam Input, as an Xbox-style pad, so there Steam Input stays on. To confirm, also in the launcher. Then: the back buttons and the touchpads
 - **The screen:** 1280x800, 7 inches. Sizes of menus and text for it, as a proposal at the first start
 - **Perf there:** another processor, and one memory for processor and graphics card. The switches have to be measured anew; `cores` and those about memory first
 - Sleep and waking up, and the game's launcher in the gaming mode
