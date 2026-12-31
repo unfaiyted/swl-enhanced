@@ -1,13 +1,13 @@
-// On the experience line: where the next ability point (AP) and the next skill point (SP) come. As marks on the line, like the game's own bar, or as two short lines of their own below it (Xp.Points). All of them grow from the same experience as the level. See docs/hud.md.
+// On the experience line: where the next ability point (AP) and the next skill point (SP) come. As small marks inside the line, which take no room of their own (at the highest level, where there is no way to mark, the line itself is shared by the two), as marks with the game's signs, or as two short lines of their own below it (Xp.Points). All of them grow from the same experience as the level. See docs/hud.md.
 // The game says how much is missing (GetXPToNextAP, GetXPToNextSP); 0 means there is none to earn, and then nothing is shown for it. Looked at only when the game reports a change of these numbers, never by the clock.
 import com.GameInterface.Game.*;
 class SwlPadPoints {
-    static var NONE:Number = 0; static var MARKS:Number = 1; static var LINES:Number = 2; // how: the values of Xp.Points
+    static var NONE:Number = 0; static var SMALL:Number = 1; static var LINES:Number = 2; static var MARKS:Number = 3; // how: the values of Xp.Points
     static var W:Number = 278; static var X:Number = 20; static var GAP:Number = 12; static var DOWN:Number = 7; static var COL:Array = [0xFF9D2E, 0x3FD0F0]; // one of the two lines, where it begins, between them, below the line of the level; the game's orange and light blue, the first a little redder than our line for the level
     static var SIGN:Number = 15; static var OVER:Number = -5; static var UNDER:Number = 7; // the marks: room for one sign, from above the line down to its sign
     static var STATS:Array = ["e_XP", "e_XP_Billions", "e_NextXP", "e_LastXP", "e_Level", "e_XPtoNextAP", "e_XPtoNextSP"]; static var ids:Object;
     var mc:MovieClip; var two:Array; var due:Boolean; var how:Number; // two: for each kind what is missing, its line, its mark and its number, made when they are first shown. due: something has changed
-    function SwlPadPoints(p:MovieClip) { mc = SwlPadArt.clip(p, "points"); mc._visible = false; due = true; how = NONE; two = []; for (var i:Number = 0; i < 2; i++) two.push({left:0, whole:0, part:-1}); }
+    function SwlPadPoints(p:MovieClip) { mc = SwlPadArt.clip(p, "points"); mc._visible = false; due = true; how = NONE; two = []; for (var i:Number = 0; i < 2; i++) two.push({left:0, whole:0, part:-1, share:""}); }
     function heard(id:Number):Void { // a value of your character has changed: many a second in a fight, nearly all of them others
         if (due) return; if (ids == undefined) { ids = {}; var S:Object = _global.Enums.Stat; for (var i:Number = 0; i < STATS.length; i++) if (S[STATS[i]] != undefined) ids["s" + S[STATS[i]]] = true; } if (ids["s" + id]) due = true;
     }
@@ -23,6 +23,8 @@ class SwlPadPoints {
         var m:MovieClip = SwlPadArt.clip(mc, "m" + i); var x:Number = i ? 0 : -2; m._visible = false; SwlPadArt.box(m, x - 1, OVER - 1, 4, UNDER - OVER + 1, 0, SwlPadArt.GROUND, 80); var t:MovieClip = SwlPadArt.clip(m, "tick"); SwlPadArt.box(t, x, OVER, 2, UNDER - OVER, 0, COL[i], 100);
         var s:MovieClip = SwlPadArt.clip(m, "s"); sign(s, i, UNDER); two[i].mark = m; two[i].sign = s; two[i].at = undefined;
     }
+    function makeTick(i:Number):Void { var m:MovieClip = SwlPadArt.clip(mc, "k" + i); var x:Number = i ? 0 : -3; m._visible = false; SwlPadArt.box(m, x - 1, -1, 5, 6, 0, SwlPadArt.GROUND, 100); SwlPadArt.box(m, x, -1, 3, 6, 0, COL[i], 100); two[i].tick = m; } // no higher than the line with its dark edge
+    function makeShare(i:Number):Void { two[i].bar = SwlPadParty.plain(mc, "b" + i, -SwlPadFrames.LINE / 2, 0, SwlPadFrames.LINE, 2, COL[i], 100); }
     function makeNumber(i:Number):Void { var m:MovieClip = SwlPadArt.clip(mc, "n" + i); m._visible = false; sign(m, i, UNDER); two[i].number = m; two[i].text = new SwlPadEdge(m, "left", 10, UNDER - 3, 110, 12, "left", true, SwlPadArt.TEXT); }
 
     // ---- where they are ----
@@ -35,9 +37,13 @@ class SwlPadPoints {
     function read(want:Number, level:Number, x:Number, last:Number, next:Number):Boolean {
         var C:Object = CharacterBase; how = want; var some:Boolean = false; var top:Boolean = !(next > last); var i:Number; for (i = 0; i < 2; i++) {
             var o:Object = two[i]; var left:Number = want != NONE ? Number(i ? C.GetXPToNextSP() : C.GetXPToNextAP()) : 0; if (!(left > 0)) left = 0; var r:Number = -1; if (left > 0) { if (left > o.left) o.whole = left; some = true; } o.left = left; // more missing than before: a point was earned, and this is what the next one takes. So the line is right from then on, whatever GetXPPerAP says
-            if (left > 0 && want == LINES) { var per:Number = Number(i ? C.GetXPPerSP(level) : C.GetXPPerAP(level)); r = 1 - left / Math.max(left, Math.max(o.whole, per > 0 ? per : 0)); if (o.mc == undefined) makeLine(i); }
-            if (r != o.part) { o.part = r; o.mc._visible = r >= 0; if (r >= 0) o.fill._xscale = 100 * r; } }
-        marks(want == MARKS, x, last, next); numbers(want == MARKS && top); if (mc._visible != some) mc._visible = some; return some && want == LINES;
+            if (left > 0 && (want == LINES || (want == SMALL && top))) { var per:Number = Number(i ? C.GetXPPerSP(level) : C.GetXPPerAP(level)); r = 1 - left / Math.max(left, Math.max(o.whole, per > 0 ? per : 0)); if (want == LINES && o.mc == undefined) makeLine(i); } var own:Number = want == LINES ? r : -1; o.way = r;
+            if (own != o.part) { o.part = own; o.mc._visible = own >= 0; if (own >= 0) o.fill._xscale = 100 * own; } }
+        shares(want == SMALL && top); ticks(want == SMALL, x, last, next); marks(want == MARKS, x, last, next); numbers(want == MARKS && top); if (mc._visible != some) mc._visible = some; return some && want == LINES;
+    }
+    function ticks(on_:Boolean, x:Number, last:Number, next:Number):Void { for (var i:Number = 0; i < 2; i++) { var o:Object = two[i]; var p:Number = on_ ? place(o.left, x, last, next) : -1; var at:Number = p < 0 ? undefined : Math.round(SwlPadFrames.LINE * p) - SwlPadFrames.LINE / 2; if (at == o.place) continue; o.place = at; if (p >= 0 && o.tick == undefined) makeTick(i); o.tick._visible = p >= 0; if (p >= 0) o.tick._x = at; } }
+    function shares(on_:Boolean):Void { // the highest level: how far each point is, in the line itself, one above the other; one alone has all of it
+        var both:Boolean = two[0].left > 0 && two[1].left > 0; for (var i:Number = 0; i < 2; i++) { var o:Object = two[i]; var v:Boolean = on_ && o.left > 0; var now:String = v ? o.way + (both ? "h" : "f") : ""; if (now == o.share) continue; o.share = now; if (v && o.bar == undefined) makeShare(i); o.bar._visible = v; if (v) { o.bar._xscale = 100 * Math.max(0, Math.min(1, o.way)); o.bar._yscale = both ? 100 : 200; o.bar._y = both && i ? 2 : 0; } }
     }
     function marks(on_:Boolean, x:Number, last:Number, next:Number):Void {
         var a:Array = []; var i:Number; var half:Number = SwlPadFrames.LINE / 2; for (i = 0; i < 2; i++) { var p:Number = on_ ? place(two[i].left, x, last, next) : -1; a.push(p < 0 ? undefined : Math.round(2 * half * p) - half); if (p >= 0 && two[i].mark == undefined) makeMark(i); }

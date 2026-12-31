@@ -140,7 +140,9 @@ The large ones are opened a few times in an hour, so they are made at the openin
 
 **The chat was missing in that measurement.** Its lines come in through the loading of `chat.xml`, outside our step, so the meter did not see them. The client's own chat window is native code, ours is Flash: `SwlPadLog.take()` removed and rebuilt every visible line (two texts each, several formats) whenever any line came, also for a tab nobody looked at. Now a line for another tab draws nothing, and the open tab is drawn at most every 200 ms (`CALM`). The meter has two new parts, "chat: lines coming in" and "chat: lines drawn". Test: scene `chatflood`. What it cost in the game is not known yet.
 
-One minute, half of it a fight, measured in the game with the first version of the meter: 3.21 ms a step, of which up to 0.57 were the measuring; the slowest step 31 ms. What was changed after it, **not run in the game yet**:
+**Measured again in the game with 0.1.0-pre.7 (2026-12-31), one minute, 49% of it a fight:** 1.39 ms a step instead of 3.21, 82 ms of each second; the slowest step 14 ms instead of 31. In a fight with no window open 1.33, so no more than at rest. The measuring itself is 0.07 of it. **The chat is not what costs in a fight:** 140 lines came in, 18 times something was drawn, together 0.05 ms a step (0.035 its clock, 0.008 taking lines in, 0.007 drawing). A native chat window would win nothing here. What is left: `state.xml`, asking and reading, 0.27; what lies between the parts, 0.19; the clocks' own turn, 0.12; `movedclock` 0.10; keys 0.09; health and effects 0.08. The slowest step was the quest list (10 ms), rare.
+
+Before: one minute, half of it a fight, measured in the game with the first version of the meter: 3.21 ms a step, of which up to 0.57 were the measuring; the slowest step 31 ms. What was changed after it:
 
 | part | ms a step, longest | what it did | now |
 |---|---|---|---|
