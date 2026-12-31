@@ -18,6 +18,8 @@
 - **Builds are in the Abilities window as well,** as the last tab or with Square: the same page, with a list of all that will change
 - **A build on a slot.** Where you fill the hotbars, with the controller and with mouse and keyboard, there is a new group "Builds". One press puts the build on. The slot shows its first weapon and its name, and a gold line while you wear it. In a fight, or when an item of it is not with you, it does nothing and says why. A slot keeps the build by its name: after renaming it, choose it again. "Save as a new build" can go on a slot, too; it never replaces one. Afterwards they rest for a moment, 3 and 10 seconds. Not tried in the game yet
 - **Buying another place for a build,** when all are used. It shows the price and what you have, asks, and then the game asks once more. Not tried in the game yet
+- **Names, signs or fight numbers that suddenly fill the screen** can be tracked down now. It happens rarely, probably without our mod too, and the cause is not proven. When something is bigger than the game ever makes it, a line about it goes into `swlpad.log`, without names or chat. If you see it, mark the moment: `/perf mark big`, or "Mark this moment" on a slot, also with Perf off. Then all sizes on the screen are written down
+- **"Fight text and names never fill the screen"**, a setting of the addon Looks, off at first: names and signs are drawn flat, without the game's extra camera, and a wrong size is put back within a quarter of a second. Nothing is hidden. Not tried in the game yet
 
 ## 0.1.0-pre.8, 2026-12-31
 
