@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **Report a problem.** When the game crashed, stood still or something looks wrong: a button in our panel in the launcher, a row in the settings, or `/padreport` and what happened in the chat. It makes one zip on your computer with what helps us, and sends nothing. You look at it and give it to us, or not. No names, no chat, nothing of your account and no memory of the game is in it. On Windows and on Linux. Not tried on real Windows yet
+- **After a game that did not close properly the launcher asks once** whether to make a report: Yes, Not now or Never ask. Setting: "Ask for a report after a bad end"
+- **The mod's logs of the last five starts are kept,** and a crash leaves a small note about where it happened. Needs a restart of the game
 - **R1 dodges whatever key the dodge has in the game.** It pressed Shift, so it did nothing for anybody who had given the dodge another key. Now it needs no key at all: the game is told directly, with the way the stick points, and decides as ever whether you may dodge. Not tried in the game yet
 - **Buttons follow the keys you have changed in the game.** Jumping, sprinting, talking, the hotbar's abilities, walking and the game's windows use the key the game has for them now, no longer the one it comes with. If something has no key, the screen says so once; an ability works all the same. A key you put into swlpad.ini yourself stays. Not tried in the game yet
 - **Things for a mission have their picture in the list of what you got,** such as a rat corpse or a lump of coal. The game keeps them in a bag of their own, where the list did not look. Not tried in the game yet
