@@ -10,14 +10,13 @@ class SwlPadDeskTarget {
 
     // ---- settings ----
     function usual(k:String):Number { // what counts while nothing is in the file. As in src/mapper.h, also that the two names of the first trial (FreeClicks, ClickWay) still count
-        if (host.way == 2 && (k == "TabKey" || k == "ClickTarget" || k == "KeepTarget" || k == "ViewButton" || k == "NoAttack")) return 0; /* with extra hotbars all of this stays the game's */ if (k == "TabKey" || k == "ClickTarget") return 1; if (k == "KeepTarget") return host.num("TabKey") != 0 || host.num("ClickTarget") != 0 ? 1 : 0; if (k != "ViewButton" && k != "NoAttack") return undefined; return host.num("FreeClicks") != 0 && (host.num("ClickWay") == 2) == (k == "NoAttack") ? 1 : 0;
+        if (host.way == 2 && (k == "TabKey" || k == "ClickTarget" || k == "KeepTarget" || k == "ViewButton" || k == "NoAttack" || k == "LeftClick" || k == "RightClick")) return 0; /* with extra hotbars all of this stays the game's */ if (k == "TabKey" || k == "ClickTarget") return 1; if (k == "KeepTarget") return host.num("TabKey") != 0 || host.num("ClickTarget") != 0 ? 1 : 0; if (k == "LeftClick" || k == "RightClick") return host.num("NoAttack"); /* the older name, for both */ if (k != "ViewButton" && k != "NoAttack") return undefined; return host.num("FreeClicks") != 0 && (host.num("ClickWay") == 2) == (k == "NoAttack") ? 1 : 0;
     }
     static function rows():Array { // for the window, see SwlPadDeskPage.rows
-        return [{k:"TabKey", name:"Tab is the next enemy", kind:"b", about:"With Shift the one before. It only chooses and never attacks, and only among enemies on the screen. Off: Tab is the potion, as in the game. The potion is on the first hotbar, too."},
+        return [{k:"TabKey", name:"Tab is the next enemy", kind:"b", about:"With Shift the one before. It only chooses and never attacks, and only among enemies on the screen. Off: Tab does nothing by itself, and can be the key of a slot. The potion is on the first hotbar."},
             {k:"ClickTarget", name:"A click on somebody makes them your target", kind:"b", about:"While there is a pointer: with Alt, or always if the right button turns the view. It never attacks. If people stand close together, Tab helps."},
             {k:"KeepTarget", name:"Your enemy stays the target", kind:"e", list:[0, 1, 2], words:["No", "Until another", "Until you change"], about:"Until another: until you aim at somebody else. No: as in the game, which drops the one you chose after half a second."},
-            {k:"NoAttack", name:"Clicks do not attack", kind:"b", about:"Not tried in the game yet. A click still talks and opens doors, and the view stays on the mouse. The two abilities of the mouse buttons are on the first hotbar, with their keys."},
-            {k:"ViewButton", name:"The right button turns the view", kind:"b", about:"Not tried in the game yet. The pointer is always there, and the view turns only while you hold the right button. No click attacks, talks or opens; F talks and opens."}];
+            {k:"ViewButton", name:"The right button turns the view", kind:"b", about:"Not tried in the game yet. The pointer is always there, and the view turns only while you hold the right button. No click attacks, talks or opens; F talks and opens. What the buttons do without this is under \"Keys\"."}];
     }
     function config():Void { on_ = host.num("TabKey") != 0 || host.num("ClickTarget") != 0; clicks = host.num("ClickTarget") != 0; keep = host.num("KeepTarget"); }
 
