@@ -43,7 +43,7 @@ swf('MissionJournalWindow', *kinds, export(_Icon_Mission_Story=11, _Icon_Modifie
 swf('DialogueController', *kinds, export(_Icon_Modifier_Hard=11, _Icon_Modifier_Easy=13)); swf('TargetInfo', *kinds, export(MT_Boss=14))
 swf('CharacterSheet2D', *kinds, sprite(30, place(12, 1, 'm_Watermark', tint)), sprite(31, *(place(30, i + 1, 'icon_chakra_%d' % i, new=i > 4, colour=tint if i == 3 else None) for i in range(1, 7)), place(30, 9, 'icon_firstweapon')), sprite(33, place(11), place(12, 2)),
     sprite(34, place(33, 1, 'm_NameBox')), export(Equipment=31, CharacterSheet2DContent=34, ItemBackground_Plain=11, ItemStroke_Chakra3=12, Item_Other=13))
-swf('DressingRoom', *kinds, export(Slot_1=11, Slot_12=12)); swf('SkillHiveSimple', *kinds, export(BladesIcon=14, ReCastTimeIcon=11, OtherIcon=12)) # there is no ChallengeJournal: a file may be missing
+swf('DressingRoom', *kinds, export(Slot_1=11, Slot_12=12)); swf('GroupSearch', *kinds, export(TankIconEnabled=11, TankIconDisabled=12, HealerIconEnabled=14)); swf('SkillHiveSimple', *kinds, export(BladesIcon=14, ReCastTimeIcon=11, OtherIcon=12)) # there is no ChallengeJournal: a file may be missing
 for i, n in enumerate(('player', 'shop', 'marker', 'boss', 'npc', 'hotspot')):
     x, y, z, packed, down = 9 + i, 12, 4 - i % 2, i > 2, i % 3 == 0; px = noise(x * y * z) if not packed else b''.join(bytes([128 | x * 2 - 1]) + noise(z) + bytes([x * 2 - 1]) + noise(x * 2 * z) for _ in range(y // 4))
     put('Data/Gui/Default/gfx/WorldmapGUI/minimap_%s.tga' % n, bytes([3, 0, 10 if packed else 2]) + bytes(9) + w(x, y) + bytes([z * 8, 32 if down else 0]) + b'abc' + px)
