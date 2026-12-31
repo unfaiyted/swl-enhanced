@@ -75,6 +75,7 @@ jobs:
             build/test/consts.exe
             build/test/update_standin.exe
             build/test/fakeprogram.exe
+            build/test/crashgame.exe
           if-no-files-found: error
           retention-days: 5
 
@@ -130,6 +131,11 @@ jobs:
         if: ${{ !cancelled() }}
         shell: powershell
         run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe -Consts made\test\consts.exe
+      # Ways to crash that Wine does not have, Windows' own records, and the report made of it
+      - name: Report a problem
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: .\test\release\report.ps1 -Package $env:UNPACKED -Crash made\test\crashgame.exe
 
   release:
     name: Pre-release, or a draft

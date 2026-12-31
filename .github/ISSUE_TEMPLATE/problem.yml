@@ -1,0 +1,27 @@
+name: Report a problem
+description: The game crashed, stood still, or something looks or works wrong
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read what you write here, and the file you add.** Please leave out names of characters and accounts. Never add `MiniDump.dmp`, `ClientLog.txt` or the launcher's logs: they can hold your login.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A few short sentences are enough.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The report
+      description: The file swl-report-....zip. Drag it into this box. In the launcher or in the game, "Report a problem" makes it. You can look inside first. It is fine to leave this empty.
+  - type: input
+    id: version
+    attributes:
+      label: Version of SWL Enhanced
+  - type: input
+    id: system
+    attributes:
+      label: Windows or Linux
