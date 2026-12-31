@@ -2,6 +2,10 @@
 
 ## Not released
 
+- **`/perf record` before a dungeon, `/perf record stop` after it,** and there is a report of the whole run: frames a second in fights and outside, every hitch with what is known about its cause, and what our interface cost. In between you have nothing to do: it goes on through loading screens, deaths and a reload of the interface, a crash loses at most the last second, and it ends by itself after two hours or when you log out. No names and no chat are in it, only counts. Needs the addon Perf. Not tried in the game yet
+- **A long fight no longer pushes whispers and group chat out of our chat window.** The window kept the last 300 lines of all tabs together, and a fight writes that in minutes. Now each tab has its own 120, and the messages of the fight go first
+- **Our chat window costs less in a big fight.** Lines of a fight come in a few at a time, those nobody would see are not prepared, and a line that is already there only moves when new ones come. What somebody says is still shown at once
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet
