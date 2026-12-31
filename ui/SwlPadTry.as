@@ -9,7 +9,7 @@ class SwlPadTry {
     function row(key:String):Void { // the setting that is chosen now; undefined: none, or the window is closed
         var now:Array = parts(key); word = key == undefined ? "" : key.split(".")[0]; if (now.join() == lit.join()) return; var was:Array = lit; lit = now; var i:Number;
         for (i = 0; i < was.length; i++) if (!has(was[i])) one(was[i], false); for (i = 0; i < now.length; i++) { var old:Boolean = false; for (var j:Number = 0; j < was.length; j++) if (was[j] == now[i]) old = true; if (!old) one(now[i], true); }
-        held = moved == true || (px != undefined && (_root._xmouse != px || _root._ymouse != py)); /* the click can come before our next step */ moved = false; if (key != undefined) aim(STEPS);
+        look(); held = moved == true; moved = false; /* the click can come before our next step */ if (key != undefined) aim(STEPS);
     }
     function one(p:String, v:Boolean):Void { if (p == "Quests") host.tracker.preview(v); else if (p == "Frames") host.frames.preview(v); else if (p == "Party") host.party.preview(v); else if (p == "Cast") host.cast.preview(v); else if (p == "Dodge") host.dodge.preview(v); else if (p == "Loot") host.gains.preview(v); }
     function clips():Array {
@@ -23,7 +23,11 @@ class SwlPadTry {
         var l:Number = v.x + EDGE; var r:Number = v.x + v.width - w - EDGE; var u:Number = v.y + EDGE; var P:Array = [[mx, my], [l, my], [r, my], [mx, u], [l, u], [r, u]]; var best:Number; for (i = 0; i < P.length; i++) { var n:Number = over(P[i][0], P[i][1], w, h, a); if (best == undefined || n < best - 1) { best = n; x = P[i][0]; y = P[i][1]; } }
         left = steps; if (!steps) { mc._x = x; mc._y = y; }
     }
-    function again():Void { aim(0); late = true; }
-    function under():Boolean { return mc._xmouse >= 0 && mc._ymouse >= 0 && mc._xmouse <= SwlPadMenu.W && mc._ymouse <= SwlPadMenu.H; }
-    function frame():Void { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (px != undefined && (nx != px || ny != py)) moved = true; px = nx; py = ny; if (held && left > 0) { if (under()) return; held = false; } if (late) { late = false; if (lit.length) aim(STEPS); } if (left > 0) { mc._x += (x - mc._x) / left; mc._y += (y - mc._y) / left; left--; } }
+    function again(ox:Number, oy:Number, k:Number):Void { // its size was fitted anew, which has put it in the middle; ox, oy, k: where it stood, and its scale. A changed setting does this, too, so under the mouse it goes back to where it was
+        if (held && k == mc._xscale) { var nx:Number = mc._x; var ny:Number = mc._y; mc._x = ox; mc._y = oy; if (under()) { aim(STEPS); return; } mc._x = nx; mc._y = ny; }
+        aim(0); late = true;
+    }
+    function look():Void { var M:SwlPadMouse = host.mouse; var nx:Number = M.live ? M.x : _root._xmouse; var ny:Number = M.live ? M.y : _root._ymouse; if (px != undefined && (nx != px || ny != py)) moved = true; px = nx; py = ny; } // the pointer of the game, or the one the DLL tells of
+    function under():Boolean { var p:Object = host.mouse.at(mc); return p.x >= 0 && p.y >= 0 && p.x <= SwlPadMenu.W && p.y <= SwlPadMenu.H; }
+    function frame():Void { look(); if (held && left > 0) { if (under()) return; held = false; } if (late) { late = false; if (lit.length) aim(STEPS); } if (left > 0) { mc._x += (x - mc._x) / left; mc._y += (y - mc._y) / left; left--; } }
 }

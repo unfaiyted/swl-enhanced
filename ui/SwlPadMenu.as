@@ -13,7 +13,7 @@ class SwlPadMenu {
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; stop_(); if (!v) { seen.row(undefined); kept[page] = rows.row; SwlPadCfg.flush(); return; } SwlPadArt.place(mc, W, H); turn(page);
     }
-    function fit():Void { if (open) { SwlPadArt.fit(mc, W, H); seen.again(); } } // while its own size is being changed
+    function fit():Void { if (open) { var ox:Number = mc._x; var oy:Number = mc._y; var k:Number = mc._xscale; SwlPadArt.fit(mc, W, H); seen.again(ox, oy, k); } } // while its own size is being changed
     function turn(p:Number):Void { if (page != p) kept[page] = rows.row; page = p; rows.where = "all of \"" + pages[p].name + "\""; rows.show(pages[p].rows, kept[p] > 0 ? kept[p] : 0); redraw(); }
 
     // Circle: out of a question or the list of actions; see SwlPadBar.deep
