@@ -160,7 +160,7 @@ class SwlPadBar {
     var besides:Boolean;
     function press(b:Number):Void {
         presses_++; tip.gone(); if (b == SwlPadMenu.CROSS && getTimer() - cameAt < 350) return; // the second half of a double press must not choose something on the screen that the first one opened
-        if (b != TOUCH) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
+        if (b != TOUCH || shown == 29) { SwlPadSound.before(); screens[shown].press(b); SwlPadSound.after(b); return; }
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { while (i + 1 < RING.length && RING[i + 1] > 70 && !screens[RING[i + 1]].has()) i++; /* effects and signs only while there are some */ if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
 

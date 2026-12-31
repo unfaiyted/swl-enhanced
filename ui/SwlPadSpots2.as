@@ -59,8 +59,8 @@ class SwlPadSpots2 {
         return SwlPadSpot.hit(o.w, x, y) ? {key:"", wheel:SwlPadSpots.steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN)} : undefined;
     }
     static function s29(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the dressing room: the colours
-        var p:Object = s.piece(); var most:Number = p == undefined || s.named() ? 0 : p.kids.length; if (!(most > 1)) return undefined; var D:Number = SwlPadWardrobe.DOTS; var L:Number = SwlPadWardrobe.LINE; var from:Number = most > D ? Math.max(0, Math.min(most - D, (Math.floor(s.colour / L) - 1) * L)) : 0;
-        for (var c:Number = 0; c < D && from + c < most; c++) if (SwlPadSpot.seen(s.dots[c].mc) && SwlPadSpot.hit(s.dots[c].paint, x, y)) { var i:Number = from + c; return {key:"d" + i + "/" + c, box:s.dots[c].paint, chosen:s.colour == i, wheel:SwlPadSpots.steps(h, SwlPadMenu.LEFT, SwlPadMenu.RIGHT), pick:function() { s.said = ""; s.colour = i; s.changed(); s.redraw(); }}; }
+        var p:Object = s.piece(); var most:Number = p == undefined || s.named() ? 0 : p.kids.length; if (!(most > 1)) return undefined; var from:Number = s.low.first();
+        for (var c:Number = 0; c < SwlPadWardrobe.DOTS && from + c < most; c++) if (SwlPadSpot.seen(s.low.dots[c].mc) && SwlPadSpot.hit(s.low.dots[c].paint, x, y)) { var i:Number = from + c; return {key:"d" + i + "/" + c, box:s.low.dots[c].paint, chosen:s.colour == i, wheel:SwlPadSpots.steps(h, SwlPadMenu.LEFT, SwlPadMenu.RIGHT), pick:function() { s.sure.no(); s.said = ""; s.colour = i; s.changed(); s.redraw(); }}; }
         return undefined;
     }
     static function s30(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // looking at another player: the places on the body, and the clothes

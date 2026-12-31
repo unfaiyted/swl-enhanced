@@ -12,4 +12,5 @@
   <Value name="SwlPadChatHid" value="no" />
   <Value name="SwlPadChatWay" value="unknown" />
   <Value name="SwlPadTips" value="none" />
+  <Value name="SwlPadLooks" value="none" />
 </Root>

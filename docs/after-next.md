@@ -37,3 +37,6 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 - **A slot that is on looks it,** with a lit edge, so that you see in a fight what is running.
 - **Each of them rests for a moment after a press** (as `Pause` in `src/mapper.h` does for our other commands), drawn as a cooldown. "Off" always works at once, only "on" waits.
 - Open: does sprinting by itself also start after a zone change or getting up again, or only after the first run by hand?
+
+- Built on 2026-12-31, not tried in the game: see lore.md. Times there: 197 ms to open and 85 ms to close, before
+- To be looked at in the game: the heights of the parts of the body, which way the stick turns, walls behind you, whether the client makes you see-through from near, and that the camera is right again after closing
