@@ -202,10 +202,11 @@ AgentSystem 8000000000000018 GetAgentOverride GetAgentRecoverTime GetMissionRefr
 AgentSystem 40000000008000000000000018 GetAgents GetMissionsByStarRating
 AgentSystem 8000000000000010 IsMissionActive
 AgentsStub 10 accept begin gear lend start wear
-AgentsStub 8000010000000018 agent go locks mission person report run start_
+AgentsStub 8000010000000018 agent go locks mission person report run
 AgentsStub 8000000000000018 chance
 AgentsStub 8 door
 AgentsStub 18 log
+AgentsStub 0 start_
 AnimaStub 8000000000000020 fire gives log one start
 AnimaStub 20 sums
 BankStub 1e000000040020a0080000100 log
@@ -308,7 +309,8 @@ GameWindows 8000 keysOf mid spots
 GameWindows 7fffffffffffffffffffffffffffff log
 GameWindows +cc00240180110000200c0000080 mission row
 GameWindows 400000a03e00820000000000a peek
-GameWindows 2000003e000200000000002 places span_
+GameWindows 2000003e000200000000002 places
+GameWindows 0 span_
 GameWindows 400000000000000000000000000 topic
 GameWindows 402000a03e00820000000000a value
 GearStub 2000000000024001012000000000 all install item log people
@@ -385,13 +387,14 @@ MapStub d00000080000000 sign
 MapStub 80000000000000f00000080000000 tell
 MiniStub 800000000000000 FindEntry MiniStub ReplaceEntry at box come draw frame start
 Modules 80000000002000000 again
-Modules 6000000 at_ tip
-Modules 21808000008000000000e000000 both_ drop fire load look start
+Modules 0 at_ both_ drop_
 Modules 200000000000000000000000000 calm
 Modules 8000000000000000000000000 cards
 Modules e000000 desk
-Modules 2000000 drop_ escapes
+Modules 21808000008000000000e000000 drop fire load look start
+Modules 2000000 escapes
 Modules 20008000008000000000e000000 tell
+Modules 6000000 tip
 MovedStub 40000000000000080 fire
 MovedStub 40000000000000000 log say
 Nametags a0002011a00008002020e000040 RefreshNametags
@@ -492,9 +495,9 @@ SwapStub 80000000000 mine report
 SwlPadAction +2800a401888100000044e000080 SwlPadAction first
 SwlPadAction 10000000c260011000808426000040 alive
 SwlPadAction +2efee5fefffecf7fe37dbfff49e79f assign
-SwlPadAction +7fffffffffffffffffffffffffffff belongings count face faces hear look path potions run setIcon set_
+SwlPadAction +7fffffffffffffffffffffffffffff belongings count face faces hear look path potions run setIcon
 SwlPadAction +2c5ea4018c81006e1044e010080 bind
-SwlPadAction 0 cool onBagCd onEnabled onGadgetCd onGadgetCdEnd onPotionCd onPotionCdEnd onQuestCd onUsed
+SwlPadAction 0 cool onBagCd onEnabled onGadgetCd onGadgetCdEnd onPotionCd onPotionCdEnd onQuestCd onUsed set_
 SwlPadAction +2c5ee4018c81006e1044e010480 describe
 SwlPadAction +2840a4018c8100000044e000080 find onCooldown onRange shade
 SwlPadAction 8000000000002000000 flash
@@ -504,8 +507,7 @@ SwlPadAction c1e24010400006e1400e010040 scan scanBag
 SwlPadAction 2c1e64010400004e1000e010400 title
 SwlPadActions c1e24010400004e10000010000 about hold name
 SwlPadActions c0020000000000610000010000 buttons groups item places tags things
-SwlPadActions c0020000000000600000010000 in_
-SwlPadActions 0 say
+SwlPadActions 0 in_ say
 SwlPadAddonData +2800a4018881000000442000080 SwlPadAddonData
 SwlPadAddonData 40000000000000010000000007 advises
 SwlPadAddonData 40000000000000010000000003 ask changed frame num open take text wanted words
@@ -513,11 +515,12 @@ SwlPadAddonData 1 does plain
 SwlPadAddonData 3 put
 SwlPadAddons +2800a4018881000000442000080 SwlPadAddons
 SwlPadAddons 841c00000000000410000000007 all asked deep drawList frame mark nameOf now redraw show tell turn word
-SwlPadAddons 3 back change leave many_ question recommend roll
+SwlPadAddons 3 back change leave question recommend roll
 SwlPadAddons 40000000000000010000000003 came draw drawPage enter more onPage strip
 SwlPadAddons 841c00000000000410040000007 card flip line make
 SwlPadAddons +2efee5fefffecf7fe37dbff349e79f config
 SwlPadAddons 40000000000000000000000003 go
+SwlPadAddons 0 many_
 SwlPadAddons 40000000000000000000000000 next peek
 SwlPadAddons 1 off standard
 SwlPadAddons 7 power
@@ -566,14 +569,15 @@ SwlPadAnimaMath 8000000000000020 inside ratio same shares whole
 SwlPadAnimaMath 20 pace push
 SwlPadAnimaMath 42000000008000000000000020 place valid
 SwlPadAnimaView 6063c10010008000812040020020 SwlPadAnimaView arc arrow between box circles corners disc dist emblem field grid half line links outline row shape sign text
-SwlPadAnimaView 42000000008000000000000020 draw figure move plus say say_
+SwlPadAnimaView 42000000008000000000000020 draw figure move plus say
+SwlPadAnimaView 0 say_
 SwlPadArrive +2800a4018881000000442000080 SwlPadArrive
 SwlPadArrive 4000000000800000000040 changed here
 SwlPadArrive +7fffffffffffffffffffffffffffff frame
 SwlPadArrive 7fffffffffffffffffffffffffffff stop
 SwlPadArt 1143e0001011c0008d280e7c0020 able
 SwlPadArt 1e60000000001200000400001 again
-SwlPadArt 67ffebfffcfafbfdcfef6fdf7ff7ff appear fade_
+SwlPadArt 67ffebfffcfafbfdcfef6fdf7ff7ff appear
 SwlPadArt +7fffffffffffffffffffffffffffff box path ring sheet style text tone work
 SwlPadArt 736be8001019e0148d284e7e0000 button
 SwlPadArt +6f7ebfb7c9af9fdcfef6ecf7fb3fb cap tab
@@ -582,6 +586,7 @@ SwlPadArt +2ffffbfffcfafbffdfef6ecf7ff7ff chosen wash
 SwlPadArt 84000000000000f00008880000000 circle
 SwlPadArt +7ffffbffffffffffffffffffffffff clip
 SwlPadArt +3ffffbfffffbffffffffffefffffff fade
+SwlPadArt 0 fade_ strip_
 SwlPadArt 67ffebfffcfafbfddfef6fdf7ff7ff fit
 SwlPadArt +2ffffbfffdfbffffdfefffefffffff glass grey mix
 SwlPadArt +6fffebfffdffffffffeffff3ffffff glyph growth letters
@@ -603,7 +608,6 @@ SwlPadArt +26cee1fefffed914e17cbf43494799 shade
 SwlPadArt +3fefebfffffeffffefffffef7ff7ff short
 SwlPadArt +fffebfffcfafbffcfef6fcf7ff7ff slide
 SwlPadArt +6f7e3fb7c9af9fdcfef6ec37fb3fb strip
-SwlPadArt 201c400048810100180e008000000c strip_
 SwlPadArt 6ffffbfffdffffffffef7fff7ff7ff wanted
 SwlPadArt +3fffe7ffffffffffffffffffffffff wipe
 SwlPadArt 47863c1001a1380c1cd224f02023f words
@@ -619,17 +623,16 @@ SwlPadBag 4002000000001000 back
 SwlPadBag 6461e04090e9500bc140c10730c8 bag deep frame gather hideTip idOf kind make onBar order redraw say settle shade show showTip
 SwlPadBag 2000000011000 carry
 SwlPadBag 404002000000051000 chosen menu
-SwlPadBag 0 extra
+SwlPadBag 0 extra still_
 SwlPadBag 2000000000000 heard
 SwlPadBag 1000 inChat
 SwlPadBag 20000000004002000000010000 page
 SwlPadBag 2060004000415002000000051040 press
 SwlPadBag 10ac61f0c380a561265b1c207c6000 rarity
 SwlPadBag 200000000000000000 remark
-SwlPadBag 400002000000051000 still_
 SwlPadBag 40000000200002000000010000 use
 SwlPadBank +2800a4018881000000442000080 SwlPadBank
-SwlPadBank 4002000000000100 across act chosen fits mailed menu press send step still_
+SwlPadBank 4002000000000100 across act chosen fits mailed menu press send step
 SwlPadBank 1c00000004002020080000100 arrived deep frame hasCabal inv key merge redraw say settle shade show showTip wanted
 SwlPadBank 4002000000000000 back heard
 SwlPadBank 100 extra hand
@@ -638,6 +641,7 @@ SwlPadBank +281ca40188850020204c2000180 look
 SwlPadBank 1c000000040020200c0000100 make
 SwlPadBank 2000000000100 remark
 SwlPadBank +7fffffffffffffffffffffffffffff rests tick win
+SwlPadBank 0 still_
 SwlPadBar +2800a4018881000000442000080 SwlPadBar makeHalf makePages start
 SwlPadBar 10000000c260011000808420000040 alive
 SwlPadBar +2efefdfefffecf7fe37dbfff49e79f applyConfig
@@ -747,8 +751,9 @@ SwlPadClaim 7fffffffffffffffffffffffffffff hideTip stop
 SwlPadClaim 40004000 make
 SwlPadClaim +7fffffffffffffffffffffffffffff rests tick wanted
 SwlPadComputer +2800a4018881000000442000080 SwlPadComputer
-SwlPadComputer 200000000000000000000000000000 alive begin box close end field fits follow from hidden hint line look move page pages plain press put read send shown tick title words_ written
+SwlPadComputer 200000000000000000000000000000 alive begin box close end field fits follow from hidden hint line look move page pages plain press put read send shown tick title written
 SwlPadComputer +7fffffffffffffffffffffffffffff like part
+SwlPadComputer 0 words_
 SwlPadCraft 40000000007c0000 CI adopt arrived place size wanted worked
 SwlPadCraft +2800a4018881000000c42000080 SwlPadCraft
 SwlPadCraft 1c0000 about answer begin go question sig
@@ -805,8 +810,7 @@ SwlPadDaily 8000010001000018 cut
 SwlPadDaily 7fffffffffffffffffffffffffffff hideTip stop
 SwlPadDaily 20000002000000000100001000000 onFull
 SwlPadDaily +7fffffffffffffffffffffffffffff rests tick
-SwlPadDaily 0 roll
-SwlPadDaily 41061c000021180008d2041000200 tick_
+SwlPadDaily 0 roll tick_
 SwlPadDaily 8000010001000000 wrap
 SwlPadDailyData 4c061e2001840a14ce501410f4351 allowed
 SwlPadDailyData 41c00000008000810001000000 challenges
@@ -838,17 +842,18 @@ SwlPadDesk a000000 use
 SwlPadDeskCap e000000 before draw
 SwlPadDeskCap 2000000 code
 SwlPadDeskCap 0 pairs
-SwlPadDeskFill e000000 SwlPadDeskFill board_ build cellOf face frame hear keys lines list load open_ redraw sentence sideOf tags things touch
+SwlPadDeskFill e000000 SwlPadDeskFill build cellOf face frame hear keys lines list load redraw sentence sideOf tags things touch
+SwlPadDeskFill 0 board_ open_ roll
 SwlPadDeskFill +80020018001000000040000080 pairs
 SwlPadDeskFill 6000000 pick take
-SwlPadDeskFill 0 roll
 SwlPadDeskPage 20000000000000000000e000000 SwlPadDeskPage clean covers frame redraw shut
 SwlPadDeskPage 2000000 answer arrange ask done heard home usual
-SwlPadDeskPage e000000 at barOf button clash escape free_ go lineOf make rows show sleep_ solid tabOf tell turn unescape_ value wake_
+SwlPadDeskPage e000000 at barOf button clash escape go lineOf make rows show solid tabOf tell turn value
 SwlPadDeskPage 6000000 fill key shapes
+SwlPadDeskPage 0 free_ sleep_ unescape_ wake_
 SwlPadDeskPage a000000 trials
-SwlPadDeskRow 20000000000000000000e000000 SwlPadDeskRow clamp config height_ inside make names put remove scale tall under width_ write
-SwlPadDeskRow 2000000 frame_
+SwlPadDeskRow 20000000000000000000e000000 SwlPadDeskRow clamp config inside make names put remove scale tall under write
+SwlPadDeskRow 0 frame_ height_ width_
 SwlPadDeskRow 6000000 pointer
 SwlPadDeskTags 20000000000000000000e000000 SwlPadDeskTags frame stop
 SwlPadDeskTags e000000 add children favourites gather header kindOf module pictures title
@@ -895,18 +900,18 @@ SwlPadFound 7fffffffffffffffffffffffffffff stop
 SwlPadFound 80000200000000 take
 SwlPadFrames +2800a4018881000000442000080 SwlPadFrames make
 SwlPadFrames 100000008260011000008420000000 alive
-SwlPadFrames +7fffffffffffffffffffffffffffff always follow frame_ game read whom xp
+SwlPadFrames +7fffffffffffffffffffffffffffff always follow game read whom xp
 SwlPadFrames +2efee5fefffecf7fe37dbff349e79f apply
 SwlPadFrames 400000000 back press room
 SwlPadFrames +3efee5fefffecf7fe37dbff349e79f below
 SwlPadFrames 10000000400000000 choose deep frame hold mark show showTip
 SwlPadFrames 100800000002000000028400000040 danger
 SwlPadFrames 100860200102842004419d20008000 dye
+SwlPadFrames 0 frame_ name_
 SwlPadFrames +7fffe7fffffffffffffffffbffffff gather lay now times write
 SwlPadFrames 800000010100000000400000000 has
 SwlPadFrames 7fffffffffffffffffffffffffffff hideTip stop
 SwlPadFrames 10286020836687f00543bd2000a060 life shields under
-SwlPadFrames 100860200106842004439d2000a040 name_
 SwlPadFrames 100000000000810000008400000000 place short
 SwlPadFrames 860200100842004411c20002000 preview sample
 SwlPadFrames 10080000000680000002850000a040 title
@@ -932,7 +937,7 @@ SwlPadGains 200000000800002000 word
 SwlPadGear +2800a4018881000800442000080 SwlPadGear
 SwlPadGear 6063c00000026005812040020000 about colour num wear
 SwlPadGear 4000002000000000 back hidden offer
-SwlPadGear 2000000000 begin binding choose equip gather leave onDialog remark takeOff titles upgrade wear_ window
+SwlPadGear 2000000000 begin binding choose equip gather leave onDialog remark takeOff titles upgrade window
 SwlPadGear 6063c00000006004812040020000 deep drawWear fits fitting frame fresh key make power redraw report say show sig tell turn work worn
 SwlPadGear 7fffffffffffffffffffffffffffff hideTip stop watchDialogs
 SwlPadGear 6063e1001802e0c58128407e0038 ldb
@@ -940,6 +945,7 @@ SwlPadGear 6063e000100260058128407e0000 places
 SwlPadGear 2060000000004000002000000000 press
 SwlPadGear 6061c00000006004812040020000 showTip
 SwlPadGear 6063c00000002004802040020000 step
+SwlPadGear 0 wear_
 SwlPadGearFigure 6063c00000006004812040020000 SwlPadGearFigure all arrow cell current draw drawCell drawHead enter numbers part rankNow
 SwlPadGearFigure 6063c00000026005812040020000 back fill ground make paint ring warn
 SwlPadGearFigure 0 disc fade
@@ -963,9 +969,9 @@ SwlPadGroup c0000000000 back
 SwlPadGroup 800000000000 bare
 SwlPadGroup 1041c000001180008d0040000000 box make option para
 SwlPadGroup +7fffffffffffffffffffffffffffff finds look rests
-SwlPadGroup 80000d0000000000 fit locked on_ tight word
+SwlPadGroup 80000d0000000000 fit locked tight word
+SwlPadGroup 0 on_ roll
 SwlPadGroup 400000000180000c0000000000 press
-SwlPadGroup 0 roll
 SwlPadGroup 7fffffffffffffffffffffffffffff stop
 SwlPadGroup 10000080000000000 take
 SwlPadGroupData +7fffffffffffffffffffffffffffff F link
@@ -1008,7 +1014,7 @@ SwlPadHotbar +281ca4018c81004800442000080 SwlPadHotbar
 SwlPadHotbar +2800a4018881000000442000080 add
 SwlPadHotbar +2efee5fefffecf7fe37dbff349e79f again fit
 SwlPadHotbar 80020000000000200000000000 back
-SwlPadHotbar c1e24010400004e10000010000 deep frame key show stop_
+SwlPadHotbar c1e24010400004e10000010000 deep frame key show
 SwlPadHotbar 400000200000010000 drop put
 SwlPadHotbar c1e24010400004e10040010000 make
 SwlPadHotbar 40000000000000000000000000 peek
@@ -1016,6 +1022,7 @@ SwlPadHotbar c0020000400000610000010000 press
 SwlPadHotbar +2efee5fefffecf7fe7fdbff349e79f redraw
 SwlPadHotbar 200000000000 standard
 SwlPadHotbar 7fffffffffffffffffffffffffffff stop
+SwlPadHotbar 0 stop_
 SwlPadHub +2800a4018881004000442000080 SwlPadHub make
 SwlPadHub 4c061e2001840214c6501410f0351 about coins count deep frame picture redraw sentence show waiting
 SwlPadHub 400000000000000000 back
@@ -1059,14 +1066,16 @@ SwlPadKept 400 own
 SwlPadKept +7fffe7fffffffffffffffff3ffffff put write
 SwlPadKept 21808000008000000000e000400 value
 SwlPadKeypad +2800a4018881000000442000080 SwlPadKeypad
-SwlPadKeypad 200000000000010000020000000000 alive begin box close end fits hidden hint keys look shown tick title up_
+SwlPadKeypad 200000000000010000020000000000 alive begin box close end fits hidden hint keys look shown tick title
 SwlPadKeypad 200000000000010000000000000000 hit press
 SwlPadKeypad +7fffffffffffffffffffffffffffff like
+SwlPadKeypad 0 up_
 SwlPadKeys +2800a4018881000000442000080 SwlPadKeys
-SwlPadKeys +7fffffffffffffffffffffffffffff add button drop frame notice on_ part put quick rest sentence tip view
+SwlPadKeys +7fffffffffffffffffffffffffffff add button drop frame notice part put quick rest sentence tip view
 SwlPadKeys 200000000100000080000200000000 bare
-SwlPadKeys 200000000000000000000000000000 covered keyOf keyOf_ room
+SwlPadKeys 200000000000000000000000000000 covered keyOf room
 SwlPadKeys 800000002800100020400000000 dismiss
+SwlPadKeys 0 keyOf_ on_
 SwlPadKeys 200000000118400080000200000000 make place
 SwlPadKeys 200000000000400080000000000000 once
 SwlPadKeys 20840003d98100480008600000000 open
@@ -1076,7 +1085,7 @@ SwlPadKeys 7fffffffffffffffffffffffffffff stop
 SwlPadLater +2800a4018881004000442000080 SwlPadLater frame
 SwlPadLayout +2800a4018881004000442000080 SwlPadLayout
 SwlPadLayout 861e2018087e804611ca000a002 area note
-SwlPadLayout 860200100842004411c20002000 frame list mode redraw show show_
+SwlPadLayout 860200100842004411c20002000 frame list mode redraw show
 SwlPadLayout 800000000842000001c20002000 limit
 SwlPadLayout 860200100842004411c60002000 make
 SwlPadLayout 800000000000000000000000000 map
@@ -1086,6 +1095,7 @@ SwlPadLayout 821c2008003e800201480008002 num
 SwlPadLayout 860000100840000001c20002000 press
 SwlPadLayout 800000000040000000400000000 reset
 SwlPadLayout 40000000000000000 shift
+SwlPadLayout 0 show_
 SwlPadLayout 800000000840000000420000000 size
 SwlPadLeave 400008000000000000 busy held meant
 SwlPadLeave +7fffffffffffffffffffffffffffff look window
@@ -1180,12 +1190,13 @@ SwlPadLore 4061c100000080c0810000000000 turn
 SwlPadLoreData 4061c100080080c0810200000000 E
 SwlPadLoreData 100000000c0000200000000 add remember seen
 SwlPadLoreData 4061c100000080c0810200000000 count deed entry kids node pages read root shows single title
-SwlPadLoreData 40000200000000 counter face gifted icon points_ progress rewards steps
+SwlPadLoreData 40000200000000 counter face gifted icon progress rewards steps
 SwlPadLoreData 80000200000000 find
 SwlPadLoreData 100000080c0010200000000 listed
 SwlPadLoreData 80000c0000200000000 onTag pageOf
 SwlPadLoreData 200100000080c0000200000000 parts picture views
 SwlPadLoreData 60000000000040000200000000 points
+SwlPadLoreData 0 points_
 SwlPadLoreData 7fffffffffffffffffffffffffffff reset stop
 SwlPadLoreData 100000080c0000000000000 season
 SwlPadLoreData +2800a4018881000000442000080 start
@@ -1223,8 +1234,7 @@ SwlPadMapGoals 80040000000000d00000000000000 go
 SwlPadMapGoals 1000000500000000000000 here
 SwlPadMapGoals 80000000000000c00000000000000 menu
 SwlPadMapGoals 400000000000000 narrow show
-SwlPadMapGoals 0 onNews
-SwlPadMapGoals 40000000000700000000000000 open_
+SwlPadMapGoals 0 onNews open_
 SwlPadMapGoals 80040000000000400000000000000 step
 SwlPadMapGoals c00000000000000 track
 SwlPadMapMouse +2800a4018881000000442000080 SwlPadMapMouse
@@ -1251,7 +1261,7 @@ SwlPadMapWin 84000000000000e00000000000000 back
 SwlPadMapWin +84ae00a5018881f004084c2010080 clear placeName words
 SwlPadMapWin 800000000000000 click
 SwlPadMapWin 48e0000010000d004084c0010000 close
-SwlPadMapWin 80000000000000c00000000000000 cross_
+SwlPadMapWin 0 cross_ keepPlace missing
 SwlPadMapWin 848e0000010000f004080c0010000 deep frame near pick show sticks
 SwlPadMapWin 84000000000000f00008080000000 degrees mark
 SwlPadMapWin 84040000000000f00000080000000 enlarge largeHelp shrink whole
@@ -1259,7 +1269,6 @@ SwlPadMapWin 848e0001010000f004084c0010000 flag keep least load locate read size
 SwlPadMapWin 400000000000000 flagHere
 SwlPadMapWin 80800001000000f00400080010000 get
 SwlPadMapWin 80020000000000300000000000000 jump
-SwlPadMapWin 0 keepPlace missing
 SwlPadMapWin 80040000000000d00000000000000 large
 SwlPadMapWin 80000000000000d00000000000000 look
 SwlPadMapWin +84ae00a4018881f004084c2010080 paint
@@ -1279,11 +1288,12 @@ SwlPadMedia +7fffffffffffffffffffffffffffff like
 SwlPadMedia 200000000000000000000000000000 press
 SwlPadMenu +2800a4018881004800442000180 SwlPadMenu
 SwlPadMenu 80020000000000000000000000 back
-SwlPadMenu 42e1e6c070882104e10440032500 deep frame make show stop_ turn
+SwlPadMenu 42e1e6c070882104e10440032500 deep frame make show turn
 SwlPadMenu +2efee5fefffecf7fe37dbff349e79f fit
 SwlPadMenu 80020000000000600000000000 pick
 SwlPadMenu 42e0268070882100e00400012500 press
 SwlPadMenu +2efee5fefffecf7fe7fdbff34be79f redraw
+SwlPadMenu 0 stop_
 SwlPadMenuRows 42e1e6c070882104e10440032500 build sorted
 SwlPadMenuRows 42e1e6c070c82104e10440032500 def isRow known pick row tables
 SwlPadMenuRows c1e24010400004e10040010000 look
@@ -1292,9 +1302,10 @@ SwlPadMenuRows 4ae1e6c070c82104e10440032505 plain
 SwlPadMeter 1000000000000000 around before finish hear line ms start step took walk weigh
 SwlPadMeter 7fffffffffffffffffffffffffffff stop
 SwlPadMiniMouse +2800a4018881800000442000080 SwlPadMiniMouse kept
-SwlPadMiniMouse 2008003e800200000008002 area on_ spot
+SwlPadMiniMouse 2008003e800200000008002 area spot
 SwlPadMiniMouse 7fffffffffffffffffffffffffffff back stop
 SwlPadMiniMouse 800000000000000 button fail large marker push read scale turn wait
+SwlPadMiniMouse 0 on_
 SwlPadMiniMouse +7fffffffffffffffffffffffffffff pointer
 SwlPadMode 200000000000000000000000000 answer put told
 SwlPadMode 200000000080000000000000000 choose go pick
@@ -1312,7 +1323,7 @@ SwlPadMouse 2848e0010014600f00408dd001b800 at
 SwlPadMouse 201ec012488103e9202e008000b00a hover under
 SwlPadMouse 2008003e800200000008002 let
 SwlPadMouse 80100000000003000 mine
-SwlPadMouse 201cc012488103e9202e008000b00a on_
+SwlPadMouse 0 on_
 SwlPadMouse 20002008103e900200000009002 ours
 SwlPadMouse +7fffffffffffffffffffffffffffff pointer told
 SwlPadMouse 2008003e800200000009002 press
@@ -1333,8 +1344,8 @@ SwlPadNotes +2800a4018881000000442000080 SwlPadNotes
 SwlPadNotes 100000000000000000 badge draw frame mark press show take
 SwlPadNotes 800000010100000000400000000 gather has up
 SwlPadOffer 200000000000000000000000000 SwlPadOffer answer deep key pad press redraw shut
-SwlPadOffer 0 back
-SwlPadOffer 208080000080000000004000000 escape unescape_
+SwlPadOffer 0 back unescape_
+SwlPadOffer 208080000080000000004000000 escape
 SwlPadOpened 40004000200002004000010000 begin clothes effects finish left
 SwlPadOpened 200000000000000000 fresh
 SwlPadOpened 100041c082802100221218007c0000 gained
@@ -1373,13 +1384,13 @@ SwlPadPerson 800000002810001020100000000 grab
 SwlPadPerson 6000000000000000000 original
 SwlPadPerson 800000006810001020100008000 ours
 SwlPadPerson 800000006810001000000000000 serious word
-SwlPadPerson 800000006810001000100000000 shown_
+SwlPadPerson 0 shown_
 SwlPadPerson 7fffffffffffffffffffffffffffff stop
 SwlPadPerson 800000002800001000100008000 take
 SwlPadPets +2800a4018881000800442000080 SwlPadPets
 SwlPadPets 8008000000000000000 about act onBar running use write
 SwlPadPets +7fffffffffffffffffffffffffffff always
-SwlPadPets 8000000000000000000 any back bought drawSpeeds feat has levels next onFeat place refuse settle shut speed top_ turnTo used
+SwlPadPets 8000000000000000000 any back bought drawSpeeds feat has levels next onFeat place refuse settle shut speed turnTo used
 SwlPadPets 4020008000000200000000000 caption
 SwlPadPets e1c20008008000e12000010000 children config entry favourites gather header module
 SwlPadPets 61c00008008000812000000000 current deep facts filter frame hidden load rank read redraw show style turn
@@ -1392,13 +1403,15 @@ SwlPadPets c4020008000000610000010000 pictures
 SwlPadPets 60000008008000000000000000 press
 SwlPadPets 61c00008008000812040000018 star
 SwlPadPets 7fffffffffffffffffffffffffffff stop
+SwlPadPets 0 top_
 SwlPadPick 86463e14092e9ff0fc368c17f33e8 SwlPadPick
 SwlPadPick 86463e04092e9df0bc368c17f33e8 hide
 SwlPadPick 80000000000404402002000051320 press
 SwlPadPick 80000000000404c02002000051320 show
 SwlPadPicker 42e1e6c070c82104e10440032500 SwlPadPicker close
-SwlPadPicker c0020000000000610000010000 about current draw enter helps items long_ open_
+SwlPadPicker c0020000000000610000010000 about current draw enter helps items
 SwlPadPicker 40020000000000600000010000 enter2 press
+SwlPadPicker 0 long_ open_
 SwlPadPicker 40020000000000200000010000 where
 SwlPadPlace +2800a4018881000000442000080 SwlPadPlace
 SwlPadPlace 400000000000000000 build look
@@ -1425,7 +1438,7 @@ SwlPadPopup 40000080010020060000000000 steer
 SwlPadPopup 7fffffffffffffffffffffffffffff stop
 SwlPadPopup 20840003d98110480008600000004 summon
 SwlPadPost 100100000040000000000 about number
-SwlPadPost 118000080000200000000 is_
+SwlPadPost 0 is_
 SwlPadPost +7fffffffffffffffffffffffffffff list rows
 SwlPadPost 100100000000000000000 read
 SwlPadPrompt +2800a4018881000000442000080 SwlPadPrompt
@@ -1467,9 +1480,10 @@ SwlPadQuests 11800000000000000000000 away watch
 SwlPadQuests 3000002000000000000000 back
 SwlPadQuests 20003800000000400000000000 blank
 SwlPadQuests 24061e13f0000ad00d10241028018 colour
-SwlPadQuests 24021e13c00002d00c10040028000 deep drawPrizes fill finish frame go helpText leave look_ make moveBar reading redraw rows show
+SwlPadQuests 24021e13c00002d00c10040028000 deep drawPrizes fill finish frame go helpText leave make moveBar reading redraw rows show
 SwlPadQuests 20000003400000d00400000008000 focus
 SwlPadQuests 7fffffffffffffffffffffffffffff hideTip stop
+SwlPadQuests 0 look_
 SwlPadQuests 1000000400000000000000 map
 SwlPadQuests 3000002400000000000000 menuPress
 SwlPadQuests 20040003b80000000500200000000 onChange
@@ -1497,9 +1511,10 @@ SwlPadRota +7fffffffffffffffffffffffffffff often resting run stop
 SwlPadRota 6ffee3f7fdffffffefeffff17fffff opens
 SwlPadRota +6ffee3fffdffffffffeffff37fffff wake
 SwlPadRota +80020018041000000040000080 windows
-SwlPadRows 42e1e6c070c82104e10440032500 SwlPadRows calm changed deep draw ends foot get_ helps kind line long_ names one place words
+SwlPadRows 42e1e6c070c82104e10440032500 SwlPadRows calm changed deep draw ends foot helps kind line names one place words
 SwlPadRows 4280228010482000600000010100 adjust
 SwlPadRows 4200020000080000600000000100 follow
+SwlPadRows 0 get_ long_
 SwlPadRows 20000000000400000000000 page
 SwlPadRows 42e0228070482100600000012500 press step
 SwlPadRows 220010402000600000010000 set
@@ -1513,8 +1528,7 @@ SwlPadScroll 1041c000001180008d0001000000 more
 SwlPadShop +2800a4018881004000442000080 SwlPadShop
 SwlPadShop 400104000004100020000000000 add afford deep frame gather have key now onGone onOpen pages price sellable showTip tag verb wallet
 SwlPadShop 100000000000000000000000 all costly go precious valued
-SwlPadShop 0 back
-SwlPadShop +6801a4018885104020442000080 back_
+SwlPadShop 0 back back_
 SwlPadShop 1e461f04090e9510bc340c10731c8 count
 SwlPadShop 7fffffffffffffffffffffffffffff drop hideTip stop
 SwlPadShop 400104000004104020000000000 end redraw show
@@ -1593,12 +1607,12 @@ SwlPadSmallFollow 200080000080000000002000000 stop
 SwlPadSmallPad 21808000008000000000e000000 SwlPadSmallPad frame heard
 SwlPadSmallPad 208080000080000000004000000 let take
 SwlPadSmallPage 21808000008000000000e000000 SwlPadSmallPage config
-SwlPadSmallPage 208000000080000000004000000 add at_ deep frame go key make mark over_ page press_ rows say show stick strip tabOf tell value word
+SwlPadSmallPage 208000000080000000004000000 add deep frame go key make mark page rows say show stick strip tabOf tell value word
 SwlPadSmallPage 8080000080000000000000000 addon
 SwlPadSmallPage 8000000080000000000000000 advice back commands main nameOf now
 SwlPadSmallPage 208000000080000000000000000 at card turn turnTo
+SwlPadSmallPage 0 at_ over_ press_ read
 SwlPadSmallPage 8000000000000000000000000 certain press
-SwlPadSmallPage 0 read
 SwlPadSmallPage 20808000008000000000e000000 redraw shut
 SwlPadSmallPage 80000000000000000 roll
 SwlPadSmallPick 21808000008000000000e000000 SwlPadSmallPick frame told
@@ -1637,10 +1651,9 @@ SwlPadSpot 100010008001e9002e000000900a tab
 SwlPadSpot e000200000000002 turn
 SwlPadSpots 8000000000000000 anima list s8
 SwlPadSpots 1e000200000001000 dead focus
-SwlPadSpots 0 hotbar redraw
+SwlPadSpots 0 hotbar on_ redraw
 SwlPadSpots 100000000002e0002c0000001002 many
 SwlPadSpots 1e000000000001000 more
-SwlPadSpots 201ec012488103e9202e008000b00a on_
 SwlPadSpots 1e000200000000000 part sel
 SwlPadSpots cc0000000010000000080002000 s10
 SwlPadSpots 2000000000000000 s13 s3
@@ -1685,16 +1698,16 @@ SwlPadSure 5dbe3f6f07ed9e54fef25417fe777 show
 SwlPadSure 1890210100a40c00a0c24007c4333 yes
 SwlPadSwap +2800a4018881000000442000080 SwlPadSwap
 SwlPadSwap +7fffffffffffffffffffffffffffff U find win
-SwlPadSwap 80000000000 ask confirm fewer free give go here loading mark_ onCash say table use
-SwlPadSwap 0 back
-SwlPadSwap 10000080000000000 bag begin c deep draw end goods inv key make many mineOk offered one parts place press print shade showTip slots theirsOk tick wants watch_
+SwlPadSwap 80000000000 ask confirm fewer free give go here loading onCash say table use
+SwlPadSwap 0 back mark_ watch_
+SwlPadSwap 10000080000000000 bag begin c deep draw end goods inv key make many mineOk offered one parts place press print shade showTip slots theirsOk tick wants
 SwlPadSwap 7fffffffffffffffffffffffffffff hideTip stop unmark
 SwlPadSwap 1041c040001180008d0000000000 waits
 SwlPadTalk +2800a4018881000000442000080 SwlPadTalk
 SwlPadTalk 8480104081010000000001082100 away
 SwlPadTalk 400000000000000000000000000 back pick swaps
-SwlPadTalk c40004000010000020080000000 can draw end find m_text onUse rows settle
-SwlPadTalk 0 choice key
+SwlPadTalk c40004000010000020080000000 can draw end find onUse rows settle
+SwlPadTalk 0 choice key m_text
 SwlPadTalk 7fffffffffffffffffffffffffffff dark stop
 SwlPadTalk 8cc0104000010000020081082100 deep
 SwlPadTalk 8cc0104080010000020081082100 frame
@@ -1753,7 +1766,7 @@ SwlPadTouch 6feee237fdffdcffefefbfb17d7f7f press
 SwlPadTouch 6fffe3f7ffffffffeffffff17fffff says
 SwlPadTrack +2800a4018881000000442000080 SwlPadTrack
 SwlPadTrack +202c00aff98981080508642000080 animate
-SwlPadTrack +2efee5fefffecf7fe37dbff349e79f apply looks_
+SwlPadTrack +2efee5fefffecf7fe37dbff349e79f apply
 SwlPadTrack feee3f77cf8ebffcfe7ffe17ff7d9 area
 SwlPadTrack +7fffffffffffffffffffffffffffff around covered facts look newer over times
 SwlPadTrack 20020003d80000400008200008000 canTrack
@@ -1764,7 +1777,7 @@ SwlPadTrack a200000000108000000000 forget onDone onRemoved
 SwlPadTrack 20860003d90100480008600000000 frame hint show
 SwlPadTrack +7ffee7ffffffffffeffffff37fffff gather redraw
 SwlPadTrack 20040003b80000000500200000000 handed
-SwlPadTrack 0 hasNews onFailed onReward
+SwlPadTrack 0 hasNews looks_ onFailed onReward pic_
 SwlPadTrack +2800a6a18881000000442000080 learn
 SwlPadTrack 2a00000000000000000000 learnt onTask task
 SwlPadTrack +7ffee7fffffffffffffffff3ffffff lines sum
@@ -1773,7 +1786,6 @@ SwlPadTrack 20040003b00000000500200000000 note
 SwlPadTrack 100000002200000000008000000000 onGoal whose
 SwlPadTrack 2000000000000000000000 onGoalDone tell
 SwlPadTrack 12004000ff80000000d0c2000000c0 onQuests
-SwlPadTrack 20020003d80000400008000000000 pic_
 SwlPadTrack 20060003d00000400008200000000 press
 SwlPadTrack 20040003b00000000508200000000 pulse
 SwlPadTrack 100000000200000000000000000000 remember
@@ -1783,9 +1795,9 @@ SwlPadTrack 2004000fb00000000508200000000 wake
 SwlPadTrade +2800a4018881000000442000080 SwlPadTrade
 SwlPadTrade 8000000000000000000000000000 add back begin claim claimable confirm drawList drawMail end far gotWords inForm mails nudge offer onMail onNews openMail order pay refusal rows sell takeBack throwAway typed
 SwlPadTrade 8000000000004000000000000000 arrange busy buy choose coins drawSell hindrance inFilters inFound onResults press question shade start unsellable
-SwlPadTrade 8001c00000004000020000000000 balance drawSearch frame key pickType redraw say show showTip show_ watchIt
+SwlPadTrade 8001c00000004000020000000000 balance drawSearch frame key pickType redraw say show showTip watchIt
 SwlPadTrade 8001c00000004000020040000000 buildMail buildSell make
-SwlPadTrade 0 roll
+SwlPadTrade 0 roll show_
 SwlPadTrade 7fffffffffffffffffffffffffffff stop
 SwlPadTrade +8281ca4018885000020442000080 stores
 SwlPadTrade +7fffffffffffffffffffffffffffff tick typing
@@ -1807,7 +1819,8 @@ SwlPadTurnIn 20040003b80000000500200000000 done
 SwlPadTurnIn 100000000000 filled
 SwlPadTurnIn 20000002000000000100001000000 full
 SwlPadTurnIn 20040001900000000000200000000 give
-SwlPadTurnIn +7fffffffffffffffffffffffffffff itself open_ pays row start things tick title
+SwlPadTurnIn +7fffffffffffffffffffffffffffff itself pays row start things tick title
+SwlPadTurnIn 0 open_
 SwlPadTurnIn 20040003d00000000000200008000 resting
 SwlPadTurnIn 20040001b00000000500200000000 send
 SwlPadWardrobe +2800a4018881000000442000080 SwlPadWardrobe
