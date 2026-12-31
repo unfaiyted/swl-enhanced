@@ -14,6 +14,8 @@ static int spaces, ws, moves; static bool g_aiming; static int g_turn; static PO
 // g_aiming: as the client does it, back to the middle after every move
 static void pointer(bool);
 #include "fakelook.h"
+static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
+static void pointer(bool on) { g_calls = 1; if (on) while (ShowCursor(TRUE) < 0) g_calls++; else while (ShowCursor(FALSE) >= 0) g_calls++; g_hid = !on; SetCursor(on ? g_cur : 0); printf("pointer %s after %d\n", on ? "shown" : "hidden", g_calls); }
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == 'W') ws++; if (m == WM_KEYUP && w == 'W') printf("UP W\n"); if (m == WM_KEYUP && w == '1') printf("UP 1\n"); if (m == WM_MOUSEMOVE) moves++;
     if (m == WM_MOUSEMOVE && g_aiming) { int by = (short)LOWORD(l) - g_mid.x; if (by) { g_turn += by; POINT p = g_mid; ClientToScreen(h, &p); SetCursorPos(p.x, p.y); } }
@@ -22,12 +24,11 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w != 'W') printf("key %02X ext%d\n", (unsigned)w, (int)(l >> 24 & 1));
     if (g_places) placeMessage(m, w); if (g_wells && m == WM_KEYDOWN) wellsKey(w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
+    static bool hides = getenv("FAKE_HOLD") != 0, held; if (hides && !g_aiming && ((m == WM_LBUTTONDOWN && !g_hid) || (m == WM_LBUTTONUP && held))) { held = m == WM_LBUTTONDOWN; pointer(!held); } // as the client: no pointer while a button is held on the world
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
     if (m == WM_RBUTTONDOWN || m == WM_RBUTTONUP) printf("right %s\n", m == WM_RBUTTONUP ? "up" : "down");
     if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
     return DefWindowProcA(h, m, w, l); }
-static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
-static void pointer(bool on) { g_calls = 1; if (on) while (ShowCursor(TRUE) < 0) g_calls++; else while (ShowCursor(FALSE) >= 0) g_calls++; g_hid = !on; SetCursor(on ? g_cur : 0); printf("pointer %s after %d\n", on ? "shown" : "hidden", g_calls); }
 static long long now() { FILETIME f; GetSystemTimeAsFileTime(&f); return ((long long)f.dwHighDateTime << 32 | f.dwLowDateTime) / 10000 - 11644473600000LL; } // as test/xcursor.py counts
 static bool is(const char* var, const char* v) { const char* e = getenv(var); return e && !strcmp(e, v); }
 static HCURSOR makeCursor() { // FAKE_CUR; test/pointer.sh knows these patterns

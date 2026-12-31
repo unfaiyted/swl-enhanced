@@ -38,6 +38,28 @@ Until 2026-12-30 left / right passed over them on purpose: `around()` took only 
 - After our UI has started, name tags of players are switched on for a moment (15 frames) to hear who is there already, as for the people of the game.
 - The log says "a player", never a name.
 
+## With mouse and keyboard
+
+Beside our hotbars only (`Mode=1`, [styles.md](styles.md)). With the game's own controls nothing of ours touches Tab or the mouse buttons. `ui/SwlPadDeskTarget.as` chooses, `src/keymap.h` and `src/mouse.h` tell it when. Not seen in the game yet. Nothing here attacks, or turns the view or the character.
+
+| `[Style1]` | At first | |
+|---|---|---|
+| `TabKey` | 1 | Tab is the next enemy, Shift+Tab the one before. 0: Tab is the game's, the potion |
+| `ClickTarget` | 1 | a click on somebody makes them the target, while there is a pointer |
+| `KeepTarget` | 1, or 0 if both above are off | as `KeepTarget` of the controller: 0 no, 1 until another, 2 until you change |
+| `NoAttack` | 0 | a click talks and opens doors, and does not attack; the view stays on the mouse (`noattack.h`) |
+| `ViewButton` | 0 | the pointer is always there, the right button held turns the view, the game hears no click (`mouse.h`) |
+
+- **Tab** goes through the enemies on the screen from left to right, up to 40 m, and round. Without a target it begins with the one ahead. Held it is still one step. A slot whose key is Tab comes before it; with Alt, while somebody types and while the game shows its pointer Tab is the game's. The potion is on 9
+- **Who is under the pointer** is judged by the screen: from the place of the name (141) down to the feet, about a third of that to each side. Of several the one whose middle is nearest, and rather a near one. Enemies, people of the game and players, not pets and not yourself. The client's own test looks only along the reticle. A wall between is not known to us
+- **A click with our pointer** (`ViewButton`) comes with `f` in `state.xml`. A click on nobody leaves the target as it is
+- **A click with the game's pointer** (Alt) goes to the game as ever, and Flash is not told of clicks on the world. So the DLL counts it when the button is let go (within 0.4 s, not moved; the pointer has to be there when it goes down, as the client hides it while it is held) and sends the number 12. The client may take somebody by itself then; so we wait 0.12 s, and if it has, that one counts
+- What the interface lies over is not clicked: `Mouse.getTopMostEntity(x, y, false)`, the question the client asks itself. A click with the game's pointer that has closed a window chooses nobody behind it
+- A dead target, or one more than 45 m away, is let go of. One that never became the target is left out by Tab for 10 s
+- The log says `target: ...`; a player is "a player" there
+
+To be seen in the game: whether Tab holds against the reticle in a crowd, whether the places of name and feet fit large and small enemies, and whether the game takes somebody by itself on a click with Alt, and whether Shift+Tab also dodges, as Shift alone is the game's dodge.
+
 ## The circle of abilities placed on the ground (`src/place.h`, `src/circle.h`)
 Read from the installed client; not yet confirmed in the game.
 - The client has a controller of input modes. The usual mode stands at +0x18 (5: aiming), one laid over it at +0x1C; 4 there is `ActionModeGroundTargetting_c`, the circle.
