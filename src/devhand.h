@@ -19,7 +19,8 @@ static bool line(const char* s) { // of the UI's log, controller thread. True: i
 static void reloaded(const char* why) { // controller thread: what came of reloadui, "" if our interface is there again
     if (!*why) { heard("core", "Our interface has started anew."); return; } AcquireSRWLockExclusive(&g_jobLock); if (g_job.on && g_job.who == "core") g_job.end(why); ReleaseSRWLockExclusive(&g_jobLock);
 }
-static Facts facts() { Facts f; if (g_facts) g_facts(&f); char b[16]; int n = addons::hData(0, "combat", b, sizeof b); f.fight = n > 0 && (*b == '0' || *b == '1') ? *b - '0' : -1; return f; }
+static int game(char* b, int cap) { int n = addons::hData(0, "window", b, cap); return n <= 0 || !*b ? -1 : strcmp(b, "none") ? 1 : 0; } // is a window of the game open? The interface says so, see SwlPadTheirs.as
+static Facts facts() { Facts f; if (g_facts) g_facts(&f); char b[16]; int n = addons::hData(0, "combat", b, sizeof b); f.fight = n > 0 && (*b == '0' || *b == '1') ? *b - '0' : -1; f.window = game(b, sizeof b); return f; }
 
 // ---------- when did somebody touch anything? The controller is always known. Keys and mouse only while the tool asks, and for two minutes after: looking costs a little ----------
 static DWORD g_askedAt, g_watchFrom, g_touchAt; static bool g_watch;
@@ -51,7 +52,7 @@ static void give(const char* why) { // ends what is under way
     if (j.on && j.who == "perf" && j.rule->flags & LASTS) addons::typed("perf", "stop"); if (j.on && j.who == "core" && g_reload) g_reload(false); if (j.on && j.who == "ui") addons::addLine("stop", (int)j.id);
 }
 static bool g_paged; // a sequence, or the last command, has opened the page of the small interface
-static void over(const char* why) { give(why); if (g_paged) { g_paged = false; addons::addLine("page end", 0); } if (!g_seq) return; g_seq = false; if (LONG v = hand::g_live; *why && v && v != stage::PLAYING) { char a[128]; hand::run(0, "stop", a, sizeof a); } /* what it had opened */ g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
+static void over(const char* why) { give(why); if (g_paged) { g_paged = false; addons::addLine("page end", 1000000000); /* a number no command has: with 0 it would be a line for the chat */ } if (!g_seq) return; g_seq = false; if (LONG v = hand::g_live; *why && v && v != stage::PLAYING) { char a[128]; hand::run(0, "stop", a, sizeof a); } /* what it had opened */ g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
 
 static void tick() { // twice a second, on the thread that looks after the addons: goes on also when "stage" is switched off
     static bool first = true; AcquireSRWLockExclusive(&g_do); if (first) { first = false; char p[MAX_PATH + 80]; keptFile(p, ""); g_back = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; } // the game, or our core, ended in the middle of one
@@ -79,9 +80,9 @@ static bool order(const char* s, bool seq, std::string* o) {
 }
 static std::string state() {
     DWORD t = GetTickCount(); if (!g_watch) { g_watch = true; g_watchFrom = t; g_askedAt = t; } g_askedAt = t; watch(); Facts f = facts(); char b[700], id[16] = "", zone[128] = ""; addons::hData(0, "zoneid", id, sizeof id); addons::hData(0, "zone", zone, sizeof zone); for (char* c = zone; *c; c++) if ((BYTE)*c < 32) *c = ' ';
-    DWORD seen = t - g_watchFrom, last = g_touchAt && (LONG)(g_touchAt - g_watchFrom) >= 0 ? t - g_touchAt : seen; if (f.padUsed && t - f.padAt < last) last = t - f.padAt; bool still = !uncalm(f) && !f.moving && !f.typing && !f.pointer && !f.screen && seen >= STILL && last >= STILL;
+    DWORD seen = t - g_watchFrom, last = g_touchAt && (LONG)(g_touchAt - g_watchFrom) >= 0 ? t - g_touchAt : seen; if (f.padUsed && t - f.padAt < last) last = t - f.padAt; bool still = !uncalm(f) && !f.moving && !f.typing && !covered(f) && !f.screen && seen >= STILL && last >= STILL;
     AcquireSRWLockShared(&g_jobLock); std::string of = g_job.on ? g_job.line : ""; ReleaseSRWLockShared(&g_jobLock); auto n = stage::screen(f.screen); // names only of zones
-    snprintf(b, sizeof b, "world=%s\nfront=%d\nzoneid=%s\nzone=%s\nmode=%s\nfight=%s\nmoving=%d\nwindow=%s\ntyping=%d\nuntouched=%lu\nstill=%d\nwaits=%s\nseq=%d\nback=%d\nstopped=%d\n", f.world ? "yes" : f.login ? "login" : "no", f.front, f.world ? id : "", f.world ? zone : "", f.mode ? "game" : "controller", f.fight < 0 || !f.front ? "unknown" : f.fight ? "yes" : "no", f.moving, n ? n->name : f.screen ? "other" : f.pointer ? "pointer" : "none", f.typing, last / 1000, still, of.c_str(), g_seq, g_back, g_blocked); return b;
+    snprintf(b, sizeof b, "world=%s\nfront=%d\nzoneid=%s\nzone=%s\nmode=%s\nfight=%s\nmoving=%d\nwindow=%s\ntyping=%d\nuntouched=%lu\nstill=%d\nwaits=%s\nseq=%d\nback=%d\nstopped=%d\n", f.world ? "yes" : f.login ? "login" : "no", f.front, f.world ? id : "", f.world ? zone : "", f.mode ? "game" : "controller", f.fight < 0 || !f.front ? "unknown" : f.fight ? "yes" : "no", f.moving, n ? n->name : f.screen ? "other" : f.window > 0 ? "game" : covered(f) ? "pointer" : "none", f.typing, last / 1000, still, of.c_str(), g_seq, g_back, g_blocked); return b;
 }
 static std::string said(size_t from) { // what was answered from that line on
     AcquireSRWLockShared(&g_jobLock); std::string o; size_t i = from, n = 0; for (; i < g_job.lines.size() && n < 12000; i++) { o += "line=" + g_job.lines[i] + "\n"; n += g_job.lines[i].size() + 6; } bool all = i >= g_job.lines.size(); o = "of=" + g_job.line + "\nnext=" + std::to_string(i) + "\nbusy=" + (g_job.on || !all ? "1" : "0") + "\nnote=" + (all ? g_job.note : "") + "\n" + o; ReleaseSRWLockShared(&g_jobLock); return o;

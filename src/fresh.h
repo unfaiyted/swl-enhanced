@@ -20,12 +20,12 @@ struct Reload {
 };
 // The same, once, because tools/dev has asked for it (docs/stage.md): with or without news, and with a word about what came of it.
 struct Wish {
-    enum { PATIENCE = 15000 }; bool on = false, pressed = false, calm = false; uint32_t from = 0, calmAt = 0, at = 0;
+    enum { PATIENCE = 15000, REST = 3000 }; bool on = false, pressed = false, calm = false; uint32_t from = 0, calmAt = 0, at = 0;
     void ask(uint32_t t) { *this = Wish(); on = true; from = t; } void stop() { if (!pressed) on = false; } // once pressed it comes anyway
     bool loaded() { bool was = on; on = false; return was; } // the UI has started, whoever wanted it
     What step(bool quiet, uint32_t t) { // WAITS: given up, no calm moment came
         if (!on) return NOTHING; if (pressed) { if (t - at < Reload::ANSWER) return NOTHING; on = false; return FAILED; } if (!quiet) { calm = false; if (t - from < PATIENCE) return NOTHING; on = false; return WAITS; }
-        if (!calm) { calm = true; calmAt = t; } if (t - calmAt < Reload::CALM) return NOTHING; pressed = true; at = t; return PRESS;
+        if (!calm) { calm = true; calmAt = t; } if (t - calmAt < REST) return NOTHING; pressed = true; at = t; return PRESS;
     }
 };
 }

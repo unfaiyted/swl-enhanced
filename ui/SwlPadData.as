@@ -34,6 +34,7 @@ class SwlPadData {
     static function frame(host:SwlPadBar):Void {
         follow(host); var all:Boolean = wanted(); if (!all && !few()) { last = {}; return; }
         if (getTimer() - again > 20000) { again = getTimer(); last = {}; } // in case the DLL missed some, as it does while the game is in the background
+        if (few()) { var w:String = SwlPadTheirs.open(); send("window", w == "" ? "none" : w); }
         var c:Character = Character.GetClientCharacter(); if (c == undefined) return; if (!all) { where(c); return; } person("", c); where(c); if (SwlPadFollow.ready()) send("fallen", host.trail.fallen());
         var id = c.GetOffensiveTarget(); person("target", id == undefined || id.IsNull() ? undefined : Character.GetCharacter(id));
         if (began == undefined) { var now:Date = new Date(); began = now.getTime(); } send("uistart", began);

@@ -28,7 +28,7 @@ shotargs() { # NAME [part=...] [half], as the addon wants it, into S; false if i
 }
 snap() { # S
     local n="${S%% *}" k TRIES=300; ask "shot $S" || { echo "dev: no picture: $(get text)" >&2; return 1; }
-    local size=$(get picture); mkdir -p "$O"; magick "$D/shots/$n.bmp" -strip -set comment "only to look at, names may be in it" "$O/.$n.png" && mv "$O/.$n.png" "$O/$n.png"; k=$?; rm -f "$D/shots/$n.bmp"; [ $k = 0 ] || { echo "dev: cannot turn it into a PNG" >&2; return 1; }; echo "$O/$n.png  $size"
+    local size=$(get picture); mkdir -p "$O"; magick "$D/shots/$n.bmp" -strip -define png:include-chunk=tEXt -set comment "only to look at, names may be in it" "$O/.$n.png" && mv "$O/.$n.png" "$O/$n.png"; k=$?; rm -f "$D/shots/$n.bmp"; [ $k = 0 ] || { echo "dev: cannot turn it into a PNG" >&2; return 1; }; echo "$O/$n.png  $size"
 }
 share() { magick "$1" "$2" -compose difference -composite -colorspace gray -threshold 6% -format '%[fx:100*mean]' info:; } # how much of the picture is different, in percent
 hands() { ask state || return 1; [ "$(get untouched)" -ge "$1" ] 2>/dev/null && [ "$(get moving)" = 0 ] || { echo "dev: somebody has touched something, so the pictures do not compare" >&2; return 1; }; }

@@ -96,7 +96,8 @@ inline bool kept(const std::string& t, std::vector<Kept>* k, int* mode) {
 }
 
 // Whoever plays: is this a moment in which something may change?
-struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1; uint32_t padAt = 0; bool padUsed = false; }; // fight: -1 nobody knows. padAt: when the controller was used last, if ever.
+struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1, window = -1; uint32_t padAt = 0; bool padUsed = false; }; // fight, window (one of the game's own is open): -1 nobody knows. padAt: when the controller was used last, if ever.
+inline bool covered(const Facts& f) { return f.window < 0 ? f.pointer : f.window > 0; } // a pointer alone is no window, but as long as nobody can tell it may stand for one
 inline const char* unseen(const Facts& f) { return !f.world ? "no character is in the world" : !f.front ? "the game is not in front" : 0; } // why there can be no picture of the game: nothing of the login or the account may be in it, and nothing of the desktop
 inline const char* uncalm(const Facts& f) { return !f.world ? "no character is in the world" : !f.front ? "the game is not in front, so a fight could not be seen" : f.fight < 0 ? "it is not known whether there is a fight; the interface says so within some seconds" : f.fight ? "not in a fight" : 0; }
 }
