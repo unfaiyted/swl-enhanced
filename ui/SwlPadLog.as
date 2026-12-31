@@ -27,8 +27,8 @@ class SwlPadLog {
 
     // ---- lines ----
     function news(h:Number, w:Number):Void { // from state.xml: the newest line, and whether somebody is writing (1) and whether the DLL knows the game's window is hidden (2)
-        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); if (ours && (w & 2) == 0) asked = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h == last || busy) return;
-        if (h < last) { store.clear(); last = 0; } load(last == 0);
+        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); if (ours && (w & 2) == 0) asked = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h >= last) less = undefined; if (h == last || busy) return;
+        if (h < last) { if (less == undefined) less = getTimer(); return; } load(last == 0); // state.xml may be a moment older than the lines we have. Only if it stays so has the DLL begun anew: always()
     }
     function load(whole:Boolean):Void { busy = true; var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild, whole); }; x.load(whole ? "SwlPad/chatall.xml" : "SwlPad/chat.xml"); }
     function take(r:XMLNode, whole:Boolean):Void {
@@ -104,7 +104,7 @@ class SwlPadLog {
     // ---- the mouse ----
     // Only while the game shows a pointer. The client then hands clicks and the wheel to the clip under it and to nothing else, so the camera stays still over our window.
     static function pointer():Boolean { return !CharacterBase.IsInReticuleMode(); }
-    var near_:Boolean; // the mouse may be used here: by the game's pointer, or as the DLL tells it
+    var less:Number; var near_:Boolean; // less: since when the DLL has said a lower number than ours. near_: the mouse may be used here: by the game's pointer, or as the DLL tells it
     function wheel(d:Number):Void { if (hit._visible) scroll((d > 0 ? 3 : -3) * step1()); }
     static function within(r:Object, x:Number, y:Number):Boolean { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
     function down(x:Number, y:Number):Void {
@@ -204,7 +204,7 @@ class SwlPadLog {
     }
     function frame():Void {}
     function always():Void { // every frame, open or not
-        var n:Number = getTimer(); if (store.wait.length) { store.catchUp(); if (tabs.length != marked && mc._visible) marks(); } if (due && !(n - drawnAt < CALM)) redraw(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
+        var n:Number = getTimer(); if (less != undefined && n - less > 2000 && !busy) { less = undefined; store.clear(); last = 0; load(true); } if (store.wait.length) { store.catchUp(); if (tabs.length != marked && mc._visible) marks(); } if (due && !(n - drawnAt < CALM)) redraw(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
         work(); if (last == undefined) { if (hidden && n - born > 6000) hide(false); return; } if (host.tick % 10 == 4) { guard(); cover(); report(); }
         var up_:Boolean = mc._visible && pointer(); if (up_ != hit._visible) hit._visible = up_; var free:Boolean = up_ || (mc._visible && (host.mouse.live || pop != undefined)); if (free != near_) { near_ = free; if (free) redraw(); else { dragging = false; shut(); links.hover(undefined); SwlPadArt.wipe(hover); under = undefined; } } if (!mc._visible) { links.want(undefined); return; } links.always(); var p:Object = host.mouse.at(mc); var over:Boolean = free && p.x >= 0 && p.x < W && p.y >= 0 && p.y < H; if (free && (over || dragging || under != "")) point();
         var lively:Boolean = open || typing || over || off > 0 || n - fresh < 12000; var to:Number = lively ? 100 : SwlPadCfg.num("Chat.Idle"); if (fade != to) fade = Math.abs(to - fade) < 1 ? to : fade + (to - fade) * .15;
