@@ -111,11 +111,12 @@ static int freeShift() { // the client tries every other key that is down togeth
     int last = 0; for (int i = 8; i < 256; i++) if (g_held[i] && i != 'W' && i != 'A' && i != 'S' && i != 'D' && !(i >= VK_SHIFT && i <= VK_MENU) && !(i >= VK_LSHIFT && i <= VK_RMENU)) { g_held[i] = 0; sendKey(i, false); last = i; } return last;
 }
 static int g_freed;
+static bool g_move[4]; static void go(const bool* want) { static const int wasd[4] = {'W','S','A','D'}; for (int i = 0; i < 4; i++) if (want[i] != g_move[i]) { g_move[i] = want[i]; hold(wasd[i], want[i]); } } // the walking keys, on the controller thread
 static autorun::Run g_run;
 static void ran(int what, const char* why) { static int lines; if (what && lines++ < 100) logf_("autorun: %s, %s", what == autorun::Run::STARTED ? "on" : "off", why); }
 static void mapped(int vk, bool down) { // Mapper output
     if (vk == VK_MBUTTON && g_cfg.autoRun && !typing::g_pointer) { if (down) ran(g_run.toggle(), "its button"); return; } // the game's key for it, which nobody can look at
-    if (vk == VK_LSHIFT && down) g_freed = freeShift();
+    if (vk == VK_LSHIFT && down) { g_freed = freeShift(); bool way[4]; if (!typing::g_pointer && legacy::dodge(way)) go(way); }
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
     if (vk == VK_RETURN && typing::g_ours && typing::g_ready && !typing::g_pointer && typing::g_field != 1) { if (down && !typing::g_on) typing::open(L"", 0, "controller"); return; } // Enter would open the game's own line, which is hidden
@@ -328,13 +329,13 @@ static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid;
     timeBeginPeriod(1);
-    static pad::Mapper mapper(mapped); bool move[4] = {};
+    static pad::Mapper mapper(mapped); bool (&move)[4] = g_move;
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; auto motor = [&](BYTE low, BYTE high) { if (hid.isOpen()) return hid.rumble(low, high); XINPUT_VIBRATION v = {(WORD)(low * 257), (WORD)(high * 257)}; return set && slot >= 0 && set(slot, &v) == ERROR_SUCCESS ? 1 : -1; };
     DWORD nextScan = 0, nextIni = 0; FILETIME iniTime = {};
     float ax = 0, ay = 0; bool pushed = false; DWORD focusAt = 0; LARGE_INTEGER f, last, now; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&last);
     uint32_t lastBtn = 0;
-    auto reset = [&] { ran(g_run.stop(), "all is let go"); mapper.reset(); releaseAll(); memset(move, 0, sizeof move); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
+    auto reset = [&] { ran(g_run.stop(), "all is let go"); mapper.reset(); releaseAll(); memset(move, 0, sizeof move); legacy::rest(); ax = ay = 0; menu.rest(); }; menu.id = GetTickCount() % 99999; sendState(0, menu); // the file may be from the last session
     for (; !g_quit; mouse::settle(), Sleep(4)) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -345,7 +346,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keepTarget < 0 || g_cfg.desk.keepTarget > 2 ? 0 : g_cfg.desk.keepTarget : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keepTarget < 0 || g_cfg.desk.keepTarget > 2 ? 0 : g_cfg.desk.keepTarget : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
@@ -464,8 +465,7 @@ static DWORD WINAPI padThread(void*) {
         bool out = lx * lx + ly * ly > g_cfg.moveDz * g_cfg.moveDz, on = out && !pointer && !front; float m = sqrtf(lx * lx + ly * ly);
         bool want[4] = {on && ly > .38f * m, on && ly < -.38f * m, on && lx < -.38f * m, on && lx > .38f * m};
         legacy::walk(lx, ly, on, want); for (int vk : {1, 2, 0x51, 0x45, 0x31, 0x32, 0x5A, 0x43}) if (g_held[vk] && !pointer) legacy::g_attackAt = tick;
-        static const int wasd[4] = {'W','S','A','D'};
-        for (int i = 0; i < 4; i++) if (want[i] != move[i]) { move[i] = want[i]; hold(wasd[i], want[i]); }
+        go(want);
 
         float rx = s.Gamepad.sThumbRX / 32767.f, ry = s.Gamepad.sThumbRY / 32767.f, r = sqrtf(rx * rx + ry * ry);
         static bool zooming; static DWORD zoomAt; static float zoomWas; static int zoomLines; bool can = mapper.canZoom(g_cfg, btn, tick); if (!can) { if (zooming && zoomLines++ < 20) logf_("zoom: from %.1f to %.1f, the camera is at %.1f", zoomWas, zoom::distance(), zoom::seen()); zooming = false; }
