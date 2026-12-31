@@ -105,8 +105,9 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
 static HHOOK g_hook; static LRESULT CALLBACK onQueue(int c, WPARAM w, LPARAM l) { In in; if (c == HC_ACTION && l) sift((MSG*)l, w == PM_REMOVE); return CallNextHookEx(0, c, w, l); }
 static bool g_ready; static void* volatile g_errand; static volatile DWORD g_errandFor;
 static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_errandFor = t; InterlockedExchangePointer(&g_errand, (void*)f); for (int i = 0; i < 60 && g_errand; i++) Sleep(4); return !InterlockedExchangePointer(&g_errand, 0); } // runs f once on the thread of that window, where the client takes its keys. false: it did not come by
+static void* volatile g_later; static volatile DWORD g_laterFor; static bool later(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_laterFor = t; InterlockedExchangePointer(&g_later, (void*)f); return true; } // the same without waiting for it, for one asker: f says itself when it is done
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
-    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
+    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); if (g_later && GetCurrentThreadId() == g_laterFor) if (void* e = InterlockedExchangePointer(&g_later, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
 static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
 static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }

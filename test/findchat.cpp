@@ -10,6 +10,8 @@
 #include "../src/level.h"
 #include "../src/early.h"
 #include "../src/sweep.h"
+#include "../src/wells.h"
+#include "../src/marks.h"
 #include "../src/noattack.h"
 #include "../addons/follow/site.h"
 #include <stdarg.h>
@@ -177,5 +179,6 @@ int main(int c, char** v) { setvbuf(stdout, 0, _IONBF, 0);
     early::g_log = tell; bool e1 = early::findGuard((HMODULE)b), e2 = early::findState((HMODULE)b), e3 = early::findSteam((HMODULE)b); auto rel = [&](const void* p) { return (unsigned long)((char*)p - b); }; if (e1) printf("found: check of added clips %08lx\n", rel(early::g_call.at)); else puts("CHECK OF ADDED CLIPS NOT FOUND"); if (e2) printf("found: login state %08lx\n", rel(early::g_session)); else puts("LOGIN STATE NOT FOUND"); if (e3) printf("found: Steam flag %08lx\n", rel(early::g_steam)); else puts("STEAM FLAG NOT FOUND");
     if (e1) { patch::U8 was[5]; memcpy(was, early::g_call.at, 5); if (!patch::lead(early::g_call) || early::g_call.at + 5 + *(int*)(early::g_call.at + 1) != early::g_call.to) { puts("FAIL led through"); e1 = false; } patch::undo(early::g_call); if (memcmp(was, early::g_call.at, 5)) { puts("FAIL put back"); e1 = false; } }
     bool f = trail::find((HMODULE)b); if (f) { printf("found: follow site %08lx, walking on to %08lx\n", rel(trail::g_call.at), rel(trail::g_call.was)); patch::U8 was[5]; memcpy(was, trail::g_call.at, 5); patch::lead(trail::g_call); patch::undo(trail::g_call); if (memcmp(was, trail::g_call.at, 5)) { puts("FAIL put back"); f = false; } } else puts("FOLLOW NOT FOUND");
-    int bad = !f | !w | swept(b) | straight(b) | shared(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | tilted(b) | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
+    bool ma = marks::find((HMODULE)b), we = wells::find((HMODULE)b); if (ma) { printf("found: markers of this place %08lx, the kinds ActionScript gets %08lx\n", rel(marks::g_world), rel(marks::g_table)); int n = 0; for (int i = 0; i < 100; i++) n += marks::ours(i); ma = marks::ours(3) && marks::ours(4) && marks::ours(8) && marks::ours(61) && marks::ours(65) && !marks::ours(2) && !marks::ours(7) && !marks::ours(14) && !marks::ours(36) && !marks::ours(62); printf("%s of the first 100 kinds, %d are read here\n", ma ? "ok  " : "FAIL", n); } else puts("MARKERS NOT FOUND"); puts(we ? "found: wells" : "WELLS NOT FOUND");
+    int bad = !ma | !we | !f | !w | swept(b) | straight(b) | shared(b) | unseen(b) | !e1 | !e2 | !e3 | guarded() | !l | lootAim() | limit() | !t | !z | !k | !y | !legacy::g_pos; if (k && y) bad |= kept() | tilted(b) | freeMove(); if (patch::g_in) { printf("FAIL %ld still counted as inside our code\n", patch::g_in); bad = 1; } puts(bad ? "FAIL findchat" : "PASS findchat"); return bad;
 }
