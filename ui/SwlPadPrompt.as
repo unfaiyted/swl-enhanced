@@ -18,7 +18,7 @@ class SwlPadPrompt {
         var o:Array = []; var q:Object = pausing(); if (q != undefined) o.push({k:"pause", w:q}); var d:Object = _root["deathwindowcontroller"]["m_CurrentWindow"]; if (up(d)) o.push({k:d._name == "i_BigWindow" ? "fallen" : "offer", w:d});
         var a:Array = GROUP; for (var i:Number = 0; i < a.length; i++) { var c:Object = _root[a[i][1]]["m_Window"]; if (up(c) && up(c.m_Content)) o.push({k:a[i][0], w:c.m_Content}); }
         var v:Object = _root["teamgui"]["m_VoteKickPrompt"]; if (up(v)) o.push({k:"kick", w:v});
-        var l:Object = _root["logoutwindow"]; if (l == undefined) l = _root["LogoutWindow"]; if (up(l) && up(l.m_Window) && up(l.m_Window.m_Content)) o.push({k:"leave", w:l.m_Window.m_Content});
+        var l:Object = SwlPadLeave.window(); if (l != undefined && !SwlPadLeave.busy()) o.push({k:"leave", w:l}); // busy: about to be answered with the yes from our menu
         var r:Array = _root["missionrewardcontroller"]["m_RewardWindows"]; if (r.length > 0) { var t:Object = r[0]; for (var j:Number = 1; j < r.length; j++) if (r[j].getDepth() > t.getDepth()) t = r[j]; if (up(t) && up(t.GetContent())) o.push({k:"reward", w:t.GetContent()}); } // the one in front
         return o;
     }
@@ -52,6 +52,7 @@ class SwlPadPrompt {
     function ready():Boolean { return wants() && (pop.mine || !fight()); }
     function wants():Boolean { return !(kind == "ready" && off(w.m_AcceptButton) && off(w.m_CancelButton)); } // answered: it stays up until the others have answered too
     function ours():Boolean { return false; }
+    function bare():Boolean { return kind == "leave"; } // no line below it: the pictures on its two buttons say it all
     function shown():Void { shownAt = pop.n; hits = pop.host.hits; if (kind == "reward" || kind == "leave") sel = 0; if (kind == "pause") sel = choices(kind, w).length - 1; look(); }
     function stay():Void { if (kind == "pause" && alive()) { SwlPadBar.say("popup: mission not taken"); w.ResponseButtonEventHandler({target:w.m_CancelButton}); return; } if (kind != "leave" || !alive()) return; SwlPadBar.say("popup: staying"); w.SlotCancel(); } // Circle: an unseen countdown would be a bad surprise
     function end(shut:Boolean):Void {
@@ -108,6 +109,7 @@ class SwlPadPrompt {
     function look():Void {
         if (sel < 0) { unmark(); return; } var m:MovieClip = MovieClip(w); var b:Object = choices(kind, w)[sel].b.getBounds(m); if (b == undefined || b.xMin > 100000) return; var s:String = sel + " " + b.xMin + " " + b.yMin + " " + b.xMax; if (s == drawn && mark._parent != undefined) return; unmark(); drawn = s;
         mark = SwlPadPopup.mark(m, b.xMin, b.yMin, b.xMax - b.xMin, b.yMax - b.yMin, -2, (b.yMax - b.yMin) / 2);
+        if (kind == "leave" && sel == 0) { var q:Object = w.m_CancelButton.getBounds(m); var o:MovieClip = mark.createEmptyMovieClip("no", mark.getNextHighestDepth()); o._x = q.xMin - 2 - b.xMin; o._y = (q.yMin + q.yMax) / 2 - b.yMin; SwlPadArt.box(o, -9, -9, 18, 18, 9, SwlPadArt.GROUND, 92); SwlPadArt.glyph(o.createEmptyMovieClip("x", 1), true, 1, 1.2); } // Circle stays
     }
     function unmark():Void { if (mark != undefined) mark.removeMovieClip(); mark = undefined; drawn = ""; }
 }

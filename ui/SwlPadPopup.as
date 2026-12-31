@@ -9,7 +9,7 @@ class SwlPadPopup {
         small = SwlPadArt.clip(mc, "small"); small._visible = false; SwlPadArt.glass(small, 0, 0, 92, 72, 6, SwlPadArt.CLEAR); keys = new SwlPadHint(small, "keys", 9, 5, 80, 14, "left", false, SwlPadArt.TEXT);
         var self:SwlPadPopup = this; waiting = {box:function(where) { return self.host.screens[10].ask.now.d.m_Window.getBounds(where); }, title:function() { return "This question waits for you"; }, colour:function() { return SwlPadArt.TEXT; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; SwlPadRota.add(b, "popupclock", this, true, "tick", true);
     }
-    function stop():Void { SwlPadRota.end(this); now.end(now.held); loot.stop(); plate._visible = small._visible = false; }
+    function stop():Void { SwlPadRota.end(this); SwlPadLeave.stop(); now.end(now.held); loot.stop(); plate._visible = small._visible = false; }
     // Where the cursor is in one of the game's own windows: a golden line, a little light, and Cross (or another button) on a dark dot at gx, gy. SwlPadLogin has the same, as it is a clip of its own.
     static function mark(p:MovieClip, x:Number, y:Number, w:Number, h:Number, gx:Number, gy:Number):MovieClip {
         var m:MovieClip = p.createEmptyMovieClip("swlpadmark", p.getNextHighestDepth()); m._x = x; m._y = y; SwlPadArt.box(m, -1, -1, w + 2, h + 2, 4, SwlPadArt.LINE, 14); SwlPadArt.ring(m, -1, -1, w + 2, h + 2, 4, 4, SwlPadArt.GROUND, 45); SwlPadArt.ring(m, -1, -1, w + 2, h + 2, 4, 2, SwlPadArt.GOLD, 100);
@@ -18,7 +18,7 @@ class SwlPadPopup {
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
 
     function tick():Void {
-        n = getTimer(); // the window itself ends aiming, so remember how it was just before
+        SwlPadLeave.look(host); n = getTimer(); // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
         if (now == undefined) { if (host.tick % SwlPadRota.often(6) == 0 && prompt.find()) now = prompt; else if (loot.find()) now = prompt.find() ? prompt : loot; else if (host.tick % 30 == 0 && again.find()) now = again; if (now != undefined) start(); } // loot is waited for with a button in hand, the others can take a tenth of a second
         else if (now == again && (prompt.find() || loot.find())) { if (open) leave(); now.end(false); now = prompt.find() ? prompt : loot; start(); } // the game comes first, ours asks again afterwards
@@ -58,7 +58,7 @@ class SwlPadPopup {
         small._visible = true; small._xscale = small._yscale = k * 100; var x:Number = b.xMin - 92 * k - 6; small._x = x < v.x + 4 ? b.xMax + 6 : x; small._y = Math.max(v.y + 4, Math.min(v.y + v.height - 72 * k - 4, b.yMin));
     }
     function draw():Void { // below the game's window, as ours lies under it
-        if (now.side != undefined) { beside(); return; } small._visible = false;
+        if (open && now.bare()) { plate._visible = small._visible = false; return; } if (now.side != undefined) { beside(); return; } small._visible = false;
         var b:Object = now.box(mc); if (b == undefined || b.xMin > 100000) { plate._visible = small._visible = false; return; } var v:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.strip_(W); plate._visible = true; plate._xscale = plate._yscale = k * 100;
         var s:String = now.title(); var c:Number = now.colour(); var h:String = now.hint(); if (drawn != s + "|" + c + "|" + h) { drawn = s + "|" + c + "|" + h; name.text = s; name.textColor = c; help.text = h; SwlPadArt.wipe(dark); SwlPadArt.glass(dark, 0, 0, W, 56, 6, SwlPadArt.CLEAR); }
         plate._x = Math.max(v.x + 4, Math.min(v.x + v.width - W * k - 4, (b.xMin + b.xMax) / 2 - W * k / 2)); var y:Number = b.yMax + 8; if (y + 56 * k > v.y + v.height) y = b.yMin - 56 * k - 8; plate._y = Math.max(v.y + 4, y);

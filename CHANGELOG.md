@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **How far the next ability point and skill point are**, as two short lines under the experience line: orange for AP, light blue for SP, with the game's signs. At the highest level they take its place. One that has nothing left to earn is not shown. Settings, Health and casts: "Next ability and skill point below it" (`[Xp] Points`). The experience is now read only when it changes, not twice a second. Not tried in the game yet
+- **"Character select" and "Exit game" ask only once.** Cross twice in our menu, and you leave; the game's own window with its 15 seconds is answered for you. In a fight or in an activity of the group finder its countdown stays, and Circle ends it, also when the window opens in any other way. The line below that window is gone: Cross and Circle stand on its two buttons. Not tried in the game yet
 - **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Every setting of the addons has a name and a text that say what it is for.** The names of Perf spoke of how the game is made ("A frequent check done once"); now they say what a setting is about ("Smoother arrival of other players", "Uses less memory: sound"), and the first sentence says why you would want it. The commands and the short names (`arrive`, `soundroom`) are the same, stand small on the card, and everything you have set stays as it is
 - **Perf begins with a page of its own, "Start here"**: whether everything is as recommended, the button that sets it, the fps on the screen and the fps limit. After it: Against stutter, More fps, Less memory, Simpler picture, For testing

@@ -9,7 +9,10 @@
 - The number before an enemy's name is `e_Band`. Its sign follows `IsBoss`, `IsRare`, `IsQuestTarget` (a lieutenant) and `e_GradeType` (1 swarm, 2 elite), the small marks on it `e_EncounterType`. The colour of the sign is the difference between `e_Band` and your `e_PowerRank`. The pictures are taken from the local `TargetInfo.swf` when the UI is built.
 - `GetLockedTo()` names whoever an enemy belongs to; if that is not you, your team or your raid, we write "Taken".
 - `m_TotalTime` of an effect is its end, in thousandths of a second on the clock `Utils.GetNormalTime()`. `m_CasterId` is the instance number of whoever put it there.
-- Experience: `e_XP` (plus `e_XP_Billions`) between `e_LastXP` and `e_NextXP`. At the highest level `e_NextXP` is 0; the line then shows the way to the next ability point (`GetXPToNextAP` of `GetXPPerAP(level)`), which is a guess.
+- Experience: `e_XP` (plus `e_XP_Billions`) between `e_LastXP` and `e_NextXP`. At the highest level `e_NextXP` is 0.
+- The next ability point (AP) and skill point (SP), `ui/SwlPadPoints.as`: `GetXPToNextAP()` and `GetXPToNextSP()` say how much experience is missing; the client only hands on what the server has told it (`e_XPtoNextAP`, `e_XPtoNextSP`). The game's bar uses the same two and sets a mark where the point falls within the present level, so a point that comes after the next level has none, and at the highest level there is no mark at all. We show the way to each point as a line of its own instead: orange for AP, light blue for SP, near the game's colours, with the game's signs. What one point takes is `GetXPPerAP(level)` and `GetXPPerSP(level)`, by their names; the game's own scripts never call them. If the missing amount goes up, a point has just been earned, and the line goes by that amount if it is larger.
+- With nothing missing (0) there is no such point left to earn, and its line is not shown. At the highest level the two lines take the place of the level's; if there is none left of either, the level's line is full. With `Points=0` the level's line shows the way to the next ability point there.
+- These numbers are read when the game reports a change of one of them, on another character or after a change of the settings, not by the clock. Whether AP and SP stop at the most you can keep, and what the game then says is missing, is not known.
 
 ## The game's displays
 `_root.playerinfo`, `_root.targetinfo` and `_root.xpbar` are only made invisible, every frame. Nothing is saved, so they are there again when ours are switched off or our UI is gone. The settings on the page "HUD" that remove the game's displays altogether still work, and matter only while ours are off. Notices (`fifo`) and damage numbers stay with the game.
@@ -17,7 +20,7 @@
 Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your target is left out as the game does not show it either.
 
 ## What it costs
-The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second everything is read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
+The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second health and shields are read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
 
 The first time these displays run (no `Health.X` saved yet), a cast bar standing where they or their effects are moves to its new place above them. One that is far enough away stays.
 
