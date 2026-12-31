@@ -22,6 +22,8 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/foresee_test test/foresee_test.cpp; build/foresee_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/threads_test test/threads_test.cpp; build/threads_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/stutter_test test/stutter_test.cpp; build/stutter_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/rec_test test/rec_test.cpp; build/rec_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/history_test test/history_test.cpp; build/history_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/draw_test test/draw_test.cpp; build/draw_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shade_test test/shade_test.cpp; build/shade_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/sparks_test test/sparks_test.cpp; build/sparks_test

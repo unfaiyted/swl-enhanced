@@ -71,7 +71,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 ## The chat
 
-`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. The latest 40 lines go to `chat.xml`, up to 200 to `chatall.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
+`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. Each tab keeps its latest 120 lines (`history.h`), of which those of a fight go first. All of them go to `chatall.xml`, and what came since that was written, but at least the latest 40, to `chat.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
 
 **Links** (`links.h`): items and shared builds in a line go to the UI as numbers with their place in the text, everything else is plain text; see [chat-links.md](chat-links.md). `insert <n> [Name]` puts the name of an item into the typing bar. A link the game itself makes while its window is hidden (`share.h`) goes there as well; the UI hears of it in `typed.xml`: `m` is the name, `k` a count and the numbers as in `chat.xml`.
 
