@@ -21,6 +21,8 @@ The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 
 
 - The user, 2026-12-31: "Dressing room also could use some features, it seems lacking, and cleanup and a design pass, and the ability to zoom in and look at the character, so we can get an idea of how things look on the character, and performance stuff for sure"
 - Measured the same day: 197 ms to open, 85 ms to close
+- Built on 2026-12-31, not tried in the game: see lore.md. Times there: 197 ms to open and 85 ms to close, before
+- To be looked at in the game: the heights of the parts of the body, which way the stick turns, walls behind you, whether the client makes you see-through from near, and that the camera is right again after closing
 
 ## Later: sprint by itself, and more of ours on the hotbar
 
@@ -38,5 +40,9 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 - **Each of them rests for a moment after a press** (as `Pause` in `src/mapper.h` does for our other commands), drawn as a cooldown. "Off" always works at once, only "on" waits.
 - Open: does sprinting by itself also start after a zone change or getting up again, or only after the first run by hand?
 
-- Built on 2026-12-31, not tried in the game: see lore.md. Times there: 197 ms to open and 85 ms to close, before
-- To be looked at in the game: the heights of the parts of the body, which way the stick turns, walls behind you, whether the client makes you see-through from near, and that the camera is right again after closing
+## Later: several pictures of one mission
+
+- Seen in the mission "The ABCs of Monsters" (as the player named it): what you use there has several pictures, and our window can only close, not go on to the next or back.
+- The client's media window (`GUI/MediaPlayer`) knows no next and no previous: it is given one picture each time it opens. So paging has to be ours (`SwlPadMedia`, screen 28).
+- To find out first: whether the client names all pictures of the mission (the journal's "show image", which our mission page uses already), or gives out another one each time the thing is used.
+- Wanted: L1 / R1 and left / right on the D-pad for back and on, "2 of 5" beside the title, the buttons shown only if there is more than one.
