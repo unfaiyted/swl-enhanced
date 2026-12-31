@@ -188,7 +188,7 @@ public static class SwlPadGame {
     }
 
     // ---------- signs on the map (addmapicons.py) ----------
-    const string Signs = "arrowself player playerdirection player_dragons player_illuminati player_templars shop missiongiver missiongiver_new missionitem missionitem_new questlocation questdirection resurrectionpoint resurrectionpoint_red tracking marker marker_green tower facility boss boss_grey enemy_spawns npc_help radar_blip energy_cybernetic tombstone tombstonedirection entrance_zone entrance_dungeon entrance_agartha npc control_dragons control_illuminati control_templars spawn_dragons spawn_illuminati spawn_templars hotspot";
+    const string Signs = "arrowself player playerdirection player_dragons player_illuminati player_templars shop missiongiver missiongiver_new missionitem missionitem_new questlocation questdirection resurrectionpoint resurrectionpoint_red tracking marker marker_green tower facility boss boss_grey enemy_spawns npc_help radar_blip energy_cybernetic tombstone tombstonedirection entrance_zone entrance_dungeon entrance_agartha npc control_dragons control_illuminati control_templars spawn_dragons spawn_illuminati spawn_templars hotspot vendor vendor_pvp bank tradepost hairsalon facial";
     static byte[] Tga(string p, out int w, out int h) {
         byte[] d = File.ReadAllBytes(p); int kind = d[2], o = 18 + d[0], z = d[16] / 8; w = U16(d, 12); h = U16(d, 14); if ((kind != 2 && kind != 10) || (z != 3 && z != 4)) throw new InvalidDataException(p + " is an unknown kind of picture");
         byte[] px = new byte[w * h * z];

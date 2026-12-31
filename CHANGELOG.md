@@ -18,6 +18,7 @@
 - The group finder shows beside its button what you will join and whether a role is missing, marks closed rows with a lock, and in the queue names what you wait for
 - The question before joining says for how many you sign up, and no longer says "own group only" for PvP, which does not have that. When a dungeon has begun, the old choice is forgotten
 - The door of a dungeon opens the group finder on the dungeon of that zone. Not tried in the game yet
+- **Our map shows what the game's big map shows:** people and things with a quest for you (with their own sign for a quest you never did), shops, banks, ways to other places, dungeons, Agartha, champions and the markers you set on the game's map. Point at a spot to read the name of the place. The game never told its interface about these, so they are now read from its own list. What you switch off on the game's map is off here too. As on the game's map, people with quests show only when you are near them. Not tried in the game yet
 
 ## 0.1.0-pre.7, 2026-12-31
 

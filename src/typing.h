@@ -105,8 +105,10 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
 static HHOOK g_hook; static LRESULT CALLBACK onQueue(int c, WPARAM w, LPARAM l) { In in; if (c == HC_ACTION && l) sift((MSG*)l, w == PM_REMOVE); return CallNextHookEx(0, c, w, l); }
 static bool g_ready; static void* volatile g_errand; static volatile DWORD g_errandFor;
 static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_errandFor = t; InterlockedExchangePointer(&g_errand, (void*)f); for (int i = 0; i < 60 && g_errand; i++) Sleep(4); return !InterlockedExchangePointer(&g_errand, 0); } // runs f once on the thread of that window, where the client takes its keys. false: it did not come by
+static void* volatile g_later[2]; static volatile DWORD g_laterFor; static bool later(void (*f)(), HWND w) { // the same without waiting for it, for two askers (marks.h, wells.h): f says itself when it is done. Called only by the thread of the controller
+    DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_laterFor = t; for (auto& l : g_later) if (l == (void*)f) return true; for (auto& l : g_later) if (!l) { InterlockedExchangePointer(&l, (void*)f); return true; } return false; }
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
-    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
+    In in; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); for (auto& l : g_later) if (l && GetCurrentThreadId() == g_laterFor) if (void* e = InterlockedExchangePointer(&l, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;
 }
 static SHORT WINAPI hAsync(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oAsync(vk); }
 static SHORT WINAPI hKey(int vk) { In in; return deaf(vk) || mouse::deaf(vk, g_holds) ? 0 : oKey(vk); }

@@ -31,9 +31,48 @@ Numbers inside a SWF must be unique. `addmapicons.py` and `addicons.py` once bot
 
 At the edge of the window, quest goals, your group and the place where you died turn into the game's small arrows (`dir_arrow` in the same file), pointing to where they are. All signs have the size of their picture, one pixel to one, as on the game's minimap at 100 %.
 
-Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed, and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
+Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed (they are shown, see below), and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
 
 A waypoint does not say which quest it belongs to, see the next part.
+
+**What the client leaves out on the way to ActionScript** (`SwlPadMapMarks`, `src/marks.h`). Read from the installed program file (DX11 client, base 0x400000).
+
+The client keeps one list of markers for the place you are in, and its big map draws all of it. `WaypointInterface` looks each kind up in a table (0x100CC2C, from kind 2 on; 1 is "leave out") and hands over less than half. So the people with quests were never missing on our map by a fault of ours: nobody told us. The table:
+
+| Kind (number) | When the client has it | Its picture | Told to ActionScript | On our map |
+| --- | --- | --- | --- | --- |
+| Your group (2), players in PvP (48 to 50) | they are in your group or raid; PvP | player | yes | yes, People |
+| Goals of your quests (34 to 44, 57) | the quest has a goal here | questlocation, in the quest's colour, with its area | yes | yes, Quests |
+| Where you died (14), PvP places (6, 45 to 47, 51 to 56), scenarios (58 to 60), signals (62) | as named | one each | yes | yes, Everything. 6 was missing in our list |
+| **People with a quest for you (4), one you never did (65)** | they are near enough for the client to know them, you can talk to them, and they have a quest you can take now | missiongiver, missiongiver_new | no | new, Quests |
+| **Things with a quest for you (64), one you never did (66)** | the same | missionitem, missionitem_new | no | new, Quests |
+| **Shops (3)** | a merchant is near | shop | no | new, Services |
+| **Fixed places (8)**, from the game's file for this place (`Gui/Default/Waypoints/PF<place>.xml`): shops, banks, mission boards, ways to other places, dungeons, Agartha | always | the one in that file | no | new, Services; mission boards under Quests |
+| **Names of places** (8 with the picture `poi`) | always | an empty one: only the name shows, when you point there | no | new: only the name, under the cursor |
+| **Champions (61), defeated ones (67)** | the client's own list for this place | boss, boss_grey | no | new, Everything |
+| **Your markers (9)** | you set them on the game's map by right click | marker | no | new, Everything. Setting them still needs the game's map |
+| **What you track (12), energy (63)** | as named | tracking, energy_cybernetic | no | new, Everything. 12 would be somebody you follow (0xEF6EC0); nothing in this client ever sets who. Should it come after all, it is called "Tracked": the DLL leaves the name out, as it can be a player's |
+| Anima wells (7, 28) | you have found them | resurrectionpoint | no | yes, Services, by `src/wells.h` (below) |
+| You (1) | always | arrowself | no | yes, our own reading |
+| Others (10, 11, 15 to 19, 26, 27, 29, 31 to 33) | the client has code for some of them (0x6A1990 for places with resources, 0xAED860 for large PvP areas); none was seen in this game | mostly files that do not exist | no | no: the DLL does not read them either |
+
+When the client's map draws one of them (0xADB410, 0xADBC70), and so do we:
+
+- Its state is not 2 (hidden). State 1 (inactive) is drawn, unless `ShowActiveQuestOnly` is on. Ours are fainter then.
+- The setting it names is on. These are the check boxes on the game's map: `ShowMissionWaypoints`, `ShowShopWaypoints`, `ShowRegionWaypoints`, `ShowDungeonWaypoints`, `ShowCustomWaypoints`, `ShowNPCWaypoints`. ActionScript can read them, so what is switched off there is off on ours too. The wells are not: ours always show them. A setting the game does not know counts as off, on theirs and on ours.
+- It belongs to all floors (+0x1B8 is 10000). The game also draws those of the floor you are looking at; ours leaves them out, and the game's files have none.
+- No zoom hides a marker, on theirs or on ours. The filter (L1 / R1) does, and "one quest" on the large map leaves only that quest.
+- At the edge of the small map there are only arrows for quest goals, your group and the place where you died, as before.
+
+How they come here:
+
+- 0x270B318 points to the list's owner; +0x48 is its place, +0x50 the tree, walked as in 0xAD897F. Of a marker we copy kind, number, place, width, state, name (+0x34), title (+0x50, for fixed places a `<localized id=.. category=.. />`, which the UI looks up), picture (+0xA4) and the name of its setting (+0x114). Only the kinds of this table that are new on our map are taken, and only if the client's own table leaves them out. So nothing can be there twice, and nobody who plays is ever read.
+- The UI writes `marks <n> <place>` when the map opens and every 30 seconds while it is open. The DLL then reads the list about every two seconds, on the thread of the game's window, and stops when the map closes (`marks <n> 0`) or 45 seconds after the last request. The thread of the controller does not wait for it (`typing::later`). `marks.xml` is written only when something differs, with a new number in `v`; the UI looks at it every two seconds and goes on only if that number is new.
+- What it costs: one reading 0.01 ms with 80 markers and 0.03 with 250 (the most we take), measured outside the game. `marks.xml` is then 14 and 43 KB, written by the controller's thread in 0.2 to 0.3 ms. The search for the places in the client takes about 35 ms, so it is done once when the DLL starts and not when the map opens: a press would wait for it. The UI looks up and makes at most 12 new signs a step, and those that did not change cost next to nothing. In Ruffle the longest step was 9 ms with 60 signs and 24 with 250, and is now 3 and 7 (`test/ui.sh marksload`).
+- Nothing is called and nothing changed in the client. All places are found by their bytes, and what is read must be of the place that was asked for. If one byte differs, nothing is read, `swlpad.log` says `marks: this client is not as expected`, and the map is as it was before. `test/wine.sh findchat` tries it on the installed client.
+- The strings `e_RMWPQuestGiverItem`, `...NPCNew` and `...ItemNew` are in the client, but it never puts them into `Enums.WaypointType`. So 64 to 66 stand in our code as numbers.
+
+People with quests are known to the client only while they are near you. That is the same on the game's map, and ours shows no more than that one.
 
 **Anima wells** (`SwlPadMapWells`, `src/wells.h`). Read from the installed program file (DX11 client, base 0x400000):
 
@@ -41,6 +80,7 @@ A waypoint does not say which quest it belongs to, see the next part.
 - The name is text 270 (0x10E) with the well's number.
 - A click on a well in the client's map (0xAD968F) asks for the character's part at +0x448, whether its byte +0x16C allows travelling, and calls 0x9DE2A0 with {7, number}. That shows "ReallyFastTravel" with the price of 0x9FC300 (tweak `FastTravelCost_<place>`), an ordinary question, so `SwlPadTalkAsk` answers it. After "yes" the client looks at money (currency 10, members pay nothing) and combat.
 - The UI writes `wells <n> <place>` when the map opens and every 30 seconds while it is open; the DLL answers in `wells.xml` with the same n. `travel <n> <well>` calls 0x9DE2A0, on the game's own thread, and only for a well in that list.
+- The thread of the controller hands both over and never waits (`typing::later`). The list may take 2.5 seconds, a journey one: after that it is given up and does not happen later. Only one journey is under way at a time, and the same well not twice within a second. The search in the client is made once, when the DLL starts.
 - All places are found by their bytes. If one differs, the map has no wells, and `swlpad.log` says so.
 
 **Areas** (`Map.Areas`, `SwlPadMapSigns.area`): `m_Radius` of a waypoint is in metres. The client draws `gfx/WorldmapGUI/quest_region.tga` (FF9292, half see-through) for every marker with a radius above 0, whatever its state (0xADB54E calls 0xAF19C0), with the width 2 * radius * scale (0xAF207B). Ours are drawn, not that picture, with an edge that shows on the painted maps, on a layer of their own below the signs, so they stay when a sign turns into an arrow at the edge. Fainter for the state "inactive".
