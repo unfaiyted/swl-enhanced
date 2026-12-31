@@ -108,6 +108,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadBuy.as` | the game's instant purchase as a list that any window can open |
 | `SwlPadTalk.as`, `SwlPadTalkAsk.as` | the controller in the game's conversation window, and the yes / no questions of the game |
 | `SwlPadTravel.as` | teleport list |
+| `SwlPadPoints.as` | the next ability and skill point under the experience line ([hud.md](hud.md)) |
 | `SwlPadLeave.as` | leaving the game with one question instead of two ([menus.md](menus.md)) |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
 | `SwlPadAddons.as`, `SwlPadAddonData.as` | the window of the addons: list, page and card; and the page as the DLL sends it, or from `bar.xml` if it does not answer |

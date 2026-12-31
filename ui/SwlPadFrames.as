@@ -6,11 +6,11 @@ class SwlPadFrames {
     static var SCREEN:Number = 75; static var PARTS:Array = ["Health", "Target", "Xp"]; static var CLIPS:Array = ["playerinfo", "targetinfo", "xpbar"]; static var RESCAN:Number = 15; // SCREEN: only the UI knows this number, the DLL goes on with the one it opened. CLIPS: the game's displays, in the order you, target, experience
     static var LIFE:Array = [0x2E9A52, 0xB89A2A, 0xB8372C]; static var LOW:Number = 0xD0402F; static var BARRIER:Number = 0x6E9FD0; static var NAMES:Array = [0x7DE8A8, 0xFFF07B, 0xFF8478, 0x9FC7FF]; static var SHIELDS:Array = [0xFF7AD8, 0x4FE3FF, 0xFF5A4A]; // friend, neutral, enemy, another player
     static var RINGS:Array = [0xD2D2D2, 0xFF5A4C, 0xFFFFFF]; static var XP:Number = 0xE3BE5A;  // rings: helpful, harmful, harmful and yours (white, as gold is the cursor)
-    var mc:MovieClip; var host:SwlPadBar; var all:Array; var me:Object; var foe:Object; var line:MovieClip; var fill:MovieClip; var gone:Array; var trying:Boolean; var open:Boolean; var sel:Object; var tip:Object; var tipped:Number; var pill:MovieClip; var name:TextField; var help:SwlPadHint; var pick:MovieClip; var looking:Boolean; var friend:Boolean; var ratio:Number; var used:Array; var sure:SwlPadSure; var reads:Number; var draws:Number;
+    var mc:MovieClip; var host:SwlPadBar; var all:Array; var me:Object; var foe:Object; var line:MovieClip; var fill:MovieClip; var gone:Array; var trying:Boolean; var open:Boolean; var sel:Object; var tip:Object; var tipped:Number; var pill:MovieClip; var name:TextField; var help:SwlPadHint; var pick:MovieClip; var looking:Boolean; var friend:Boolean; var ratio:Number; var used:Array; var sure:SwlPadSure; var reads:Number; var draws:Number; var points:SwlPadPoints; var known:Boolean; // known: the experience could be read
     function SwlPadFrames(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; gone = [com.GameInterface.DistributedValue.GetDValue("player_info") == true, com.GameInterface.DistributedValue.GetDValue("target_info") == true, false]; /* an earlier one of us may have left them hidden */ used = [false, false, false]; trying = open = friend = false; looking = true; ratio = -1; reads = draws = 0; line = SwlPadArt.clip(mc, "line"); line._visible = false;
         SwlPadArt.box(line, -LINE / 2 - 1, -1, LINE + 2, 6, 2, SwlPadArt.GROUND, 75); fill = SwlPadArt.clip(line, "fill"); fill._x = -LINE / 2; SwlPadArt.box(fill, 0, 0, LINE, 4, 0, XP, 100); var cuts:MovieClip = SwlPadArt.clip(line, "cuts"); for (var i:Number = 1; i < 10; i++) SwlPadArt.box(cuts, -LINE / 2 + i * LINE / 10 - .5, 0, 1, 4, 0, SwlPadArt.GROUND, 70);
-        me = make(0); foe = make(1); all = [me, foe]; pill = SwlPadArt.clip(mc, "pill"); pill._visible = false; SwlPadArt.glass(pill, -260, 0, 520, 56, 6, 97); name = SwlPadArt.text(pill, "name", -250, 4, 500, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(pill, "help", -250, 28, 500, 13, "center", false, SwlPadArt.SOFT); sure = new SwlPadSure(pill, "sure", -254, 26, 508);
+        points = new SwlPadPoints(mc); known = false; me = make(0); foe = make(1); all = [me, foe]; pill = SwlPadArt.clip(mc, "pill"); pill._visible = false; SwlPadArt.glass(pill, -260, 0, 520, 56, 6, 97); name = SwlPadArt.text(pill, "name", -250, 4, 500, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(pill, "help", -250, 28, 500, 13, "center", false, SwlPadArt.SOFT); sure = new SwlPadSure(pill, "sure", -254, 26, 508);
         pick = SwlPadArt.clip(mc, "pick"); pick._visible = false; SwlPadArt.ring(pick, -3, -3, ICON + 6, ICON + 6, 6, 3, SwlPadArt.GOLD, 100); SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Connect(alive, this);
     }
     function stop():Void { SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this); hideTip(); follow(me, undefined, "", undefined); follow(foe, undefined, "", undefined); gone = [false, false, false]; game(true); } // the game's own displays stay as they are: for a scene the client unloads us but only hides those two, so what we show here stands in the picture
@@ -19,7 +19,7 @@ class SwlPadFrames {
     function apply():Void {
         if (SwlPadCfg.values["Health.X"] == undefined) { SwlPadCfg.change("Health.X", SwlPadCfg.def("Health.X")); room("Cast"); room("CastTarget"); host.cast.apply(); } // the first time: cast bars standing where these displays now are make room, others stay where the player put them
         for (var u:Number = 0; u < 3; u++) used[u] = SwlPadCfg.num(PARTS[u] + ".Show") != 0; var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; var p:String = PARTS[i]; f.mc._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); f.mc._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); f.mc._xscale = f.mc._yscale = SwlPadCfg.size(p); f.fresh = f.turned = true; }
-        var k:Number = SwlPadCfg.size("Bar") / 100; var z:Number = SwlPadCfg.whole(); line._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); line._y = v.y + v.height + SwlPadCfg.at("Bar.Y") + (SwlPadBar.TALL / 2 + 6) * k; line._xscale = 100 * k; line._visible = used[2] && ratio >= 0; pill._x = v.x + v.width / 2; pill._xscale = pill._yscale = 100 * z; pill._y = Math.min(v.y + v.height - 60 * z, me.mc._y + 30 * z); looking = true;
+        var k:Number = SwlPadCfg.size("Bar") / 100; var z:Number = SwlPadCfg.whole(); line._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); line._y = v.y + v.height + SwlPadCfg.at("Bar.Y") + (SwlPadBar.TALL / 2 + 6) * k; line._xscale = 100 * k; line._visible = used[2] && ratio >= 0; below(); points.due = true; pill._x = v.x + v.width / 2; pill._xscale = pill._yscale = 100 * z; pill._y = Math.min(v.y + v.height - 60 * z, me.mc._y + 30 * z); looking = true;
     }
     static function room(p:String):Void { if (Math.abs(SwlPadCfg.num(p + ".X")) > 445 || SwlPadCfg.num(p + ".Y") < -330) return; SwlPadCfg.change(p + ".X", SwlPadCfg.def(p + ".X")); SwlPadCfg.change(p + ".Y", SwlPadCfg.def(p + ".Y")); } // half of both displays and of the bar; their effects and one bar above them
 
@@ -43,7 +43,7 @@ class SwlPadFrames {
     // ---- whom ----
     function follow(f:Object, c:Object, id:String, key:ID32):Void {
         var o:Object = f.who; if (o != undefined) { o.SignalStatChanged.Disconnect(f.stat, f); o.SignalBuffAdded.Disconnect(f.buff, f); o.SignalBuffUpdated.Disconnect(f.buff, f); o.SignalBuffRemoved.Disconnect(f.buff, f); if (f == me) { o.SignalOffensiveTargetChanged.Disconnect(f.aim, f); o.SignalDefensiveTargetChanged.Disconnect(f.aim, f); } }
-        f.who = c; f.id = id; f.key = key; f.snap = true; f.first = 0; f.fresh = f.turned = true; if (c == undefined) return; var self:SwlPadFrames = this; if (f.stat == undefined) { f.stat = function() { f.fresh = true; }; f.buff = function() { f.turned = true; }; f.aim = function() { self.looking = true; }; }
+        f.who = c; f.id = id; f.key = key; f.snap = true; f.first = 0; f.fresh = f.turned = true; if (f == me) points.due = true; if (c == undefined) return; var self:SwlPadFrames = this; if (f.stat == undefined) { f.stat = function(which) { f.fresh = true; if (f.n == 0) self.points.heard(which); }; f.buff = function() { f.turned = true; }; f.aim = function() { self.looking = true; }; }
         c.SignalStatChanged.Connect(f.stat, f); c.SignalBuffAdded.Connect(f.buff, f); c.SignalBuffUpdated.Connect(f.buff, f); c.SignalBuffRemoved.Connect(f.buff, f); if (f == me) { c.SignalOffensiveTargetChanged.Connect(f.aim, f); c.SignalDefensiveTargetChanged.Connect(f.aim, f); }
     }
     function whom():Void {
@@ -127,14 +127,17 @@ class SwlPadFrames {
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; tipped = -1; }
 
     // ---- experience ----
-    function xp():Void { // over the current level; at the highest one, over the way to the next ability point
-        var c:Object = me.who; var S:Object = _global.Enums.Stat; var r:Number = -1; if (c != undefined && used[2]) { var x:Number = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } var next:Number = c.GetStat(S.e_NextXP, 2); var last:Number = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0;
-            if (next > last) r = (x - last) / (next - last); else { var C:Object = CharacterBase; var per:Number = C.GetXPPerAP(c.GetStat(S.e_Level, 2)); var to:Number = C.GetXPToNextAP(); r = per > 0 && to > 0 && to <= per ? 1 - to / per : 1; } r = isNaN(r) ? -1 : Math.max(0, Math.min(1, r)); }
-        if (r == ratio) return; draws++; ratio = r; line._visible = r >= 0; if (r >= 0) fill._xscale = 100 * r;
+    function xp():Void { // over the current level. At the highest one the two points below take its place, or it shows the way to the next ability point if they are switched off
+        var c:Object = me.who; var S:Object = _global.Enums.Stat; var r:Number = -1; points.due = false; var want:Boolean = c != undefined && used[2]; var level:Number = c.GetStat(S.e_Level, 2); var some:Boolean = points.read(want && SwlPadCfg.num("Xp.Points") != 0, level); var next:Number = 0; var last:Number = 0;
+        if (want) { var x:Number = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } next = c.GetStat(S.e_NextXP, 2); last = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0;
+            if (next > last) r = (x - last) / (next - last); else { var C:Object = CharacterBase; var per:Number = C.GetXPPerAP(level); var to:Number = C.GetXPToNextAP(); r = per > 0 && to > 0 && to <= per ? 1 - to / per : 1; } r = isNaN(r) ? -1 : Math.max(0, Math.min(1, r)); }
+        known = r >= 0; if (some && !(next > last)) r = -1;
+        if (r == ratio) return; draws++; ratio = r; line._visible = r >= 0; if (r >= 0) fill._xscale = 100 * r; below();
     }
+    function below():Void { points.seat(line._x, line._y + (ratio >= 0 ? SwlPadPoints.DOWN : -1), line._xscale / 100); }
 
     function always():Void { // every frame
-        game(false); if (looking || host.tick % 6 == 1) whom(); if (host.tick % RESCAN == 4) { me.fresh = foe.fresh = true; xp(); } if (host.tick % 60 == 9) me.turned = foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
+        game(false); if (looking || host.tick % 6 == 1) whom(); if (host.tick % RESCAN == 4) me.fresh = foe.fresh = true; if (points.due || (!known && used[2] && host.tick % RESCAN == 4)) xp(); if (host.tick % 60 == 9) me.turned = foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
         if (host.tick % 6 == 3) { if (me.mc._visible) times(me); if (foe.mc._visible) times(foe); }
     }
     function under(f:Object):Boolean { // one of our windows lies over it: it would shine through
