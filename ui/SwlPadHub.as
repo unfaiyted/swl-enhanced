@@ -136,8 +136,8 @@ class SwlPadHub {
         redraw();
     }
     function start(e:Array):Void {
-        if (e == undefined) return; if (e[1] == "x") { // the game then counts down and can still be stopped, see SwlPadPrompt
-            if (!sure.yes(e[0])) { redraw(); return; } SwlPadBar.say("menu: " + e[0]); host.showScreen(0); if (e[2] == 3) { SwlPadCfg.quit(); return; } SwlPadCfg.tap("NONE"); com.GameInterface.ProjectUtils.StartQuitGame(); return; // whatever its name says: it goes to the character list
+        if (e == undefined) return; if (e[1] == "x") { // the game then asks, too: SwlPadLeave answers that, or in a fight SwlPadPrompt helps with it
+            if (!sure.yes(e[0])) { redraw(); return; } SwlPadBar.say("menu: " + e[0]); host.showScreen(0); SwlPadLeave.meant(); if (e[2] == 3) { SwlPadCfg.quit(); return; } SwlPadCfg.tap("NONE"); com.GameInterface.ProjectUtils.StartQuitGame(); return; // whatever its name says: it goes to the character list
         }
         if (e[1] != "r" && e[2] != "CTRL+SHIFT+F1") last = e; // these two are not places to go back to
         if (e[1] == "s") { for (var k:String in e[3]) host.screens[e[2]][k] = e[3][k]; host.showScreen(e[2]); return; }
@@ -158,7 +158,7 @@ class SwlPadHub {
             if (t.t.text != e[0] || t.grown != SwlPadArt.grown) { t.grown = SwlPadArt.grown; t.t._xscale = 100; t.t._x = 2; t.t._width = TW - 4; SwlPadArt.label(t.t, e[0]); if (t.t.textWidth > TW - 10) { var k:Number = (TW - 10) / t.t.textWidth; t.t._width = (TW - 4) / k; t.t._xscale = 100 * k; } else t.t._width = TW - 4; } t.t._alpha = on_ ? 100 : 88;
         }
         SwlPadArt.slide(bar, top, ROWS, all);
-        says.text = sentence(L[sel]); says.visible = sure.key == ""; sure.show("Cross again: " + (sure.key == "Exit game" ? "log out and close the game" : "log out, to the character list")); help.text = sure.key != "" ? host.help(["Cross: yes"]) : host.help(["Cross: open", "Square: map", last != undefined ? "Triangle: " + last[0] + " again" : ""]);
+        says.text = sentence(L[sel]); says.visible = sure.key == ""; sure.show("Cross again: " + (sure.key == "Exit game" ? "log out and close the game" : "log out, to the character list") + (sure.key != "" && SwlPadLeave.held() ? ", after a countdown" : "")); help.text = sure.key != "" ? host.help(["Cross: yes"]) : host.help(["Cross: open", "Square: map", last != undefined ? "Triangle: " + last[0] + " again" : ""]);
     }
     function frame():Void { if (host.tick % 30 != 0) return; if (!counted && tries++ < 5) count(); redraw(); }
 }
