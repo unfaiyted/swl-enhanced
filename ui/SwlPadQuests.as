@@ -19,8 +19,8 @@ class SwlPadQuests {
         pic = SwlPadArt.clip(mc, "pic"); pic._x = X; pic._y = 85; tier = SwlPadArt.clip(mc, "tier"); SwlPadArt.group(mc, X - 14, 78, TW + 24, H - 122); SwlPadArt.wash(mc, X, 150, TW, 1, 55, 0);
         name = SwlPadArt.text(mc, "name", X, 79, TW, 19, "left", true, SwlPadArt.TEXT); meta = SwlPadArt.text(mc, "meta", X, 104, TW, 14, "left", false, SwlPadArt.TEXT); status = SwlPadArt.text(mc, "status", X, 124, TW - 170, 14, "left", false, SwlPadArt.SOFT);
         body = SwlPadArt.text(mc, "bodytext", X, 157, TW - 6, 14, "left", false, SwlPadArt.SOFT); body.multiline = true; body.wordWrap = true; bar = SwlPadArt.scroller(mc, "bar", W - 26, 157, 100);
-        pay = new SwlPadHint(mc, "pay", X, 446, TW, 14, "left", false, SwlPadArt.COIN); prize = SwlPadArt.text(mc, "prize", X, 504, TW, 13, "left", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, 507, LW + 20, 13, "left", false, SwlPadArt.GOOD);
-        for (var c:Number = 0; c < SLOTS; c++) cells.push(new SwlPadSlot(mc, "cell" + c, X + 2 + c * CELL, 470, 76));
+        pay = new SwlPadHint(mc, "pay", X, 446, TW, 14, "left", false, SwlPadArt.COIN); prize = SwlPadArt.text(mc, "prize", X, 494, TW, 13, "left", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, 507, LW + 20, 13, "left", false, SwlPadArt.GOOD);
+        for (var c:Number = 0; c < SLOTS; c++) cells.push(new SwlPadSlot(mc, "cell" + c, X + 2 + c * CELL, 460, 76));
         menu = SwlPadArt.clip(mc, "menu"); menu.modal = true; menu._x = X + 60; menu._y = 150; paper = SwlPadArt.clip(menu, "paper"); title = SwlPadArt.text(menu, "title", 16, 8, 408, 14, "left", true, SwlPadArt.TEXT); acts = new SwlPadList(menu, "acts", b, 14, 36, 408, 8, 29, 150, 14); sure = new SwlPadSure(menu, "sure", 14, 0, 412); menuHelp = new SwlPadHint(menu, "help", 16, 0, 408, 13, "left", false, SwlPadArt.SOFT); menu._visible = false;
     }
     function stop():Void { hideTip(); QuestsBase.SignalQuestRewardInventorySpace.Disconnect(onNoRoom, this); QuestsBase.SignalQuestRewardAcceptAcknowledged.Disconnect(onChange, this); QuestsBase.SignalCompletedQuestsChanged["Disconnect"](onChange, this); }
@@ -160,14 +160,14 @@ class SwlPadQuests {
     }
     function tint(t:TextField, a:Number, b:Number, col:Number):Void { var f:TextFormat = new TextFormat(); f.color = col; if (b > a) t.setTextFormat(a, b, f); }
     function fill(s:Array, id):Void { // coloured pieces of text; keeps your place while the same quest is only updated
-        var txt:String = ""; for (var i:Number = 0; i < s.length; i++) txt += s[i][0]; var bottom:Number = prizes.length ? 438 : pay.text != "" ? 486 : 512; var tall:Number = bottom - body._y; if (lineH > 8) tall = Math.floor((tall - 5) / lineH) * lineH + 5; /* whole lines only */ if (Math.abs(body._height - tall) > 1) body._height = tall;
+        var txt:String = ""; for (var i:Number = 0; i < s.length; i++) txt += s[i][0]; var bottom:Number = prizes.length ? 428 : pay.text != "" ? 486 : 512; var tall:Number = bottom - body._y; if (lineH > 8) tall = Math.floor((tall - 5) / lineH) * lineH + 5; /* whole lines only */ if (Math.abs(body._height - tall) > 1) body._height = tall;
         if (txt != shownText || id != shownId) { var at:Number = id == shownId ? body.scroll : 1; shownText = txt; shownId = id; body.text = txt; var p:Number = 0; for (var j:Number = 0; j < s.length; j++) { tint(body, p, p + s[j][0].length, s[j][1]); p += s[j][0].length; } body.scroll = at; }
         moveBar();
     }
     function roll(d:Number):Boolean { if (asking || !SwlPadScroll.field(body, d)) return false; moveBar(); return true; }
     function moveBar():Void { var n:Number = body.maxscroll; var see:Number = body.bottomScroll - body.scroll + 1; SwlPadArt.slide(bar, body.scroll - 1, see, n > 1 ? n + see - 1 : see, body._height); }
     function drawPrizes():Void {
-        var n:Number = prizes.length; pay.mc._y = n ? 444 : 494; prize._visible = n > 0;
+        var n:Number = prizes.length; pay.mc._y = n ? 434 : 494; prize._visible = n > 0;
         for (var c:Number = 0; c < SLOTS; c++) {
             var k:Object = cells[c]; var it:Object = prizes[c]; k.mc._visible = it != undefined; if (it == undefined) continue; k.item(host, it); k.pick._visible = c == look;
         }
