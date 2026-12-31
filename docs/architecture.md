@@ -102,6 +102,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |
 | `SwlPadQuests.as`, `SwlPadTrack.as`, `SwlPadQuestData.as` | quest window, quest list on the HUD, and the quest facts both use |
 | `SwlPadGear.as`, `SwlPadGearFigure.as`, `SwlPadGearStats.as`, `SwlPadGearSets.as` | character screen: what it does, the drawn sheet (figure, main stats, name), all stats, saved sets |
+| `SwlPadSets.as` | the game's saved sets: whether its list can be believed, names, places, refusals |
 | `SwlPadClaim.as` | delivered items and rewards from PvP ([hud.md](hud.md)) |
 | `SwlPadInspect.as`, `SwlPadInspectView.as` | what another player wears: when it comes and what is asked of the client, and the drawing ([inspect.md](inspect.md)) |
 | `SwlPadPlace.as` | the line above the hotbar while such an ability waits for its place |
