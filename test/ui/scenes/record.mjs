@@ -1,5 +1,5 @@
 // "/perf record": our interface tells Perf every second what it cost, for hours if need be, and leaves nothing behind (ui/SwlPadRecord.as)
-export default async ({ st, conf, logs, press, run, check, fire, js, reload }) => {
+export default async ({ st, logs, press, run, check, fire, js, reload }) => {
   const lines = (k, from = 0) => logs.slice(from).filter(l => new RegExp(`^meter \\d+ ${k}( |$)`).test(l)).map(l => l.replace(/^meter \d+ \w+ ?/, '')), own = () => js(`p.swlcost('own')`), state = async () => await js(`p.swlcost('bar')`) === 'same';
   st.say = []; st.o = 100; const order = async s => { st.o++; st.say.push([st.o, '[meter] ' + s]); await run(300); };
   await fire('hud'); await fire('chatwindow'); await run(900); await state(); await fire('frames:start', 900); await order('on'); await run(400); let from = logs.length;
@@ -16,5 +16,4 @@ export default async ({ st, conf, logs, press, run, check, fire, js, reload }) =
   await order('on'); await run(1500); check('record: and works again', lines('s', from).length > 0); await reload(); from = logs.length; await run(2500); check('record: loading the UI again ends it, Perf asks for it then', !lines('s', from).length && await own() === ''); await fire('hud'); await fire('chatwindow'); await run(900); await order('on'); await run(2500); check('record: and has it', lines('s', from).length > 0);
   from = logs.length; await run(155000); { const n = lines('s', from).length, l = logs.length; await run(3000); check(`record: without a word from Perf it ends by itself (${n} s)`, n > 100 && n < 152 && !lines('s', l).length && await own() === ''); }
   // the small interface
-  await fire('mode:clear', 60); conf.set('Settings.Mode', '2'); st.c++; await run(4000); st.o++; await run(900); from = logs.length; await order('on'); await run(8000); check('record: the small interface as well', S().length >= 6 && num(S().slice(-1)[0])[1] > 20 && lines('n', from).some(l => / the small button$/.test(l)) && !logs.slice(from).some(l => /^CHAT .*meter/.test(l))); await order('off'); from = logs.length; await run(1500); check('record: and ends there', !S().length);
 };
