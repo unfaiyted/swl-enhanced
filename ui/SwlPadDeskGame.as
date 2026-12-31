@@ -29,7 +29,7 @@ class SwlPadDeskGame {
     static function find(id:String):Number { for (var i:Number = 0; i < LIST.length; i++) if (LIST[i][0] == id) return i; return -1; }
     function key(i:Number):String { var s:String = host.values["Keys." + LIST[i][0]]; return s == undefined || s == "?" ? LIST[i][1] : s; }
     function what(k:String):Number { // what the game has this key for; -1: nothing we know of
-        if (k == "") return -1; k = SwlPadDesk.same(k); for (var i:Number = 0; i < LIST.length; i++) if (SwlPadDesk.same(key(i)) == k || LIST[i][2] == k) return i; return -1; }
+        if (k == "") return -1; k = SwlPadDesk.same(k); for (var w:Number = 0; w < 3; w++) for (var i:Number = 0; i < LIST.length; i++) if (w == 2 ? SwlPadDesk.same(LIST[i][2]) == k : (host.values["Keys." + LIST[i][0]] == "?") == (w == 1) && SwlPadDesk.same(key(i)) == k) return i; return -1; } // what the game has told goes before what we only assume, as in GameKeys.exact
     function foreign(k:String):Number { var i:Number = what(k); return i < (host.way == 1 ? BAR : 0) ? -1 : i; } // the same, without what rests anyway
     static function words(i:Number):String { return LIST[i][3]; }
     function moved(i:Number):String { var s:String = host.values[host.own("Move" + LIST[i][0])]; return s == undefined || s == "NONE" ? "" : s; } // another key for it, which the player has chosen here
@@ -42,7 +42,7 @@ class SwlPadDeskGame {
     static function safe(s:String):String { var H:String = "0123456789ABCDEF"; var o:String = ""; for (var i:Number = 0; i < s.length; i++) { var c:Number = s.charCodeAt(i); if (c == 32 || c == 43 || c == 64 || (c > 47 && c < 58) || (c > 64 && c < 91) || (c > 96 && c < 123)) o += s.charAt(i); else o += "%" + H.charAt(c >> 12 & 15) + H.charAt(c >> 8 & 15) + H.charAt(c >> 4 & 15) + H.charAt(c & 15); } return o; }
     function tell():Void {
         var B:Array = []; var i:Number; for (i = 3; i < 6; i++) B.push(LDBFormat.LDBGetText(10027, "MouseButton" + i)); /* the client's words for them */ var o:Array = []; var any:Boolean = false;
-        for (i = 0; i < LIST.length; i++) { var s:String = SwlPadDeskGame["text"](LIST[i][0]); if (s == undefined || s.indexOf("<") == 0) { SwlPadDesk.say("hotbars: the game does not say its keys here"); return; } if (i < BAR && s != "") any = true; for (var b:Number = 0; b < 3; b++) { var w:String = B[b]; if (w != undefined && w.length > 1 && s.length >= w.length && s.substr(s.length - w.length) == w) s = s.substr(0, s.length - w.length) + "@MOUSE" + (b + 3); } o.push(LIST[i][0] + "=" + safe(s)); }
+        for (i = 0; i < LIST.length; i++) { var s:String = SwlPadDeskGame["text"](LIST[i][0]); if (s == undefined || s.indexOf("<var") == 0) { SwlPadDesk.say("hotbars: the game does not say its keys here"); return; } if (i < BAR && s != "") any = true; for (var b:Number = 0; b < 3; b++) { var w:String = B[b]; if (w != undefined && w.length > 1 && s.length >= w.length && s.substr(s.length - w.length) == w) s = s.substr(0, s.length - w.length) + "@MOUSE" + (b + 3); } o.push(LIST[i][0] + "=" + safe(s)); }
         if (!any) { if (tries++ < 5) due = host.tick + 60; return; } // not one key for the whole bar: it does not know them yet
         var line:String = ""; for (i = 0; i < o.length; i++) { if (line.length + o[i].length > 380) { SwlPadDesk.send("gamekeys", line); line = ""; } line += (line == "" ? "" : ";") + o[i]; } SwlPadDesk.send("gamekeys", line);
     }
