@@ -56,7 +56,7 @@ inline bool parse(const char* s, Order* o, std::string* why) { // what a file sa
     for (size_t i = 0; i < w.size(); i++) { if (i) o->line += ' '; o->line += w[i]; if (i > 1) o->words += ' '; if (i) o->words += w[i]; }
     for (auto& r : RULES) if (w[0] == r.name && fits(r.words, w, &o->n)) {
         if (r.flags & YES && !yes) return no("it puts away or replaces something that was saved. If that is meant: " + o->line + " --yes");
-        if (r.where == SET) { size_t d = w[1].find('.'); if (d == w[1].npos) return no("set <addon>.<setting> <value>"); o->addon = w[1].substr(0, d); o->key = w[1].substr(d + 1); o->value = w[2]; if (!settable(o->addon.c_str())) return no("settings of perf, looks, watch and status only"); if (!plain(o->key.c_str(), 1, 24, "") || !plain(o->value.c_str(), 1, 12, "-.")) return no("not a setting or a value"); }
+        if (r.where == SET) { size_t d = w[1].find('.'); if (d == w[1].npos) return no("set <addon>.<setting> <value>"); o->addon = w[1].substr(0, d); o->key = w[1].substr(d + 1); o->value = w[2]; if (!settable(o->addon.c_str())) return no("settings of perf, looks, watch and status only"); if (!plain(o->key.c_str(), 1, 24, "") || !plain(o->value.c_str(), 1, 12, "-.") || o->value.find_first_of("0123456789") == o->value.npos) return no("not a setting or a value"); }
         else if (r.where == UI && !o->n) o->n = 30;
         o->rule = &r; return true; }
     for (auto& r : REFUSED) if (!o->line.compare(0, strlen(r.start), r.start)) return no("not allowed, " + std::string(r.why)); return no("not on the list, so not allowed. tools/dev list shows it");
