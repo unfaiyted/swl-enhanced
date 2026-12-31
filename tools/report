@@ -52,7 +52,8 @@ class Names:
             a = off + BASE; i = bisect.bisect_right(self.order, a) - 1
             if i >= 0 and a - self.order[i] < 0x1000: n = self.order[i]; return '0x%X = 0x%X+%x, docs/client/%s' % (a, n, a - n, self.client[n])
             return '0x%X, nothing near it in docs/client' % a
-        stem = 'swlpad_core' if re.fullmatch(r'swlpad_\d+_\d+\.dll', low) else low.rsplit('.', 1)[0]; t = self.map(stem)
+        addon = re.fullmatch(r'swlpad_([a-z]\w*?)_\d+_[0-9a-f]+_\d+\.dll', low)  # what runs is a copy, see src/copies.h
+        stem = 'swlpad_core' if re.fullmatch(r'swlpad_\d+_\d+\.dll', low) else 'addon-' + addon[1] if addon else low.rsplit('.', 1)[0]; t = self.map(stem)
         if not t: return ''
         i = bisect.bisect_right(t, (off, '\x7f')) - 1; return '%s+%x' % (plain(t[i][1], 120), off - t[i][0]) if i >= 0 else ''
 
