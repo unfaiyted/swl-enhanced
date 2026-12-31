@@ -584,7 +584,7 @@ function Write-Report {
     }
     Part 'Settings' {
         $f = Join-Path $Game 'swlpad.ini'
-        if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^(Mode|Updates|TestVersions|Source|status|perf|follow|notes|rumble|watch|SmoothUI)=\w+')) { Add $m.Value } } else { Add 'no swlpad.ini' }
+        if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^(Mode|Updates|AutoUpdate|TestVersions|Source|status|perf|follow|notes|rumble|watch|SmoothUI)=\w+')) { Add $m.Value } } else { Add 'no swlpad.ini' }
         $f = Join-Path $Game 'swlpad/addons/perf/addon.ini'
         if (Test-Path -LiteralPath $f) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '(?m)^\w+=\d+')) { Add "Perf: $($m.Value)" } }
     }

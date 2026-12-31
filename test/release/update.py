@@ -118,6 +118,15 @@ try:
     x = start(('Z:' + link.replace('/', '\\') if wine else link) + '\\ClientPatcher.exe', FAKE_SECOND='1', FAKE_OPEN='stays'); t = time.time()
     while not os.path.exists(p('said.txt')) and time.time() - t < 30: time.sleep(.1)
     alone(); x.wait(30); w = installed('0.0.2', 'two'); ok('a launcher opened by another name of the folder counts as well', not w and 'Please close the launcher' in log(), w); os.rmdir(link) if os.name == 'nt' else os.remove(link)
+    def itself(name, says, code, same=True, loader=False, how='auto', **env): # "Update automatically"
+        if env.pop('keep', 0): program() # never the real one, which would ask GitHub
+        else: fresh()
+        if not loader: write('faultrep.dll', zipfile.ZipFile(zipf).read(next(n for n in zipfile.ZipFile(zipf).namelist() if n.endswith('/mod/faultrep.dll'))))
+        a = state(); said = launcher(FAKE_LAUNCHER=how, **env); b = state(); w = '' if same else installed('0.0.2', 'two'); ok('by itself: ' + name, (a == b if same else not w) and says in log() and said == code and 'the line is offered' not in log(), [differ(a, b) if same else w, said, says])
+    itself('installed while the launcher stays open', 'Updated to version 0.0.2.', ['ready', 'code0'], same=False); itself('there is nothing newer any more', 'You have the newest version', ['code9'], keep=1)
+    itself('a new loader: left to the button', 'installs it.', ['code8'], loader=True); itself('the launcher is closed first', 'closed before the update was ready', ['ready'], how='auto-quits'); itself('the game is started first', 'The game is running', ['ready', 'game', 'code6'], how='auto-game'); time.sleep(4)
+    itself('no network', 'GitHub could not be reached', ['code6'], port='9'); open(sums, 'w').write('0' * 64 + keep[64:]); itself('a wrong checksum', 'its checksum is wrong', ['code7']); open(sums, 'w').write(keep)
+    s, a = torn(12); itself('an update that was stopped half way is left alone', 'That needs a click', ['code6'], keep=1, loader=True)
 except SystemExit: pass
 finally: server.kill()
 print('PASS the program that updates' if not bad else 'FAILED: %d' % bad); sys.exit(bool(bad))

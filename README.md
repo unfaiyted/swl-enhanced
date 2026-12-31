@@ -134,7 +134,7 @@ curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh 
 
 Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
 
-**Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one; **"Update now"** there does it for you: after a short question it gets the new version, checks it, closes the launcher, installs and opens the launcher again. If that fails, nothing has changed, and it shows this line to paste.
+**Update:** the same line again. It compares what you have with the newest version and keeps your settings, configurations and collected shaders. Our panel in the game's launcher says when there is a newer one; **"Update now"** there does it for you: after a short question it gets the new version, checks it, closes the launcher, installs and opens the launcher again. If that fails, nothing has changed, and it shows this line to paste. **"Update automatically"** beside it is off at first; switched on, new versions go in by themselves while the launcher is open, and the panel says so. You can start the game at any time.
 
 **Remove,** your settings included:
 
@@ -175,7 +175,7 @@ Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unf
 
 ### When it asks GitHub
 
-The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. When you press "Update now" there and confirm, our program `swlpad/swlpad_update.exe` asks for the list, downloads that version and its checksum from this project's releases, and writes it into the game's folder. GitHub sees your address on the internet, as with any page you open. Nothing is downloaded or installed without that click, and nothing about you, the computer or the game is sent. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
+The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. When you press "Update now" there and confirm, our program `swlpad/swlpad_update.exe` asks for the list, downloads that version and its checksum from this project's releases, and writes it into the game's folder. GitHub sees your address on the internet, as with any page you open. If you have switched on "Update automatically", it does the same without the click, only while the launcher is open. Nothing is downloaded or installed unless you want one of the two, and nothing about you, the computer or the game is sent. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
 
 ### Building it yourself (Linux)
 
