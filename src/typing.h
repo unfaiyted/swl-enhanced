@@ -27,7 +27,9 @@ static void open(const wchar_t* s, char how = 0, const char* why = "key") {
     AcquireSRWLockExclusive(&g_lock); g_text = !*s && !how ? g_draft : s; g_draft.clear(); g_at = g_text.size(); g_back = g_past.size(); g_how = how; g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
 static void begin(const wchar_t* s) { // a command from the UI. What has been typed meanwhile goes behind it
     if (!g_on) { open(s, 0, "command"); return; } AcquireSRWLockExclusive(&g_lock); if (g_text.empty() || g_text[0] != L'/') { g_text = s + g_text; g_at += wcslen(s); } else { g_text = s; g_at = g_text.size(); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
+static bool (*g_own)(const std::wstring& line); // a command that is for us and not for the game: true, then nobody else gets it
 static void close(bool send) {
+    std::wstring mine; if (send && g_own) { AcquireSRWLockShared(&g_lock); const size_t a = g_text.find_first_not_of(L' '); if (a != std::wstring::npos) mine = g_text.substr(a); ReleaseSRWLockShared(&g_lock); if (!mine.empty() && g_own(mine)) send = false; }
     AcquireSRWLockExclusive(&g_lock); size_t a = g_text.find_first_not_of(L' '), b = g_text.find_last_not_of(L' ');
     if (send && a != std::wstring::npos) { g_line = g_text.substr(a, b - a + 1); g_sent++; if (g_past.empty() || g_past.back() != g_line) g_past.push_back(g_line); if (g_past.size() > PAST) g_past.erase(g_past.begin()); }
     g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock);

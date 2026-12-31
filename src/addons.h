@@ -133,11 +133,13 @@ static void dropCommands(Slot* s) { // null: all of them
     AcquireSRWLockExclusive(&g_cmdLock); for (size_t i = 0; i < g_cmds.size();) { if (s && g_cmds[i].slot != s) { i++; continue; } char f[MAX_PATH + 48]; snprintf(f, sizeof f, "%s%s", g_scripts, g_cmds[i].name); if (ours(f)) DeleteFileA(f); g_cmds.erase(g_cmds.begin() + i); g_changed = 1; }
     for (size_t i = 0; i < g_entries.size();) if (s && g_entries[i].slot != s) i++; else { g_entries.erase(g_entries.begin() + i); g_changed = 1; } ReleaseSRWLockExclusive(&g_cmdLock);
 }
+static void (*g_report)(const char* words); // /padreport, see tell.h
 static void ownCommands() { // numbers below 100 are carried out by the UI, see SwlPadChat.as
     CreateDirectoryA(g_scripts, 0); char p[MAX_PATH + 300]; snprintf(p, sizeof p, "%s*", g_scripts); WIN32_FIND_DATAA d; HANDLE h = FindFirstFileA(p, &d); // left over from a crash
     if (h != INVALID_HANDLE_VALUE) { do { snprintf(p, sizeof p, "%s%s", g_scripts, d.cFileName); if (!(d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ours(p)) DeleteFileA(p); } while (FindNextFileA(h, &d)); FindClose(h); }
     static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "the settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}, {"padmode", "the controller, or the game's own controls"}, {"padsetup", "how do you want to play?"}};
     int i = 0; for (auto& c : own) if (!addCommand(0, ++i, c[0], c[1], 0)) say("chat command /%s is not available", c[0]);
+    if (g_report && !addCommand(0, 99, "padreport", "report a problem; behind it, if you like, what happened. Makes a file and sends nothing", g_report)) say("chat command /%s is not available", "padreport");
 }
 static bool stamp(const char* f, FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; *t = {}; if (!GetFileAttributesExA(f, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }
 static void unload(Slot& s) {
@@ -182,6 +184,7 @@ static bool hPerson(const AddonHost* h, const char* text, int who, const char* w
 }
 static void command(int id, const char* words) { // the UI saw a command of an addon, or its entry was chosen
     Command c = {}; AcquireSRWLockShared(&g_cmdLock); for (auto& q : g_cmds) if (q.id == id) c = q; for (auto& q : g_entries) if (q.id == id) { c.slot = q.slot; c.run = q.run; } ReleaseSRWLockShared(&g_cmdLock); if (!c.run) return;
+    if (!c.slot) { c.run(words); return; } // our own
     AcquireSRWLockExclusive(&g_lock); if (c.slot->a || c.slot->lua) c.run(words); ReleaseSRWLockExclusive(&g_lock);
 }
 static bool typed(const char* name, const char* words) { // as if the player had typed it, from a thread of ours that holds no lock. Looked up under the lock, so that its addon cannot go away meanwhile
