@@ -15,6 +15,7 @@ export default async ({ st, conf, logs, run, shot, check, fire, mouse }) => {
 
   // a click with the pointer of the game
   check('desktarget: while the game aims without a pointer there is none', await fresh(() => alt(1000, 330)) === 0); await fire('mode:pointer:1', 100); check('desktarget: with the game\'s pointer', await alt(1000, 330) === 'TARGET 3'); check('desktarget: and another at once after it', await alt(200, 330) === 'TARGET 2');
+  { await mouse(1000, 330); await fire('mode:cover:1', 200); const c = count('TARGET '); await fire('mode:cover:0', 20); st.i = 12; st.u++; await run(500); check('desktarget: nor somebody behind a window that this click has closed', count('TARGET ') === c); check('desktarget: beside it a click counts at once', await alt(200, 330) === 'TARGET 2' && await alt(1000, 330) === 'TARGET 3'); }
   { await mouse(1000, 330); st.i = 12; st.u++; await fire('mode:takes:1', 60); await run(500); check('desktarget: if the game has taken somebody by itself, that one counts', last('TARGET ') === 'TARGET 1'); } await fire('mode:pointer:0', 100);
 
   // kept, and let go

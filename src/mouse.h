@@ -25,8 +25,8 @@ static void hand(MSG* m, UINT e) { // before anything of the message is changed
 // the movements go to the pretended pointer as those of the stick do, and the real one is out of sight and stays where it was. g_circle: an ability waits for a place on the ground, so the left button is the client's.
 static volatile bool g_row, g_circle; static volatile LONG g_view; /* 1: the right button is down, 2: and it has moved */ static POINT g_home, g_last; static DWORD g_backAt, g_upAt;
 // With a pointer of the game: a click of the player on their way through, for our UI to look who stands there. The client gets it as ever. A drag, or a button held for long, is none.
-static volatile bool g_tells; static volatile LONG g_taps; struct Tap { enum { LONG_ = 400, MOVED = 4 }; bool down = false; POINT at = {}; DWORD when = 0; bool see(UINT e, POINT p, DWORD t, bool shown) { // true: a click has ended. The same message may come twice
-    if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { down = shown; at = p; when = t; return false; } if (e != WM_LBUTTONUP || !down) return false; down = false; return shown && t - when < LONG_ && abs(p.x - at.x) <= MOVED && abs(p.y - at.y) <= MOVED; } };
+static volatile bool g_tells; static volatile LONG g_taps; struct Tap { enum { LONG_ = 400, MOVED = 4 }; bool down = false; POINT at = {}; DWORD when = 0; bool see(UINT e, POINT p, DWORD t, bool shown) { // true: a click has ended. The same message may come twice. shown counts at the press alone: while the button is down the client hides its pointer
+    if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { down = shown; at = p; when = t; return false; } if (e != WM_LBUTTONUP || !down) return false; down = false; return t - when < LONG_ && abs(p.x - at.x) <= MOVED && abs(p.y - at.y) <= MOVED; } };
 struct Turn { // how far the hand has moved, though the pointer is put back again and again: movements from before that may still be on their way
     enum { FAR_ = 80, STILL = 3 };
     static bool arrived(POINT p, POINT home, POINT last) { auto d = [](POINT a, POINT b) { return abs(a.x - b.x) + abs(a.y - b.y); }; return d(p, home) < d(p, last); }

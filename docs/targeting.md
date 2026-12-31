@@ -53,12 +53,12 @@ Beside our hotbars only (`Mode=1`, [styles.md](styles.md)). With the game's own 
 - **Tab** goes through the enemies on the screen from left to right, up to 40 m, and round. Without a target it begins with the one ahead. Held it is still one step. A slot whose key is Tab comes before it; with Alt, while somebody types and while the game shows its pointer Tab is the game's. The potion is on 9
 - **Who is under the pointer** is judged by the screen: from the place of the name (141) down to the feet, about a third of that to each side. Of several the one whose middle is nearest, and rather a near one. Enemies, people of the game and players, not pets and not yourself. The client's own test looks only along the reticle. A wall between is not known to us
 - **A click with our pointer** (`ViewButton`) comes with `f` in `state.xml`. A click on nobody leaves the target as it is
-- **A click with the game's pointer** (Alt) goes to the game as ever, and Flash is not told of clicks on the world. So the DLL counts it when the button is let go (within 0.4 s, not moved) and sends the number 12. The client may take somebody by itself then; so we wait 0.12 s, and if it has, that one counts
-- What the interface lies over is not clicked: `Mouse.getTopMostEntity(x, y, false)`, the question the client asks itself
+- **A click with the game's pointer** (Alt) goes to the game as ever, and Flash is not told of clicks on the world. So the DLL counts it when the button is let go (within 0.4 s, not moved; the pointer has to be there when it goes down, as the client hides it while it is held) and sends the number 12. The client may take somebody by itself then; so we wait 0.12 s, and if it has, that one counts
+- What the interface lies over is not clicked: `Mouse.getTopMostEntity(x, y, false)`, the question the client asks itself. A click with the game's pointer that has closed a window chooses nobody behind it
 - A dead target, or one more than 45 m away, is let go of. One that never became the target is left out by Tab for 10 s
 - The log says `target: ...`; a player is "a player" there
 
-To be seen in the game: whether Tab holds against the reticle in a crowd, whether the places of name and feet fit large and small enemies, and whether the game takes somebody by itself on a click with Alt.
+To be seen in the game: whether Tab holds against the reticle in a crowd, whether the places of name and feet fit large and small enemies, and whether the game takes somebody by itself on a click with Alt, and whether Shift+Tab also dodges, as Shift alone is the game's dodge.
 
 ## The circle of abilities placed on the ground (`src/place.h`, `src/circle.h`)
 Read from the installed client; not yet confirmed in the game.

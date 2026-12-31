@@ -4,7 +4,7 @@ import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID
 class SwlPadDeskTarget {
     static var PREV:Number = 2; static var NEXT:Number = 3; static var CLICK:Number = 12; static var RANGE:Number = 40; // the numbers of the DLL, all below those of items; metres
     static var TAG:Number = 141; static var SLIM:Number = .3; static var TALL:Number = 60; // the place of the name above a head; half as wide as this share of the height; how tall somebody is on the screen if their feet are not told
-    var host:SwlPadDesk; var seen:Object; var refused:Object; var picked:ID32; var got:Boolean; var due:Number; var why:String; var tags:Array; var tagsAt:Number; var askedAt:Number; var foe:String; var friend:String; var changedAt:Number; var taken:ID32; var spot:Object; var on_:Boolean; var keep:Number; // spot: a click with the pointer of the game, for which we wait whether the game takes somebody by itself
+    var host:SwlPadDesk; var seen:Object; var refused:Object; var picked:ID32; var got:Boolean; var due:Number; var why:String; var tags:Array; var tagsAt:Number; var askedAt:Number; var foe:String; var friend:String; var changedAt:Number; var taken:ID32; var spot:Object; var on_:Boolean; var clicks:Boolean; var keep:Number; var coverX:Number; var coverY:Number; var coverAt:Number; // cover: where the pointer last lay on something of the interface; spot: a click with the pointer of the game, for which we wait whether the game takes somebody by itself
     function SwlPadDeskTarget(h:SwlPadDesk) { host = h; seen = {}; refused = {}; tags = []; due = tagsAt = changedAt = keep = 0; why = foe = friend = ""; got = on_ = false; VicinitySystem.SignalDynelEnterVicinity.Connect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Connect(remove, this); Nametags.SignalNametagAdded.Connect(add, this); Nametags.SignalNametagAddedToHatelist.Connect(add, this); }
     function stop():Void { VicinitySystem.SignalDynelEnterVicinity.Disconnect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Disconnect(remove, this); Nametags.SignalNametagAdded.Disconnect(add, this); Nametags.SignalNametagAddedToHatelist.Disconnect(add, this); untag(); }
 
@@ -19,7 +19,7 @@ class SwlPadDeskTarget {
             {k:"NoAttack", name:"Clicks do not attack", kind:"b", about:"Not tried in the game yet. A click still talks and opens doors, and the view stays on the mouse. The two abilities of the mouse buttons are on the first hotbar, with their keys."},
             {k:"ViewButton", name:"The right button turns the view", kind:"b", about:"Not tried in the game yet. The pointer is always there, and the view turns only while you hold the right button. No click attacks, talks or opens; F talks and opens."}];
     }
-    function config():Void { on_ = host.num("TabKey") != 0 || host.num("ClickTarget") != 0; keep = host.num("KeepTarget"); }
+    function config():Void { on_ = host.num("TabKey") != 0 || host.num("ClickTarget") != 0; clicks = host.num("ClickTarget") != 0; keep = host.num("KeepTarget"); }
 
     // ---- who is there ----
     static function real(id:ID32):Boolean { return id != undefined && !id.IsNull(); }
@@ -48,9 +48,10 @@ class SwlPadDeskTarget {
 
     // ---- choosing ----
     function use(n:Number):Void { // from the DLL: one press, one step
-        if (host.arranging || host.page.asks) return; if (n == PREV || n == NEXT) step(n == PREV ? -1 : 1); else if (n == CLICK && host.num("ClickTarget") != 0 && !host.circle && !host.held && !CharacterBase.IsInReticuleMode() && open(_root._xmouse, _root._ymouse)) { look(); spot = {x:_root._xmouse, y:_root._ymouse, at:getTimer()}; }
+        if (host.arranging || host.page.asks) return; if (n == PREV || n == NEXT) step(n == PREV ? -1 : 1); else if (n == CLICK && host.num("ClickTarget") != 0 && !host.circle && !host.held && !CharacterBase.IsInReticuleMode() && open(_root._xmouse, _root._ymouse) && !covered(_root._xmouse, _root._ymouse)) { look(); spot = {x:_root._xmouse, y:_root._ymouse, at:getTimer()}; }
     }
     static function open(x:Number, y:Number):Boolean { var M:Object = _global.Mouse; return M.getTopMostEntity == undefined || M.getTopMostEntity(x, y, false) == undefined; } // nothing of the interface is there: the client asks the same before it gives a click to the world
+    function covered(x:Number, y:Number):Boolean { return getTimer() - coverAt < 700 && Math.abs(x - coverX) < 6 && Math.abs(y - coverY) < 6; } // we hear of a click after it: a window it has closed is gone by then, and whoever stands behind was not meant
     function click(x:Number, y:Number):Void { // while the game aims and the pointer is ours. The game hears nothing of this click
         if (host.num("ClickTarget") == 0 || !open(x, y)) return; var id:ID32 = under(x, y); if (id != undefined) choose(id, "a click");
     }
@@ -71,6 +72,7 @@ class SwlPadDeskTarget {
         SwlPadDesk.say("target: let go of " + said(f) + ", " + (c.IsDead() ? "dead" : Math.round(far) + "m away")); picked = undefined; due = 0; TargetingInterface.SetTarget(new ID32(0, 0));
     }
     function frame(tick:Number):Void {
+        if (clicks && tick % 4 == 1 && !host.live && !CharacterBase.IsInReticuleMode() && !open(_root._xmouse, _root._ymouse)) { coverX = _root._xmouse; coverY = _root._ymouse; coverAt = getTimer(); }
         if (tags.length && tick - tagsAt > 15) untag(); if (on_ && askedAt == undefined && tick > 60) ask(); if (spot != undefined && getTimer() - spot.at > 120) settle(); if (tick % 6 == 3) { if (on_) look(); if (keep != 0) lost(); }
         if (due == 0) return; var me:Character = Character.GetClientCharacter(); var a:ID32 = me.GetOffensiveTarget(); var b:ID32 = me.GetDefensiveTarget(); if ((real(a) && a.Equal(picked)) || (real(b) && b.Equal(picked))) got = true; if (tick < due) return; due = 0; if (!got) { refused[key(picked)] = getTimer(); SwlPadDesk.say("target: " + said(picked) + " never became the target"); } // some cannot be targets: Tab leaves them out for a while
     }
