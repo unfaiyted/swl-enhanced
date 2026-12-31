@@ -144,6 +144,8 @@ There are 168 of these pictures, nearly all 2560 x 1440 or 1600. A smaller size 
 
 When a window's file is let go, `0xB16D90` (told so by "ClipUnloaded", registered at `0xB14EAC`) makes the movie collect its unused memory: `0xB16EFC`, `0x1336460`, `0x11BE7A0`. A full pass each time, about 10 ms (our log: 3,447 objects, 11 ms), and one for each window: PROVEN in the code; about 8 in a row in the teleport from the samples.
 
+**A clean-up inside a release stands the client still for good** (barber shop, 2026-12-30, seen on two computers). The engine gives up objects from a list in its collector (+0x20 to +0x30; bit 0x8000000 of +0x2C while in use, `0x11BEBB0`). The end of the barber shop's object (`0xA8F9A0`) changes the client's marks, windows close, and `0xB16EFC` asks for a full clean-up. `0x11BE7A0` does not look at that bit and begins the same list anew under the release. CERTAIN from code and the record of the standing thread. Without our files the same call stands there, so it is LIKELY the client's own mistake; not tried. Built: `onFull` in `src/sweep.h` leaves the clean-up out while the list is in use.
+
 - **Repair:** note that it is due, and do it once after the last window has gone, in the same or the next frame. About 80 ms of the 577, and 50 to 100 ms over a change of zone, except for the one pass that stays: LIKELY.
 - **Risk:** low. The memory is freed a frame later. The movie has to be held until then, and a movie that goes itself must drop the note.
 - **Built:** `onesweep` (`addons/perf/t_onesweep.h`), off by default. The one pass comes at the end of the same round over all windows, so nothing is freed later than before the first new window opens, and it does not matter if memory is tight.

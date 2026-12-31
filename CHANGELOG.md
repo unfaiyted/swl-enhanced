@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **The game no longer freezes for good when you leave the barber shop.** The game's Flash engine cleaned up its memory while it was still giving up the objects of the closed window, and went round in circles. This clean-up now waits. It works with a controller and with the game's own controls, and has no switch
+
 - **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Every setting of the addons has a name and a text that say what it is for.** The names of Perf spoke of how the game is made ("A frequent check done once"); now they say what a setting is about ("Smoother arrival of other players", "Uses less memory: sound"), and the first sentence says why you would want it. The commands and the short names (`arrive`, `soundroom`) are the same, stand small on the card, and everything you have set stays as it is
 - **Perf begins with a page of its own, "Start here"**: whether everything is as recommended, the button that sets it, the fps on the screen and the fps limit. After it: Against stutter, More fps, Less memory, Simpler picture, For testing
