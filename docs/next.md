@@ -49,6 +49,12 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - The user, 2026-12-31: quest markers and other things of the big map are missing on ours
 - Each kind of marker the client draws there, compared with what its `WaypointInterface` hands to us. What it leaves out is fetched as the anima wells are ([map.md](map.md)): people with quests to give first, then the rest
 
+## 7. The group finder, a second pass
+
+- The user, 2026-12-31: "no default dungeons, just elites are listed". They are there, one press of left / right away, and only "1 of 2" says so. All kinds have to be seen at once, as in the game's window
+- "Private Team" of the game is our "Own group only": it opens story dungeons that you are too high for. Say so where it is needed, on a dungeon that is closed without it
+- Roles with the game's signs (shield, sword, cross), and clear at a glance which are chosen
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
