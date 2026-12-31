@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Following with mouse and keyboard:** "Follow" is in the game's own menu for a player of your group, and `/padfollow` takes the friend you have chosen, or the nearest of your group. Before, `/padfollow` did nothing there and did not say so
 
 - **Our interface does less while nothing happens, and in fights.** In our tests it calls less than half as many of its own functions, and has 1,401 elements after the start instead of 6,542. How many milliseconds that is in the game is not measured yet. Buttons, hotbar, casts, dodge, targets and pointer are looked after in every step as before. The windows that wait for something of the game to open (bank, shop, trade, prompts and so on) rest until the game says so; without such a word, as when another player starts a trade, ours comes up to 0.25 s later, 0.5 s in a fight

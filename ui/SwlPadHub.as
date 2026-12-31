@@ -18,16 +18,16 @@ class SwlPadHub {
             ["Map", "w", 0],
             ["Hotbar", "s", 34],
             ["Daily rewards", "s", 23],
-            ["Mission reports", "q", "reports"],
+            ["Crafting", "c", 0],
             ["Mounts and pets", "e", 0],
-            ["Return to Agartha", "r", 0],
-            ["Chat", "s", 15]
+            ["Chat", "s", 15],
+            ["Return to Agartha", "r", 0]
         ], [
             ["Group finder", "s", 27],
             ["Agents", "s", 19],
             ["Auction house", "k", "H", 0],
             ["Mail", "k", "H", 4],
-            ["Crafting", "c", 0],
+            ["Mission reports", "q", "reports"],
             ["Achievements and lore", "s", 20],
             ["Friends", "k", "SHIFT+F"],
             ["Cabal", "s", 25],
