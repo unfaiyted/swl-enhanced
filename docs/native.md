@@ -93,7 +93,12 @@ A new version of our UI does not load by itself here, as that needs a key press:
 
 - Every display of the game and what is ours (hotbars, dodge, small button) has a frame with its name. Drag it; turn the wheel over it or pull its corner for its size, 50 to 200 %; right click puts it back. Undo goes back 50 steps, "Everything back" is one of them. What is not on the screen now is in a list and can be placed all the same
 - Done, Escape, aiming again, an attack or a cutscene ends it. What was moved is kept
-- The mouse is only for this meanwhile: no click reaches the game. Keys still do
+- Also a loading screen and another way of playing end it. If the button is let go outside of the game, the next click in it puts the thing down first
+- The mouse is only for this meanwhile: no click reaches the game. Keys still do. The windows of the game lie above it and go on working, and a wheel turned in one of them changes nothing here
+- The two sets of the game's places are one: what is moved here is also there for the controller, and the other way round
+- When the resolution changes, the game itself puts all its displays back to their usual places, with or without us. Ours stay where they are, in thousandths of the screen. Undo then begins anew. Without us, the game's lock at the top right moves its displays, and its own reset of the interface puts them back
+- If the file is missing, the chat says so after five seconds
+- "Ultimate ability" is only in the list if the game loads that display. It has switched it off for everybody (`Modules.xml`)
 - In code: `SwlPadMove.swf`, loaded with the value `SwlPadMove` and gone afterwards. It draws in the clip of `SwlPadSmall`, because that one has the game's fonts; so it needs no part of the game itself, and an older updater can bring it. `SwlPadMovePart` is one thing that can be moved. The list of the game's displays, `SwlPadPlaces`, is the one the controller's layout uses, too
 - The game's displays are moved through the game's own settings (`CompassX`, `CompassY`, `CompassScale` and so on), as its own unlocked interface does it, so they stay there without us. That edit mode is on meanwhile, so that empty displays show a placeholder; only its frames do not take the mouse. Afterwards it is as the game's own lock says
 - The game forgets all places at a login when `CustomGUIResolution` is not the present resolution. After something of the game was moved we set it to the present one, or the places would be lost again
