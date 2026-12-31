@@ -41,7 +41,7 @@ What ours takes care of:
 - One purchase at a time, for all lists together (`SwlPadBuy.wait`). It counts as done when there is one more of it in the bags. A message of the game followed by three seconds without payment is a refusal. After 8 s without an answer a line says so; only after 30 s can something be bought again. Leaving the world in between does not shorten that.
 - Too little money, full bags, or a player whom the game does not let buy yet: it says so and does not ask.
 
-For other lists (`show(templates, {fit, done, hand})`; `fit(id)` says why it is useful or "", `done(id)` hears of a purchase while the list is open, `hand()` clears the way for the game's window): the game sells ability points in `ActivesPage`, passive points in `PassivesPage`, boosters for agents in `Roster`, each with one `SignalOpenInstantBuy.Emit([...])`.
+For other lists (`show(templates, {fit, done, hand})`; `fit(id)` says why it is useful or "", `done(id)` hears of a purchase while the list is open, `hand()` clears the way for the game's window; `got()`, if there is one, says that it has worked although nothing lies in the bags): the game sells ability points in `ActivesPage`, passive points in `PassivesPage`, boosters for agents in `Roster`, each with one `SignalOpenInstantBuy.Emit([...])`.
 
 ## How nothing gets lost
 

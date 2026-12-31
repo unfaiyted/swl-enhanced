@@ -21,7 +21,7 @@ class SwlPadSpots2 {
     }
     static function one(s:Object, o:Object, i:Number, m:MovieClip):Object { return {key:"o" + i, box:m, chosen:o.sel == i, pick:function() { o.note = ""; if (o.hideTip != undefined) o.hideTip(); o.sel = i; o.look(); s.draw(); }}; }
     static function s22(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // mounts and pets; the emotes are a list
-        if (s.placing) return SwlPadSpots.hotbar(h, s, x, y, true); if (s.tab == SwlPadPets.EMOTES) return undefined; var z:Object = many("c", s.cells, s.top * SwlPadPets.COLS, s.list.length, s.sels[s.tab], x, y, function(i:Number) { s.said = ""; s.bad = false; s.sels[s.tab] = i; s.redraw(); }); if (z != undefined) z.wheel = SwlPadSpots.steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN); return z;
+        if (s.placing) return SwlPadSpots.hotbar(h, s, x, y, true); if (s.tab >= SwlPadPets.EMOTES) return undefined; var z:Object = many("c", s.cells, s.top * SwlPadPets.COLS, s.list.length, s.sels[s.tab], x, y, function(i:Number) { s.said = ""; s.bad = false; s.sels[s.tab] = i; s.redraw(); }); if (z != undefined) z.wheel = SwlPadSpots.steps(h, SwlPadMenu.UP, SwlPadMenu.DOWN); return z;
     }
     static function s23(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // challenges are a list; the calendar; and the game's own reward window
         if (!s.ours) { var K:Object = s.game.now.m_Skin == undefined ? s.game.now : s.game.now.m_Skin; var B:Array = [K.m_ClaimButton, 12, K.m_PrevButton, SwlPadMenu.L1, K.m_NextButton, SwlPadMenu.R1]; for (var j:Number = 0; j < 6; j += 2) if (SwlPadSpot.seen(B[j]) && SwlPadSpot.hit(B[j], x, y)) return {key:"g" + j, box:B[j], left:press(h, B[j + 1])}; return undefined; }
