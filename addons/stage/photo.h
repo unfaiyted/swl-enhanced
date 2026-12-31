@@ -6,7 +6,7 @@
 #include <vector>
 namespace photo {
 struct Ask { std::string name; int x = 0, y = 0, w = 1000, h = 1000; bool half = false; }; // the part in thousandths of the picture
-inline const char* named(const char* s) { int n = 0; for (; s[n]; n++) if (!((s[n] >= 'a' && s[n] <= 'z') || (s[n] >= '0' && s[n] <= '9') || (s[n] == '-' && n))) n = 99; return n && n <= 48 ? 0 : "a name of small letters, digits and -"; } // 0: a good name for a file
+inline const char* named(const char* s) { int n = 0; for (; s[n]; n++) if (!((s[n] >= 'a' && s[n] <= 'z') || (s[n] >= '0' && s[n] <= '9') || (s[n] == '-' && n))) return "a name of small letters, digits and -"; return n && n <= 48 ? 0 : "a name of small letters, digits and -"; } // 0: a good name for a file
 inline const char* parse(const char* s, Ask* a) { // "name [part x y wide high] [half]". 0, or why not
     *a = Ask(); size_t n = strcspn(s, " "); if (n > 60) return "a name of small letters, digits and -"; a->name.assign(s, n); if (const char* no = named(a->name.c_str())) return no; s += n;
     if (!strncmp(s, " part ", 6)) { int k = 0; if (sscanf(s + 6, "%4d %4d %4d %4d%n", &a->x, &a->y, &a->w, &a->h, &k) != 4) return "a part is four numbers"; s += 6 + k; if (a->x < 0 || a->y < 0 || a->w < 10 || a->h < 10 || a->x + a->w > 1000 || a->y + a->h > 1000) return "the part has to lie in the picture: left, top, width, height in thousandths, at least 10 wide and high"; }
