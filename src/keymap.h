@@ -1,4 +1,4 @@
-// The keys of the hotbars for mouse and keyboard (Mode=1, docs/styles.md): which slot a real key belongs to, and what the game gets instead of it. No Windows calls, so it can be tested natively.
+// The keys of the hotbars for mouse and keyboard (Mode=1, or Mode=2 with extra ones; docs/styles.md): which slot a real key belongs to, and what the game gets instead of it. No Windows calls, so it can be tested natively.
 // typing.h asks from the thread that takes the client's messages; the controller thread takes the answers out of the queue and sends the game's own keys. One press of a key is one press of the
 // other, down and up; what the keyboard repeats while a key is held does nothing. A key that was let through when it went down is let through until it is up, and the other way round.
 #pragma once

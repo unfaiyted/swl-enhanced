@@ -1,4 +1,4 @@
-// Mouse and keyboard with our hotbars, Mode=1 (docs/styles.md): the keys of the hotbars on the client's own thread. The rules are in keymap.h, the keys themselves are sent by the controller thread (core.cpp).
+// Mouse and keyboard with our hotbars, Mode=1, or Mode=2 with extra ones (docs/styles.md): the keys of the hotbars on the client's own thread. The rules are in keymap.h, the keys themselves are sent by the controller thread (core.cpp).
 // While this style is not in use, turn() is one look at a number.
 #pragma once
 #include <windows.h>
