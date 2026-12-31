@@ -150,6 +150,8 @@ One minute, half of it a fight, measured in the game with the first version of t
 | hotbar | 0.12, 6 | wrote each running cooldown in every step (nothing else was written, but all 16 slots are looked at) | writes when it has moved by half a percent |
 | `state.xml` | 0.37 + 0.13, 13 | loads the file in every step | **as before**: every press comes this way, and loading less often would make it later |
 
+In the tests (`WRITES=1 test/ui.sh work`, the fight, a step): elements made or taken away 1.25 before, 0.15 now; texts set 9.32 and 8.31; calls of our functions 115.0 and 102.9. Steps until a press is seen (open, close, held side, slot; 40 each): the same before and after, 1, in 6 of 160 cases 2.
+
 ### The small interface
 
 For somebody with mouse and keyboard (`SwlPadSmall`). At rest it has the button and nothing else, looks at `state.xml` five times a second and sleeps otherwise. Changed: the names of the quest and of the zone, for addons, are asked for when the number changes and the quest again after 5 s, no longer seven times a second; and the windows for settings and for the first question go with all their parts a minute after they were closed, not in a fight: 8 elements at rest, 350 with the settings, which used to stay (scene `native`).
