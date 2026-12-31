@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 namespace pad {
-enum { L3 = 6, R3 = 7, LB = 8, RB = 9, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
+enum { BACK = 5, L3 = 6, R3 = 7, TOUCH = 11, LB = 8, RB = 9, LT = 16, RT = 17, NBTN = 18, MAXLAYER = 16 };
 enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, TRACKER, TELEPORT, GEAR, SKILLS, RECALL, TARGETPREV, TARGETNEXT, TARGETBACK, TARGETMENU, PARTYPREV, PARTYNEXT, FOCUS, CHAT, WRITE, MAPWINDOW, PETS, FOLLOW, PLAYERPREV, PLAYERNEXT, PAGE1, PAGE2, PAGE3, PAGE4, TAG = 0x20000000, ITEM = 0x40000000 }; // ITEM + id: use that bag item, TAG + id: that mount, pet or emote // pseudo keys, above the real virtual-key range
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
@@ -18,6 +18,8 @@ inline void straighten(float& x, float& y, float share) {
     float a = x < 0 ? -x : x, b = y < 0 ? -y : y; if (share <= 0 || a == b) return; float& small = a < b ? x : y; float most = a < b ? b : a, least = a < b ? a : b;
     float rest = (least - share * most) / (1 - share); small = rest <= 0 ? 0 : small < 0 ? -rest : rest;
 }
+enum { SHAPES = 1, LETTERS = 2 }; // which buttons the UI draws: PlayStation or Xbox
+inline int pictures(int wanted, int pad) { return wanted == SHAPES || wanted == LETTERS ? wanted : pad == LETTERS ? LETTERS : SHAPES; } // wanted: the setting; pad: what is connected, or was the last time, 0 if there was none yet
 enum { CONTROLLER = 0, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. 1 is kept free for our windows without a controller
 struct Config {
     int mode;
@@ -27,7 +29,7 @@ struct Config {
     Bind page[3][2][NBTN]; int barPages, dodgeTwice; bool pageKey;   // dodgeTwice: R1's own key needs two taps, so one that was meant for a page never dodges.
    // [HoldLT2] to [HoldRT4]: the hotbar's pages 2 to 4. barPages: R1 + Triangle, Circle, Cross, Square (clockwise) changes the page; pageKey: R1 is a layer for that reason alone
     int tabLayer, tabTarget;                          // [TabTarget], looked at before [Buttons] (after [Cursor]) while that way of targeting is on
-    float moveDz, lookDz, lookX, lookY, curve, straight; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, autoRun, autoReload, notices, sweep, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse, evenCam, keepTilt, camFollow; // keepTilt: nothing but the player tilts the camera; evenCam: the right stick turns the camera once a frame, for just the time that has gone by; freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
+    float moveDz, lookDz, lookX, lookY, curve, straight; float ptrSpeed; int source, trig, invertX, invertY, pointer, overlay, holdMs, tapMs, wheelMs, zoomStick, autoRun, autoReload, notices, sweep, zoomOut, freeCam, keepTarget, ourLoot, directChat, freeMouse, ignoreMouse, showMouse, evenCam, keepTilt, camFollow, pictures; // pictures: 0 by the controller, SHAPES, LETTERS; keepTilt: nothing but the player tilts the camera; evenCam: the right stick turns the camera once a frame, for just the time that has gone by; freeMouse: the real mouse does not turn the camera while a controller plays; ignoreMouse: nor do its buttons and wheel do anything; showMouse: an arrow while it moves; zoomStick: L1 + right stick; zoomOut: the furthest the camera goes, in percent of the game's limit
 };
 typedef void (*LogFn)(const char*, ...);
 
@@ -135,7 +137,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"PointerMode")) c->pointer = (int)f; else if (ieq(s,"PointerSpeed")) c->ptrSpeed = f; else if (ieq(s,"Overlay")) c->overlay = (int)f; else if (ieq(s,"FrontEnd")) c->frontEnd = (int)f; else if (ieq(s,"LoginClip")) c->loginClip = (int)f;
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"SmoothUI")) c->sweep = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
-            else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"CameraFollow")) c->camFollow = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f; else if (ieq(s,"EvenCamera")) c->evenCam = (int)f; else if (ieq(s,"KeepTilt")) c->keepTilt = (int)f;
+            else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"CameraFollow")) c->camFollow = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f; else if (ieq(s,"EvenCamera")) c->evenCam = (int)f; else if (ieq(s,"KeepTilt")) c->keepTilt = (int)f; else if (ieq(s,"ButtonPictures")) c->pictures = f == SHAPES ? SHAPES : f == LETTERS ? LETTERS : 0;
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) c->mode = f == NATIVE ? NATIVE : CONTROLLER; else if (ieq(s,"Setup")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"Updates") || ieq(s,"AutoUpdate") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
@@ -162,6 +164,7 @@ public:
     explicit Mapper(Sink s) : sink(s) {}
     int layer() const { return cur; }
     bool cursor = false; // the game is showing a pointer
+    uint32_t also = 0;   // buttons that are down but were kept from update(), as something else has used them: Create together with one of them is no press of Create alone
     int page = 0;        // of the hotbar, 0 to 3. Stays as it is over reset()
     bool front = false;  // before the world: [FrontEnd] and nothing else. Reset when this changes
     // L1 is both a key of its own (dodge) and, with the right stick, the zoom. True once it may be the zoom: at once if its key is waiting, a moment later if it went out already.
@@ -179,7 +182,7 @@ public:
     }
     void holding(uint32_t down) { prev = down; } // after reset: buttons that are down already mean nothing until they are pressed again
     void update(const Config& c, uint32_t down, uint32_t now) {
-        cur = front ? 0 : pick(c, down);
+        cur = front ? 0 : pick(c, down); if (st[BACK].lent && (down | also) & ~(1u << BACK)) st[BACK].used = true;
         // layer buttons first, so pressing a layer button and another together works
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < NBTN; i++) {
             uint32_t bit = 1u << i; if (((c.layerKeys & bit) != 0) != (pass == 0)) continue;
@@ -198,7 +201,7 @@ public:
     }
 private:
     enum Phase { IDLE, PENDING, HELD, PULSE };
-    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false, first = false; }; // first: the first of two taps, which does nothing by itself
+    struct Btn { Phase phase = IDLE; Bind active = {}, tap = {}, hold = {}; uint32_t at = 0; bool used = false, waits = false, first = false, lent = false; }; // lent: Create, pressed alone, with what the touchpad does, see touch(); first: the first of two taps, which does nothing by itself
     Btn st[NBTN]; uint32_t prev = 0; int cur = 0; Sink sink; bool tapped = false; uint32_t tapAt = 0; enum { TWICE = 500 }; // R1 was tapped, and when it went down; ms from there to the second press
     static bool isWheel(const Bind& b) { return b.vk == WHEELUP || b.vk == WHEELDOWN; }
     static int bits(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
@@ -210,6 +213,11 @@ private:
         if (!d) { if (b.alt) sink(0xA4, 0); if (b.ctrl) sink(0xA2, 0); if (b.shift) sink(0xA0, 0); }
     }
     void start(Btn& b, const Bind& k, Phase p, uint32_t now) { b.active = k; b.phase = p; b.at = now; key(k, true); }
+    // Xbox pads have no touchpad, so a short press of View (Create) alone does what a press of the touchpad does. Only on letting go, and only if nothing else was pressed meanwhile: held it is a layer, as ever.
+    Bind touch(const Config& c) const {
+        auto of = [&](int l) { const Layer& L = c.layer[l]; return L.tap[TOUCH].vk ? L.tap[TOUCH] : Bind(); };
+        if (cursor && c.cursorLayer) if (Bind b = of(c.cursorLayer); b.vk) return b; if (c.tabTarget && c.tabLayer) if (Bind b = of(c.tabLayer); b.vk) return b; return of(0);
+    }
     void press(const Config& c, int i, uint32_t down, uint32_t now) {
         Btn& b = st[i]; if (b.phase == PULSE) key(b.active, false); if (Btn& r = st[RB]; i != RB && r.phase == PULSE) { key(r.active, false); r.phase = IDLE; } // Shift must be up again before the next key: with it 1, 2 and 3 are items
         uint32_t others = down & ~(1u << i); b = Btn(); b.at = now;
@@ -230,6 +238,7 @@ private:
             for (int j = 0; j < NBTN; j++) if (j < NBTN && L.mask >> j & 1) st[j].used = true;
             break;
         }
+        if (i == BACK && !b.tap.vk && !b.hold.vk && !((down | also) & ~(1u << BACK))) if (b.tap = touch(c); b.tap.vk) { b.lent = true; b.phase = PENDING; return; } // a button of its own for Create, or NONE, comes first
         b.waits = i == LB && (c.zoomStick || c.autoRun) && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
         if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
         if (i == RB) {

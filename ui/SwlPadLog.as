@@ -5,7 +5,7 @@ import com.GameInterface.Game.CharacterBase;
 class SwlPadLog {
     static var OFF:String = "chat_group_windows_force_off"; static var PROVEN:String = "SwlPadChatProven"; static var HID:String = "SwlPadChatHid"; static var WAY:String = "SwlPadChatWay"; static var KEEP:Number = 300; // for this session of the game: lines arrive without its window; it was hidden when we last ran; how a line can be sent ("hidden", or "shown" if it has to be there)
     static var SHOWN:Number = 120; static var seq:Number = 0; static var LEFT:Number = 20; static var TOP:Number = 6; static var PATIENCE:Number = 12000;
-    static var HELLO:Array = ["Controller chat is ready. The touchpad or /padchat goes through it.", "The game's own chat window is hidden while you are not writing."];
+    static var HELLO:Array = ["Controller chat is ready.", "The game's own chat window is hidden while you are not writing."];
     // Part of the game's channel name, our short mark, colour, 1 if people speak there. The first match counts. The colours are the game's own hues, lightened until they read well on our dark background (checked in test/ui/scenes/chatlog.mjs).
     static var KINDS:Array = [["tell", "Whisper", 0xFF9BE8, 1], ["whisper", "Whisper", 0xFF9BE8, 1], ["private", "Whisper", 0xFF9BE8, 1],
         ["incoming", "", 0xEDAC9B, 0], ["outgoing", "", 0xD9BE93, 0], ["combat", "", 0xD0B3A6, 0], ["damage", "", 0xEDAC9B, 0], ["kills", "", 0xD0B3A6, 0], ["pvp", "", 0xD0B3A6, 0], ["loot", "", 0xD9C58A, 0], ["levelup", "", 0xE6B87A, 0], ["improvement", "", 0xE6B87A, 0], ["efficiency", "", 0xE6B87A, 0], ["quest", "", 0xBFD0A0, 0], ["announcement", "Cabal", 0x8FD69A, 0], ["fifo", "", 0xC3CBD6, 0], ["system", "", 0xCFC7A4, 0], ["gamelog", "", 0xC3CBD6, 0],
@@ -68,7 +68,7 @@ class SwlPadLog {
     function guard():Void {
         var n:Number = getTimer(); var want:Boolean = wanted() && SwlPadCfg.num("Chat.HideGame") != 0; if (phase == 4 || phase == 9) { var h:String = want && phase == 4 ? "yes" : "no"; if (String(DistributedValue.GetDValue(HID, "")) != h) DistributedValue.SetDValue(HID, h); }
         if (!want || phase == 9) { hide(false); if (!want && phase < 4) phase = 0; }
-        else if (phase == 0) { told = undefined; phase = 1; since = n; SwlPadChat.print(HELLO[0]); }
+        else if (phase == 0) { told = undefined; phase = 1; since = n; SwlPadChat.print(HELLO[0] + SwlPadHint.words(" Go through it with {Touchpad} or /padchat.")); }
         else if (phase == 1) { if (told == 0) { phase = 2; since = n; hide(true); } else if (n - since > 6000) fail("lines printed by the UI do not reach us"); }
         else if (phase == 2) { if (n - since > 700) { phase = 3; since = n; SwlPadChat.print(HELLO[1]); } }
         else if (phase == 3) { if (told == 1) { phase = 4; DistributedValue.SetDValue(PROVEN, "yes"); SwlPadBar.say("chat: works without the game's window"); } else if (n - since > 6000) fail("no lines without the game's window"); }

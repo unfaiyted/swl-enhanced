@@ -62,7 +62,7 @@ class SwlPadRows {
         var old:Array = []; for (i = 0; i < L.length; i++) if (changed(L[i])) { old.push({e:L[i], v:SwlPadCfg.str(L[i].key)}); set(L[i], SwlPadMenuRows.def(L[i].r)); } undo = {all:true, old:old}; said = "Done.   Triangle again: undo it"; SwlPadSound.play("done"); host.applyConfig();
     }
     function words(e:Object, v:String):String { // a value as the player reads it
-        var k:String = kind(e); if (k == "k") return host.title(v.toUpperCase()); if (k == "@") return ""; var n:Number = Number(v); if (k == "h") return n != 0 ? "Shown" : "Hidden"; if (k == "b") return n == 0 ? "Off" : "On"; return k == "e" ? (names(e)[n] == undefined ? "?" : names(e)[n]) : v + (e.r[7] == undefined ? "" : e.r[7]);
+        var k:String = kind(e); if (k == "k") return host.title(v.toUpperCase()); if (k == "@") return ""; var n:Number = Number(v); if (k == "h") return n != 0 ? "Shown" : "Hidden"; if (k == "b") return n == 0 ? "Off" : "On"; return k == "e" ? (names(e)[n] == undefined ? "?" : SwlPadHint.words(names(e)[n])) : v + (e.r[7] == undefined ? "" : e.r[7]);
     }
 
     // ---- drawing ----
@@ -72,7 +72,7 @@ class SwlPadRows {
     }
     function one(l:Object, e:Object, on_:Boolean):Void {
         var head:Boolean = e.head != undefined; l.hot._visible = on_; l.head._visible = head; l.title._visible = head; l.star._visible = false; l.name._visible = !head; l.key.visible = false; l.arrows._visible = l.slider._visible = l.sw._visible = l.art._visible = l.val._visible = false; if (head) { l.title.text = e.head; return; }
-        var k:String = kind(e); var pic:Boolean = k == "k" && SwlPadHint.known(e.name); l.key.visible = pic; l.name._visible = !pic; if (pic) l.key.text = e.name; else { l.name._width = R - 22 - (k == "@" ? 20 : k == "b" || k == "h" ? 106 : k == "k" ? R - 122 : slide + 80); SwlPadArt.short(l.name, e.name); } l.star._visible = changed(e); var v:Number = k == "@" || k == "k" ? 0 : get_(e);
+        var k:String = kind(e); var pic:Boolean = k == "k" && SwlPadHint.known(e.name); l.key.visible = pic; l.name._visible = !pic; if (pic) l.key.text = e.name; else { l.name._width = R - 22 - (k == "@" ? 20 : k == "b" || k == "h" ? 106 : k == "k" ? R - 122 : slide + 80); SwlPadArt.short(l.name, SwlPadHint.words(e.name)); } l.star._visible = changed(e); var v:Number = k == "@" || k == "k" ? 0 : get_(e);
         if (k == "@") { l.arrows._visible = true; ends(l.arrows, false, on_); return; }
         l.val._visible = true; l.val.textColor = k == "b" || k == "h" ? SwlPadArt.FAINT : SwlPadArt.COIN;
         if (k == "n") { var r:Array = e.r; var f:Number = (v - r[4]) / (r[5] - r[4]); if (!(f >= 0)) f = 0; if (f > 1) f = 1; var d:Number = (Number(SwlPadMenuRows.def(r)) - r[4]) / (r[5] - r[4]); l.slider._visible = true; l.fill._xscale = slide * f; l.knob._x = slide * f; l.tick._x = slide * d; place(l.val, R - 62, 64); l.val.text = words(e, String(v)); }

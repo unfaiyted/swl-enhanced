@@ -6,6 +6,12 @@ class SwlPadState {
         if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
         chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
     }
-    static function hear(b:SwlPadBar, a:Object):Void { kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10)}; chat(b); }
+    static var INSIDE:Array = ["loot", "prompt", "game", "scene", "swap", "ask"]; // parts of our screens that put a mark into a window of the game
+    static function pictures(b:SwlPadBar):Void { // another kind of controller, or the setting: all buttons on the screen are drawn anew, at once
+        SwlPadBar.say("buttons: " + (SwlPadHint.xbox ? "Xbox" : "PlayStation")); SwlPadHint.repaint(b.root); b.keys.drop(undefined, 0); var S:Array = b.screens; for (var i:Number = 1; i < S.length; i++) { away(S[i]); for (var k:Number = 0; k < INSIDE.length; k++) away(S[i][INSIDE[k]]); }
+        for (var v:String in SwlPadCfg.values) { b.applyConfig(); if (b.shown > 0) S[b.shown].redraw(); break; } // with the names in plain texts; not before the settings are there
+    }
+    static function away(o:Object):Void { for (var k:String in o) if (typeof(o[k]) == "movieclip" && o[k]._name == "swlpadmark") SwlPadHint.repaint(o[k]); }
+    static function hear(b:SwlPadBar, a:Object):Void { if (SwlPadHint.pads(a.b)) pictures(b); kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10)}; chat(b); }
     static function chat(b:SwlPadBar):Void { b.log.heard(kept.q); b.log.news(kept.h, kept.w); b.log.typed(kept.y); }
 }

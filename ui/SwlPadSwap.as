@@ -77,7 +77,7 @@ class SwlPadSwap {
     function offered(pos:Number):Boolean { // things stay in the bag until the trade is done; this only knows what was put in with the controller
         var e:Object = put["p" + pos]; if (e == undefined || SwlPadCells.kind(host.bag.GetItemAt(pos)) != e.kind) return false; var it:Object = inv(0).GetItemAt(e.slot); if (it != undefined && it.m_Name == e.name) return true; if (getTimer() - e.at > 1800) delete put["p" + pos]; return false;
     }
-    function free():Boolean { if (mineOk()) { say("You have confirmed. Triangle takes that back.", true); return false; } if (wait != undefined) return false; return true; }
+    function free():Boolean { if (mineOk()) { say("You have confirmed. {Triangle} takes that back.", true); return false; } if (wait != undefined) return false; return true; }
     function give():Void {
         var sel:Number = grid.pos(); var it:Object = grid.item(); if (it == undefined || !free()) return; if (offered(sel)) { say("This is on the table already.", true); return; } if (it.m_IsBoundToPlayer == true) { say("This is bound to you and cannot be traded.", true); return; }
         var v:Inventory = inv(0); var slot:Number = v.GetFirstFreeItemSlot(); if (!(slot > -1 && slot < slots(0).length)) { say("There is no room left on the table.", true); return; } wait = {was:print(), at:getTimer()}; put["p" + sel] = {slot:slot, name:it.m_Name, kind:SwlPadCells.kind(it), at:getTimer()}; SwlPadSound.play("done"); v.AddItem(host.bag.GetInventoryID(), sel, slot);

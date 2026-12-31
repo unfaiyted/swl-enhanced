@@ -179,7 +179,7 @@ class SwlPadCraft {
     }
     function shut():Void { view.buy.hide(); view.settle(); }
     function bought(id:Number):Void { // the cursor goes to it, so that Cross puts it in
-        news = view.buy.said + " Cross puts it in."; shut(); voidAt = getTimer(); side = 1; view.redraw(); for (var i:Number = 0; i < list.length; i++) if (!list[i].worn && host.bag.GetItemAt(list[i].pos).m_ACGItem.m_TemplateID0 == id) { sel = i; break; } view.redraw();
+        news = view.buy.said + " {Cross} puts it in."; shut(); voidAt = getTimer(); side = 1; view.redraw(); for (var i:Number = 0; i < list.length; i++) if (!list[i].worn && host.bag.GetItemAt(list[i].pos).m_ACGItem.m_TemplateID0 == id) { sel = i; break; } view.redraw();
     }
     function menu():Void {
         var a:Array = []; var it:Object = current(); var s:Number = size(it); if (side == 1 && it != undefined && kind(it)) { a.push({id:"all", name:s > 1 ? "Put in all " + s : "Put in"}); if (s > 1 && bench.GetItemAt(TARGET) != undefined) { a.push({id:"1", name:"Put in one"}); if (s > 10) a.push({id:"10", name:"Put in ten"}); } }

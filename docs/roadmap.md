@@ -6,7 +6,7 @@
 - Teleport list, and whether it offers Agartha
 - Each main menu entry, above all Character
 - The game's ability bar staying hidden after a UI reload
-- An Xbox-style pad
+- An Xbox-style pad: its button pictures (A, B, X, Y, LB, RB, LT, RT, View, Menu) on the hotbar, in the windows, at doors and people, on the login screens and in the launcher; plugging one in while a DualSense was used, and back; View pressed alone as the touchpad, and never when it was held with another button
 
 - Tab targeting: whether chosen targets stay and get hit, see targeting.md
 - `/` opening the chat, and whether the slash itself lands in it
@@ -39,7 +39,6 @@
 - **Controller from the first screen on** (wanted): choosing and entering with a character, dialogs, options, later character creation. These are Flash too (`LoginCharacterSelection`, `CharacterCreation`) and run under `GUIMODEFLAGS_LAUNCHER`, where our UI does not load yet; a small module of its own would. The pointer mode of the DLL should already work there, to be checked. Account name and password are never read or stored
 - **One question instead of two when leaving**: built, waits for a try in the game ([menus.md](menus.md)): "Character select" and "Exit game", each in a calm place and once in a fight. Does the game's window flash up before it is answered? Can you log in again at once?
 - **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
-- **Xbox-style button pictures** (wanted): A, B, X, Y, LB, RB, LT, RT, View and Menu instead of the PlayStation shapes, everywhere we show or name a button: hotbar, lines of hints, windows, launcher, login screens, help and the words we put into the game's own texts. A setting with "by the controller" (the default), PlayStation and Xbox, changed at once while playing. Only the pictures and words change, not what a button does. Such pads have no touchpad: a short press of View (Create on the DualSense) takes its place, as that button does nothing alone today, only held with another one. Held it keeps its layer. What is on the held touchpad (zoom, crafting, agents, challenges, dressing room, auction house) has another way already: L1 + right stick, or the main menu. Also needed for the Steam Deck
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
 - Splitting stacks in the bag window

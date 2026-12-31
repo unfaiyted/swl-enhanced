@@ -3,7 +3,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const [dir, ruffle, barFile, scene] = process.argv.slice(2); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const titles = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="[^"]*" t="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const conf = new Map([...fs.readFileSync(barFile, 'utf8').matchAll(/<V k="([^"]*)" v="([^"]*)"/g)].map(m => [m[1], m[2]]));
-const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0), ty: { v: 0 } }; const p10 = n => String(n).padStart(10, '0'); const logs = []; let fails = 0;
+/* st.pad: the controller that is connected, 1 PlayStation, 2 Xbox */ const st = { t: 0, m: 0, c: 1, n: 5, u: 3, i: 7000002, k: Array(8).fill(0), ty: { v: 0 } }; const p10 = n => String(n).padStart(10, '0'); const logs = []; let fails = 0;
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.html': 'text/html', '.swf': 'application/x-shockwave-flash' };
 // The DLL's side of Circle: each opening has a number, and while the screen says it has a step to go back from, Circle goes to the UI.
 const opening = () => { if (st.m !== st.was) { st.was = st.m; st.deep = false; if (st.m) st.id = (st.id || 40) + 1; } return st.m && !st.light ? st.id : 0; };
@@ -19,7 +19,7 @@ let serial = 5000, written = ''; const numbered = s => { if (s !== written) { wr
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
-  else if (u.endsWith('state.xml')) body = numbered(`<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" l="${st.l || 0}" j="${st.j || 0}" a="${st.a || 0}" f="${st.f || ''}"${st.e == null ? '' : ` e="${st.e}"`}${st.x ? ` x="${st.x}"` : ''}${st.q == null ? '' : ` q="${String(st.q).padStart(6, '0')}"`}${st.old ? '' : ` g="${String(opening()).padStart(5, '0')}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`);
+  else if (u.endsWith('state.xml')) body = numbered(`<S t="${st.t}" m="${st.m}" c="${p10(st.c)}" n="${p10(st.n)}" u="${p10(st.u)}" i="${p10(st.i)}"${st.o ? ` o="${p10(st.o)}"` : ''}${st.h == null ? '' : ` h="${p10(st.h)}" w="${st.w || 0}"${st.y ? ` y="${p10(st.y)}"` : ''}`} p="${p10(st.p || 32)}" z="${st.z || '101010100'}" l="${st.l || 0}" j="${st.j || 0}" a="${st.a || 0}" f="${st.f || ''}"${st.e == null ? '' : ` e="${st.e}"`}${st.x ? ` x="${st.x}"` : ''}${st.q == null ? '' : ` q="${String(st.q).padStart(6, '0')}"`}${st.old ? '' : ` b="${+conf.get('Settings.ButtonPictures') || st.pad || 1}"`}${st.old ? '' : ` g="${String(opening()).padStart(5, '0')}"`} k="${st.k.map(x => String(x).padStart(2, '0')).join('')}"/>\n`);
   else if (u.endsWith('wells.xml')) body = st.wells ? st.wells() : '<wells/>';
   else if (u.endsWith('addon.xml')) body = st.page || '<Addon/>';
   else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}"${st.ty.k ? ` m="${st.ty.m}" k="${st.ty.k}"` : ''} o="${st.ty.o || '-'}" r="${st.ty.r || 0}"/>\n`;

@@ -74,7 +74,7 @@ class SwlPadSmall {
         busy = tick; line.load("SwlPad/state.xml");
     }
     function heard(a:Object):Void {
-        if (a.k == undefined || a.k.length != 16) return; pad.heard(a); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
+        if (a.k == undefined || a.k.length != 16) return; if (SwlPadHint.pads(a.b)) SwlPadHint.repaint(root); pad.heard(a); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
         var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
     }
 

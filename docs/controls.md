@@ -1,6 +1,6 @@
 # Controls
 
-Default layout, DualSense names. Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the menus Hotbar and Controller.
+Default layout, DualSense names. On an Xbox-style pad Cross is A, Circle B, Square X, Triangle Y, L1 / R1 are LB / RB, L2 / R2 are LT / RT, Options is Menu and Create is View; the game shows those, see [The pictures of the buttons](#the-pictures-of-the-buttons). Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the menus Hotbar and Controller.
 
 ## Before the world
 
@@ -17,7 +17,7 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | L3 | autorun, on and off | R3 | reticle / cursor |
 | D-pad up / down | zoom | D-pad left | select the quest list |
 | D-pad right | bags | Options | main menu |
-| Touchpad click | map | | |
+| Touchpad click, or Create alone | map | | |
 
 ## With tab targeting on
 
@@ -79,6 +79,19 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 - **Touchpad:** D-pad up / down zoom, left / right the game's own enemy cycling (a test, see targeting.md), Cross crafting, Circle agents, Square challenges, Triangle dressing room, R1 auction house
 
 A button that opens a layer does its own action when tapped alone, on release.
+
+**Create alone is the touchpad.** Xbox-style pads have none, so Create (View) does the same as a press of the touchpad, in the world and in our windows, on every controller. It counts when you let go within the hold time (`HoldTime`, 0.3 s) and pressed nothing else meanwhile. Held together with another button it does only what is listed above. `Back=NONE` under `[Buttons]` turns it off, and any other key there takes its place. What the held touchpad does has another way on such pads: L1 with the right stick zooms, and the windows are in the main menu.
+
+## The pictures of the buttons
+
+Controller > Buttons > "Pictures of the buttons", or `ButtonPictures` under `[Settings]`. It works at once, also in an open window. Only the pictures and names change, not what a button does.
+
+| | |
+|---|---|
+| By the controller (0) | PlayStation for a DualSense that we read ourselves, Xbox for everything that comes as an Xbox-style pad. Plug in another one and they change. With none connected they stay as they were |
+| PlayStation (1), Xbox (2) | always these. For a PlayStation controller that Steam or a tool turns into an Xbox-style one, choose PlayStation |
+
+The launcher goes by the same setting, from its next start on.
 
 ## The mouse beside the controller
 

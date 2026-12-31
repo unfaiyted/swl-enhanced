@@ -69,7 +69,7 @@ static void addonPage(unsigned n, const char* name) { // the UI asks for what an
 }
 
 // ---------- shared state for the overlay ----------
-static XINPUT_GAMEPAD g_pad; static volatile LONG g_connected, g_focused, g_layer;
+static XINPUT_GAMEPAD g_pad; static volatile LONG g_connected, g_focused, g_layer; static int g_kind; // g_kind: SHAPES or LETTERS, by what was connected last
 
 // ---------- output ----------
 static const ULONG_PTR TAG = 0x53574C50; // marks our own events
@@ -178,7 +178,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount())); if (!strcmp(s, was)) return;
+    static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind)); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -366,8 +366,8 @@ static DWORD WINAPI padThread(void*) {
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
-            if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; continue; }
-            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; logf_("controller %d connected", i); break; }
+            if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; g_kind = pad::SHAPES; continue; }
+            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; g_kind = pad::LETTERS; logf_("controller %d connected", i); break; }
             if (slot < 0) continue;
         }
         g_pad = s.Gamepad;
@@ -380,7 +380,7 @@ static DWORD WINAPI padThread(void*) {
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
-        btn = hand::g_stage.hands(btn);
+        mapper.also = menu.also = btn; menu.holdMs = g_cfg.holdMs; btn = hand::g_stage.hands(btn); // also: before anything below takes a button for itself
         if (btn || abs(s.Gamepad.sThumbLX) > 8000 || abs(s.Gamepad.sThumbLY) > 8000 || abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) typing::g_hand = false;
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; touches(btn, x * x + y * y > g_cfg.moveDz * g_cfg.moveDz); if (abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) g_padAt = tick, g_padUsed = 1; }
         { static bool ends; bool b = btn >> 13 & 1; if (!b) ends = false; else if (addons::g_following && !menu.open) ends = true; if (ends) btn &= ~(1u << 13); } // Circle ends following (the addon has just counted it), and does nothing else
