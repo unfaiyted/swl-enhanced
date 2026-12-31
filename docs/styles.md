@@ -1,6 +1,6 @@
 # Three ways to play
 
-A plan of 2026-12-30. Nothing of it is built, except where it says so. It is to be tested after the performance work.
+A plan of 2026-12-30. What of it is built stands in the table under F, and in the paragraphs that begin with "Built". Our hotbars are on trial: off, and only to be chosen after a setting of that name is switched on.
 
 1. **Controller**: the cross hotbar and our windows, as today
 2. **The game's own controls**: mouse and keyboard as the game has them, with our addons, above all performance. Built, not yet tried in the game: [native.md](native.md)
@@ -11,7 +11,7 @@ A plan of 2026-12-30. Nothing of it is built, except where it says so. It is to 
 ## In short
 
 - The style is the setting `Mode` that exists: 0 controller, 2 the game's own, and 1, which was kept free, for the new one
-- The new style gets a middle-sized UI of its own, `SwlPadDesk.swf`: hotbar, button, settings, addons. The large controller UI is not loaded for it
+- The new style gets a small UI of its own for the hotbars, `SwlPadDesk.swf`. It is loaded beside `SwlPadSmall.swf`, which has the button, settings and addons already. The large controller UI is not loaded for it
 - Bags, map, quests and chat stay the game's own windows in the new style. They were made for a mouse
 - Abilities only work while the game is aiming. So the new style keeps the game aiming and shows a pointer over it, as our free mouse does today for the controller
 - Switching needs no restart. It never happens in a fight
@@ -23,9 +23,9 @@ A plan of 2026-12-30. Nothing of it is built, except where it says so. It is to 
 
 | Part | Controller | The game's own | Our hotbar | Choice |
 |---|---|---|---|---|
-| UI loaded | `SwlPadBar`, 1.8 MB unpacked | `SwlPadSmall`, 0.1 MB | `SwlPadDesk`, aim: below 0.4 MB | no |
+| UI loaded | `SwlPadBar`, 1.8 MB unpacked | `SwlPadSmall`, 0.1 MB | `SwlPadSmall` and `SwlPadDesk`, 0.1 MB each | no |
 | Hotbar | our cross | game | our rows | yes |
-| Weapon energy | ours | game | ours, over the bar | yes |
+| Weapon energy | ours | game | game; ours over the bar later | yes |
 | Your cast bar | ours | game | game | yes, later |
 | Target's cast bar, health displays | ours | game | game | yes, later |
 | Party list | ours | game | game | yes, later |
@@ -88,12 +88,22 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - Every slot takes what the cross hotbar can hold: abilities, gadget, potion, items, mounts, pets, emotes. Filled by dragging and from a list. A lock keeps a slip of the mouse from moving anything
 - A hotbar that is off is not made and costs nothing. More hotbars must not mean more work in each frame: only slots in which something moves are looked at there
 
+**Built** (`SwlPadDesk`, `SwlPadDeskRow`, `SwlPadDeskPage`, `SwlPadDeskTags`), on trial, never seen in the game:
+
+- **How to get there:** `/pad` > "On trial: hotbars for mouse and keyboard" on, then "Try the hotbars now", or `/padmode hotbar`. Back: the same line, `/padmode game`, or `HotbarTrial=0` in the file. Not in the first start's window
+- **The window** ("Hotbars and keys", also from the small button): a page for each hotbar (shown, shape, number of slots, keys, size, move, back to its place), one for all (lock, names of the keys, hide the game's bar), one for the trial (the mouse, see piece 7). While it is open a click on a slot chooses it: a list to fill it, and its key
+- **Dragging** changes two slots with each other. It works while the window is open, with Shift held, or without the lock. Dropped beside, an item, mount or key goes; an ability of the game stays
+- **No slot of the game is moved.** What changes is which of the game's keys a slot of ours asks for, so the game cannot refuse, and its own bar is as it was afterwards
+- **Out of the game's bags:** a dropped item goes into the slot under the pointer. It stays in the bag. Whether the game tells a clip of ours about its dragging is to be seen
+- **The game's bar** is hidden on the screen only, each frame anew if the game shows it
+- **Work in each frame** is the same for one hotbar and for five: six slots are looked at in turn every third frame, and only slots in which something moves are drawn
+- Of two slots with the same key the hotbar with the lower number gets it; the window says so on both pages
+- A right click on a slot opens its page, but not while they are locked: the right button also turns the view
+
 ### Keys
 
-- Shift is offered because the user wants it. Shift alone is still the game's dodge, so the settings say what comes with it
-
-- 1 to = for the first row, **Alt** with them for the second
-- **Shift does not work for the second row:** Shift alone is the game's dodge. Alt is free in this style, because the pointer is always there
+- 1 to = for the first hotbar, **Alt** with them for the second, at first
+- **Shift** can be chosen. Shift alone is still the game's dodge, so it is not what the second one begins with. Alt is free in this style, because the pointer is always there; with Alt on a hotbar the game gets Alt only when it is pressed alone
 - Q, E, Z and C keep working as well, unless you give them away
 - The name of the key stands on the slot. Where the game's own key is used, the game tells its name, also on other keyboard layouts (`<variable name='hotkey_short:Shortcutbar_1'/>`)
 - Another key: point at a slot, press "Change key", press the key. If it is taken, the window says by what
@@ -114,7 +124,6 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 
 - **Click** uses the slot. One click is one use. Holding a key repeats nothing that the game itself would not repeat
 - **Drag** with the left button moves a slot; a lock is in the menu, default on. Locked, dragging needs Shift. Dropped beside the bar, an own slot is emptied, a real ability slot is not
-- Real slots are changed through the game's `Shortcut.MoveShortcut`. If the game refuses, for example in a fight, the slot jumps back; when it does so is to be tried
 - Items come from the game's bags by dragging. The game's drag object is open to scripts (seen: `com.Utils.DragManager`, `DragObject`). Whether a clip of ours may take part is to be tried. If not: right-click on an empty slot opens a list
 - Cooldown with seconds, out of range, too little energy, number of items: all in `SwlPadBar` today. That part moves into a class of its own that both bars use
 
@@ -267,7 +276,7 @@ Every piece can be installed alone and is of use alone.
 | 5 | Slots and cooldowns in a class of their own (**built**, the comparison of the pictures, `test/ui/same.sh 2847237`, has not run yet) | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
 | 7 | Mouse: clicks free, view with the right button, circle (**built**, off until the half hour in the game; `test/wine.sh barsmouse mouse findchat` has not run yet) | middle | high | `mouse.h`, `desk.h`, `noattack.h` | core tests; then by hand |
-| 8 | The hotbar, style 1, `SwlPadDesk.swf` | large | middle | new `SwlPadRow`, `SwlPadDesk`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
+| 8 | The hotbars, style 1, `SwlPadDesk.swf` (**built**, on trial; `test/ui.sh desk native small core` has not run yet, cost not measured) | large | middle | new `SwlPadDesk*`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
 | 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
 | 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
 | 11 | Real Windows, second player | small | unknown | | fresh install, both mouse styles, removing |
@@ -292,17 +301,18 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 3. A kept target at the edge of the screen: does an ability hit it? And behind you?
 4. The two slot numbers changed: does a click still open a door and no longer attack?
 
-**What is needed for it.** In `swlpad.ini`, with the game closed or open (it is read again by itself):
+**What is needed for it.** All switches are in the game: `/pad`, and "Hotbars and keys", page "On trial". The names in the file are given as well:
 
 | Step | Switch | What to do | What to write down |
 |---|---|---|---|
-| 0 | `[Settings] HotbarTrial=1` and `Mode=1` | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
-| 1 | `[Style1] FreeClicks=1` | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
+| 0 | "On trial: hotbars ..." and "Try the hotbars now" (`[Settings] HotbarTrial=1`, `Mode=1`) | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
+| 1 | "The mouse as with a hotbar" (`[Style1] FreeClicks=1`) | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
 | 2 | the same | Hold the right button and move, slowly and fast, then let go | Smooth? Does it stop at once? Is the pointer where it was? As fast as in the game? |
 | 2b | the same | An ability that needs a place on the ground, then a left click | Is it set down where the circle is? |
-| 3 | `[Style1] KeepTarget=1` | Aim at the enemy, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
-| 4 | `FreeClicks=1` and `ClickWay=2` | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
-| end | `HotbarTrial=0` | | Is everything as before: keys, bar, clicks? |
+| 3 | "Your enemy stays the target": "Until another" (`KeepTarget=1`) | Aim at the enemy, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
+| 4 | "They only talk and open" (`ClickWay=2`, with `FreeClicks=1`) | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
+| 5 | the same as 1 | Drag an item out of the game's bag onto a slot | Does it stay on the slot, and in the bag? |
+| end | "End the trial" (`Mode=2`) | | Is everything as before: keys, bar, clicks? |
 
 `swlpad.log` says what each step did (`hotbar:`, `mouse:`, `clicks:`, `keep:`), without names and without anything typed.
 

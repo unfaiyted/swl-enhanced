@@ -14,6 +14,13 @@
     variable    = "SwlPadSmall"
     criteria    = "SwlPadSmall &amp;&amp; (guimode &amp; (GUIMODEFLAGS_INPLAY | GUIMODEFLAGS_ENABLEALLGUI))"
   />
+  <Module name = "SwlPadDesk"
+    movie       = "SwlPad\SwlPadDesk.swf"
+    depth_layer = "Middle"
+    sub_depth   = "9"
+    variable    = "SwlPadDesk"
+    criteria    = "SwlPadDesk &amp;&amp; (guimode &amp; (GUIMODEFLAGS_INPLAY | GUIMODEFLAGS_ENABLEALLGUI))"
+  />
   <Module name = "SwlPadLogin"
     movie       = "SwlPad\SwlPadLogin.swf"
     depth_layer = "Dialogs"

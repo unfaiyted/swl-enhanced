@@ -80,7 +80,7 @@ Built, not yet tried in the game: [native.md](native.md).
 - **To confirm in the game:** that the two UIs load and unload by their variables while you play; the pointer and Escape on the small page; that ability bar, chat, reticle, camera, cast bars and team window come back; a relog, another character and a zone change in both modes; `/perf` without the large UI
 - **Then:** a fresh install without a controller, on a real Windows with a build from GitHub Actions; removing; a comparison with the game without any of our files. The steps under "Windows" above come after it
 - **Performance presets for other computers:** what was measured counts for one laptop under Linux. The switches must be measured on the other computer, too; `cores`, `first` and `query` depend on the system most
-- **Three ways to play, with a classic hotbar for the keyboard:** planned with pictures, after the performance work: [styles.md](styles.md). First the core without a controller, a button for the mouse and a window at the first start
+- **Three ways to play, with a classic hotbar for the keyboard:** planned with pictures, after the performance work: [styles.md](styles.md). The core without a controller, the button, the first start, and one to five hotbars with their keys are built; the hotbars are on trial and off. Next: the half hour in the game (its steps are in that file), then choosing a target with click and Tab, and changing the style with the controller
 
 ## Performance, next
 

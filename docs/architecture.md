@@ -11,6 +11,7 @@ state.xml, bar.xml   |  numbered lines in ClientLog.txt
         v  |
 SwlPadBar.swf     Flash UI mod: hotbar, bags, main menu, settings
 SwlPadSmall.swf   instead of it when you play without a controller, see native.md
+SwlPadDesk.swf    beside that one, our hotbars for mouse and keyboard, on trial, see styles.md
 ```
 
 ## Loader and core (`src/`)

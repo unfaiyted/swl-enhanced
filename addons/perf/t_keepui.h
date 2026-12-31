@@ -7,7 +7,7 @@
 extern "C" { __attribute__((used)) volatile unsigned char swlpad_kuHold; __attribute__((used)) volatile LONG swlpad_kuIn; __attribute__((used)) void *swlpad_kuOpen, *swlpad_kuGo; } // windows are being held; somebody is in here; the client's own functions at two of the places
 namespace tweak { namespace keepui {
 using patch::U8; enum { INPLAY = 12, WITHIN = 13, MOST = 48 }; // the client's states: in the world, teleport within the zone
-static const char* const STAY[] = {"SwlPadBar", "SwlPadSmall", "AbilityBar", "UltimateAbility", "LeftWeaponStatus", "RightWeaponStatus", "LeftEnergy", "RightEnergy", "HUDXPBar", "Compass", "HUDBackground", "LatencyWindow", "DodgeBar", "MissionTracker", "GetEffects"};
+static const char* const STAY[] = {"SwlPadBar", "SwlPadSmall", "SwlPadDesk", "AbilityBar", "UltimateAbility", "LeftWeaponStatus", "RightWeaponStatus", "LeftEnergy", "RightEnergy", "HUDXPBar", "Compass", "HUDBackground", "LatencyWindow", "DodgeBar", "MissionTracker", "GetEffects"};
 typedef void (__cdecl *State)(int); typedef void (__fastcall *Round)(void*); struct Who { void* it; DWORD kind, number; };
 static patch::Call g_call[3]; static Round g_round; static U8 **g_all, **g_world; static volatile bool g_want; static Who g_who; static void* g_kept[MOST]; static void* g_shut[MOST]; static int g_nKept, g_nShut; // for this teleport
 static volatile unsigned g_times, g_stayed, g_closed, g_late, g_other, g_changed; static int g_lines; // since the last time: teleports within the zone, windows that stayed and that did not; let go before the mark was back: by the frame, by another state, by another character

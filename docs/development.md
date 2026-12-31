@@ -21,6 +21,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
+| `test/ui.sh desk` | our hotbars for mouse and keyboard, on trial: one to five in every shape, clicks, dragging, filling, keys, moving them, and that nothing is left of them afterwards |
 | `test/ui.sh small` | the button, the settings and the pages of addons with the game's own controls, by mouse and controller |
 | `test/bars.sh` | `Mode=1`: keys of our hotbars become the game's own, once, and never while somebody types, with a pointer, or in another style |
 | `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |

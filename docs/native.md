@@ -62,6 +62,7 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 - **`/reloadui`, zone change:** the game loads the same UI again. The large UI does not put back the values then, as before; only the switch does.
 - **Relog, another character:** if that character still has the other UI, it loads, sees `Mode`, and hands over. For a moment you may see it.
 - **New files, game not restarted:** the game does not know `SwlPadSmall` yet. The large UI then stays, says so in the chat and sets `Mode` back to 0.
+- **Our hotbars, on trial:** they hide the game's ability bar only on the screen and write nothing into its settings or keys. After a crash, or without our files, the game's own bar and keys are there.
 - **Removing the mod:** switch to the game's own controls first. That puts everything back.
 - **`/` opens the chat, F6 and F7 choose enemies:** these keys of ours are in the game's `Custom/Hotkeys.xml` and are read when the game starts. The switch does not touch them, and they are installed with the game's own controls, too: they take no key away, and a later change to the controller then needs no restart. `./keys.sh remove` takes them out.
 

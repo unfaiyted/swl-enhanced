@@ -173,7 +173,7 @@ static void touches(uint32_t btn, bool stick) { // without L1, L2, R2 and the ri
     static uint32_t was; static bool out; if (btn || stick) { g_padAt = GetTickCount(); g_padUsed = 1; } btn &= ~(1u << pad::LB | 1u << pad::LT | 1u << pad::RT); if ((btn & ~was) || (stick && !out)) InterlockedIncrement(&g_touches); was = btn; out = stick;
 }
 static int g_page; // of the hotbar
-static unsigned g_hit; // presses on the cross hotbar: a count times 16 plus the place
+static unsigned g_hit; // presses on the hotbar: a count times 64 plus the place
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     g_screen = menu.light ? 0 : menu.open;
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
@@ -300,7 +300,7 @@ static bool deskMouse() { // with FreeClicks: does the mouse work as with a hotb
 static void deskLeave(const char* why) { bars::forget(); releaseAll(); uint32_t none = 0; place::step(g_cfg, none, 0, false, g_picWnd, GetTickCount()); mouse::g_circle = false; logf_("hotbar: keys let go, %s", why); }
 static void deskStep(pad::Menu& menu, DWORD tick) {
     const bool on = g_cfg.mode == pad::DESK; if (on != g_deskOn) { g_deskOn = bars::g_on = on; typing::g_turn = on ? bars::turn : 0; typing::g_field = -1; g_act = {}; if (on) logf_("our hotbars for mouse and keyboard"); else deskLeave("another style"); } if (!on) return;
-    static bool was; static DWORD altUp; const bool front = bars::front(), world = inWorld(); if (!world) typing::g_field = -1; bars::look(world, menu.open != 0, tick); if (altUp && (LONG)(tick - altUp) >= 0) { altUp = 0; hold(VK_LMENU, false); }
+    static bool was; static DWORD altUp; const bool front = bars::front(), world = inWorld(); if (!world) typing::g_field = -1; if (typing::g_field < 0) g_hit = 0; else if (!g_hit) g_hit = 127; /* p in state.xml: 0 asks the UI to say whether somebody types; 63 is no slot */ bars::look(world, menu.open != 0, tick); if (altUp && (LONG)(tick - altUp) >= 0) { altUp = 0; hold(VK_LMENU, false); }
     if (was && !(front && world)) { deskLeave(front ? "not in the world" : "another window"); altUp = 0; g_act = {}; } was = front && world; if (!was) return; { uint32_t none = 0; place::step(g_cfg, none, 0, true, g_picWnd, tick); mouse::g_circle = place::g_who.up; }
     for (pad::KeyMap::Event e; bars::take(e);) { static int lines; if (e.slot < 0) { if (!altUp) { hold(VK_LMENU, true); altUp = tick + 60; } continue; } if (e.down) { g_hit = (g_hit / 64 + 1) * 64 + e.slot; if (lines++ < 20) logf_("hotbar: a key for slot %c%d", 'A' + e.slot / 12, e.slot % 12 + 1); } deskKey(e.act, e.down); }
     if (g_act.vk && !pad::deskAct(g_act)) g_act = {}; int page = 0; clicked(cursor::shown(), page);

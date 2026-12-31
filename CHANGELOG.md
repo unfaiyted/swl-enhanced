@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **On trial: hotbars for mouse and keyboard.** One to five hotbars instead of the game's ability bar, each in a row, a column or a block (12 x 1, 6 x 2, 3 x 4 and so on), with its own place, size and keys: 1 to =, or those with Shift, Ctrl or Alt, or a key of your own for a slot. They hold abilities, potion, gadget, items, mounts, pets and emotes. **Off, and not tried in the game yet:** `/pad` > "On trial: hotbars for mouse and keyboard" makes them ready to be chosen. Nothing of the game's keys or settings is changed, so its own bar is back at once when you leave them. Needs one restart of the game after the update
+- The mouse beside these hotbars, also on trial: the pointer always there, clicks that do not attack, and the view with the right button held. Off until you switch it on
 - **Main menu:** Crafting is on the first page now, and Mission reports under Activities instead. "Return to Agartha" is at the bottom right, Chat beside it
 - **Every setting of the addons has a name and a text that say what it is for.** The names of Perf spoke of how the game is made ("A frequent check done once"); now they say what a setting is about ("Smoother arrival of other players", "Uses less memory: sound"), and the first sentence says why you would want it. The commands and the short names (`arrive`, `soundroom`) are the same, stand small on the card, and everything you have set stays as it is
 - **Perf begins with a page of its own, "Start here"**: whether everything is as recommended, the button that sets it, the fps on the screen and the fps limit. After it: Against stutter, More fps, Less memory, Simpler picture, For testing
