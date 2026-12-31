@@ -128,7 +128,7 @@ How much memory a closed window holds is **not measured**. `memory.csv` has no n
 | quests | 400 | no | 6 ms |
 | group finder | 359 | no | 5 ms |
 | addons | 306 | no | 5 ms |
-| dressing room | 224 | no | 3 ms |
+| dressing room | 224, now made over several frames | no | see lore.md |
 | teleport | 206 | no | 3 ms |
 | shop | 146 | no | 2 ms |
 | claims | 115 | no | 2 ms |

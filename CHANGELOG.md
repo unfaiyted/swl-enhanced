@@ -2,6 +2,11 @@
 
 ## Not released
 
+- **Look at yourself in the dressing room.** The window stands at the left and your character beside it. The right stick turns you and goes up and down, L2 / R2 zoom, L3 goes through head, upper body, legs, feet, back and all of you, and the view follows the kind of clothing you choose. The touchpad puts our window away, so that only you are left. With the mouse: drag, wheel and right click. Not tried in the game yet
+- **Saved looks.** Save what you see under a name and put all of it on with one press. For each character, up to 20. After this update the game has to be started once before it keeps them. Not tried in the game yet
+- **The dressing room shows and finds more:** favourites, a search by name or colour, lists of what is yours, not yours yet or to buy, all colours of a piece side by side, its picture, price and where it comes from. You can buy there now; it always asks first
+- **Buttons in the dressing room have changed:** Triangle goes back to what you wear (it was Square), Square opens a menu with everything else, L2 zooms (it switched between yours and all)
+- **The dressing room opens and closes without a hitch.** The recording of a real evening showed 197 ms and 85 ms. The work is now spread over many frames. Not measured in the game yet
 - **Settings show what they change.** While you choose a setting of the quest list, health, party, casts, dodge bar or loot, that display is on the screen, with an example if it has nothing to show, and follows at once. The settings window goes aside for it. "Size of everything on the screen" shows them all. Until now the quest list was hidden behind the settings
 - **The experience line is as small as it can be.** Only a small orange mark for the next ability point and a blue one for the next skill point, inside the line; the signs and numbers below it are gone. At the highest level the line shows how far both are. Settings, Health and casts: "Marks with signs" is the way it was before
 - **New setting: no experience line at the highest level** ("Experience line at the highest level")

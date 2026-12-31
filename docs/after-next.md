@@ -20,4 +20,5 @@ The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 
 ## 3. The dressing room, second pass
 
 - The user, 2026-12-31: "Dressing room also could use some features, it seems lacking, and cleanup and a design pass, and the ability to zoom in and look at the character, so we can get an idea of how things look on the character, and performance stuff for sure"
-- Measured the same day: 197 ms to open, 85 ms to close
+- Built on 2026-12-31, not tried in the game: see lore.md. Times there: 197 ms to open and 85 ms to close, before
+- To be looked at in the game: the heights of the parts of the body, which way the stick turns, walls behind you, whether the client makes you see-through from near, and that the camera is right again after closing
