@@ -36,17 +36,17 @@ static void report(char* who, float want, bool moving, DWORD now) { // half a se
 static bool frame(char* f, char* who) { // f: the client's local variables
     char* body = who ? *(char**)(who + 0x20) : 0; char* ctrl = *g_ctrl; if (!body || !ctrl || *(int*)(ctrl + 0x18) != 5 || forced(who)) return false; // 5: aiming. Anything else already leaves the character alone
     static LARGE_INTEGER was, hz; LARGE_INTEGER t; QueryPerformanceCounter(&t); if (!hz.QuadPart) QueryPerformanceFrequency(&hz); float dt = (float)(t.QuadPart - was.QuadPart) / hz.QuadPart; was = t; if (!(dt > 0 && dt < .1f)) dt = .016f;
-    DWORD now = GetTickCount(); LONG asked = g_asked; float heading = steer::yawOf((float*)(body + 0xA0)), pan = *(float*)(g_cam + 0x5C), camera = steer::wrap(heading + pan), want = heading; bool moving = *(float*)(f + 0x50) != 0 || *(float*)(f + 0x58) != 0;
+    LONG asked = g_asked; bool out = g_out; DWORD outAt = g_outAt, now = GetTickCount(); /* the clock last: what the controller thread notes in between must not lie ahead of it, or the difference is huge */ float heading = steer::yawOf((float*)(body + 0xA0)), pan = *(float*)(g_cam + 0x5C), camera = steer::wrap(heading + pan), want = heading; bool moving = *(float*)(f + 0x50) != 0 || *(float*)(f + 0x58) != 0;
     bool facing = g_attacked && (now - g_attackAt < 700 || (now - g_attackAt < 8000 && casting(who))); float most = 100;
-    if (!facing && moving && !g_out && now - g_outAt > 250) { g_heading = heading; g_camera = camera; g_facing = false; g_freeAt = now; return false; } // real keys, not our stick: as the game has it, so that the mouse steers. A moment later than the stick, as the client hears of our key after we let go of it
-    if (facing) { want = camera; } else if (g_out && moving) { want = steer::wrap(camera + g_stick); most = 14 * dt; } // half a turn in a quarter of a second
+    if (!facing && moving && !out && now - outAt > 250) { g_heading = heading; g_camera = camera; g_facing = false; g_freeAt = now; return false; } // real keys, not our stick: as the game has it, so that the mouse steers. A moment later than the stick, as the client hears of our key after we let go of it
+    if (facing) { want = camera; } else if (out && moving) { want = steer::wrap(camera + g_stick); most = 14 * dt; } // half a turn in a quarter of a second
     float goal = want; int* mode = *(int**)(body + 0x110); if (mode && *mode == 1 && *(int**)(body + 0x124) && fabsf(steer::wrap(want - heading)) > .002f && may(who) && turnable(body)) {
         if (mounted(who)) { float r = *(float*)(body + 0x188) * dt; if (r > 0 && r < most) most = r; }
         want = steer::towards(heading, want, most); alignas(16) float q[4]; steer::quatOf(want, q); setRot(body, q); setPan(steer::wrap(camera - want)); // the camera hangs on the character: turn it back by as much
     } else want = heading;
     *(int*)(g_cam + 0x64) = 1; if (*g_glue == 1 || *g_glue == 2) *g_glue = 3; // no swinging back behind the character, and no last turn to the camera
     g_heading = want; g_camera = camera; g_facing = facing; g_freeAt = now; if (g_done != asked) { g_done = asked; SAY("move: attack, facing the middle of the screen, turned %d, %d left", deg(steer::wrap(want - heading)), deg(steer::wrap(goal - want))); }
-    report(who, goal, moving && g_out, now); return true;
+    report(who, goal, moving && out, now); return true;
 }
 extern "C" { void* swlpad_moveWas; }
 extern "C" void __cdecl swlpad_move(char* f, char* who) { InterlockedIncrement(&patch::g_in); if (g_on && frame(f, who)) f[0x23] = 0; InterlockedDecrement(&patch::g_in); } // 0x23: turn the character to the camera
@@ -71,8 +71,8 @@ static void update(bool on) {
     g_log(on ? "move: free camera on" : "move: free camera off");
 }
 // ---- for the controller thread ----
-static bool live() { return g_on && GetTickCount() - g_freeAt < 200; } // the game is walking by our rules
-static bool walk(float x, float y, bool out, bool* wasd) { g_stick = atan2f(x, y); DWORD now = GetTickCount(); if (out) g_outAt = now; g_out = out; if (!out || !live()) { g_dodged = false; return false; } if (g_dodged && now - g_dodgeAt < 60) { memcpy(wasd, g_dodgeKeys, 4); return true; } g_dodged = false; steer::walk(g_stick, g_camera, g_heading, g_facing, wasd); return true; }
+static bool live() { DWORD at = g_freeAt; return g_on && GetTickCount() - at < 200; } // the game is walking by our rules
+static bool walk(float x, float y, bool out, bool* wasd) { DWORD now = GetTickCount(); if (out) { g_stick = atan2f(x, y); g_outAt = now; } /* at rest it points nowhere: a frame that is just turning must not turn there */ g_out = out; if (!out || !live()) { g_dodged = false; return false; } if (g_dodged && now - g_dodgeAt < 60) { memcpy(wasd, g_dodgeKeys, 4); return true; } g_dodged = false; steer::walk(g_stick, g_camera, g_heading, g_facing, wasd); return true; }
 static void attack() { // called before the key goes out: the character should be facing the right way when the ability starts
     if (!live()) return; g_attacked = true; g_attackAt = GetTickCount(); LONG n = InterlockedIncrement(&g_asked); for (int i = 0; i < 12 && g_done != n; i++) Sleep(4);
 }

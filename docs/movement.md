@@ -23,7 +23,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - **Never faster than by hand:** while you walk and aim, the client turns the character to the camera at once, however far that is (0xA2F750, from an angle of 0.001 on). We take a quarter of a second for half a turn; only an ability turns at once, as a flick of the mouse does. The measure is a player with mouse and keyboard: the keys for turning alone have a speed of their own (+0x17C, +0x180), which was not compared
 - Place and speed are never written, and no message is made or changed by us
 
-**The dodge knows four ways.** When Shift comes, the client asks which walking keys are down (0x42DFB2: right, left, ahead, back, the first that is) and sends only that number (0x9C4B30, `ToggleDodge`): ahead, back, left or right of the character. Without a walking key it sends nothing. See below for what that means here.
+**The dodge knows four ways.** When Shift comes, the client asks which walking keys are down (0x42DFB2: right, left, ahead, back, the first that is) and sends only that number (0x9C4B30, `ToggleDodge`): ahead, back, left or right of the character. Without a walking key it sends nothing. It asks with `GetKeyState`, so it sees the keys as they were when Shift was pressed, also after a hitch. See below for what that means here.
 
 ## What is built
 `src/patch.h` finds places by their exact bytes, each of which must exist exactly once, and leads single calls through our code. If one byte differs, nothing is touched and the log says so. With both settings off nothing in the client is changed at all. Switching off, or a new core, puts the calls back and waits until no game thread is in our code.
