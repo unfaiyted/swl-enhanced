@@ -1,5 +1,7 @@
 # Roadmap
 
+What comes next, part by part: [next.md](next.md).
+
 ## To confirm in the game
 - Our own pointer arrow, and switching back to the real mouse
 - Quest list, quest window, sending a mission report
