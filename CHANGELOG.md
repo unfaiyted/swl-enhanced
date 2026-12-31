@@ -33,6 +33,7 @@
 - **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
 - Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
 - **Fewer presses are lost on the hotbars:** two slots pressed one after the other never turn the second into a quick item, a dodge works while an ability key is held, quick items no longer dodge while you walk, and `/` can be a key of a slot. After R (answer in the chat) the first letters reach the chat. Not tried in the game yet
+- `logwait`, a switch of Perf ("No wait for the game's log file"), off by default. Not tried in the game yet: the game writes notes about itself into a file and stands still until each line is on the disk, once for 0.38 seconds. With this it goes on at once, and the lines are written beside it, all of them and in the same order. `/perf record` now also says how long the game waited for this file
 
 ## 0.1.0-pre.7, 2026-12-31
 

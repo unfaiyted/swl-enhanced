@@ -50,7 +50,7 @@ Changing it to the newer way in `src/loader.cpp` looks like one number, but with
 
 ## 5. What the main thread writes
 
-`reads` counts what the main thread reads. What it **writes** was never counted: the client's logs go through the C library to `WriteFile`, and each line of the log also to `OutputDebugStringA` (0x46093D), some 10 µs on Windows without a debugger (RECKONED). A virus scanner can turn one write into many ms. Next step: count writes of the main thread over 1 ms, as `reads` does. If there are none, this falls.
+`reads` counts what the main thread reads. What it **writes** was never counted: each line of the log is one `WriteFile`. A virus scanner or a busy disk can turn one write into many ms, and it does: 384, 231 and 40 ms seen on 2026-12-31. **Built: `logwait`**, see [mainthread.md](mainthread.md#the-log), which also counts these waits. (`OutputDebugStringA` at 0x46093D, named here before, is only called with `Win32Debug` in the client's settings, and then instead of the file: nothing to save.)
 
 ## 6. Tiny numbers
 
