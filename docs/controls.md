@@ -267,7 +267,7 @@ L1 / R1 page, D-pad chooses (left / right: stars, or scrolls agents), Cross coll
 
 | Where | Buttons |
 |---|---|
-| Group finder | L1 / R1 page, left / right kind, Cross chooses, Square roles and joining, R3 the game's window, Circle closes |
+| Group finder | L1 / R1 page, up / down through all kinds, left / right to the next kind, Cross chooses or takes back, Square roles and joining, R3 the game's window, Circle closes |
 | Scenario setup | Up / down line, left / right changes it, Cross to the start button, then twice to start |
 | Scenario result | Cross twice leaves, Circle puts it aside |
 | Trade | Cross offers or takes back, L1 / R1 bags or table, Triangle looks and confirms, then Cross. Circle cancels the trade |

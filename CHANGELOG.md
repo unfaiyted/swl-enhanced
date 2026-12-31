@@ -2,6 +2,12 @@
 
 ## Not released
 
+- **Group finder: story dungeons come first, and nothing is hidden any more.** Story and elite dungeons, and all kinds of scenarios, are in one list with headings. A row above it names every kind; left / right or a click goes there. Not tried in the game yet
+- **"Own group only" says what it does:** only your group, or you alone, also in dungeons you are too high for. A dungeon that is closed only without it says so, and Cross offers to turn it on
+- **Roles have the game's signs:** shield, sword and cross. Chosen ones are in colour, with a frame and a tick; the others are grey. Also in the question for your role, for wanted roles and in the party list
+- The group finder shows beside its button what you will join and whether a role is missing, marks closed rows with a lock, and in the queue names what you wait for
+- The door of a dungeon opens the group finder on the dungeon of that zone. Not tried in the game yet
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

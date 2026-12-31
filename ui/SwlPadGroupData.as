@@ -3,6 +3,7 @@ import com.GameInterface.DistributedValue;
 class SwlPadGroupData {
     static var NONE:Number = 0; static var JOINING:Number = 1; static var QUEUED:Number = 2; static var ACTIVE:Number = 3; static var DUNGEONS:Number = 0; static var RAIDS:Number = 1; static var SCENARIOS:Number = 2; static var PVP:Number = 3;
     static var MATCH:Number = 5830; static var ROLES:Array = ["Tank", "Damage", "Heal"]; static var ROLE_NAMES:Array = ["Tank", "Damage", "Healer"]; // MATCH: the only PvP field left, queued for in another system than the rest
+    static var DOORS:Object = {p3030:5040, p3040:5140, p3050:5170, p3090:5080, p3100:5150, p3120:5190, p3130:5160, p3140:5000}; // zone and the one dungeon whose door is there, as in the game's Waypoints/PF<zone>.xml
     static var STORY_LOCK:Number = 7961764; static var ELITE_LOCK:Number = 9125207; static var AGARTHA_LOCK:Number = 9455536; // buffs that say a raid's loot has been taken; the game's own windows have the same fixed numbers
     static var pvp:Boolean = false; static var since:Number = 0; static var asked:Number = 0; static var wanted:Object = {}; static var linked:Boolean = false; static var note:String = "";
     static function F():Object { return _global.com.GameInterface.GroupFinder; }
@@ -55,14 +56,17 @@ class SwlPadGroupData {
     static function entry(id:Number, name:String, image:Number, elite:Boolean, lock:Number):Object { return {id:id, name:name, image:image, elite:elite, lock:lock}; }
     static function eliteOpen():Boolean { return _global.com.GameInterface.LookingForGroup.CanCharacterJoinEliteDungeons() != false; }
     static function story():Array {
-        var o:Array = []; var a:Array = F().m_DungeonPlayfields; var d:Number = _global.Enums.LFGDifficulty.e_Mode_Normal; for (var i:Number = 0; i < a.length; i++) { var p:Object = a[i]; if (p.HasDifficultyMode(d) != true || p.m_Queues[d] == undefined) continue; var n:String = word("Playfieldnames", p.m_InstanceId, ""); o.push(entry(p.m_Queues[d], n != "" ? n : p.m_Name, p.m_Image, false)); } return o;
+        var o:Array = []; var a:Array = F().m_DungeonPlayfields; var d:Number = _global.Enums.LFGDifficulty.e_Mode_Normal; for (var i:Number = 0; i < a.length; i++) { var p:Object = a[i]; if (p.HasDifficultyMode(d) != true || p.m_Queues[d] == undefined) continue; var n:String = word("Playfieldnames", p.m_InstanceId, ""); var e:Object = entry(p.m_Queues[d], n != "" ? n : p.m_Name, p.m_Image, false); e.place = p.m_InstanceId; o.push(e); } return o;
     }
-    static function sections(tab:Number):Array { // [{name, items}], the same lists as in the game's window
-        var Q:Object = _global.Enums.LFGQueues; if (tab == DUNGEONS) return [{name:"Elite", items:range([], "e_EliteRandomDungeon", 1, 7, 9136837)}, {name:"Story", items:story()}];
+    static function sections(tab:Number):Array { // [{name, items}], the same lists as in the game's window. of and brief: a long name in two parts, for the row of kinds
+        var Q:Object = _global.Enums.LFGQueues; if (tab == DUNGEONS) return [{name:word("GroupSearchGUI", "normalDifficulty", "Story"), items:story()}, {name:word("GroupSearchGUI", "eliteHeader", "Elite"), items:range([], "e_EliteRandomDungeon", 1, 7, 9136837)}];
         if (tab == RAIDS) { var o:Array = []; var a:Array = ["Story", "Elite1", "Elite5", "Elite10", "Elite17"]; for (var i:Number = 0; i < a.length; i++) { var id:Number = Q["e_NYRaid" + a[i]]; if (id != undefined) o.push(entry(id, word("GroupSearchGUI", "QueueName_" + id, "New York, " + a[i]), 9334501, true, i == 0 ? STORY_LOCK : i < 4 ? ELITE_LOCK : undefined)); } return [{name:word("GroupSearchGUI", "NYR", "New York"), items:o}]; }
         if (tab == PVP) return [{name:"PvP", items:[entry(MATCH, word("Playfieldnames", String(MATCH), "Shambala"), 9300216, false)]}];
         var s:String = word("GroupSearchGUI", "SeekAndPreserve", "Seek and Preserve"); var d_:String = word("GroupSearchGUI", "OccultDefence", "Occult Defence"); var G:Number = 9306829;
-        return [{name:s + ", alone", items:range([], "e_ScenarioSoloElite", 1, 17, G)}, {name:s + ", two players", items:range([], "e_ScenarioDuoElite", 1, 17, G)}, {name:d_ + ", alone", items:range([], "e_ScenarioOccultDefenceSolo", 1, 17, G)}, {name:d_ + ", group", items:range([], "e_ScenarioOccultDefenceGroup", 1, 17, G)}];
+        return [{name:s + ", alone", of:s, brief:"alone", items:range([], "e_ScenarioSoloElite", 1, 17, G)}, {name:s + ", two players", of:s, brief:"two", items:range([], "e_ScenarioDuoElite", 1, 17, G)}, {name:d_ + ", alone", of:d_, brief:"alone", items:range([], "e_ScenarioOccultDefenceSolo", 1, 17, G)}, {name:d_ + ", group", of:d_, brief:"group", items:range([], "e_ScenarioOccultDefenceGroup", 1, 17, G)}];
+    }
+    static function waits():String { // what we are queued for
+        var a:Array = signed() ? F().GetQueuesSignedUp() : []; var o:Array = pvp ? [word("Playfieldnames", String(MATCH), "Shambala")] : []; var s:Array = story(); for (var i:Number = 0; i < a.length; i++) { var n:String = word("GroupSearchGUI", "QueueName_" + a[i], ""); for (var k:Number = 0; k < s.length; k++) if (s[k].id == a[i]) n = s[k].name; if (n != "") o.push(n); } return o.join(", ");
     }
     static function about(e:Object):String { return e.id == MATCH ? word("GroupSearchGUI", "QueueDescription_" + MATCH, "Two sides fight for the field.") : word("GroupSearchGUI", "QueueDescription_" + e.id, ""); }
 
@@ -72,6 +76,9 @@ class SwlPadGroupData {
         if (e.elite && !eliteOpen()) return word("GroupSearchGUI", "ErrorEliteLocked", "Elite is not open to you yet.");
         if (e.id == MATCH) return P().CanSignUpForMinigame(MATCH) == true ? "" : word("GroupSearchGUI", "PvPLocked", "PvP is not open to you yet.");
         return SwlPadQuestData.plain(F().CheckQueueRequirements(e.id, own));
+    }
+    static function facts(e:Object, tab:Number, own:Boolean):Object { // {no, turn}: turn: only "Own group only" stands in the way, the other way round it is open
+        var no:String = why(e, tab, own); return {no:no, turn:no != "" && e.id != MATCH && why(e, tab, !own) == ""};
     }
     static function leads():Boolean { return !(T().GetClientRaidInfo() != undefined && T().IsClientRaidLeader() != true) && !(T().GetClientTeamInfo() != undefined && T().IsClientTeamLeader() != true); }
     static function blocked():String { // nothing at all can be joined now
