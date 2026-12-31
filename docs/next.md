@@ -76,6 +76,11 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - A raid, 2026-12-31 (zone 7720, 100% fight, other programs on 20 of 24 cores): 25 to 36 fps, main thread 21 to 34 ms, drawing thread 22 to 30 ms. 38% of the looks at the main thread in the slow frames were in the scripts of the interface, the game's and ours together
 - The interface moves 60 times a second; after a long frame up to three steps run in one (`docs/client/uicode.md`, E1). Below 60 fps this makes slow frames slower. A limit for all is out: it was looked into (E1), and warnings and cast bars of the game would come late in the fights that are slow already. What can be done: our own interface does no work in a step that only makes up for time, except for presses. First the recording of a whole dungeon has to say what share is ours
 
+## 12. New items in the bags can be seen
+
+- The user, 2026-12-31: "the first time we open it after collecting a new item we haven't seen before, can we put something around those items, some effect that makes it clear these are new items in the bag, so I know where to look"
+- An item that came since the bags were last looked at gets a soft glowing edge and a small dot; it goes when the item was chosen, or with the next opening. Our controller bags; sorted by "New first" as well if that is simple
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
