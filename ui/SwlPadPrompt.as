@@ -99,7 +99,7 @@ class SwlPadPrompt {
     function spot(px:Number, py:Number):Object { // the mouse, which the game does not hear while we have the buttons
         var c:Array = choices(kind, w); var self:SwlPadPrompt = this; for (var i:Number = 0; i < c.length; i++) if (SwlPadMouse.on_(c[i].b, px, py)) return {key:"popup" + i, box:c[i].b, left:function() { self.click(i); }}; return undefined;
     }
-    function click(i:Number):Void { if (pop.n - shownAt < 400 || pop.n - did < 700 || !alive()) return; sel = i; answer(choices(kind, w)[i]); if (pop.open && pop.now != undefined) pop.draw(); }
+    function click(i:Number):Void { if (pop.n - shownAt < 400 || pop.n - did < 700 || !alive()) return; if (sel != i) { sel = i; pop.draw(); return; } /* the first click chooses, as everywhere */ answer(choices(kind, w)[i]); if (pop.open && pop.now != undefined) pop.draw(); }
 
     // ---- telling ----
     function say(s:String):Void { note = s; noteAt = pop.n; }
