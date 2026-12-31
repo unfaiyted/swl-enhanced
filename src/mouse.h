@@ -6,6 +6,7 @@
 #include "cursor.h"
 #include "look.h"
 #include "noattack.h"
+#include "classic.h"
 namespace mouse {
 using patch::U8;
 typedef BOOL (WINAPI *Set)(int, int); typedef BOOL (WINAPI *Get)(LPPOINT);
@@ -109,6 +110,7 @@ static void see(MSG* m, bool taken) { // twice for most messages: from the hook 
     UINT e = m->message; if (e < WM_MOUSEFIRST || e > WM_MOUSELAST) return; noattack::see(e, taken); static MSG was; if (e == WM_MOUSEMOVE && was.message == e && was.lParam == m->lParam && was.wParam == m->wParam && was.time == m->time && was.hwnd == m->hwnd) { if (taken) was.message = 0; return; }
     if (e == WM_MOUSEMOVE && taken && m->hwnd == g_wnd && m->wParam >> 16 != MARK && g_view != 2) follow(m->pt, (ULONG_PTR)GetMessageExtraInfo() == g_tag);
     if (e == WM_MOUSEMOVE && m->wParam >> 16 == MARK) { if (taken) g_waiting = 0; if (!own()) { m->message = WM_NULL; return; } POINT p = at(); m->lParam = client(p); m->pt = p; m->wParam = keys(); was = *m; return; }
+    if (classic::g_on && taken && m->hwnd == g_wnd && (ULONG_PTR)GetMessageExtraInfo() != g_tag) classic::see(e, m->pt, m->time, m->hwnd, g_circle);
     if (static Tap tap; g_tells && taken && m->hwnd == g_wnd && (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK || e == WM_LBUTTONUP) && (ULONG_PTR)GetMessageExtraInfo() != g_tag && tap.see(e, m->pt, m->time, !own() && cursor::shown())) g_taps++;
     if (m->hwnd != g_wnd || button(m, taken) || !own()) return; if (e == WM_MOUSEMOVE) { static LPARAM last; if (taken && m->lParam != last) { last = m->lParam; g_dropped++; if (g_view) viewMoved(m->pt); if (g_view != 2) hand(m, e); } m->message = WM_NULL; return; }
     POINT p = at(); m->pt = p; m->lParam = e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL ? MAKELPARAM(p.x, p.y) : client(p); // a button is pressed where the client believes the pointer to be

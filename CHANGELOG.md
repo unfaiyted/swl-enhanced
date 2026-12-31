@@ -11,6 +11,9 @@
 - **The dressing room shows and finds more:** favourites, a search by name or colour, lists of what is yours, not yours yet or to buy, all colours of a piece side by side, its picture, price and where it comes from. You can buy there now; it always asks first
 - **Buttons in the dressing room have changed:** Triangle goes back to what you wear (it was Square), Square opens a menu with everything else, L2 zooms (it switched between yours and all)
 - **The dressing room opens and closes without a hitch.** The recording of a real evening showed 197 ms and 85 ms. The work is now spread over many frames. Not measured in the game yet
+- **The mouse as in The Secret World**, beside our hotbars: the pointer is always there and windows stay open while you walk and fight. Left button held turns the camera, right button camera and character, both run. A click chooses a target, and your abilities go to it without the reticle. Off; a tick on the card "Our hotbars" under "How do you want to play?", or `/padmode mouse`, which also ends it. Not tried in the game yet
+- `logwait`, a switch of Perf ("No wait for the game's log file"), off by default. Not tried in the game yet: the game writes notes about itself into a file and stands still until each line is on the disk, once for 0.38 seconds. With this it goes on at once, and the lines are written beside it, all of them and in the same order. It also no longer waits after each line for other files that are in use just then. `/perf record` now also says how long the game waited for this
+- `loadsign`, a switch of Perf ("No wait for the download sign"), off by default. Not tried in the game yet: for the small download sign in its top bar the game asks once a second how many files are left, and stood still for a third of a second until the network had answered. With this it takes the last number then. "Shorter stops for missing files" (`fetch`) is against the same wait and helps in more places
 
 ## 0.1.0-pre.8, 2026-12-31
 
@@ -46,8 +49,6 @@
 - **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
 - Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
 - **Fewer presses are lost on the hotbars:** two slots pressed one after the other never turn the second into a quick item, a dodge works while an ability key is held, quick items no longer dodge while you walk, and `/` can be a key of a slot. After R (answer in the chat) the first letters reach the chat. Not tried in the game yet
-- `logwait`, a switch of Perf ("No wait for the game's log file"), off by default. Not tried in the game yet: the game writes notes about itself into a file and stands still until each line is on the disk, once for 0.38 seconds. With this it goes on at once, and the lines are written beside it, all of them and in the same order. It also no longer waits after each line for other files that are in use just then. `/perf record` now also says how long the game waited for this
-- `loadsign`, a switch of Perf ("No wait for the download sign"), off by default. Not tried in the game yet: for the small download sign in its top bar the game asks once a second how many files are left, and stood still for a third of a second until the network had answered. With this it takes the last number then. "Shorter stops for missing files" (`fetch`) is against the same wait and helps in more places
 
 ## 0.1.0-pre.7, 2026-12-31
 

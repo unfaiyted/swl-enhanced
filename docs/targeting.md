@@ -48,6 +48,7 @@ Beside our hotbars only (`Mode=1`, [styles.md](styles.md)). With the game's own 
 | `ClickTarget` | 1 | a click on somebody makes them the target, while there is a pointer |
 | `KeepTarget` | 1, or 0 if both above are off | as `KeepTarget` of the controller: 0 no, 1 until another, 2 until you change |
 | `LeftClick`, `RightClick` | 0 | 1: that button talks and opens doors, and does not attack (before: `NoAttack` for both). On the page "Keys"; the view stays on the mouse (`noattack.h`) |
+| `ClassicMouse` | 0 | the mouse as in The Secret World, see [classic.md](classic.md). `ClickTarget`, `LeftClick`, `RightClick` and `ViewButton` then do not count |
 | `ViewButton` | 0 | the pointer is always there, the right button held turns the view, the game hears no click (`mouse.h`) |
 
 - **Tab** goes through the enemies on the screen from left to right, up to 40 m, and round. Without a target it begins with the one ahead. Held it is still one step. A slot whose key is Tab comes before it; with Alt, while somebody types and while the game shows its pointer Tab is the game's. The potion is on 9
