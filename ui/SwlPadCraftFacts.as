@@ -28,7 +28,7 @@ class SwlPadCraftFacts {
         if (it.m_Rarity != t.m_Rarity) return "Both must be of the same quality."; if (k < 3 && it.m_ItemTypeGUI != undefined && t.m_ItemTypeGUI != undefined && it.m_ItemTypeGUI != t.m_ItemTypeGUI) return "Both must be of the same type."; if (k > 2 && it.m_Name != t.m_Name) return "Both must have the same name."; return top(it) ? "" : "It must be at its highest level first.";
     }
     static function inSet(it:Object):Boolean { // part of a build the player saved in the game
-        var G:Object = _global.com.GameInterface.GearManager; if (G.IsLoaded == undefined || !G.IsLoaded()) return false; var L:Array = G.GetBuildList();
+        var G:Object = SwlPadSets.G(); if (SwlPadSets.state() == SwlPadSets.NONE) return false; var L:Array = SwlPadSets.names();
         for (var i:Number = 0; i < L.length; i++) { var a:Array = G.GetBuild(L[i]).m_ItemArray; for (var j:Number = 0; j < a.length; j++) { var o:Object = a[j].m_InventoryItem; if (o != undefined && o.m_Name == it.m_Name && o.m_ACGItem.m_TemplateID0 == it.m_ACGItem.m_TemplateID0 && o.m_Rarity == it.m_Rarity) return true; } } return false;
     }
     static function rival(it:Object, t:Object):Number { // the pips to compare with, as in the game's ConfirmFusion: a glyph with the glyph in the item, signets not at all

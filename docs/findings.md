@@ -53,6 +53,8 @@
 - Equip weapons and gadgets with `AddItem` on the weapon container, talismans with `UseItem`. Using a worn item takes it off, but using a worn gadget fires it, so move that to the bag.
 - Item power is the tooltip's `m_GearScore` plus that of glyph and signet; the character's is stat `e_ZebraFactor`.
 - `GearManager` holds the saved builds; `CreateBuild(name, undefined)` saves everything and overwrites a build of the same name.
+- **`GearManager.IsLoaded()` may stay false for good.** Read in the client's code: the list of sets is one for the whole session (0x270B540), with the character it belongs to (0x270B538). The flag behind `IsLoaded()` (0x102B5E0) belongs to an object that is made anew with your character. Whenever that happens the server is asked only if the character is another one (0xF8A310). So with the same character the list stays, right, and the flag stays false. Only the server's answer (0xEEA410) sets it. `ForceReload()` (0xF89FD0) forgets whose the list is, empties it and asks again. Whether the server answers at all for a character without sets is not known. The game's own windows never ask `IsLoaded()`; ours go by `SwlPadSets.state()`.
+- `CreateBuild`, `RenameBuild` and `DeleteBuild` change the client's list and emit `SignalGearManagerDataUpdated` before they return, without waiting for the server. Names: 1 to 30 plain letters, no `-` and no `/` (0xF99340). Errors: 0 name taken, 1 and 2 bad name, 3 no such set, 9 no place left, 11 nothing to save. No level and no unlock is asked for; places are `FreeGearBuildSlots` (5 in the client, the server may say otherwise) plus the bought ones, at most `MaxGearBuildSlots` (10).
 - The game's own bag sorting only changes how its window looks, not item positions.
 
 ## Chat, reticle, casts
