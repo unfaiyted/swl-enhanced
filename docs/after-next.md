@@ -21,3 +21,19 @@ The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 
 
 - The user, 2026-12-31: "Dressing room also could use some features, it seems lacking, and cleanup and a design pass, and the ability to zoom in and look at the character, so we can get an idea of how things look on the character, and performance stuff for sure"
 - Measured the same day: 197 ms to open, 85 ms to close
+
+## Later: sprint by itself, and more of ours on the hotbar
+
+Asked for by the user on 2026-12-31. For a release after this one, not started.
+
+- **An addon that sprints by itself.** Out of a fight, once you have run for a moment, it switches on the sprint you have chosen (plain or a mount, as in our mounts window). Off by default.
+  - It leaves the sprint alone: in a fight and shortly after, during a cast, a cutscene, a talk or a trade, where the game does not allow it, and after you have switched it off by hand, until you stop or press its slot again.
+  - It asks the server once and waits for the answer. Refused: a pause that gets longer each time, never a stream of requests.
+  - `ui/SwlPadPets.as` has what is needed: `running()`, the chosen mount, `PetsSprints_Allowed`, and `SummonMountFromTag()`, which switches both on and off, so the state has to be known before.
+- **Slots for the hotbars,** cross hotbar and ours for mouse and keyboard, beside "Mark this moment" and the others:
+  - Sprint by itself: on / off
+  - Follow: on / off
+  - Follow my target: takes the target and starts; the target has to be a player near you. The follow addon keeps its limits: it only walks, and any movement, a fight or a window ends it.
+- **A slot that is on looks it,** with a lit edge, so that you see in a fight what is running.
+- **Each of them rests for a moment after a press** (as `Pause` in `src/mapper.h` does for our other commands), drawn as a cooldown. "Off" always works at once, only "on" waits.
+- Open: does sprinting by itself also start after a zone change or getting up again, or only after the first run by hand?
