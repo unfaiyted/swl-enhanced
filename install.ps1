@@ -172,7 +172,7 @@ function Assert-Package {
         $name = $Matches[2]
         $f = Join-Path $here $name
         if (-not (Test-Path -LiteralPath $f)) {
-            if ($name -like '*.exe') { continue } # not needed, see -Helper
+            if ($name -like '*.exe') { continue } # the mod works without them
             Stop-Here ("$name is missing here. " + $lost)
         }
         if ((Get-Sum $f) -ne $sum) { Stop-Here "$name is damaged. Download the zip again and unpack it into a new folder." }
@@ -233,7 +233,7 @@ function Get-Keys([string]$own) {
 }
 
 function Install-Mod {
-    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad_update.exe', 'swlpad.version', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
+    foreach ($f in @('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'ui/SwlPad/SwlPadBar.swf', '../tools/addgame.cs')) {
         if (-not (Test-Path -LiteralPath (Join-Path $mod $f))) { Stop-Here ("$f is missing here. " + $lost) }
     }
     Assert-Package
@@ -273,7 +273,6 @@ function Install-Mod {
             if ($Native) { Write-Host "your settings are kept: type /padmode in the game's chat to switch" }
             $Native = [IO.File]::ReadAllText($own) -match '(?m)^Mode=2'
         }
-        $todo += , @((Join-Path $mod 'swlpad_update.exe'), (Join-Path $Game 'swlpad/swlpad_update.exe')) # "Update now" in the launcher starts it
         foreach ($f in @('swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', 'swlpad.version')) { $todo += , @((Join-Path $mod $f), (Join-Path $Game $f)) } # the version last: an installation that was cut short is not the new one yet
         $todo = @($todo | Where-Object { -not (Test-Same $_[0] $_[1]) })
         $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
@@ -335,6 +334,18 @@ function Install-Mod {
         if ([IO.Directory]::Exists($rest)) { [IO.Directory]::Delete($rest, $true) }
         if ([IO.Directory]::Exists("$maps.old")) { try { [IO.Directory]::Delete("$maps.old", $true) } catch { } }
         if ($text) { Write-Host 'keys: / opens the chat, F6 / F7 previous / next enemy' }
+        # "Update now" in the launcher starts this. The mod works without it, so nothing is undone if it cannot be there. Versions up to 0.1.0-pre.3 have none
+        $from = Join-Path $mod 'swlpad_update.exe'
+        $to = Join-Path $Game 'swlpad/swlpad_update.exe'
+        $sums = Join-Path $here 'SHA256SUMS'
+        if ((Test-Path -LiteralPath $from) -or ((Test-Path -LiteralPath $sums) -and [IO.File]::ReadAllText($sums).Contains('mod/swlpad_update.exe'))) {
+            $there = $false
+            try {
+                if (-not (Test-Same $from $to)) { Copy-Over $from $to; Write-Host 'installed: swlpad_update.exe' }
+                $there = Test-Same $from $to
+            } catch { }
+            if (-not $there) { Write-Host 'Note: swlpad_update.exe could not be put there; a virus scanner may have taken it away. That is all right: everything else is installed. "Update now" in the launcher will not work, this installer still does.' -ForegroundColor Yellow }
+        }
     } finally { if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) } }
 
     if ($env:windir) { # Steam runs Microsoft's installer for these when the game starts for the first time

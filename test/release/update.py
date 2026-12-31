@@ -1,7 +1,8 @@
 # The program that updates (src/update.cpp, built so that it can ask only this computer) against a server that stands in for GitHub, from the launcher's click to the launcher opened again, and above all what happens when it goes wrong: after each of that everything must be as before.
+# With OLD=<zip of an older version> only one thing: that version is installed, the update to the new one is ended after each step, and each time a stand-in for the game is started with the old and new files mixed.
 # usage: update.py <swl-enhanced-x.zip> <build/release-test, as linux.sh left it> <folder with update_standin.exe and fakeprogram.exe> <empty folder> [wine]       on Linux started by update.sh
 import hashlib, os, shutil, subprocess, sys, time, zipfile
-zipf, made, tools, T = map(os.path.abspath, sys.argv[1:5]); wine = sys.argv[5:6]; here = os.path.dirname(os.path.abspath(__file__)); at = T + '/at'; os.makedirs(at); G = os.path.join(T, 'Secret World [Legends] \u00fc'); bad = turn = 0
+zipf, made, tools, T = map(os.path.abspath, sys.argv[1:5]); wine = sys.argv[5:6]; here = os.path.dirname(os.path.abspath(__file__)); at = T + '/at'; os.makedirs(at); G = os.path.join(T, 'Secret World [Legends] \u00fc'); bad = turn = 0; OLD = os.environ.get('OLD'); old = b'' if OLD else b'old'
 sys.stdout.reconfigure(errors='replace')
 def ok(name, good, more=''):
     global bad
@@ -29,14 +30,14 @@ def launcher(**env): # started by the stand-in for the launcher
     x.wait(30); time.sleep(.5); return (read('said.txt') or b'').decode().split()
 def fresh(): # version 0.0.1 with settings of the player's, and the program that can only ask here. Each time in a new folder: something of the last one may still run
     global G, turn
-    shutil.rmtree(os.path.dirname(G), ignore_errors=True) if turn else None; turn += 1; G = os.path.join(T, str(turn), 'Secret World [Legends] \u00fc'); shutil.copytree(made + '/game', G); z = zipfile.ZipFile(zipf); top = z.namelist()[0].split('/')[0] + '/mod/'
+    shutil.rmtree(os.path.dirname(G), ignore_errors=True) if turn else None; turn += 1; G = os.path.join(T, str(turn), 'Secret World [Legends] \u00fc'); shutil.copytree(made + '/game', G); z = zipfile.ZipFile(OLD or zipf); top = z.namelist()[0].split('/')[0] + '/mod/'
     for n in z.namelist():
         m = n[len(top):]
         if not n.startswith(top) or n.endswith('/'): continue
-        if m.startswith('ui/SwlPad/'): write('Data/Gui/Custom/Flash/SwlPad/' + m[10:], b'old ' + z.read(n))
+        if m.startswith('ui/SwlPad/'): write('Data/Gui/Custom/Flash/SwlPad/' + m[10:], (b'' if OLD else b'old ') + z.read(n))
         elif m.startswith('addons/'):
-            if not m.endswith('.exe'): write('swlpad/' + m, z.read(n) + (b'\n; mine\n' if m.endswith('addon.ini') else b'old'))
-        elif m not in ('swlpad_update.exe', 'swlpad.version'): write(m, z.read(n) + (b'\n; mine\n' if m == 'swlpad.ini' else b'old'))
+            if not m.endswith('.exe'): write('swlpad/' + m, z.read(n) + (b'\n; mine\n' if m.endswith('addon.ini') else old))
+        elif m not in ('swlpad_update.exe', 'swlpad.version'): write(m, z.read(n) + (b'\n; mine\n' if m == 'swlpad.ini' else old))
     write('swlpad.version', b'0.0.1\n'); write('Data/Gui/Custom/Flash/SwlPad/maps/stamp', b'old'); write('Data/Gui/Custom/Flash/SwlPad/maps/gone.swf', b'old'); program(); shutil.copy(tools + '/fakeprogram.exe', p('ClientPatcher.exe')); shutil.copy(tools + '/fakeprogram.exe', p('ClientPatcher2.exe')); shutil.copy(tools + '/fakeprogram.exe', p('SecretWorldLegendsDX11.exe'))
 def program(): shutil.copy(tools + '/update_standin.exe', p('swlpad/swlpad_update.exe'))
 def installed(v, word):
@@ -51,7 +52,25 @@ def installed(v, word):
 def unchanged(name, says, run=alone, **env):
     fresh(); a = state(); r = run(**env); b = state(); ok(name, a == b and says in log(), '%s | %s | wants: %s' % (differ(a, b), r, says)); return r
 
+def game(): # the stand-in for the game, with what lies in the folder now
+    for n in 'swlpad.log', 'out.txt':
+        if os.path.exists(p(n)): os.remove(p(n))
+    shutil.copy(tools + '/fakegame.exe', p('SecretWorldLegendsDX11.exe'))
+    if wine: [shutil.copy(tools + '/' + d, p(d)) for d in ('d3d11.dll', 'dxgi.dll')]
+    try: code = subprocess.run(wine + [p('SecretWorldLegendsDX11.exe')], cwd=G, env=dict(os.environ, FAKE_MS='4000', WINEDLLOVERRIDES='d3d11,dxgi=n;mscoree,mshtml='), stdout=open(p('out.txt'), 'wb'), stderr=subprocess.DEVNULL, timeout=60).returncode
+    except subprocess.TimeoutExpired: code = 'did not end'
+    return code, (read('swlpad.log') or b'').decode('utf-8', 'replace').replace('\r', ''), (read('out.txt') or b'').decode('utf-8', 'replace')
+def mixed():
+    publish('0.0.2', 'two'); kinds = {}; k = 0
+    while k < 200:
+        fresh(); alone(FAKE_STOP_AT=str(k)); done = 'end\n' in log(); code, l, o = game(); frames = [x for x in o.split('\n') if x.startswith('frames ')]
+        good = code == 0 and frames and 'core: started' in l and 'reported a crash' not in l; refused = sorted({x.split(' ', 1)[1] for x in l.split('\n') if 'another version' in x or 'cannot load' in x or 'refused' in x})
+        ok('%s: the game runs to its end with our core (%s)' % ('all of the new one' if done else 'ended after step %d' % k, (', '.join(refused) or 'every addon is taken') + '; ' + str(frames[:1])), good, [code, l[-1500:]]); k += 1
+        if done: break
+    ok('that were all steps', done and k > 20)
+
 try:
+    if OLD: mixed(); raise SystemExit
     unchanged('nothing is published: says so', 'There is no finished version yet'); publish('0.0.1', 'one'); unchanged('the newest is there already', 'You have the newest version, 0.0.1.'); publish('0.0.3-pre.1', 'test'); unchanged('a test version is not offered to who did not ask', 'You have the newest version'); publish('0.0.2', 'two')
     fresh(); said = launcher(); w = installed('0.0.2', 'two'); ok('from the launcher: installed as the other installers do it, settings kept', not w, w); ok('the launcher closed by itself and was opened again, once', said == ['ready', 'closed', 'opened'] and 'the launcher is open again' in log(), said)
     asked = open(T + '/log').read().split('\n')[1:-1]; ok('nothing is sent about anybody', all(l.split(' | ')[1:] in (['swl-enhanced', ''], ['swl-enhanced']) for l in asked[-5:]), asked[-5:])
@@ -84,5 +103,6 @@ try:
         if a != c or 'What you had is back' not in log(): notback.append('%d: %s' % (k - 1, differ(a, c)))
     ok('stopped after each of %d steps: no file is missing or half written' % k, k > 20 and not torn, torn[:5]); ok('  and the next start puts everything back first, also without a network', not notback, notback[:5])
     fresh(); alone(FAKE_STOP_AT='12'); program(); said = launcher(); w = installed('0.0.2', 'two'); ok('  or does it to the end', not w and said == ['ready', 'closed', 'opened'], [w, said])
+except SystemExit: pass
 finally: server.kill()
 print('PASS the program that updates' if not bad else 'FAILED: %d' % bad); sys.exit(bool(bad))

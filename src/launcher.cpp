@@ -59,7 +59,7 @@ static void ourButton() { const int to = g_mode == 2 ? 0 : 2; g_unsaved = !setMo
 // ---------- is there a newer version ----------
 // On a thread of its own, so that neither the launcher nor its Start button waits for it; at most one question a day, and without a network nothing is said. One button opens the page of that version, the other is for updating, see below: nothing is loaded or installed from here.
 #define PAGE "https://github.com/unfaiyted/swl-enhanced"
-static char g_newer[updates::TEXT], g_dir[MAX_PATH + 2]; static volatile LONG g_newsId, g_page, g_busy; static bool g_pretended; // newer: under g_logLock; newsId: counts its changes, 0 none; page: 1 opened, 2 no browser; busy: an update is asked about or runs; pretended: PretendUpdate in swlpad.ini
+static char g_newer[updates::TEXT], g_dir[MAX_PATH + 2]; static volatile LONG g_newsId, g_page, g_busy; static bool g_pretended, g_unfinished; // unfinished: the program that updates was ended while it changed files, and old and new ones may be mixed. newer: under g_logLock; newsId: counts its changes, 0 none; page: 1 opened, 2 no browser; busy: an update is asked about or runs; pretended: PretendUpdate in swlpad.ini
 static void publish(const updates::Note& n, const char* mine, bool tests) { if (!updates::worth(n, mine, tests)) return; EnterCriticalSection(&g_logLock); const bool same = !strcmp(g_newer, n.version); strcpy(g_newer, n.version); LeaveCriticalSection(&g_logLock); if (!same) { InterlockedIncrement(&g_newsId); logf_("version %s is there, this is %s", n.version, mine); } }
 static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about the releases; the User-Agent is the name of the mod, which the address has as well
     HMODULE lib = LoadLibraryExA("winhttp.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32); if (!lib) return false;
@@ -77,6 +77,7 @@ static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about t
     if (r) WinHttpCloseHandle_(r); if (c) WinHttpCloseHandle_(c); WinHttpCloseHandle_(s); if (!ok) logf_("no answer about newer versions (%lu)", code); return ok;
 }
 static DWORD WINAPI lookUp(void*) {
+    { char o[MAX_PATH + 40], v[updates::TEXT] = ""; snprintf(o, sizeof o, "%sswlpad\\updating\\plan", g_dir); if (GetFileAttributesA(o) != INVALID_FILE_ATTRIBUTES) { snprintf(v, sizeof v, "%s", SWLPAD_VERSION); EnterCriticalSection(&g_logLock); g_unfinished = true; strcpy(g_newer, updates::valid(v) ? v : ""); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("an update was not finished"); return 0; } } // said also with Updates=0, and nobody is asked; which version is here nobody can say
     { char v[updates::TEXT]; GetPrivateProfileStringA("Settings", "PretendUpdate", "", v, sizeof v, g_ini); if (updates::valid(v)) { g_pretended = true; EnterCriticalSection(&g_logLock); strcpy(g_newer, v); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("version %s is pretended (PretendUpdate in swlpad.ini), GitHub is not asked", v); return 0; } } // to see the notice where there is no newer version, docs/release.md
     static char mine[updates::TEXT]; snprintf(mine, sizeof mine, "%s", SWLPAD_VERSION);
 #ifdef STANDIN
@@ -89,7 +90,7 @@ static DWORD WINAPI lookUp(void*) {
     enum { CAP = 1 << 20 }; char* a = (char*)malloc(CAP); if (a && fetch(tests, a, CAP)) { char v[updates::TEXT]; if (updates::newest(a, tests, v)) { strcpy(n.version, v); note(); publish(n, mine, tests); } } free(a); return 0;
 }
 static DWORD WINAPI openPage(void*) {
-    char u[200]; EnterCriticalSection(&g_logLock); g_pretended ? snprintf(u, sizeof u, PAGE "/releases") : snprintf(u, sizeof u, PAGE "/releases/tag/v%s", g_newer); LeaveCriticalSection(&g_logLock); // g_newer has passed updates::valid
+    char u[200]; EnterCriticalSection(&g_logLock); g_pretended || g_unfinished ? snprintf(u, sizeof u, PAGE "/releases") : snprintf(u, sizeof u, PAGE "/releases/tag/v%s", g_newer); LeaveCriticalSection(&g_logLock); // g_newer has passed updates::valid
 #ifdef STANDIN
     logf_("would open %s", u); InterlockedExchange(&g_page, 1);
 #else
@@ -112,7 +113,8 @@ static void sayLine(const wchar_t* why) {
 static void update(const wchar_t* v) {
     wchar_t dir[MAX_PATH], t[1000]; DWORD n = GetModuleFileNameW(0, dir, MAX_PATH); if (!n || n >= MAX_PATH) return; if (wchar_t* e = wcsrchr(dir, L'\\')) *e = 0;
     if (updater::gameRuns()) { ask(L"The game is running. Close it first, then press this again. Nothing was changed.", MB_OK | MB_ICONINFORMATION); return; }
-    _snwprintf(t, 1000, L"Update to %ls?\n\nThe launcher closes, the update is installed, then it opens again. A small window shows what is happening. Your settings are kept.%ls", v, g_pretended ? L"\n\nThis version is only pretended (PretendUpdate in swlpad.ini): nothing will be installed." : L""); t[999] = 0;
+    _snwprintf(t, 1000, g_unfinished ? L"Finish the update?\n\nThe last one was stopped half way. The launcher closes, what you had is put back, and then the newest version is installed. A small window shows what is happening. Your settings are kept."
+        : L"Update to %ls?\n\nThe launcher closes, the update is installed, then it opens again. A small window shows what is happening. Your settings are kept.%ls", v, g_pretended ? L"\n\nThis version is only pretended (PretendUpdate in swlpad.ini): nothing will be installed." : L""); t[999] = 0;
     if (ask(t, MB_OKCANCEL | MB_ICONQUESTION) != IDOK || g_pretended) return;
     HANDLE began = CreateEventA(0, TRUE, FALSE, "Local\\swlpad-update-began"), ready = CreateEventA(0, TRUE, FALSE, "Local\\swlpad-update-ready"); DWORD wait = 60000, why = 0;
 #ifdef STANDIN
@@ -204,7 +206,7 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
     BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = g_news = false;
     if (o.laid && g_hook && !o.refused && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush();
         launch::Panel p; p.map = o.map; p.hints = o.hints; p.shapes = pad == 1; p.able = o.able; p.over = g_over || (o.show && g_brain.chosen() == launch::OURS); p.asleep = pad && asleep; p.button = g_mode == 2 ? launch::T_GAME : launch::T_PAD; p.state = g_unsaved ? launch::T_NOFILE : dx9 ? launch::T_DX9 : g_mode == 2 ? launch::T_NATIVE : pad == 1 ? launch::T_DUALSENSE : pad ? launch::T_XINPUT : launch::T_NOPAD;
-        p.overNews = o.show && g_brain.chosen() == launch::NEWS ? 1 : o.show && g_brain.chosen() == launch::WHATS ? 2 : g_overNews; p.update = launch::T_UPDATE; static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 32]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); snprintf(w, sizeof w, "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
+        p.overNews = o.show && g_brain.chosen() == launch::NEWS ? 1 : o.show && g_brain.chosen() == launch::WHATS ? 2 : g_overNews; p.update = launch::T_UPDATE; static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 32]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); snprintf(w, sizeof w, g_unfinished ? "An update was not finished" : "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
         p.newsId = inked; p.news = !inked ? 0 : g_busy ? launch::T_BUSY : g_page == 1 ? launch::T_OPENED : g_page == 2 ? launch::T_NOWEB : launch::T_NEWS;
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
         if (!any || !(p == painted)) { painted = p; any = true; launch::paint(g_layer, p, g_mask); }

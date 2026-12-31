@@ -55,6 +55,8 @@ P
   grep -q "^[0-9a-f]\{64\}  $N\.zip$" "$T/SHA256SUMS" && (cd "$T" && grep "  $N\.zip$" SHA256SUMS | sha256sum -c --quiet > /dev/null 2>&1) || { echo "What came is not what was published: its checksum is wrong. Try again; if it stays like that, tell us. Nothing was changed."; exit 1; }
   python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$T/$N.zip" "$T/unpacked"; chmod +x "$T/unpacked/$N/"*.sh "$T/unpacked/$N/tools/"*.sh
   "$T/unpacked/$N/install.sh" $do < /dev/null
+  rm -rf "$G/swlpad/updating"   # versions up to 0.1.0-pre.3 do not know this and the next line's files
+  [ "$do" != remove ] || { rm -f "$G/swlpad/"{update.log,swlpad_update.exe,swlpad_update.old}; rmdir "$G/swlpad" 2> /dev/null || :; }
   [ "$do" != remove ] || exit 0
   channel "$said"; echo "Version $v is installed. The same line again looks for a newer one."
 }
