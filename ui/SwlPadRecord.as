@@ -7,14 +7,14 @@ class SwlPadRecord {
     static var way:Object; static var P:Object; static var N:Array; static var W:Array; static var S:Array; static var Q:Array; static var seq:Number = 0; static var ear:Object = {}; // P: parts by name, N: by number {id, n, ms, most, kind}; W: what stands before what {o, k, f, own, turn}; S: signals {s, h, id, n}; Q: lines that wait for their turn
     static var until:Number; static var inner:Number; static var calls:Number; static var sum:Number; static var top:Number; static var topOf:Number; static var turn:Number; // inner: ms of the parts the present one has called; sum: of this step; top, topOf: its slowest part
     static var secAt:Number; static var minAt:Number; static var nearAt:Number; static var steps:Number; static var ms:Number; static var worst:Number; static var worstOf:Number; static var signals:Number; static var drawn:Number; static var opened:Number; static var made:Number; static var slow:Array; // since the last second
-    static var ids:Array; static var players:Number; static var enemies:Number; static var boss:Number; static var P2:Number; static var E2:Number; static var B2:Number; static var seen:Object; static var who:Array; // who is near: looked at five in a step, every five seconds
+    static var ids:Array; static var players:Number; static var enemies:Number; static var P2:Number; static var E2:Number; static var seen:Object; static var who:Array; // who is near: looked at five in a step, every five seconds
     static var weighed:Number; static var plain:Number; static var with_:Number; static var probe:Object;
 
     static function heard(w:Object, s:String):Boolean { // a line for the chat: true if it was for us
         if (s.substr(0, 8) != "[meter] ") return false; var c:String = s.substr(8); if (c == "off") { stop(); return true; } if (W == undefined) begin(w); else if (c == "on names") names(); until = getTimer() + STAYS; return true;
     }
     static function begin(w:Object):Void {
-        w.clear(); way = w; P = {}; N = []; W = []; S = []; Q = []; who = []; ids = []; slow = []; inner = calls = sum = top = steps = ms = worst = signals = drawn = opened = weighed = plain = with_ = turn = boss = 0; topOf = worstOf = -1; players = enemies = -1; made = w.made(); secAt = nearAt = getTimer(); minAt = secAt;
+        w.clear(); way = w; P = {}; N = []; W = []; S = []; Q = []; who = []; ids = []; slow = []; inner = calls = sum = top = steps = ms = worst = signals = drawn = opened = weighed = plain = with_ = turn = 0; topOf = worstOf = -1; players = enemies = -1; made = w.made(); secAt = nearAt = getTimer(); minAt = secAt;
         if (w.near() == undefined) { seen = {}; VicinitySystem.SignalDynelEnterVicinity.Connect(comes, ear); VicinitySystem.SignalDynelLeaveVicinity.Connect(goes, ear); } wrap(); hear(); names();
         probe = {f:function() {}}; probe.g = around({o:probe, f:probe.f}, {id:-1, n:0, ms:0, most:0, kind:0});
     }
@@ -44,11 +44,11 @@ class SwlPadRecord {
 
     static function step():Void { // after each step of ours
         var n:Number = getTimer(); steps++; ms += sum; if (sum > worst) { worst = sum; worstOf = topOf; } if (sum >= SLOW) { if (slow.length == 6) { slow.sortOn("ms", Array.NUMERIC | Array.DESCENDING); if (slow[5].ms < sum) slow.pop(); } if (slow.length < 6) slow.push({at:n, ms:sum, id:topOf, own:top}); } sum = top = 0; topOf = -1; if (weighed < WEIGHS) weigh(); if (ids.length > 0) look();
-        if (n - secAt >= 1000) { secAt = n - secAt > 2000 ? n : secAt + 1000; second(n); if (n > until) { stop(); return; } if (n - minAt >= 60000) { minAt = n; minute(n); wrap(); } else if (n - nearAt >= 5000) { nearAt = n; hear(); var L:Object = seen == undefined ? way.near() : seen; for (var k:String in L) if (ids.length < 200) ids.push(L[k]); P2 = E2 = B2 = 0; if (ids.length == 0) players = enemies = boss = 0; } }
+        if (n - secAt >= 1000) { secAt = n - secAt > 2000 ? n : secAt + 1000; second(n); if (n > until) { stop(); return; } if (n - minAt >= 60000) { minAt = n; minute(n); wrap(); } else if (n - nearAt >= 5000) { nearAt = n; hear(); var L:Object = seen == undefined ? way.near() : seen; for (var k:String in L) if (ids.length < 200) ids.push(L[k]); P2 = E2 = 0; if (ids.length == 0) players = enemies = 0; } }
         else if (Q.length > 0) say(String(Q.shift()));
     }
     static function second(n:Number):Void {
-        var c:Number = way.made(); var o:String = "s " + n + " " + steps + " " + ms + " " + calls + " " + worst + " " + worstOf + " " + signals + " " + drawn + " " + players + " " + enemies + " " + boss + " " + way.window() + " " + opened + " " + (c >= made ? c - made : 0); if (slow.length > 0) { o += " |"; for (var i:Number = 0; i < slow.length; i++) { var e:Object = slow[i]; o += " " + e.at + ":" + e.ms + ":" + e.id + ":" + e.own; } slow = []; }
+        var c:Number = way.made(); var o:String = "s " + n + " " + steps + " " + ms + " " + calls + " " + worst + " " + worstOf + " " + signals + " " + drawn + " " + players + " " + enemies + " " + way.window() + " " + opened + " " + (c >= made ? c - made : 0); if (slow.length > 0) { o += " |"; for (var i:Number = 0; i < slow.length; i++) { var e:Object = slow[i]; o += " " + e.at + ":" + e.ms + ":" + e.id + ":" + e.own; } slow = []; }
         say(o); made = c; steps = ms = calls = worst = signals = drawn = opened = 0; worstOf = -1;
     }
     static function minute(n:Number):Void { sums(n, "p", N); sums(n, "g", S); }
@@ -56,7 +56,7 @@ class SwlPadRecord {
         var o:String = ""; var many:Number = 0; for (var i:Number = 0; i < L.length; i++) { var e:Object = L[i]; if (e == undefined || !(e.n > 0)) continue; o += " " + i + ":" + e.n + ":" + (e.ms > 0 ? e.ms : 0) + ":" + (e.most > 0 ? e.most : 0); e.n = e.ms = e.most = 0; if (++many == 12) { Q.push("m " + n + " " + kind + o); o = ""; many = 0; } } if (many > 0) Q.push("m " + n + " " + kind + o);
     }
     static function look():Void {
-        for (var i:Number = 0; i < 5 && ids.length > 0; i++) { var id:Object = ids.pop(); var c:Object = Character.GetCharacter(com.Utils.ID32(id)); if (c == undefined || c.IsDead() || c.IsClientChar()) continue; if (id.IsPlayer()) P2++; else if (c.IsEnemy()) { E2++; if (c.IsBoss() == true && c.IsInCombat() == true) B2 = 1; } } if (ids.length == 0) { players = P2; enemies = E2; boss = B2; }
+        for (var i:Number = 0; i < 5 && ids.length > 0; i++) { var id:Object = ids.pop(); var c:Object = Character.GetCharacter(com.Utils.ID32(id)); if (c == undefined || c.IsDead() || c.IsClientChar()) continue; if (id.IsPlayer()) P2++; else if (c.IsEnemy()) E2++; } if (ids.length == 0) { players = P2; enemies = E2; }
     }
     static function weigh():Void { // a little in each of the first steps: the clock knows only whole ms, but over many the differences are right
         var a:Number = calls; var s:Number = sum; var i:Number; var p:Object = probe; var t:Number = getTimer(); for (i = 0; i < 100; i++) p.f(); var u:Number = getTimer(); for (i = 0; i < 100; i++) p.g(); var v:Number = getTimer(); plain += u - t; with_ += v - u; calls = a; sum = s; top = 0; topOf = -1; inner = 0; if (++weighed == WEIGHS) { Q.push("e " + v + " " + Math.max(0, Math.round((with_ - plain) * 10000 / WEIGHS / 100) / 10)); probe = undefined; }

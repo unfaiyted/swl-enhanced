@@ -15,7 +15,8 @@ class SwlPadLogLines {
     function clear():Void { kept = []; blows = []; wait = []; next = 0; owing = {}; for (var i:Number = 0; i < tabs.length; i++) { kept.push([]); blows.push(0); } }
     function anew():Void { for (var i:Number = 0; i < kept.length; i++) for (var j:Number = 0; j < kept[i].length; j++) kept[i][j].s = kept[i][j].h = undefined; } // another size: they are measured again
     function take(c:XMLNode, last:Number):Number { // the lines after this number; gives back the newest one
-        var news:Boolean = last > 0; var quick:Number = 0; for (; c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; if (a.w == "") a.w = "Chat"; var f:Boolean = blow(a.c); if (news && !f && bare(a.c) == "lootitems") log.host.gains.word(a.t, a.w);
+        var news:Boolean = last > 0; var quick:Number = 0; if (news && c != null) { var e:XMLNode = c.parentNode.lastChild; while (e.previousSibling != null && parseInt(e.previousSibling.attributes.n, 10) > last) e = e.previousSibling; c = e; } for (; // of the large file only what is new is looked at
+             c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; if (a.w == "") a.w = "Chat"; var f:Boolean = blow(a.c); if (news && !f && bare(a.c) == "lootitems") log.host.gains.word(a.t, a.w);
             if (news && !f && (quick++ < 8 || kind(a.c)[3] == 1)) add(a.w, a.c, a.f, a.t, a.h, a.k, i); else { wait.push(a); owing[a.w] = (owing[a.w] == undefined ? 0 : owing[a.w]) + 1; } } return last;
     }
     function catchUp():Void { // each frame. A blow that would scroll out at once, as a whole page of newer ones waits, is left out

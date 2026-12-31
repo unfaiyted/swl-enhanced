@@ -484,7 +484,7 @@ Step by step for the player: [trials.md](trials.md#0-one-whole-dungeon). Code: `
 | File | What |
 |---|---|
 | `report.txt` | for people. Its first line says how busy other programs were |
-| `frames.bin` | every frame, two bytes each (0.02 ms), and once a second the time and whether there was a fight, a boss, a loading screen, another window in front |
+| `frames.bin` | every frame, two bytes each (0.02 ms), and once a second the time and whether there was a fight, a loading screen, another window in front |
 | `scripts.bin` | for every turn of the main thread: the time of all scripts of the interface, the game's and ours, and how many steps ran in it |
 | `hitches.csv` | each frame from 25 ms on that took at least 1.5 times the usual: its cause as we reckon it, the client's times, scripts and steps, shaders, files, textures, people arriving, clean-up of the Flash memory, our own step and the largest part in it, and what came in the second before (signals, chat lines, windows opened) |
 | `seconds.csv` | a line each second: frames, threads, things drawn, our interface, scripts, steps, players and enemies near, chat lines, processors that other programs used, what the recording cost |
@@ -496,7 +496,9 @@ There are no names of people in them, no chat text, nothing of the account.
 
 **How a cause is found.** In this order: a loading screen or the first seconds in a zone; clean-up of the Flash memory, if it was 40% of the time that was too much; our interface, if our steps were half of it; the scripts of all windows, if they were half; else what the client's own times say (files, card, main thread, drawing thread, helpers). What fits nothing is "not known". It is a reckoning for each hitch, not a proof: the paths in `ways.csv` are the way to check it.
 
-**What it cannot tell.** Which window of the game a script belongs to. What the card did inside a frame. Anything about the network. A boss is only told by the mark the game gives an enemy, and only while it is near enough for our interface to know it. Our own parts are measured in whole milliseconds: sums over a minute are right, a single step is not finer than that.
+**Around a loading screen.** The client begins to leave before its interface calls that loading, and is still busy with arriving when it no longer does: in the raid of 2026-12-31 frames of 175 ms 0.3 s before, and of 190 ms just after. The 1.2 s before a loading screen and the 2 s after it therefore count with the change of zone: not in the frames a second, the lows, the longest frame or the hitches, but in lines of their own, with their times ("Leaving and arriving"). `hitches.csv` still has them as they came.
+
+**What it cannot tell.** Which window of the game a script belongs to. What the card did inside a frame. Anything about the network. Whether an enemy is a boss: the client's own answer was no for one in the raid of 2026-12-31, so the recording says nothing of it. Our own parts are measured in whole milliseconds: sums over a minute are right, a single step is not finer than that.
 
 **Other programs.** In the raid of 2026-12-31 they used 15 to 21 of 24 processors. The report says so first, and `tools/recording <one> <other>` refuses to call two runs comparable whose load differs by two processors or more.
 

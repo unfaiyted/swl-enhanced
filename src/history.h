@@ -16,10 +16,10 @@ struct Tab { std::string name; int lines = 0, fight = 0; };
 struct Lines {
     std::list<Line> all; std::vector<Tab> tabs; unsigned count = 0, whole = 0; // count: the number of the newest line. whole: of the newest one in chatall.xml, set by who has written it
     int tab(const std::string& name) { for (size_t i = 0; i < tabs.size(); i++) if (tabs[i].name == name) return (int)i; tabs.push_back({name}); return (int)tabs.size() - 1; }
-    void drop(int tab, bool fight) { for (auto i = all.begin(); i != all.end(); ++i) if ((tab < 0 || i->tab == tab) && (!fight || i->fight)) { tabs[i->tab].lines--; tabs[i->tab].fight -= i->fight; all.erase(i); return; } }
+    void drop(int tab, bool fight) { for (auto i = all.begin(); i != all.end(); ++i) if (i->tab == tab && (!fight || i->fight)) { tabs[i->tab].lines--; tabs[i->tab].fight -= i->fight; all.erase(i); return; } }
     void put(unsigned n, const std::string& name, const std::string& channel, std::string xml) {
         int t = tab(name); bool f = fights(channel); count = n; all.push_back({n, t, f, std::move(xml)}); Tab& a = tabs[t]; a.lines++; a.fight += f; if (a.lines > KEEP) drop(t, a.fight > FIGHT);
-        if (all.size() > ALL) { int most = 0; for (size_t i = 0; i < tabs.size(); i++) if (tabs[i].fight > tabs[most].fight) most = (int)i; if (tabs[most].fight > FIGHT) drop(most, true); else drop(-1, false); }
+        if (all.size() > ALL) { int most = 0; for (size_t i = 0; i < tabs.size(); i++) if (tabs[i].fight > tabs[most].fight) most = (int)i; if (tabs[most].fight > FIGHT) drop(most, true); else { for (size_t i = 0; i < tabs.size(); i++) if (tabs[i].lines > tabs[most].lines) most = (int)i; drop(most, false); } } // from the fullest tab: a whisper in a quiet one stays
     }
     void add(const std::string& name, const std::string& channel, const std::string& from, const std::string& text, const char* at, const std::string& links) {
         std::string o; o.reserve(text.size() + links.size() + name.size() + channel.size() + from.size() + 80); unsigned n = count + 1; o = "<L n=\"" + std::to_string(n) + "\" w=\""; quoted(o, name); o += "\" c=\""; quoted(o, channel); o += "\" f=\""; quoted(o, from); o += "\" t=\""; quoted(o, text); o += "\" h=\""; quoted(o, at); if (!links.empty()) { o += "\" k=\""; quoted(o, links); } o += "\"/>\n"; put(n, name, channel, std::move(o));

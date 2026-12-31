@@ -6,7 +6,7 @@ usage: tools/recording <folder of the recording> [<another folder>] [--exe clien
 import argparse, collections, csv, importlib.machinery, importlib.util, os, statistics, struct, sys
 sys.dont_write_bytecode = True
 _l = importlib.machinery.SourceFileLoader("frames_tool", os.path.join(os.path.dirname(os.path.abspath(__file__)), "frames")); _s = importlib.util.spec_from_loader("frames_tool", _l); looks = importlib.util.module_from_spec(_s); _l.exec_module(looks)
-FIGHT, LOADING, AWAY, BOSS = 1, 2, 4, 8
+FIGHT, LOADING, AWAY = 1, 2, 4; LEAVES, ARRIVES = 1200, 2000  # ms before and after a loading screen that belong to it, as in addons/perf/rec.h
 SCRIPTS = {0xB1699E, 0x124AFC0, 0x135344D, 0x12CAAF4, 0x128064F, 0x1338C61, 0x139ECBA}  # addresses in the client below which the scripts of all Flash windows run (docs/client/uicode.md). The last four: a script function calls another one. A path is kept for 33 addresses, so of a deep one the beginning is missing
 CAUSES = {"loading": "a loading screen or a new zone", "clean-up": "clean-up of the memory of all Flash windows", "ours": "our interface", "scripts": "scripts of the interface, the game's and ours", "files": "waiting for a file", "shaders": "making shaders", "people": "people and monsters arriving", "card": "waiting for the graphics card", "window": "a window that opened", "main": "other work of the main thread", "render": "other work of the drawing thread", "flash": "drawing the interface", "helpers": "waiting for helper threads", "outside": "not running: other programs or the system", "unknown": "not known"}
 
@@ -45,15 +45,21 @@ def fps_row(name, L):
 class Run:
     def __init__(self, d):
         self.dir = d.rstrip("/"); self.f = frames(os.path.join(d, "frames.bin")); self.hitches = table(d, "hitches.csv"); self.sec = table(d, "seconds.csv"); self.steps = table(d, "steps.csv"); self.parts = table(d, "parts.csv"); self.memory = table(d, "memory.csv"); self.events = table(d, "events.csv")
-        self.play = [x for x in self.f if not x[2] & (LOADING | AWAY)]; self.fight = [x for x in self.play if x[2] & FIGHT]; self.calm = [x for x in self.play if not x[2] & FIGHT]
+        self.moves = []
+        for t, ms, m in self.f:
+            if m & LOADING:
+                if self.moves and t - ms - self.moves[-1][1] <= LEAVES + ARRIVES: self.moves[-1][1] = t
+                else: self.moves.append([t - ms, t])
+        self.play = [x for x in self.f if not x[2] & (LOADING | AWAY) and not self.around(x[0], x[1])]; self.fight = [x for x in self.play if x[2] & FIGHT]; self.calm = [x for x in self.play if not x[2] & FIGHT]
         self.others = [num(r["others_cores"]) for r in self.sec if r["others_cores"]]; self.cores = max([int(num(r["cores"])) for r in self.sec if r["cores"]], default=0); self.last = self.f[-1][0] if self.f else 0
-        self.real = [h for h in self.hitches if h["loading"] != "1" and h["away"] != "1"]
+        own = [h for h in self.hitches if h["loading"] != "1" and h["away"] != "1"]; self.moving = [h for h in own if self.around(num(h["t_ms"]), num(h["ms"]))]; self.real = [h for h in own if h not in self.moving]
+    def around(self, t, ms): return any(t > a - LEAVES and t - ms < b + ARRIVES for a, b in self.moves)
     def ms(self, which): return [x[1] for x in which]
     def fights(self):
         out = []
         for t, ms, m in self.fight:
-            if out and t - ms - out[-1][1] < 5000: out[-1][1] = t; out[-1][2].append(ms); out[-1][3] |= bool(m & BOSS)
-            else: out.append([t - ms, t, [ms], bool(m & BOSS)])
+            if out and t - ms - out[-1][1] < 5000: out[-1][1] = t; out[-1][2].append(ms)
+            else: out.append([t - ms, t, [ms]])
         return [x for x in out if x[1] - x[0] >= 5000]
     def seconds(self, fight=None): return [r for r in self.sec if r["loading"] != "1" and r["away"] != "1" and (fight is None or (r["fight"] == "1") == fight)]
 
@@ -89,17 +95,17 @@ def threads(path, exe, least, pick=lambda f: True):
 def report(r, exe, least, longest):
     print(f"{os.path.basename(r.dir)}: {clock(r.last)}\n{load_line(r.others, r.cores)}")
     for l in open(os.path.join(r.dir, "about.txt"), errors="replace") if os.path.exists(os.path.join(r.dir, "about.txt")) else []: print("  " + l.strip()[:300])
-    print("\nFrames, without loading screens and without the time in which another window was in front"); 
+    print("\nFrames, without loading screens, the moments just before and after them, and the time in which another window was in front"); 
     for n, w in (("all", r.play), ("in fights", r.fight), ("outside", r.calm)): print(fps_row(n, r.ms(w)))
     at = lambda a, b: f"{clock(a)}-{clock(b)}"; hits = lambda a, b: sum(a <= num(h["t_ms"]) <= b for h in r.real)
     L = r.fights(); print("\nFights" if L else "\nNo fights")
-    for a, b, ms, boss in L: print(fps_row(at(a, b), ms) + f"  hitches {hits(a, b)}" + ("  boss" if boss else ""))
+    for a, b, ms in L: print(fps_row(at(a, b), ms) + f"  hitches {hits(a, b)}")
     print("\nMinutes"); by = collections.defaultdict(list)
     for t, ms, _ in r.play: by[int(t // 60000)].append(ms)
     for m in sorted(by):
         s = [x for x in r.sec if int(num(x["t_ms"]) // 60000) == m]; o = [num(x["others_cores"]) for x in s if x["others_cores"]]; z = next((x["zone"] for x in reversed(s) if x["zone"]), ""); print(fps_row(at(m * 60000, m * 60000 + 60000), by[m]) + f"  hitches {hits(m * 60000, m * 60000 + 59999)}" + (f"  others {mean(o):.0f}" if o else "") + (f"  {z}" if z else ""))
     # hitches
-    print(f"\nHitches: {len(r.real)}, and {len(r.hitches) - len(r.real)} in loading screens or while away\n  {'cause':<46} {'count':>5} {'lost':>8}  25-50 -100 -250 more   in fights")
+    print(f"\nHitches: {len(r.real)}, {len(r.moving)} more while leaving or arriving, and {len(r.hitches) - len(r.real) - len(r.moving)} in loading screens or while away\n  {'cause':<46} {'count':>5} {'lost':>8}  25-50 -100 -250 more   in fights")
     g = collections.defaultdict(list)
     for h in r.real: g[h["cause"]].append(h)
     lost = lambda L: sum(max(0, num(h["ms"]) - num(h["usual_ms"])) for h in L)
