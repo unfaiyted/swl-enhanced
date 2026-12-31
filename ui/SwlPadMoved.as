@@ -13,10 +13,10 @@ class SwlPadMoved {
     static function module(p:Array):MovieClip { var c:MovieClip = p[4] == "FIFO" ? _global.com.Utils.HUDController.GetModule("FIFO") : part(p[4]); if (c == null) c = undefined; return p[0] == "Pointer" ? c.m_OverlayText : c; }
     static function unit():Number { var n:Number = Number(com.GameInterface.DistributedValue.GetDValue("GUIResolutionScale")); return n > 0 ? n : 1; }
 
-    function frame():Void { var open:Boolean = host.screens[13].open; if (open || !some || tick % 10 == 0) read(open); tick++; if (some) apply(false); }
+    function frame():Void { var open:Boolean = host.screens[13].open; if (open || (tick % 10 == 0 && of !== SwlPadCfg.nums)) { of = open ? undefined : SwlPadCfg.nums; read(open); } tick++; if (some) apply(false); } var of:Object; /* the settings as they were read */ var made:Number; var many:Number; var until:Number; // made, many: the client's list of windows as it was last; until: the step up to which one of them may still become a subtitle
     function read(open:Boolean):Void { some = false; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; if (o.on_) some = true; } } // on_: moved, now or before; the others are left alone altogether
     function apply(home:Boolean):Void { // home: everything back to where the game had it
-        for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
+        for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; if (p[2] == "p" && !home && tick % 10 != 1 && !host.screens[13].open) continue; /* only read when the game shows one, and made anew when the screen changes */ var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
             if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y); } }
     }
     static function middle(p:Array):Object { var v:Object = Stage["visibleRect"]; return p[0] == "Mission" ? {x:v.x + v.width / 2, y:v.y + v.height * .35} : {x:0, y:0}; } // the point that stays when it grows, in the module's own coordinates
@@ -32,7 +32,7 @@ class SwlPadMoved {
     // ---- subtitles: ProjectUtils.Show2DText of the game makes a clip Layer2DText_<number> for each, at the bottom of the screen ----
     function subtitles(x:Number, y:Number, k:Number):Void {
         for (var i:Number = titles.length - 1; i >= 0; i--) if (titles[i]._parent == undefined) titles.splice(i, 1);
-        if (x != 0 || y != 0 || k != 100 || host.screens[13].open) fresh();
+        if (x != 0 || y != 0 || k != 100 || host.screens[13].open) { var S:Object = _global.GUIFramework.SFClipLoader; var a:Number = S.m_NextClipID; var b:Number = S.s_TopLevelClips.length; if (a !== made || b !== many) { made = a; many = b; until = tick + 30; } if (!(a > 0) || tick < until || tick % 30 == 0) fresh(); } // a new one is in the list at once, its text a little later
         for (var j:Number = 0; j < titles.length; j++) title(titles[j], x, y, k);
     }
     // The game keeps a list of its clips (GUIFramework.SFClipLoader), sorted by layer, modal ones last. Subtitles are in the topmost layer, so a new one is among the last few, and nobody has to go through every name in _root in each step.

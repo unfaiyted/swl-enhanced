@@ -266,7 +266,7 @@ class SwlPadBar {
     }
     function assign(s:Object, key:String):Void {
         if (s.key == key) return;
-        bind(s, key); s.t0 = s.t1 = 0; s.ena = s.range = true; s.dim._visible = false; s.cd._visible = false; set_(s, "time", ""); wake();
+        bind(s, key); s.t0 = s.t1 = 0; s.ena = s.range = true; s.dim._visible = false; s.cooling = s.cd._visible = false; set_(s, "time", ""); wake();
         if (s.kind == "spell" || s.kind == "pocket") Shortcut.RefreshShortcuts(s.pos, 1); // have the game announce cooldown and range again
     }
     function bind(s:Object, key:String):Void { var d:Object = describe(key); var a:Array = SwlPadCfg.action(key); s.key = key; s.kind = d.kind; s.pos = d.pos == undefined ? -1 : d.pos; s.id = d.id; s.caption = a == undefined ? (d.kind == "key" ? key : "") : a[2]; }
@@ -308,11 +308,11 @@ class SwlPadBar {
     function onBag():Void { bagNews = true; }
     function wake():Void { awake = restyle = true; }
     static function set_(s:Object, field:String, v:String):Void { if (s["is" + field] === v) return; s["is" + field] = v; s[field].text = v; } // setting a text costs, even the same one
-    function flash(s:Object):Void { s.flash._alpha = 70; awake = true; }
+    function flash(s:Object):Void { s.flash._alpha = s.glow = 70; awake = true; }
     function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { awake = true; find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
     function onEnabled(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.ena = v; SwlPadBar.shade(s); }); }
     function onRange(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.range = v; SwlPadBar.shade(s); }); }
-    function onUsed(pos:Number):Void { awake = true; find(pos, function(s:Object) { s.flash._alpha = 70; }); }
+    function onUsed(pos:Number):Void { awake = true; find(pos, function(s:Object) { s.flash._alpha = s.glow = 70; }); }
     function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; awake = true; }
     function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
     function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
@@ -373,11 +373,11 @@ class SwlPadBar {
         for (i = 0; i < 16; i++) {
             s = slots[i]; var left:Number = s.t1 - now;
             if (left > 0) {
-                more = true; var f:Number = left / (s.t1 - s.t0); s.cd._visible = true; s.cd._yscale = 100 * (f > 1 ? 1 : f);
+                more = true; var f:Number = Math.round(200 * left / (s.t1 - s.t0)) / 2; if (f > 100) f = 100; if (!s.cooling) s.cooling = s.cd._visible = true; if (f != s.part) s.cd._yscale = s.part = f; // steps of a fifth of a pixel
                 set_(s, "time", (s.t1 - s.t0 < 1.6) ? "" : (left >= 60) ? Math.ceil(left / 60) + "m" : (left >= 10) ? String(Math.ceil(left)) : String(Math.ceil(left * 10) / 10));
-            } else if (s.cd._visible) { s.cd._visible = false; set_(s, "time", ""); }
-            if (s.push > 0 || s.hit._visible) { more = true; if (!(s.push > 0)) restyle = true; s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
-            var w:Number = s.flash._alpha; if (w > 0) { more = true; s.flash._alpha = w < 8 ? 0 : w - 7; }
+            } else if (s.cooling) { s.cooling = s.cd._visible = false; set_(s, "time", ""); }
+            if (s.push > 0 || s.lit) { more = true; if (!(s.push > 0)) restyle = true; s.lit = s.hit._visible = s.push > 0; s.hit._alpha = 100 * s.push; var k:Number = 1 - .2 * s.push; s.mc._xscale = s.mc._yscale = 100 * k; s.mc._x = s.left + SIZE * (1 - k) / 2; s.mc._y = s.top + SIZE * (1 - k) / 2; if (s.push > 0) { s.mc._visible = true; s.push = Math.max(0, s.push - .06); } }
+            if (s.glow > 0) { more = true; s.flash._alpha = s.glow = s.glow < 8 ? 0 : s.glow - 7; }
         }
         awake = more;
     }

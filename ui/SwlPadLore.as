@@ -20,6 +20,7 @@ class SwlPadLore {
         none = SwlPadArt.text(mc, "none", 30, TOP + 8, LW - 20, 15, "left", false, SwlPadArt.FAINT); none.multiline = none.wordWrap = true; none._height = 120;
         page_ = new SwlPadLoreView(mc, b, list); body = page_.body; help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, TOP + ROWS * RH, LW, 13, "left", false, SwlPadArt.TEXT);
     }
+    function bare(n:String, depth:Number):Void { hush(); mc.removeMovieClip(); mc = host.root.createEmptyMovieClip(n, depth); mc._visible = made = false; shownTabs = ""; strip = undefined; node = undefined; } // see SwlPadIdle
     function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); SwlPadRota.end(this); }
 
     // ---- the game's window ----
