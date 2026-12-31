@@ -15,6 +15,9 @@ Screen 19, `SwlPadAgents.as` (window and controller), `SwlPadAgentsView.as` (row
 
 None of these calls answers. We look whether the wanted state has come, and say so if it has not after 4 seconds.
 
+## When the game opens its window
+After a new contract is accepted, from the game's menu and with its key, the game opens its own (`agentSystem_window`, clip `_root.agentsystem`), which the controller cannot use. `SwlPadAgents.finds()` closes it, ours comes on the page Missions with what is under way, and the aim is given back if you had it. It waits while a prompt or a talk is open. The key again while ours is up closes ours. R3 leads to theirs, which then stays until it is closed. `Settings.OurAgents=0` leaves all of it to the game. The clip's name follows the rule in [hud.md](hud.md) and has not been seen in the game; if it were another one, theirs would stay.
+
 ## Left to the game's window (R3)
 - Finishing a mission early and healing an agent. Both cost Marks of Favour and the game asks nothing before it takes them.
 - Buying agents, moving and deleting items in the agents' bag, filters.

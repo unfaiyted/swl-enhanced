@@ -1,14 +1,15 @@
 // Agents: what is under way and what to collect, new missions with the agent that fits best, and the agents themselves. Sending an agent asks first; one press collects one mission.
 import com.GameInterface.AgentSystem;
-import com.GameInterface.DistributedValue;
+import com.GameInterface.DistributedValue; import com.GameInterface.Game.CharacterBase;
 class SwlPadAgents {
     static var W:Number = 880; static var H:Number = 556; static var LW:Number = 500; static var TOP:Number = 82; static var UNDER:Number = 114; // where rows begin, and where they do below a line of their own
     static var WORK:Number = 0; static var NEW:Number = 1; static var PEOPLE:Number = 2; static var TABS:Array = ["Missions", "New missions", "Your agents"]; static var SORTS:Array = ["level", "name"]; static var L2:Number = 16; static var R2:Number = 17; static var CARDS:Number = 5; static var ROWS:Number = 8; static var WAIT:Number = 4000; // ms the game gets to do what was asked
     static var VAR:String = "agentSystem_window"; var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var mode:String; var tabs:Array; var stars:MovieClip; var chips:Array; var star:Number; var line:SwlPadHint; var purse:SwlPadHint; var cards:Array; var rows:Array; var list:SwlPadList; var thumb:MovieClip; var pane:MovieClip; var card:SwlPadAgentsView; var info:SwlPadHint; var help:SwlPadHint;
     var work:Object; var fresh:Object; var fit:Object; var crew:Object; var target:Object; var who:Number; var asked:Object; var said:String; var saidAt:Number; var bad:Boolean; var past:Object; var sort:Number; var dirty:Boolean; var tip:Object; var still:Number; var sure:SwlPadSure; var read:Number;
+    var seen:Boolean; var given:Number; var cameAt:Number; var calls:Number; var aimed:Boolean; var backAt:Number; var shownAt:Number; // the game's own window, which ours replaces: is it there, when R3 asked for it, since when, how often we asked for ours, did the player aim before
 
     function SwlPadAgents(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; tab = WORK; mode = ""; star = 1; asked = {}; said = ""; saidAt = still = sort = read = 0; dirty = true; mc._visible = false; work = view(CARDS); fresh = view(CARDS); fit = view(ROWS); crew = view(ROWS); listen(true);
+        mc = m; host = b; open = false; tab = WORK; mode = ""; star = 1; asked = {}; said = ""; saidAt = still = sort = read = 0; dirty = true; mc._visible = false; work = view(CARDS); fresh = view(CARDS); fit = view(ROWS); crew = view(ROWS); listen(true); seen = aimed = false; given = cameAt = calls = backAt = shownAt = 0; SwlPadRota.add(b, "agentclock", this, true, "finds");
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; var i:Number;
@@ -20,7 +21,7 @@ class SwlPadAgents {
         info = new SwlPadHint(mc, "info", 24, H - 57, W - 48, 14, "center", false, SwlPadArt.COIN); sure = new SwlPadSure(mc, "ask", 22, H - 61, W - 44); help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     function listen(v:Boolean):Void { var s:Array = [AgentSystem.SignalActiveMissionsUpdated, AgentSystem.SignalMissionCompleted, AgentSystem.SignalAvailableMissionsUpdated, AgentSystem.SignalAgentStatusUpdated, AgentSystem.SignalPassiveChanged]; for (var i:Number = 0; i < s.length; i++) if (v) s[i].Connect(news, this); else s[i].Disconnect(news, this); }
-    function stop():Void { hideTip(); listen(false); }
+    function stop():Void { SwlPadRota.end(this); hideTip(); listen(false); }
     function news():Void { dirty = true; SwlPadAgentsData.counted = undefined; } // the game may say it many times at once: read again with the next picture
 
     // ---- lists that keep their place ----
@@ -32,9 +33,16 @@ class SwlPadAgents {
     // ---- coming and going ----
     function show(v:Boolean):Void {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurAgents") == 0) { host.showScreen(0); SwlPadCfg.tap("P"); return; } if (v && !made) make(); open = v; mc._visible = v; hideTip(); asked = {}; said = ""; sure.no(); past = undefined; if (!v) return;
-        if (DistributedValue.GetDValue(VAR, false) == true) DistributedValue.SetDValue(VAR, false); tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); redraw();
+        shownAt = getTimer(); if (DistributedValue.GetDValue(VAR, false) == true) { backAt = shownAt + 250; DistributedValue.SetDValue(VAR, false); } tab = WORK; mode = ""; work = view(CARDS); dirty = true; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); redraw();
     }
-    function original():Void { host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
+    function rests():Boolean { return !seen && !(given > 0) && !(backAt > 0); }
+    function finds():Void { // see SwlPadRota. After a new contract, from its menu and with its key the game opens its own window: ours comes instead, on the active missions
+        var n:Number = getTimer(); if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
+        if (_root["agentsystem"] == undefined || DistributedValue.GetDValue(VAR, false) != true) { if (seen || n - given > 4000) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; calls = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurAgents") == 0) return;
+        if (open) { var again:Boolean = cameAt - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) { host.showScreen(0); SwlPadCfg.tap("NONE"); } return; } // its key again while ours is up means close
+        if (host.shown == 10 || host.shown == 14 || host.shown == 21 || calls > 2 || (calls > 0 && n - cameAt < 3000)) return; calls++; cameAt = n; if (calls == 1) SwlPadBar.say("agents: the game opened its window, ours comes instead"); host.request(19); // again if the DLL missed it
+    }
+    function original():Void { given = getTimer(); host.showScreen(0); DistributedValue.SetDValue(VAR, true); SwlPadCfg.tap("NONE"); }
     function sound(s:String):Void { SwlPadSound.game(host.character, "agent_system_" + s); }
 
     // ---- controller ----
