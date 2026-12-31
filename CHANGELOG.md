@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **Settings show what they change.** While you choose a setting of the quest list, health, party, casts, dodge bar or loot, that display is on the screen, with an example if it has nothing to show, and follows at once. The settings window goes aside for it. "Size of everything on the screen" shows them all. Until now the quest list was hidden behind the settings
 - **The experience line is as small as it can be.** Only a small orange mark for the next ability point and a blue one for the next skill point, inside the line; the signs and numbers below it are gone. At the highest level the line shows how far both are. Settings, Health and casts: "Marks with signs" is the way it was before
 - **New setting: no experience line at the highest level** ("Experience line at the highest level")
 
