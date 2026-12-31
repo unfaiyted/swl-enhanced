@@ -4,7 +4,7 @@
 import sys, os, zlib, struct
 WANT = """arrowself player playerdirection player_dragons player_illuminati player_templars shop missiongiver missiongiver_new missionitem missionitem_new questlocation questdirection resurrectionpoint
 resurrectionpoint_red tracking marker marker_green tower facility boss boss_grey enemy_spawns npc_help radar_blip energy_cybernetic tombstone tombstonedirection entrance_zone entrance_dungeon entrance_agartha npc
-control_dragons control_illuminati control_templars spawn_dragons spawn_illuminati spawn_templars hotspot""".split()
+control_dragons control_illuminati control_templars spawn_dragons spawn_illuminati spawn_templars hotspot vendor vendor_pvp bank tradepost hairsalon facial""".split()
 def tga(p): # 32 or 24 bits, plain or run-length coded
     d = open(p, "rb").read(); kind, w, h, bpp, desc = d[2], *struct.unpack_from("<HHBB", d, 12); o = 18 + d[0]; z = bpp // 8; assert kind in (2, 10) and z in (3, 4), p
     if kind == 2: px = d[o:o + w * h * z]

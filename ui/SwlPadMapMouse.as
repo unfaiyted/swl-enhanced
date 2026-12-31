@@ -23,7 +23,7 @@ class SwlPadMapMouse {
         if (m.big && m.goals.pick.open) return pick(px, py); if (m.big && p.x >= EDGE + m.VW) return rows(px, py);
         if (!m.big) { if (p.y < SwlPadMapWin.HEAD) return top(p); if (p.x > m.W - 18 && p.y > m.H - 18) return holds("size", px, py); }
         var h:Object = help(px, py); if (h != undefined) return h; var o:Object = holds("pan", px, py); var q:Object = {x:px, y:py}; m.view.globalToLocal(q); o.wheel = function(n:Number) { self.zoom(n, q.x, q.y); }; o.right = function() { self.home(); };
-        var k:Object = m.near(q.x, q.y); if (k != undefined) { o.key = k.id; if (m.focused) { o.name = k.name; o.rect = rect(m.view, k.mc._x - 14, k.mc._y - 14, 28, 28); } } return o; // without the pad, the lower edge has the name and the map its own ring
+        var k:Object = m.near(q.x, q.y); if (k != undefined) { o.key = k.id; if (m.focused) { o.name = k.name; if (k.kind[1] != "none") o.rect = rect(m.view, k.mc._x - 14, k.mc._y - 14, 28, 28); } } return o; // without the pad, the lower edge has the name and the map its own ring
     }
     function holds(n:String, px:Number, py:Number):Object { var self:SwlPadMapMouse = this; var f:Function = function(x:Number, y:Number) { if (self.drag == "" && self.map.open) self.grab(n, x, y); }; return {key:"", left:function() { f(px, py); }, drag:f}; } // the rest of a drag is done in always(), whoever began it
     function top(p:Object):Object { // the head: L1, the filter, R1, the cross; all else moves the window
