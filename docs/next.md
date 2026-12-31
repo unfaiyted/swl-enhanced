@@ -66,6 +66,11 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 
 - The user, 2026-12-31: the quest list hides behind the settings, so nobody sees what a size does. The display whose setting is chosen is shown, and the window goes aside
 
+## 10. Our own commands on a slot
+
+- The user, 2026-12-31: "special hotbar entries for our internal commands I can trigger while fighting, like perf mark"
+- A group "Commands" for the slots of the cross hotbar and of the hotbars for the keyboard, from a fixed list: marks and measurements, following, our windows
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
