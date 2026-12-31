@@ -34,6 +34,7 @@
 #include "fresh.h"
 #include "place.h"
 #include "desk.h"
+#include "pickup.h"
 #include "wells.h"
 #include "sweep.h"
 #include "early.h"
@@ -175,12 +176,13 @@ static void touches(uint32_t btn, bool stick) { // without L1, L2, R2 and the ri
 }
 static int g_page; // of the hotbar
 static unsigned g_hit; // presses on the hotbar: a count times 64 plus the place
+static pad::PickUp g_pick; // with mouse and keyboard: whether somebody presses a button of a controller
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     g_screen = menu.light ? 0 : menu.open;
     static unsigned told; unsigned line = addons::g_line; if (line != told) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64], q[MAX_PATH + 72]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); snprintf(q, sizeof q, "%s.new", p); told = line;
         if (FILE* f = fopen(q, "wb")) { fwrite(xml, 1, len, f); fclose(f); MoveFileExA(q, p, MOVEFILE_REPLACE_EXISTING); } }
-    static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind)); if (!strcmp(s, was)) return;
+    static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_uses, g_useId, told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind), g_pick.told(g_connected)); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
@@ -236,7 +238,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
     if (g_tail == INVALID_HANDLE_VALUE) return false;
     while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (const char* u = skip || !g_wish.on ? 0 : pad::uiLine(line); u && (!strncmp(u, "started, potion icon", 20) || !strncmp(u, "small: started", 14)) && g_wish.loaded()) dev::reloaded(""); if (!skip && dev::line(line)) { n = 0; continue; } if (n > 511) skip = true; /* longer ones are only for the one before */ if (g_cfg.mode != pad::CONTROLLER && !(g_cfg.mode == pad::DESK ? pad::deskLine(line) : pad::nativeLine(line))) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line); to && (to == pad::SMALL) == (g_cfg.mode == pad::NATIVE)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (const char* u = skip || !g_wish.on ? 0 : pad::uiLine(line); u && (!strncmp(u, "started, potion icon", 20) || !strncmp(u, "small: started", 14)) && g_wish.loaded()) dev::reloaded(""); if (!skip && dev::line(line)) { n = 0; continue; } if (n > 511) skip = true; /* longer ones are only for the one before */ if (g_cfg.mode != pad::CONTROLLER && !(g_cfg.mode == pad::DESK ? pad::deskLine(line) : pad::nativeLine(line))) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line); to && (to == pad::SMALL) == (g_cfg.mode != pad::CONTROLLER)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (unsigned at, v; !skip && pad::parseSteps(line, "felt", &v, &at)) motors::click(g_clicks.told(menu, at, v));
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
         if (!skip && menu.open == 3 && pad::parseQuit(line)) { HWND w = g_wnd; DWORD p = 0; if (!w) { w = GetForegroundWindow(); GetWindowThreadProcessId(w, &p); if (p != GetCurrentProcessId()) w = 0; } logf_(w ? "exit game: asked the window to close" : "exit game: no window found"); if (w) PostMessageA(w, WM_CLOSE, 0, 0); menu.hide(); }
@@ -325,10 +327,33 @@ static void desk(pad::Menu& menu, int& page, DWORD tick) {
     static DWORD next; if ((LONG)(tick - next) < 0) return; next = tick + 20; g_page = page; sendState(0, menu);
 }
 
+// With mouse and keyboard, and only while nothing of ours uses a controller: is there one, and does somebody press a button? A handle of its own, so that the controller itself stays closed. Nothing of it reaches the game.
+// Looking for one goes through all devices of the computer and can take many milliseconds. The controller's thread also turns the keys of our hotbars, so it does not look itself: a thread of its own does, and gives back what it has found.
+struct Watch {
+    enum { RESTS, LOOKS, DONE }; HidPad hid; int slot = -1; volatile LONG stage = RESTS, ends = 0; HANDLE thread = 0, go = 0; XPad::GetFn get = 0; int source = 0; DWORD nextScan = 0, nextLook = 0; // while it LOOKS, hid and slot are the other thread's
+    static DWORD WINAPI search(void* p) { Watch& w = *(Watch*)p; while (WaitForSingleObject(w.go, INFINITE) == WAIT_OBJECT_0 && !w.ends) {
+        if (XINPUT_STATE s; (w.source == 2 || !w.hid.open(logf_)) && w.get && w.source != 1) for (int i = 0; i < 4 && w.slot < 0 && !w.ends; i++) if (w.get(i, &s) == ERROR_SUCCESS) w.slot = i;
+        InterlockedExchange(&w.stage, DONE); } return 0; }
+    bool open() { return stage != LOOKS && (hid.isOpen() || slot >= 0); } // false while it looks: what it finds is asked for in the next round
+    void close() { hid.close(); slot = -1; g_pick.gone(); } // only when open()
+    bool end() { InterlockedExchange(&ends, 1); if (thread) { SetEvent(go); if (WaitForSingleObject(thread, 1500) != WAIT_OBJECT_0) return false; CloseHandle(thread); CloseHandle(go); thread = go = 0; stage = RESTS; } close(); return true; } // false: it hangs in a driver, so this DLL has to stay
+    void step(DWORD tick) {
+        if (stage == LOOKS) return; if (g_cfg.pickUp == pad::PickUp::NOTHING) { if (open()) close(); return; } if ((LONG)(tick - nextLook) < 0) return; nextLook = tick + pad::PickUp::LOOK;
+        const bool may = inWorld() && bars::front(); XINPUT_STATE s = {}; ds::State d; uint32_t down = 0;
+        if (!open()) { stage = RESTS; if (!may || (LONG)(tick - nextScan) < 0) return; nextScan = tick + pad::PickUp::SCAN; source = g_cfg.source;
+            if (!thread) { if (!go) go = CreateEventA(0, FALSE, FALSE, 0); thread = go ? CreateThread(0, 0, search, this, 0, 0) : 0; if (!thread) return; } InterlockedExchange(&stage, LOOKS); SetEvent(go); return; }
+        if (stage == DONE) { stage = RESTS; static int lines; if (lines++ < 20) logf_("a controller is there. Only its buttons are looked at, for the question whether to change to it (PickUp)"); }
+        if (hid.isOpen()) { if (!hid.poll(&d)) { close(); return; } if (!hid.live()) return; down = d.buttons | (d.lt > g_cfg.trig ? 1u << pad::LT : 0) | (d.rt > g_cfg.trig ? 1u << pad::RT : 0); }
+        else { if (get(slot, &s) != ERROR_SUCCESS) { close(); return; } down = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > g_cfg.trig ? 1u << pad::LT : 0) | (s.Gamepad.bRightTrigger > g_cfg.trig ? 1u << pad::RT : 0); }
+        if (!may) g_pick.rest(); else if (g_pick.look(down)) { static int lines; if (lines++ < 20) logf_("a button of the controller was pressed: the UI is told"); }
+    }
+};
+static Watch g_watch; static bool g_stuck;
+
 // ---------- controller thread ----------
 static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
-    static HidPad hid;
+    static HidPad hid; Watch& watch = g_watch; watch.get = get; bool wakes = false; // wakes: what is held while the controller takes over does nothing until it is let go
     timeBeginPeriod(1);
     static pad::Mapper mapper(mapped); bool (&move)[4] = g_move;
     static pad::Menu menu; DWORD nextTail = 0;
@@ -351,7 +376,7 @@ static DWORD WINAPI padThread(void*) {
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
-            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; menu.hide(", a controller plays"); } sendState(0, menu); } }
+            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; wakes = true; menu.hide(", a controller plays"); } sendState(0, menu); } }
         { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; const bool row = deskMouse(); mouse::step(row || ((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on())), row || g_desk || g_cfg.freeMouse, row || g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, row || g_desk); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
@@ -366,9 +391,10 @@ static DWORD WINAPI padThread(void*) {
         if (native && !small) { // nothing below here: it reads the controller, or acts for it
             if (hid.isOpen() || slot >= 0) { motors::quit(motor); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); logf_("the small window is closed: the controller is let go of"); }
             g_outAt = tick;
-            motors::step(false, tick, logf_, motor); static DWORD next; if ((LONG)(tick - next) < 0) continue; next = tick + 100; sendState(0, menu); addons::g_mayNotice = g_cfg.notices != 0;
+            watch.step(tick); motors::step(false, tick, logf_, motor); static DWORD next; if ((LONG)(tick - next) < 0) continue; next = tick + 100; sendState(0, menu); addons::g_mayNotice = g_cfg.notices != 0;
             static const BYTE keys[] = {1, 2, 4, 5, 6, 'W', 'A', 'S', 'D', 'Q', 'E', 'F', '1', '2', '3', '4', '5', VK_SPACE, VK_SHIFT, VK_CONTROL, VK_TAB, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT}; bool busy = !inWorld() || cursor::shown(); for (BYTE k : keys) busy |= GetAsyncKeyState(k) < 0;
             static POINT at; POINT p = at; GetCursorPos(&p); busy |= p.x != at.x || p.y != at.y; at = p; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight); sweep::update(g_cfg.sweep != 0, !busy && strcmp(fight, "1")); continue; } else if (small) g_outAt = tick;
+        if (watch.open()) { watch.close(); nextScan = tick; } // a window of the small UI, or the controller plays: from here on it is read as ever
         if (!g_connected && !hand::g_stage.live && !g_quit) {
             DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (p == GetCurrentProcessId() && inWorld()) desk(menu, mapper.page, tick);
             else { g_wantMenu = 0; g_pressing = g_desk = false; g_act = {}; if (menu.open && !inWorld()) { menu.hide(", not in the world"); sendState(0, menu); } } // nothing waits for later
@@ -389,8 +415,8 @@ static DWORD WINAPI padThread(void*) {
         if (!hid.isOpen() && slot < 0) {
             if ((LONG)(tick - nextScan) < 0) continue;
             nextScan = tick + 1000;
-            if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; g_kind = pad::SHAPES; continue; }
-            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; g_kind = pad::LETTERS; logf_("controller %d connected", i); break; }
+            if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; g_kind = pad::SHAPES; if (native) menu.prev = ~0u; sendState(0, menu); continue; } // the button that woke it chooses nothing
+            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; g_kind = pad::LETTERS; if (native) menu.prev = ~0u; logf_("controller %d connected", i); sendState(0, menu); break; }
             if (slot < 0) continue;
         }
         g_pad = s.Gamepad;
@@ -403,6 +429,7 @@ static DWORD WINAPI padThread(void*) {
         uint32_t btn = s.Gamepad.wButtons; // includes PS and Touch from the DualSense reader
         if (s.Gamepad.bLeftTrigger > g_cfg.trig) btn |= 1u << pad::LT;
         if (s.Gamepad.bRightTrigger > g_cfg.trig) btn |= 1u << pad::RT;
+        if (wakes) { if (!btn) wakes = false; btn = 0; }
         mapper.also = menu.also = btn; menu.holdMs = g_cfg.holdMs; btn = hand::g_stage.hands(btn); // also: before anything below takes a button for itself
         if (btn || abs(s.Gamepad.sThumbLX) > 8000 || abs(s.Gamepad.sThumbLY) > 8000 || abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) typing::g_hand = false;
         { float x = s.Gamepad.sThumbLX / 32767.f, y = s.Gamepad.sThumbLY / 32767.f; touches(btn, x * x + y * y > g_cfg.moveDz * g_cfg.moveDz); if (abs(s.Gamepad.sThumbRX) > 8000 || abs(s.Gamepad.sThumbRY) > 8000) g_padAt = tick, g_padUsed = 1; }
@@ -490,7 +517,7 @@ static DWORD WINAPI padThread(void*) {
             if ((ix || iy) && !mouse::push(ix, iy)) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = ix; i.mi.dy = iy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); }
         } else ax = ay = 0;
     }
-    hand::g_gone = 1; motors::quit(motor); hid.finish(100); reset(); tailClose(); hid.close(); timeEndPeriod(1); return 0;
+    hand::g_gone = 1; motors::quit(motor); hid.finish(100); reset(); tailClose(); hid.close(); g_stuck = !watch.end(); timeEndPeriod(1); return 0;
 }
 
 // ---------- overlay (ClearView fills, which touch no pipeline state; the pointer swaps in a state of its own) ----------
@@ -577,7 +604,7 @@ static bool unhook() { // everything we have put into the client is taken out ag
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
-    g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
+    g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0 || g_stuck) return false;
     bool ok = unhook(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
 }
 #ifdef SWLPAD_VERSION

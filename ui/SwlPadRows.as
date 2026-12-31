@@ -42,7 +42,8 @@ class SwlPadRows {
     function set(e:Object, v:String):Void { SwlPadCfg.change(e.key, v); }
     function follow(e:Object):Void { // a link: another window, or something that is done here
         var n:Number = e.link; if (n > 0) { host.showScreen(n); return; }
-        if (n == -3) { if (leaving > 0 && getTimer() - leaving > 350) SwlPadMode.go(host); else { leaving = getTimer(); said = SwlPadMode.ASK; SwlPadSound.play("ask"); } }
+        if (n == SwlPadMode.HERE) { said = "You play this way now."; SwlPadSound.play("done"); }
+        else if (SwlPadMode.picks(n)) { if (leaving > 0 && getTimer() - leaving > 350) SwlPadMode.pick(host, n); else { leaving = getTimer(); said = SwlPadMode.ASK; SwlPadSound.play("ask"); } }
         else if (n == -2) { host.tip.again(); said = SwlPadCfg.num("Settings.Tips") != 0 ? "All tips will be shown again." : "They will be shown again once \"Show button tips\" is on."; SwlPadSound.play("done"); }
         else { said = SwlPadData.mark(host); SwlPadSound.play(SwlPadData.works() ? "done" : "refuse"); }
     }
@@ -86,10 +87,10 @@ class SwlPadRows {
     function foot(about:SwlPadHint, sure:SwlPadSure):Void {
         var c:Object = L[row]; var k:String = kind(c); var s:String = c == undefined ? "" : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on." : c.about;
         if (k == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Ours works with the controller and with the mouse. The game's own only with the pointer."; if (k == "k" && s == "") s = "What this button does while no trigger is held."; if (changed(c)) s += (s == "" ? "" : s.length > 90 ? "   " : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r));
-        var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : c.link == -2 || c.link == -3 || SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
+        var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : c.link == -2 || c.link <= SwlPadMode.OWN || SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
     }
     function helps():Array { // for the line of help: what the buttons do with this row
         var c:Object = L[row]; if (c == undefined) return []; var k:String = kind(c);
-        return [c.link == -3 ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
+        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
     }
 }

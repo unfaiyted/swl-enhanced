@@ -5,7 +5,7 @@ class SwlPadSmallDev {
     static function line(s:String):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "dev " + seq + " " + s); }
     static function does(host:SwlPadSmall, w:Array):String { // "" or why not
         var p:SwlPadSmallPage = host.page; if (!p.open) ours = false; if (w[0] != "page") return "not known here"; if (w[1] == "end") { if (ours) p.shut(); ours = false; return ""; } if (w[1] == "close") { p.shut(); ours = false; return ""; }
-        if (w[1] == "open") { if (SwlPadSmall.hidden) return "a cutscene"; var list:Boolean = w[2] == "settings" || w[2] == "addons"; if (!list && !(p.addon(w[2]).main)) return "no such page"; if (!p.open) { p.show(list ? w[2] : "addons"); ours = true; } if (list) p.go(w[2]); else p.go("addon", w[2]); return ""; }
+        if (w[1] == "open") { if (SwlPadSmall.hidden) return "a cutscene"; var list:Boolean = w[2] == "settings" || w[2] == "addons" || w[2] == "hotbars"; if (!list && !(p.addon(w[2]).main)) return "no such page"; if (!p.open) { p.show(list ? w[2] : "addons"); ours = true; } if (list) p.go(w[2]); else p.go("addon", w[2]); return ""; }
         if (!p.open) return "the page is not open"; var k:Number = Number(w[2]); if (w[1] == "tab") { if (p.view != "addon" || !(k >= 1 && k <= p.data.groups.length)) return "no such tab"; p.turnTo(k - 1); return ""; }
         if (w[1] != "row") return "not known here"; var L:Array = p.rows(); if (!(k >= 1 && k <= L.length) || L[k - 1].head != undefined) return "no such row"; p.top = Math.max(0, Math.min(L.length - SwlPadSmallPage.ROWS, k - 1 - Math.floor(SwlPadSmallPage.ROWS / 2))); p.over = k - 1 - p.top; p.redraw(); return "";
     }

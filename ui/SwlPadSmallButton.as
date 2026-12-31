@@ -30,9 +30,9 @@ class SwlPadSmallButton {
         r.onRollOver = function() { h._visible = true; }; r.onRollOut = r.onReleaseOutside = r.onDragOut = function() { h._visible = false; }; r.onPress = function() { self.shut(); e.go(); };
     }
     function show():Void {
-        if (open) return; host.pad.win.shut(); open = true; make(); var v:Object = Stage["visibleRect"]; var k:Number = mc._xscale / 100; menu._x = Math.min(0, (v.x + v.width - mc._x) / k - LW - 6); menu._y = mc._y + (H + 4 + menu.tall) * k > v.y + v.height ? -menu.tall - 4 : H + 4; light(true); var self:SwlPadSmallButton = this; node = SwlPadSmallPad.escape(function() { self.shut(); });
+        if (open) return; host.pad.win.shut(); open = true; make(); var v:Object = Stage["visibleRect"]; var k:Number = mc._xscale / 100; menu._x = Math.min(0, (v.x + v.width - mc._x) / k - LW - 6); menu._y = mc._y + (H + 4 + menu.tall) * k > v.y + v.height ? -menu.tall - 4 : H + 4; light(true); var self:SwlPadSmallButton = this; node = SwlPadOffer.escape(function() { self.shut(); });
         away = {onMouseDown:function() { if (!self.mc.hitTest(_root._xmouse, _root._ymouse, false)) self.shut(); }}; _global.Mouse.addListener(away);
     }
-    function shut():Void { if (!open) return; open = false; menu.removeMovieClip(); menu = undefined; _global.Mouse.removeListener(away); SwlPadSmallPad.unescape_(node); node = undefined; light(false); }
+    function shut():Void { if (!open) return; open = false; menu.removeMovieClip(); menu = undefined; _global.Mouse.removeListener(away); SwlPadOffer.unescape_(node); node = undefined; light(false); }
     function frame():Void { if (host.tick % 30 != 0) return; var v:Object = Stage["visibleRect"]; if (held == undefined && (v.width != wide || v.height != high)) place(); if (open && CharacterBase.IsInReticuleMode()) shut(); }
 }

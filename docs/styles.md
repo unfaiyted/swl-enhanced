@@ -90,7 +90,7 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 
 **Built** (`SwlPadDesk`, `SwlPadDeskRow`, `SwlPadDeskPage`, `SwlPadDeskTags`), on trial, never seen in the game:
 
-- **How to get there:** `/pad` > "On trial: hotbars for mouse and keyboard" on, then "Try the hotbars now", or `/padmode hotbar`. Back: the same line, `/padmode game`, or `HotbarTrial=0` in the file. Not in the first start's window
+- **How to get there:** the cards of "How do you want to play?" (first start, first line of the settings, `/padsetup`), `/pad` > Hotbars, or `/padmode hotbar`. Choosing them writes `HotbarTrial=1`. Back: the same places, `/padmode game`, or `HotbarTrial=0` in the file
 - **The window** ("Hotbars and keys", also from the small button): a page for each hotbar (shown, shape, number of slots, keys, size, move, back to its place), one for all (lock, names of the keys, hide the game's bar), one for the trial (the mouse, see piece 7). While it is open a click on a slot chooses it: a list to fill it, and its key
 - **Dragging** changes two slots with each other. It works while the window is open, with Shift held, or without the lock. Dropped beside, an item, mount or key goes; an ability of the game stays
 - **No slot of the game is moved.** What changes is which of the game's keys a slot of ours asks for, so the game cannot refuse, and its own bar is as it was afterwards
@@ -196,9 +196,17 @@ One press is one action. Nothing is used by itself, nothing is queued by us. Cho
 | Way | |
 |---|---|
 | At the start | the setting `Mode`; the right UI is loaded from the beginning |
-| Settings, the button, `/padsetup` | shows the three cards |
-| `/padmode controller`, `game`, `hotbar` | at once |
+| Settings, the button, `/padsetup` | shows the three cards; with the controller the first lines of the settings are the same choice |
+| `/padmode controller`, `game`, `hotbar`, `extra` | at once |
 | By a controller | setting "When you pick up a controller": ask me, by itself, nothing. Default: ask |
+
+**Built** (`src/pickup.h`, `SwlPadSmallPick`, `SwlPadOffer`, `SwlPadMode.told`), not yet tried in the game:
+
+- `[Settings] PickUp`: 0 nothing, 1 ask (also without the line), 2 change at once. The question has three answers: yes, always, no. After a no it asks again only when the game is started anew
+- With mouse and keyboard the core looks for a controller every 3 seconds while the game is in front, and only reads its buttons. It looks on a thread that does nothing else: going through all devices can take many milliseconds, and the thread for the controller also turns the keys of our hotbars. The UI gets a number, `r` in state.xml: 00 no controller, another number than before is a press. With `PickUp=0` none is looked for
+- What is held when the controller takes over does nothing until it is let go of
+- Back: only if the change came from picking it up. `[Settings] Before` keeps the style (1 or 2) for that, also over a restart of the game. Whoever chooses a style by hand clears it. Somebody who always plays with a controller is never asked
+- It waits for the end of a fight (one line says so), a cast, a cutscene, an open window and typing, for at most two minutes. If a fight begins while the question is open, it goes, the aim is given back, and it comes again after the fight. `swlpad.log` says what it waits for (`controller: not now, ...`)
 
 **A controller counts when one of its buttons is pressed**, not when it is plugged in. Many people leave one connected. The press that wakes it does nothing else. Leftover drift of a stick does not count.
 
@@ -230,6 +238,8 @@ For a moment there would be no hotbar, held keys would lose their release, the c
 ## D. The first start
 
 Pictures: `build/study/study-setup.png`, `study-questions.png`.
+
+**Built** on 2026-12-31 with three cards: controller, our hotbars, the game's own look. The third has a tick, "Add extra hotbars": `[Settings] Mode=2` with `[Style1] Extra=1`, and `HotbarTrial=1` as for the second. All hotbars say "on trial". Opened from the settings or the button it shows only the cards, with the present way chosen. The question about picking up a controller is not asked here but when it happens.
 
 **The installer asks nothing.** Today it asks "Do you play with a controller?". That question goes; `-Native` and `native` stay for scripts. An installation that is updated keeps its style and sees no window.
 
@@ -271,14 +281,14 @@ Every piece can be installed alone and is of use alone.
 |---|---|---|---|---|---|
 | 1 | Core serves the UI without a controller (**built**, not tried in the game) | small | middle: the main loop | `core.cpp` | core tests without a controller; every line kind; controller unplugged while a window is open |
 | 2 | The button, and settings and addons for the mouse (**built** for the game's own controls, not tried in the game) | middle | low | `SwlPadSmall*` | a scene: click, drag, move, Escape |
-| 3 | First start and cards; installers ask nothing (**built** with two cards, not tried in the game) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
+| 3 | First start and cards; installers ask nothing (**built**, with three cards since 2026-12-31) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
 | 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
 | 5 | Slots and cooldowns in a class of their own (**built**, the comparison of the pictures, `test/ui/same.sh 2847237`, has not run yet) | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
 | 7 | Mouse: clicks free, view with the right button, circle (**built**, off until the half hour in the game; `test/wine.sh barsmouse mouse findchat` has not run yet) | middle | high | `mouse.h`, `desk.h`, `noattack.h` | core tests; then by hand |
 | 8 | The hotbars, style 1, `SwlPadDesk.swf` (**built**, on trial; its scene passes, cost not measured) | large | middle | new `SwlPadDesk*`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
 | 9 | Target by click and Tab (**built**, not tried in the game) | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
-| 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
+| 10 | Change by the controller (**built**, not tried in the game) | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
 | 11 | Real Windows, second player | small | unknown | | fresh install, both mouse styles, removing |
 
 **Pieces 1 to 3 are enough for a first installation on Windows with the game's own controls.** The rest can follow.
@@ -305,7 +315,7 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 
 | Step | Switch | What to do | What to write down |
 |---|---|---|---|
-| 0 | "On trial: hotbars ..." and "Try the hotbars now" (`[Settings] HotbarTrial=1`, `Mode=1`) | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
+| 0 | "How do you want to play?" > "Our hotbars" (`[Settings] HotbarTrial=1`, `Mode=1`) | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
 | 1 | "The right button turns the view" (`[Style1] ViewButton=1`) | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
 | 2 | the same | Hold the right button and move, slowly and fast, then let go | Smooth? Does it stop at once? Is the pointer where it was? As fast as in the game? |
 | 2b | the same | An ability that needs a place on the ground, then a left click | Is it set down where the circle is? |

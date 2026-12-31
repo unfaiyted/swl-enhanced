@@ -3,7 +3,7 @@ class SwlPadState {
     static var serial:String; static var calm:Number = 0; static var kept:Object; // the number of the last writing, how often it was taken in full since, and what the chat hears of in every step
     // True: nothing was written since, and what must go on in every step is done. A new number is taken in full three times, as a file can be read while it is being written; and twice a second everything is, whatever the number says. A DLL without a number: always
     static function same(b:SwlPadBar, a:Object):Boolean {
-        if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
+        if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
         chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
     }
     static var INSIDE:Array = ["loot", "prompt", "game", "scene", "swap", "ask"]; // parts of our screens that put a mark into a window of the game
