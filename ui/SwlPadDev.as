@@ -5,7 +5,7 @@ class SwlPadDev {
     static function run(host:SwlPadBar, n:Number, words:String):Void {
         var w:Array = words.split(" "); if (isNaN(n)) return; if (w[0] == "stop") { if (id != undefined) { SwlPadMeter.stop(); over(); } return; }
         var s:Number = Number(w[1]); if (w[0] != "cost" || w.length != 2 || !(s >= 5 && s <= 300)) { line(n + " no not known here"); return; }
-        if (SwlPadMeter.P != undefined) { line(n + " no it is measuring already"); return; } id = n; line(n + " ok"); SwlPadMeter.start(host, s);
+        if (SwlPadRecord.W != undefined) { line(n + " no a recording runs"); return; } if (SwlPadMeter.P != undefined) { line(n + " no it is measuring already"); return; } id = n; line(n + " ok"); SwlPadMeter.start(host, s);
     }
     static function over():Void { if (id == undefined) return; line(id + " over"); id = undefined; }
 }

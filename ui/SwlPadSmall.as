@@ -27,7 +27,7 @@ class SwlPadSmall {
         front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
-    function stop():Void { front(3); trail.stop(); pick.rest(); number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
+    function stop():Void { SwlPadRecord.stop(); front(3); trail.stop(); pick.rest(); number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
 
     // ---- settings ----
     function read():Void {
@@ -104,7 +104,7 @@ class SwlPadSmall {
     }
     function heard(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return; if (SwlPadHint.pads(a.b)) SwlPadHint.repaint(root); pad.heard(a); pick.told(a.r); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
-        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
+        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else if (!SwlPadRecord.heard(SwlPadSmallRec, s)) SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
     }
 
     // ---- what addons want to know, as in SwlPadData ----
