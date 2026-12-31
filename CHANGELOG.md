@@ -9,6 +9,7 @@
 ## Not released
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet
+- **One experience line that shows where the next ability point and skill point come**, as on the game's own bar: an orange mark for AP and a light blue one for SP, with the game's signs. A point that comes only after the next level has no mark yet. At the highest level the line is full, and below it stands how much experience is missing. This takes the place of the two lines below it; Settings, Health and casts, "Next ability and skill point" brings them back, or shows neither (`[Xp] Points`). Not tried in the game yet
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More

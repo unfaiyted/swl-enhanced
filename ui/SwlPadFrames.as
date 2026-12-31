@@ -127,14 +127,15 @@ class SwlPadFrames {
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; tipped = -1; }
 
     // ---- experience ----
-    function xp():Void { // over the current level. At the highest one the two points below take its place, or it shows the way to the next ability point if they are switched off
-        var c:Object = me.who; var S:Object = _global.Enums.Stat; var r:Number = -1; points.due = false; var want:Boolean = c != undefined && used[2]; var level:Number = c.GetStat(S.e_Level, 2); var some:Boolean = points.read(want && SwlPadCfg.num("Xp.Points") != 0, level); var next:Number = 0; var last:Number = 0;
-        if (want) { var x:Number = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } next = c.GetStat(S.e_NextXP, 2); last = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0;
-            if (next > last) r = (x - last) / (next - last); else { var C:Object = CharacterBase; var per:Number = C.GetXPPerAP(level); var to:Number = C.GetXPToNextAP(); r = per > 0 && to > 0 && to <= per ? 1 - to / per : 1; } r = isNaN(r) ? -1 : Math.max(0, Math.min(1, r)); }
+    function xp():Void { // over the current level. At the highest one it is full, or the lines of the two points take its place, or it shows the way to the next ability point if nothing of the points is shown
+        var c:Object = me.who; var S:Object = _global.Enums.Stat; var r:Number = -1; points.due = false; var want:Boolean = c != undefined && used[2]; var level:Number = c.GetStat(S.e_Level, 2); var how:Number = want ? SwlPadCfg.num("Xp.Points") : 0; var was:Number = points.how; var next:Number = 0; var last:Number = 0; var x:Number = 0;
+        if (want) { x = c.GetStat(S.e_XP, 2); if (x < 0) x += 4294967296; else { var big:Number = c.GetStat(S.e_XP_Billions); if (big > 0) x += 1000000000 * big; } next = c.GetStat(S.e_NextXP, 2); last = c.GetStat(S.e_LastXP, 2); if (!(last > 0)) last = 0; }
+        var some:Boolean = points.read(how, level, x, last, next);
+        if (want) { if (next > last) r = (x - last) / (next - last); else if (how == SwlPadPoints.MARKS) r = 1; else { var C:Object = CharacterBase; var per:Number = C.GetXPPerAP(level); var to:Number = C.GetXPToNextAP(); r = per > 0 && to > 0 && to <= per ? 1 - to / per : 1; } r = isNaN(r) ? -1 : Math.max(0, Math.min(1, r)); }
         known = r >= 0; if (some && !(next > last)) r = -1;
-        if (r == ratio) return; draws++; ratio = r; line._visible = r >= 0; if (r >= 0) fill._xscale = 100 * r; below();
+        if (r == ratio) { if (was != how) below(); return; } draws++; ratio = r; line._visible = r >= 0; if (r >= 0) fill._xscale = 100 * r; below();
     }
-    function below():Void { points.seat(line._x, line._y + (ratio >= 0 ? SwlPadPoints.DOWN : -1), line._xscale / 100); }
+    function below():Void { points.seat(line._x, line._y + (points.how != SwlPadPoints.LINES ? 0 : ratio >= 0 ? SwlPadPoints.DOWN : -1), line._xscale / 100); }
 
     function always():Void { // every frame
         game(false); if (looking || host.tick % 6 == 1) whom(); if (host.tick % RESCAN == 4) me.fresh = foe.fresh = true; if (points.due || (!known && used[2] && host.tick % RESCAN == 4)) xp(); if (host.tick % 60 == 9) me.turned = foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
