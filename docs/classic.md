@@ -79,6 +79,8 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 - Both buttons, and A and D, are answers to the client's own question which walking keys are down. No key is sent, so nothing can stay pressed or land in the chat
 - The question "which mode?" before a slot or a dodge is answered with "aiming" in modes 0 to 2. Nothing else is told so
 - An enemy behind you is taken out of the answer to "whom does this ability go to?" (0x6C6143), only in modes 0 to 2, and stays chosen
+- A short right click is told from a turn by the messages of the mouse: under 0.4 s, and moved by no more than 4 points (more on a finer screen, 8 at 2160 lines), also counting what the client has turned. The client turns once a frame, so the number of turns says nothing. It is only sent if the pointer is still near the place
+- PROVEN in its code: the client ignores the end of a button while a scene or a loading screen has its input switched off (+0x28 and +0x29 at 0x4A68E0), and would then go on turning with its pointer hidden. If it turns and no button is down for 0.25 s, it is told so, the way the end of the button does it
 - It ends by itself when our UI is gone or the world is left. In another window both buttons count for nothing
 - One press stays one action. Nothing chooses, attacks or walks by itself
 
@@ -92,10 +94,10 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 ## Open
 
 - Does the server accept an ability at a target at the side? What does the client say when the enemy is behind you?
-- Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`): both buttons, a short right click, drags that end over a window
+- Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
 - What does the default action do on an enemy: nothing, or attack?
 - Conversations, loot, keypads: the game closes them when it aims again, which never happens here. Do they close when you walk away?
 - Mounts and vehicles, cutscenes, two screens: nothing was changed for them
-- The client counts the smallest movement as a drag: does a click with an unsteady hand still talk?
+- PROVEN in its code: the client counts the smallest movement as a drag (0xAB6179), so a left click that moves by one point chooses but does not talk. The right click allows a little. Is that enough?
 - The other of the two buttons let go first: with the right one gone the camera stops, though the left is still held

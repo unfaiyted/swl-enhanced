@@ -7,10 +7,16 @@ template <class Ask> bool key(int cmd, int mode, bool both, bool turns, Ask ask)
     const bool look = mode == CHARACTER; if (cmd == FORWARD) return ask(cmd) || (both && look); if (!turns) return ask(cmd);
     if (cmd == STEPLEFT || cmd == STEPRIGHT) return look && (ask(cmd) || ask(cmd - 2)); if (cmd == TURNLEFT || cmd == TURNRIGHT) return !look && (ask(cmd) || ask(cmd + 2)); return ask(cmd);
 }
-struct Tap { // a short press of the right button that has turned nothing: a click
-    enum { LONG_ = 400, MOVED = 3 }; bool down = false, spoilt = false, seen = false; unsigned at = 0; long from = 0;
-    bool step(bool right, bool left, bool looks, long moves, unsigned t) { // looks: the client turns the view with it, so the press was on the world and not on a window. true: it was one, just now
-        if (right && !down) { down = true; spoilt = seen = false; at = t; from = moves; } if (right) { spoilt |= left; seen |= looks; return false; } if (!down) return false; down = false; return seen && !spoilt && t - at < LONG_ && moves - from <= MOVED;
-    }
+// A short press of the right button that has turned nothing: a click. From the messages of the mouse, whose times and places are right however long a frame of the client takes. It turns the view once a frame, so how often it did says nothing, only how far.
+struct Tap {
+    enum { LONG_ = 400 }; bool down = false, spoilt = false; unsigned at = 0; int x = 0, y = 0, near_ = 4; long from = 0;
+    static int nearOf(int height) { return height > 1080 ? height / 270 : 4; } // how far a hand may shake: more points on a finer screen
+    void press(int px, int py, unsigned t, bool left, long turned, int height) { if (down && t == at) return; /* the same message once more */ down = true; spoilt = left; at = t; x = px; y = py; from = turned; near_ = nearOf(height); }
+    void move(int px, int py) { if (down && (px - x > near_ || x - px > near_ || py - y > near_ || y - py > near_)) spoilt = true; }
+    void left() { spoilt = true; }
+    bool release(int px, int py, unsigned t, long turned) { if (!down) return false; move(px, py); down = false; return !spoilt && t - at < LONG_ && turned - from <= 2 * near_; } // turned: points of all turns together, as the client puts the pointer back after each
+};
+struct Lost { // the client has missed the end of a button (another window, a loading screen, a scene) and still turns, with its pointer hidden. By itself only aiming would end that, which is refused here
+    enum { WAIT = 250 }; unsigned since = 0; bool step(bool held, int mode, unsigned t) { if (held || (mode != CAMERA && mode != CHARACTER)) { since = t; return false; } if (t - since < WAIT) return false; since = t; return true; }
 };
 }

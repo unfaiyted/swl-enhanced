@@ -4,7 +4,7 @@
 #pragma once
 #include "patch.h"
 #include "classicrules.h"
-extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicMoves; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho; } // Skip: a click on nothing keeps the target
+extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicTurns, swlpad_classicLooks; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho; } // Skip: a click on nothing keeps the target. Turns: how many points it has turned, Looks: how often it began to turn camera and character
 namespace classic {
 using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 4 };
 static void (*g_log)(const char*, ...); static bool g_found, g_tried; static volatile bool g_on; static patch::Call g_calls[MANY]; static int g_many;
@@ -13,12 +13,13 @@ static volatile int& g_mode = swlpad_classicMode; static char** g_ctrl; static v
 
 // ---- on the client's own thread ----
 // All of its ways into another mode: ctrl, from, to. Aiming is refused; from the modes of a scene or a circle on the ground it goes to the pointer instead
-__attribute__((naked)) static void onSet() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; cmpl $5,12(%esp); jne 1f; movl 4(%esp),%ecx; cmpl $2,0x18(%ecx); ja 2f; movb $1,%al; ret $12; 2: movl $0,12(%esp); 1: movl 12(%esp),%ecx; movl %ecx,_swlpad_classicMode; jmp *_swlpad_classicSet"); }
+__attribute__((naked)) static void onSet() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; cmpl $5,12(%esp); jne 1f; movl 4(%esp),%ecx; cmpl $2,0x18(%ecx); ja 2f; movb $1,%al; ret $12; 2: movl $0,12(%esp); 1: movl 12(%esp),%ecx; movl %ecx,_swlpad_classicMode; cmpl $2,%ecx; jne 3f; lock; incl _swlpad_classicLooks; 3: jmp *_swlpad_classicSet"); }
 __attribute__((naked)) static void onShut() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; ret; 1: jmp *_swlpad_classicShut"); } // before it aims it closes the bags and other windows
 __attribute__((naked)) static void onShutAny() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; cmpl $5,%edi; jne 1f; ret; 1: jmp *_swlpad_classicShut"); } // the same where the mode is in edi
 __attribute__((naked)) static void onOver() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; ret; 1: jmp *_swlpad_classicOver"); } // the game's sign "the mouse is free", which would never go away
 __attribute__((naked)) static void onDrop() { __asm__("cmpl $0,_swlpad_classicOn; je 1f; cmpl $0,_swlpad_classicSkip; je 1f; ret; 1: jmp *_swlpad_classicDrop"); }
-__attribute__((naked)) static void onTurn() { __asm__("lock; incl _swlpad_classicMoves; jmp *_swlpad_classicTurn"); }
+extern "C" __attribute__((force_align_arg_pointer)) void __cdecl swlpad_classicTurned(float x, float y) { patch::In in; float n = (x < 0 ? -x : x) + (y < 0 ? -y : y); InterlockedExchangeAdd(&swlpad_classicTurns, n < 10000 ? (LONG)(n + .5f) : 10000); } // in points of the screen
+__attribute__((naked)) static void onTurn() { __asm__("pushl 8(%esp); pushl 8(%esp); call _swlpad_classicTurned; addl $8,%esp; jmp *_swlpad_classicTurn"); }
 static int now() { char* c = g_ctrl ? *g_ctrl : 0; return c ? *(int*)(c + 0x18) : -1; }
 extern "C" __attribute__((force_align_arg_pointer)) int __stdcall swlpad_classicKey(void* input, int cmd) {
     patch::In in; auto ask = [&](int c) { return (((int(__stdcall*)(void*, int))g_ask)(input, c) & 0xFF) != 0; }; if (!g_on) return ask(cmd); int m = g_mode = now(); return key(cmd, m, g_both, g_turns, ask);
@@ -39,6 +40,13 @@ extern "C" __attribute__((force_align_arg_pointer)) void** __cdecl swlpad_classi
 }
 __attribute__((naked)) static void onWho() { __asm__("pushl %eax; pushl 8(%esp); call *_swlpad_classicWho; pushl %eax; call _swlpad_classicFront; addl $8,%esp; ret $4"); } // in: ecx the ability, eax you, the place for the answer on the stack, which the client's function clears
 static void enter() { char* c = g_ctrl ? *g_ctrl : 0; if (!g_on || !c) return; g_mode = now(); if (g_mode != AIM) return; ((void(__attribute__((thiscall))*)(void*, int))g_enter)(c, POINTER); g_mode = now(); } // as Alt does it
+static void release() { char* c = g_ctrl ? *g_ctrl : 0; if (!g_on || !c) return; g_mode = now(); if ((g_mode != CAMERA && g_mode != CHARACTER) || GetKeyState(VK_LBUTTON) < 0 || GetKeyState(VK_RBUTTON) < 0) return; ((void(__attribute__((thiscall))*)(void*, int))g_enter)(c, POINTER); g_mode = now(); } // as the end of the button does it
+static Tap g_tap; static volatile LONG g_taps, g_tapLooks, g_tapX, g_tapY; // the last of them that may be a click: how often the client had begun to turn before it, and where it was
+static void see(UINT e, POINT p, DWORD t, HWND w) { // from mouse.h, a real message of the mouse just before the client gets it
+    if (e == WM_MOUSEMOVE) { if (g_tap.down) g_tap.move(p.x, p.y); return; } if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { g_tap.left(); return; }
+    if (e == WM_RBUTTONDOWN || e == WM_RBUTTONDBLCLK) { if (g_tap.down && g_tap.at == t) return; RECT r = {}; GetClientRect(w, &r); g_tapX = p.x; g_tapY = p.y; g_tapLooks = swlpad_classicLooks; g_tap.press(p.x, p.y, t, GetKeyState(VK_LBUTTON) < 0, swlpad_classicTurns, r.bottom); }
+    else if (e == WM_RBUTTONUP && g_tap.release(p.x, p.y, t, swlpad_classicTurns)) InterlockedIncrement(&g_taps);
+}
 
 // ---- finding the places ----
 template <class F> static void calls(HMODULE m, U8* to, F f) { patch::Text t[8]; int n = patch::texts(m, t, 8); for (int i = 0; i < n; i++) for (U8 *p = t[i].at, *e = p + t[i].len - 5; p < e && (p = (U8*)memchr(p, 0xE8, e - p)); p++) if (p + 5 + *(int*)(p + 1) == to) f(p); }
@@ -71,9 +79,11 @@ static void update(bool on, bool turns, bool drops, bool cast) { g_turns = turns
     if (on) { if (!lead()) { g_found = false; g_log("classic: could not be switched on (%lu)", GetLastError()); return; } g_mode = -1; g_on = true; swlpad_classicOn = 1; } else { g_on = false; swlpad_classicOn = 0; g_both = false; for (int i = 0; i < g_many; i++) patch::undo(g_calls[i]); }
     g_log(on ? "classic: on, the pointer stays%s" : "classic: off, the next step aims again", cast ? ", abilities without the reticle" : "");
 }
-static bool step(bool left, bool right, bool (*errand)(void (*)(), HWND), HWND w, DWORD t) { // left, right: the real buttons. true: a short click with the right one, which shall do what a click with the left one does
-    static Tap tap; static DWORD next; if (!g_on) { g_both = false; tap = Tap(); next = t; return false; } g_both = left && right; if ((LONG)(t - next) >= 0) { next = t + 500; if (g_mode < 0 || g_mode == AIM) errand(enter, w); } // only while it still aims: at first, and after a loading screen
-    return tap.step(right, left, g_mode == CHARACTER, swlpad_classicMoves, t);
+static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), HWND), HWND w, DWORD t) { // left, right: the real buttons. true: a short click with the right one on the world, which shall do what a click with the left one does
+    static DWORD next, tapAt; static LONG taps; static bool waits; static Lost lost; if (!g_on) { g_both = waits = false; taps = g_taps; next = lost.since = t; return false; } g_both = front && left && right;
+    if ((LONG)(t - next) >= 0) { next = t + 500; if (g_mode < 0 || g_mode == AIM) errand(enter, w); } // only while it still aims: at first, and after a loading screen
+    if (lost.step(left || right || !front, g_mode, t) && errand(release, w)) { static int lines; if (lines++ < 10) g_log("classic: a button is up and the client still turned the view, so it was told"); }
+    if (LONG n = g_taps; n != taps) { taps = n; tapAt = t; waits = true; } if (!waits) return false; if (swlpad_classicLooks != g_tapLooks) { waits = false; return front; } if (right || t - tapAt > 100) waits = false; return false; // on a window it never turns the view
 }
 static void start(void (*log)(const char*, ...)) { g_log = log; }
 static void stop() { update(false, false, true, false); }

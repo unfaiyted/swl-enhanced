@@ -108,7 +108,7 @@ class SwlPadDesk {
         if (l) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, false); else if (r) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, true); if (held && live) { move(x, y); if (a[2] != 1) let(false); } hover(false);
     }
     function under(px:Number, py:Number):Object { if (page.covers(px, py)) return undefined; for (var i:Number = BARS - 1; i >= 0; i--) { var s:Object = rows[i] == undefined ? undefined : rows[i].under(px, py); if (s != undefined) return s; } return undefined; }
-    function pointed():Boolean { return way == 1 && num("ViewButton") != 0; } // is the pointer there without Alt?
+    function pointed():Boolean { return way == 1 && (num("ViewButton") != 0 || num("ClassicMouse") != 0); } // is the pointer there without Alt?
     function free():Boolean { return page.open || num("Lock") == 0 || Key.isDown(Key.SHIFT); }
     function press(px:Number, py:Number, right:Boolean):Void {
         if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks && (right || !page.keys.run || under(px, py) == undefined)) page.answer(""); /* one slot after the other: a click on a slot goes on there */
