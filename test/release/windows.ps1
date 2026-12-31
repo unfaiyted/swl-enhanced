@@ -178,6 +178,21 @@ try {
     [IO.File]::Copy((Join-Path $whole 'mod/addons/perf/addon.dll'), $dll)
     [IO.File]::Delete((Join-Path $Package 'mod/addons/perf/swlpad_shaders.exe'))
 
+    # a scanner takes only the program that updates: out of the package, or when it is put into the game (here something is in its place)
+    $update = Join-Path $Package 'mod/swlpad_update.exe'
+    $place = Join-Path $game 'swlpad/swlpad_update.exe'
+    foreach ($way in 'out of the package', 'in the game') {
+        if ($way -eq 'in the game') { [IO.File]::Copy((Join-Path $whole 'mod/swlpad_update.exe'), $update); [void][IO.Directory]::CreateDirectory($place) } else { [IO.File]::Delete($update) }
+        Ok "only the program that updates is taken away, ${way}: the rest is installed" (Run 'install.ps1' $at) 0
+        Ok 'it says so, and what works all the same' ([bool]("$($script:out)" -match 'swlpad_update\.exe could not be put there.+everything else is installed.+this installer still does')) $true
+        Ok 'it is not there' ([IO.File]::Exists($place)) $false
+        $lacks = @(foreach ($f in 'swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', 'swlpad.version') { if ((Get-FileHash -LiteralPath (Join-Path $game $f)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Package "mod/$f")).Hash) { $f } })
+        Ok 'all else is' ($lacks -join ', ') ''
+        if ([IO.Directory]::Exists($place)) { [IO.Directory]::Delete($place) }
+        Ok 'removes' (Run 'remove.ps1' $at) 0
+        Ok 'and all is as before' (Get-State $game) $with
+    }
+
     if ($windows) { # a double click, on files marked as downloaded, with the rule for scripts that Windows comes with
         Get-ChildItem -LiteralPath $Package -Recurse -File | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream 'Zone.Identifier' -Value "[ZoneTransfer]`r`nZoneId=3" }
         $rule = $env:PSExecutionPolicyPreference

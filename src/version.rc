@@ -28,3 +28,7 @@ BEGIN
     VALUE "Translation", 0x409, 1200
   END
 END
+#ifdef MANIFEST
+// Only for the program that updates. Without "asInvoker" Windows takes a file with "update" in its name for a setup and asks for an administrator, and quietly keeps what it writes in another folder
+1 24 "src/update.manifest"
+#endif
