@@ -21,7 +21,7 @@ class SwlPadBig {
     }
     static function odd(n:Number):Boolean { return typeof(n) != "number" || isNaN(n) || !isFinite(n); }
     static function long_(c:MovieClip, x:Number, y:Number):Number { var a:Object = {x:0, y:0}; var b:Object = {x:x, y:y}; c.localToGlobal(a); c.localToGlobal(b); return Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)); } // on the screen, with everything it hangs in; for 100 it is the size in percent
-    static function unit():Number { var n:Number = Number(_global.com.GameInterface.DistributedValue.GetDValue("GUIResolutionScale")); return n > 0 ? n : 1; }
+    static function unit():Number { var n:Number = Number(_global.com.GameInterface.DistributedValueBase.GetDValue("GUIResolutionScale")); return n > 0 ? n : 1; }
     static function own(c:MovieClip):Number { return odd(c._xscale) || odd(c._yscale) ? NaN : Math.max(Math.abs(c._xscale), Math.abs(c._yscale)); }
     static function why(e:Object, u:Number, now:Number):String { // "" while it is as the game makes it
         var c:MovieClip = e.c; if (c.swlbig == undefined) c.swlbig = now; var z:Number = e.o["_z"]; var s:Number = own(c); var h:Number = e.o === c ? 100 : own(e.o);
