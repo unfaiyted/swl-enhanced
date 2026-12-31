@@ -1,6 +1,6 @@
 # Playing with the mouse as in The Secret World
 
-A way to use the mouse, only with our hotbars in place of the game's bar (`Mode=1`). Off until somebody switches it on. Built and tested outside the game; what only the game can show is listed under "Open" and in [trials.md](trials.md).
+A way to use the mouse, only with our hotbars in place of the game's bar (`Mode=1`). Off until somebody switches it on. First tried in the game on 2026-12-31: pointer, camera and running worked, but the character did not turn with the right button. That is repaired and not tried again yet; what only the game can show is listed under "Open" and in [trials.md](trials.md).
 
 PROVEN: run as the client's own code in a copy of the client, or by our tests. LIKELY: read in the client's program, not seen running. OPEN: not known. Addresses are of SecretWorldLegendsDX11.exe.
 
@@ -42,9 +42,13 @@ Sources: the [manual of 2012](https://eaassets-a.akamaihd.net/eahelp/manuals/the
 
 ## What the client does
 
-The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the mode at +0x18): 0 pointer, 1 camera, 2 camera and character, 3 the making of a character, 4 a circle on the ground, 5 aiming. The first three are The Secret World's own, still there and still in use while the pointer is up with Alt.
+The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the mode at +0x18): 0 pointer, 1 camera, 2 camera and character, 3 the making of a character, 4 a circle on the ground, 5 aiming. The first three are The Secret World's own, still there and still in use while the pointer is up with Alt. In the program they are called Default, CameraLook, CharacterLook, CharCreationRotate, GroundTargetting and Targeting.
 
 - LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1; let go without a move, the default action follows (talk, open). The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
+- **Mode 2 does not turn the character any more, in spite of its name.** That was the fault of the first trial. PROVEN with the client's own code: with the same camera the character follows in mode 5 and stays as it is in mode 2. Read in the program: the mouse turns only the camera, in mode 1 (0xAB60D0) as in mode 2 (0xAB6600, through 0x9C54C0; the call to the character in there, +0x1C0, only asks for its target, and the answer is thrown away). The character follows in the movement code (0xA2E830), if a mark there says so (local 0x23, set at 0xA2E9CE). It is set in mode 5, or if the character has a certain state of its own (0xD7), and nowhere is mode 2 asked for
+- With the mark, walking: the character turns to the camera at once (0xA2F750) and the camera's own angle becomes 0, so the view stands still. Standing: only from an angle on that the game calls `CameraRMBStartRotationAngle`, or if a turn is marked as not finished (0x2564FE1; the client does that when an ability starts), at the character's own speed (+0x184), and never more than a quarter turn behind
+- That angle becomes 0 only if the byte +0x52 of the mode's object is 0. Alt makes it 1, every way into aiming makes it 0
+- Without the mark the camera swings back behind a walking character, as the game's option for its camera says, while +0x64 of the camera is 0; turning the camera in mode 1 makes it 0
 - PROVEN: 14 calls lead into one function that changes the mode (0x4A5030), and with those refused the client's own way in (0x4A6D00) no longer aims. LIKELY: there is no other way. LIKELY: every newly pressed walking key aims again (0xA2EB69), and just before that the bags are closed (0x4A74E0)
 - PROVEN: the use of a slot asks for mode 5 and does nothing otherwise (0x644E70). LIKELY: the key for the dodge (0x42DE40) and the double tap (six places behind it) ask the same
 - LIKELY: the server is not told of the mode. No message was found where it changes
@@ -78,6 +82,10 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 - Ways into aiming are refused, with the closing of windows before them. From the circle on the ground they lead to the pointer
 - Both buttons, and A and D, are answers to the client's own question which walking keys are down. No key is sent, so nothing can stay pressed or land in the chat
 - The question "which mode?" before a slot or a dodge is answered with "aiming" in modes 0 to 2. Nothing else is told so
+- **You turn with the right button:** in mode 2, while the button is really down, the client's movement code gets its own mark "turn to the camera", at the first of its questions for a walking key, which is led through us anyway. Everything else it does itself, as while aiming, with the same questions: stunned, a scene, a mount, somebody who may not be turned. The view does not move when the button goes down or up; you turn to it. Nothing is sent by us. Standing, the turn is also marked as not finished, so that it begins at once and not from a certain angle on, except on a mount; +0x52 is made 0, as every way into aiming does it
+- While the left button is held the camera does not swing back, also when the hand rests (+0x64). Afterwards it does as the game's option says
+- The right button let go first: the client goes to mode 0 (0xAAEFC0). If the left one is still down it goes to mode 1 instead, and that is marked as moved, so that its end is no click
+- The free camera of the controller changes another place in the same code, only in mode 5, which never comes here. Both on at once do nothing to each other
 - An enemy behind you is taken out of the answer to "whom does this ability go to?" (0x6C6143), only in modes 0 to 2, and stays chosen
 - A short right click is told from a turn by the messages of the mouse: under 0.4 s, and moved by no more than 4 points (more on a finer screen, 8 at 2160 lines), also counting what the client has turned. The client turns once a frame, so the number of turns says nothing. It is only sent if the pointer is still near the place, and never while an ability waits for its place on the ground (`place.h`: that is a second number, +0x1C, over the mode): the left click would set it down
 - PROVEN in its code: the client ignores the end of a button while a scene or a loading screen has its input switched off (+0x28 and +0x29 at 0x4A68E0), and would then go on turning with its pointer hidden. If it turns and no button is down for 0.25 s, it is told so, the way the end of the button does it
@@ -94,10 +102,11 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 ## Open
 
 - Does the server accept an ability at a target at the side? What does the client say when the enemy is behind you?
-- Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
+- With both buttons held and no walking key, the dodge sends nothing: the client asks for the real keys there (0x42DFB2), and the two buttons are none. W with the right button dodges ahead
+- How fast you turn while standing, and whether it looks right to others
+- Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`), which turns the character only where the client does, and with the client's own code for turning (`test/wine.sh findchat`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
 - What does the default action do on an enemy: nothing, or attack?
 - Conversations, loot, keypads: the game closes them when it aims again, which never happens here. Do they close when you walk away?
 - Mounts and vehicles, cutscenes, two screens: nothing was changed for them
 - PROVEN in its code: the client counts the smallest movement as a drag (0xAB6179), so a left click that moves by one point chooses but does not talk. The right click allows a little. Is that enough?
-- The other of the two buttons let go first: with the right one gone the camera stops, though the left is still held

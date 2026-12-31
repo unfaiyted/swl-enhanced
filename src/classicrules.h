@@ -7,6 +7,7 @@ template <class Ask> bool key(int cmd, int mode, bool both, bool turns, Ask ask)
     const bool look = mode == CHARACTER; if (cmd == FORWARD) return ask(cmd) || (both && look); if (!turns) return ask(cmd);
     if (cmd == STEPLEFT || cmd == STEPRIGHT) return look && (ask(cmd) || ask(cmd - 2)); if (cmd == TURNLEFT || cmd == TURNRIGHT) return !look && (ask(cmd) || ask(cmd + 2)); return ask(cmd);
 }
+inline bool stays(bool held, bool left, bool right) { return held && left && !right; } // the right button is let go: does the camera go on with the left one? held: the real button, the others: as the client's messages have it. Alt or a scene ends both
 // A short press of the right button that has turned nothing: a click. From the messages of the mouse, whose times and places are right however long a frame of the client takes. It turns the view once a frame, so how often it did says nothing, only how far.
 struct Tap {
     enum { LONG_ = 400 }; bool down = false, spoilt = false; unsigned at = 0; int x = 0, y = 0, near_ = 4; long from = 0;

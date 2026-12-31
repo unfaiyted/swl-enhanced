@@ -155,7 +155,7 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 
 1. `/padsetup`, card "Our hotbars", tick "The Secret World's mouse", Next, Done. Is the pointer there without Alt? If not, or if it goes with the first step, stop here: `swlpad.log` has a line beginning with `classic:`
 2. Walk with W. Does the pointer stay? Open the bags and walk: do they stay open?
-3. Hold the left button and drag, then the right one, then both. Camera; camera and you; run? Is the pointer back where it was? Let both go: do you stand still at once?
+3. Hold the left button and drag, then the right one, then both. Camera; camera and you; run? Is the pointer back where it was? Let both go: do you stand still at once? Then these, new since the first trial: run with both and steer with the mouse; W with the right button; stand and turn with the right button; look round with the left one, then add the right one (you turn to the camera, the view must not jump); let go of the right one first (the camera goes on, you do not turn). `swlpad.log`: `classic: ran with both buttons, you look to 40, the camera to 41, 1 apart; you turned 85, the camera 86`. More than about 10 apart, or "you turned 0" while the camera turned, means it does not work
 4. A and D without a button, then with the right one held: turn, then step aside?
 5. Click on the person, once with each button: do they become the target, and do they talk? Walk away during the conversation: does it close?
 6. Click on the enemy. Does the click only choose, or attack? Click on empty ground: is the target gone?
