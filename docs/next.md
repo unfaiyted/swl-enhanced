@@ -1,11 +1,56 @@
-# After 0.1.0-pre.7
+# Plan for 0.1.0-pre.8
+
+Written 2026-12-31, after the first evening with pre.7: hotbars and first start are "a good improvement". This is what the user asked for next. Nothing of it is built yet.
+
+## 1. Keys of the hotbars (first, the others lean on it)
+
+**While our hotbars stand in for the game's bar, the game's keys for its ability bar do nothing.**
+
+- Meant are the keys of "Action Bar" in the game's key settings (at first Q, 1, 2, E, Z, the fourth mouse button), and those for potion, gadget and quick items, whose slots are on ours too
+- The DLL keeps the key press from the game; the game's key settings are not changed. So everything is back the moment somebody returns to the game's bar, and also if our mod is taken out or the game ends badly. Our slots send the game's keys themselves, marked as ours, and those still pass
+- With the extra hotbars nothing changes: there the game's bar is in use
+
+**A key for each slot, row by row.** One slot alone can have its own key today ("Slots", "Change key"), but that is one click after another and easy to miss.
+
+- "Set the keys of this hotbar": the slots light up one after the other, each takes the next key pressed. Skip, back, no key, stop. The quick choices (1 to =, with Shift, Ctrl or Alt) stay
+- A click on the key in the drawing changes that one
+- The buttons of the mouse can be keys, too: left, right, middle, fourth, fifth; the wheel if it turns out to be safe
+
+**Keys that the game uses for something else.**
+
+- Today we only know the game's keys as it comes. The game tells its interface the key of each command, also changed ones (`hotkey_short:`): read those instead. This also mends our slots for somebody who has changed the game's ability keys, as we send the usual ones
+- If a key is taken, a question says by what, with three answers: use it here (the game's use is switched off while our hotbars are on), use it here and give the game's use another key, or choose another
+- A list "Keys taken from the game", each with "Give back", and one for all
+
+## 2. Left and right click without an attack
+
+- Exists as "Clicks do not attack" on the page "Mouse, on trial", off, where nobody finds it. It moves to the keys as a choice for each button: attack as in the game, nothing, or what a slot of ours holds
+- What must go on working: clicks on windows, setting down an ability with a circle on the ground, talking and doors, and the right button turning the view if that is on
+
+## 3. Dodge
+
+- The bar of the controller's interface that shows whether the dodge is ready, in the small interface as well. On with our hotbars, a setting otherwise, movable, with or without its label
+- "Dodge" as something a slot can hold, so that it can have a key of its own; Shift stays
+
+## 4. Moving everything with the mouse
+
+- The HUD layout of the controller for mouse and keyboard: "Move things on the screen" in the settings and behind the small button. Every part gets a frame with its name; drag moves it, the wheel or a corner changes its size, a right click puts it back; Done, Undo, all back
+- Moves the **game's own** displays (health, target, cast bars, compass, weapons, ability bar, ultimate, missions, notices, minimap, PvP score), through the same settings as the game's own layout, and of ours the hotbars, the dodge bar and the small button
+- It takes the place of "Move the hotbars", so there is one way to move things
+- Loaded only when it is opened, as the small interface has to stay small
+
+## Order
+
+Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
+
+# Left from 0.1.0-pre.7
 
 What was built for pre.7 is in the [change list](../CHANGELOG.md). All of it passed its tests; what follows can only be seen in the game.
 
 ## To try in the game
 
-- **Hotbars for mouse and keyboard:** half an hour with ours instead of the game's bar, and once with the extra ones beside it. When both are fine, "on trial" goes from their name
-- **"How do you want to play?"**, and picking up a controller while playing with the mouse ([styles.md](styles.md))
+- **The hotbars in fights**, and once the extra ones beside the game's bar. The first try and the first start were fine (2026-12-31). "On trial" goes from their name after part 1 of the plan above
+- **Picking up a controller while playing with the mouse** ([styles.md](styles.md))
 - **Tab and clicks for targets** ([targeting.md](targeting.md)): whether Shift+Tab also dodges, and which way of keeping an enemy is best
 - **The agents' window after a contract:** ours, on the missions
 - **The marks for AP and SP** on the experience line, also with a character at the highest level
