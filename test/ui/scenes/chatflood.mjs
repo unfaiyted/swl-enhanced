@@ -1,0 +1,13 @@
+// A fight: twenty lines a second for the page "Combat". Looked at from another page they cost no drawing; on their own page they are drawn a few times a second, and the newest is there soon.
+export default async ({ st, logs, run, check, fire, press, shot }) => {
+  const at = async (more = '') => { await fire('chatdrawn' + more, 120); const l = logs.filter(x => x.startsWith('DRAWN ')).pop() || ''; return { n: +(l.match(/^DRAWN (\d+)/) || [])[1], ms: +(l.match(/ms=([\d.]+)/) || [])[1], t: +(l.match(/at=(\d+)/) || [])[1], tab: (l.match(/tab=(\w+)/) || [])[1], due: / due=true /.test(l), newest: (l.match(/newest=(.*)$/) || [])[1] }; };
+  const say = (w, c, t, f = '') => st.chat.push([++st.h, w, c, f, t]), flood = async s => { for (let i = 0; i < s * 20; i++) { for (let k = 0; k < 2; k++) say('Combat', 'ChatGroupOutgoingEffectByMe', `You hit the target for ${1000 + st.h} damage, a blow of the usual kind`); await run(40); } };
+  await fire('hud'); await fire('chatwindow'); st.chat = []; st.h = 0; for (let i = 0; i < 30; i++) say('General', 'ChatgroupVicinity', `line ${i} and a few more words`, 'Ann'); say('Combat', 'ChatGroupOutgoingEffectByMe', 'the first'); st.w = 0; st.hear = true; await run(4500);
+  const a = await at(); check(`flood: begins on General (${a.tab}, drawn ${a.n})`, a.tab === 'General' && a.n > 0);
+  const h = st.h; await flood(5); await run(400); const b = await at(); check(`flood: ${st.h - h} lines for a page nobody looks at are not drawn (${b.n - a.n})`, b.n - a.n <= 1);
+  say('General', 'ChatgroupVicinity', 'somebody speaks', 'Ann'); await run(500); const c = await at(); check(`flood: a line for this page is there (${c.newest})`, /somebody speaks/.test(c.newest));
+  st.m = 15; await run(400); await press('right'); await run(400); st.m = 0; await run(400); const d = await at(); check(`flood: the other page has its lines at once (${d.tab}, ${d.newest})`, d.tab === "Combat" && /You hit/.test(d.newest || ""));
+  const g = st.h; await flood(5); await run(500); const e = await at(); check(`flood: on its own page a few drawings a second (${e.n - d.n} in ${e.t - d.t} ms, ${st.h - g} lines)`, e.n - d.n >= 5 && e.n - d.n <= (e.t - d.t) / 200 + 2); check(`flood: the newest line is there (${e.newest})`, (e.newest || "").includes(String(1000 + st.h - 1))); await shot('1040-flood');
+  const x = await at(), y = await at(':burst'), took = y.t - x.t; check(`flood: 50 lines one after another in ${took} ms at most: drawn ${y.n - x.n} times`, y.n - x.n <= took / 200 + 1); check('flood: and the rest wait for the next drawing', y.due);
+  const t = await at(':time'); console.log(`chat flood: one drawing takes ${t.ms} ms in the test's player`);
+};

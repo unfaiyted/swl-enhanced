@@ -89,5 +89,14 @@ Built, not yet tried in the game: [native.md](native.md).
 - **Memory over a long evening:** open addresses fell by 660 MB in 90 minutes with many changes of zone, quickly at first, then slowly, also in places visited before. What it is, whose it is, and whether `smallcache` helps
 - The first visit to an area: shaders made while you play
 
+## The chat, if drawing less is not enough
+
+Ours is Flash, the game's own is native code. First comes the change that draws only what is seen (scene `chatflood`), measured in a fight. If the chat still costs much, one of these, after a look at what each would take:
+
+- **Keep the lines when new ones come** instead of making the open tab anew: move them up and add only the new one
+- **The game's own chat window with a controller:** scrolling, tabs, choosing a line and its links there
+- **A chat window of our own in native code**, drawn by our DLL, with everything ours can do now
+- **Leave the fighting messages out of our window**, as a setting
+
 ## Later ideas
 - Merging new default bindings into an existing `swlpad.ini`

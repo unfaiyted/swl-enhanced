@@ -138,6 +138,8 @@ The large ones are opened a few times in an hour, so they are made at the openin
 
 ### In a fight (after the first `/pad cost 60`)
 
+**The chat was missing in that measurement.** Its lines come in through the loading of `chat.xml`, outside our step, so the meter did not see them. The client's own chat window is native code, ours is Flash: `SwlPadLog.take()` removed and rebuilt every visible line (two texts each, several formats) whenever any line came, also for a tab nobody looked at. Now a line for another tab draws nothing, and the open tab is drawn at most every 200 ms (`CALM`). The meter has two new parts, "chat: lines coming in" and "chat: lines drawn". Test: scene `chatflood`. What it cost in the game is not known yet.
+
 One minute, half of it a fight, measured in the game with the first version of the meter: 3.21 ms a step, of which up to 0.57 were the measuring; the slowest step 31 ms. What was changed after it, **not run in the game yet**:
 
 | part | ms a step, longest | what it did | now |
