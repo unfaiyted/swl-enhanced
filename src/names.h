@@ -18,7 +18,10 @@ inline void nameKeys(Config* c) { // after parseConfig, with a controller. Not [
         for (int i = 0; i < NBTN; i++) { bool shipped = false; for (auto& s : kShipped) { Bind k; if (ieq(s.layer, L.name) && button(s.button) == i && parseBind(s.key, &k) && GameKeys::same(k, L.tap[i])) shipped = true; } put(L.tap[i], side && slot(i), shipped); put(L.hold[i], side && slot(i), false); } }
     for (auto& p : c->page) for (auto& s : p) for (Bind& b : s) put(b, true, false);
 }
-enum { OWN, REAL, NOTHING }; // press the key as it stands in the file; another one, in out; or there is none
+enum { OWN, REAL, NOTHING, STRAIGHT }; // press the key as it stands in the file; another one, in out; or there is none. STRAIGHT: no key at all, see order.h
+inline bool straight(int i) { // may this command of the game be given to it without a key? Not where the client looks at the key itself, or may do so, or where the key has another duty: the reasons are in docs/controls.md
+    static const char* const no[] = {"Shortcutbar_2","Shortcutbar_4","Movement_Dodge","Movement_Forward","Movement_Backward","Movement_StrafeLeft","Movement_StrafeRight","Movement_TurnLeft","Movement_TurnRight","Movement_4everForwardToggle","Target_AutoAim","Toggle_Target_Mode","Chat_FastReply","Chat_FastTell"};
+    if (i < 0 || i >= GAMEMANY) return false; for (auto n : no) if (!strcmp(n, kGame[i].id)) return false; return true; }
 inline int realKey(const GameKeys& g, int as, Bind* out) {
     const int i = (as & ~SURE) - 1; const Bind own = usualOf(as); auto other = [&] { int w = g.exact(GameKeys::plain(own.vk), own.shift, own.ctrl, own.alt); return w >= 0 && w != i && g.how[w] == GameKeys::TOLD; }; *out = own;
     if (i < 0) return OWN; if (i >= GAMEMANY || g.how[i] == GameKeys::UNREAD) return other() ? NOTHING : OWN; if (g.how[i] != GameKeys::TOLD) return OWN; // nobody has said anything: as it comes

@@ -60,7 +60,7 @@ Until now R1 pressed Shift. Whoever had given the dodge another key in the game'
 - **The way** is the stick's as seen from the character, the nearest of the four. The client asks six times whether a walking key is down; for our call alone the answer is the stick's. Where the game has swapped the ways of the character, the stick's are swapped as well. With the stick at rest the client asks for the real keys as ever, and without one it sends nothing
 - One press is one call at most, never repeated, and the message is made and sent by the client. A press that the client's thread has not taken after 0.3 s is dropped. The log says what became of it (`dodge: handed to the game`, `dodge: the game does not allow it now`)
 - **If a place in the client is not found** (after an update of the game) R1 presses the key that the game has for the dodge, and Shift if nobody knows that. If it has none, the screen says so once
-- A dodge with the keyboard is untouched, and so are the hotbars for mouse and keyboard, which press the game's key
+- A dodge with the keyboard is untouched. In a slot of our hotbars for mouse and keyboard it goes in at the same place, and the client looks at the walking keys itself
 
 ## Trying it
 Changes: main menu > System > Controller, "Camera" for the free camera, "Targets" for the kept enemy. Then look at `swlpad.log` (`move:`, `keep:`) and `ClientLog.txt` (`target:`) in the game folder. Best in a quiet place, one setting at a time.

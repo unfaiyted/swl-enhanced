@@ -158,7 +158,8 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - **Taken from the game.** Somebody wants a key that the game uses for something else: use it here; use it here and give the game's use another key (`MoveToggle_Maps=K`: with K the DLL sends the game's key for the map); or choose another. The page "Keys" lists them with "Give back". All of it is in swlpad.ini, for each way by itself
 - **Buttons of the mouse** can be keys: middle, fourth, fifth, and instead of the game's bar also left and right. The wheel cannot: one turn is many presses, and the camera would lose its zoom
 - **Left and right button** each attack as in the game (`LeftClick=0`), attack nobody (`1`), or use a slot (`KeyA1=MOUSE1`). With a pointer they are for windows, and while a circle waits for its place, the left one sets it down. A slot with an ability keeps talking and doors; with something else the button does only that. Not together with `ViewButton`
-- **Dodge** can stand in a slot. It is one tap of the game's own key, so it goes where you walk. That key goes on working
+- **What stands in a slot goes to the game without a key**, see [controls.md](controls.md#actions-without-a-key). What is said here of sending the game's key is the way for when that is not possible
+- **Dodge** can stand in a slot. It goes where you walk. That key goes on working
 
 **How:** `typing.h` already stands between Windows and the game, and can hold back a real key while it lets ours through. A key map there turns 2 into the game's second slot. While you type in the chat, nothing is turned.
 

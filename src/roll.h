@@ -31,8 +31,10 @@ static bool find(HMODULE m) {
     U8* r = only(m, "8D 54 24 0C B8 ?? ?? ?? ?? C7 44 24 0C 12 00 00 00 E8 ?? ?? ?? ?? 53 6A 08 6A 24 8B F0 E8 ?? ?? ?? ?? 83 C4 0C 3B C3 74 24 89 70 04 89 58 08 89 58 0C 89 58 10 89 58 14 89 58 18 89 58 1C C7 00 ?? ?? ?? ?? C7 40 20"); char* o = *(char**)(s + 17); if (!r || *(U8**)(r + 0x47) != f || *(char**)(r + 5) != o + 4) return false; // command 12 is this one, and it is kept in that object
     char** gui = *(char***)(e + 1); if (!inside(keys) || !inside(gui) || !inside(o, 0x40)) return false; g_keys = keys; g_gui = gui; g_object = o; g_turned = t; g_send = g; swlpad_rollWas = q; return true;
 }
+static bool look() { // once, also for order.h
+    if (!g_tried) { g_tried = true; g_found = find(GetModuleHandleA(0)); g_log(g_found ? "dodge: goes to the game directly, whatever its key is" : "dodge: this client is not as expected, so it goes by its key"); } return g_found; }
 static void update(bool on) { // from the controller thread: only while a controller plays
-    if (on == g_on) return; if (on && !g_tried) { g_tried = true; g_found = find(GetModuleHandleA(0)); g_log(g_found ? "dodge: goes to the game directly, whatever its key is" : "dodge: this client is not as expected, so it goes by its key"); }
+    if (on == g_on) return; if (on) look();
     if (!g_found) return; if (on) { for (auto& c : g_calls) if (!patch::lead(c)) { for (auto& b : g_calls) patch::undo(b); g_found = false; g_log("dodge: could not be led through (%lu), so it goes by its key", GetLastError()); return; } } else for (auto& c : g_calls) patch::undo(c); g_on = on;
 }
 static void step() { // from the controller thread: what has become of it

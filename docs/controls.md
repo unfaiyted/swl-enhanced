@@ -71,22 +71,32 @@ The hotbar has four pages of 16 slots. The table above is page 1; the others sta
 - **Dodge:** tap R1 twice, the second press within half a second of the first. It dodges the moment the second press comes, with or without L2 / R2 held. One tap does nothing, and a press that changed the page does not count, so reaching for a page never dodges. Hotbar > Look > "Dodge" (`DodgeTwice=0`) brings back the single tap: on letting go of R1, or at once with L2 or R2 held. With "R1 and a shape change the page" off (`BarPages=0`), R1 dodges the moment it is pressed. It does not matter which key the dodge has in the game.
 - Any button can also have `PAGE1` to `PAGE4`. In `swlpad.ini` the pages are `[HoldLT2]`, `[HoldRT2]` to `[HoldLT4]`, `[HoldRT4]`.
 
-## Keys that you have changed in the game
+## Actions without a key
 
-A button in `swlpad.ini` has the key that something has in the game when nobody has changed any: `Y=SPACE` is jumping. If you have given jumping another key in the game's options, the button now presses that one. Not tried in the game yet.
+What stands on the hotbar or on a button is given to the game directly, so it does not matter which keys you have set in the game, or whether there is one. It counts for the controller and for our hotbars for mouse and keyboard. Read in the client's program and tested with a copy of it; not tried in the game yet.
 
-| Goes to the game without a key | Uses the key that the game has now |
-|---|---|
-| dodge | abilities 1 to 6, ultimate, gadget, potion, quick items 1 to 3, changing the weapon |
-| | jumping, sprinting, talking and opening, the help with aiming (L1), pointer or reticle (R3), walking (the left stick) |
-| | windows of the game: map, bags, abilities, lore, browser, vanity camera, crafting, agents, challenges, dressing room, auction house, group finder, friends, cabal, emotes; also when our menu opens them |
-| | the keyboard's keys for answering (R) and whispering (Ctrl+T), which open our chat line |
+**How** (`src/order.h`): every hotkey of the client, first or second key, ends in one place (0xB22D60) with the number of its command, once when it goes down and once when it goes up. We go in there, on the client's own thread, and ask the client for the number by the command's name. The command cannot tell the difference: it is asked the same things (may the character act, does it aim, is it alive), and it sends what it always sends. It comes no later than a key, as both wait for the same turn of the client's thread. One press is one press; a hitch loses none of them, but what is older than 1.5 s is dropped.
 
-- **A key that you put into the file yourself stays as it is,** if the game has something on it. Abilities and the like on the hotbar are always meant by their name
-- **Nothing has a key:** an ability is then used by our interface, as a click on the game's bar does it. For anything else the screen says once that no key is set for it
-- Not translated: Esc, Enter, the wheel, the mouse buttons for pointing, autorun on L3 (that is ours), F6 / F7 (our own keys for the game's enemy cycling, see targeting.md), and everything while there is a pointer (`[Cursor]`) or before the world (`[FrontEnd]`). The game tells its interface only the first key of a command
+| Action | Way now | Before | Why, or what speaks against a direct way |
+|---|---|---|---|
+| Dodge | direct | Shift | with a controller the way of the stick goes along, see [movement.md](movement.md#the-dodge-without-a-key) |
+| Abilities 1, 3, 5, 6, ultimate | direct | key | the client uses an ability when the key goes down and has nothing for when it goes up. So holding, channelled abilities, a circle on the ground and the next ability in line are the same. It is the call that a click on the game's bar ends in, without the way through the interface |
+| Abilities 2, 4 | mouse button | mouse button | not a key that anybody can change. The click also talks, opens doors and sets down a circle. With a pointer on the screen, or if you gave them a key: direct |
+| Gadget, potion, quick items, changing the weapon | direct | key | only going down counts |
+| Jumping, sprinting, talking and opening, drawing the weapon | direct | key | only going down counts |
+| Choosing people of the group, the target of a friend | direct | key | the same place |
+| Windows of the game, also from our menus; reports, screenshots | direct | key | the same place. A window's own switch (a variable of the interface) would leave out what the command asks first |
+| Walking | the game's key | the same | the client looks at the keys in every frame |
+| Help with aiming (L1) | the game's key | the same | it is held, and it was not found who looks at it |
+| Pointer or reticle (R3) | the game's key | the same | its command only counts going down, but whether the client also looks at Alt while it is held was not settled |
+| Answering, whispering | our chat line | the same | does not go to the game |
+| Items from the bags, mounts, pets, emotes, teleport, targets | our interface | the same | never had a key |
+| Esc, Enter, wheel, mouse buttons, F6 / F7 | fixed | the same | F6 / F7 are our own keys for the game's enemy cycling, see targeting.md |
+
+- **A key that you put into swlpad.ini yourself stays a key.** On the hotbar the names of the abilities and the like always mean the ability. Everything with a pointer (`[Cursor]`) or before the world (`[FrontEnd]`) is a key as well
+- **While you write in a text field of the game** nothing goes out. A key would have become a letter
+- **If a place in the client is not found** (after an update of the game) the key counts that the game has for the action now, then the one it comes with. The game says its keys a second or two after you enter the world. If something has no key, the screen says so once; an ability is then used by our interface. `swlpad.log` tells which way it is: `buttons: the game's commands are given directly` or `go by their keys`
 - `G` on Create + L1 and `K` on Options + R1 are nothing in the game as it comes. If you have given one of these keys to something, that button does nothing, so that Create + L1 does not dodge
-- The game says its keys a second or two after you enter the world, and again when you change one. Until then the usual keys count
 
 ## Hold another button
 

@@ -40,6 +40,7 @@
 #include "marks.h"
 #include "names.h"
 #include "roll.h"
+#include "order.h"
 #include "sweep.h"
 #include "early.h"
 #include "addons.h"
@@ -131,19 +132,22 @@ static void dodge(bool down) { // R1, with a controller. Directly if we know how
     pad::Bind b; int way = pad::rollWay(bars::g_theirs, false, &b); if (way == pad::NOROLL) { noKey(pad::gameKey("Movement_Dodge")); return; } if (held.vk) press(held, false);
     g_freed = freeShift(); bool to[4]; if (!typing::g_pointer && legacy::dodge(to)) go(to); held = b; press(b, true);
 }
+static bool give(int i, bool down) { // a command of the game without a key. false: a key has to do
+    if (!inWorld() || !(pad::straight(i) || (g_cfg.hotbars() && i == pad::gameKey("Movement_Dodge")))) return false; /* with a controller the dodge has its own way, see dodge() */ if (typing::g_field == 1 && down) return true; /* somebody writes in a text field of the game: a key would only be a letter there */ return order::send(i, down, g_wnd, typing::later); }
+static bool tap(int i) { if (!give(i, true)) return false; give(i, false); return true; }
 static struct { pad::Bind b; int n, way; } g_asked[128]; // what went out for each command of the game, which is what has to be let go of
 static void command(int as, bool down) { // a button that stands for a command of the game, see names.h
     const int i = (as & ~pad::SURE) - 1; if (i == pad::gameKey("Movement_Dodge") && as & pad::SURE) { dodge(down); return; } auto& a = g_asked[i & 127]; const pad::Bind own = pad::usualOf(as);
     if (down) {
-        if (!a.n) a.way = pad::realKey(bars::g_theirs, as, &a.b); a.n++;
+        const bool first = !a.n; if (first) { a.way = pad::realKey(bars::g_theirs, as, &a.b); if ((as & pad::SURE || a.way != pad::OWN) && pad::straight(i)) { if (steer::attack(own.vk) && !own.shift && !own.ctrl && !own.alt && !typing::g_pointer) legacy::attack(); /* before it goes out */ if (give(i, true)) a.way = pad::STRAIGHT; } } a.n++; /* a key of the player's own in the file stays a key */ if (a.way == pad::STRAIGHT && !first) return;
         if (a.way == pad::NOTHING) { if (i < 6) mapped(pad::ABILITY1 + i, true); else noKey(i); return; }
-        if (a.way == pad::REAL) { if (steer::attack(own.vk) && !own.shift && !own.ctrl && !own.alt && !typing::g_pointer) legacy::attack(); if (own.vk == 'F' && !own.ctrl) { loot::g_usedAt = GetTickCount(); if (g_cfg.tabTarget) { g_useId = 8; g_uses++; } } if (a.b.shift || a.b.vk == VK_LSHIFT) g_freed = freeShift(); press(a.b, true); return; } // as mapped() does it for the usual keys
-    } else { if (!a.n) return; a.n--; if (a.way == pad::NOTHING) return; if (a.way == pad::REAL) { press(a.b, false); return; } }
+        if (a.way == pad::REAL || a.way == pad::STRAIGHT) { if (a.way == pad::REAL && steer::attack(own.vk) && !own.shift && !own.ctrl && !own.alt && !typing::g_pointer) legacy::attack(); if (own.vk == 'F' && !own.ctrl) { loot::g_usedAt = GetTickCount(); if (g_cfg.tabTarget) { g_useId = 8; g_uses++; } } if (a.way == pad::STRAIGHT) return; if (a.b.shift || a.b.vk == VK_LSHIFT) g_freed = freeShift(); press(a.b, true); return; } // as mapped() does it for the usual keys
+    } else { if (!a.n) return; a.n--; if (a.way == pad::NOTHING) return; if (a.way == pad::STRAIGHT) { if (!a.n) give(i, false); return; } if (a.way == pad::REAL) { press(a.b, false); return; } }
     if (down) { if (a.b.shift) mapped(VK_LSHIFT, true); if (a.b.ctrl) mapped(VK_LCONTROL, true); if (a.b.alt) mapped(VK_LMENU, true); mapped(a.b.vk, true); } else { mapped(a.b.vk, false); if (a.b.alt) mapped(VK_LMENU, false); if (a.b.ctrl) mapped(VK_LCONTROL, false); if (a.b.shift) mapped(VK_LSHIFT, false); }
 }
-static bool attacks() { for (int i = 0; i < 8; i++) if (g_asked[i].n && g_asked[i].way == pad::REAL) return true; return false; } // an ability is held by another key than the usual one
+static bool attacks() { for (int i = 0; i < 8; i++) if (g_asked[i].n && (g_asked[i].way == pad::REAL || g_asked[i].way == pad::STRAIGHT)) return true; return false; } // an ability is held by another key than the usual one
 static bool tapCommand(const pad::Bind& b) { // one tap of the game's key for what usually has this one. false: that is no command of the game
-    int as = pad::nameOf(b); if (!as || g_cfg.mode != pad::CONTROLLER) return false; pad::Bind k; if (pad::realKey(bars::g_theirs, as | pad::SURE, &k) == pad::NOTHING) { noKey(as - 1); return true; } press(k, true); Sleep(60); press(k, false); return true; }
+    int as = pad::nameOf(b); if (!as) return false; if (tap(as - 1)) return true; if (g_cfg.mode != pad::CONTROLLER) return false; pad::Bind k; if (pad::realKey(bars::g_theirs, as | pad::SURE, &k) == pad::NOTHING) { noKey(as - 1); return true; } press(k, true); Sleep(60); press(k, false); return true; }
 static void mapped(int vk, bool down) { // Mapper output
     if (vk > pad::COMMANDS && vk < pad::COMMANDS + 256) { command(vk - pad::COMMANDS, down); return; }
     if (vk == VK_MBUTTON && g_cfg.autoRun && !typing::g_pointer) { if (down) ran(g_run.toggle(), "its button"); return; } // the game's key for it, which nobody can look at
@@ -151,7 +155,7 @@ static void mapped(int vk, bool down) { // Mapper output
     if (down && vk < 0x100 && steer::attack(vk) && !typing::g_pointer) legacy::attack();
     if (vk == 'F' && down) loot::g_usedAt = GetTickCount();
     if (vk == VK_RETURN && typing::g_ours && typing::g_ready && !typing::g_pointer && typing::g_field != 1) { if (down && !typing::g_on) typing::open(L"", 0, "controller"); return; } // Enter would open the game's own line, which is hidden
-    if (vk == pad::DODGE) { mapped(VK_LSHIFT, down); return; } if (vk >= pad::ABILITY1 && vk <= pad::NOKEY) { g_useId = 13 + vk - pad::ABILITY1; g_uses++; return; } // 13 to 18: the game has no key for this ability, so the UI uses it as a click on the game's bar does. 19: nor for this, and there is no other way
+    if (vk == pad::DODGE) { mapped(VK_LSHIFT, down); return; } if (vk >= pad::ABILITY1 && vk < pad::NOKEY && inWorld() && typing::g_field != 1 && order::send(vk - pad::ABILITY1, true, g_wnd, typing::later)) { order::send(vk - pad::ABILITY1, false, g_wnd, typing::later); return; } if (vk >= pad::ABILITY1 && vk <= pad::NOKEY) { g_useId = 13 + vk - pad::ABILITY1; g_uses++; return; } // 13 to 18: the game has no key for this ability, so the UI uses it as a click on the game's bar does. 19: nor for this, and there is no other way
     if (vk < 0x100) { hold(vk, down, g_slot); if (vk == 'F' && down && g_cfg.tabTarget) { g_useId = 8; g_uses++; } } // the game's key needs the reticle on somebody; the UI does it for the chosen target
     else if (vk == pad::WHEELUP || vk == pad::WHEELDOWN) { bool in = vk == pad::WHEELUP; if (typing::g_pointer || !(inWorld() && zoom::nudge(in ? -1.f : 1.f))) wheel(in ? WHEEL_DELTA : -WHEEL_DELTA); } // with a pointer it scrolls windows
     else if (vk == pad::OVERLAY) g_overlay = !g_overlay; else if (vk == pad::MENU) g_wantMenu = 1; else if (vk == pad::BAGS) g_wantMenu = 2; else if (vk == pad::MAINMENU) g_wantMenu = 3;
@@ -330,7 +334,10 @@ static void clicked(bool pointer, int& page) { // a click on the hotbar. With a 
     else { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); if (b.alt) hold(VK_LMENU, true); mapped(b.vk, true); Sleep(60); mapped(b.vk, false); if (b.alt) hold(VK_LMENU, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); }
 }
 // Our hotbars for mouse and keyboard, instead of the game's bar (Mode=1) or beside it (Mode=2 with HotbarTrial=1 and Extra=1): what the keys and clicks of the player ask for, every time round.
-static bool g_deskOn;
+static bool g_deskOn; static unsigned char g_went[pad::KeyMap::ALL]; // which command of the game went out for a slot without a key, and 1: that is what has to end, also if the slot has something else by then
+static bool deskGive(int slot, bool down) { // false: a key has to do. A key of the game's that was moved goes in the same way
+    auto& went = g_went[slot]; if (!down) { if (!went) return false; give(went - 1, false); went = 0; return true; }
+    const int i = slot >= pad::KeyMap::OURS ? slot - pad::KeyMap::OURS : pad::nameOf(g_cfg.desk.act[slot]) - 1; if (!give(i, true)) return false; went = (unsigned char)(i + 1); return true; }
 static int g_mod; static DWORD g_modUp; static void modUp() { if (g_mod) hold(g_mod, false); g_mod = 0; }
 static void deskKey(const pad::Bind& b, bool down) { // the game's own key instead, held for as long as the player holds theirs, as with a button of the controller
     if (b.vk >= 0x100) { if (down) mapped(b.vk, true); return; }
@@ -343,14 +350,14 @@ static void deskKey(const pad::Bind& b, bool down) { // the game's own key inste
 static bool deskMouse() { // with ViewButton or NoAttack: does the mouse work as with a hotbar now? Only in the world, in front, and once the UI of this style is there: without it nobody would hear the clicks, so they stay the game's
     const bool may = g_cfg.mode == pad::DESK && typing::g_field >= 0 && inWorld() && bars::front(); mouse::g_tells = may && g_cfg.desk.clickTarget; { const auto& d = g_cfg.desk; bool slot = false; for (int i = 0; i < pad::Desk::SLOTS && may && !d.turns(); i++) slot |= d.key[i].vk == VK_LBUTTON || d.key[i].vk == VK_RBUTTON; noattack::update(may && (d.quiet(0) || d.quiet(1) || slot), d.quiet(0), d.quiet(1)); bars::way(noattack::g_on); } return mouse::g_row = may && g_cfg.desk.turns();
 }
-static void deskLeave(const char* why) { bars::forget(); releaseAll(); uint32_t none = 0; place::step(g_cfg, none, 0, false, g_picWnd, GetTickCount()); mouse::g_circle = false; logf_("hotbar: keys let go, %s", why); }
+static void deskLeave(const char* why) { bars::forget(); for (int i = 0; i < pad::KeyMap::ALL; i++) deskGive(i, false); releaseAll(); uint32_t none = 0; place::step(g_cfg, none, 0, false, g_picWnd, GetTickCount()); mouse::g_circle = false; logf_("hotbar: keys let go, %s", why); }
 static void deskStep(pad::Menu& menu, DWORD tick) {
     const bool on = g_cfg.hotbars(); if (on != g_deskOn) { g_deskOn = bars::g_on = on; typing::g_turn = on ? bars::turn : 0; typing::g_clicked = on ? bars::click : 0; typing::g_field = -1; g_act = {}; bars::forget(); if (on) logf_(g_cfg.mode == pad::DESK ? "our hotbars for mouse and keyboard" : "extra hotbars, the game's bar and its keys stay"); else deskLeave("another style"); } if (!on) return;
     static bool was; static DWORD altUp; const bool front = bars::front(), world = inWorld(); if (!world) typing::g_field = -1; if (typing::g_field < 0) g_hit = 0; else if (!g_hit) g_hit = 127; /* p in state.xml: 0 asks the UI to say whether somebody types; 63 is no slot */ bars::look(world, menu.open != 0, tick); if (altUp && (LONG)(tick - altUp) >= 0) { altUp = 0; hold(VK_LMENU, false); } if (g_mod && (LONG)(tick - g_modUp) >= 0) modUp(); if (int vk = bars::g_asked) { bars::g_asked = 0; g_useId = 20 + vk; g_uses++; } // 22 and 24 to 26: that button of the mouse, for the window that waits for a key
     if (was && !(front && world)) { deskLeave(front ? "not in the world" : "another window"); altUp = 0; g_mod = 0; g_act = {}; } was = front && world; if (!was) return; { uint32_t none = 0; place::step(g_cfg, none, 0, true, g_picWnd, tick); mouse::g_circle = place::g_who.up; }
-    bars::check(tick, coreHolds); for (pad::KeyMap::Event e; bars::take(e);) { static int lines; if (e.slot == pad::KeyMap::MODIFIER) { if (e.act.vk == VK_LSHIFT) { if (e.down) deskKey(e.act, true); } else { if (e.down) freeShift(); hold(e.act.vk, e.down); } continue; } if (e.slot == pad::KeyMap::TARGET) { mapped(e.act.vk, true); continue; } if (e.slot < 0) { if (!altUp) { hold(VK_LMENU, true); altUp = tick + 60; } continue; } if (e.down && e.slot < pad::KeyMap::OURS) { g_hit = (g_hit / 64 + 1) * 64 + e.slot; if (lines++ < 20) logf_("hotbar: a key for slot %c%d", 'A' + e.slot / 12, e.slot % 12 + 1); } if (e.act.vk) deskKey(e.act, e.down); }
+    bars::check(tick, coreHolds); for (pad::KeyMap::Event e; bars::take(e);) { static int lines; if (e.slot == pad::KeyMap::MODIFIER) { if (e.act.vk == VK_LSHIFT) { if (e.down) deskKey(e.act, true); } else { if (e.down) freeShift(); hold(e.act.vk, e.down); } continue; } if (e.slot == pad::KeyMap::TARGET) { mapped(e.act.vk, true); continue; } if (e.slot < 0) { if (!altUp) { hold(VK_LMENU, true); altUp = tick + 60; } continue; } if (e.down && e.slot < pad::KeyMap::OURS) { g_hit = (g_hit / 64 + 1) * 64 + e.slot; if (lines++ < 20) logf_("hotbar: a key for slot %c%d", 'A' + e.slot / 12, e.slot % 12 + 1); } if (e.act.vk && !deskGive(e.slot, e.down)) deskKey(e.act, e.down); }
     static LONG taps; if (LONG t = mouse::g_taps; t != taps) { taps = t; g_useId = 12; g_uses++; } // a click with the pointer of the game, see SwlPadDeskTarget.use
-    if (g_act.vk) g_act = pad::deskAct(g_act) ? bars::g_theirs.real(g_act) : pad::Bind(); int page = 0; clicked(cursor::shown(), page);
+    if (g_act.vk && pad::deskAct(g_act) && (LONG)(GetTickCount() - g_actAt) < 400 && tap(pad::nameOf(g_act) - 1)) g_act = {}; if (g_act.vk) g_act = pad::deskAct(g_act) ? bars::g_theirs.real(g_act) : pad::Bind(); int page = 0; clicked(cursor::shown(), page);
     static DWORD next; if ((LONG)(tick - next) >= 0) { next = tick + 20; sendState(0, menu); }
 }
 static void reloadStep(const pad::Menu& menu, bool native, bool buttons, DWORD tick) { // for tools/dev, every time round, with any controls and also without a controller. As careful as AutoReload, and it presses the same keys
@@ -415,7 +422,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            firstminute::update(g_host->dir, g_ini); early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keeps() : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); roll::update(g_cfg.mode == pad::CONTROLLER && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
+            firstminute::update(g_host->dir, g_ini); early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keeps() : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); if (g_cfg.hotbars() || g_cfg.mode == pad::CONTROLLER) order::look([](int i) { return pad::kGame[i].id; }); roll::update(g_cfg.mode == pad::CONTROLLER && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
