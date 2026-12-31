@@ -1,9 +1,9 @@
-// Mode=2: the game's own controls. This UI puts back what it has changed and hands over to the small one, SwlPadSmall (docs/native.md).
+// Mode=2, and Mode=1 with our hotbars for keys (docs/styles.md): the game's own controls. This UI puts back what it has changed and hands over to the small one, SwlPadSmall (docs/native.md).
 import com.GameInterface.DistributedValue;
 class SwlPadMode {
     static var NATIVE:Number = 2; static var left:Boolean = false; // left: we have handed over, and only wait to be unloaded
     static var ASK:String = "Cross again: the hotbar, our windows and the controller go away until you type /padmode in the chat.";
-    static function wanted():Boolean { return SwlPadCfg.num("Settings.Mode") == NATIVE; }
+    static function wanted():Boolean { var m:Number = SwlPadCfg.num("Settings.Mode"); return m == NATIVE || m == 1; }
     static function print(s:String):Void { _global.com.GameInterface.UtilsBase.PrintChatText(s); }
     static function choose(host:SwlPadBar, w:String):Void { // /padmode
         w = w.toLowerCase(); if (w == "controller" || w == "pad") { print("The controller is on already. /padmode switches to the game's own controls."); return; } if (w != "" && w != "game" && w != "native") { print("/padmode  or  /padmode game, /padmode controller"); return; } go(host);

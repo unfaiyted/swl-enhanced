@@ -48,7 +48,7 @@ static volatile LONG g_held, g_pressed, g_lx, g_ly, g_ry, g_pad /* 0 none, 1 wit
 
 // ---------- which controls are used in the game: Mode in swlpad.ini ----------
 static char g_ini[MAX_PATH + 32]; static volatile LONG g_mode; static bool g_unsaved; // unsaved: the file could not be changed
-static int modeNow() { return GetPrivateProfileIntA("Settings", "Mode", 0, g_ini) == 2 ? 2 : 0; }
+static int modeNow() { int m = GetPrivateProfileIntA("Settings", "Mode", 0, g_ini); return m == 2 || m == 1 ? 2 : 0; /* 1: mouse and keyboard as well, with our hotbars */ }
 static bool setMode(int m) { // only this line of the file and the one below, as the game's menu does it
     static char t[65536]; FILE* f = fopen(g_ini, "rb"); if (!f) return false; size_t n = fread(t, 1, sizeof t - 1, f); fclose(f); t[n] = 0; if (!n || n >= sizeof t - 1 || strlen(t) != n || !pad::setIni(t, sizeof t, "Settings", "Mode", m == 2 ? "2" : "0")) return false;
     if (GetPrivateProfileIntA("Settings", "Setup", 0, g_ini) == 1 && !pad::setIni(t, sizeof t, "Settings", "Setup", "0")) return false; // whoever chooses here has answered "How do you want to play?", so the game does not ask it any more

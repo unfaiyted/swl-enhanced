@@ -36,7 +36,7 @@ class SwlPadSmall {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; addons = []; list = []; last = {};
         for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var t:Object = c.attributes;
             if (t.k != undefined) { v[t.k] = String(t.v); if (t.t != undefined) addons.push({key:t.k, title:t.t, main:t.y == undefined, kind:t.y == undefined ? "b" : t.y, def:t.y == undefined ? 0 : Number(t.d), low:Number(t.a), high:Number(t.b), step:Number(t.s), runs:Number(t.r), about:t.i}); } else if (t.n != undefined) list.push({name:t.n, help:t.h}); }
-        values = v; if (num("Settings.Mode", 0) != 2) { leave(); return; } button.config(); page.config(); setup.config();
+        values = v; if (num("Settings.Mode", 0) != 2 && num("Settings.Mode", 0) != 1) { leave(); return; } button.config(); page.config(); setup.config();
         var o:Array = []; for (var i:Number = 0; i < addons.length; i++) if (addons[i].runs == 3 && num(addons[i].key, 0) != 0) o.push(addons[i].title); if (o.length && !warned) { warned = true; print("The game ended early twice in a row, so these addons stay off: " + o.join(", ") + ". /pad turns them on again."); }
     }
     function turnOn(key:String):Void { for (var i:Number = 0; i < addons.length; i++) if (addons[i].key == key) addons[i].runs = 1; change(key, "1"); } // kept off by the DLL, and wanted all the same

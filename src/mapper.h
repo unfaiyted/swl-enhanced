@@ -18,9 +18,19 @@ inline void straighten(float& x, float& y, float share) {
     float a = x < 0 ? -x : x, b = y < 0 ? -y : y; if (share <= 0 || a == b) return; float& small = a < b ? x : y; float most = a < b ? b : a, least = a < b ? a : b;
     float rest = (least - share * most) / (1 - share); small = rest <= 0 ? 0 : small < 0 ? -rest : rest;
 }
-enum { CONTROLLER = 0, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. 1 is kept free for our windows without a controller
+enum { CONTROLLER = 0, DESK = 1, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. DESK: mouse and keyboard with our hotbars (docs/styles.md), only while HotbarTrial=1; without that it is NATIVE
+inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+struct Desk { // [Style1]: A1 to E12 what is in the slots of the five hotbars, OnA to OnE which are there, KeysA to KeysE the keys of a whole one, KeyA1 to KeyE12 another key for one slot. The rest of the section is the UI's
+    enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], freeClicks, clickWay, keepTarget;
+    Bind keyOf(int i) const { // 1 to 0, - and = in a row on the keyboard
+        static const int row[WIDE] = {'1','2','3','4','5','6','7','8','9','0',0xBD,0xBB}; if (key[i].vk) return key[i]; int k = keys[i / WIDE]; Bind b = {}; if (k <= NOKEYS || k > ALTED) return b; b.vk = row[i % WIDE]; b.shift = k == SHIFTED; b.ctrl = k == CTRLED; b.alt = k == ALTED; return b; }
+};
+inline int deskBar(const char* s, const char* word) { size_t n = strlen(word); for (size_t i = 0; i < n; i++) if (lower(s[i]) != lower(word[i])) return -1; int r = lower(s[n]) - 'a'; return r >= 0 && r < Desk::BARS && !s[n + 1] ? r : -1; } // "OnC" with "On" is 2
+inline int deskSlot(const char* s, bool* key) { // "B3" is 14, "KeyB3" too, with key set; -1: neither
+    *key = lower(s[0]) == 'k' && lower(s[1]) == 'e' && lower(s[2]) == 'y'; if (*key) s += 3; int r = lower(s[0]) - 'a', n = 0; if (r < 0 || r >= Desk::BARS || s[1] < '1' || s[1] > '9') return -1;
+    n = s[1] - '0'; if (s[2]) { if (s[2] < '0' || s[2] > '9' || s[3]) return -1; n = n * 10 + s[2] - '0'; } return n <= Desk::WIDE ? r * Desk::WIDE + n - 1 : -1; }
 struct Config {
-    int mode;
+    int mode, trial; Desk desk;
     Layer layer[MAXLAYER]; int layers; uint32_t layerKeys; // layer[0] is [Buttons]
     int cursorLayer;                                  // [Cursor], looked at before [Buttons] while the game shows a pointer
     Layer front; int frontEnd, loginClip;                        // [FrontEnd], the only one in use before the world, see front.h. loginClip: see early.h
@@ -31,7 +41,6 @@ struct Config {
 };
 typedef void (*LogFn)(const char*, ...);
 
-inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 inline bool ieq(const char* a, const char* b) { while (*a && lower(*a) == lower(*b)) a++, b++; return lower(*a) == lower(*b); }
 inline int button(const char* s) { for (int i = 0; i < NBTN; i++) if (kBtn[i] && ieq(s, kBtn[i])) return i; return -1; }
 
@@ -71,7 +80,7 @@ inline char* trim(char* s) {
     while (*s == ' ' || *s == '\t') s++;
     char* e = s + strlen(s); while (e > s && strchr(" \t\r\n", e[-1])) *--e = 0; return s;
 }
-// Mode=2: whatever of ours changes the game's controls is off, whatever else the file says. Notices, the clean-up of the UI's memory (sweep) and the addons stay.
+// Mode=2, and Mode=1 as well: whatever of ours changes the game's controls is off, whatever else the file says. Notices, the clean-up of the UI's memory (sweep) and the addons stay.
 inline void onlyNative(Config* c) {
     c->frontEnd = c->loginClip = c->pointer = c->freeCam = c->keepTarget = c->tabTarget = c->ourLoot = c->directChat = c->freeMouse = c->ignoreMouse = c->showMouse = c->evenCam = c->keepTilt = c->overlay = c->zoomStick = c->autoRun = c->autoReload = 0; c->zoomOut = 100;
 }
@@ -82,7 +91,8 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->frontEnd = 1; c->loginClip = 2; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
     c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = c->evenCam = c->keepTilt = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
-    enum { FRONT = 100, PAGES = 200 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
+    { static const char* A[] = {"Q","MOUSE1","1","MOUSE2","2","E","Z","C","TAB","SHIFT+1","SHIFT+2","SHIFT+3"}; for (int i = 0; i < Desk::WIDE; i++) parseBind(A[i], &c->desk.act[i]); c->desk.on[0] = c->desk.on[1] = c->desk.clickWay = 1; c->desk.keys[0] = Desk::PLAIN; c->desk.keys[1] = Desk::ALTED; }
+    enum { FRONT = 100, PAGES = 200, STYLE = 300 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
         next = strchr(line, '\n'); if (next) *next++ = 0;
@@ -92,7 +102,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             if (ieq(s, "Settings")) { settings = true; continue; }
             if (ieq(s, "Buttons")) { sec = 0; continue; }
             if (ieq(s, "Bar") || ieq(s, "HUD") || ieq(s, "Quests") || ieq(s, "Chat") || ieq(s, "Cast") || ieq(s, "CastTarget") || ieq(s, "Map") || ieq(s, "Party") || ieq(s, "Health") || ieq(s, "Target") || ieq(s, "Xp") || ieq(s, "Dodge") || ieq(s, "Loot") || ieq(s, "Moved") || ieq(s, "Addons")) continue; // for the on-screen UI, see settings.h
-            if (ieq(s, "FrontEnd")) { sec = FRONT; continue; }
+            if (ieq(s, "FrontEnd")) { sec = FRONT; continue; } if (ieq(s, "Style1")) { sec = STYLE; continue; }
             if (ieq(s, "TabTarget")) {
                 if (!c->tabLayer && c->layers < MAXLAYER) { c->tabLayer = c->layers++; Layer& L = c->layer[c->tabLayer]; L.mask = 1u << 31; snprintf(L.name, sizeof L.name, "TabTarget"); }
                 sec = c->tabLayer ? c->tabLayer : -1; continue;
@@ -136,7 +146,11 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"SmoothUI")) c->sweep = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"CameraFollow")) c->camFollow = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f; else if (ieq(s,"EvenCamera")) c->evenCam = (int)f; else if (ieq(s,"KeepTilt")) c->keepTilt = (int)f;
-            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) c->mode = f == NATIVE ? NATIVE : CONTROLLER; else if (ieq(s,"Setup")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"Updates") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
+            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) { int m = (int)f; c->mode = m == NATIVE || m == DESK ? m : (int)CONTROLLER; } else if (ieq(s,"HotbarTrial")) c->trial = (int)f; else if (ieq(s,"Setup")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"Updates") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
+        } else if (sec == STYLE) {
+            bool isKey; int i = deskSlot(s, &isKey), n; if (i >= 0) { Bind k; if (!*v) continue; if (!parseBind(v, &k)) log("config: unknown key '%s' for %s", v, s); else (isKey ? c->desk.key : c->desk.act)[i] = k; }
+            else if ((n = deskBar(s, "On")) >= 0) c->desk.on[n] = atoi(v) != 0; else if ((n = deskBar(s, "Keys")) >= 0) c->desk.keys[n] = atoi(v);
+            else if (ieq(s,"FreeClicks")) c->desk.freeClicks = atoi(v); else if (ieq(s,"ClickWay")) c->desk.clickWay = atoi(v) == 2 ? 2 : 1; else if (ieq(s,"KeepTarget")) c->desk.keepTarget = atoi(v); // the rest is for the UI
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
@@ -152,7 +166,8 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         if (!l && c->layers < MAXLAYER) { c->pageKey = !(c->layerKeys >> RB & 1); l = c->layers++; c->layer[l].mask = 1u << RB; c->layerKeys |= 1u << RB; snprintf(c->layer[l].name, sizeof c->layer[l].name, "HoldRB"); }
         static const int at[4] = {15, 13, 12, 14}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
     }
-    if (c->mode == NATIVE) onlyNative(c);
+    if (c->mode == DESK && !c->trial) c->mode = NATIVE; // not by accident
+    if (c->mode != CONTROLLER) onlyNative(c);
 }
 
 // Turns button state into key events. sink(vk, down); wheel/overlay pseudo keys only get down events.

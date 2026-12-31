@@ -73,17 +73,40 @@ The five passive abilities are never pressed, so they are not on the bar.
 
 The second row is ours: any usable item from the bags, mounts, pets, emotes, and commands. The cross hotbar can do all of that today. It starts empty.
 
-- Up to four rows, 12, 10, 8 or 6 slots wide; also upright. Default: two rows of 12
+- **One to five hotbars of 12 slots** (the user, 2026-12-30; before, the plan was up to four rows). See "Five hotbars" below
 - **No pages.** With 12 real slots there is nothing to hide on a second page
 - Changing the weapon and dodging stay keys. They are no slots in the game
 
+### Five hotbars
+
+Decided by the user on 2026-12-30, after the rest of this plan. Where the two differ, this counts.
+
+- One to five hotbars, each switched on by itself. 12 slots each, because the twelve real slots fill one exactly; fewer can be shown. At first the first two are on
+- Each has its own shape, by the number of columns: 12x1, 6x2, 4x3, 3x4, 2x6, 1x12. The rows follow from it
+- Each has its own place and size, moved with the mouse
+- Each has its own keys: none, the row 1 to =, or that row with Shift, Ctrl or Alt. The name of the key stands small on the slot. A click always works. If a key belongs to two slots, or to something of the game, the player is told
+- Every slot takes what the cross hotbar can hold: abilities, gadget, potion, items, mounts, pets, emotes. Filled by dragging and from a list. A lock keeps a slip of the mouse from moving anything
+- A hotbar that is off is not made and costs nothing. More hotbars must not mean more work in each frame: only slots in which something moves are looked at there
+
 ### Keys
+
+- Shift is offered because the user wants it. Shift alone is still the game's dodge, so the settings say what comes with it
 
 - 1 to = for the first row, **Alt** with them for the second
 - **Shift does not work for the second row:** Shift alone is the game's dodge. Alt is free in this style, because the pointer is always there
 - Q, E, Z and C keep working as well, unless you give them away
 - The name of the key stands on the slot. Where the game's own key is used, the game tells its name, also on other keyboard layouts (`<variable name='hotkey_short:Shortcutbar_1'/>`)
 - Another key: point at a slot, press "Change key", press the key. If it is taken, the window says by what
+
+**Built** (`src/keymap.h`, `src/desk.h`), only with `Mode=1` and `HotbarTrial=1`:
+
+- `[Style1]` holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default
+- The real key is kept from the game, down and up, and the controller's thread sends the game's own instead, within about 5 ms, for as long as yours is held. What the keyboard repeats does nothing. A key that began for the game stays the game's until it is up
+- Nothing is turned while a text field has the keyboard, for 0.4 s after Enter or /, while the game shows a pointer or a window of ours is open, for 0.3 s after the game came to the front, outside the world, and until the UI of this style has said that nobody types. So without that UI, or if it dies, the keys are the game's
+- An empty slot takes no key. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go
+- Ctrl is the game's help with aiming and is held beside other keys: Ctrl+2 counts as 2 unless a slot has Ctrl+2
+- The second and fourth ability are a click marked as ours. It is only sent while the mouse is over the game
+- Nothing is written into the game's own list of keys. After a crash, and without our files, every key is the game's
 
 **How:** `typing.h` already stands between Windows and the game, and can hold back a real key while it lets ours through. A key map there turns 2 into the game's second slot. While you type in the chat, nothing is turned.
 
@@ -234,7 +257,7 @@ Every piece can be installed alone and is of use alone.
 | 3 | First start and cards; installers ask nothing (**built** with two cards, not tried in the game) | middle | low | new `SwlPadSmallSetup`, `install.*` | scene with mouse, keys, controller; update keeps the style |
 | 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
 | 5 | Slots and cooldowns in a class of their own (**built**, the comparison of the pictures, `test/ui/same.sh 2847237`, has not run yet) | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
-| 6 | Key map in the DLL | middle | middle | `typing.h`, new `keymap.h` | core tests: held, released, typing, focus lost |
+| 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
 | 7 | Mouse: clicks free, view with the right button, circle | middle | high | `mouse.h`, new `desk.h` | core tests; then by hand |
 | 8 | The hotbar, style 1, `SwlPadDesk.swf` | large | middle | new `SwlPadRow`, `SwlPadDesk`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
 | 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |

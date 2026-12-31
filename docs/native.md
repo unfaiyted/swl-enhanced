@@ -5,9 +5,10 @@
 | Mode | What you get |
 | --- | --- |
 | 0, or not in the file | Controller: everything as before |
+| 1 | With `HotbarTrial=1`: as 2, and our hotbars for keys |
 | 2 | The game's own controls: its own screen, keys and mouse. Only the core, the addons, notices and updates of ours are left |
 
-1 is kept free for "our windows with mouse and keyboard", see the end of this page.
+1 is on trial: mouse and keyboard with our own hotbars, see [styles.md](styles.md). It only counts with `HotbarTrial=1`; without that it is the same as 2.
 
 ## The first start
 

@@ -29,6 +29,7 @@ The game imports one function from `faultrep.dll`, so a DLL of that name in its 
 | `addon.h`, `addons.h` | what addons see, and the host that loads, reloads and draws them ([addons.md](addons.md)) |
 | `cards.h` | reads what an addon says about its settings (`cards.ini`) |
 | `rumble.h`, `motors.h` | the controller's motors: mixing, stopping, and the service for addons ([rumble.md](rumble.md)) |
+| `keymap.h`, `desk.h` | the keys of our hotbars for mouse and keyboard: the rules, and the thread of the client they are asked on ([styles.md](styles.md)) |
 | `click.h` | which presses in our screens are felt, and what the UI corrects about it |
 | `stage.h`, `stagehand.h` | the developer's stage: what it may open and press and when it ends, and the mode in which the player plays and is filmed; its Windows side ([stage.md](stage.md)). The director's camera and card are in `addons/stage` ([showcase.md](showcase.md)) |
 | `dev.h`, `devhand.h` | our own chat commands for `tools/dev`: the list, when an answer is complete, and putting back after a sequence; its Windows side ([stage.md](stage.md#commands-from-a-shell-toolsdev)) |
