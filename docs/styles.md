@@ -156,6 +156,14 @@ The two abilities still need a way in. Without a restart: the key map sends a cl
 - **Open, and it decides how good this gets:** does the server count a hit on a kept target that is not under the reticle? The same question stands in [targeting.md](targeting.md). If not, you still have to turn towards the enemy. The hotbar then works all the same, only the classic feeling is less
 - The client's free camera (`legacy.h`) is driven by the stick today. Whether A and D should turn or step aside is a setting; default: as the game has it, a step
 
+**Built** (`mouse.h`, `noattack.h`), and off until the study: `[Style1] FreeClicks=0` leaves mouse, clicks and pointer to the game, and the pointer comes with Alt.
+
+- `FreeClicks=1`: the pointer is always there. The game hears nothing of the left and right button; wheel, middle and side buttons stay its own. While an ability waits for its place on the ground the left button is the game's and sets it down
+- Hold right and move 3 points or more: the view turns by as much as the hand moves, the pointer is out of sight, and it is back at its place when you let go
+- `ClickWay=2`: the other way. The view stays on the mouse as in the game; the numbers of the two slots point to the empty slot 107 for a real click, so it talks and opens doors and does not attack. Ours still use slots 101 and 103
+- `KeepTarget=1` keeps an enemy when the reticle finds nobody, `2` also when it finds another and you have chosen yours. 0, the game's way, until the study
+- All of it ends with the style, without our UI, in another window and with a pointer of the game: then the mouse is the game's at once. Nothing is written to a file of the game
+
 ### Tab and the mouse buttons are two settings
 
 Decided on 2026-12-30:
@@ -258,7 +266,7 @@ Every piece can be installed alone and is of use alone.
 | 4 | **Study in the game:** pointer without a controller, turning with the right button, hits on a kept target | small | this is where it can fail | a test build | by hand, half an hour, see below |
 | 5 | Slots and cooldowns in a class of their own (**built**, the comparison of the pictures, `test/ui/same.sh 2847237`, has not run yet) | middle | middle: today's bar must not change | `SwlPadBar`, new `SwlPadAction` | pictures of the cross hotbar before and after are equal |
 | 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
-| 7 | Mouse: clicks free, view with the right button, circle | middle | high | `mouse.h`, new `desk.h` | core tests; then by hand |
+| 7 | Mouse: clicks free, view with the right button, circle (**built**, off until the half hour in the game; `test/wine.sh barsmouse mouse findchat` has not run yet) | middle | high | `mouse.h`, `desk.h`, `noattack.h` | core tests; then by hand |
 | 8 | The hotbar, style 1, `SwlPadDesk.swf` | large | middle | new `SwlPadRow`, `SwlPadDesk`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
 | 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
 | 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
@@ -283,6 +291,20 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 2. Right button held: does the view turn smoothly, and does it stand still afterwards?
 3. A kept target at the edge of the screen: does an ability hit it? And behind you?
 4. The two slot numbers changed: does a click still open a door and no longer attack?
+
+**What is needed for it.** In `swlpad.ini`, with the game closed or open (it is read again by itself):
+
+| Step | Switch | What to do | What to write down |
+|---|---|---|---|
+| 0 | `[Settings] HotbarTrial=1` and `Mode=1` | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
+| 1 | `[Style1] FreeClicks=1` | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
+| 2 | the same | Hold the right button and move, slowly and fast, then let go | Smooth? Does it stop at once? Is the pointer where it was? As fast as in the game? |
+| 2b | the same | An ability that needs a place on the ground, then a left click | Is it set down where the circle is? |
+| 3 | `[Style1] KeepTarget=1` | Aim at the enemy, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
+| 4 | `FreeClicks=1` and `ClickWay=2` | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
+| end | `HotbarTrial=0` | | Is everything as before: keys, bar, clicks? |
+
+`swlpad.log` says what each step did (`hotbar:`, `mouse:`, `clicks:`, `keep:`), without names and without anything typed.
 
 If 3 says no, the new style is a hotbar with a reticle. If 1 or 2 says no, clicks are freed by way 2, the pointer comes with Alt as in the game, and the hotbar stays as planned.
 

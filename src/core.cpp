@@ -294,11 +294,14 @@ static void deskKey(const pad::Bind& b, bool down) { // the game's own key inste
     if (down && b.vk < 7) { POINT p; if (cursor::shown() || !GetCursorPos(&p) || !bars::ours(p) || mouse::g_left) { static int lines; if (lines++ < 10) logf_("hotbar: no click sent, the mouse is not over the game"); return; } }
     if (down) { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); } mapped(b.vk, down); if (!down) { if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); }
 }
-static void deskLeave(const char* why) { bars::forget(); releaseAll(); logf_("hotbar: keys let go, %s", why); }
+static bool deskMouse() { // with FreeClicks: does the mouse work as with a hotbar now? Only in the world, in front, and once the UI of this style is there: without it nobody would hear the clicks, so they stay the game's
+    const bool may = g_cfg.mode == pad::DESK && g_cfg.desk.freeClicks && typing::g_field >= 0 && inWorld() && bars::front(); noattack::update(may && g_cfg.desk.clickWay == 2); return mouse::g_row = may && g_cfg.desk.clickWay != 2;
+}
+static void deskLeave(const char* why) { bars::forget(); releaseAll(); uint32_t none = 0; place::step(g_cfg, none, 0, false, g_picWnd, GetTickCount()); mouse::g_circle = false; logf_("hotbar: keys let go, %s", why); }
 static void deskStep(pad::Menu& menu, DWORD tick) {
     const bool on = g_cfg.mode == pad::DESK; if (on != g_deskOn) { g_deskOn = bars::g_on = on; typing::g_turn = on ? bars::turn : 0; typing::g_field = -1; g_act = {}; if (on) logf_("our hotbars for mouse and keyboard"); else deskLeave("another style"); } if (!on) return;
     static bool was; static DWORD altUp; const bool front = bars::front(), world = inWorld(); if (!world) typing::g_field = -1; bars::look(world, menu.open != 0, tick); if (altUp && (LONG)(tick - altUp) >= 0) { altUp = 0; hold(VK_LMENU, false); }
-    if (was && !(front && world)) { deskLeave(front ? "not in the world" : "another window"); altUp = 0; g_act = {}; } was = front && world; if (!was) return;
+    if (was && !(front && world)) { deskLeave(front ? "not in the world" : "another window"); altUp = 0; g_act = {}; } was = front && world; if (!was) return; { uint32_t none = 0; place::step(g_cfg, none, 0, true, g_picWnd, tick); mouse::g_circle = place::g_who.up; }
     for (pad::KeyMap::Event e; bars::take(e);) { static int lines; if (e.slot < 0) { if (!altUp) { hold(VK_LMENU, true); altUp = tick + 60; } continue; } if (e.down) { g_hit = (g_hit / 64 + 1) * 64 + e.slot; if (lines++ < 20) logf_("hotbar: a key for slot %c%d", 'A' + e.slot / 12, e.slot % 12 + 1); } deskKey(e.act, e.down); }
     if (g_act.vk && !pad::deskAct(g_act)) g_act = {}; int page = 0; clicked(cursor::shown(), page);
     static DWORD next; if ((LONG)(tick - next) >= 0) { next = tick + 20; sendState(0, menu); }
@@ -341,12 +344,12 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(!g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
+            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keepTarget < 0 || g_cfg.desk.keepTarget > 2 ? 0 : g_cfg.desk.keepTarget : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
             typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; menu.hide(", a controller plays"); } sendState(0, menu); } }
-        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on()), g_desk || g_cfg.freeMouse, g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, g_desk); }
+        { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; const bool row = deskMouse(); mouse::step(row || ((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on())), row || g_desk || g_cfg.freeMouse, row || g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, row || g_desk); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (!native) chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
@@ -560,7 +563,7 @@ static void corePresent(IDXGISwapChain* sc) {
     motors::g_drawn = GetTickCount();
     DXGI_SWAP_CHAIN_DESC sd; if (FAILED(sc->GetDesc(&sd))) return;
     g_picW = sd.BufferDesc.Width; g_picH = sd.BufferDesc.Height; g_picWnd = sd.OutputWindow; cursor::sync(sd.OutputWindow); g_wnd = cursor::g_wnd;
-    bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = (g_cfg.showMouse || g_desk) && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active || addons::g_noticed) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
+    bool real = cursor::g_raised, ours = g_ptr == PTR_OURS && !real, hand = (g_cfg.showMouse || g_desk || g_deskOn) && !real && mouse::seen(); if (g_overlay || ours || hand || addons::g_active || addons::g_noticed) drawOverlay(sc, sd.OutputWindow, ours, hand); // never two: ours only where the real one could not be shown
 }
 static bool coreHolds(int vk) {
     if (vk < 0 || vk > 255) return false;
@@ -568,7 +571,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; chat::stop(); direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); parked::stop(); level::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
+    bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; noattack::stop(); chat::stop(); direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); parked::stop(); level::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
@@ -584,7 +587,7 @@ static const Core g_core = {SWLPAD_ABI, __DATE__ " " __TIME__ OF_VERSION, TAG, c
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    addons::g_live = live; dev::start(devFacts, coreHolds, devMode, devReload); addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return (g_cfg.showMouse || g_desk) && mouse::wanted(g_focused); }, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); share::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); parked::start(logf_); legacy::start(logf_); level::start(logf_); place::start(logf_); loot::start(logf_); 
+    addons::g_live = live; dev::start(devFacts, coreHolds, devMode, devReload); addons::start(h->dir, g_ini, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return (g_cfg.showMouse || g_desk || g_deskOn) && mouse::wanted(g_focused); }, logf_); noattack::start(TAG, logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); } early::start(logf_); veil::start(logf_); share::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); parked::start(logf_); legacy::start(logf_); level::start(logf_); place::start(logf_); loot::start(logf_); 
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif

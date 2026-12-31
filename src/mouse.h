@@ -5,6 +5,7 @@
 #include "patch.h"
 #include "cursor.h"
 #include "look.h"
+#include "noattack.h"
 namespace mouse {
 using patch::U8;
 typedef BOOL (WINAPI *Set)(int, int); typedef BOOL (WINAPI *Get)(LPPOINT);
@@ -20,8 +21,24 @@ static void hand(MSG* m, UINT e) { // before anything of the message is changed
     POINT p = {(short)LOWORD(m->lParam), (short)HIWORD(m->lParam)}; if (e == WM_MOUSEWHEEL) ScreenToClient(g_wnd, &p); if (e != WM_LBUTTONUP) { g_movedAt = GetTickCount(); g_moved = 1; g_x = p.x; g_y = p.y; }
     if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { g_cx = p.x; g_cy = p.y; g_down = 1; g_lefts++; } else if (e == WM_LBUTTONUP) g_down = 0; else if (e == WM_RBUTTONDOWN || e == WM_RBUTTONDBLCLK) { g_cx = p.x; g_cy = p.y; g_rights++; } else if (e == WM_MOUSEWHEEL) g_notches += (short)HIWORD(m->wParam) > 0 ? 1 : -1;
 }
+// Our hotbars for mouse and keyboard, with FreeClicks (docs/styles.md): the pointer is there all the time, the left and the right button are not the client's, everything else of the mouse is. Held and moved, the right one turns the camera:
+// the movements go to the pretended pointer as those of the stick do, and the real one is out of sight and stays where it was. g_circle: an ability waits for a place on the ground, so the left button is the client's.
+static volatile bool g_row, g_circle; static volatile LONG g_view; /* 1: the right button is down, 2: and it has moved */ static POINT g_home, g_last; static DWORD g_backAt, g_upAt;
+struct Turn { // how far the hand has moved, though the pointer is put back again and again: movements from before that may still be on their way
+    enum { FAR_ = 80, STILL = 3 };
+    static bool arrived(POINT p, POINT home, POINT last) { auto d = [](POINT a, POINT b) { return abs(a.x - b.x) + abs(a.y - b.y); }; return d(p, home) < d(p, last); }
+    static bool far_(POINT p, POINT home) { return abs(p.x - home.x) > FAR_ || abs(p.y - home.y) > FAR_; }
+};
+static bool push(int dx, int dy);
+static void back() { *g_recentre = g_backAt = GetTickCount(); oSet(g_home.x, g_home.y); }
+static void viewMoved(POINT p) { // on the client's thread, a real movement while the right button is down
+    if (g_view == 1) { if (abs(p.x - g_home.x) < Turn::STILL && abs(p.y - g_home.y) < Turn::STILL) return; g_view = 2; }
+    if (g_backAt && Turn::arrived(p, g_home, g_last)) { g_last = g_home; g_backAt = 0; } int dx = p.x - g_last.x, dy = p.y - g_last.y; g_last = p; if (dx || dy) push(dx, dy);
+    if (Turn::far_(p, g_home) && (!g_backAt || GetTickCount() - g_backAt > 200)) back();
+}
+static void viewEnd() { if (InterlockedExchange(&g_view, 0) != 2) return; POINT c = g_home; back(); ScreenToClient(g_wnd, &c); g_x = c.x; g_y = c.y; }
 static volatile bool g_stay; // a window of ours is open without a controller: the pointer is needed all the time
-static bool seen() { if (!own()) return false; if (g_stay) return true; if (!g_moved) return false; if (GetTickCount() - g_movedAt < 2000) return true; g_moved = 0; return false; } // the client hides the pointer while you aim, so one is shown where the real mouse is, for as long as it moves and a little longer
+static bool seen() { if (!own() || g_view == 2) return false; if (g_stay) return true; if (!g_moved) return false; if (GetTickCount() - g_movedAt < 2000) return true; g_moved = 0; return false; } // the client hides the pointer while you aim, so one is shown where the real mouse is, for as long as it moves and a little longer
 // Where the real mouse is, for the real pointer. Once it is over another screen nothing tells us: Hyprland without focus-follows-mouse leaves the pointer with the game, sends no movements and keeps showing the cursor the game set last.
 // So the last movement has to say it. g_left: it went on over the edge, to where there is another screen. g_near: it ended close to such an edge, too close to be sure.
 static volatile bool g_left, g_near, g_stirred; static volatile DWORD g_stirredAt; static const char AWAY[] = "swlpad.away"; // window property, for the next core
@@ -34,7 +51,7 @@ static void follow(POINT p, bool ours) { // every movement that leaves the queue
     static POINT was; static DWORD at; if (p.x == was.x && p.y == was.y) return; DWORD t = GetTickCount(); int dx = p.x - was.x, dy = p.y - was.y; bool jump = t - at > 200 || t - *g_recentre < 100; was = p; at = t; if (ours) return; // a jump says nothing about the way it goes
     judge(p, jump ? 0 : dx, jump ? 0 : dy); g_stirredAt = t; g_stirred = true;
 }
-static bool wanted(bool focused) { if (!own()) return false; if (!focused || g_left || g_near || g_stay) return true; if (g_stirred && GetTickCount() - g_stirredAt >= 2000) g_stirred = false; return g_stirred; } // the client shows none: should the real one be seen? At rest over the game it goes
+static bool wanted(bool focused) { if (!own() || g_view == 2) return false; if (!focused || g_left || g_near || g_stay) return true; if (g_stirred && GetTickCount() - g_stirredAt >= 2000) g_stirred = false; return g_stirred; } // the client shows none: should the real one be seen? At rest over the game it goes
 static bool away() { return g_on && g_free && g_left; } // on another screen, while the game shows a pointer
 static LPARAM client(POINT p) { ScreenToClient(g_wnd, &p); return MAKELPARAM(p.x, p.y); }
 static WPARAM keys() { auto d = [](int k) { return GetKeyState(k) < 0 && !(k < 8 && g_ate[k]); }; return (d(VK_LBUTTON) ? MK_LBUTTON : 0) | (d(VK_RBUTTON) ? MK_RBUTTON : 0) | (d(VK_SHIFT) ? MK_SHIFT : 0) | (d(VK_CONTROL) ? MK_CONTROL : 0) | (d(VK_MBUTTON) ? MK_MBUTTON : 0); }
@@ -79,17 +96,17 @@ static BOOL WINAPI hSet(int x, int y) {
     *g_recentre = GetTickCount(); AcquireSRWLockExclusive(&g_lock); bool moved = g_at.x != x || g_at.y != y; LONG late = from == g_entry[0] || from == g_entry[1] ? 0 : g_late + g_since.y; put(x, y); g_late = late; if (g_want && !g_live) g_even.begin(seconds()); ReleaseSRWLockExclusive(&g_lock); if (moved) tell(); return TRUE;
 }
 static BOOL WINAPI hGet(LPPOINT p) { In in; U8* from = (U8*)__builtin_return_address(0); if (!own() || !p) { if (from == g_look) g_ours = false; return oGet(p); } if (from == g_look) frame(); *p = at(); return TRUE; }
-static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
+static bool deaf(int vk, bool (*held)(int)) { return vk > 0 && vk < 7 && vk != VK_CANCEL && ((g_on && g_still && g_aim && !(g_row && (vk > VK_RBUTTON || (vk == VK_LBUTTON && g_circle)))) || g_ate[vk]) && !held(vk); } // the client also asks which buttons are down
 static bool button(MSG* m, bool taken) { // a real mouse button or the wheel while you aim: not for the client. A press it did hear of gets its end
-    UINT e = m->message; bool still = g_on && g_still && g_aim; if (e == WM_MOUSEMOVE || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return false; if (e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL) { if (still) { if (taken && own()) hand(m, e); m->message = WM_NULL; } return still; }
+    UINT e = m->message; bool still = g_on && g_still && g_aim; if (e == WM_MOUSEMOVE || (ULONG_PTR)GetMessageExtraInfo() == g_tag) return false; if (e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL) { if (g_row) return false; if (still) { if (taken && own()) hand(m, e); m->message = WM_NULL; } return still; }
     int vk = e >= WM_XBUTTONDOWN ? HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2 : e >= WM_MBUTTONDOWN ? VK_MBUTTON : e >= WM_RBUTTONDOWN ? VK_RBUTTON : VK_LBUTTON; bool up = e == WM_LBUTTONUP || e == WM_RBUTTONUP || e == WM_MBUTTONUP || e == WM_XBUTTONUP;
-    if (e == WM_LBUTTONUP && taken) g_down = 0; bool eat = up ? g_ate[vk] : still; if (taken) { if (eat && own()) hand(m, e); if (eat && !up) { static int n; if (n++ < 10) g_log("mouse: a real button, kept from the game"); } g_ate[vk] = eat && !up; } if (eat) m->message = WM_NULL; return eat;
+    if (g_row && (vk > VK_RBUTTON || (vk == VK_LBUTTON && g_circle))) still = false; if (e == WM_LBUTTONUP && taken) g_down = 0; bool eat = up ? g_ate[vk] : still; if (taken) { if (eat && own()) hand(m, e); if (eat && !up) { static int n; if (n++ < 10) g_log("mouse: a real button, kept from the game"); } g_ate[vk] = eat && !up; if (vk == VK_RBUTTON && g_row) { if (up) viewEnd(); else if (eat && own()) { g_home = g_last = m->pt; g_backAt = 0; g_view = 1; } } } if (eat) m->message = WM_NULL; return eat;
 }
 static void see(MSG* m, bool taken) { // twice for most messages: from the hook on the queue, and from PeekMessage
-    UINT e = m->message; if (e < WM_MOUSEFIRST || e > WM_MOUSELAST) return; static MSG was; if (e == WM_MOUSEMOVE && was.message == e && was.lParam == m->lParam && was.wParam == m->wParam && was.time == m->time && was.hwnd == m->hwnd) { if (taken) was.message = 0; return; }
-    if (e == WM_MOUSEMOVE && taken && m->hwnd == g_wnd && m->wParam >> 16 != MARK) follow(m->pt, (ULONG_PTR)GetMessageExtraInfo() == g_tag);
+    UINT e = m->message; if (e < WM_MOUSEFIRST || e > WM_MOUSELAST) return; noattack::see(e, taken); static MSG was; if (e == WM_MOUSEMOVE && was.message == e && was.lParam == m->lParam && was.wParam == m->wParam && was.time == m->time && was.hwnd == m->hwnd) { if (taken) was.message = 0; return; }
+    if (e == WM_MOUSEMOVE && taken && m->hwnd == g_wnd && m->wParam >> 16 != MARK && g_view != 2) follow(m->pt, (ULONG_PTR)GetMessageExtraInfo() == g_tag);
     if (e == WM_MOUSEMOVE && m->wParam >> 16 == MARK) { if (taken) g_waiting = 0; if (!own()) { m->message = WM_NULL; return; } POINT p = at(); m->lParam = client(p); m->pt = p; m->wParam = keys(); was = *m; return; }
-    if (m->hwnd != g_wnd || button(m, taken) || !own()) return; if (e == WM_MOUSEMOVE) { static LPARAM last; if (taken && m->lParam != last) { last = m->lParam; g_dropped++; hand(m, e); } m->message = WM_NULL; return; }
+    if (m->hwnd != g_wnd || button(m, taken) || !own()) return; if (e == WM_MOUSEMOVE) { static LPARAM last; if (taken && m->lParam != last) { last = m->lParam; g_dropped++; if (g_view) viewMoved(m->pt); if (g_view != 2) hand(m, e); } m->message = WM_NULL; return; }
     POINT p = at(); m->pt = p; m->lParam = e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL ? MAKELPARAM(p.x, p.y) : client(p); // a button is pressed where the client believes the pointer to be
 }
 static const char* told(DWORD tick) { // f in state.xml: place in 1/10000, left button down, presses left and right, notches of the wheel, place of the last press. Empty: the mouse is not in use
@@ -99,7 +116,8 @@ static const char* told(DWORD tick) { // f in state.xml: place in 1/10000, left 
 }
 // From the pad's thread. on: the setting, a controller or a window of ours, and the world. stay: such a window. button: a real mouse button is down.
 static void step(bool on, bool free, bool still, HWND w, bool button, DWORD tick, bool stay = false) {
-    if (!g_setAt) return; if (g_stay && !stay && !on && own() && !g_left) { POINT p = at(); *g_recentre = GetTickCount(); oSet(p.x, p.y); } g_stay = stay; /* back to where the client believes it to be, or it would turn the camera by all the hand has moved */ if (POINT p; w && g_wnd != w && oGet(&p)) { g_wnd = w; judge(p, 0, 0); if (RemovePropA(w, AWAY)) g_left = true; } g_wnd = w; g_still = still; if (free != (g_free != 0)) { POINT p; if (free && oGet(&p)) { AcquireSRWLockExclusive(&g_lock); put(p.x, p.y); ReleaseSRWLockExclusive(&g_lock); } g_free = free; g_log("mouse: the camera %s", free ? "listens to the controller only" : "listens to the mouse as well"); } static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
+    if (!g_setAt) return; if (g_view) { bool down = GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_LBUTTON : VK_RBUTTON) < 0; if (down) g_upAt = tick; if (!on || !g_row || tick - g_upAt > 150) viewEnd(); } else g_upAt = tick; // its end was never seen
+    if (g_stay && !stay && !on && own() && !g_left) { POINT p = at(); *g_recentre = GetTickCount(); oSet(p.x, p.y); } g_stay = stay; /* back to where the client believes it to be, or it would turn the camera by all the hand has moved */ if (POINT p; w && g_wnd != w && oGet(&p)) { g_wnd = w; judge(p, 0, 0); if (RemovePropA(w, AWAY)) g_left = true; } g_wnd = w; g_still = still; if (free != (g_free != 0)) { POINT p; if (free && oGet(&p)) { AcquireSRWLockExclusive(&g_lock); put(p.x, p.y); ReleaseSRWLockExclusive(&g_lock); } g_free = free; g_log("mouse: the camera %s", free ? "listens to the controller only" : "listens to the mouse as well"); } static DWORD next; static bool drag, hidden; static int lines; bool turned = on != (g_on != 0); if (!turned && (LONG)(tick - next) < 0) return; next = tick + 15;
     int now = cursor::state(); if (now < 0) return; bool shown = now; if (shown) drag = false; else if (!hidden) drag = button; hidden = !shown; // with a pointer up, holding a mouse button hides it as well: that is your hand
     if (shown) for (int k = 1; k < 7; k++) if (g_ate[k] && GetAsyncKeyState(k) >= 0) g_ate[k] = false; // its end was never seen
     bool aim = on && w && !shown && !drag; if (on && tick - g_entered < 200) aim = true; if (turned) { g_on = on; if (lines++ < 20) g_log("mouse: %s", !on ? "as the game has it" : stay ? "for a window of ours" : "a controller plays"); }

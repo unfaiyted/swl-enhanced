@@ -23,6 +23,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (g_places) placeMessage(m, w); if (g_wells && m == WM_KEYDOWN) wellsKey(w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     if (m == WM_LBUTTONDOWN || m == WM_MBUTTONDOWN || m == WM_MBUTTONUP) printf("%s %d,%d\n", m == WM_LBUTTONDOWN ? "click" : m == WM_MBUTTONDOWN ? "middle" : "middle up", (short)LOWORD(l), (short)HIWORD(l));
+    if (m == WM_RBUTTONDOWN || m == WM_RBUTTONUP) printf("right %s\n", m == WM_RBUTTONUP ? "up" : "down");
     if (m == WM_CLOSE) { printf("close\n"); return 0; } // as the game: it only begins to count down
     return DefWindowProcA(h, m, w, l); }
 static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
@@ -128,6 +129,7 @@ int main(int c, char**) {
             auto hand = [] { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = 3; i.mi.dy = 1; i.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &i, sizeof i); };
             static int polled; static bool down; auto press = [](bool d) { if (d == down) return; down = d; mouse_event(d ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP, 0, 0, 0, 0); }; // a real button, once while aiming and once with a pointer
             if (st == 0 && n > 1000) { st = 1; g_mid = {300, 150}; SetCapture(h); POINT c = g_mid; ClientToScreen(h, &c); SetCursorPos(c.x, c.y); pointer(false); g_aiming = true; }
+            static int right = getenv("FAKE_RIGHT") ? 1 : 0; if (right == 1 && n > 1900) { right = 2; mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0); } if (right == 2 && n > 2900) { right = 3; mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0); } // held while the hand moves
             if (st == 1 && n > 2000) { st = 2; said("before the hand"); } if (st == 2) { if (k < 20) { k++; hand(); } else if (n > 2400 && n < 2500) press(true); else if (n > 2600) press(false); if (GetAsyncKeyState(VK_LBUTTON) < 0 && !polled++) printf("aim polled\n"); if (n > 2800) { st = 3; said("after the hand"); } }
             if (st == 3 && n > 3500 && !getenv("FAKE_KEEP")) { st = 4; g_aiming = false; ReleaseCapture(); pointer(true); } if (st == 4 && n > 4000) { st = 5; k = moves; said("with a pointer"); hand(); } if (st == 5 && n > 4400) { st = 6; said("moved with a pointer"); printf("aim heard %d\n", moves > k); press(true); } if (st == 6 && n > 4600) press(false); }
         static bool turns = is("FAKE_DO", "turn"); if (turns) lookFrame(h, n);

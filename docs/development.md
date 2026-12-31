@@ -23,6 +23,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
 | `test/ui.sh small` | the button, the settings and the pages of addons with the game's own controls, by mouse and controller |
 | `test/bars.sh` | `Mode=1`: keys of our hotbars become the game's own, once, and never while somebody types, with a pointer, or in another style |
+| `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
