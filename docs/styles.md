@@ -108,10 +108,11 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 - **How to get there:** the cards of "How do you want to play?" (first start, first line of the settings, `/padsetup`), `/pad` > Hotbars, or `/padmode hotbar`; for the extra ones the tick on the third card, `/pad` > Hotbars, or `/padmode extra`. Choosing them writes `HotbarTrial=1`. Back: the same places, `/padmode game`, or `HotbarTrial=0` or `Extra=0` in the file
 - **The window** ("Hotbars and keys", also from the small button), made like the controller's Hotbar window:
   - **Slots:** a drawing of all hotbars with their pictures. A click chooses a slot, there or on the hotbars themselves. Below it a card: what is in the slot, what that does, its key drawn as a key, what the game has that key for, and the buttons to change it. "Press the key now" appears where the key is. Under the card everything that can go there, in groups with a sign each
-  - **Shape and place**, for each hotbar: shown, shape, number of slots, keys, size, move, back to its place
+  - **Shape and place**, for each hotbar: shown, shape, number of slots, keys, size, back to its place, and "Move things on the screen" ([native.md](native.md)), which moves the hotbars and everything else. The one that is moved gives all of them a place of their own, so the others stay
   - **All of them:** which of the two ways, lock, names of the keys, hide the game's bar, and the end of the trial
   - **Mouse, on trial** (see piece 7), only instead of the game's bar
   - Closed for a minute it is taken apart, as the windows of the small UI are
+- **Your dodge** stands right above the hotbars, see [hud.md](hud.md)
 - What a slot is, beside the pointer, never covers a hotbar: it moves up past them, or stands at the side of a column
 - What the game has a key for is a list of ours (`SwlPadDeskCap.GAME`), as the game comes. Keys the player has changed in the game are not known to us
 - **Dragging** changes two slots with each other. It works while the window is open, with Shift held, or without the lock. Dropped beside, an item, mount or key goes; an ability of the game stays
@@ -288,7 +289,7 @@ Pictures: `build/study/study-setup.png`, `study-questions.png`.
 Picture: `build/study/study-button.png`.
 
 - 30 by 26, dark, under the game's bar at the top right. No golden border; a gold mark only while the pointer is on it
-- It opens a short list: Addons, Settings, Hotbar and keys (new style only), Move the displays, How do you want to play?, Help
+- It opens a short list: Addons, Settings, Hotbar and keys (new style only), Move things on the screen (**built**), How do you want to play?, Help
 - Drag it anywhere. It fades to half when nothing is near. It can be switched off; `/pad` and `/padsetup` always work
 - In the game's own style it can be clicked when the game shows its pointer (Alt). In the new style always. In the controller style it is off by default
 - The addon page of today's small UI has no groups and explanations. The window of the large UI has them and takes the mouse, but it leans on the large UI. It should become a clip of its own that any style loads when it is opened. Until then the small page does

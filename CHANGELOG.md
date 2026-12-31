@@ -2,6 +2,10 @@
 
 ## Not released
 
+- **Move things on the screen with the mouse.** Everything gets a frame with its name: the game's health, target, cast bars, compass, weapon gauges, ability bar, missions, notices, minimap and PvP score, and of ours the hotbars, the dodge and the small button. Drag it; the wheel or its corner changes its size; a right click puts it back. Undo, "Everything back", and Done or Escape to end. What is not there just now can be placed, too. In the settings, behind the small button, in the window of the hotbars, or `/padhud`. It works with the game's own look, too, and nothing changes there until you move something. Restart the game once after installing. Not tried in the game yet
+- **Your dodge, beside our hotbars for mouse and keyboard:** the thin bar that the controller has, right above them. It fills up while the dodge recharges. On when our hotbars take the place of the game's bar, otherwise if you want it; with or without the word and the time. `/pad` > Hotbars. Not tried in the game yet
+- Moving one of our hotbars no longer makes the others fall down
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

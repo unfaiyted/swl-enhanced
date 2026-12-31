@@ -51,11 +51,15 @@ The claims and the PvP rewards open `SwlPadClaim` (screen 31) in place of the ga
 
 For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
 
+The list of the game's displays, and how they are moved, is `SwlPadPlaces`. The controller's layout (`SwlPadLayout`) and the one for the mouse (`SwlPadMove`, see [native.md](native.md)) both use it.
+
 ## Your dodge
 
-The client says nothing about the dodge itself. After one it keeps a hidden effect on the character, number `DashCooldownSpellID` (a tweak value), with its end in `m_TotalTime`; the game's ability bar draws its dodge line from that, and we hide that bar. The game's older `DodgeBar` module is commented out in `Modules.xml`. `SwlPadDodge.as` looks at `m_InvisibleBuffList` every frame: as long as the effect is there the bar fills up, and the dodge counts as ready when the game takes it away, not when our clock says so. `ClientLog.txt` gets `dodge: recharges for ... s` for the first five. How the real recharge looks is not confirmed in the game yet.
+The client says nothing about the dodge itself. After one it keeps a hidden effect on the character, number `DashCooldownSpellID` (a tweak value), with its end in `m_TotalTime`; the game's ability bar draws its dodge line from that, and we hide that bar. The game's older `DodgeBar` module is commented out in `Modules.xml`. `SwlPadDodgeBar.as` looks at `m_InvisibleBuffList` every frame: as long as the effect is there the bar fills up, and the dodge counts as ready when the game takes it away, not when our clock says so. `ClientLog.txt` gets `dodge: recharges for ... s` for the first five. How the real recharge looks is not confirmed in the game yet.
 
 What stands around the bar are settings in `[Dodge]`: `Button`, `Name`, `Time` (0 nothing, 1 seconds, 2 also "Ready"), `Back`, `Flash`. Only `Flash` is on by itself.
+
+The same bar for mouse and keyboard is `SwlPadSmallDodge` (in `SwlPadSmall.swf`), with settings of its own: `Dodge` (0 no, 1 always, 2 in a fight and while it recharges), `DodgeName`, `DodgeTime`, `DodgeX`, `DodgeY` (its middle in thousandths of the screen, X -1: by itself) and `DodgeSize`, in `[Style1]` with our hotbars instead of the game's bar and in `[Style2]` otherwise. It is on by itself only in the first case. Without a place of its own it stands above the first hotbar, and above any that would be under it. At rest it looks once in three frames.
 
 How the key works (0x436390, read from the program, not seen running): when Shift goes down, the client goes through all keys that are down already and tries each together with Shift. Only if none of these is a hotkey does Shift alone count, which is the dodge. Shift+W, A, S and D mean nothing, so walking does not matter; Shift+1, 2 and 3 are the pocket items, Shift+R changes weapons, Shift+F, C, V, P and others open windows. `freeShift` in `core.cpp` lets go of such keys first, and `Mapper` presses Shift for 60 ms only, or shorter if another button comes. `test/dodge.sh` checks both.
 
