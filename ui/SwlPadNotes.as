@@ -15,12 +15,12 @@ class SwlPadNotes {
     static function up(c:MovieClip):Boolean { return c != undefined && c._parent != undefined && c._visible; }
     static function badge(c:MovieClip):Number { var n:Number = Number(c["m_Badge"].m_Charge); return n > 1 ? n : 0; }
     static function gather():Array { // {key, name, clip, kind, post}. From the lowest up, as the game stacks them
-        var o:Array = []; var w:MovieClip = SwlPadLayout.module("AnimaWheelLink"); var i:Number;
+        var o:Array = []; var w:MovieClip = SwlPadPlaces.module("AnimaWheelLink"); var i:Number;
         if (up(w) && w["m_EditModeMask"]._visible != true) { // while the signs are being moved the game shows one that means nothing
             if (up(w["m_SMSIcon"])) { var p:Array = SwlPadPost.list(); for (i = 0; i < p.length; i++) o.push({key:"post" + p[i].id, name:(p[i].from == "" ? "A message for you" : "Message: " + p[i].from) + (p.length > 1 ? "  (" + (i + 1) + " of " + p.length + ")" : ""), clip:w["m_SMSIcon"], kind:"post", post:p[i].id}); if (!p.length) o.push({key:"sms", name:"A message for you", clip:w["m_SMSIcon"], kind:"click"}); }
             for (i = 0; i < NAMES.length; i++) { var c:MovieClip = w[NAMES[i][0]]; if (up(c)) o.push({key:NAMES[i][0], name:NAMES[i][1] + (badge(c) ? ": " + badge(c) : ""), clip:c, kind:"click"}); }
         }
-        var s:MovieClip = SwlPadLayout.module("SignUpNotifications"); if (up(s) && s["m_EditModeMask"]._visible != true) for (i = 0; i < QUEUES.length; i++) if (up(s[QUEUES[i][0]])) o.push({key:QUEUES[i][0], name:QUEUES[i][1], clip:s[QUEUES[i][0]], kind:"queue"});
+        var s:MovieClip = SwlPadPlaces.module("SignUpNotifications"); if (up(s) && s["m_EditModeMask"]._visible != true) for (i = 0; i < QUEUES.length; i++) if (up(s[QUEUES[i][0]])) o.push({key:QUEUES[i][0], name:QUEUES[i][1], clip:s[QUEUES[i][0]], kind:"queue"});
         var T:Object = _global.com.GameInterface.Tradepost; if (T.HasUnreadMail != undefined && T.HasUnreadMail() == true) { var b:MovieClip = _root["mainmenuwindow"]; o.push({key:"mail", name:"Unread mail", clip:up(b) ? b["m_MailIconContainer"] : undefined, kind:"mail"}); }
         return o;
     }

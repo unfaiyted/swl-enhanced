@@ -1,7 +1,7 @@
 // One hotbar for mouse and keyboard: its slots in columns, the names of their keys, and the clicks while the game shows its pointer. What is in the slots is a matter of SwlPadAction, where it stands of SwlPadDesk.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadDeskRow {
-    static var STEP:Number = 46; static var GAP:Number = 4; var n:Number; var host:SwlPadDesk; var mc:MovieClip; var slots:Array; var made:String; var cols:Number; var lines:Number; var x:Number; var y:Number; var k:Number; var edge:MovieClip; // x, y: its middle on the screen
+    static var STEP:Number = 46; static var GAP:Number = 4; var n:Number; var host:SwlPadDesk; var mc:MovieClip; var slots:Array; var made:String; var cols:Number; var lines:Number; var x:Number; var y:Number; var k:Number; // x, y: its middle on the screen
     function SwlPadDeskRow(i:Number, h:SwlPadDesk) { n = i; host = h; slots = []; x = y = 0; k = 1; }
     function remove():Void { mc.removeMovieClip(); mc = undefined; slots = []; made = undefined; }
     static function clamp(v:Number, a:Number, b:Number):Number { return isNaN(v) ? b : Math.max(a, Math.min(b, Math.round(v))); }
@@ -27,7 +27,4 @@ class SwlPadDeskRow {
     }
     function inside(px:Number, py:Number):Boolean { return Math.abs(px - x) <= width_() * k / 2 && Math.abs(py - y) <= height_() * k / 2; }
     function under(px:Number, py:Number):Object { if (!inside(px, py)) return undefined; var c:Number = Math.floor((px - x + width_() * k / 2) / (STEP * k)); var r:Number = Math.floor((py - y + height_() * k / 2) / (STEP * k)); return c < cols ? slots[r * cols + c] : undefined; } // reckoned, not asked: with sixty slots that is much cheaper than looking at each
-    function frame_(v:Boolean):Void { // while the hotbars are moved about: which one it is
-        if (edge != undefined) edge.removeMovieClip(); edge = undefined; if (!v) return; edge = mc.createEmptyMovieClip("frame", 40); var W:Number = width_(); var H:Number = height_(); SwlPadArt.box(edge, -W / 2 - 3, -H / 2 - 3, W + 6, H + 6, 4, SwlPadArt.BAR[1], 35); SwlPadArt.ring(edge, -W / 2 - 3, -H / 2 - 3, W + 6, H + 6, 4, 2, SwlPadArt.LINE, 90); var b:Number = Math.min(W, 104); var m:MovieClip = edge.createEmptyMovieClip("name", 5); SwlPadArt.box(m, -b / 2, -15, b, 30, 4, SwlPadArt.GROUND, 95); SwlPadArt.ring(m, -b / 2, -15, b, 30, 4, 1, SwlPadArt.LINE, 60); SwlPadArt.text(m, "t", -b / 2, -14, b, 17, "center", true, SwlPadArt.TEXT).text = b < 100 ? String(n + 1) : "Hotbar " + (n + 1); // on a ground of its own, or it cannot be read over the pictures
-    }
 }

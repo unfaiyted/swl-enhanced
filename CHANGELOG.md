@@ -9,6 +9,9 @@
 - `/perf mark` needs no word any more: marks are counted, and the log has the exact time of each
 - **New items in your bags stand out.** What came since you last looked has a bright edge and "NEW" on it, and the line at the top says how many there are. The mark goes when you have looked at an item, or when you close the bags. R2 also sorts "new first". Gear that you only take off is not new
 - **Our interface no longer makes a slow frame slower.** After a long frame the game runs its interface up to three times at once to catch up. Ours now sits out the extra turns. `/pad cost` says how many
+- **Move things on the screen with the mouse.** Everything gets a frame with its name: the game's health, target, cast bars, compass, weapon gauges, ability bar, missions, notices, minimap and PvP score, and of ours the hotbars, the dodge and the small button. Drag it; the wheel or its corner changes its size; a right click puts it back. Undo, "Everything back", and Done or Escape to end. What is not there just now can be placed, too. In the settings, behind the small button, in the window of the hotbars, or `/padhud`. It works with the game's own look, too, and nothing changes there until you move something. Restart the game once after installing. Not tried in the game yet
+- **Your dodge, beside our hotbars for mouse and keyboard:** the thin bar that the controller has, right above them. It fills up while the dodge recharges. On when our hotbars take the place of the game's bar, otherwise if you want it; with or without the word and the time. `/pad` > Hotbars. Not tried in the game yet
+- Moving one of our hotbars no longer makes the others fall down
 
 ## 0.1.0-pre.7, 2026-12-31
 
