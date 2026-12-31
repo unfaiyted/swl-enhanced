@@ -9,6 +9,22 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - **The reticle picks the target.** The mouse handler of the aiming state (0xAB1510) looks for what is under the reticle. An enemy who is not the target becomes it (call at 0xAB1A42). When the reticle has left the enemy, a timer starts and then the target is dropped (call at 0xAB24E8). Both use the function that sets the enemy target (0x6217B0); the UI's `SetTarget` ends in it too (through 0x6223F0, called at 0xBE812E). For friends the client has a flag "chosen by the player"; for enemies it has none. This explains the 6 of 16 targets lost in the live game.
 - Asked for the current enemy target while aiming, the client answers with that same target (0x9C5540), not with whoever is under the reticle. So abilities *should* go to a kept target. What the server demands (facing, a cone around the aim) cannot be read here.
 
+## Can it move and look separately?
+
+**Yes.** Read again on 2026-12-31, from the installed program; not yet seen in the game.
+
+- **Two numbers, not one.** The character has its heading (a rotation at +0xA0 of its body), the camera an angle of its own beside it (+0x5C). The mouse changes only the camera's (0x4D5530).
+- **What ties them is one flag** in the movement code (local +0x23, set at 0xA2E9CE): 1 while aiming, or if the character itself asks for it, otherwise 0. With 0 the client skips the turn to the camera (0xA2F3E1). So looking one way and walking another is a state the client has itself.
+- **Walking follows the heading, not the camera.** W, S, A and D become a direction (0xA2EBD6 to 0xA2ECBC), and that is turned by the character's own rotation (0x838870). The camera does not come into it.
+
+**What the server is told** (0x83B000, `CharDCMoveIIR_t`): place, heading, velocity, turning speed, the way of moving, some flags and the time. **The camera is not in it.** A character that runs towards the screen is, for the server, one that has turned round and runs ahead.
+
+- We turn with the client's own function (0x8353C0), the one it uses itself in every frame to turn you to the camera. It turns the velocity as well, so the two always fit together. How often a message goes is decided by the client as ever
+- **Never faster than by hand:** while you walk and aim, the client turns the character to the camera at once, however far that is (0xA2F750, from an angle of 0.001 on). We take a quarter of a second for half a turn; only an ability turns at once, as a flick of the mouse does. The measure is a player with mouse and keyboard: the keys for turning alone have a speed of their own (+0x17C, +0x180), which was not compared
+- Place and speed are never written, and no message is made or changed by us
+
+**The dodge knows four ways.** When Shift comes, the client asks which walking keys are down (0x42DFB2: right, left, ahead, back, the first that is) and sends only that number (0x9C4B30, `ToggleDodge`): ahead, back, left or right of the character. Without a walking key it sends nothing. It asks with `GetKeyState`, so it sees the keys as they were when Shift was pressed, also after a hitch. See below for what that means here.
+
 ## What is built
 `src/patch.h` finds places by their exact bytes, each of which must exist exactly once, and leads single calls through our code. If one byte differs, nothing is touched and the log says so. With both settings off nothing in the client is changed at all. Switching off, or a new core, puts the calls back and waits until no game thread is in our code.
 
@@ -17,7 +33,9 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 - Where the client itself would not turn somebody (stunned, scenes, special vehicles) we do not either.
 - Fighting changes nothing by itself. An ability key turns the character at once to the middle of the screen, where the reticle is; it is never turned to an enemy, the aim stays the player's; it stays so for 0.7 s after the key, or up to 8 s while it casts. The stick still walks the way it points, sideways or backwards if need be. The key waits up to 50 ms for the turn, so the ability starts with the right facing.
 - The right stick, its speed and its inversion are untouched: it still moves the camera by the mouse (see [Even turning](#even-turning)).
-- Real keyboard keys keep their meaning, but relative to the character: S walks backwards.
+- **Dodge:** it goes where the stick points, also if you pull the stick round and dodge before the character has turned. With W alone it would then dodge the old way. So if more than 45 degrees are left, the key that is nearest to the stick's way goes down just before Shift, for 60 ms. The dodge itself does not wait.
+- **Real keyboard keys walk as in the game**, and the mouse steers: whoever walks without the stick gets the client's own way in that frame. Without a controller connected the free camera is off altogether, within a second. An ability pressed on the keyboard while a controller is connected does not turn the character.
+- Autorun is the stick, so it runs where it pointed, and turning the camera turns the run.
 
 **Kept target** (`src/keep.h`, only with tab targeting): the three calls named above. `KeepTarget=1`: the call for "nobody under the reticle" is always skipped while there is a target, and the call for "another one" goes through, except for whoever the reticle already rested on when you chose somebody else. `KeepTarget=2`: The one behind `SetTarget` tells what the player chose. While that is the target, the reticle's two calls are skipped. Choosing another replaces it, Circle lets go. If the game changes the target in another way, for instance on a successful cast, the choice is forgotten and the reticle works as always. The UI lets go of an enemy who is dead or more than 45 m away; it never chooses the next one. It works for targets chosen with the D-pad; without tab targeting the setting has hardly any effect.
 
@@ -30,6 +48,7 @@ Two settings: `FreeCamera`, off until switched on, and `KeepTarget`, on since 20
 | Camera free, character walks to the stick | good | the same state the client is in when not aiming, and its own turning function |
 | Other players see it properly, no jerks | unknown | the function also reports the new heading, as it does when aiming |
 | Abilities hit a kept target outside the reticle | unknown | the client passes on the kept one; the server decides |
+| A dodge right after pulling the stick round goes the stick's way | good for the key, unknown for the rest | the client sends one of four ways; the server may still know the old heading for up to 0.2 s |
 | 0.7 s and "casting" are right for all abilities | guess | the list of running commands with type 4 is read as "casting" |
 
 ## Trying it
@@ -39,10 +58,15 @@ Changes: main menu > System > Controller, "Camera" for the free camera, "Targets
 2. Stand and turn the right stick: the camera circles, the character does not turn.
 3. Pull the left stick towards yourself for two seconds: the character turns round and walks towards the screen. `move: stick 180, character 0 off, walked 3.0 m 0 off, camera moved 0`. "off" means degrees away from where the stick points; anything under about 10 is right. If "character" is far off, something turns it back; if only "walked" is, the server or another part of the client disagrees; if "camera moved" is large without the right stick, the camera follows.
 4. Then left, right, and in circles; the camera must not jump.
+   Then dodge while running towards the screen, and once in the same moment as you pull the stick round: `move: dodge, the character still had 150 to turn, so with S`. It must go where the stick points.
 5. Walk towards the screen and use an ability: `move: attack, facing the middle of the screen, turned 170, 0 left`. "0 left" means that it was turned before the ability started.
 6. **Keep the chosen enemy on**, with tab targeting: `keep: on`. Choose an enemy with the D-pad (`keep: chosen`), then move the reticle over another: `keep: the reticle is on another, yours kept`, and the target display does not change. Look away for some seconds: `keep: the reticle left your target, still kept`.
 7. Attack while the reticle is on somebody else: who loses health?
 8. Kill it: `target: let go of ..., dead`. If `keep: your target is gone or was changed by the game` appears earlier, tell us what you did just before.
+
+Also worth a look: a friend watching you run in circles (does it jerk for them?), a mount, stairs, and putting the controller down to walk with W and the mouse.
+
+**Tests:** `build/mapper_test` (arithmetic, the four ways of a dodge), `test/wine.sh findchat` (the place in the installed client, and our code with a made-up character: turning, abilities, dodge, real keys), `test/wine.sh dodge` and `headless` (the core as a whole; the stand-in game is not the client, so there the free camera stays off).
 
 After a game update run `test/wine.sh finds` first.
 
