@@ -14,7 +14,7 @@ class SwlPadDesk {
         ["I", "Bags", "BAGS"], ["N", "Abilities and passives", "SKILLS"], ["J", "Journal", "QUESTS"], ["M", "Map", "MAP"], ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["O", "Emotes", "EMOTES"], ["SHIFT+T", "Teleport", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"], ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["V", "Vanity camera", "CAMERA"]]; // what the game's own keys do, with a word for a slot without a picture
     static var SIGNS:Object = {EQUALS:"=", MINUS:"-", COMMA:",", PERIOD:".", SLASH:"/", GRAVE:"`", LBRACKET:"[", RBRACKET:"]", BACKSLASH:"\\", QUOTE:"'", SEMICOLON:";"};
     var root:MovieClip; var field:MovieClip; var acts:SwlPadAction; var slots:Array; var rows:Array; var values:Object; var ready:Boolean; var tick:Number; var busy:Number; var line:XML; var cfg:String; var waits:Number; var awake:Boolean; var restyle:Boolean; var lively:Array; var turn:Number; var tags:SwlPadDeskTags; var page:SwlPadDeskPage; var order:DistributedValue;
-    var hits:Number; var uses:Number; var focus:String; var focusAt:Number; var circle:Boolean; var stock:MovieClip; var bags:Object; var clicked:Number;
+    var hits:Number; var uses:Number; var focus:String; var focusAt:Number; var circle:Boolean; var stock:MovieClip; var bags:Object; var clicked:Number; var chosen:Boolean; var again:Number; // chosen: the settings have said once that we are wanted; again: the step in which to look once more
     var live:Boolean; var said:String; var x:Number; var y:Number; var lefts:Number; var rights:Number; var held:Boolean; var grab:Object; var ghost:MovieClip; var arranging:Boolean; var over:Object; var mark:MovieClip; var tip:MovieClip; var seenX:Number; var seenY:Number; // live: the DLL tells where the mouse is, as the game keeps it to itself while it aims
 
     static function main(mc:MovieClip):Void {
@@ -45,7 +45,7 @@ class SwlPadDesk {
     function read():Void { var o:XML = new XML(); o.ignoreWhite = true; var self:SwlPadDesk = this; o.onLoad = function(ok:Boolean) { if (SwlPadDesk.inst == self && ok) self.load(o); }; o.load("SwlPad/bar.xml"); }
     function load(o:XML):Void {
         var r:XMLNode = o.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v); values = v; focus = undefined;
-        if (Number(v["Settings.Mode"]) != 1 || Number(v["Settings.HotbarTrial"]) != 1) { leave(); return; } if (ready) apply(); page.redraw();
+        if (Number(v["Settings.Mode"]) != 1 || Number(v["Settings.HotbarTrial"]) != 1) { if (!chosen && tick < 90) again = tick + 15; /* just started: the file may still say what was before */ else leave(); return; } chosen = true; if (ready) apply(); page.redraw();
     }
     function leave():Void { say("hotbars: not wanted any more"); left = true; stop(); inst = undefined; root._visible = false; DistributedValue.SetDValue("SwlPadDesk", false); }
     static function letter(b:Number):String { return "ABCDE".charAt(b); }
@@ -128,6 +128,7 @@ class SwlPadDesk {
 
     // ---- every frame ----
     function frame():Void {
+        if (again == tick) { again = undefined; read(); }
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (hidden != was) { was = hidden; if (was) { page.shut(); arrange(false); let(true); live = false; root._visible = false; give(); } else { root._visible = true; busy = 0; line = undefined; hits = uses = undefined; focus = undefined; said = ""; if (ready) { acts.alive(); acts.bagNews = true; awake = true; } } }
         if (was) return; tick++; if (tick % 2 == 0) poll(); if (!ready) { if (tick % 10 == 1 && cfg != "" && values["Settings.Mode"] != undefined) first(); return; } if (tick % 4 == 1) typing();
         if (!live && (tick & 1) && (held || over != undefined || !CharacterBase.IsInReticuleMode())) { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (nx != x || ny != y) { if (held) move(nx, ny); x = nx; y = ny; hover(false); } }
