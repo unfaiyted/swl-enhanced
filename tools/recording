@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""The full report of a recording of /perf record, or two of them side by side. docs/performance.md, "A whole run".
+usage: tools/recording <folder of the recording> [<another folder>] [--exe client.exe] [--least 5] [--longest 12]
+       tools/recording --perf <folder with perf.csv and frames.csv> [--zone N] [--from "2026-12-31 10:02:22"] [--to "..."]
+--exe: with it the paths of the threads in the long frames are cleaned, as in tools/frames. --perf: what Perf writes without a recording, with Record and Watch on: less is in it, and the report says what."""
+import argparse, collections, csv, importlib.machinery, importlib.util, os, statistics, struct, sys
+sys.dont_write_bytecode = True
+_l = importlib.machinery.SourceFileLoader("frames_tool", os.path.join(os.path.dirname(os.path.abspath(__file__)), "frames")); _s = importlib.util.spec_from_loader("frames_tool", _l); looks = importlib.util.module_from_spec(_s); _l.exec_module(looks)
+FIGHT, LOADING, AWAY, BOSS = 1, 2, 4, 8
+SCRIPTS = {0xB1699E, 0x124AFC0, 0x135344D, 0x12CAAF4, 0x128064F, 0x1338C61, 0x139ECBA}  # addresses in the client below which the scripts of all Flash windows run (docs/client/uicode.md). The last four: a script function calls another one. A path is kept for 33 addresses, so of a deep one the beginning is missing
+CAUSES = {"loading": "a loading screen or a new zone", "clean-up": "clean-up of the memory of all Flash windows", "ours": "our interface", "scripts": "scripts of the interface, the game's and ours", "files": "waiting for a file", "shaders": "making shaders", "people": "people and monsters arriving", "card": "waiting for the graphics card", "window": "a window that opened", "main": "other work of the main thread", "render": "other work of the drawing thread", "flash": "drawing the interface", "helpers": "waiting for helper threads", "outside": "not running: other programs or the system", "unknown": "not known"}
+
+def num(v, d=0.0):
+    try: return float(v)
+    except (TypeError, ValueError): return d
+def mean(L): return sum(L) / len(L) if L else 0.0
+def table(d, name):  # lines that were cut off by a crash are left out
+    p = os.path.join(d, name)
+    if not os.path.exists(p): return []
+    with open(p, newline="", errors="replace") as f: return [r for r in csv.DictReader(f) if None not in r and None not in r.values()]
+def clock(ms): s = int(ms / 1000 + .5); return f"{s // 3600}:{s // 60 % 60:02}:{s % 60:02}" if s >= 3600 else f"{s // 60}:{s % 60:02}"
+
+def frames(path):  # (t_ms at its end, ms, marks), see addons/perf/rec.h
+    d = open(path, "rb").read(); out = []; t = 0.0; marks = 0; i = 8
+    if d[:8] != b"SWLREC1\n": sys.exit(f"{path}: not a recording")
+    while i + 2 <= len(d):
+        v = struct.unpack_from("<H", d, i)[0]; i += 2
+        if v == 0xFFFF:
+            if i + 6 > len(d): break
+            t, marks = struct.unpack_from("<IH", d, i); i += 6; continue
+        if v == 0xFFFE:
+            if i + 4 > len(d): break
+            v = struct.unpack_from("<I", d, i)[0]; i += 4
+        elif v > 0xFFEF: break
+        ms = v * .02; t += ms; out.append((t, ms, marks))
+    return out
+
+def low(L, part):  # the mean of the slowest hundredth (or thousandth), as frames a second
+    if not L: return 0.0
+    k = max(1, len(L) // part); return 1000 * k / max(.001, sum(sorted(L)[-k:]))
+def fps_row(name, L):
+    if not L: return f"  {name:<18} -"
+    return f"  {name:<18} {sum(L) / 1000:7.0f} s {1000 * len(L) / sum(L):6.1f} fps  middle {statistics.median(L):5.1f} ms  1% low {low(L, 100):5.1f}  0.1% low {low(L, 1000):5.1f}  longest {max(L):5.0f} ms  unevenness {mean([abs(a - b) for a, b in zip(L, L[1:])]):4.1f}"
+
+class Run:
+    def __init__(self, d):
+        self.dir = d.rstrip("/"); self.f = frames(os.path.join(d, "frames.bin")); self.hitches = table(d, "hitches.csv"); self.sec = table(d, "seconds.csv"); self.steps = table(d, "steps.csv"); self.parts = table(d, "parts.csv"); self.memory = table(d, "memory.csv"); self.events = table(d, "events.csv")
+        self.play = [x for x in self.f if not x[2] & (LOADING | AWAY)]; self.fight = [x for x in self.play if x[2] & FIGHT]; self.calm = [x for x in self.play if not x[2] & FIGHT]
+        self.others = [num(r["others_cores"]) for r in self.sec if r["others_cores"]]; self.cores = max([int(num(r["cores"])) for r in self.sec if r["cores"]], default=0); self.last = self.f[-1][0] if self.f else 0
+        self.real = [h for h in self.hitches if h["loading"] != "1" and h["away"] != "1"]
+    def ms(self, which): return [x[1] for x in which]
+    def fights(self):
+        out = []
+        for t, ms, m in self.fight:
+            if out and t - ms - out[-1][1] < 5000: out[-1][1] = t; out[-1][2].append(ms); out[-1][3] |= bool(m & BOSS)
+            else: out.append([t - ms, t, [ms], bool(m & BOSS)])
+        return [x for x in out if x[1] - x[0] >= 5000]
+    def seconds(self, fight=None): return [r for r in self.sec if r["loading"] != "1" and r["away"] != "1" and (fight is None or (r["fight"] == "1") == fight)]
+
+def load_line(others, cores):
+    if not others: return "How busy other programs were is not known: compare with care."
+    a = mean(others); s = f"Other programs kept {a:.1f}{f' of {cores}' if cores else ''} processors busy, at most {max(others):.1f}."
+    if a >= .25 * (cores or 24): s += " THAT IS MUCH: part of what follows is theirs, not the game's. Compare only with recordings under the same load."
+    return s
+
+def split(rows, key, name):  # the length of a frame in the quarter of the seconds with the least and with the most of something
+    L = [(num(r[key]), num(r["frames"])) for r in rows if r.get(key) not in ("", None) and num(r["frames"]) > 0 and num(r[key]) >= 0]
+    if len(L) < 20: return
+    L.sort(); k = len(L) // 4; a, b = L[:k], L[-k:]
+    if a[-1][0] >= b[0][0]: return
+    f = lambda p: 1000 * len(p) / sum(x[1] for x in p); print(f"  {name:<34} {mean([x[0] for x in a]):8.1f} -> {mean([x[0] for x in b]):8.1f}   a frame {f(a):5.1f} -> {f(b):5.1f} ms")
+
+def shares(fr):  # of the looks at the main thread in long frames: below the scripts of the interface, or the rest
+    n = s = 0
+    for f in fr:
+        for t, seen, of, way, _ in f["rows"]:
+            if t == "main": n += seen; s += seen * any("+" not in a and a != "?" and int(a, 16) in SCRIPTS for a in way)
+    return n, s
+
+def threads(path, exe, least, pick=lambda f: True):
+    if not os.path.exists(path): print("\nThe threads in the long frames: nothing was written"); return
+    code = looks.Code(exe) if exe else None; fr = [f for f in looks.read(path, code) if pick(f)]
+    print(f"\nWhat the threads did in {len(fr)} long frames (looked at from about 18 ms on)")
+    n, s = shares(fr)
+    if n: print(f"  {100 * s / n:.0f}% of {n} looks at the main thread were in scripts of the interface, the game's and ours together")
+    for t in ("main", "render"): looks.tree(fr, t, least)
+    for t in ("main", "render"): looks.linux(fr, t)
+
+def report(r, exe, least, longest):
+    print(f"{os.path.basename(r.dir)}: {clock(r.last)}\n{load_line(r.others, r.cores)}")
+    for l in open(os.path.join(r.dir, "about.txt"), errors="replace") if os.path.exists(os.path.join(r.dir, "about.txt")) else []: print("  " + l.strip()[:300])
+    print("\nFrames, without loading screens and without the time in which another window was in front"); 
+    for n, w in (("all", r.play), ("in fights", r.fight), ("outside", r.calm)): print(fps_row(n, r.ms(w)))
+    at = lambda a, b: f"{clock(a)}-{clock(b)}"; hits = lambda a, b: sum(a <= num(h["t_ms"]) <= b for h in r.real)
+    L = r.fights(); print("\nFights" if L else "\nNo fights")
+    for a, b, ms, boss in L: print(fps_row(at(a, b), ms) + f"  hitches {hits(a, b)}" + ("  boss" if boss else ""))
+    print("\nMinutes"); by = collections.defaultdict(list)
+    for t, ms, _ in r.play: by[int(t // 60000)].append(ms)
+    for m in sorted(by):
+        s = [x for x in r.sec if int(num(x["t_ms"]) // 60000) == m]; o = [num(x["others_cores"]) for x in s if x["others_cores"]]; z = next((x["zone"] for x in reversed(s) if x["zone"]), ""); print(fps_row(at(m * 60000, m * 60000 + 60000), by[m]) + f"  hitches {hits(m * 60000, m * 60000 + 59999)}" + (f"  others {mean(o):.0f}" if o else "") + (f"  {z}" if z else ""))
+    # hitches
+    print(f"\nHitches: {len(r.real)}, and {len(r.hitches) - len(r.real)} in loading screens or while away\n  {'cause':<46} {'count':>5} {'lost':>8}  25-50 -100 -250 more   in fights")
+    g = collections.defaultdict(list)
+    for h in r.real: g[h["cause"]].append(h)
+    lost = lambda L: sum(max(0, num(h["ms"]) - num(h["usual_ms"])) for h in L)
+    for c, L in sorted(g.items(), key=lambda x: -lost(x[1])): z = [num(h["ms"]) for h in L]; print(f"  {CAUSES.get(c, c):<46} {len(L):5} {lost(L):5.0f} ms  {sum(v < 50 for v in z):5} {sum(50 <= v < 100 for v in z):4} {sum(100 <= v < 250 for v in z):4} {sum(v >= 250 for v in z):4}   {sum(h['fight'] == '1' for h in L):5}")
+    p = collections.Counter(h["part"] for h in g.get("ours", []) if h["part"])
+    if p: print("  of our interface: " + ", ".join(f"{k} {v}" for k, v in p.most_common(6)))
+    if r.real:
+        gaps = [num(h["since_last_ms"]) for h in r.real if num(h["since_last_ms"]) > 0]
+        if len(gaps) > 4: m = statistics.median(gaps); print(f"  between two of them: {m:.0f} ms in the middle; {100 * sum(abs(x - m) < .2 * m for x in gaps) / len(gaps):.0f}% come within a fifth of that (many: something with a beat of its own)")
+        print(f"\nThe {min(longest, len(r.real))} longest")
+        for h in sorted(r.real, key=lambda h: -num(h["ms"]))[:longest]: print(f"  {clock(num(h['t_ms'])):>7} {num(h['ms']):5.0f} ms  {h['cause']:<9} main {num(h['main_ms']):4.0f} render {num(h['render_ms']):4.0f} files {num(h['load_ms']):4.0f} card {num(h['gpu_ms']):4.0f} scripts {num(h['script_ms'], -1):4.0f} in {h['script_steps']} steps, drawing them {num(h['flash_ms']):3.0f}, ours {num(h['steps_ms']):3.0f}{' (' + h['part'] + ')' if h['part'] else ''}, shaders {h['shaders']}, arrived {h['figures_new']}, chat {h['chat_lines_1s']}/s")
+    # who takes how much of a second
+    print("\nOf each second, in ms (the threads work at the same time, so this is no sum)            all  fights  outside"); kinds = [r.seconds(), r.seconds(True), r.seconds(False)]
+    def row(name, f): v = [f(k) for k in kinds]; print(f"  {name:<76}" + "".join("       -" if x is None else f"{x:8.1f}" for x in v))
+    def of(key, frames=False, only=None):  # columns with the time of a frame are times the frames
+        def f(k): L = [num(x[key]) * (num(x["frames"]) if frames else 1) for x in k if x[key] != "" and num(x[key]) >= 0 and (only is None or num(x[only]) > 0)]; return mean(L) if L else None
+        return f
+    ours = lambda k: (lambda a: sum(num(x["ms"]) for x in a) / sum(num(x["ui_seconds"]) for x in a) if a else None)([x for x in k if num(x["ui_seconds"]) > 0])
+    row("main thread", of("main_ms", True)); row("  in it: scripts of the whole interface, the game's and ours", of("script_ms")); row("    in it: ours, by our own clock", ours); row("      in it: this measuring", lambda k: (lambda a: mean([num(x["measuring_ms"]) for x in a]) if a else None)([x for x in k if num(x["ui_seconds"]) > 0])); row("drawing thread", of("render_ms", True)); row("  in it: drawing the interface", of("flash_ms", True)); row("waiting for files", of("load_ms", True)); row("waiting for the graphics card", of("gpu_ms", True)); row("the recording itself, on a thread of its own", of("recorder_ms"))
+    a, b = ours(kinds[0]), of("script_ms")(kinds[0])
+    if a and b: print(f"  Ours is {100 * a / b:.0f}% of the scripts of the interface.")
+    turns = sum(num(x["script_turns"]) for x in r.seconds())
+    if turns: print(f"  Steps of the interface: {sum(num(x['script_steps']) for x in r.seconds()) / turns:.2f} a frame; two in one frame {100 * sum(num(x['script_two']) for x in r.seconds()) / turns:.1f}%, three or more {100 * sum(num(x['script_three']) for x in r.seconds()) / turns:.1f}%: catching up after long frames.")
+    # our parts
+    s = sum(num(x["ui_seconds"]) for x in r.sec); t = collections.defaultdict(lambda: [0, 0, 0])
+    for x in r.parts: v = t[(x["kind"], x["name"])]; v[0] += num(x["calls"]); v[1] += num(x["ms"]); v[2] = max(v[2], num(x["most_ms"]))
+    if s and t:
+        print("\nThe parts of our interface: ms a second, most at once, calls a second")
+        for (k, n), v in sorted(t.items(), key=lambda x: -x[1][1])[:25]:
+            if k == "part" and v[1]: print(f"  {v[1] / s:7.2f} {v[2]:5.0f} {v[0] / s:8.1f}  {n}")
+        print("  signals of the game, a second: " + ", ".join(f"{n} {v[0] / s:.1f}" for (k, n), v in sorted(t.items(), key=lambda x: -x[1][0]) if k != "part" and v[0])[:900])
+    slow = sorted(r.steps, key=lambda x: -num(x["step_ms"]))[:8]
+    if slow: print("  the slowest steps: " + ", ".join(f"{num(x['step_ms']):.0f} ms at {clock(num(x['t_ms']))} ({x['part']} {num(x['part_ms']):.0f})" for x in slow))
+    print("\nWhat goes with slow seconds: the quarter with the least and the one with the most")
+    for k, n in (("others_cores", "processors kept busy by others"), ("figures", "figures drawn"), ("players", "players near"), ("enemies", "enemies near"), ("draws", "things drawn"), ("chat_lines", "chat lines a second"), ("signals", "signals to our interface"), ("ms", "our interface, ms a second"), ("script_ms", "all scripts, ms a second"), ("tex_mb", "textures, MB")): split(r.seconds(), k, n)
+    if r.memory: a, b = r.memory[0], r.memory[-1]; print("\nMemory, MB, first and last: " + ", ".join(f"{n} {num(a[k]):.0f} -> {num(b[k]):.0f}" for k, n in (("mapped_mb", "used"), ("open_mb", "free"), ("gap_mb", "largest free piece"), ("resident_mb", "in memory"), ("card_mb", "on the card"))) + f"; smallest largest free piece {min(num(x['gap_mb']) for x in r.memory):.0f}")
+    if r.events: print("\nWhat happened"); [print(f"  {clock(num(x['t_ms'])):>8}  {x['what']} {x['value']}") for x in r.events[:80]]
+    threads(os.path.join(r.dir, "ways.csv"), exe, least)
+
+def compare(a, b):
+    x, y = mean(a.others), mean(b.others); print(f"A {os.path.basename(a.dir)}\nB {os.path.basename(b.dir)}"); print("  A: " + load_line(a.others, a.cores)); print("  B: " + load_line(b.others, b.cores))
+    if not a.others or not b.others: print("  THE LOAD OF ONE OF THEM IS NOT KNOWN: a difference may come from other programs.")
+    elif abs(x - y) >= 2: print(f"  NOT UNDER THE SAME LOAD ({x:.1f} and {y:.1f} processors busy with others): the differences below say little about the game.")
+    else: print("  Under about the same load.")
+    for n, k in (("all", "play"), ("in fights", "fight"), ("outside", "calm")): print(f"\n{n}"); print("A" + fps_row("", a.ms(getattr(a, k)))[1:]); print("B" + fps_row("", b.ms(getattr(b, k)))[1:])
+    ha, hb = (collections.Counter(h["cause"] for h in r.real) for r in (a, b)); ma, mb = (max(.001, sum(r.ms(r.play)) / 60000) for r in (a, b)); print("\nHitches a minute, by cause                          A        B")
+    for c in sorted(set(ha) | set(hb), key=lambda c: -ha[c] / ma - hb[c] / mb): print(f"  {CAUSES.get(c, c):<44} {ha[c] / ma:6.1f}   {hb[c] / mb:6.1f}")
+
+def old(d, zone, begin, end, exe, least):  # Perf's own tables: a line each half minute, and the long frames
+    ok = lambda r: (not zone or r["zone"] == zone) and begin <= r["time"] <= end; P = [r for r in table(d, "perf.csv") if ok(r) and num(r["frames"]) > 0]
+    if not P: sys.exit("nothing in that time and zone")
+    n = sum(num(r["frames"]) for r in P); s = sum(num(r["frames"]) / num(r["fps"], 1) for r in P); each = lambda k: sum(num(r[k]) * num(r["frames"]) for r in P) / n
+    print(f"{P[0]['time']} to {P[-1]['time']}, zone {', '.join(sorted({r['zone'] for r in P}))}, {clock(s * 1000)} played\n{load_line([num(r['others_cores']) for r in P if r['others_cores']], 0)}\nWritten without /perf record: there are no single frames, no steps of our interface and no time of the scripts in it.")
+    print(f"\n  {'time':<20} {'fps':>6} {'1% low':>7} {'longest':>8} {'fight':>6} {'main':>6} {'render':>7} {'figures':>8} {'others':>7}  long: main render files")
+    for r in P: print(f"  {r['time']:<20} {num(r['fps']):6.1f} {num(r['low1_fps']):7.1f} {num(r['longest_ms']):8.0f} {num(r['fight_pct']):5.0f}% {num(r['main_ms']):6.1f} {num(r['render_ms']):7.1f} {num(r['figures']):8.0f} {num(r['others_cores']):7.1f}  {r['by_main']:>10} {r['by_render']:>6} {r['by_load']:>5}")
+    print(f"\n  all: {n / s:.1f} fps; a frame: main thread {each('main_ms'):.1f} ms, drawing thread {each('render_ms'):.1f}, in it drawing the interface {each('c_flash_ms'):.1f}. The scripts of the interface are inside the main thread's time, and no column has them")
+    threads(os.path.join(d, "frames.csv"), exe, least, lambda f: (not zone or f["zone"] == zone) and begin <= f["head"][5:24] <= end)
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("folder", nargs="*"); p.add_argument("--exe"); p.add_argument("--least", type=float, default=5); p.add_argument("--longest", type=int, default=12); p.add_argument("--perf"); p.add_argument("--zone", default=""); p.add_argument("--from", dest="begin", default=""); p.add_argument("--to", dest="end", default="9999"); a = p.parse_args()
+    if a.perf: old(a.perf, a.zone, a.begin, a.end, a.exe, a.least)
+    elif len(a.folder) == 1: report(Run(a.folder[0]), a.exe, a.least, a.longest)
+    elif len(a.folder) == 2: compare(Run(a.folder[0]), Run(a.folder[1]))
+    else: p.error("one recording, two to compare, or --perf")
+if __name__ == "__main__":
+    try: main()
+    except BrokenPipeError: sys.stderr.close()
