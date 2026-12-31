@@ -3,7 +3,7 @@
 ## Not released
 
 - **Look at yourself in the dressing room.** The window stands at the left and your character beside it. The right stick turns you and goes up and down, L2 / R2 zoom, L3 goes through head, upper body, legs, feet, back and all of you, and the view follows the kind of clothing you choose. The touchpad puts our window away, so that only you are left. With the mouse: drag, wheel and right click. Not tried in the game yet
-- **Saved looks.** Save what you see under a name and put all of it on with one press. For each character, up to 20. After this update the game has to be started once before it keeps them. Not tried in the game yet
+- **Saved looks.** Save what you see under a name and put all of it on with one press. For each character, up to 20; saving over one or deleting one asks first. After this update the game has to be started once before it keeps them. Not tried in the game yet
 - **The dressing room shows and finds more:** favourites, a search by name or colour, lists of what is yours, not yours yet or to buy, all colours of a piece side by side, its picture, price and where it comes from. You can buy there now; it always asks first
 - **Buttons in the dressing room have changed:** Triangle goes back to what you wear (it was Square), Square opens a menu with everything else, L2 zooms (it switched between yours and all)
 - **The dressing room opens and closes without a hitch.** The recording of a real evening showed 197 ms and 85 ms. The work is now spread over many frames. Not measured in the game yet

@@ -28,7 +28,8 @@ class SwlPadLooks {
             if (j.at >= j.list.length) { jobs.shift(); continue; } var id:Number = j.list[j.at++].m_NodeId; if (SwlPadWardrobe.trust >= 0 && DressingRoom.NodeEquipped(id) != true) continue; var c:Array = SwlPadWardrobe.kids(id); for (var i:Number = 0; i < c.length; i++) if (DressingRoom.NodeEquipped(c[i].m_NodeId) == true) { now["k" + j.kind] = c[i].m_NodeId; jobs.shift(); break; }
         }
     }
-    function busy():Boolean { return jobs.length > 0 || todo.length > 0 || sent != undefined; }
+    function busy():Boolean { return todo.length > 0 || working(); }
+    function working():Boolean { return jobs.length > 0 || sent != undefined; } // more than trying on: nothing may come in between
 
     // ---- trying on and putting on, one thing after the other ----
     function tryOn(o:Object):Void { todo = [{off:true}]; for (var i:Number = 0; i < o.on_.length; i++) if (o.on_[i].id > 0) todo.push({see:true, kind:o.on_[i].kind, id:o.on_[i].id}); }
@@ -39,7 +40,7 @@ class SwlPadLooks {
     function forget():Void { jobs = []; todo = []; sent = undefined; }
     function frame():Void {
         if (jobs.length) { look(); return; } if (++steps % EVERY != 0) return;
-        if (todo.length) { var e:Object = todo.shift(); if (e.off) DressingRoom.ClearPreview(); else if (e.see) { DressingRoom.PreviewNodeItem(e.id); owner.tried["k" + e.kind] = e.id; if (!todo.length) owner.dirty |= SwlPadWardrobe.HELP; } else { DressingRoom.EquipNode(e.id); sent.push(e); sentAt = getTimer(); } return; }
+        if (todo.length) { var e:Object = todo.shift(); if (e.off) { DressingRoom.ClearPreview(); owner.tried = {}; } else if (e.see) { if (DressingRoom.GetParent(e.id) != undefined) { DressingRoom.PreviewNodeItem(e.id); owner.tried["k" + e.kind] = e.id; } /* the client does not know it any more */ if (!todo.length) owner.dirty |= SwlPadWardrobe.HELP; } else { DressingRoom.EquipNode(e.id); sent.push(e); sentAt = getTimer(); } return; }
         if (sent == undefined) return; left = 0; for (var i:Number = 0; i < sent.length; i++) if ((DressingRoom.NodeEquipped(sent[i].id) == true) != sent[i].worn) left++; if (left > 0 && getTimer() - sentAt < PATIENCE) return; sent = undefined; owner.dressed(left, lacks);
     }
 }

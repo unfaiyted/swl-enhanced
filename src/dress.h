@@ -19,16 +19,16 @@ inline void place(const float* foot, const float* q, const float* was, const Eye
 }
 static void (*g_log)(const char*, ...); static bool g_found, g_tried; static patch::Call g_call; static volatile bool g_on; static volatile LONG g_lost;
 static Eye g_want; static volatile LONG g_lock; struct Hold { Hold() { while (InterlockedExchange(&g_lock, 1)) Sleep(0); } ~Hold() { InterlockedExchange(&g_lock, 0); } }; // written by the controller thread, read by the game's
-static Eye g_eye; static float g_w, g_yaw, g_tilt; static bool g_fresh; static char* volatile g_cam; static LARGE_INTEGER g_at; // on the game's thread only, while on
+static Eye g_eye; static float g_w, g_yaw, g_tilt; static bool g_fresh; static char *g_cam; static LARGE_INTEGER g_at; // on the game's thread only, while on. g_cam: the player's camera, which is no object of its own but lies in the client, so it is always there
 extern "C" { void* swlpad_pathWas; }
 static bool good(const float* p, int n) { for (int i = 0; i < n; i++) if (!(p[i] > -1e6f && p[i] < 1e6f)) return false; return true; }
 extern "C" void __cdecl swlpad_dress(char* cam, const float* foot, float* out, const float* q) { // the client has just found a place for the camera
-    patch::In in; if (!g_on || g_lost || !good(foot, 3) || !good(out, 3) || !good(q, 4)) return; LARGE_INTEGER t, hz; QueryPerformanceCounter(&t); QueryPerformanceFrequency(&hz); float dt = (float)((double)(t.QuadPart - g_at.QuadPart) / hz.QuadPart); g_at = t; if (!(dt > 0 && dt < .1f)) dt = .016f;
+    patch::In in; if (!g_on || g_lost || cam != g_cam || !good(foot, 3) || !good(out, 3) || !good(q, 4)) return; LARGE_INTEGER t, hz; QueryPerformanceCounter(&t); QueryPerformanceFrequency(&hz); float dt = (float)((double)(t.QuadPart - g_at.QuadPart) / hz.QuadPart); g_at = t; if (!(dt > 0 && dt < .1f)) dt = .016f;
     float &yaw = *(float*)(cam + YAW), &tilt = *(float*)(cam + TILT); Eye want; { Hold h; want = g_want; }
-    if (g_fresh) { g_fresh = false; g_eye = want; g_w = 0; g_tilt = tilt; g_yaw = yaw; g_cam = cam; }
+    if (g_fresh) { g_fresh = false; g_eye = want; g_w = 0; g_tilt = tilt; g_yaw = yaw; }
     if (yaw == 0 && g_yaw != 0) { tilt = g_tilt; g_lost = 1; return; } // the game's window looks at your face, and lets go again: from then on it is the client's
     g_eye.near_(want, 1 - expf(-dt * 9)); g_w += dt * 3; if (g_w > 1) g_w = 1; place(foot, q, out, g_eye, g_w * g_w * (3 - 2 * g_w), out);
-    yaw = g_yaw = remainderf(PI + g_eye.turn * PI / 180, 2 * PI); tilt = 0; level::swlpad_vanity = 1; // the next frame. And "only you tilt the camera" is told that this one has its own view
+    Hold h; if (!g_on) return; /* switched off meanwhile: off() has the last word */ yaw = g_yaw = remainderf(PI + g_eye.turn * PI / 180, 2 * PI); tilt = 0; level::swlpad_vanity = 1; // the next frame. And "only you tilt the camera" is told that this one has its own view
 }
 __attribute__((naked)) static void onPath() { __asm__("pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); pushl 16(%esp); call *_swlpad_pathWas; " PATCH_SAVE "pushl 176(%esp); pushl 176(%esp); pushl 176(%esp); pushl %edi; call _swlpad_dress; leal 16(%esp),%esp; " PATCH_LOAD "ret $16"); }
 
@@ -36,10 +36,11 @@ static bool find(HMODULE m) { // the same function as in level.h
     using namespace patch; U8* p = only(m, "55 8B EC 83 E4 F0 83 EC 64 F3 0F 10 45 08 F3 0F 5E 05 ?? ?? ?? ?? 53 56 57 8B F9 8B 0D"); if (!p || !inside(p, 0x240)) return false;
     if (!same(p + 0x44, "F3 0F 10 43 40 0F 16 43 38 0F C6 C0 4E 8D 44 24 30 8B CB 0F 29 44 24 20") || !same(p + 0x74, "F3 0F 10 47 5C") || !same(p + 0x95, "F3 0F 10 47 58")) return false; // where the character stands; the turn and the tilt
     if (!same(p + 0x181, "0F 10 06 8D 4C 24 40 51 8D 54 24 54 52 8D 44 24 28 50 51 0F 29 44 24 50 F3 0F 10 44 24 28 8D 4C 24 40 8B D7 F3 0F 11 04 24 E8 ?? ?? ?? ?? 8B C3") || !same(p + 0x1F6, "0F 10 06 8D 4C 24 30 51 8D 54 24 54 52 8D 44 24 48 50 51")) return false; // what the call gets, and that the walls come after it with the same place
-    U8* path = target(p + 0x1AA); if (!path || !same(path, "55 8B EC 83 E4 F0 81 EC 64 02 00 00")) return false; g_call = {p + 0x1AA, (void*)onPath, path}; swlpad_pathWas = path; return true;
+    U8* path = target(p + 0x1AA); if (!path || !same(path, "55 8B EC 83 E4 F0 81 EC 64 02 00 00")) return false; U8* v = only(m, "F3 0F 10 05 ?? ?? ?? ?? 51 BE ?? ?? ?? ?? F3 0F 11 04 24 E8 ?? ?? ?? ?? F6 05"); if (!v || !inside(*(char**)(v + 10), 0x1A4)) return false; g_cam = *(char**)(v + 10); // the camera, as in level.h
+    g_call = {p + 0x1AA, (void*)onPath, path}; swlpad_pathWas = path; return true;
 }
 static void off(bool stays = false) { // stays: the game's own window is there, which looks at your face
-    if (!g_on) return; g_on = false; patch::undo(g_call); if (char* c = g_cam; c && !g_lost) { *(float*)(c + YAW) = stays ? PI : 0; *(float*)(c + TILT) = g_tilt; level::swlpad_vanity = 1; } g_cam = 0;
+    if (!g_on) return; patch::undo(g_call); Hold h; g_on = false; if (!g_lost && !g_fresh) { *(float*)(g_cam + YAW) = stays ? PI : 0; *(float*)(g_cam + TILT) = g_tilt; level::swlpad_vanity = 1; } // fresh: no picture came in between, so nothing was changed
 }
 enum { THEIRS = 1000000 }; static void view(unsigned v) { // 0: the client's camera; THEIRS: that, and the game's own window stays. Otherwise 1 + part + 10 * side: how far right of the middle you are to stand, in hundredths of half the height of the picture. part 9: only the side
     if (!v || v >= THEIRS) { off(v != 0); return; } if (!g_tried) { g_tried = true; g_found = find(GetModuleHandleA(0)); if (!g_found) g_log("dressing room: this client is not as expected, so the camera stays as the game has it"); } if (!g_found) return;

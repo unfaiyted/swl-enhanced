@@ -10,11 +10,11 @@ class SwlPadWardrobe {
     static var SKINS:Number = 28101; static var BUNDLES:Number = 102; static var WINGS:Number = 12; static var WINGTAG:Number = 7783; // two groups hold named things instead of colours; the last one needs this tag
     static var AWAY:Array = ["bar", "chatlog", "cast", "party", "mapwindow", "tracker"]; // of our own displays, while you look at yourself
     static var YOURS:Number = 0; static var FILTERS:Array = [["Yours", "Only yours"], ["Everything", "Everything there is"], ["Not yours yet", "Not yours yet"], ["Favourites", "Your favourites"], ["To buy", "What can be bought here"]]; // the name of the filter, and its row in the menu
-    static var LIST:Number = 1; static var PANE:Number = 2; static var PAINT:Number = 4; static var HELP:Number = 8; static var HEAD:Number = 16; static var STRIP:Number = 32; static var EVERYTHING:Number = 63; // what is to be drawn anew: one of these in a frame
+    static var LOST:String = "Not kept: start the game anew once."; static var BUSY:String = "One moment, still busy with your clothes."; static var LIST:Number = 1; static var PANE:Number = 2; static var PAINT:Number = 4; static var HELP:Number = 8; static var HEAD:Number = 16; static var STRIP:Number = 32; static var EVERYTHING:Number = 63; // what is to be drawn anew: one of these in a frame
     var mc:MovieClip; var win:MovieClip; var shape:MovieClip; var host:SwlPadBar; var open:Boolean; var stage:Number; var dirty:Number; var dressing:Boolean; var parked:Boolean; var after:Array; // stage: how far the window is built; dressing: the game's window belongs to us, also while something is written; after: what is still to be put back
     var slots:Array; var tabs:Array; var base:MovieClip; var slot:Number; var kept:Array; var title:TextField; var sides:MovieClip; var sieve:TextField; var count:TextField; var list:SwlPadList; var none:TextField;
     var low:SwlPadPiece; var help:SwlPadHint; var news:SwlPadHint; var sure:SwlPadSure; var pick_:SwlPadPick; var menu:String; var mirror:SwlPadMirror; var looks:SwlPadLooks;
-    var filter_:Number; var words:String; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var order:Array; var ready:Boolean; var asks:Number; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var said:String; var bad:Boolean; var saidAt:Number; var cache:Object;
+    var filter_:Number; var words:String; var kinds:Array; var kind:Number; var raw:Array; var at:Number; var all:Array; var order:Array; var ready:Boolean; var asks:Number; var whole:Boolean; var alike:Number; var apart:Number; var turn_:Number; var colour:Number; var tried:Object; var restAt:Number; var rested:Boolean; var wait:Object; var bought:Object; var said:String; var bad:Boolean; var saidAt:Number; var cache:Object;
     var seen:Boolean; var given:Number; var tries:Number; var askedAt:Number; var shownAt:Number; var aimed:Boolean; var backAt:Number; var came:Boolean;
 
     function SwlPadWardrobe(m:MovieClip, b:SwlPadBar) {
@@ -42,7 +42,7 @@ class SwlPadWardrobe {
         var n:Number = getTimer(); if (after.length && !open) { putBack(); return; } if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         if (parked) { hideRest(); if (host.shown != WRITE) { parked = false; tries = 0; } } // written, or left with Circle: we come back
         if (!there()) { if (seen || n - given > PATIENCE) given = 0; if (seen && came) { came = false; if (open) leave(); else if (dressing) undress(); } seen = false; return; } // closed with its key or Esc
-        if (!seen) { seen = true; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (open) { came = true; return; } if (parked || given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == WRITE || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
+        if (!seen) { seen = true; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (open) { came = true; return; } if (dressing && !parked && tries > 2 && n - askedAt > 3000) { undress(); return; } if (parked || given > 0 || SwlPadCfg.num("Settings.OurWardrobe") == 0 || host.shown == 10 || host.shown == WRITE || tries > 2 || (tries > 0 && n - askedAt < 3000)) return;
         tries++; askedAt = n; host.request(ME); // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
@@ -51,11 +51,11 @@ class SwlPadWardrobe {
         if (v == open) return; if (v && SwlPadCfg.num("Settings.OurWardrobe") == 0) { original(); return; } if (v && !made) build(); open = v; mc._visible = v;
         if (!v) { sure.no(); pick_.hide(); if (host.next == WRITE && dressing) { parked = true; return; } undress(); return; }
         parked = false; saidAt = getTimer(); var back:Boolean = dressing; SwlPadArt.place(mc, W, H); var s:Object = Stage["visibleRect"]; var k:Number = mc._yscale / 100; mc._x = Math.min(mc._x, s.x + s.width * .03); mc._y = s.y + (s.height - H * k) / 2; catch_(s, k); win._visible = true; mirror.alone = false; dirty = EVERYTHING; if (back) { mirror.look(mirror.part); return; }
-        dressing = true; given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; cache = {}; came = there(); if (looks == undefined) looks = new SwlPadLooks(this); for (var i:Number = after.length - 1; i >= 0; i--) if (after[i] == "game") after.splice(i, 1); after.push("open"); slots = []; asks = 0; raw = []; all = []; ready = false; list.items = []; mirror.look(SwlPadMirror.OF[slot]);
+        dressing = true; given = 0; shownAt = getTimer(); said = ""; wait = undefined; tried = {}; cache = {}; came = there(); if (looks == undefined) looks = new SwlPadLooks(this); after = after[0] == "preview" ? ["preview", "open"] : ["open"]; slots = []; asks = 0; raw = []; all = []; ready = false; list.items = []; mirror.look(SwlPadMirror.of(slot));
     }
     function catch_(s:Object, k:Number):Void { var c:MovieClip = mc["catcher"]; SwlPadArt.wipe(c); c.beginFill(0, 0); var x:Number = (s.x - mc._x) / k; var y:Number = (s.y - mc._y) / k; SwlPadArt.path(c, x, y, s.width / k, s.height / k, 0); c.endFill(); } // where there is a pointer, a click beside the window is for turning your character, not for the world
     function undress():Void { // back to what you wear, and to the game: your hotbar at once, the rest in the next frames
-        dressing = parked = false; mirror.end(given > 0); looks.forget(); came = false; cache = {}; host.bar._visible = SwlPadCfg.num("Bar.Show") != 0; after = after[0] == "open" ? [] : any() ? ["preview"] : []; tried = {}; if (!(given > 0)) { if (there()) backAt = getTimer() + 250; after.push("game"); } after.push("displays", "log", "bar");
+        dressing = parked = false; mirror.end(given > 0); looks.forget(); came = false; cache = {}; raw = all = kinds = []; order = undefined; ready = false; list.items = []; wait = undefined; low.picture(undefined); host.bar._visible = SwlPadCfg.num("Bar.Show") != 0; after = after[0] == "preview" || any() ? ["preview"] : []; tried = {}; if (!(given > 0)) { if (there()) backAt = getTimer() + 250; after.push("game"); } after.push("displays", "log", "bar");
     }
     function putBack():Void {
         var w:String = String(after.shift()); if (w == "preview") DressingRoom.ClearPreview(); else if (w == "game") DistributedValue.SetDValue(VAR, false); else if (w == "open") { if (!there()) DistributedValue.SetDValue(VAR, true); } else if (w == "log") host.log.apply(); else if (w == "bar") host.edit(false);
@@ -81,7 +81,7 @@ class SwlPadWardrobe {
     function saved():Boolean { return slots.length > 0 && slot == slots.length; } // the last tab: your looks
     function named():Boolean { var id:Number = slots[slot].m_NodeId; return id == SKINS || id == BUNDLES; }
     function kindId():Number { return slots[slot].m_NodeId; }
-    function turn(to:Number):Void { var was:Number = slot; slot = to; light(was); light(to); empty(); asks = getTimer(); var p:Number = saved() ? SwlPadMirror.ALL : SwlPadMirror.OF[slot]; if (p != mirror.part) mirror.look(p); }
+    function turn(to:Number):Void { var was:Number = slot; slot = to; light(was); light(to); empty(); asks = getTimer(); var p:Number = saved() ? SwlPadMirror.ALL : SwlPadMirror.of(slot); if (p != mirror.part) mirror.look(p); }
     function empty():Void { raw = []; kinds = []; kind = 0; all = []; order = undefined; ready = false; list.items = []; list.sel = list.top = 0; wait = undefined; dirty |= EVERYTHING; }
     function load():Void { // the list of this kind of clothing, once you stay at it
         asks = 0; if (saved()) { fill(); return; } var a:Array = pieces(kindId()); if (named()) { kinds = a; var k:Object = kept[slot]; if (k.kind < a.length) kind = k.kind; a = things(1); if (!a.length) kinds = []; } gather(a);
@@ -123,7 +123,7 @@ class SwlPadWardrobe {
     }
     function buy(n:Object):Void { // as the game's own window does it, with the question first
         var c:Number = price(n); if (!(c > 0)) { say("This is not yours, and it is not sold here.", true); return; } var t:Number = Number(up(n, "m_TokenType")); if (!(host.character.GetTokens(t) >= c)) { say("You do not have enough: " + SwlPadQuestData.number(c) + " " + SwlPadIcon.named(t), true); return; }
-        if (!sure.yes("buy" + n.m_NodeId + "/" + c)) { dirty |= HELP; return; } wait = {id:n.m_NodeId, buys:true, at:getTimer()}; if (DressingRoom.PurchaseNode(n.m_NodeId) === false) { wait = undefined; say("The game did not sell it.", true); }
+        if (bought.id == n.m_NodeId && getTimer() - bought.at < 6000) { say("You have bought it already. Wait a moment."); return; } if (!sure.yes("buy" + n.m_NodeId + "/" + c + "/" + t)) { dirty |= LIST | PANE | HELP; return; } wait = bought = {id:n.m_NodeId, buys:true, at:getTimer()}; if (DressingRoom.PurchaseNode(n.m_NodeId) === false) { wait = bought = undefined; say("The game did not sell it.", true); }
     }
     function follow():Void { // did it work? The game gives no answer
         if (wait == undefined) return; var ok:Boolean = wait.buys ? DressingRoom.NodeOwned(wait.id) == true : (DressingRoom.NodeEquipped(wait.id) == true) == wait.worn; if (!ok && getTimer() - wait.at < (wait.buys ? 6000 : 2500)) return;
@@ -137,19 +137,20 @@ class SwlPadWardrobe {
     // ---- your looks ----
     function fill():Void { var o:Array = [{id:"new", name:"Save what you see now", value:""}]; for (var i:Number = 0; i < looks.all.length; i++) { var l:Object = looks.all[i]; var n:Number = 0; for (var j:Number = 0; j < l.on_.length; j++) if (l.on_[j].id > 0) n++; o.push({id:"l" + i, look:l, name:l.name, value:n + (n == 1 ? " thing" : " things"), vcolour:SwlPadArt.FAINT}); } var s:Number = Math.min(list.sel, o.length - 1); list.items = o; list.sel = s; ready = true; changed(); dirty |= EVERYTHING; }
     function wearable():Array { var o:Array = []; for (var i:Number = 0; i < slots.length; i++) { var id:Number = slots[i].m_NodeId; if (id != SKINS && id != BUNDLES) o.push(id); } return o; } // weapon skins and bundles are no part of a look
-    var into:Object; function keep(l:Object):Void { if (looks.busy()) return; if (l == undefined && looks.all.length >= SwlPadLooks.MOST) { say("There is room for " + SwlPadLooks.MOST + " looks. Delete one first.", true); return; } into = l; say("Looking at what you wear..."); looks.find(wearable(), known); }
+    var into:Object; function keep(l:Object):Void { if (looks.busy()) { say(BUSY); return; } if (l == undefined && looks.all.length >= SwlPadLooks.MOST) { say("There is room for " + SwlPadLooks.MOST + " looks. Delete one first.", true); return; } into = l; say("Looking at what you wear..."); looks.find(wearable(), known); }
     function known():Void { // what you see: what you wear, and over it what you try on
         var o:Array = []; var w:Array = wearable(); for (var i:Number = 0; i < w.length; i++) { var k:String = "k" + w[i]; o.push({kind:w[i], id:tried[k] > 0 ? tried[k] : looks.now[k] > 0 ? looks.now[k] : 0}); } if (into != undefined) { into.on_ = o; stored("Saved."); return; } into = {name:"", on_:o}; ask("Name of this look", "Look " + (looks.all.length + 1), titled);
     }
     function ask(what:String, start:String, then:Function):Void { host.write.ask(what, "Done", start, SwlPadLooks.LETTERS, ME, then, this); }
     function titled(s:String):Void { s = SwlPadLooks.clean(s); if (s == "") s = "Look " + (looks.all.length + 1); var is_:Boolean = into.name == ""; into.name = s; if (is_) looks.all.push(into); if (is_ && saved()) list.sel = looks.all.length; stored("Saved."); }
-    function stored(s:String):Void { into = undefined; if (looks.write()) { say(s); SwlPadSound.play("done"); } else say("Not kept: start the game anew once.", true); if (saved()) fill(); }
-    function put():Void { var l:Object = list.current().look; if (l == undefined) { keep(undefined); return; } if (looks.busy() && looks.jobs.length) return; into = l; say("Putting it on..."); looks.find(wearable(), putNow); }
+    function stored(s:String):Void { into = undefined; if (looks.write()) { say(s); SwlPadSound.play("done"); } else say(LOST, true); if (saved()) fill(); }
+    function put():Void { var l:Object = list.current().look; if (l == undefined) { keep(undefined); return; } if (looks.working()) { say(BUSY); return; } into = l; say("Putting it on..."); looks.find(wearable(), putNow); }
     function putNow():Void { var l:Object = into; into = undefined; looks.wear(l.on_); SwlPadSound.game(host.character, "item_equip_clothing"); }
     function wearTried():Void { var o:Array = []; for (var k:String in tried) o.push({kind:Number(k.substr(1)), id:tried[k]}); looks.wear(o); }
 
     // ---- the small menu ----
     function more():Void {
+        if (looks.working()) { say(BUSY); return; }
         if (pick_ == undefined) pick_ = new SwlPadPick(win, "menu", host, W - 12, H - 60); var o:Array = []; var p:Object = piece(); var n:Number = 0; for (var k:String in tried) n++; menu = "more";
         if (saved()) { if (list.current().look != undefined) o.push({id:"put", name:"Wear it"}, {id:"name", name:"Another name"}, {id:"over", name:"Save what you see here"}, {id:"gone", name:"Delete"}); if (!o.length) return; }
         else { if (n > 1) o.push({id:"tried", name:"Wear all " + n + " you try on"}); if (p != undefined) o.push({id:"fav", name:looks.fav["i" + p.id] ? "Not a favourite any more" : "Make it a favourite"}); o.push({id:"show", name:"Show..."}, {id:"find", name:"Search..."}); if (words != "") o.push({id:"stop", name:"End the search"}); o.push({id:"keep", name:"Save this look..."}); }
@@ -158,11 +159,11 @@ class SwlPadWardrobe {
     function chosen(id:String):Void {
         if (menu == "show") { filter_ = Number(id); menu = ""; if (ready) { filter(); pick(); } dirty |= EVERYTHING; return; } var l:Object = list.current().look; var p:Object = piece();
         if (id == "show") { var o:Array = []; for (var i:Number = 0; i < FILTERS.length; i++) o.push({id:String(i), name:FILTERS[i][1], mark:i == filter_}); menu = "show"; pick_.show(90, 150, "Show", o); pick_.list.sel = filter_; pick_.list.draw(); }
-        else if (id == "fav") say(looks.mark(p.id) ? "Marked as a favourite." : "No longer a favourite."); else if (id == "find") ask("Words to search for", words, search); else if (id == "stop") search(""); else if (id == "keep") keep(undefined); else if (id == "tried") wearTried();
-        else if (id == "put") put(); else if (id == "name") { into = l; ask("Name of this look", l.name, titled); } else if (id == "over") keep(l); else if (id == "gone") sure.yes("gone" + l.name); if (id == "fav" && filter_ == 3) { filter(); pick(); } dirty |= LIST | HELP;
+        else if (id == "fav") { var f:Boolean = looks.mark(p.id); if (looks.ok) say(f ? "Marked as a favourite." : "No longer a favourite."); else say(LOST, true); } else if (id == "find") ask("Words to search for", words, search); else if (id == "stop") search(""); else if (id == "keep") keep(undefined); else if (id == "tried") wearTried();
+        else if (id == "put") put(); else if (id == "name") { into = l; ask("Name of this look", l.name, titled); } else if (id == "over" || id == "gone") sure.yes(id + list.sel + l.name); if (id == "fav" && filter_ == 3) { filter(); pick(); } dirty |= LIST | HELP;
     }
     function search(s:String):Void { words = SwlPadLooks.clean(s).toLowerCase(); if (ready && !saved()) { filter(); pick(); } dirty |= EVERYTHING; }
-    function remove():Void { var l:Object = list.current().look; if (!sure.yes("gone" + l.name)) return; for (var i:Number = 0; i < looks.all.length; i++) if (looks.all[i] == l) looks.all.splice(i, 1); stored("Deleted."); }
+    function answered():Void { var l:Object = list.current().look; var over:Boolean = sure.key.substr(0, 4) == "over"; if (l == undefined) { sure.no(); return; } if (!sure.yes((over ? "over" : "gone") + list.sel + l.name)) return; if (over) { keep(l); return; } for (var i:Number = 0; i < looks.all.length; i++) if (looks.all[i] == l) looks.all.splice(i, 1); stored("Deleted."); }
     function deep():Boolean { return mirror.alone == true || pick_.open == true || (sure.key != undefined && sure.key != ""); }
     function back():Void { if (pick_.open) pick_.hide(); else if (sure.key != "") sure.no(); else mirror.hide(false); dirty |= HELP; }
 
@@ -186,8 +187,8 @@ class SwlPadWardrobe {
         if (b == 7) { original(); return; } if (b == 11) { mirror.hide(!mirror.alone); return; } if (b == 6) { mirror.next(); return; } if (b == 16 || b == 17 || !slots.length) return; // L2 and R2 zoom, which the DLL does
         if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((slot + s + (b == SwlPadMenu.L1 ? -1 : 1)) % s); return; } if (!ready || order != undefined) return;
         if (mirror.alone && (b == SwlPadMenu.SQUARE || b == SwlPadMenu.CROSS && (saved() || DressingRoom.NodeOwned(now().m_NodeId) != true))) mirror.hide(false); // a question has to be seen
-        if (b == SwlPadMenu.TRIANGLE) { if (any()) undo(); } else if (b == SwlPadMenu.SQUARE) more(); else if ((b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) && n) { list.sel = (list.sel + n + (b == SwlPadMenu.UP ? -1 : 1)) % n; pick(); }
-        else if (saved()) { if (b == SwlPadMenu.CROSS) { if (sure.key != "") remove(); else put(); } }
+        if (b == SwlPadMenu.TRIANGLE) { if (any() && !looks.working()) undo(); } else if (b == SwlPadMenu.SQUARE) more(); else if ((b == SwlPadMenu.UP || b == SwlPadMenu.DOWN) && n) { list.sel = (list.sel + n + (b == SwlPadMenu.UP ? -1 : 1)) % n; pick(); }
+        else if (saved()) { if (b == SwlPadMenu.CROSS) { if (sure.key != "") answered(); else put(); } }
         else if ((b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) && named()) { if (kinds.length > 1) { var way:Number = b == SwlPadMenu.LEFT ? -1 : 1; kind = (kind + kinds.length + way) % kinds.length; gather(things(way)); } }
         else if (p == undefined) {}
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { var m:Number = p.kids.length; if (m > 1) { colour = (colour + m + (b == SwlPadMenu.LEFT ? -1 : 1)) % m; changed(); dirty |= PANE | PAINT | HELP; } }
@@ -199,7 +200,7 @@ class SwlPadWardrobe {
        
         if (!came && shownAt > 0 && n - shownAt > PATIENCE) { shownAt = 0; SwlPadBar.say("dressing room: the game's window did not come, allowed " + DistributedValue.GetDValue("DressingRoom_Allowed", "unknown")); say("The game does not show your character now.", true); }
         if (!slots.length) { if (host.tick % 30 == 0 || raw != undefined && asks == 0) { raw = undefined; strips(); asks = 1; } return; } if (tabs.length <= slots.length) { tab(); if (tabs.length <= slots.length && base != undefined && tabs.length) tab(); return; }
-        if (asks > 0) { if (n - asks > FLIP) load(); return; } if (!ready) { read(); return; } if (order != undefined) { sort(); return; } if (said != "" && n - saidAt > 5000) { said = ""; dirty |= HELP; } if (!rested && n - restAt > REST) { tryOn(); return; } if (looks.busy()) { looks.frame(); return; } if (host.tick % 5 == 0) follow();
+        if (asks > 0) { if (n - asks > FLIP) load(); return; } if (!ready) { read(); return; } if (order != undefined) { sort(); return; } if (said != "" && n - saidAt > 5000) { said = ""; dirty |= HELP; } if (!rested && n - restAt > REST && !looks.working()) { tryOn(); return; } if (looks.busy()) { looks.frame(); return; } if (host.tick % 5 == 0) follow();
         if (saved()) return; for (var i:Number = 0; i < 2 && all.length; i++) { turn_ = (turn_ + 1) % all.length; if (look(all[turn_])) dirty |= EVERYTHING; } // new pieces and changes made elsewhere, a few looked at in every frame
     }
 }

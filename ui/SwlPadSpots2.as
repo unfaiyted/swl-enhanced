@@ -60,7 +60,7 @@ class SwlPadSpots2 {
     }
     static function s29(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // the dressing room: the colours
         var p:Object = s.piece(); var most:Number = p == undefined || s.named() ? 0 : p.kids.length; if (!(most > 1)) return undefined; var from:Number = s.low.first();
-        for (var c:Number = 0; c < SwlPadWardrobe.DOTS && from + c < most; c++) if (SwlPadSpot.seen(s.low.dots[c].mc) && SwlPadSpot.hit(s.low.dots[c].paint, x, y)) { var i:Number = from + c; return {key:"d" + i + "/" + c, box:s.low.dots[c].paint, chosen:s.colour == i, wheel:SwlPadSpots.steps(h, SwlPadMenu.LEFT, SwlPadMenu.RIGHT), pick:function() { s.said = ""; s.colour = i; s.changed(); s.redraw(); }}; }
+        for (var c:Number = 0; c < SwlPadWardrobe.DOTS && from + c < most; c++) if (SwlPadSpot.seen(s.low.dots[c].mc) && SwlPadSpot.hit(s.low.dots[c].paint, x, y)) { var i:Number = from + c; return {key:"d" + i + "/" + c, box:s.low.dots[c].paint, chosen:s.colour == i, wheel:SwlPadSpots.steps(h, SwlPadMenu.LEFT, SwlPadMenu.RIGHT), pick:function() { s.sure.no(); s.said = ""; s.colour = i; s.changed(); s.redraw(); }}; }
         return undefined;
     }
     static function s30(h:SwlPadBar, s:Object, x:Number, y:Number):Object { // looking at another player: the places on the body, and the clothes
