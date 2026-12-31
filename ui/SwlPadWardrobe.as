@@ -195,7 +195,8 @@ class SwlPadWardrobe {
     }
     function spot(x:Number, y:Number):Object { return pick_.open || !dressing ? undefined : mirror.spot(x, y); } // the mouse beside the window
     function frame():Void { // the last to run in a frame, so what is put away here stays away. One of the larger things in each
-        var n:Number = getTimer(); hideRest(); if (mirror.hand != (host.hand == true)) dirty |= STRIP; mirror.frame(); if (after.length) { putBack(); return; } if (build()) { while (getTimer() - n < 2 && build()) {} return; } if (draw()) return;
+        var n:Number = getTimer(); hideRest(); if (mirror.hand != (host.hand == true)) dirty |= STRIP; mirror.frame(); if (after.length) { putBack(); return; } var rows_:Boolean = list != undefined && list.whole(); if (rows_ && draw()) return; if ((!rows_ || ready && order == undefined || !slots.length && asks > 0) && build()) { while (getTimer() - n < 1 && build()) {} return; } // the list first, what belongs to a chosen piece after it
+       
         if (!came && shownAt > 0 && n - shownAt > PATIENCE) { shownAt = 0; SwlPadBar.say("dressing room: the game's window did not come, allowed " + DistributedValue.GetDValue("DressingRoom_Allowed", "unknown")); say("The game does not show your character now.", true); }
         if (!slots.length) { if (host.tick % 30 == 0 || raw != undefined && asks == 0) { raw = undefined; strips(); asks = 1; } return; } if (tabs.length <= slots.length) { tab(); if (tabs.length <= slots.length && base != undefined && tabs.length) tab(); return; }
         if (asks > 0) { if (n - asks > FLIP) load(); return; } if (!ready) { read(); return; } if (order != undefined) { sort(); return; } if (said != "" && n - saidAt > 5000) { said = ""; dirty |= HELP; } if (!rested && n - restAt > REST) { tryOn(); return; } if (looks.busy()) { looks.frame(); return; } if (host.tick % 5 == 0) follow();

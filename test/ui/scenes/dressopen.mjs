@@ -16,4 +16,5 @@ export default async ({ st, logs, run, fire, js, check, reload }) => {
   await run(300); st.m = 29; const a = show('opened', await count(1500)); await run(2500); st.m = 0; const b = show('closed', await count(1200)); st.m = 29; const c = show('opened again', await count(1500)); st.m = 0; await run(900);
   // The work itself is the same on every computer, so this is what fails when somebody puts everything back into one step.
   for (const [w, o] of [['opened', a], ['closed', b], ['opened again', c]]) check(w + ': the work is spread over the steps', o.createEmptyMovieClip <= 80 && o.createTextField <= 45 && o.lineTo + o.curveTo <= 400 && o.GetChildren <= 14 && o.NodeOwned <= 90);
+  await reload(); await fire('wardrobe:some'); await run(900); await js('MS=[];(()=>{const s=window.step;window.step=async()=>{await s();MS.push(1)}})()'); st.m = 29; for (let i = 0; i < 60; i++) { await fire('ui:screens.29.list.items.length', 30); if (+logs.filter(l => l.startsWith('UI ')).pop().slice(3) > 0) break; } const n = +await js('MS.length'); console.log(`     the list is there after ${n} frames`); check('the list comes soon', n > 5 && n < 150); st.m = 0; await run(900);
 };
