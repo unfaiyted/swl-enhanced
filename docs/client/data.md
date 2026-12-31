@@ -122,7 +122,7 @@ The client's MD5 does 560 to 610 MB a second: 150 meshes, 26.8 MB, 44 to 48 ms (
 ## The way of a file, for whoever looks next
 
 - **Index** (`le.idx`, 60 MB, 760,000 entries): in memory as a sorted list of kind and number (+0xCC), 28 bytes of place beside it (+0xDC). Search by halves, 20 steps (0x96E550), under a lock that many may hold for reading. 10 samples on both threads together in 170 s. A hash would save nothing.
-- **Reading** (0xF9A040): the whole file in one `ReadFile` at its place (0x8732A0), one open handle for each `.rdbdata`, no lock of the client's. On Windows a handle opened this way lets one reader through at a time; Wine reads side by side. OPEN, only for Windows.
+- **Reading** (0xF9A040): the whole file in one `ReadFile` at its place (0x8732A0), one open handle for each `.rdbdata`, no lock of the client's. On Windows a handle opened this way lets one reader through at a time; Wine reads side by side. Built as `beside`, off: [ideas-2027.md](ideas-2027.md). OPEN how often two meet at one file.
 - **Loaders** (0x466760): half of what the job library takes as the number of threads, so 12 on this computer if it sees all 24. Job 0x976B00, work 0x9763F0. What a kind does with its data runs there as well.
 - **Handing on** to the main thread: 0x94A810, 80 samples in 170 s.
 - **244,421 of the 760,000 entries are not on the disk** and come from the publisher when first needed, for example 15,000 of 37,000 textures and 32,000 of 69,000 meshes. Such a thing appears late, by as much as the network takes. How many of them the game still uses is not known.
