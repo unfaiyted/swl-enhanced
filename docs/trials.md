@@ -2,6 +2,8 @@
 
 Everything here is built and tested outside the game. What has a number from the game stands under the next heading; the rest waits. The order is by what it may bring. One thing at a time: a switch that is on with others tells nothing about itself.
 
+The short names (`lists`) stand at the bottom of the card of each setting; its first line is the name you see in the list.
+
 Before each block: no tests and no updates running, other programs quiet. `/perf` before anything is changed, because each change sets the counters back to 0.
 
 ## Measured on 2026-12-30
@@ -95,9 +97,9 @@ In this order, by cable. Details: [rumble.md, "The test"](rumble.md#the-test).
 | What | How | Good is |
 |---|---|---|
 | Menus (on) | the rows "Try it", then twenty quick taps down a long list, then hold down | no step missing, none late; a step and a button can be told apart |
-| Shakes (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
-| Blows (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |
-| Casts (off) | last, a few long casts | helps, or annoys |
+| "When the picture shakes" (off) | on, go where the game shakes the picture | it begins with the picture; the log has lines `shake: power` |
+| "When your blows land" (off) | on, an easy fight with a quick and a heavy ability | felt when the number appears, not tiring after five minutes |
+| "While you cast" (off) | last, a few long casts | helps, or annoys |
 
 ## Our own interface (branch `lighter`)
 

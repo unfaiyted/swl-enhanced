@@ -218,8 +218,8 @@ By cable, the controller in your hands, in a safe place. One thing after the oth
 1. Main menu > Addons > **Rumble** > "Try it" > Menus. The chat names each one before it plays. Can you tell a step and a button apart?
 2. In a long list: tap down quickly, twenty times. Then hold it. **No step may be missing.** If one is, was it at the beginning after a rest, or in the middle?
 3. The map, the chat and the quest list, and closing a window: they click now, too.
-4. Only then "Shakes of the picture" on, and go where the game shakes. Does it begin with the picture? Too long?
-5. "Your blows" on, and fight something easy with a quick and with a heavy ability. Do you feel it when the number appears? Tiring after five minutes? Then lower "Your blows and casts".
+4. Only then "When the picture shakes" on, and go where the game shakes. Does it begin with the picture? Too long?
+5. "When your blows land" on, and fight something easy with a quick and with a heavy ability. Do you feel it when the number appears? Tiring after five minutes? Then lower "Strength: your blows and casts".
 6. Alt+Tab while something plays: it stops at once. Lights and player lamps never change.
 7. `swlpad.log`: the line `DualSense opened directly` has the firmware and which way; lines `[rumble] shake: power` say what shook. Those help with tuning.
 

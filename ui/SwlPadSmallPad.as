@@ -4,7 +4,7 @@
 import com.GameInterface.Game.CharacterBase;
 class SwlPadSmallPad {
     static var UP:Number = 0; static var DOWN:Number = 1; static var LEFT:Number = 2; static var RIGHT:Number = 3; static var L1:Number = 8; static var R1:Number = 9; static var CROSS:Number = 12; static var CIRCLE:Number = 13; static var SCREEN:Number = 33;
-    var win:Object; var mine:Boolean; var opening:Number; var presses:Number; var told:Boolean; var aimed:Boolean; var node:Object; var used:Boolean; // mine: the DLL has given us the buttons; used: one was pressed, so the help names them
+    var win:Object; var mine:Boolean; var opening:Number; var presses:Number; var told:Boolean; var aimed:Boolean; var node:Object; var used:Boolean; var sticks:String; // sticks: where they are, as state.xml has it; mine: the DLL has given us the buttons; used: one was pressed, so the help names them
     function SwlPadSmallPad() { mine = told = aimed = used = false; opening = 0; }
     function take(w:Object):Void { // a window opens. Another one that is open goes
         if (win == w) return; if (win != undefined) { var old:Object = win; let(old); old.shut(); } win = w; SwlPadSmall.inst.button.config(); mine = told = used = false; SwlPadSmall.send("screen", String(SCREEN));
@@ -17,7 +17,7 @@ class SwlPadSmallPad {
     }
     static function unescape_(o:Object):Void { if (o != undefined) o.node.SignalEscapePressed.Disconnect(o.call, o); }
     function heard(a:Object):Void { // state.xml
-        var m:Number = parseInt(a.m, 10); var n:Number = parseInt(a.n, 10); opening = parseInt(a.g, 10); var from:Number = presses; presses = n; if (win == undefined) return;
+        sticks = a.z; var m:Number = parseInt(a.m, 10); var n:Number = parseInt(a.n, 10); opening = parseInt(a.g, 10); var from:Number = presses; presses = n; if (win == undefined) return;
         if (m == SCREEN) mine = true; else if (mine) { win.shut(); return; } // Circle, Options or Escape
         if (mine && from != undefined && n > from) for (var i:Number = 8 - Math.min(8, n - from); i < 8 && win != undefined; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == 99) continue; used = true; if (k == CIRCLE) { if (win.deep()) win.back(); SwlPadSmall.send("back", opening + " " + (n - 7 + i)); } else win.press(k); }
         if (mine && win != undefined && win.deep() != told) { told = !told; SwlPadSmall.send("deep", opening + " " + (told ? 1 : 0)); }
