@@ -133,6 +133,8 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::PETS) g_wantMenu = 22;
     else if (vk == pad::PLAYERPREV || vk == pad::PLAYERNEXT) { g_useId = 10 + vk - pad::PLAYERPREV; g_uses++; } // SwlPadTarget.step, players only
     else if (vk == pad::FOLLOW) { if (!addons::g_following && GetTickCount() - addons::g_followEnd > 700) { g_useId = 9; g_uses++; } } // SwlPadFollow.start. While it goes on, any press ends it, so this one must not begin it anew
+    else if (vk == pad::CMDMARK || vk == pad::CMDPERF) { if (!addons::typed("perf", vk == pad::CMDMARK ? "mark" : "")) addons::addLine("Perf is off, so this does nothing. Main menu > Addons switches it on.", 0); }
+    else if (vk == pad::CMDCOST) { g_useId = 12; g_uses++; } // SwlPadMeter.start
     else if (vk >= pad::TAG && vk < pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::TAG) + 0x40000000u; } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }

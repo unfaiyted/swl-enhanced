@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **Our own commands on a slot.** Where you fill the hotbars, under "Pages, our commands" with the controller and "Our commands" with mouse and keyboard: "Mark this moment" (for a hitch you have just felt), "How the game runs", and for the controller "What our interface costs". One press, also in a fight
+- `/perf mark` needs no word any more: marks are counted, and the log has the exact time of each
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

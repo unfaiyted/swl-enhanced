@@ -493,5 +493,6 @@ int main(int, char** a) {
       in(V, 10); ok("View, window: not while it is down", !w.count); in(0, 50); ok("View, window: the touchpad", w.count == 1 && w.last[7] == TOUCH); in(V, 10); in(0, 400); ok("View, window: held is nothing", w.count == 1); in(V, 10); in(V | B("A"), 20); in(V, 20); in(0, 20); ok("View, window: with Cross only Cross", w.count == 2 && w.last[7] == 12); in(V, 10); in(V, 20, B("B")); in(0, 20); ok("View, window: a button that something else has used", w.count == 2); w.show(0, 5 + LIGHT); w.share(V, at += 20); w.share(0, at += 20); ok("View: beside the game the mapper does it", w.count == 2); }
     { // players only, and the settings that are for the UI
       cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[2].vk == PLAYERPREV && C.layer[0].tap[3].vk == PLAYERNEXT); }
+      ok("commands on a slot: their words", vkFromName("CMDMARK") == CMDMARK && vkFromName("CMDPERF") == CMDPERF && vkFromName("CMDCOST") == CMDCOST);
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }
