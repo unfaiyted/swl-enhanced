@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **The launcher can start the game by itself**, as soon as it is ready. Our panel there counts down from 3 before. To stay there this time, hold Shift, or L1 on the controller, for two seconds; the panel says so at once. It waits for an update of this mod, never answers a question or the licence, does not start with DirectX 9 chosen, and does not start again right after a game that ended within a minute. **Off:** "Start by itself" in the panel, or "Start the game by itself from the launcher" in the settings. Not tried in the real launcher yet
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More

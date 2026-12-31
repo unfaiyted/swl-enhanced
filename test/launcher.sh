@@ -6,6 +6,9 @@ fresh() { rm -rf "$T/swlpad" "$T/swlpad.log" "$T/marked" "$LD" "$LL" "$O" "$T"/s
 go() { fresh; FAKE_MS=4000 FAKE_EXE=$1 ./test/headless.sh > /dev/null & local h=$!; for i in {1..70}; do [ -e "$A/starting" ] && touch "$T/marked"; kill -0 $h 2>/dev/null || break; sleep .1; done; wait $h; }
 cp "$T/fakegame.exe" "$T/ClientPatcher.exe"; go ClientPatcher.exe; ck "the launcher runs" 'grep -q "^frames " $O'; ck "nothing of ours in the launcher" '[ ! -e $T/swlpad.log ] && [ ! -e $T/marked ] && [ ! -e $A/starting ] && [ ! -e $LL ]'
 go fakegame.exe; ck "in the game the addon starts" 'grep -q "\[test\] hello" $T/swlpad.log'; ck "and the part for the launcher does not" '[ ! -e $LL ]'
+# did the last game run for a minute? src/firstminute.h, for "Start by itself". The one that looks takes a minute
+ST=$T/swlpad/started.txt; play() { fresh; mkdir -p "$T/swlpad"; [ -z "$1" ] || touch "$ST"; [ -z "$2" ] || sed -i "s/^\[Settings\]/[Settings]\nAutoStart=1/" "$T/swlpad.ini"; FAKE_MS=$3 FAKE_MAX=90 FAKE_EXE=fakegame.exe ./test/headless.sh > /dev/null; }
+play old "" 4000; ck "without start by itself the game notes nothing, and an old note goes" '[ ! -e $ST ]'; play "" 1 5000; ck "with it: a game that ended within a minute has left its note" '[ -e $ST ]'; play "" 1 68000; ck "one that ran longer has not" '[ ! -e $ST ] && grep -q "^frames " $O'
 # --- whatever is wrong with it, the launcher runs to its end
 cp "$T/fakelauncher.exe" "$T/ClientPatcher.exe"; run() { FAKE_MS=${ms:-2500} FAKE_PAD=f FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null; }; whole='grep -q "time is up" $O && grep -q "^frames [1-9][0-9]" $O'; nothing="$whole"' && ! grep -qE "entries taken|click|something" $O'
 fresh; echo "1000 0 0" > "$T/pad.txt"; run; ck "without the DLL" "$nothing"

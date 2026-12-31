@@ -36,7 +36,7 @@ static const int lists[4] = {C_LANG, C_AUDIO, C_RES, C_MODE};
 static const char* const asks[4] = {"m_QuitPrompt", "m_Options.m_ResetPrefsPrompt", "m_Options.m_LanguageSelectionPrompt", "m_Options.m_BrokenDataPrompt"};
 static const Box askYes = {221,401,396,446}, askNo = {396,401,571,446}, notesText = {66,102,732,420};
 // Our own panel, over the dead advertising field below: from the lower edge of the launcher's box to the end of its Flash. Under the button for the controls lie two smaller ones, only while there is a newer version: to update, and what is new. At the right end of the line with the hints: "Update automatically", before it "Show news", and before that "Start by itself".
-static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, newsButton = {469, 614, 605, 635}, whatsButton = {611, 614, 747, 635}, autoButton = {585, 645, 747, 665}, pageButton = {470, 645, 575, 665}, startButton = {342, 645, 460, 665}, adField = {33, 563, 760, 654};
+static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, newsButton = {469, 614, 605, 635}, whatsButton = {611, 614, 747, 635}, autoButton = {585, 645, 747, 665}, pageButton = {470, 645, 575, 665}, startButton = {352, 645, 467, 665}, adField = {33, 563, 760, 654};
 static const float panelX = 43.15f, panelY = 80.9f;
 static const float nowhereX = 180, nowhereY = 527; // the bare grey left of the buttons: where a press is let go that must not count
 
@@ -211,7 +211,7 @@ public:
     void step(View v, const In& in, Out& o) {
         // The mouse alone is enough to be sure of the launcher's own numbers: is its pointer where they say, at the place it was told last?
         const bool agrees = in.given && v.pointer && fabsf(v.mx - (known ? map : v.own).backX(in.gx)) <= 1.5f && fabsf(v.my - (known ? map : v.own).backY(in.gy)) <= 1.5f;
-        if (!known && !in.pad && v.laid && agrees && in.gx > 150 && in.gy > 150) { /* near the corner every scale would do */ map = v.own; known = true; sent = justSent = false; failed = missed = strayed = 0; hover = 2; armed = false; snprintf(o.note, sizeof o.note, "where things are, by the mouse: window x = %.4f x %+.1f, y = %.4f y %+.1f", map.sx, map.tx, map.sy, map.ty); }
+        if (!known && (!in.pad || !shown) && v.laid && agrees && in.gx > 150 && in.gy > 150) { /* near the corner every scale would do */ map = v.own; known = true; sent = justSent = false; failed = missed = strayed = 0; hover = 2; armed = false; snprintf(o.note, sizeof o.note, "where things are, by the mouse: window x = %.4f x %+.1f, y = %.4f y %+.1f", map.sx, map.tx, map.sy, map.ty); }
         else if (known && in.given && v.screen && !phase) { if (agrees) strayed = 0; else if (++strayed >= 30) { strayed = 0; known = false; spot = 0; pics = -1; } }
         v.ours = known && in.panel && ourScreen(v.screen); v.news = v.ours && in.news; v.only = in.only; steps(v, in, o); o.able = known && v.ours; o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
     }

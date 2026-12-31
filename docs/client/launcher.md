@@ -1,6 +1,6 @@
 # Funcom's launcher (ClientPatcher.exe)
 
-Study of 2026-12-30, by reading only: the launcher was not started, its logs were not opened. Program of 2021-02-01 (sha256 begins 1aea150f394134f3, time stamp 0x60184D21, size in memory 0x7FD000), addresses with base 0x400000. What was built from it stands below, under "The controller"; its first run in the real launcher is under "Tried in the real launcher". The part about shaders is a proposal only.
+Study of 2026-12-30, by reading only: the launcher was not started, its logs were not opened. Program of 2021-02-01 (sha256 begins 1aea150f394134f3, time stamp 0x60184D21, size in memory 0x7FD000), addresses with base 0x400000. What was built from it stands below, under "The controller" and "Start by itself"; its first run in the real launcher is under "Tried in the real launcher". The part about shaders is a study only.
 
 PROVEN: read in the program or in the Flash sources Funcom ships with the game (`Data/Gui/Custom/Flash/Sources/GUI/Patcher`), or seen when `Patcher.swf` ran in Ruffle against stand-in answers. LIKELY: one step of it is a guess. OPEN: only the real launcher can tell.
 
@@ -112,42 +112,58 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 - **One button:** "Play with: controller" or "the game's own controls". It changes `Mode` in `swlpad.ini`, only that line, as the game's menu does (and writes `Setup=0` if that was still 1: whoever chooses here has answered "How do you want to play?", so the game does not ask it), and shows what the file then says. The controller in the launcher goes on until it is closed, so that it can be switched back at once; from the next start on `Mode=2` keeps the controller out here as well, and the button is for the mouse.
 - **With the controller:** D-pad down from the lowest row. The same rules as for every other button: nothing by itself, only after letting go, half a second after any change. Not during a question or at the licence; then it is dark.
 - **With the mouse:** a hook for the messages of the launcher's own thread (`SetWindowsHookEx`, `WH_GETMESSAGE`) sees them before the launcher does. Presses and the wheel on the panel are taken out. For moves over it the launcher is told a bare place. So the link of the advertisement below cannot be opened by mistake. A press that began elsewhere, as when the window is pulled, goes on untouched. Without this hook there is no panel.
-- **Without a controller** nothing is moved to learn where things are. The panel is painted by the launcher's own numbers (`_x`, `_y`, `_xscale`, `_yscale`), and the first move of the mouse has to agree with them before the button works. The launcher is then read ten times a second.
+- **Without a controller** nothing is moved to learn where things are. The panel is painted by the launcher's own numbers (`_x`, `_y`, `_xscale`, `_yscale`), and the first move of the mouse has to agree with them before the button works. The same with a controller, if the mouse is used before the places are learned. The launcher is then read ten times a second.
 - **An advertisement after all:** if most of the field is solid for a second, the panel leaves it free, with its link, and only the line with the hints stays.
 - **Its ground is 95 % black**, as the desktop behind may be bright or dark.
 - **A newer version:** a line "Update to 0.2.0 is there" and two smaller buttons, 614 to 635 down, reached like the first with D-pad or mouse. The left one, "Update now", asks in a message box of Windows, which the controller answers like the launcher's own, and starts `swlpad/swlpad_update.exe` ([release.md](../release.md#update-now)). When that has everything ready, our part closes the launcher with `WM_CLOSE`, as its own Quit does (0x44B160; Start sets a mark at 0x8EC5EA before that, and without the mark no game starts). PROVEN by reading, not tried in the real launcher. The right one, "What is new", opens the page of that version in the browser. The question to GitHub runs on a thread of its own, at each start of the launcher, but not twice within a minute (`swlpad/update.txt`), only in a version that was released, and not with `Updates=0`. More in [release.md](../release.md#the-version). Whether a browser opens from the real launcher under Proton has not been tried.
 - **"Update automatically":** a checkbox at the right end of the line with the hints, 585 to 747 across and 645 to 665 down, the lowest thing for the D-pad. Off at first. What it does: [release.md](../release.md#update-automatically).
-- **"Show news":** a checkbox before it, 470 to 575 across, `LauncherNews` in `swlpad.ini`, 0 at first. The page with Funcom's news (`m_Notes`) is open whenever the launcher starts. With 0 it is closed once, by a press on the launcher's own "Patch notes" (`launch::Tidy`), which closes and opens it as ever. So nothing is painted over it, and the picture behind is Funcom's own. It is the only press without the player: move, look twice, down, up, away, only on the first page, only when the launcher itself says the pointer is there, never while the player holds the mouse button, and given up after ten seconds. Without a controller the launcher's own numbers say where the button is. The tick opens or closes the page at once. Seen in the real launcher under Proton on 2026-12-31: the page closes by itself.
+- **"Show news":** a checkbox before it, 470 to 575 across, `LauncherNews` in `swlpad.ini`, 0 at first. The page with Funcom's news (`m_Notes`) is open whenever the launcher starts. With 0 it is closed once, by a press on the launcher's own "Patch notes" (`launch::Tidy`), which closes and opens it as ever. So nothing is painted over it, and the picture behind is Funcom's own. It is a press without the player, as only "Start by itself" is one, too: move, look twice, down, up, away, only on the first page, only when the launcher itself says the pointer is there, never while the player holds the mouse button, and given up after ten seconds. Without a controller the launcher's own numbers say where the button is. The tick opens or closes the page at once. Seen in the real launcher under Proton on 2026-12-31: the page closes by itself.
+- **"Start by itself":** a checkbox before that, see [below](#start-by-itself).
 - `Launcher=0`: no panel, no hook, nothing.
 
 **Left as they are:** the community links stand in one text with "Server Status", which the launcher loads from the web. They cannot be taken out without reading and changing that text, so nothing is done there.
 
 **Kept free for the shaders:** the space below our button, 469 to 747 across and 614 to 634 down, and the line beside it. How many shaders are still to make is not shown: only the running game knows which options count, and `shaders.bin` alone does not tell. It would need the addon to write the number into a small file when the game ends.
 
-## Proposal: shaders before the game
+## Start by itself
 
-**It does not work today.** `swlpad_shaders.exe` only compiles what it is handed. The list, the choice of what is missing and the writing of the files are in the addon, which waits until the running client has said which options count. Whether that can be known without the game is answered in [shaders.md](shaders.md) by another study (not finished when this was written).
+`AutoStart=1` in `swlpad.ini`, also a checkbox in our panel (352 to 467 across, before "Show news") and in both settings. Off at first. Not tried in the real launcher.
 
-If it can:
+- **What the player sees:** the line below the name says "Starts by itself when ready", then "The game starts in 3", 2, 1, "now", and beside it "Hold [L1] or Shift to stay here" ("Hold Shift" without a controller). Then Start is pressed, once in a run of the launcher (`launch::Starter`), in the same way as the page with the news is closed (`launch::Poke`): move, look twice, down, look, up.
+- **Held off:** Shift, or L1, for two seconds without a break, from the moment our part is loaded until the press. The panel says at once "This time it does not start by itself", and that holds until the launcher is closed. While the key is down nothing is counted, so a hold begun in the last moment is in time. It is looked at by the controller's thread, also while the launcher stands still; L1 only while the launcher is in front and only if a controller is read (not with `Mode=2`).
+- **It counts only while all of this is so,** and from 3 again after any break: the first page is shown; Start is there and on, which is so only when patching has finished without an error; no question, licence or message box; the launcher's own button says that DirectX 9 is not chosen (if it says nothing, that is a no); our panel is in the picture (an advertisement that takes its place stops it); the launcher is not minimised; the player presses nothing.
+- **Updates of this mod come first.** With "Update automatically" it waits until GitHub has answered and the new version is in, or has failed. While "Update now" asks or runs it waits, and after an update that was not finished it does not start. A newer version that is only offered does not hold it up, or it would never start until that is installed.
+- **Not after a game that ended within a minute.** `swlpad/started.txt` (empty) is there from the start of a game until it has run for a minute (`src/firstminute.h`): the core makes it and takes it away, only with `AutoStart=1`; the launcher makes it, too, when it presses Start, for a game that ends before the core runs. If it is there, the panel says "The last game ended at once, so press Start yourself". A game left on purpose within the minute counts as well.
+- Not while the game is running. Switched on in the panel, it counts from the next start of the launcher on; switched off, at once.
+- **Without the launcher in front** it starts all the same: whoever does something else while the launcher patches wants just that.
+- The licence that may come after Start is never answered.
 
-- Our panel, below its button (beside a newer version, whose button lies there now, if there is one), gets "Shaders: 3,000 of 66,317 left" and Triangle "Prepare". Nothing starts by itself. While it works: a bar, the number, Triangle "Stop".
-- The work is done by the second process, not in the launcher. It gets a mode `prepare` that finds what is missing, makes it and writes it. The launcher only starts it, reads three numbers and says "stop". If it crashes, the launcher does not notice.
-- **One at a time.** The addon already opens `shaders.bin` so that only one can write, and a half written entry at the end is overwritten. But if it finds the file taken, it adds nothing for the rest of that session. So:
-  - Start (as soon as the window closes) says "stop". The shader in work is finished, which took up to 2 s for the slowest, then the file is closed.
-  - The addon asks for the same stop at its start and tries again for some seconds before it gives up. That is new, and needed also for a game started without our launcher part.
-  - Continuing while the game runs stays the addon's work, as today; it knows when there is a fight.
-- The process must end with the launcher: Steam counts the game as running while anything of it still runs.
-- No line at all while Perf or its switch `ready` is off, or the helper is missing.
+## Shaders before the game: a study, and not to be built now
 
-The place is kept, see "Our panel".
+2026-12-31. Two questions were open. Whether it can be done is answered in [shaders.md](shaders.md#could-they-be-made-before-the-game-runs-2026-12-30-an-answer-for-the-launcher-nothing-built): yes, everything needed lies on the disk. Whether it is worth it, by reading `ready` as it is now and from the times measured for it ([perf-addon.md](../perf-addon.md#shaders-nobody-has-met-yet-variantsbin)); nothing new was measured:
+
+- **There is hardly any time for it in the launcher.** Before Start can be pressed the launcher may be exchanging the sources and the file the shaders are made from, so nothing may be made then. After that the player starts, with "Start by itself" within three seconds.
+- **Who plays every day has nothing left to make.** Who is new, or has cleared his shaders, or plays after a change of the sources, waits once: reckoned 30 to 90 seconds with 24 to 8 threads for what holds up the drawing. `ready` does that from the login on, shows it on the character list and lets the player go on. In the launcher it would be the same wait in another place, less the time of the login, which `ready` uses already.
+- **What could go wrong is new:** two programs that want to write one file; a program that Steam takes for the running game; and work that lies outside the game but depends on its options.
+
+**Recommendation: leave it.** Nothing was built, and nothing in the launcher opens `shaders.bin` or `variants.bin`.
+
+**If it is wanted after all,** as for computers with four slow processors, then not as proposed on 2026-12-30, where the launcher's program and the game hand `shaders.bin` to each other. Instead:
+
+1. `swlpad_shaders.exe all` writes only a file of its own, `early.bin`, in the form of `shaders.bin`. It never opens the other two for writing. So whatever happens to it, a crash or a full disk, they stay as they are.
+2. In the game `ready` reads that file at its start, before it makes anything, and takes over each record that passes the checks it has today (layout of the options, check value of the source, number of the options, content). It writes them with its own `keep`, so there is still one writer. What does not pass is made again. Then `early.bin` is deleted.
+3. If the program still runs, the game tells it to stop and waits for nothing: a file it cannot open yet is taken at the next start.
+4. It begins only by a press ("Prepare shaders", in the place that is kept in the panel), only once Start can be pressed, and ends with the launcher.
+
+The dear part is the first one: about a third of `t_ready.h`, what finds out which shaders are to be made, has to work without the running client. To know before that: how long the wait at the character list really is on a computer with four processors. That is one look at the log after `/perf shaders clear all`.
 
 ## Tests
 
 | | how |
 |---|---|
-| Rules: twice, held, under the finger, unplugged, stood still, reaching everything | `test/launch_test.cpp`, with `build.sh test` |
+| Rules: twice, held, under the finger, unplugged, stood still, reaching everything; start by itself with each thing that may be in the way, before and in the middle of the press | `test/launch_test.cpp`, with `build.sh test` |
 | Bytes, addresses, entries against the installed file, which is only read | `test/launcher_known.py`, with `build.sh test` |
-| The same rules against the installed `Patcher.swf`, offline in Ruffle: places, lists, slider, questions, licence | `test/launcherui.sh` |
+| The same rules against the installed `Patcher.swf`, offline in Ruffle: places, lists, slider, questions, licence, the news, start by itself | `test/launcherui.sh` |
 | Loader, broken DLLs, both entries, pressing, drawing, message boxes, the end, "not as expected" | `test/launcher.sh`, with a stand-in (`test/fakelauncher.cpp`) on an invisible screen |
 | Pictures of it all, over a bright and a dark desktop, stretched and not | `test/launchersheet.sh`, by hand: the installed Flash from Ruffle as the stand-in's picture, ours drawn over it by the real DLL. Look at `build/launcher-sheet.png` |
 | **Not at all** | a press in the real program, message boxes there, our panel and the mouse on it there, Windows |
