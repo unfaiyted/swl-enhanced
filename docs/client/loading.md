@@ -466,6 +466,15 @@ One pass is the time without a break in one step, 0.5 ms exact. Sums over 170 s.
 
 **To do in the game:** switch on `watch`, visit one or two zones that were not visited since the start, at least three minutes each, leave normally, `/perf`. Then `tools/frames frames.csv SecretWorldLegendsDX11.exe --after 8`, and `--each` for the frames above 300 ms.
 
+## One of the game's own windows opens
+
+Records of 2026-12-30 and 31: 91 long frames in which the main thread was busy with files. The clearest are 109 to 149 ms, seven or more of them within three minutes, two only 1.5 s apart. They have the lengths that were noted as "pointer mode on: 135 to 149 ms"; that they are the same is LIKELY, from the lengths. The cause of the frames themselves is certain, from the code and the samples.
+
+- **Where the time goes:** about 60 of 110 ms are for finding, opening and closing `.tga` files (of 493 samples 278 in FindFirstFile, 116 in CreateFile, 64 asking the size, 30 closing), about 5% for making the textures. The rest is Flash starting the window
+- **Why again each time:** `0xD4D520` gives a picture by its name and counts its users. When the last one goes, `0xD4D0E0` takes it out of both tables, and its texture ends three frames later. So a window that was closed loads all its pictures anew
+- **Why so slow:** before a file is opened, `0x8743C0` asks whether it exists with FindFirstFile, twice on some ways. Names are made lower case, and Wine then has to look through the folder. Measured under Wine on a busy computer: 108 to 191 us for this question, 44 to 87 with GetFileAttributes, 73 to 104 for opening
+- **Built: `keeppics`** (`addons/perf/t_keeppics.h`), off by default. It adds one user to each `.tga`, so it stays, and asks for the marks of a file instead of searching. All 685 pictures are 13.0 MB as textures. It gives them back when addresses are short. On real Windows files are found faster, so it should win less there
+
 ## Looked at and dropped
 
 - The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.

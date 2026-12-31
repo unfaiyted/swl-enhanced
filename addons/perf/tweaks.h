@@ -110,6 +110,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_keepui.h"
 #include "t_keepscene.h"
 #include "t_mapback.h"
+#include "t_keeppics.h"
 #include "t_splash.h"
 #include "t_arrive.h"
 #include "t_physics.h"
@@ -180,6 +181,7 @@ static Tweak g_all[] = {
     {"onesweep", "OneSweep", "when many windows close at once, Flash looks through its memory once, not for each of them", HOLD, onesweep::can, onesweep::set, 0, onesweep::tell}, // by name until it has run in the game
     {"keepui", "KeepUi", "at a teleport within the zone the windows that show only yourself stay open", HOLD, keepui::can, keepui::set, 0, keepui::tell}, // by name until it has run in the game
     {"keepscene", "KeepScene", "during a cutscene a few windows are hidden, not thrown away and made again", HOLD, keepscene::can, keepscene::set, 0, keepscene::tell}, // by name until it has run in the game
+    {"keeppics", "KeepPics", "pictures of the game's own windows stay once they are loaded, so that a window opens sooner the next time", HOLD, keeppics::can, keeppics::set, keeppics::tick, keeppics::tell}, // by name until it has run in the game
     {"mapback", "MapBack", "pieces of the map are given back when the drawing thread has let go of its lock", HOLD, mapback::can, mapback::set, 0, mapback::tell}, // by name until it has run in the game
     {"splash", "Splash", "the large picture of a teleport is made in the one size that is looked at", HOLD, splash::can, splash::set, 0, splash::tell}, // by name until it has run in the game
     {"arrive", "Arrive", "whoever comes into view is made over several frames, not all in one; possible enemies first", HOLD, arriving::can, arriving::set, 0, arriving::tell}, // by name until it has run in the game
