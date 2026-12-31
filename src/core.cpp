@@ -255,7 +255,7 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (char o[256]; !skip && (!menu.open || !pad::Menu::asks(menu.open)) && typing::g_ours && typing::g_ready && pad::parseInsert(line, o, sizeof o)) { wchar_t w[256]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 256)) typing::insert(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
         if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
-        if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::tell(n, (int)v, typing::errand, g_wnd); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v, typing::errand, g_wnd); } else if (int place = skip ? -1 : pad::parseMarks(line); place >= 0) marks::ask(place);
+        if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::ask(n, (int)v); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v); } else if (int place = skip ? -1 : pad::parseMarks(line); place >= 0) marks::ask(place);
         if (unsigned n; !skip && pad::parseAddon(line, &n, dk, sizeof dk)) addonPage(n, dk);
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
         if (lk == 1) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dx = dx; i.mi.dy = dy; i.mi.dwFlags = MOUSEEVENTF_MOVE; inject(&i); } else if (lk == 2) tapKey('F');
@@ -356,7 +356,7 @@ static Watch g_watch; static bool g_stuck;
 static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid; Watch& watch = g_watch; watch.get = get; bool wakes = false; // wakes: what is held while the controller takes over does nothing until it is let go
-    timeBeginPeriod(1); marks::look();
+    timeBeginPeriod(1); marks::look(); wells::look();
     static pad::Mapper mapper(mapped); bool (&move)[4] = g_move;
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; auto motor = [&](BYTE low, BYTE high) { if (hid.isOpen()) return hid.rumble(low, high); XINPUT_VIBRATION v = {(WORD)(low * 257), (WORD)(high * 257)}; return set && slot >= 0 && set(slot, &v) == ERROR_SUCCESS ? 1 : -1; };
@@ -388,7 +388,7 @@ static DWORD WINAPI padThread(void*) {
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
             static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); }
             static char made[48]; if (const char* v = early::shaders(tick); strcmp(v, made)) { snprintf(made, sizeof made, "%s", v); if (!g_connected || !g_focused) sendState(0, menu); } } // the clip on the character list waits by these numbers, also with the keyboard or while another window is in front
-        deskStep(menu, tick); marks::step(tick, inWorld(), typing::later, g_wnd); reloadStep(menu, native, lastBtn != 0, tick); if (!g_connected) menu.waitRelease = false; const bool small = native && (menu.open == pad::SMALL || g_wantMenu == pad::SMALL || menu.waitRelease); // a window of the small UI is open: a controller may choose in it. Until it is closed and all is let go, the game hears nothing of the buttons, and then the controller is closed again
+        deskStep(menu, tick); wells::step(tick, inWorld(), typing::later, g_wnd); marks::step(tick, inWorld(), typing::later, g_wnd); reloadStep(menu, native, lastBtn != 0, tick); if (!g_connected) menu.waitRelease = false; const bool small = native && (menu.open == pad::SMALL || g_wantMenu == pad::SMALL || menu.waitRelease); // a window of the small UI is open: a controller may choose in it. Until it is closed and all is let go, the game hears nothing of the buttons, and then the controller is closed again
         if (native) { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); hand::rests(p == GetCurrentProcessId()); }
         if (native && !small) { // nothing below here: it reads the controller, or acts for it
             if (hid.isOpen() || slot >= 0) { motors::quit(motor); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); logf_("the small window is closed: the controller is let go of"); }
