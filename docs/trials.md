@@ -132,3 +132,19 @@ Built on 2026-12-30, not run in the game yet; what it does and what the tests sa
 ## keepui, first try in the game (2026-12-30, about 12:03)
 
 Kingsmouth, teleports within the zone, the computer full of our own tests (load about 38). Longest frame of each: without 629 and 686 ms, with 494, 477 and 742. Eight windows stayed each time, none of the three was given up, hotbar and interface looked right afterwards. Too few and too noisy to say how much it saves. **To do again on a quiet computer: three without, three with, three without, `/perf` after each three.**
+
+## The mouse as in The Secret World
+
+What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to and one weak enemy, not in a group. **Back at any time, also without the mouse: Enter, `/padmode mouse`, Enter, then one step.** `/padmode game` ends the hotbars as well.
+
+1. `/padsetup`, card "Our hotbars", tick "The Secret World's mouse", Next, Done. Is the pointer there without Alt? If not, or if it goes with the first step, stop here: `swlpad.log` has a line beginning with `classic:`
+2. Walk with W. Does the pointer stay? Open the bags and walk: do they stay open?
+3. Hold the left button and drag, then the right one, then both. Camera; camera and you; run? Is the pointer back where it was? Let both go: do you stand still at once?
+4. A and D without a button, then with the right one held: turn, then step aside?
+5. Click on the person, once with each button: do they become the target, and do they talk? Walk away during the conversation: does it close?
+6. Click on the enemy. Does the click only choose, or attack? Click on empty ground: is the target gone?
+7. Choose the enemy, press 1. Then with him at the side of the screen, then behind you. Does it hit, or what does the game say?
+8. Shift with W, S, A and D, and the dodge by pressing a direction twice
+9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there?
+10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?
+11. `/padmode mouse`, one step: is everything as Legends has it?

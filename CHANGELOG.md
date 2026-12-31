@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **The mouse as in The Secret World**, beside our hotbars: the pointer is always there and windows stay open while you walk and fight. Left button held turns the camera, right button camera and character, both run. A click chooses a target, and your abilities go to it without the reticle. Off; a tick on the card "Our hotbars" under "How do you want to play?", or `/padmode mouse`, which also ends it. Not tried in the game yet
 - **Our hotbars instead of the game's bar: the keys of the game's bar no longer work behind them.** Q, E, Z, C, Tab, Shift+1 to 3 and the fourth mouse button still used the hidden bar. Now they do nothing there unless you give them to a slot. Nothing is changed in the game: back on its own bar all is as before. Not tried in the game yet
 - **Set the keys of a hotbar one after the other:** "Set its keys" beside each hotbar, then press a key for each slot, or Skip, Back, No key, Stop. A click on a slot's key changes only that one
 - **Buttons of the mouse can be keys of a slot.** For the left and the right one you choose: attacks as in the game, attacks nobody, or what a slot holds. Windows, talking and setting down an ability stay as they are. Not tried in the game yet
