@@ -113,7 +113,13 @@ While a controller is in use and the client shows no pointer, its `SetCursorPos`
 
 **What of ours can do it.** A stick that lies just beyond its dead zone tilts slowly: 0.22 out with a dead zone of 0.15 is about 8 steps of the mouse a second. That is likely what was seen on 2026-12-30: the log had the stick at -0.03, -0.15. Try `LookDeadzone=0.20`. The pointer could also leap without the stick, if the real one's place was taken over while aiming; that was never seen. The free camera only turns, it does not tilt.
 
-**In the dressing room** the camera is placed by `src/dress.h` instead (the call at 0x4D724A), and tilt and angle are written there on purpose; see lore.md.
+**In the dressing room** the camera is placed by `src/dress.h` instead (the call at 0x4D724A), and tilt and angle are written there on purpose; see lore.md. How the client places it in each frame (0x4D70A0), read in the program:
+1. The distance on its way (+0x50) is eased towards the one the player asked for (+0x4C, limit +0x54) by 0x4D5BB0.
+2. The call at 0x4D724A finds the **point to look at**, not the camera's place: the head and a bit to the side. It answers where `ecx` points. The third value it is given gets the same, but only lines for testing are drawn with that. We wrote there at first, so in the first trial (2026-12-31) only turning worked.
+3. The call at 0x4D72C0 goes back from that point by +0x50, against the way the camera looks, and stops at walls. What is left is eased into +0x48. So a place cannot be written, only the point and the distance. We write both after step 2; on closing the client eases the distance back to +0x4C by itself.
+4. Below a distance of `Client_Minimum_Fade_Distance` (or the width of the character) + 0.25 m the character fades (+0x7C). `src/dress.h` learns that distance from +0x7C and does not go nearer.
+
+The free camera and "only you tilt the camera" use the same function. `test/findchat.sh` runs it from end to end and judges the place it answers with. A second after opening, `swlpad.log` says what was asked for and where the picture was taken from (0x2565024): `dressing room: asked for ...`.
 
 **What is built.** After each turn by the player the tilt is remembered. Right before the camera is placed (the call at 0x4D70FC) it is put back to that if something else has changed it, so no picture shows the change. A movement of the pointer which the stick did not make is not taken, up and down only; that is judged only by the answer to the client's question for this very turn, and if another program sits over that question nothing is cut. The vanity camera (the call at 0x4A8AEE) may set its own. All places are found by their bytes and put back when the setting is off, the controller is gone or the core stops. With the setting off nothing of this is in the client, and the log says nothing either.
 
