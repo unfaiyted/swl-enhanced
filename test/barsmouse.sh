@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."; T=build/test; bad=0
 go() { # name, FreeClicks, does the UI speak, right button
     sed 's/^\[Settings\]/[Settings]\nMode=1\nHotbarTrial=1/' test/test.ini > "$T/swlpad.ini"; printf '\n[Style1]\nFreeClicks=%s\n' $2 >> "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; : > "$T/ClientLog.txt"; rm -f "$T/swlpad.log"; cp build/swlpad_core.dll build/faultrep.dll "$T/"
-    env ${4:+FAKE_RIGHT=1} FAKE_PAD=front FAKE_DO=aim FAKE_MS=5000 ./test/headless.sh > /dev/null & local H=$! q=0; while kill -0 $H 2> /dev/null; do q=$((q+1)); [ $3 = 0 ] || printf '[2026-12-28 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - chatfocus %s 0\n' $q >> "$T/ClientLog.txt"; sleep .15; done; wait $H
+    env ${4:+FAKE_RIGHT=1} FAKE_PAD=front FAKE_DO=aim FAKE_MS=5000 ./test/headless.sh > /dev/null & local H=$! q=0; while kill -0 $H 2> /dev/null; do q=$((q+1)); [ $3 = 0 ] || printf '[2026-12-28 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - front %s 0\n[2026-12-28 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - chatfocus %s 0\n' $q $q >> "$T/ClientLog.txt"; sleep .15; done; wait $H
     python3 -I - "$T" "$1" <<'P' || bad=1
 import re, sys
 t, n = sys.argv[1:]; o = open(t + '/out.txt').read(); log = open(t + '/swlpad.log').read(); bad = 0
