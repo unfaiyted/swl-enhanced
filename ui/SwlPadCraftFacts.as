@@ -35,7 +35,7 @@ class SwlPadCraftFacts {
         var k:Number = SwlPadCraft.kind(it); if (k > 3) return 99; if (k != 3) return t.m_Pips; if (t.m_HasRemovablePrefix) { var g:Object = make(t.m_ACGItem.m_TemplateID1); return g == undefined ? 0 : g.m_Pips; } return SwlPadCraft.kind(t) == 3 ? t.m_Pips : 99;
     }
     static function warnings(it:Object, t:Object, tab:Number, worn:Boolean, state:Number):Array { // before something is used up
-        var a:Array = []; var k:Number = SwlPadCraft.kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved set");
+        var a:Array = []; var k:Number = SwlPadCraft.kind(it); if (k < 5 && it.m_Rarity > _global.Enums.ItemPowerLevel.e_Enchanted) a.push("high quality"); if (k < 5 && (it.m_XP > 1 || it.m_Rank > 1)) a.push("upgraded before"); if (it.m_HasRemovablePrefix) a.push("has a glyph"); if (it.m_HasRemovableSuffix) a.push("has a signet"); if (worn) a.push("you were wearing it"); if (k < 5 && inSet(it)) a.push("in a saved build");
         if (tab == SwlPadCraft.UPGRADE && state < 0) a.push("wrong kind"); if (tab == SwlPadCraft.FUSE && it.m_Pips > rival(it, t)) a.push("better than the kept one"); return a;
     }
     static function snap(it:Object):Object { return {name:it.m_Name, rank:it.m_Rank, xp:it.m_XP, rarity:it.m_Rarity, glyph:it.m_GlyphRank, signet:it.m_SignetRank, pre:it.m_HasRemovablePrefix == true, suf:it.m_HasRemovableSuffix == true}; }

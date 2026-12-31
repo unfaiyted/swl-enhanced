@@ -3,7 +3,7 @@
 class SwlPadSpot {
     static var HINTS:Object = {help:1, help2:1, helpa:1, helpb:1, h1:1, h2:1, h3:1, keys:1, t:1, w:1, k:1, sub:1, words:1, hint:1}; // the hints that name what can be pressed now, not those that only talk of a button
     static var SKIP:Object = {slot:1, art:1, icon:1, pic:1, face:1, ground:1, paper:1, bar:1, hot:1, tri:1, ring:1, rules:1, sign:1}; // nothing to press in there
-    static var CODES:Object; static var MORE:Object = {s2:1, s4:1, s7:1, s16:1, s25:1, s26:1}; // screens where Square opens a small menu for what is chosen
+    static var CODES:Object; static var MORE:Object = {s2:1, s4:1, s7:1, s8:1, s16:1, s25:1, s26:1}; // screens where Square opens a small menu for what is chosen
     var host:SwlPadBar; var screen:Number; var at:Number; var found:Array; var came:Number;
     function SwlPadSpot(b:SwlPadBar) {
         host = b; screen = 0; at = 0; came = -99999; found = []; var M:Object = SwlPadMenu;

@@ -1,4 +1,4 @@
-// The abilities window: rules and buttons. Same calls and rules as the game's own window (SkillHiveSimple); the drawing is in SwlPadSkillsView, the trees in SwlPadSkillTree. Pages: 0 active, 1 passive, 2 anima allocation (SwlPadAnima, which has the pad to itself but for the tabs). See docs/abilities.md.
+// The abilities window: rules and buttons. Same calls and rules as the game's own window (SkillHiveSimple); the drawing is in SwlPadSkillsView, the trees in SwlPadSkillTree. Pages: 0 active, 1 passive, 2 anima allocation (SwlPadAnima), 3 saved builds (SwlPadBuilds, also a page of the character screen); these two have the pad to themselves but for the tabs. See docs/abilities.md.
 import com.GameInterface.FeatInterface;
 import com.GameInterface.FeatData;
 import com.GameInterface.SpellBase;
@@ -13,7 +13,7 @@ class SwlPadSkills {
         ["Shotgun", 4900, "e_WeaponType_Shotgun"], ["Pistol", 4800, "e_WeaponType_Handgun"], ["Rifle", 4100, "e_WeaponType_AssaultRifle"]];
     static var ACTIVE_SLOTS:Number = 6; static var PASSIVE_SLOTS:Number = 5; static var INTRO:Number = 9448; static var PASSIVE_INTRO:Number = 9570; static var PASSIVES_OPEN:Number = 9569; // the slots and lore tags the game's window uses
     static var L2:Number = 16; static var R2:Number = 17; static var R3:Number = 7; static var PLACES:Array = [15, 51]; // how many the game's window shows
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var view:SwlPadSkillsView; var anima:SwlPadAnima; var index:Object; var page:Number; var weapon:Number; var spots:Object; var late:Number; var seen:String; // spots: where the cursor was, by page and weapon; late: how often the list was read again
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var view:SwlPadSkillsView; var anima:SwlPadAnima; var sets:SwlPadBuilds; var index:Object; var page:Number; var weapon:Number; var spots:Object; var late:Number; var seen:String; // spots: where the cursor was, by page and weapon; late: how often the list was read again
     var placing:Boolean; var slot:Number; var asking:Object; var wait:Object; var said:String; var bad:Boolean; var calm:Boolean; var tip:Object; var still:Number; // calm: a remark, neither done nor refused
 
     function SwlPadSkills(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = false; page = 0; placing = calm = false; slot = late = 0; said = seen = ""; still = 0; spots = {}; index = {}; mc._visible = false;
@@ -22,12 +22,12 @@ class SwlPadSkills {
         made = true; view = new SwlPadSkillsView(mc, this); anima = new SwlPadAnima(view.anima, this);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); placing = false; forget(); wait = undefined; said = ""; if (!v) { if (page == 2) anima.show(false); return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hideTip(); placing = false; forget(); wait = undefined; said = ""; if (!v) { if (page == 2) anima.show(false); if (page == 3) sets.show(false); return; }
         SwlPadArt.place(mc, SwlPadSkillsView.W, SwlPadSkillsView.H); SwlPadTipAt.room(mc, SwlPadSkillsView.W, 1); still = late = 0; readList();
         if (weapon == undefined) { weapon = 0; for (var i:Number = WEAPONS.length - 1; i >= 0; i--) if (worn(i) == 1) weapon = i; } // start at the main weapon
-        if (page == 2) anima.show(true); turn(0, 0);
+        if (sets.comes()) page = 3; if (page == 2) anima.show(true); if (page == 3) sets.show(true); turn(0, 0);
     }
-    function stop():Void { hideTip(); anima.stop(); } // no signals: the game keeps its lists up to date, so they are simply read again while the window is open
+    function stop():Void { hideTip(); anima.stop(); sets.stop(); } // no signals: the game keeps its lists up to date, so they are simply read again while the window is open
 
     // ---- what the game knows ----
     function readList():Void { // sort the whole list by cluster once; it is long
@@ -76,15 +76,16 @@ class SwlPadSkills {
 
     // ---- buttons ----
     function turn(p:Number, w:Number):Void { // another page or weapon
-        var was:Number = page; page = (page + p + 3) % 3; weapon = (weapon + w + WEAPONS.length) % WEAPONS.length; hideTip(); still = 0; if (was != page && (was == 2 || page == 2)) anima.show(page == 2);
+        var was:Number = page; page = (page + p + 4) % 4; weapon = (weapon + w + WEAPONS.length) % WEAPONS.length; hideTip(); still = 0; if (was != page && (was == 2 || page == 2)) anima.show(page == 2); if (was != page && page == 3 && sets == undefined) sets = new SwlPadBuilds(view.builds, host, 8, true, mc, SwlPadSkillsView.W, SwlPadSkillsView.H); if (was != page) sets.show(page == 3);
         if (page < 2) tree().build(cluster(page ? 21 : 11), page == 0 && cluster(12).length > 0); redraw();
     }
     function analog():Boolean { return page == 2 && anima.analog(); } // the anima page asks for the left stick itself
-    function deep():Boolean { return page == 2 ? anima.deep() : placing || asking != undefined; }
-    function back():Void { if (page == 2) { anima.back(); redraw(); return; } forget(); placing = false; hideTip(); still = 0; redraw(); }
+    function deep():Boolean { return page == 3 ? sets.deep() : page == 2 ? anima.deep() : placing || asking != undefined; }
+    function back():Void { if (page > 1) { if (page == 2) anima.back(); else sets.back(); redraw(); return; } forget(); placing = false; hideTip(); still = 0; redraw(); }
     function forget():Void { asking = undefined; view.panel.ask.no(); }
     function press(b:Number):Void {
         if (page == 2) { if (!anima.deep()) { if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn(b == SwlPadMenu.L1 ? -1 : 1, 0); return; } if (b == R3) { theirs(); return; } } anima.press(b); redraw(); return; }
+        if (page == 3) { if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) turn(b == SwlPadMenu.L1 ? -1 : 1, 0); else if (b == R3) theirs(); else { sets.press(b); redraw(); } return; }
         if (asking != undefined && b == SwlPadMenu.CROSS && !view.panel.ask.yes("f" + asking.id)) return; // a bouncing or doubled press must not spend points
         said = ""; calm = false; hideTip(); still = 0;
         if (asking != undefined) { var a:Object = asking; forget(); if (b == SwlPadMenu.CROSS) learn(a); }
@@ -92,13 +93,12 @@ class SwlPadSkills {
         else if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn(b == SwlPadMenu.L1 ? -1 : 1, 0); return; }
         else if (b == L2 || b == R2) { turn(0, b == L2 ? -1 : 1); return; }
         else if (b == R3) { theirs(); return; }
-        else if (b == SwlPadMenu.SQUARE) { builds(); return; }
+        else if (b == SwlPadMenu.SQUARE) { turn(3 - page, 0); return; }
         else if (b >= SwlPadMenu.UP && b <= SwlPadMenu.RIGHT) { var n:Number = tree().next(sel(), b); if (n >= 0) spots[page + "/" + weapon] = n; }
         else act(b);
         if (said != "" && !calm) { bad = true; SwlPadSound.play("refuse"); } redraw();
     }
     function theirs():Void { host.showScreen(0); SwlPadCfg.tap("N"); } // the game's own window
-    function builds():Void { var g:SwlPadGear = SwlPadGear(host.screens[7]); host.showScreen(7); g.turn(2); } // the game's saved builds; our page for them is part of the character screen
     function act(b:Number):Void {
         var f:FeatData = current(); if (f == undefined || (b != SwlPadMenu.CROSS && b != SwlPadMenu.TRIANGLE)) return;
         var no:String = closed(); if (no != "") { said = no; return; } if (busy()) return;
@@ -156,10 +156,10 @@ class SwlPadSkills {
         else if (f != undefined && view.panel.cut) d = canEquip(f) ? T.TooltipDataProvider.GetSpellTooltip(f.m_Spell, 0) : T.TooltipDataProvider.GetFeatTooltip(f.m_Id, false);
         if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, SwlPadSkillsView.W, SwlPadSkillsView.H);
     }
-    function roll(d:Number):Boolean { if (page == 2 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
+    function roll(d:Number):Boolean { if (page > 1 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        if (page == 2) { anima.frame(); if (host.tick % 5 == 0) view.help.text = anima.help(); return; }
+        if (page == 2) { anima.frame(); if (host.tick % 5 == 0) view.help.text = anima.help(); return; } if (page == 3) { if (sets.frame() || host.tick % 6 == 0) view.help.text = sets.help(); return; }
         still++; if (still == 9 && asking == undefined) showTip(); if (host.tick % 10 != 0) return;
         if (tree().nodes.length < PLACES[page] && late < 20 && host.tick % 30 == 0) { late++; var n:Number = tree().nodes.length; readList(); if (cluster(page ? 21 : 11).length > n) turn(0, 0); } // the game was still building its list
         check(); if (asking != undefined) { var f:FeatData = feat(asking.id); if (f == undefined || f.m_Trained || f.m_Cost != asking.cost || points() < asking.cost) { forget(); bad = true; said = "This has just changed. Nothing was spent."; } } if (signs() != seen) redraw();

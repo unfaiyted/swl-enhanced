@@ -205,7 +205,7 @@ class SwlPadBar {
     function named(key:String):Array { return SwlPadCfg.action(key); }
     function tag(id:Number):Object { return {icon:SwlPadPets.pictures(id), name:SwlPadPets.title(id), caption:SwlPadPets.caption(id)}; }
     function useItem(id:Number):Void {
-        if (id >= SwlPadPets.TAGS) { screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
+        if (id >= SwlPadPets.TAGS) { if (acts.builds.use(id - SwlPadPets.TAGS)) return; screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
         if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id == 9) { trail.start(); return; } if (id >= 40 && id <= 42) { if (id == 42) { var measuring:Boolean = SwlPadMeter.P != undefined; SwlPadMeter.start(this, SwlPadAction.PAUSE.CMDCOST); if (measuring) return; /* it says so */ } acts.command(id); return; } if (id <= 18) { target.use(id); return; }
         scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         SwlPadOpened.begin(e.item, true); e.inv.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
