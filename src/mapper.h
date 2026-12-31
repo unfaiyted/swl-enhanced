@@ -12,6 +12,9 @@ enum { WHEELUP = 0x100, WHEELDOWN, OVERLAY, NONE, MENU, BAGS, MAINMENU, QUESTS, 
 static const char* const kBtn[NBTN] = {"DpadUp","DpadDown","DpadLeft","DpadRight","Start","Back","L3","R3",
                                        "LB","RB","PS","Touch","A","B","X","Y","LT","RT"};
 struct Bind { int vk; bool shift, ctrl, alt; };
+struct Pause { // a command of ours on a slot: a press that comes too soon after the last one that counted does nothing. The same times are in SwlPadAction.PAUSE, which draws them
+    uint32_t at[3] = {}; bool was[3] = {}; bool may(int which, uint32_t now) { static const uint32_t ms[3] = {3000, 10000, 5000}; if (was[which] && now - at[which] < ms[which]) return false; was[which] = true; at[which] = now; return true; }
+};
 struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
 // A thumb never pushes exactly sideways, and without this the little that goes up or down with it tilts the view slowly. What the smaller direction has must be more than this share of the larger one; from there on it grows from 0, so nothing jumps.
 inline void straighten(float& x, float& y, float share) {
