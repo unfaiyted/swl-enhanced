@@ -152,7 +152,7 @@ try {
     else { [IO.File]::Copy('/bin/sleep', $program); & chmod +x $program; $player = Start-Process -FilePath $program -ArgumentList '600' -PassThru }
     Start-Sleep -Milliseconds 500
     Ok 'the launcher is running: ends' (Enter-Line $line) 1
-    Ok 'says what to do' (Said 'Close the game and its launcher') $true
+    Ok 'says what to do' (Said 'Close the game, its launcher') $true
     Ok 'removing, too' (Enter-Line (With '-Remove')) 1
     Ok 'and the launcher still runs' $player.HasExited $false
     $player.Kill()

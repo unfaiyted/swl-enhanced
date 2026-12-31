@@ -17,6 +17,7 @@ inline bool copyText(const wchar_t* t) {
     bool open = false; for (int i = 0; i < 10 && !(open = OpenClipboard(0)); i++) Sleep(30); if (!open) { GlobalFree(m); return false; } EmptyClipboard(); const bool ok = SetClipboardData(CF_UNICODETEXT, m) != 0; CloseClipboard(); if (!ok) GlobalFree(m); return ok;
 }
 
+enum { BUSY = 5 }; // what it returns when another one runs already
 // Our own program for that, swlpad\\swlpad_update.exe (update.cpp), a child of the launcher as the game is. Returns its process, or 0 and why
 inline HANDLE start(const wchar_t* dir, DWORD* why) {
     wchar_t p[MAX_PATH + 40], c[MAX_PATH + 80]; _snwprintf(p, MAX_PATH + 40, L"%ls\\swlpad\\swlpad_update.exe", dir); _snwprintf(c, MAX_PATH + 80, L"\"%ls\" now %lu", p, GetCurrentProcessId()); STARTUPINFOW s = {}; s.cb = sizeof s; PROCESS_INFORMATION i = {};

@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
+#include <algorithm>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -31,13 +32,13 @@ inline uint32_t crc(const Bytes& d) { uint32_t c = ~0u; for (uint8_t x : d) { c 
 // May a file of this name be made? Only plain names below the folder it is unpacked into: no way up, no drive, no letters that mean something to Windows, and none of its devices
 inline bool safe(const std::string& name) {
     if (name.empty() || name.size() > 200) return false; size_t from = 0; for (;;) { const size_t e = name.find('/', from); const std::string p = name.substr(from, e == std::string::npos ? e : e - from); if (p.empty() || p[0] == '.' || p.back() == '.' || p.back() == ' ') return false;
-        for (char c : p) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr("._- ", c))) return false; std::string s = p.substr(0, p.find('.')); for (char& c : s) c |= 32; for (const char* d : {"con", "prn", "aux", "nul"}) if (s == d) return false; if (s.size() == 4 && (!s.compare(0, 3, "com") || !s.compare(0, 3, "lpt")) && s[3] >= '0' && s[3] <= '9') return false;
+        for (char c : p) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c && strchr("._- ", c)))) return false; std::string s = p.substr(0, p.find('.')); while (!s.empty() && s.back() == ' ') s.pop_back(); /* "nul .txt" is one, too */ for (char& c : s) c |= 32; for (const char* d : {"con", "prn", "aux", "nul"}) if (s == d) return false; if (s.size() == 4 && (!s.compare(0, 3, "com") || !s.compare(0, 3, "lpt")) && s[3] >= '0' && s[3] <= '9') return false;
         if (e == std::string::npos) return true; from = e + 1; }
 }
 // All files of a zip whose names begin with <top>/, under their names after that. One that has any other name in it is refused as a whole
 inline std::map<std::string, Bytes> files(const Bytes& z, const std::string& top) {
     auto u2 = [&](size_t o) { return (uint32_t)(z.at(o) | z.at(o + 1) << 8); }; auto u4 = [&](size_t o) { return u2(o) | u2(o + 2) << 16; }; if (z.size() < 22) throw Broken("no zip"); size_t e = z.size() - 22; for (const size_t stop = e > 65535 ? e - 65535 : 0; u4(e) != 0x06054b50; e--) if (e == stop) throw Broken("no zip");
-    std::map<std::string, Bytes> r; const uint32_t n = u2(e + 10); size_t o = u4(e + 16), all = 0; if (n > 2000) throw Broken("too many files");
+    std::map<std::string, Bytes> r; const uint32_t n = u2(e + 10); size_t o = u4(e + 16); uint64_t all = 0; if (n > 2000) throw Broken("too many files");
     for (uint32_t i = 0; i < n; i++) { if (u4(o) != 0x02014b50) throw Broken("a damaged list of files"); const uint32_t flags = u2(o + 8), kind = u2(o + 10), sum = u4(o + 16), packed = u4(o + 20), size = u4(o + 24), l = u2(o + 28), mode = u4(o + 38) >> 16, at = u4(o + 42); if (o + 46 + l > z.size()) throw Broken("cut off"); std::string name(z.begin() + o + 46, z.begin() + o + 46 + l); o += 46 + l + u2(o + 30) + u2(o + 32);
         if (name.compare(0, top.size() + 1, top + "/")) throw Broken("a file outside its folder: refused"); name = name.substr(top.size() + 1); if (name.empty()) continue; const bool folder = name.back() == '/'; if (folder) name.pop_back(); if (!safe(name)) throw Broken("a file name that is not allowed: refused"); if (folder) continue; if ((mode & 0xF000) == 0xA000 || flags & 1) throw Broken("a link or a locked file: refused");
         for (auto& f : r) { std::string a = f.first, b = name; for (char& c : a) c |= 32; for (char& c : b) c |= 32; if (a == b) throw Broken("the same file twice: refused"); }

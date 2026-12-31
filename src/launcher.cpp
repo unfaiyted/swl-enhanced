@@ -77,7 +77,12 @@ static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about t
     if (r) WinHttpCloseHandle_(r); if (c) WinHttpCloseHandle_(c); WinHttpCloseHandle_(s); if (!ok) logf_("no answer about newer versions (%lu)", code); return ok;
 }
 static DWORD WINAPI lookUp(void*) {
-    { char o[MAX_PATH + 40], v[updates::TEXT] = ""; snprintf(o, sizeof o, "%sswlpad\\updating\\plan", g_dir); if (GetFileAttributesA(o) != INVALID_FILE_ATTRIBUTES) { snprintf(v, sizeof v, "%s", SWLPAD_VERSION); EnterCriticalSection(&g_logLock); g_unfinished = true; strcpy(g_newer, updates::valid(v) ? v : ""); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("an update was not finished"); return 0; } } // said also with Updates=0, and nobody is asked; which version is here nobody can say
+    { static wchar_t o[4096]; char v[updates::TEXT] = ""; const DWORD l = GetModuleFileNameW(0, o, 4000); wchar_t* e = l && l < 4000 ? wcsrchr(o, L'\\') : 0; if (e) wcscpy(e, L"\\swlpad\\updating\\plan");
+#ifdef STANDIN
+      if (GetEnvironmentVariableA("FAKE_BUSY", 0, 0)) CreateMutexA(0, FALSE, "Local\\swlpad-update-busy");
+#endif
+      HANDLE busy = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy"); if (busy) { CloseHandle(busy); logf_("an update is running"); } // its window says how it went
+      else if (e && GetFileAttributesW(o) != INVALID_FILE_ATTRIBUTES) { snprintf(v, sizeof v, "%s", SWLPAD_VERSION); EnterCriticalSection(&g_logLock); g_unfinished = true; strcpy(g_newer, updates::valid(v) ? v : ""); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("an update was not finished"); return 0; } } // said also with Updates=0, and nobody is asked; which version is here nobody can say
     { char v[updates::TEXT]; GetPrivateProfileStringA("Settings", "PretendUpdate", "", v, sizeof v, g_ini); if (updates::valid(v)) { g_pretended = true; EnterCriticalSection(&g_logLock); strcpy(g_newer, v); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("version %s is pretended (PretendUpdate in swlpad.ini), GitHub is not asked", v); return 0; } } // to see the notice where there is no newer version, docs/release.md
     static char mine[updates::TEXT]; snprintf(mine, sizeof mine, "%s", SWLPAD_VERSION);
 #ifdef STANDIN
@@ -111,7 +116,7 @@ static void sayLine(const wchar_t* why) {
         : L"%ls Nothing was changed.\n\nYou can update by hand: close the launcher, open a terminal, paste this line and press Enter.\n\n%ls\n\nCopy the line?", why, line); t[1399] = 0; if (ask(t, MB_OKCANCEL | MB_ICONINFORMATION) == IDOK) logf_(updater::copyText(line) ? "the line is copied" : "the line could not be copied");
 }
 static void update(const wchar_t* v) {
-    wchar_t dir[MAX_PATH], t[1000]; DWORD n = GetModuleFileNameW(0, dir, MAX_PATH); if (!n || n >= MAX_PATH) return; if (wchar_t* e = wcsrchr(dir, L'\\')) *e = 0;
+    wchar_t dir[MAX_PATH], t[1000]; DWORD n = GetModuleFileNameW(0, dir, MAX_PATH); if (!n || n >= MAX_PATH) { sayLine(L"The name of the game's folder is too long for this."); return; } if (wchar_t* e = wcsrchr(dir, L'\\')) *e = 0;
     if (updater::gameRuns()) { ask(L"The game is running. Close it first, then press this again. Nothing was changed.", MB_OK | MB_ICONINFORMATION); return; }
     _snwprintf(t, 1000, g_unfinished ? L"Finish the update?\n\nThe last one was stopped half way. The launcher closes, what you had is put back, and then the newest version is installed. A small window shows what is happening. Your settings are kept."
         : L"Update to %ls?\n\nThe launcher closes, the update is installed, then it opens again. A small window shows what is happening. Your settings are kept.%ls", v, g_pretended ? L"\n\nThis version is only pretended (PretendUpdate in swlpad.ini): nothing will be installed." : L""); t[999] = 0;
@@ -123,7 +128,8 @@ static void update(const wchar_t* v) {
     if (began && ready) { ResetEvent(began); ResetEvent(ready); HANDLE p = updater::start(dir, &why);
         if (!p) { logf_("update: the program could not be started (%lu)", why); sayLine(why == ERROR_FILE_NOT_FOUND || why == ERROR_PATH_NOT_FOUND ? L"The program that updates (swlpad\\swlpad_update.exe) is not there. A virus scanner may have taken it away." : why == 225 || why == 226 ? L"The virus scanner of this computer has stopped the program that updates. That is all right." : L"Windows did not start the program that updates."); }
         else { HANDLE h[] = {began, p}; bool runs = WaitForMultipleObjects(2, h, FALSE, wait) == WAIT_OBJECT_0; DWORD code = 0; if (runs) { logf_("update: its window is open"); h[0] = ready; if (WaitForMultipleObjects(2, h, FALSE, INFINITE) == WAIT_OBJECT_0) { logf_("update: all is there and checked, the launcher closes"); PostMessageW(g_wnd, WM_CLOSE, 0, 0); Sleep(30000); } else { runs = GetExitCodeProcess(p, &code) && !code; logf_("update: its window has ended (%lu), nothing to close for", code); } }
-            if (!runs) { CloseHandle(began); CloseHandle(ready); began = ready = 0; sayLine(L"The program that updates did not run, or was stopped. If a virus scanner did that, it is all right."); } CloseHandle(p); } } // one that comes later finds no events and ends
+            if (!runs && GetExitCodeProcess(p, &code) && code == updater::BUSY) ask(L"An update is open already, in a window of its own. Nothing else was started.", MB_OK | MB_ICONINFORMATION);
+            else if (!runs) { CloseHandle(began); CloseHandle(ready); began = ready = 0; sayLine(L"The program that updates did not run, or was stopped. If a virus scanner did that, it is all right."); } CloseHandle(p); } } // one that comes later finds no events and ends
     for (HANDLE h : {began, ready}) if (h) CloseHandle(h);
 }
 static DWORD WINAPI updating(void*) { wchar_t v[updates::TEXT]; EnterCriticalSection(&g_logLock); for (int i = 0; i < updates::TEXT; i++) v[i] = (unsigned char)g_newer[i]; LeaveCriticalSection(&g_logLock); update(v); InterlockedExchange(&g_busy, 0); return 0; }

@@ -1,5 +1,5 @@
 # Stands in for GitHub's releases on this computer: each folder in <folder> named after a version is one, with the files in it. Finished versions are those without a dash, as in the workflow.
-# usage: server.py <folder> <log>     The first line of the log is the port, then each question with its User-Agent. A file "sleep" in the folder: it answers that many seconds late; "busy": it refuses as GitHub does when it is asked too often; "cut": a download breaks off in the middle; "elsewhere": it sends downloads on to a stranger
+# usage: server.py <folder> <log>     The first line of the log is the port, then each question with its User-Agent. A file "sleep" in the folder: it answers that many seconds late; "busy": it refuses as GitHub does when it is asked too often; "cut": a download breaks off in the middle; "elsewhere": it sends downloads on to a stranger; "ill": it has the versions, but answers 503 to downloads
 import http.server, json, os, sys, time, urllib.parse
 at, log = sys.argv[1:]; note = lambda s: open(log, 'a').write(s + '\n'); num = lambda v: tuple(int(x) if x.isdigit() else -1 for x in v.replace('-', '.').split('.'))
 class H(http.server.BaseHTTPRequestHandler):
@@ -13,6 +13,7 @@ class H(http.server.BaseHTTPRequestHandler):
         rel = lambda v: dict(tag_name='v' + v, draft=False, prerelease='-' in v, body='what is new, "tag_name":"v9.9.9"', assets=[dict(name=f, browser_download_url=here + 'files/%s/%s' % (v, f)) for f in sorted(os.listdir(at + '/' + v))])
         all_ = sorted((v for v in os.listdir(at) if os.path.isdir(at + '/' + v)), key=num); done = [v for v in all_ if '-' not in v]; code, body = 200, None
         if os.path.exists(at + '/busy') and not p.endswith(('.sh', '.ps1')): code = 403
+        elif p.startswith('/files/') and os.path.exists(at + '/ill'): code = 503
         elif p == '/releases': body = json.dumps([rel(v) for v in all_])
         elif p == '/releases/latest' and done: body = json.dumps(rel(done[-1]))
         elif p.startswith('/releases/tags/v') and p[16:] in all_: body = json.dumps(rel(p[16:]))

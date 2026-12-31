@@ -46,8 +46,8 @@ P
     channel "$said"; exit 0
   fi
   if running "$G"; then
-    [ -t 1 ] || { echo "The game or its launcher is running. Close both and start this again. Nothing was changed."; exit 1; }
-    echo "The game or its launcher is running. Close both when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)"; while running "$G"; do sleep 2; done; sleep 2
+    [ -t 1 ] || { echo "The game, its launcher or the window that updates the mod is open. Close them and start this again. Nothing was changed."; exit 1; }
+    echo "The game, its launcher or the window that updates the mod is open. Close them when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)"; while running "$G"; do sleep 2; done; sleep 2
   fi
   [ -n "$zip" ] && [ -n "$sums" ] || { echo "Version $v has nothing to download yet. Try again in a few minutes. Nothing was changed."; exit 1; }
   echo "getting version $v ..."; local N="swl-enhanced-$v"
@@ -60,5 +60,5 @@ P
   [ "$do" != remove ] || exit 0
   channel "$said"; echo "Version $v is installed. The same line again looks for a newer one."
 }
-running() { local p d; for p in $(pgrep '^(SecretWorldLege|ClientPatcher)' 2> /dev/null); do d=$(readlink "/proc/$p/cwd" 2> /dev/null) || continue; [ "$d" -ef "$1" ] && return 0; done; return 1; } # by the names of programs, and only one that runs in this folder
+running() { local p d; for p in $(pgrep '^(SecretWorldLege|ClientPatcher|swlpad_update)' 2> /dev/null); do d=$(readlink "/proc/$p/cwd" 2> /dev/null) || continue; [ "$d" -ef "$1" ] && return 0; done; return 1; } # by the names of programs, and only one that runs in this folder
 main "$@"

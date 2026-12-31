@@ -60,15 +60,15 @@ The panel asks once a day at most (`src/updates.h`, `lookUp` in `src/launcher.cp
 5. Each file changes places in one step, so none is ever missing or half written. `swlpad.version` is the last. If one step fails, everything goes back.
 6. It starts `ClientPatcher.exe` again, once. If that does not stay open, the window says "Updated. Start the game from Steam as always."
 
-If the program itself is ended during step 5, `swlpad/updating/plan` is left, and new and old files may be mixed until "Update now" is pressed again or the one line is used: both clear that up first. The launcher's panel then says "An update was not finished", also with `Updates=0`; nothing starts by itself. Loader, core and addons know what they were made for and refuse one that does not fit. `OLD=<zip of an older version> test/release/update.sh <zip>` starts a stand-in for the game after each step with such a mixture; our UI is not in that. `swlpad/update.log` has what the window said, without folders. When the update fails, and only then, the line to paste is shown with a button that copies it; when the program cannot even start, the launcher's panel does that.
+If the program itself is ended during step 5, `swlpad/updating/plan` is left, and new and old files may be mixed until "Update now" is pressed again or the one line is used: both clear that up first. The launcher's panel then says "An update was not finished", also with `Updates=0`; nothing starts by itself. Loader, core and addons know what they were made for and refuse one that does not fit. `OLD=<zip of an older version> test/release/update.sh <zip>` starts a stand-in for the game after each step with such a mixture; our UI is not in that. If those notes are damaged, or a copy is gone, nothing can be put back whole; then all of the newest version is installed over it, and until that has worked the notes stay. Only one of these programs runs at a time, and the installers wait until its window is closed. `swlpad/update.log` has what the window said, without folders. When the update fails, and only then, the line to paste is shown with a button that copies it; when the program cannot even start, the launcher's panel does that.
 
 **What Windows may show.** The program is not signed, like all our files. The game's launcher starts it, not a click in Explorer, so SmartScreen should not ask; Defender or another scanner may still stop it, and Smart App Control does. Then nothing is tried a second way. No mark of where a file came from is set, removed or changed.
 
 **Three times the same rules.** The parts from the player's game are made by `ui/*.py` (Linux), `ui/addgame.cs` (Windows) and `src/gameparts.h` (this program). `test/release/linux.sh` and `windows.ps1` compare all three. The scripts could call the program one day, and the other two could go.
 
-**Older versions.** The one line takes its scripts from `main`, so they also meet the zips of versions up to 0.1.0-pre.3, which have no program for updating. `test/release/older.py` tries that. If a scanner takes only this program away, `install.ps1` says so and installs the rest.
+**Older versions.** The one line takes its scripts from `main`, so they also meet the zips of versions up to 0.1.0-pre.3, which have no program for updating. `test/release/older.py` tries that. If a scanner takes only this program away, `install.ps1` says so and installs the rest; `windows.ps1` tries that.
 
-**Tests:** `test/release/update.sh` runs all of this under Proton's Wine, and the workflow does on Windows, both against a server that stands in for GitHub: no network, a broken or wrong download, a full disk, a file in use, the game started meanwhile, and the program ended after each single step. **Not tried:** the real GitHub address, and the real launcher closing and opening again. Whether Steam gives the launcher arguments that are missing then is not known, so the first real update has to show that the login works.
+**Tests:** `test/release/update.sh` runs all of this under Proton's Wine, and the workflow does on Windows, both against a server that stands in for GitHub: no network, a broken or wrong download, a full disk, a file in use, the game started meanwhile, damaged notes, two at once, and the program ended after each single step. **Not tried:** the real GitHub address, and the real launcher closing and opening again. Whether Steam gives the launcher arguments that are missing then is not known, so the first real update has to show that the login works.
 
 **To see the notice without a newer version**, also in a build of your own: `PretendUpdate=9.9.9` under `[Settings]` in `swlpad.ini`, then start the launcher. GitHub is not asked. "Update now" asks its question and then does nothing. Take the line out again afterwards.
 
@@ -79,7 +79,7 @@ release/package.sh 0.1.0-test                                  # build/release/s
 test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an invented game, updates, removes
 ```
 
-`test/release/online.sh <the zip>` tries the one line for Linux.
+`test/release/online.sh <the zip>` tries the one line for Linux. **`test/release/all.sh`** runs these and the others one after the other, with one line for each; with names behind it only those.
 
 `test/release/windows.ps1 -Package <that folder> -Made build/release-test` then does the same for the Windows installer. With PowerShell 7 it runs on Linux too, without the registry and the rights of folders; `test/release/online.ps1 -Zip <the zip> -Made build/release-test` tries the one line.
 

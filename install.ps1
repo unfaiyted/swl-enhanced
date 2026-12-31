@@ -142,11 +142,11 @@ function Test-Scanner($e) {
     return $false
 }
 
-# The game or its launcher, by the names of the programs. Elsewhere than in Windows only one from this folder counts
+# The game, its launcher or our program that updates, by the names of the programs. Elsewhere than in Windows only one from this folder counts
 function Test-Running {
     foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
         $name = $p.ProcessName -replace '\.exe$', ''
-        if (@('SecretWorldLegendsDX11', 'SecretWorldLegends', 'ClientPatcher') -notcontains $name) { continue }
+        if (@('SecretWorldLegendsDX11', 'SecretWorldLegends', 'ClientPatcher', 'swlpad_update') -notcontains $name) { continue }
         $path = $null
         try { $path = $p.Path } catch { }
         if ($path -and $path.StartsWith([IO.Path]::GetFullPath($Game), [StringComparison]::OrdinalIgnoreCase)) { return $true }
@@ -156,8 +156,8 @@ function Test-Running {
 }
 function Wait-Game {
     if (-not (Test-Running)) { return }
-    if (-not (Test-Ask)) { Stop-Here 'The game or its launcher is running. Close the game and its launcher and start this again. Nothing was changed.' }
-    Write-Host 'The game or its launcher is running. Close both when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)' -ForegroundColor Yellow
+    if (-not (Test-Ask)) { Stop-Here 'The game, its launcher or the window that updates the mod is open. Close the game, its launcher and that window, and start this again. Nothing was changed.' }
+    Write-Host 'The game, its launcher or the window that updates the mod is open. Close them when it suits you, then this goes on by itself. (Ctrl+C: stop here, nothing is changed.)' -ForegroundColor Yellow
     while (Test-Running) { Start-Sleep -Seconds 2 }
     Start-Sleep -Seconds 1
 }

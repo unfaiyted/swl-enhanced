@@ -2,6 +2,7 @@
 #include <math.h>
 #include <memory>
 #include "../src/gameparts.h"
+#include "../src/plan.h"
 using namespace gameparts;
 static int bad; static void ck(const char* n, bool ok) { printf("%s %s\n", ok ? "ok  " : "FAIL", n); bad += !ok; }
 static bool refused(const std::function<void()>& f) { try { f(); return false; } catch (const std::exception&) { return true; } }
@@ -12,11 +13,17 @@ int main(int n, char** v) {
     if (n == 3) { const fs::path ui = v[2]; Said said; Bytes b[3]; const char* names[] = {"SwlPadBar.swf", "SwlPadLogin.swf", "SwlPadSmall.swf"}; for (int i = 0; i < 3; i++) b[i] = readAll(ui / names[i]); all(v[1], b[0], b[1], b[2], said); for (int i = 0; i < 3; i++) writeAll(ui / names[i], b[i]); maps(v[1], ui / "maps", "", said); for (auto& s : said) puts(s.c_str());
         const Bytes st = readAll(ui / "maps" / "stamp"); return maps(v[1], ui / "again", std::string(st.begin(), st.end()), said) || fs::exists(ui / "again"); }
     for (const char* s : {"mod/a.dll", "mod/ui/SwlPad/Modules.xml", "a b", "README.txt"}) ck(s, unzip::safe(s));
-    for (const char* s : {"", "/a", "a/", "../a", "a/../b", "a//b", "C:/a", "a\\b", "a:b", ".hidden", "a.", "a ", "nul", "x/CON.txt", "com1", "a\nb", "\xC3\xBC"}) ck((std::string("refused: ") + s).c_str(), !unzip::safe(s));
+    for (const char* s : {"", "/a", "a/", "../a", "a/../b", "a//b", "C:/a", "a\\b", "a:b", ".hidden", "a.", "a ", "nul", "x/CON.txt", "com1", "a\nb", "\xC3\xBC", "nul .txt", "x/con ", "lpt1  .a"}) ck((std::string("refused: ") + s).c_str(), !unzip::safe(s));
     const Bytes x = {1, 2, 3}; { auto f = unzip::files(zip({{"t/a", x}, {"t/b/c", {}}}), "t"); ck("a zip", f.size() == 2 && f["a"] == x); }
     for (const char* s : {"t/../a", "a", "tt/a", "/t/a", "t/a\\b", "t/C:a", "../t/a", "t//etc"}) ck((std::string("a zip with ") + s + " is refused as a whole").c_str(), refused([&] { unzip::files(zip({{"t/good", x}, {s, x}}), "t"); }));
     ck("the same name twice, in other letters", refused([&] { unzip::files(zip({{"t/a", x}, {"t/A", x}}), "t"); })); { const Bytes z = zip({{"t/a", Bytes(300, 7)}, {"t/b", x}}); bool all = true; for (size_t i = 0; i < z.size(); i++) all &= refused([&] { unzip::files(cut(z, 0, i), "t"); }); ck("cut off anywhere: refused", all); int got = 0; for (size_t i = 33; i < 333; i++) { Bytes y = z; y[i] ^= 1; got += refused([&] { unzip::files(y, "t"); }); } ck("one bit changed in a file: refused", got == 300); }
     { unsigned r = 1; for (int i = 0; i < 20000; i++) { Bytes d(1 + (r = r * 1103515245 + 12345) / 65536 % 200); for (auto& b : d) b = (uint8_t)((r = r * 1103515245 + 12345) >> 16); try { unzip::inflate(d.data(), d.size(), 100000); } catch (const std::exception&) {} } ck("nonsense is unpacked without harm", true); }
+    ck("a name with a zero in it", !unzip::safe(std::string("a.ini\0.exe", 10)) && refused([&] { unzip::files(zip({{std::string("t/a\0b", 5), x}}), "t"); }));
+    { Bytes z = zip({{"t/a", x}, {"t/b", x}}); size_t o = z.size() - 22 - 2 * 49 + 49 + 24; for (int i = 0; i < 4; i++) z.at(o + i) = 0xFF; ck("a size of 4 GB is refused before anything is unpacked", [&] { try { unzip::files(z, "t"); return false; } catch (const Broken& e) { return !strcmp(e.what(), "too large"); } }()); }
+    { using namespace plan; const Plan a{true, true, {{"swlpad_core.dll", true, ""}, {"swlpad/addons/x/a.lua", false, ""}, {"swlpad.version", true, ""}}}; const std::string s = plan::write(a); Plan b; ck("a plan is read as it was written", plan::read(s, b) && b.maps && b.hadMaps && b.items.size() == 3 && b.items[1].to == a.items[1].to && !b.items[1].had && b.items[2].had && plan::write(b) == s);
+        bool all = true; for (size_t i = 0; i < s.size(); i++) all &= !plan::read(s.substr(0, i), b); ck("  cut off anywhere: not taken for a shorter one", all); ck("  full of zeros, too long, or something else", !plan::read(std::string(s.size(), 0), b) && !plan::read(s + "f1a\n", b) && !plan::read("mixed\n", b) && !plan::read("f1../../a\nend 1\n", b) && !plan::read("f1C:/a\nend 1\n", b) && !plan::read("f2a\nend 1\n", b) && !plan::read("f1a\nend 2\n", b) && !plan::read("f1a\nm1maps\nend 1\n", b)); ck("  one without files", plan::read(plan::write({}), b) && b.items.empty()); }
+    { const std::string A(64, 'a'), B(64, 'b'), U(64, 'A'), f = "x-1.zip"; auto s = [&](const std::string& l) { return plan::sumOf(l, f); }; ck("a checksum among several lines, with either kind of line end", s(B + "  y.zip\r\n" + A + "  x-1.zip\r\n" + B + "  x-1.zip.sig\r\n") == A && s(U + " *x-1.zip") == A && s(A + "  x-1.zip\n" + U + "  x-1.zip\n") == A);
+        ck("  none, two different ones, or no checksum at all", s("") == "" && s(B + "  y.zip\n") == "" && s(A + "  x-1.zip\n" + B + "  x-1.zip\n") == "" && s(std::string(64, 'g') + "  x-1.zip") == "" && s(A.substr(1) + "  x-1.zip") == "" && s(A + "  dir/x-1.zip") == "" && s("<html>") == ""); }
     ck("our own zlib can be read", [] { Bytes d(200000); for (size_t i = 0; i < d.size(); i++) d[i] = (uint8_t)(i * 7); const Bytes z = zlib(d); return unzip::inflate(&z[2], z.size() - 6, d.size()) == d; }());
     puts(bad ? "FAIL gameparts_test" : "PASS gameparts_test"); return bad != 0;
 }

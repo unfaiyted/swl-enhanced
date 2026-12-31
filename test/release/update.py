@@ -18,10 +18,10 @@ def publish(v, word): shutil.rmtree(os.path.join(at, v), ignore_errors=True); su
 server = subprocess.Popen([sys.executable, '-I', here + '/server.py', at, T + '/log'])
 while not os.path.exists(T + '/log') or not open(T + '/log').read().strip(): time.sleep(.1)
 PORT = open(T + '/log').readline().strip()
-def start(exe, **env): return subprocess.Popen(wine + [p(exe)], cwd=G, env=dict(os.environ, FAKE_NEWS=env.pop('port', PORT), **env), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-def alone(**env): # the program by itself, as if its button was clicked
+def start(exe, **env): return subprocess.Popen(wine + [exe if exe[1:2] == ':' else p(exe)], cwd=G, env=dict(os.environ, FAKE_NEWS=env.pop('port', PORT), **env), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def alone(exe='swlpad/swlpad_update.exe', **env): # the program by itself, as if its button was clicked
     if os.path.exists(p('swlpad/update.log')): os.remove(p('swlpad/update.log'))
-    return start('swlpad/swlpad_update.exe', FAKE_GO='1', **env).wait(60)
+    return start(exe, FAKE_GO='1', **env).wait(60)
 def launcher(**env): # started by the stand-in for the launcher
     for n in 'said.txt', 'swlpad/update.log':
         if os.path.exists(p(n)): os.remove(p(n))
@@ -78,8 +78,8 @@ try:
     fresh(); write('swlpad.ini', b'[Settings]\nTestVersions=1\n; mine\n'); alone(); w = installed('0.0.3-pre.1', 'test'); ok('with TestVersions=1 the test version; started by itself, it opens no launcher', not w and not os.path.exists(p('said.txt')), w)
     unchanged('no network', 'GitHub could not be reached', port='9')
     r = unchanged('no network, from the launcher: it stays open', 'GitHub could not be reached', launcher, port='9'); ok('  and is not told to close', r == ['unready'], r); ok('  the line is offered', 'the line is offered' in log())
-    for word, name, says in ('busy', 'GitHub answers no more', 'Try again in an hour'), ('cut', 'the download breaks off', 'broke off'), ('elsewhere', 'sent on to a stranger', 'an address it does not know'): open(at + '/' + word, 'w').close(); unchanged(name, says); os.remove(at + '/' + word)
-    sums = at + '/0.0.2/SHA256SUMS'; keep = open(sums).read(); open(sums, 'w').write('0' * 64 + keep[64:]); unchanged('a wrong checksum', 'its checksum is wrong'); open(sums, 'w').write('nothing'); unchanged('no checksum', 'its checksum is wrong')
+    for word, name, says in ('busy', 'GitHub answers no more', 'Try again in an hour'), ('cut', 'the download breaks off', 'broke off'), ('elsewhere', 'sent on to a stranger', 'an address it does not know'), ('ill', 'GitHub is ill', 'its answer: 503'): open(at + '/' + word, 'w').close(); unchanged(name, says); os.remove(at + '/' + word)
+    sums = at + '/0.0.2/SHA256SUMS'; keep = open(sums).read(); open(sums, 'w').write('0' * 64 + keep[64:]); unchanged('a wrong checksum', 'its checksum is wrong'); open(sums, 'w').write('nothing'); unchanged('no checksum', 'its checksum is wrong'); open(sums, 'w').write(keep + '0' * 64 + keep[64:]); unchanged('two checksums for one file', 'its checksum is wrong'); open(sums, 'w').write('0' * 64 + '  other.zip\r\n' + keep.strip() + '\r\n'); fresh(); alone(); w = installed('0.0.2', 'two'); ok('the right checksum among others', not w, w)
     f = at + '/0.0.2/swl-enhanced-0.0.2.zip'; good = open(f, 'rb').read()
     for name in 'swl-enhanced-0.0.2/../../../out.txt', '/out.txt', 'swl-enhanced-0.0.2/mod/ui/SwlPad/a:b':
         with zipfile.ZipFile(f, 'a') as z: z.writestr(name, 'x')
@@ -103,6 +103,21 @@ try:
         if a != c or 'What you had is back' not in log(): notback.append('%d: %s' % (k - 1, differ(a, c)))
     ok('stopped after each of %d steps: no file is missing or half written' % k, k > 20 and not torn, torn[:5]); ok('  and the next start puts everything back first, also without a network', not notback, notback[:5])
     fresh(); alone(FAKE_STOP_AT='12'); program(); said = launcher(); w = installed('0.0.2', 'two'); ok('  or does it to the end', not w and said == ['ready', 'closed', 'opened'], [w, said])
+    def torn(k): fresh(); a = state(); alone(FAKE_STOP_AT=str(k)); program(); return open(p('swlpad/updating/plan'), newline='').read(), a # ended after step k: its notes, and what was there before
+    for name, spoil in ('cut off', lambda s: s[:len(s) // 2]), ('full of zeros', lambda s: chr(0) * len(s)), ('empty', lambda s: ''):
+        s, a = torn(12); write('swlpad/updating/plan', spoil(s).encode()); alone(port='9'); ok('its notes are %s, and there is no network: says that it is still not finished' % name, 'is still not finished' in log() and 'Nothing was changed' not in log() and os.path.exists(p('swlpad/updating/plan')))
+        program(); alone(); w = installed('0.0.2', 'two'); ok('  then all is installed anew', not w and 'cannot be put back whole' in log(), w)
+    s, a = torn(12); i, name = next((i, x[2:]) for i, x in enumerate(x for x in s.split('\n') if x[:1] == 'f') if x[1] == '1'); os.remove(p('swlpad/updating/old/%d' % i)); os.remove(p(name)); alone(); w = installed('0.0.2', 'two'); ok('a file and its copy are both gone: all is installed anew, and it does not fail for ever', not w and 'cannot be put back whole' in log(), [name, w])
+    if wine: # a file that cannot be put back just now
+        s, a = torn(20); f = next(x[2:] for x in s.split('\n') if x.startswith('f1Data/Gui/Custom/Flash/SwlPad/')); d = os.path.dirname(p(f)); os.chmod(d, 0o555); alone(); os.chmod(d, 0o755); ok('something cannot be put back just now: says so, and not that nothing was changed', 'Not everything could be put back' in log() and 'Nothing was changed' not in log() and os.path.exists(p('swlpad/updating/plan'))); program(); alone(port='9'); ok('  the next start does it', state() == a and 'What you had is back' in log(), differ(state(), a))
+    fresh(); up = p('swlpad/SWLPAD_UPDATE.EXE'); alone('Z:' + up.replace('/', '\\') if wine else up); w = installed('0.0.2', 'two'); ok('started with other capitals it still replaces itself', not w, w)
+    fresh(); open(at + '/sleep', 'w').write('4'); x = start('swlpad/swlpad_update.exe', FAKE_GO='1'); t = time.time()
+    while 'Asking GitHub' not in log() and time.time() - t < 30: time.sleep(.1)
+    y = start('swlpad/swlpad_update.exe', FAKE_GO='1').wait(30); os.remove(at + '/sleep'); x.wait(60); w = installed('0.0.2', 'two'); ok('two at once: the second ends at once, the first does its work', y == 5 and not w, [y, w])
+    fresh(); link = os.path.join(os.path.dirname(G), 'link'); subprocess.run(['cmd', '/c', 'mklink', '/J', link, G], check=True, stdout=subprocess.DEVNULL) if os.name == 'nt' else os.symlink(G, link)
+    x = start(('Z:' + link.replace('/', '\\') if wine else link) + '\\ClientPatcher.exe', FAKE_SECOND='1', FAKE_OPEN='stays'); t = time.time()
+    while not os.path.exists(p('said.txt')) and time.time() - t < 30: time.sleep(.1)
+    alone(); x.wait(30); w = installed('0.0.2', 'two'); ok('a launcher opened by another name of the folder counts as well', not w and 'Please close the launcher' in log(), w); os.rmdir(link) if os.name == 'nt' else os.remove(link)
 except SystemExit: pass
 finally: server.kill()
 print('PASS the program that updates' if not bad else 'FAILED: %d' % bad); sys.exit(bool(bad))
