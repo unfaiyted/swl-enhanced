@@ -170,7 +170,7 @@ class SwlPadGear {
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        if (page == 2) { sets.frame(); if (host.tick % 12 == 0) redraw(); return; } still++; work(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && page == 0) showTip(); if (host.tick % 12 == 0) redraw(); 
+        if (page == 2) { if (sets.frame() || host.tick % 12 == 0) help.text = sets.help(); return; } still++; work(); if (ask.look()) { say(SwlPadAsk.CHANGED, true); redraw(); } if (still == 9 && page == 0) showTip(); if (host.tick % 12 == 0) redraw(); 
         if (tipKey != ask.seen) { tipKey = ask.seen; hideTip(); still = 0; } // another thing is chosen, or has come to this place
     }
     function report():Void { // one look at the real values in ClientLog.txt, since the tests only have stand-ins

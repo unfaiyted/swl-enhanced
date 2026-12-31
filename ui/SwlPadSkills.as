@@ -159,7 +159,7 @@ class SwlPadSkills {
     function roll(d:Number):Boolean { if (page > 1 || placing || !view.panel.roll(d)) return false; hideTip(); return true; }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
-        if (page == 2) { anima.frame(); if (host.tick % 5 == 0) view.help.text = anima.help(); return; } if (page == 3) { sets.frame(); if (host.tick % 6 == 0) view.help.text = sets.help(); return; }
+        if (page == 2) { anima.frame(); if (host.tick % 5 == 0) view.help.text = anima.help(); return; } if (page == 3) { if (sets.frame() || host.tick % 6 == 0) view.help.text = sets.help(); return; }
         still++; if (still == 9 && asking == undefined) showTip(); if (host.tick % 10 != 0) return;
         if (tree().nodes.length < PLACES[page] && late < 20 && host.tick % 30 == 0) { late++; var n:Number = tree().nodes.length; readList(); if (cluster(page ? 21 : 11).length > n) turn(0, 0); } // the game was still building its list
         check(); if (asking != undefined) { var f:FeatData = feat(asking.id); if (f == undefined || f.m_Trained || f.m_Cost != asking.cost || points() < asking.cost) { forget(); bad = true; said = "This has just changed. Nothing was spent."; } } if (signs() != seen) redraw();

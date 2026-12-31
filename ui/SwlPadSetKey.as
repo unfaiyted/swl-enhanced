@@ -2,9 +2,9 @@
 // The slot keeps the build by its name. The DLL knows only numbers there (TAG and a number, as for mounts and pets), so it is a number made of the name, far above those of the game.
 import com.GameInterface.Game.Character;
 class SwlPadSetKey {
-    static var SAVE:Number = 10000000; static var ROOM:Number = 89999990; static var REST:Number = 3; static var LONG:Number = 10; static var ANSWER:Number = 4000; static var FRESH:Number = 2000; // SAVE: the number of "save as a new build", those of names lie above it. Seconds until one can be used again, and until one more can be saved. ms: how long the game may take, and how long we believe what we have read
-    var acts:SwlPadAction; var seen:Object; var now:Object; var nowAt:Number; var wait:Object; var on_:Boolean; var until:Number; var saveUntil:Number;
-    function SwlPadSetKey(a:SwlPadAction) { acts = a; seen = {}; on_ = false; nowAt = -99999; until = saveUntil = 0; }
+    static var SAVE:Number = 10000000; static var ROOM:Number = 89999990; static var REST:Number = 3; static var LONG:Number = 10; static var ANSWER:Number = 4000; static var FRESH:Number = 2000; static var APART:Number = 30; // SAVE: the number of "save as a new build", those of names lie above it. Seconds until one can be used again, and until one more can be saved. ms: how long the game may take, how long we believe what we have read, and how long after one build the next is read again: not all slots in one step
+    var acts:SwlPadAction; var seen:Object; var now:Object; var nowAt:Number; var wait:Object; var on_:Boolean; var until:Number; var saveUntil:Number; var readAt:Number; var askedAt:Number; // when we read a build for a slot, and when we looked what became of a press
+    function SwlPadSetKey(a:SwlPadAction) { acts = a; seen = {}; on_ = false; nowAt = -99999; until = saveUntil = 0; readAt = askedAt = -99999; }
     static function G():Object { return SwlPadSets.G(); }
     static function mine(id:Number):Boolean { return id >= SAVE && id < SAVE + ROOM + 2; }
     static function code(n:String):Number { var h:Number = 7; for (var i:Number = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % ROOM; return SAVE + 1 + h; }
@@ -26,13 +26,13 @@ class SwlPadSetKey {
         var any:Boolean = false; var p:Object = parts(b); for (k in p) { if (!now[k] && !(p[k] !== true && now[p[k]])) return false; any = true; } return any;
     }
     function look(id:Number):Object { // {icon, name, caption, worn, off}
-        if (id == SAVE) return {name:"Save as a new build", caption:"+ BUILD", off:false}; var e:Object = seen["s" + id]; if (e != undefined && getTimer() - e.at < FRESH) return e; var n:String = SwlPadSets.state() == SwlPadSets.SURE ? name(id) : ""; if (n == "") e = {name:"One of your builds", caption:"BUILD", off:true}; /* the list is not there yet */ else if (n == undefined) e = {name:"A build that is gone", caption:"GONE", off:true}; else { var b:Object = G().GetBuild(n); e = {icon:picture(b), name:n, caption:n.substr(0, 10), worn:worn(b), off:SwlPadSets.fight()}; } e.at = getTimer(); seen["s" + id] = e; return e;
+        if (id == SAVE) return {name:"Save as a new build", caption:"+ BUILD", off:false}; var e:Object = seen["s" + id]; if (e != undefined && (getTimer() - e.at < FRESH || getTimer() - readAt < APART)) return e; readAt = getTimer(); if (e.worn != undefined && SwlPadSets.fight()) { e.off = true; e.at = readAt; return e; } /* the game changes no build in a fight, so nothing is read there */ var n:String = SwlPadSets.state() == SwlPadSets.SURE ? name(id) : ""; if (n == "") e = {name:"One of your builds", caption:"BUILD", off:true}; /* the list is not there yet */ else if (n == undefined) e = {name:"A build that is gone", caption:"GONE", off:true}; else { var b:Object = G().GetBuild(n); e = {icon:picture(b), name:n, caption:n.substr(0, 10), worn:worn(b), off:SwlPadSets.fight()}; } e.at = getTimer(); seen["s" + id] = e; return e;
     }
     function fresh():Void { seen = {}; nowAt = -99999; }
 
     // ---- a press ----
     function use(id:Number):Boolean { // true: it was one of ours
-        if (!mine(id)) return false; var t:Number = getTimer(); if (id == SAVE) { if (t >= saveUntil) save(); return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { message(no); return true; }
+        if (!mine(id)) return false; var t:Number = getTimer(); if (wait != undefined && t - wait.at > 2 * ANSWER) end(); /* nobody has looked: never blocked for good */ if (id == SAVE) { if (t >= saveUntil) { if (wait != undefined) message("One moment, a build is being put on"); else save(); } return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { message(no); return true; }
         until = t + REST * 1000; acts.cool("set", REST); light(id); var n:String = name(id); wait = {name:n, at:t}; listen(true); G().UseBuild(n); return true;
     }
     function refusal(id:Number):String { // why it is not even tried
@@ -54,8 +54,8 @@ class SwlPadSetKey {
     function onError(c:Number):Void { if (wait == undefined) return; var n:String = wait.name; end(); message(n + ": " + SwlPadSets.refusal(c)); }
     function end():Void { wait = undefined; listen(false); fresh(); }
     function frame():Void { // a few times a second
-        if (wait == undefined) return; var n:String = wait.name; var late:Boolean = getTimer() - wait.at > ANSWER; if (wait.save) { if (SwlPadSets.has(n)) { end(); message("Saved as " + n); } else if (late) { end(); message("The game has not saved it"); } return; }
+        if (wait == undefined || getTimer() - askedAt < 200) return; askedAt = getTimer(); var n:String = wait.name; var late:Boolean = getTimer() - wait.at > ANSWER; if (wait.save) { if (SwlPadSets.has(n)) { end(); message("Saved as " + n); } else if (late) { end(); message("The game has not saved it"); } return; }
         nowAt = -99999; if (worn(G().GetBuild(n))) { end(); message("You wear " + n + " now"); } else if (late) { end(); message("Not all of " + n + " was put on. The game refuses while you cast and while an ability is on cooldown"); }
     }
-    function stop():Void { wait = undefined; listen(false); }
+    function stop():Void { wait = undefined; listen(false); fresh(); SwlPadSets.forget(); }
 }

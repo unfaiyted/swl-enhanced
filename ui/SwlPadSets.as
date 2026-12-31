@@ -5,6 +5,7 @@ import com.GameInterface.DistributedValue;
 class SwlPadSets {
     static var NONE:Number = 0; static var ASKING:Number = 1; static var SILENT:Number = 2; static var SURE:Number = 3; static var WAIT:Number = 3000; static var MOST:Number = 30; // the client takes no longer name
     static var asked:String; static var at:Number; static var sure:String; // the character we have asked for, when, and the one whose list was right
+    static function forget():Void { sure = asked = undefined; } // a character has gone or come: with another one the client empties its list, and an empty one must not be taken for right until the server has answered
     static function G():Object { return _global.com.GameInterface.GearManager; }
     static function names():Array { var a:Array = G().GetBuildList(); if (a == undefined) return []; a = a.slice(); a.sort(); return a; }
     static function state():Number { // SURE: the list is right, also when it is empty. ASKING: the server was asked just now. SILENT: it has not answered, so there may be sets we do not see
