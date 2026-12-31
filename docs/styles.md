@@ -154,10 +154,10 @@ The two abilities still need a way in. Without a restart: the key map sends a cl
 | Move the mouse | the pointer moves, the view does not | exists, needs a controller today |
 | Hold right and move | the view turns; the pointer stays | the movement has to be let through: new, small |
 | Left click on the UI | the UI gets it | exists |
-| Left click on an enemy | it becomes the target and is kept | new: nearest to the pointer by its place on the screen. Keeping exists: `keep.h` |
-| Left click on a person near you | talk, as F does | choosing exists for the controller |
+| Left click on an enemy | it becomes the target and is kept | **built**: by its place on the screen, [targeting.md](targeting.md) |
+| Left click on a person near you | talk, as F does | **built**: they become the target. Talking by a click is not |
 | Left click on nothing | target stays; a setting clears it | new |
-| Tab, Shift+Tab | next, previous enemy | commands exist, on F6 and F7 |
+| Tab, Shift+Tab | next, previous enemy | **built** |
 | Both buttons | run forward | later |
 | Left click while a circle lies on the ground | sets it down | the click must be let through: `place.h` |
 
@@ -165,12 +165,12 @@ The two abilities still need a way in. Without a restart: the key map sends a cl
 - **Open, and it decides how good this gets:** does the server count a hit on a kept target that is not under the reticle? The same question stands in [targeting.md](targeting.md). If not, you still have to turn towards the enemy. The hotbar then works all the same, only the classic feeling is less
 - The client's free camera (`legacy.h`) is driven by the stick today. Whether A and D should turn or step aside is a setting; default: as the game has it, a step
 
-**Built** (`mouse.h`, `noattack.h`), and off until the study: `[Style1] FreeClicks=0` leaves mouse, clicks and pointer to the game, and the pointer comes with Alt.
+**Built** (`mouse.h`, `noattack.h`), and off until the study. Two settings of `[Style1]`; with both at 0 mouse, clicks and pointer are the game's, and the pointer comes with Alt. `FreeClicks` and `ClickWay` of the first trial still count while the new names are not in the file.
 
-- `FreeClicks=1`: the pointer is always there. The game hears nothing of the left and right button; wheel, middle and side buttons stay its own. While an ability waits for its place on the ground the left button is the game's and sets it down
+- `ViewButton=1`: the pointer is always there. The game hears nothing of the left and right button; wheel, middle and side buttons stay its own. While an ability waits for its place on the ground the left button is the game's and sets it down
 - Hold right and move 3 points or more: the view turns by as much as the hand moves, the pointer is out of sight, and it is back at its place when you let go
-- `ClickWay=2`: the other way. The view stays on the mouse as in the game; the numbers of the two slots point to the empty slot 107 for a real click, so it talks and opens doors and does not attack. Ours still use slots 101 and 103
-- `KeepTarget=1` keeps an enemy when the reticle finds nobody, `2` also when it finds another and you have chosen yours. 0, the game's way, until the study
+- `NoAttack=1`: the other way, and without a meaning while `ViewButton=1`. The view stays on the mouse as in the game; the numbers of the two slots point to the empty slot 107 for a real click, so it talks and opens doors and does not attack. Ours still use slots 101 and 103
+- `KeepTarget=1` keeps an enemy when the reticle finds nobody, `2` also when it finds another and you have chosen yours. 1 at first, as beside the controller: without it the reticle takes away within half a second whom Tab has chosen. 0 if Tab and clicks are both off
 - All of it ends with the style, without our UI, in another window and with a pointer of the game: then the mouse is the game's at once. Nothing is written to a file of the game
 
 ### Tab and the mouse buttons are two settings
@@ -277,7 +277,7 @@ Every piece can be installed alone and is of use alone.
 | 6 | Key map in the DLL (**built**, `./build.sh test` and `test/wine.sh bars` have not run yet) | middle | middle | `typing.h`, new `keymap.h`, `desk.h` | core tests: held, released, typing, focus lost |
 | 7 | Mouse: clicks free, view with the right button, circle (**built**, off until the half hour in the game; `test/wine.sh barsmouse mouse findchat` has not run yet) | middle | high | `mouse.h`, `desk.h`, `noattack.h` | core tests; then by hand |
 | 8 | The hotbars, style 1, `SwlPadDesk.swf` (**built**, on trial; its scene passes, cost not measured) | large | middle | new `SwlPadDesk*`, `Modules.xml` | scenes: use, drag, keys, sizes; cost scene |
-| 9 | Target by click and Tab | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
+| 9 | Target by click and Tab (**built**, not tried in the game) | middle | high: depends on 4 | `SwlPadTarget`, `keep.h` | scene with several enemies; by hand |
 | 10 | Change by the controller | middle | middle | `core.cpp`, new `style.h`, `SwlPadLink` | fight, cast, typing, loading; 20 changes |
 | 11 | Real Windows, second player | small | unknown | | fresh install, both mouse styles, removing |
 
@@ -306,11 +306,11 @@ Shared files have **one owner a round**: `core.cpp`, `mapper.h`, `settings.h`, `
 | Step | Switch | What to do | What to write down |
 |---|---|---|---|
 | 0 | "On trial: hotbars ..." and "Try the hotbars now" (`[Settings] HotbarTrial=1`, `Mode=1`) | Go somewhere quiet with one weak enemy. No controller | 1 is your first ability, 2 the second. Does Q still work, and can you type 1 and 2 in the chat? |
-| 1 | "The mouse as with a hotbar" (`[Style1] FreeClicks=1`) | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
+| 1 | "The right button turns the view" (`[Style1] ViewButton=1`) | Move the mouse, press 1, 2 and 6, click a slot | Is there always a pointer? Does the view stand still? Does a click on empty ground do nothing? |
 | 2 | the same | Hold the right button and move, slowly and fast, then let go | Smooth? Does it stop at once? Is the pointer where it was? As fast as in the game? |
 | 2b | the same | An ability that needs a place on the ground, then a left click | Is it set down where the circle is? |
-| 3 | "Your enemy stays the target": "Until another" (`KeepTarget=1`) | Aim at the enemy, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
-| 4 | "They only talk and open" (`ClickWay=2`, with `FreeClicks=1`) | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
+| 3 | "Your enemy stays the target": "Until another" (`KeepTarget=1`, as it is at first) | Choose the enemy with Tab, turn away until he is at the edge of the screen, press 1. Then with your back to him | Does it hit, does the game say "no target", or does it miss? |
+| 4 | "Clicks do not attack" (`NoAttack=1`), and "The right button turns the view" off | Click on a person, a door, an enemy, and nothing | Does it talk and open? Does it attack? |
 | 5 | the same as 1 | Drag an item out of the game's bag onto a slot | Does it stay on the slot, and in the bag? |
 | end | "End the trial" (`Mode=2`) | | Is everything as before: keys, bar, clicks? |
 
