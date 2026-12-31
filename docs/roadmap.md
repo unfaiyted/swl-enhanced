@@ -29,9 +29,11 @@
 - **Performance**: analysed, first a measuring addon, then one thing at a time ([performance.md](performance.md))
 - **Pictures and clips for the README**: planned scene by scene, with a card in the game that says what to do and commands to record ([showcase.md](showcase.md)); when there is an evening for it
 - **AP and SP in the experience line**: built as two short lines below it, waits for a look in the game ([hud.md](hud.md)): do they agree with the numbers the game's bar shows under the mouse, do they begin anew when a point is earned, and what do they show with the most points you can keep?
-- **One experience bar with marks for AP and SP** (wanted 2026-12-31, for the next release): instead of three lines one bar, with a line across it where the next ability point and the next skill point come, counted from the experience you have now, in their colours and with the game's signs.
+- **One experience bar with marks for AP and SP** (wanted 2026-12-31, for the next release), as Funcom's own bar has it: one bar, and on it a mark where the next ability point comes and one where the next skill point comes, counted from the experience you have now.
+  - The marks are not the lines that divide the bar into sections, and must not look like them: AP orange, SP light blue, higher than the bar, with the game's signs
+  - A point that comes only after the next level has no mark, as in the game (`GUI/HUD/XpBar.as`, [hud.md](hud.md)); it appears after the level is reached
   - A setting: one bar with marks (the default), three lines as today, or experience only
-  - To solve: a point that comes only after the next level has no place on the bar, so its sign stands at the right end; two marks in the same place; the highest level, where there is no experience to the next one
+  - To solve: two marks in the same place; the highest level, where the game shows no marks and says the numbers only
 - **Player icon on our map** (reported): the same as on the game's minimap; ours looks bad and confuses. Then a cone that shows where the camera looks
 - **The D-pad before login**: built, waits for a try in the game (docs/login.md)
 - **Camera and movement as in FFXIV's legacy mode** (wanted, next after the eighth round is tried out): the camera turns freely around the character; the character turns and walks where the stick points, so pulling back turns around and walks towards the screen instead of stepping backwards. As an option, with settings. To find out first: whether the client can move and look separately with aiming off (`Movement_TurnLeft` / `Right`, `ReticuleModeEnabled`, `CurrentMovementMode`), and what abilities then hit. `CameraFollow` = 2 (never) and `camera_mode` are the first things to try
