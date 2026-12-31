@@ -90,7 +90,7 @@ class SwlPadFrames {
     // ---- effects ----
     function gather(f:Object):Void {
         f.turned = false; reads++; var how:Number = SwlPadCfg.num(PARTS[f.n] + ".Buffs"); var B:Object = _global.Enums.BuffType; var o:Array = []; var mine:Number = me.key.GetInstance(); var R:Array = host.party.roles; var effects:Object = f.who.m_BuffList; var G:Object = _global.com.GameInterface.Spell; if (how != 0) for (var k:String in effects) {
-            var b:Object = effects[k]; var id:Number = b.m_BuffId; if (b == undefined || b.m_Icon == undefined || id == SwlPadParty.DEAD || id == R[1] || id == R[2] || id == R[3] || G.IsTokenState(id)) continue; // marks for states and roles are no effects to a player
+            var b:Object = effects[k]; var id:Number = b.m_BuffId; if (b == undefined || b.m_Icon == undefined || id == SwlPadParty.DEAD || id == R[1] || id == R[2] || id == R[3] || SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(id)) continue; // marks for states and roles are no effects to a player
             var bad:Boolean = b.m_Hostile == true || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); var own:Boolean = b.m_CasterId == mine; if (how == 1 && (f.n ? !own : !bad)) continue; var end:Number = b.m_TotalTime / 1000; if (!(end > 0)) end = 0;
             o.push({b:b, id:id, end:end, tone:bad ? (f.n && own ? 2 : 1) : 0, order:(f.n && bad && own ? 0 : bad ? 1 : end > 0 ? 2 : 3) * 1e9 + id}); }
         o.sortOn("order", Array.NUMERIC); f.list = o; if (open && sel.f == f) hold(); lay(f); times(f);
