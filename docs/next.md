@@ -71,6 +71,11 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 - The user, 2026-12-31: "special hotbar entries for our internal commands I can trigger while fighting, like perf mark"
 - A group "Commands" for the slots of the cross hotbar and of the hotbars for the keyboard, from a fixed list: marks and measurements, following, our windows
 
+## 11. The interface must not make a slow frame slower
+
+- A raid, 2026-12-31 (zone 7720, 100% fight, other programs on 20 of 24 cores): 25 to 36 fps, main thread 21 to 34 ms, drawing thread 22 to 30 ms. 38% of the looks at the main thread in the slow frames were in the scripts of the interface, the game's and ours together
+- The interface moves 60 times a second; after a long frame up to three steps run in one (`docs/client/uicode.md`, E1). Below 60 fps this makes slow frames slower. A switch in Perf: at most one step in a frame, without the interface running slower than the clock
+
 ## Order
 
 Part 1 first in the DLL, then 2 and 3 beside its windows; part 4 is on its own and runs at the same time. Then as always: a review by somebody who did not write it, all tests, release tests, installation, the tag.
