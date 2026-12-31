@@ -8,6 +8,7 @@
 
 ## Not released
 
+- **A contract for a new agent can be accepted with the controller**, and with the mouse. The game's window came up beside our bags, no button led to it, and our bags kept the clicks from it. The other windows of the game that ask something also take the mouse now
 - **A fight no longer makes our chat window build all its lines anew for lines you do not see.** Each new line of the game's fighting messages did that, also while another tab was open. Now only lines for the open tab are drawn, at most five times a second. `/pad cost` counts the chat's lines too, which it left out until now. Not yet measured in the game
 - **The sprint can be upgraded in our window for mounts and pets.** Its new page "Sprint" shows the six levels with their speeds, which one you use (Cross changes it), and the next upgrade: Cross shows its price, and only a second Cross buys it. R3 there opens the game's own purchase window. Not tried with a real purchase yet
 - **The game no longer freezes for good when you leave the barber shop.** The game's Flash engine cleaned up its memory while it was still giving up the objects of the closed window, and went round in circles. This clean-up now waits. It works with a controller and with the game's own controls, and has no switch
