@@ -297,7 +297,7 @@ What `ready` takes from the running client today, and where else it is:
 
 **What a first start ever could do:** everything on the lists, about 66,300 shaders. By what the login has shown (42,916 in 76.7 s with 23 threads) that is about two minutes on a computer with 24 threads, by the test's 22 minutes of one processor some 6 minutes with four. All that afterwards is still missing is what no list has. `keys.h` and the materials come with us, so nothing has to be learned first. **What it cannot do:** the driver's half. That begins only when the game hands the shader to DirectX.
 
-**Is it worth it?** The wait on the character list does the same work at nearly the same time. What the launcher adds: the time until the login is used as well, it can run during a coffee without the game, and no memory or processor is taken from the game. It would be a new program of ours beside the launcher, to be tested with updates of the game, which is the riskier half.
+**Is it worth it?** (Answered on 2026-12-31: not now, and if ever, then with a file of its own instead of two writers of one: [launcher.md](launcher.md#shaders-before-the-game-a-study-and-not-to-be-built-now).) The wait on the character list does the same work at nearly the same time. What the launcher adds: the time until the login is used as well, it can run during a coffee without the game, and no memory or processor is taken from the game. It would be a new program of ours beside the launcher, to be tested with updates of the game, which is the riskier half.
 
 ## What the pixels cost
 

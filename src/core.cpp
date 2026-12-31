@@ -39,6 +39,7 @@
 #include "sweep.h"
 #include "early.h"
 #include "addons.h"
+#include "firstminute.h"
 #include "devhand.h"
 
 
@@ -372,7 +373,7 @@ static DWORD WINAPI padThread(void*) {
                 iniTime = a.ftLastWriteTime; static pad::Config old; old = g_cfg; loadConfig(); // saving a setting while playing must not let go of what is held
                 if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); }
             } else if (found) loadConfig(false); // news about addons must not let go of held keys
-            early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keeps() : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
+            firstminute::update(g_host->dir, g_ini); early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keeps() : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
