@@ -42,6 +42,10 @@ One class, two windows: "Settings" is screen 1, "Controller" screen 35. Categori
 - `SwlPadRows` draws and changes the rows, with defaults, undo and the two lines below them. A window only gives it the rows: the two menus and the tab "Look" of the Hotbar window share it.
 - A setting with names in the fourth column is shown as a choice: `OURS` gives "The game's" / "Ours".
 
+## What is new in the bags (`ui/SwlPadFresh.as`)
+
+What was in the bags, among the mission items and worn is counted when a character has loaded and whenever the bags close. What is more than that when they open is new: a bright edge that swells softly, "NEW", and the number in the line at the top. Compared by name, kind and rarity, not by rank or binding, so wearing or improving something does not make it new; a stack that grows is not new either. An item stops being new when the cursor leaves it. All of them are looked through when the window opens, after a press and once a second, only while it is open. For this session only: after a restart or a reload of the interface nothing is new. Test: `fresh`.
+
 ## Button tips (`ui/SwlPadTip.as`)
 
 - The first two times a window opens, a strip above it (below it, where there is no room above) names two or three buttons that its line of help leaves out. It goes at the first press, after nine seconds, or when a fight begins. It never takes a press and never covers our hotbar, chat, quest list or party list: without a free place it is not shown, and does not count.

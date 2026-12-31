@@ -19,7 +19,7 @@ class SwlPadGains {
     }
     static function dealing(s:Number):Boolean { return s == 9 || s == 16 || s == 24 || s == 26; } // shop, bank, auctions, crafting: there you know what you get, and the bank only gives back
     function look():Void {
-        due = 0; looked = getTimer(); var signs:Number = heard; heard = 0; var now:Object = count(); var was:Object = had; had = now; if (was == undefined || getTimer() < quiet || dealing(host.shown)) return; var a:Array = [];
+        due = 0; looked = getTimer(); SwlPadFresh.loaded(host, looked >= quiet); var signs:Number = heard; heard = 0; var now:Object = count(); var was:Object = had; had = now; if (was == undefined || getTimer() < quiet || dealing(host.shown)) return; var a:Array = [];
         for (var k:String in now) { var d:Number = now[k].n - (was[k] == undefined ? 0 : was[k].n); if (d > 0) a.push({key:k, n:d, name:now[k].it.m_Name, it:now[k].it, colour:SwlPadBag.rarity(now[k].it)}); }
         for (var g:String in was) { var c:Number = now[g] == undefined ? 0 : now[g].n; if (c < was[g].n) { var t:Number = was[g].low == undefined ? looked : was[g].low; if (looked - t < LOST) now[g] = {n:was[g].n, it:was[g].it, low:t}; } }
         if (a.length && told++ < 20) SwlPadBar.say("gains: " + a.length + " new in the bags, " + (signs ? signs + " signals" : "found without a signal"));
