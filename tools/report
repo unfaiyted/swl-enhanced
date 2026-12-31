@@ -27,7 +27,7 @@ def load(path):
 def known():  # what docs/client says about addresses of the client: address -> the place and the words before it
     out = {}; d = os.path.join(ROOT, 'docs/client')
     for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if not n.endswith('.md'): continue
+        if not n.endswith('.md') or n == 'launcher.md': continue  # that one is about another program
         for k, l in enumerate(open(os.path.join(d, n), encoding='utf-8'), 1):
             for m in re.finditer(r'0x([0-9A-Fa-f]{6,7})\b', l):
                 a = int(m[1], 16)
