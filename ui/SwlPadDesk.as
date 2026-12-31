@@ -1,5 +1,5 @@
 // Hotbars for mouse and keyboard, on trial (docs/styles.md): one to five of them, each with its own shape, place, size and keys. Either instead of the game's bar (way 1: Mode=1 with HotbarTrial=1, kept in [Style1]), or as extra ones beside it (way 2: Mode=2 with
-// [Style1] Extra=1, kept in [Style2]): those begin with one, empty and without keys, and nothing of the game's bar is hidden or moved. A clip of its own (SwlPadDesk.swf), loaded beside SwlPadSmall, which goes on doing
+// HotbarTrial=1 and [Style1] Extra=1, kept in [Style2]): those begin with one, empty and without keys, and nothing of the game's bar is hidden or moved. A clip of its own (SwlPadDesk.swf), loaded beside SwlPadSmall, which goes on doing
 // all the rest. The DLL turns the keys into the game's own (src/keymap.h) and tells us in state.xml which slot it was; it does so only while we say that nobody is typing. The game's ability bar is hidden on the screen only and
 // none of its settings is touched, so it is there again without us, whatever happened.
 import com.GameInterface.DistributedValue;
@@ -49,12 +49,12 @@ class SwlPadDesk {
         var r:XMLNode = o.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v); values = v; focus = undefined;
         var w:Number = wayOf(v); if (w == 0) { if (!chosen && tick < 90) again = tick + 15; /* just started: the file may still say what was before */ else leave(); return; } chosen = true; way = w; if (ready) apply(); page.redraw();
     }
-    static function wayOf(v:Object):Number { var m:Number = Number(v["Settings.Mode"]); if (m == 1 && Number(v["Settings.HotbarTrial"]) == 1) return 1; return (m == 1 || m == 2) && Number(v["Style1.Extra"]) == 1 ? 2 : 0; } // as Config::hotbars in src/mapper.h, and hotbarWay in SwlPadSmall
+    static function wayOf(v:Object):Number { var m:Number = Number(v["Settings.Mode"]); if (Number(v["Settings.HotbarTrial"]) != 1) return 0; if (m == 1) return 1; return m == 2 && Number(v["Style1.Extra"]) == 1 ? 2 : 0; } // as Config::hotbars in src/mapper.h, and hotbarWay in SwlPadSmall
     function go(w:Number):Void { // the other way, or 0: neither. The lines are read one by one, so after each of them it is one of the two ways, and nobody unloads us in between
-        if (w == way) return; if (w == 1) { set("Settings.HotbarTrial", "1"); set("Settings.Mode", "1"); set("Style1.Extra", "0"); } else if (w == 2) { set("Style1.Extra", "1"); set("Settings.Mode", "2"); } else { set("Style1.Extra", "0"); set("Settings.Mode", "2"); page.shut(); leave(); return; } way = w; apply(); page.redraw();
+        if (w == way) return; if (w == 1) { set("Settings.HotbarTrial", "1"); set("Settings.Mode", "1"); set("Style1.Extra", "0"); } else if (w == 2) { set("Settings.HotbarTrial", "1"); set("Style1.Extra", "1"); set("Settings.Mode", "2"); } else { set("Style1.Extra", "0"); set("Settings.Mode", "2"); page.shut(); leave(); return; } way = w; apply(); page.redraw();
     }
     function set(k:String, v:String):Void { values[k] = v; waits = getTimer() + 1500; send("set", k + "=" + v); }
-    function own(k:String):String { return (way == 2 ? "Style2." : "Style1.") + k; } // each way keeps its own hotbars
+    function own(k:String):String { return (way == 2 && k != "Lock" && k != "Names" ? "Style2." : "Style1.") + k; } // each way keeps its own hotbars; what counts for all of them is one setting for both
     function leave():Void { say("hotbars: not wanted any more"); left = true; stop(); inst = undefined; root._visible = false; DistributedValue.SetDValue("SwlPadDesk", false); }
     static function letter(b:Number):String { return "ABCDE".charAt(b); }
     static function place(n:Number):String { return letter(Math.floor(n / WIDE)) + (n % WIDE + 1); } // 14 is B3

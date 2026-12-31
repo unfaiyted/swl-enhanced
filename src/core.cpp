@@ -287,7 +287,7 @@ static void clicked(bool pointer, int& page) { // a click on the hotbar. With a 
     static int lines; if (lines++ < 20) logf_("mouse: a click for key %X", b.vk); if (b.vk >= pad::PAGE1 && b.vk <= pad::PAGE4) page = b.vk - pad::PAGE1; else if (b.vk >= 0x100) mapped(b.vk, true);
     else { if (b.ctrl) hold(VK_LCONTROL, true); if (b.shift) hold(VK_LSHIFT, true); mapped(b.vk, true); Sleep(60); mapped(b.vk, false); if (b.shift) hold(VK_LSHIFT, false); if (b.ctrl) hold(VK_LCONTROL, false); }
 }
-// Our hotbars for mouse and keyboard, instead of the game's bar (Mode=1) or beside it (Mode=2 with Extra=1): what the keys and clicks of the player ask for, every time round.
+// Our hotbars for mouse and keyboard, instead of the game's bar (Mode=1) or beside it (Mode=2 with HotbarTrial=1 and Extra=1): what the keys and clicks of the player ask for, every time round.
 static bool g_deskOn;
 static void deskKey(const pad::Bind& b, bool down) { // the game's own key instead, held for as long as the player holds theirs, as with a button of the controller
     if (b.vk >= 0x100) { if (down) mapped(b.vk, true); return; }

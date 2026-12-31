@@ -20,7 +20,7 @@ inline void straighten(float& x, float& y, float share) {
 }
 enum { SHAPES = 1, LETTERS = 2 }; // which buttons the UI draws: PlayStation or Xbox
 inline int pictures(int wanted, int pad) { return wanted == SHAPES || wanted == LETTERS ? wanted : pad == LETTERS ? LETTERS : SHAPES; } // wanted: the setting; pad: what is connected, or was the last time, 0 if there was none yet
-enum { CONTROLLER = 0, DESK = 1, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. DESK: mouse and keyboard with our hotbars (docs/styles.md), only while HotbarTrial=1; without that it is NATIVE. NATIVE with [Style1] Extra=1: extra hotbars of ours beside the game's own bar, see Config::hotbars
+enum { CONTROLLER = 0, DESK = 1, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. DESK: mouse and keyboard with our hotbars (docs/styles.md), only while HotbarTrial=1; without that it is NATIVE. NATIVE with HotbarTrial=1 and [Style1] Extra=1: extra hotbars of ours beside the game's own bar, see Config::hotbars
 inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 struct Desk { // [Style1], and [Style2] for the extra hotbars, which so have their own things in them: A1 to E12 what is in the slots of the five hotbars, OnA to OnE which are there, KeysA to KeysE the keys of a whole one, KeyA1 to KeyE12 another key for one slot. The rest of the section is the UI's
     enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], freeClicks, clickWay, keepTarget, extra; // extra: only of [Style1]
@@ -171,7 +171,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         static const int at[4] = {15, 13, 12, 14}; if (l) for (int i = 0; i < 4; i++) if (Bind& t = c->layer[l].tap[at[i]]; !t.vk && !c->layer[l].hold[at[i]].vk) t.vk = PAGE1 + i;
     }
     if (c->mode == DESK && !c->trial) c->mode = NATIVE; // not by accident
-    if (c->mode == NATIVE && c->desk.extra) { c->desk = c->beside; c->desk.extra = 1; }
+    if (!c->trial) c->desk.extra = 0; if (c->mode == NATIVE && c->desk.extra) { c->desk = c->beside; c->desk.extra = 1; }
     if (c->mode != CONTROLLER) onlyNative(c);
 }
 

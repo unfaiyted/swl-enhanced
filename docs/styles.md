@@ -92,14 +92,14 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 
 | | Instead of the game's bar | Extra hotbars |
 |---|---|---|
-| Settings | `Mode=1` and `HotbarTrial=1` | `Mode=2` and `[Style1] Extra=1`. `HotbarTrial` does not matter |
+| Settings | `Mode=1` and `HotbarTrial=1` | `Mode=2`, `HotbarTrial=1` and `[Style1] Extra=1` |
 | What is in them is kept in | `[Style1]` | `[Style2]`, with the same names |
 | At first | two hotbars, the game's twelve places on the first, 1 to = and Alt with them | one hotbar, empty, no keys |
 | The game's bar | hidden on the screen | never touched; ours begin above it |
 | Keys | as chosen | all are the game's until a slot has a key **and** something in it |
 | Mouse (`FreeClicks`, `ClickWay`, `KeepTarget`) | can be tried | the game's own. Slots are clicked with the pointer (Alt) |
 
-- Each way keeps its own hotbars, so trying the other one mixes nothing up
+- Each way keeps its own hotbars (only the lock and the names of the keys are one setting for both, in `[Style1]`), so trying the other one mixes nothing up
 - They are changed over in the window ("All of them" > "What they are for"), or in `/pad`. Both at once do not exist: with `Mode=1` the extra ones do not count
 - In code: `Config::hotbars()` in the DLL, `SwlPadDesk.wayOf` and `go`, `SwlPadSmall.hotbarWay`. The lines that change over are sent in an order in which every step is one of the two ways, so that nothing is unloaded in between
 
