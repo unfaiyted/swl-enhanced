@@ -2,6 +2,8 @@
 
 ## Not released
 
+- **Our map shows what the game's big map shows:** people and things with a quest for you (with their own sign for a quest you never did), shops, banks, ways to other places, dungeons, Agartha, champions and the markers you set on the game's map. Point at a spot to read the name of the place. The game never told its interface about these, so they are now read from its own list. What you switch off on the game's map is off here too. As on the game's map, people with quests show only when you are near them. Not tried in the game yet
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

@@ -31,9 +31,46 @@ Numbers inside a SWF must be unique. `addmapicons.py` and `addicons.py` once bot
 
 At the edge of the window, quest goals, your group and the place where you died turn into the game's small arrows (`dir_arrow` in the same file), pointing to where they are. All signs have the size of their picture, one pixel to one, as on the game's minimap at 100 %.
 
-Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed, and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
+Not reachable from ActionScript: the markers you set on the game's map by right click cannot be added or removed (they are shown, see below), and the floor you are on is not told. So the flag is our own (`Map.Flag`), and floors are chosen by hand.
 
 A waypoint does not say which quest it belongs to, see the next part.
+
+**What the client leaves out on the way to ActionScript** (`SwlPadMapMarks`, `src/marks.h`). Read from the installed program file (DX11 client, base 0x400000).
+
+The client keeps one list of markers for the place you are in, and its big map draws all of it. `WaypointInterface` looks each kind up in a table (0x100CC2C, from kind 2 on; 1 is "leave out") and hands over less than half. So the people with quests were never missing on our map by a fault of ours: nobody told us. The table:
+
+| Kind (number) | When the client has it | Its picture | Told to ActionScript | On our map |
+| --- | --- | --- | --- | --- |
+| Your group (2), players in PvP (48 to 50) | they are in your group or raid; PvP | player | yes | yes, People |
+| Goals of your quests (34 to 44, 57) | the quest has a goal here | questlocation, in the quest's colour, with its area | yes | yes, Quests |
+| Where you died (14), PvP places (6, 45 to 47, 51 to 56), scenarios (58 to 60), signals (62) | as named | one each | yes | yes, Everything. 6 was missing in our list |
+| **People with a quest for you (4), one you never did (65)** | they are near enough for the client to know them, you can talk to them, and they have a quest you can take now | missiongiver, missiongiver_new | no | new, Quests |
+| **Things with a quest for you (64), one you never did (66)** | the same | missionitem, missionitem_new | no | new, Quests |
+| **Shops (3)** | a merchant is near | shop | no | new, Services |
+| **Fixed places (8)**, from the game's file for this place (`Gui/Default/Waypoints/PF<place>.xml`): shops, banks, mission boards, ways to other places, dungeons, Agartha | always | the one in that file | no | new, Services; mission boards under Quests |
+| **Names of places** (8 with the picture `poi`) | always | an empty one: only the name shows, when you point there | no | new: only the name, under the cursor |
+| **Champions (61), defeated ones (67)** | the client's own list for this place | boss, boss_grey | no | new, Everything |
+| **Your markers (9)** | you set them on the game's map by right click | marker | no | new, Everything. Setting them still needs the game's map |
+| **What you track (12), energy (63)** | as named | tracking, energy_cybernetic | no | new, Everything |
+| Anima wells (7, 28) | you have found them | resurrectionpoint | no | yes, Services, by `src/wells.h` (below) |
+| You (1) | always | arrowself | no | yes, our own reading |
+| Others (10, 11, 15 to 19, 26, 27, 29) | nothing in this game is known to make them | mostly files that do not exist | no | no |
+
+When the client's map draws one of them (0xADB410, 0xADBC70), and so do we:
+
+- Its state is not 2 (hidden). State 1 (inactive) is drawn, unless `ShowActiveQuestOnly` is on. Ours are fainter then.
+- The setting it names is on. These are the check boxes on the game's map: `ShowMissionWaypoints`, `ShowShopWaypoints`, `ShowRegionWaypoints`, `ShowDungeonWaypoints`, `ShowCustomWaypoints`, `ShowNPCWaypoints`. ActionScript can read them, so what is switched off there is off on ours too. The wells are not: ours always show them.
+- No zoom hides a marker, on theirs or on ours. The filter (L1 / R1) does, and "one quest" on the large map leaves only that quest.
+- At the edge of the small map there are only arrows for quest goals, your group and the place where you died, as before.
+
+How they come here:
+
+- 0x270B318 points to the list's owner; +0x48 is its place, +0x50 the tree, walked as in 0xAD897F. Of a marker we copy kind, number, place, width, state, name (+0x34), title (+0x50, for fixed places a `<localized id=.. category=.. />`, which the UI looks up), picture (+0xA4) and the name of its setting (+0x114). Only kinds that the client's own table leaves out are taken, so nothing can be there twice.
+- The UI writes `marks <n> <place>` when the map opens and every 30 seconds while it is open. The DLL then reads the list about every two seconds, on the thread of the game's window, and stops 45 seconds after the last request. The thread of the controller does not wait for it (`typing::later`). `marks.xml` is written only when something differs, with a new number in `v`; the UI looks at it every two seconds and goes on only if that number is new.
+- Nothing is called and nothing changed in the client. All places are found by their bytes, and what is read must be of the place that was asked for. If one byte differs, nothing is read, `swlpad.log` says `marks: this client is not as expected`, and the map is as it was before. `test/wine.sh findchat` tries it on the installed client.
+- The strings `e_RMWPQuestGiverItem`, `...NPCNew` and `...ItemNew` are in the client, but it never puts them into `Enums.WaypointType`. So 64 to 66 stand in our code as numbers.
+
+People with quests are known to the client only while they are near you. That is the same on the game's map, and ours shows no more than that one.
 
 **Anima wells** (`SwlPadMapWells`, `src/wells.h`). Read from the installed program file (DX11 client, base 0x400000):
 
