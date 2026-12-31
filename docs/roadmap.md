@@ -38,6 +38,11 @@
 - **Controller in Funcom's launcher**: built, waits for its first trial in the real launcher ([client/launcher.md](client/launcher.md)). Still wanted there: preparing shaders before the game starts, a proposal in the same file
 - **Controller from the first screen on** (wanted): choosing and entering with a character, dialogs, options, later character creation. These are Flash too (`LoginCharacterSelection`, `CharacterCreation`) and run under `GUIMODEFLAGS_LAUNCHER`, where our UI does not load yet; a small module of its own would. The pointer mode of the DLL should already work there, to be checked. Account name and password are never read or stored
 - **One question instead of two when leaving**: built, waits for a try in the game ([menus.md](menus.md)): "Character select" and "Exit game", each in a calm place and once in a fight. Does the game's window flash up before it is answered? Can you log in again at once?
+- **The launcher starts the game by itself** (wanted, for a later release): as soon as Start can be pressed, our part presses it, each time.
+  - Shift held for a few seconds while the launcher gets ready switches that off for this run only. Our panel then says so at the bottom ("Autostart is off this time"), and the game waits for Start
+  - A setting for it, in the panel and in both settings pages. To decide: on or off for somebody new, and a button on the controller that does the same as Shift
+  - It waits while a new version is being installed, or updates would never go in ("Update automatically" waits for Start to be ready, too). It never answers the licence or a question, and does nothing after an error or with DirectX 9 chosen
+  - Until now our part never pressed Start; this setting is what allows it
 - **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
