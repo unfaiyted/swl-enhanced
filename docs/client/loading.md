@@ -336,6 +336,23 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 **Open:** who held the first lock. `watch` now has rows `files` and `net` for the holders of both.
 
+### Two more of them, and what they have in common
+
+2026-12-31, zone 3040, both with `fetch` off and the main thread standing:
+
+| | frame | main thread | thread for downloads |
+|---|---|---|---|
+| 13:25:16 | 384 ms | 23 of 23 looks (28 to 349 ms) at `0x95664A`: it orders a file | 22 of 22 (40 to 349 ms) in `gethostbyname` (`0x15568A0`) |
+| 13:49:31 | 336 ms | 10 of 11 (32 to 294 ms) at `0xBE8BC9`: the download sign | 9 of 9 (42 to 294 ms) in `gethostbyname` |
+
+Four more frames of that day (09:13:04, 09:40:21, 09:45:25, 11:32:29) have the thread for downloads at the same place. In those of 383 and 350 ms the main thread stood for the lock of the drawing instead, and who held that was not seen.
+
+- PROVEN: the thread for downloads takes the lock `0x25B2F64` at `0x958105`, works through all its transfers with it (`0x15418F0`, again as long as that says "once more"), and lets go at `0x958485`. The question for the address is in there. It does not hold the lock while it waits for data (`select`, `0x9580BD`).
+- PROVEN: the second one is `GetTotalRemainingDownloads` (`0xBE8B90`), five counters added up, the lock taken twice for it. Only Flash can call it. In the game's scripts only its top bar does (`GUI/TopMenu/MainMenuWindow.as`): once a second (`SlotUpdateInterval`), and at each turn of the sign while that is there. It shows the sign if the number is not 0 and stops it at 0. `GetDownloadSecondsRemaining` (`0xBE8C50`) is asked when the mouse is over the sign, and the answer is not even shown.
+- So the repair is `fetch`: it takes the wait away under the lock, for everybody.
+
+**Built: `loadsign`** (`addons/perf/t_loadsign.h`), off by default, not in the game yet: if the lock is taken, these two get the last number. No loading screen hangs on it. Left alone, as each needs the right answer or was never seen waiting: ordering a file (`0x956644`), waiting for one (`0x958E65`), a progress bar of the client (`0xAD0720`, the same sum), `GetDownloadedBytes` for its Lua scripts (`0x7F0080`), and the client's own statistics (`0x94F930`).
+
 ## The freeze at changing characters (2026-12-30)
 
 From the world back to the list of characters, the list was reached (state 6) and then no picture came any more. Never at the first login. Cause: our switch `symbols`, which is taken out.

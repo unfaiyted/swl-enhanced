@@ -252,6 +252,7 @@ static void report() {
     for (auto& t : tweak::g_all) if (t.on && t.tell) note("", t); else if (t.kind == tweak::START && !t.on && t.tried && !t.able && g_wish & tweak::bit((int)(&t - tweak::g_all))) tell("Perf: %s is off: %s.", t.name, t.why); // wanted, but it cannot
     if (tweak::sunglow::g_users == tweak::sunglow::COUNTS) { char b[300]; tweak::sunglow::tell(b, sizeof b); g_host->log(g_host, "sunglow is off: %s", b); } // to compare with
     if (tweak::logwait::g_users == tweak::logwait::COUNTS) { char b[400]; tweak::logwait::tell(b, sizeof b); g_host->log(g_host, "logwait is off: %s", b); }
+    if (tweak::loadsign::g_users == tweak::loadsign::COUNTS) { char b[400]; tweak::loadsign::tell(b, sizeof b); g_host->log(g_host, "loadsign is off: %s", b); }
     { char b[400]; depth::say(b, sizeof b); tell("  %s.", b); g_host->log(g_host, "%s", b); }
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     { char b[300]; if (halves::say(b, sizeof b)) tell("%s", b); }
