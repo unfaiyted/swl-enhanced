@@ -2,6 +2,7 @@
 import com.GameInterface.Game.Character;
 class SwlPadGains {
     static var POOL:Number = 60; static var RH:Number = 32; static var W:Number = 300; static var TAIL:Number = 56; /* how far the ground runs on behind the longest line */ static var CALM:Number = 300; static var LATEST:Number = 900; static var EVERY:Number = 1500; static var LOST:Number = 2500; /* LATEST: signals that never pause must not put it off for ever; EVERY: looked at without any signal, too; LOST: something is really gone only after this long, as a thing on its way from one place to another is in neither for a moment */ static var LOAD:Number = 8000; static var STEP:Number = 150; static var FALL:Number = 450; static var RISE:Number = 200; /* clearing: the next line starts after STEP and is gone after FALL; RISE: what comes back does so in this time */ // CALM: a move within the bags is several signals, look when they are over; LOAD: after entering a place everything is announced anew
+    var fresh:Boolean = false; var drawn:Number = -1; static var EACH:Number = 2; // something is new, to be drawn in our next step: all that comes at once in one drawing, and at most EACH lines that were never needed before, as each has ten texts and a slot; drawn: the step of the last one
     var host:SwlPadBar; var mc:MovieClip; var back:MovieClip; var rows:Array; var got:Array; var had:Object; var due:Number; var quiet:Number; var bags:Array; var who:Object; var pf:Number; var trying:Boolean; var lines:Number; var first:Number; var looked:Number; var heard:Number; var told:Number; var things:Number; var named:Array; var came:Array; var lastAt:Number; var had_:Number; var shown:Array; var tall:Number; var leaving:Boolean; var began:Number; var stepped:Number; // shown: the lines on the screen from the lowest up, each with a (1 or undefined: all there, 0: gone); tall: how many of them the ground was drawn for, and the clearing began with; lastAt: when the last gain came; had_: your experience at the last look; named: what the chat says you got, until the bags have had time to show it; came: what the bags have shown lately
     function SwlPadGains(m:MovieClip, b:SwlPadBar) { host = b; mc = SwlPadArt.clip(m, "gains"); back = SwlPadArt.clip(mc, "back"); rows = []; got = []; bags = []; named = []; came = []; shown = []; tall = began = stepped = 0; leaving = false; things = lastAt = had_ = 0; due = lines = first = looked = heard = told = 0; quiet = getTimer() + LOAD; trying = false; mc._visible = false; }
     function stop():Void { still(); unwire(); }
@@ -28,7 +29,7 @@ class SwlPadGains {
     function add(e:Object):Void { // more of the same counts up in its line, which stays where it is
         SwlPadFeel.gained(e);
         var twice:Boolean = false; if (e.it != undefined && !e.chat) { came.push({name:same(e.name), n:e.n, at:getTimer()}); for (var j:Number = 0; j < got.length; j++) if (got[j].key == "n" + same(e.name) && getTimer() - got[j].at < 10000) { got[j].n -= e.n; if (!(got[j].n > 0)) got.splice(j, 1); twice = true; break; } } if (!twice && e.key != "xp") SwlPadOpened.gained(e); // the chat was quicker: the line with the real thing takes its place
-        lastAt = e.at = getTimer(); var old:Boolean = false; for (var i:Number = 0; i < got.length; i++) if (got[i].key == e.key) { got[i].n += e.n; got[i].at = e.at; if (e.it != undefined) got[i].it = e.it; old = true; } if (!old) { got.unshift(e); if (got.length > POOL) got.length = POOL; } if (e.it == undefined && !e.chat ? lines++ < 5 : things++ < 20) SwlPadBar.say("gains: " + (e.chat ? "an item, from the chat" : e.it == undefined ? "money" : "an item") + ", " + got.length + " on the list"); if (!trying) draw();
+        lastAt = e.at = getTimer(); var old:Boolean = false; for (var i:Number = 0; i < got.length; i++) if (got[i].key == e.key) { got[i].n += e.n; got[i].at = e.at; if (e.it != undefined) got[i].it = e.it; old = true; } if (!old) { got.unshift(e); if (got.length > POOL) got.length = POOL; } if (e.it == undefined && !e.chat ? lines++ < 5 : things++ < 20) SwlPadBar.say("gains: " + (e.chat ? "an item, from the chat" : e.it == undefined ? "money" : "an item") + ", " + got.length + " on the list"); fresh = true;
     }
 
     function learn():Void { var x:Number = SwlPadOpened.xp(); var was:Number = had_; had_ = x; if (was > 0 && x > was && getTimer() > quiet && SwlPadCfg.num("Loot.XP") != 0) add({key:"xp", n:x - was, name:"XP", pic:"Icon_XP", colour:SwlPadArt.COIN}); }
@@ -63,11 +64,12 @@ class SwlPadGains {
         a = a.concat(end); if (a.length > most) a.length = most; return a;
     }
     static function there(e:Object):Number { return e.a == undefined ? 1 : e.a; } // how much of a line is there
-    function draw():Void { // everything anew. A clearing that was on its way ends here: what is left comes back
+    function news():Void { if (drawn == host.tick) return; drawn = host.tick; fresh = false; if (!trying) draw(); }
+    function draw():Void { // everything anew, but a line that shows the same as before is left alone. A clearing that was on its way ends here: what is left comes back
         var rest:Number; for (var j:Number = 0; j < shown.length; j++) if (shown[j].hides != undefined) rest = shown[j].a;
-        leaving = false; shown = SwlPadCfg.num("Loot.Show") == 0 ? [] : trying ? sample() : order(); var n:Number = tall = shown.length; mc._visible = n > 0; var wide:Number = 0; var whole:Boolean = true;
+        leaving = false; shown = SwlPadCfg.num("Loot.Show") == 0 ? [] : trying ? sample() : order(); var n:Number = tall = shown.length; mc._visible = n > 0; var wide:Number = 0; var whole:Boolean = true; var made:Number = 0;
         for (var i:Number = 0; i < Math.max(n, rows.length); i++) {
-            if (i >= n) { rows[i].mc._visible = false; continue; } var o:Object = row(i); var e:Object = shown[i]; o.mc._visible = true; var pic:Boolean = e.it != undefined; o.slot.mc._visible = pic; if (pic) { o.slot.item(host, e.it); o.slot.count.text = ""; if (e.sign != undefined) { SwlPadIcon.put(o.slot.art, "icon", e.sign, 5, 5, 32); o.slot.icon = o.slot.art["icon"]; o.slot.path = e.sign; } } money(o.mc, e.pic != undefined ? e.pic : e.coin == undefined ? undefined : "T" + e.coin);
+            if (i >= n) { rows[i].mc._visible = false; continue; } if (rows[i] == undefined && !trying && made++ >= EACH) { fresh = true; continue; } var o:Object = row(i); var e:Object = shown[i]; o.mc._visible = true; var is:String = e.key + "|" + said(e) + "|" + e.colour + "|" + e.pic + "|" + e.coin + "|" + e.sign + "|" + (e.it != undefined); if (o.is === is && o.it === e.it) { wide = Math.max(wide, o.t.textWidth); if (e.hides != undefined) e.a = rest; if (there(e) < 1) whole = false; continue; } o.is = is; o.it = e.it; var pic:Boolean = e.it != undefined; o.slot.mc._visible = pic; if (pic) { o.slot.item(host, e.it); o.slot.count.text = ""; if (e.sign != undefined) { SwlPadIcon.put(o.slot.art, "icon", e.sign, 5, 5, 32); o.slot.icon = o.slot.art["icon"]; o.slot.path = e.sign; } } money(o.mc, e.pic != undefined ? e.pic : e.coin == undefined ? undefined : "T" + e.coin);
             SwlPadArt.short(o.t.t, said(e)); var s:String = o.t.t.text; o.t.t.text = ""; o.t.text = s; o.t.textColor = e.colour; wide = Math.max(wide, o.t.textWidth); if (e.hides != undefined) e.a = rest; if (there(e) < 1) whole = false;
         }
         // One ground for all lines, straight at the left where the pictures stand and gone at the right, where every line ends somewhere else. It stands on its lower edge, so it only has to be scaled
@@ -93,10 +95,10 @@ class SwlPadGains {
         var c:MovieClip = SwlPadArt.clip(m, "coin"); SwlPadArt.circle(c, 9, SwlPadArt.COIN, 30, 2, 100); c._x = c._y = 15;
     }
     function frame():Void {
-        if (moves) step();
+        if (fresh) news(); if (moves) step(); // first what is new, which ends a clearing
         if (host.bag != undefined && host.bag != bags[0]) { unwire(); bags = [host.bag, host.gadgets]; wire(bags[0], true); wire(bags[1], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
         if (host.character != undefined && who != host.character) { if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = host.character; who.SignalTokenAmountChanged.Connect(onCoins, this); }
         if (host.tick % 30 == 11) { var here:Number = Character.GetClientCharacter().GetPlayfieldID(); if (here != pf) { pf = here; quiet = getTimer() + LOAD; } }
-        if (host.tick % 10 == 4) learn(); SwlPadOpened.tick(); if (named.length) settle(); if (due > 0 ? getTimer() > due : getTimer() - looked > EVERY) look(); if (trying || leaving || !got.length) return; if (getTimer() - lastAt > SwlPadCfg.num("Loot.Time") * 1000) leave();
+        if (host.tick % 10 == 4) learn(); SwlPadOpened.tick(); if (named.length) settle(); if (due > 0 ? getTimer() > due : getTimer() - looked > EVERY) look(); if (fresh) news(); if (trying || leaving || !got.length) return; if (getTimer() - lastAt > SwlPadCfg.num("Loot.Time") * 1000) leave();
     }
 }

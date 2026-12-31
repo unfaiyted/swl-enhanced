@@ -250,7 +250,7 @@ class SwlPadBar {
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     function frame():Void {
         goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
-        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (tracker.dirty || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
+        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (tracker.dirty || tracker.more || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
         target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }

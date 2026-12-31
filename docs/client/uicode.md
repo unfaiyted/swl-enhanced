@@ -100,7 +100,7 @@ What was changed:
 | **every step** (60 a second) | presses and `state.xml`, hotbar while something moves on it, held side, pages; casts; dodge bar; target and aiming; health, shields and effects (a signal only marks them, they are read once a step however many came); pointer, scrolling, tooltip; the open window; key pictures at the crosshair; loot window; map while it is open; rumble; hiding the game's displays; stage; fading of loot, quest news and windows while it goes on | the same |
 | **some times a second** | party 5 (16 when one of them is chosen); facts for addons 7; contents of the hotbar 4, and at once at a signal; quest list 3, and at once at a signal; effects' seconds 10; other prompts of the game 10; messages moved by the player every step, else 4; camera setting 1; experience and money for the loot list 6 | prompts 5 |
 | **asleep until called** (`SwlPadRota`) | bank, shop, crafting, auctions, claims, inspect, dressing room, cabal, daily, lore, talk, group finder and trade, a player's menu, things in the world (keypads, computers), moved messages | see below |
-| **not there** | every window until it is opened, except main menu, target menu and keyboard (about 520 elements, one a frame after the start); any window one minute after it was closed, five if it was opened three times within five minutes; all closed ones after a teleport that keeps our UI | none is taken away in a fight, while you move, or while a window is open |
+| **not there** | every window until it is opened, except main menu, target menu and keyboard (about 520 elements, one a frame after the start); any window half a minute after it was closed, five if it was opened three times within five minutes; all closed ones after a teleport that keeps our UI | none is taken away in a fight, while you move, or while a window is open |
 
 A clock that sleeps still looks 4 times a second, in a fight twice, each at a step of its own. It is woken for a second, together with the others, when the client loads a window (its count `SFClipLoader.m_NextClipID` or the length of its list), when one of eleven variables changes with which the game opens its windows, when a screen of ours comes or goes, and by the signals for shop, talk, questions, inspect and a player's menu. While it has something to do it looks in every step, as before. So a window of the game is seen in the step after its signal, as before. **What can be later than before:** a trade that another player begins, 0.25 s at most, 0.5 in a fight; the game's prompts, 0.1 and 0.2 s. If the client's list is not there, every third step instead.
 
@@ -153,6 +153,21 @@ One minute, half of it a fight, measured in the game with the first version of t
 | `state.xml` | 0.37 + 0.13, 13 | loads the file in every step | **as before**: every press comes this way, and loading less often would make it later |
 
 In the tests (`WRITES=1 test/ui.sh work`, the fight, a step): elements made or taken away 1.25 before, 0.15 now; texts set 9.32 and 8.31; calls of our functions 115.0 and 102.9. Steps until a press is seen (open, close, held side, slot; 40 each): the same before and after, 1, in 6 of 160 cases 2.
+
+### A quest handed in, and settings being changed
+
+Records of 2026-12-30: the frame in which a report is handed in took 102 and 119 ms, 89 and 110 of them in Flash scripts on the main thread; with later builds of the same evening 55 to 86. **Whose scripts is OPEN:** the samples do not name them, and the client's own windows work in the same frame. So here is only what we found in ours, counted with the scene `questburst` (in one frame; before, now):
+
+| what | before | now |
+|---|---|---|
+| texts made when a report with four things comes back | 63 | 36: at most two new lines of the quest list and two never used ones of the loot list a frame, the others in the next frames |
+| drawings of the loot list for four things | 4 | 1, and a line that shows the same is left alone |
+| looks at all quests for six "a step was added" | 6 | 2 (each took the client about 2 ms) |
+| texts made when any setting changes, the quest list on the screen | 126 | 0, unless it is a setting the list depends on |
+
+Also, a goal that belongs to none of the quests we may see made us ask for all quests and all goals at each of its steps; now once, until there is a new step of a quest. `/pad cost` has new parts: "quest list: all of it", "quest list: lines", "loot list: drawing", "windows made". **To settle whose the rest is:** `/pad cost 120`, hand in a quest, and compare "the slowest step" with the frame in `spikes.csv`.
+
+Closed windows go half a minute after they were closed (before: one minute); the five minutes for one opened three times stay.
 
 ### The small interface
 

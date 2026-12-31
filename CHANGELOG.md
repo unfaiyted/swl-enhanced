@@ -8,6 +8,8 @@
 
 ## Not released
 
+- **Less work at once when a quest is handed in, and while you change settings.** New lines of the quest list and of what you got come in over a few frames, and the quest list is no longer made anew for settings that have nothing to do with it. Closed windows give their memory back after half a minute instead of a minute. Measured in tests, not in the game yet
+- **A shorter hitch when you open one of the game's own windows again.** The game threw the pictures of a window away each time it closed. The new setting `KeepPics` of Perf (Against stutter, "Open the game's own windows faster") keeps them. Off, and not tried in the game yet
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More
