@@ -1,6 +1,6 @@
 // Nine weapons (Blade not unlocked). Ids: weapon * 1000 + cell * 10 + position, +100 passives, +900 capstones, 999 the unlock; spell = id + 50000. Changes arrive late, like the server's.
 import com.GameInterface.*;
-class com.GameInterface.FeatInterface { static var CL:Array = [4200, 4700, 4600, 4300, 4400, 4500, 4900, 4800, 4100]; static var m_FeatList:Object = {}; static var built:Boolean = false;
+class com.GameInterface.FeatInterface { static var CL:Array = [4200, 4700, 4600, 4300, 4400, 4500, 4900, 4800, 4100]; static var m_FeatList:Object = {}; static var built:Boolean = false; static var SignalFeatTrained:com.Utils.Signal = new com.Utils.Signal();
   static function log(s:String):Void { flash.external.ExternalInterface.call("swllog", s); }
   static function add(id:Number, cl:Number, cell:Number, i:Number, n:String, type:Number, has:Boolean, can:Boolean, cost:Number):FeatData { var f:FeatData = new FeatData(); f.m_Id = id; f.m_ClusterIndex = cl; f.m_CellIndex = cell; f.m_AbilityIndex = i; f.m_Name = n; f.m_SpellType = type; f.m_ColorLine = i % 4; f.m_Trained = has; f.m_CanTrain = can; f.m_Cost = cost; f.m_Spell = type > 6 ? 0 : id + 50000; f.m_IconID = id == 3012 ? undefined : new com.Utils.ID32(1, id); m_FeatList[id] = f; return f; }
   static var tips:Boolean = tooltips(); // the game's tooltip classes exist only when the game loaded them, so they are plain globals here

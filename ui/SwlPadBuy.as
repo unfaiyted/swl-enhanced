@@ -1,5 +1,6 @@
 // The game's "Instant Purchase" for a controller: a list of item templates with picture, price and how many you have, shown at the left of whatever window opens it. Knows nothing about that window.
-// Use: buy = new SwlPadBuy(mc, "buy", host, height); buy.show([template, ...], {fit:function(id):String, done:function(id), hand:function():Boolean}). While buy.open pass on press(), frame() and draw(); deep() and back() for Circle; hide() and stop().
+// Use: buy = new SwlPadBuy(mc, "buy", host, height); buy.show([template, ...], {fit:function(id):String, done:function(id), hand:function():Boolean, got:function():Boolean}). While buy.open pass on press(), frame() and draw(); deep() and back() for Circle; hide() and stop().
+// got, if there is one, says that the purchase has done its work although nothing lies in the bags (an upgrade that is learned at once).
 // What it sells can cost money: the currencies are sold for it. So nothing here is a guess. A price comes from the game or there is no sale; every sale is asked about, one at a time; the next one only after the game has answered this one, or half a minute of nothing.
 import com.Utils.ID32;
 class SwlPadBuy {
@@ -78,7 +79,7 @@ class SwlPadBuy {
     function settle():Void { if (wait.by == this) wait = undefined; if (heard) _global.com.GameInterface.Chat.SignalShowFIFOMessage.Disconnect(onNews, this); heard = false; clock.removeMovieClip(); clock = undefined; }
     function look():Void {
         var w:Object = wait; if (w.by != this) { settle(); return; } var n:Number = getTimer() - w.at; var paid:Boolean = have(w.type) < w.money;
-        if (owned(w.id) > w.had) { settle(); said = "Bought: " + w.name + "."; bad = false; SwlPadSound.play("done"); if (open) { draw(); how.done(w.id); } return; }
+        if (owned(w.id) > w.had || how.got() == true) { settle(); said = "Bought: " + w.name + "."; bad = false; SwlPadSound.play("done"); if (open) { draw(); how.done(w.id); } return; }
         if (!paid && w.news != undefined && getTimer() - w.newsAt > SAYS) { settle(); end("Not bought. " + w.news, w); return; }
         if (n > GONE) { settle(); end(paid ? "Paid, but it is not in your bags. Look there and in your mail." : "The game did not answer. Nothing was paid.", w); return; }
         if (n > SLOW && !w.slow) { w.slow = true; SwlPadBar.say("buy: no answer yet"); said = paid ? "Paid, but it has not arrived yet." : "No answer yet. Nothing was paid so far."; bad = true; if (open) draw(); }

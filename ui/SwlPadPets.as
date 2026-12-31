@@ -1,23 +1,25 @@
-// Mounts, pets and emotes in one window: use, mark as favourite, put on the cross hotbar.
+// Mounts, pets and emotes in one window: use, mark as favourite, put on the cross hotbar. And the sprint: its speeds, which one is used, the next upgrade.
 // Favourites, "show the ones I do not have" and what sprinting uses are kept where the game's own two windows keep them, so both show the same.
 import com.GameInterface.LoreBase;
 import com.GameInterface.SpellBase;
+import com.GameInterface.FeatInterface;
 import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
 class SwlPadPets {
-    static var MOUNTS:Number = 0; static var PETS:Number = 1; static var EMOTES:Number = 2; static var L2:Number = 16; static var R2:Number = 17; static var TAGS:Number = 1073741824; // the DLL adds this to a tag's number, bag items are always below it
+    static var MOUNTS:Number = 0; static var PETS:Number = 1; static var EMOTES:Number = 2; static var SPEEDS:Number = 3; static var L2:Number = 16; static var R2:Number = 17; static var TAGS:Number = 1073741824; // the DLL adds this to a tag's number, bag items are always below it
     static var COLS:Number = 10; static var ROWS:Number = 5; static var CELL:Number = 47; static var W:Number = 522; static var H:Number = 492; static var SPRINT:Number = 7913; // the plain sprint, which the game puts first
     static var RUNNING:Array = [7481588, 7758936, 7758937, 7758938, 9114480, 9115262]; // one buff for each sprint speed, the same for every mount
+    static var ROMAN:Array = ["I", "II", "III", "IV", "V", "VI"]; static var FAST:Array = [150, 162.5, 175, 200, 225, 250]; static var SOLD:Array = [[], [9306766], [9306768, 9306765], [9306769, 9306764], [9306770], [9306771]]; // the levels of the sprint: per cent of the walking speed, and what the game's button offers for each. The first costs nothing
     static var STYLES:Array = ["the one you used last", "a random one", "one of your favourites"];
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var tab:Number; var sels:Array; var top:Number; var group:Number; var groups:Array; var all:Array; var list:Array; var tabs:Array; var cells:Array; var rows:SwlPadList; var kinds:MovieClip; var kindName:TextField; var dice:MovieClip; var thumb:MovieClip; var big:Object;
-    var name:TextField; var info:TextField; var text:TextField; var count:TextField; var help:SwlPadHint; var placing:Boolean; var said:String; var bad:Boolean; var stale:Boolean; var last:Number; var wait:Object;
+    var name:TextField; var info:TextField; var text:TextField; var count:TextField; var help:SwlPadHint; var placing:Boolean; var said:String; var bad:Boolean; var stale:Boolean; var last:Number; var wait:Object; var buy:SwlPadBuy; var asked_:Boolean;
 
     function SwlPadPets(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; LoreBase.SignalTagAdded.Connect(onTag, this);
+        mc = m; host = b; open = false; tab = 0; sels = [0, 0, 0, 0]; top = group = 0; groups = []; all = []; list = []; cells = []; placing = false; said = ""; stale = true; mc._visible = false; LoreBase.SignalTagAdded.Connect(onTag, this); FeatInterface.SignalFeatTrained.Connect(onFeat, this);
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var S:Number = SwlPadBar.SIZE;
-        SwlPadArt.panel(mc, W, H, "Mounts, pets and emotes"); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, ["Mounts", "Pets", "Emotes"]);
+        SwlPadArt.panel(mc, W, H, "Mounts, pets and emotes"); count = SwlPadArt.text(mc, "count", W - 222, 14, 200, 13, "right", false, SwlPadArt.FAINT); tabs = SwlPadArt.strip(mc, "tab", 24, 44, W - 48, 5, ["Mounts", "Pets", "Emotes", "Sprint"]);
         for (var c:Number = 0; c < COLS * ROWS; c++) {
             var s:SwlPadSlot = new SwlPadSlot(mc, "c" + c, 27 + (c % COLS) * CELL, 82 + Math.floor(c / COLS) * CELL, 100); var fav:MovieClip = SwlPadArt.clip(s.mc, "fav"); star(fav, S - 9, 9, 7); cells.push({mc:s.mc, slot:s, fav:fav});
         }
@@ -28,7 +30,7 @@ class SwlPadPets {
         name = SwlPadArt.text(mc, "name", 94, 324, 400, 17, "left", true, SwlPadArt.TEXT); info = SwlPadArt.text(mc, "info", 94, 348, 400, 13, "left", false, SwlPadArt.FAINT); text = SwlPadArt.text(mc, "text", 94, 367, 400, 14, "left", false, SwlPadArt.SOFT); text.multiline = text.wordWrap = true; text._height = 60;
         help = new SwlPadHint(mc, "help", 14, H - 54, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
-    function stop():Void { LoreBase.SignalTagAdded.Disconnect(onTag, this); }
+    function stop():Void { LoreBase.SignalTagAdded.Disconnect(onTag, this); FeatInterface.SignalFeatTrained.Disconnect(onFeat, this); if (buy != undefined) buy.stop(); }
     function onTag():Void { stale = true; }
     static function star(m:MovieClip, x:Number, y:Number, r:Number):Void { m.lineStyle(2, 0x0A0C10, 90); m.beginFill(SwlPadArt.COIN, 100); for (var i:Number = 0; i <= 10; i++) { var a:Number = i * Math.PI / 5 - Math.PI / 2; var d:Number = i % 2 ? r * .45 : r; if (i) m.lineTo(x + d * Math.cos(a), y + d * Math.sin(a)); else m.moveTo(x + d * Math.cos(a), y + d * Math.sin(a)); } m.endFill(); m.lineStyle(); }
     static function die(m:MovieClip, at:Number, s:Number):Void { SwlPadArt.box(m, at - s / 2, at - s / 2, s, s, 5, SwlPadArt.TEXT, 100); for (var i:Number = 0; i < 5; i++) { var d:Number = i == 4 ? 0 : s * .27; SwlPadArt.box(m, at + (i % 2 ? d : -d) - 2.5, at + (i > 1 ? d : -d) - 2.5, 5, 5, 2.5, SwlPadArt.CELL, 100); } }
@@ -64,7 +66,7 @@ class SwlPadPets {
     static function title(id:Number):String { return id == 1 ? "Random mount" : id == 2 ? "Random pet" : LoreBase.GetTagName(id); }
     static function caption(id:Number):String { return id == 1 ? "MOUNT ?" : id == 2 ? "PET ?" : title(id).split(" ")[0].toUpperCase().substr(0, 8); } // on a hotbar slot without a picture
     function load():Void {
-        stale = false; all = gather(tab); groups = []; var i:Number; var had:Number = 0; for (i = 0; i < all.length; i++) if (!all[i].locked) had++; SwlPadArt.label(count, all.length ? had + " of " + all.length + " are yours" : "");
+        stale = false; if (tab == SPEEDS) { list = levels(); var h:Number = top_(); SwlPadArt.label(count, list.length ? (h + 1) + " of " + list.length + " are yours" : ""); return; } all = gather(tab); groups = []; var i:Number; var had:Number = 0; for (i = 0; i < all.length; i++) if (!all[i].locked) had++; SwlPadArt.label(count, all.length ? had + " of " + all.length + " are yours" : "");
         if (tab == EMOTES) { var a:Array = children(header(EMOTES)); groups = [{name:"All"}, {name:"Favourites"}]; for (i = 0; i < a.length; i++) groups.push({name:LoreBase.GetTagName(a[i]), id:i}); if (group >= groups.length) group = 0; }
         filter();
     }
@@ -96,19 +98,52 @@ class SwlPadPets {
         said = host.character.IsInCombat() ? "You cannot mount in a fight" : "You cannot mount here or now"; bad = true; refuse(said); if (open) redraw();
     }
 
+    // ---- the sprint ----
+    static function feat(i:Number):Number { var n:Number = Number(SwlPadCfg.lib("Utils", "GetGameTweak").GetGameTweak("SprintTier" + (i + 1) + "Feat")); return n > 0 ? n : 0; }
+    static function has(i:Number):Boolean { return FeatInterface.m_FeatList[feat(i)].m_Trained == true; }
+    static function levels():Array { // empty while the game has not told all of them: then nothing is offered, as it could be one you have
+        var o:Array = []; for (var i:Number = 0; i < FAST.length; i++) { var f:Number = feat(i); if (!f || FeatInterface.m_FeatList[f] == undefined) return []; o.push({id:"speed" + i, i:i, feat:f, has:has(i), name:"Sprint " + ROMAN[i]}); } return o;
+    }
+    function top_():Number { for (var i:Number = list.length - 1; i >= 0; i--) if (list[i].has) return i; return -1; } // the fastest that is yours
+    function next():Number { for (var i:Number = 0; i < list.length; i++) if (!list[i].has) return i; return -1; } // the one the game would sell now
+    function used():Number { var f:Number = Number(read(MOUNTS, "SprintFeat", 0)); for (var i:Number = 0; i < list.length; i++) if (list[i].feat == f && list[i].has) return i; return top_(); } // without a choice the game takes the fastest
+    function onFeat(id:Number):Void { // bought here: the new speed is used, as the game's window does it
+        if (!open && !(buy != undefined && SwlPadBuy.wait.by == buy)) return; for (var i:Number = 0; i < FAST.length; i++) if (id > 0 && feat(i) == id) { write(MOUNTS, "SprintFeat", [id]); if (tab != SPEEDS) return; load(); sels[SPEEDS] = i; said = "Sprint " + ROMAN[i] + " is yours: " + FAST[i] + " % from now on."; bad = false; SwlPadSound.play("done"); if (open) redraw(); return; }
+    }
+    function speed():Void { // Cross on one of them
+        var e:Object = current(); var i:Number = e.i; if (e.has) { if (write(MOUNTS, "SprintFeat", [e.feat])) { said = "You sprint at " + FAST[i] + " % from the next time on."; SwlPadSound.play("done"); } else refuse("The game does not keep this now"); return; }
+        if (i != next()) { refuse("Sprint " + ROMAN[next()] + " comes first"); return; } if (i == 0) { FeatInterface.TrainFeat(e.feat); said = "Asked the game for it."; return; } // free, the game's button does the same
+        if (!SwlPadBuy.allowed()) { said = SwlPadBuy.locked(); bad = true; SwlPadSound.play("refuse"); return; } if (buy == undefined) { buy = new SwlPadBuy(mc, "buy", host, 520); buy.mc._x = -8 - SwlPadBuy.W; buy.mc._y = (H - 520) / 2; }
+        var self:SwlPadPets = this; buy.show(SOLD[i], {got:function():Boolean { return SwlPadPets.has(i); }, done:function(id:Number):Void { self.bought(i); }, hand:function():Boolean { self.host.showScreen(0); SwlPadCfg.tap("NONE"); return true; }}); settle();
+    }
+    function bought(i:Number):Void { shut(); load(); if (!has(i)) { said = "Bought. It lies in your bags: use it there and the speed is yours."; bad = false; } redraw(); }
+    function shut():Void { buy.hide(); settle(); }
+    function settle():Void { // the list of what can be bought stands at the left, as with crafting
+        SwlPadArt.fit(mc, W, H); if (!buy.open) return; var v:Object = Stage["visibleRect"]; var was:Number = mc._yscale / 100; var all_:Number = W + 8 + SwlPadBuy.W; var k:Number = Math.min(Math.min(was, (v.width - 2 * SwlPadArt.EDGE) / all_), (v.height - 8) / 520); mc._xscale = mc._yscale = k * 100; mc._x = v.x + (v.width - all_ * k) / 2 + (8 + SwlPadBuy.W) * k; mc._y = v.y + Math.max((v.height - H * k) / 2, 4 + (520 - H) / 2 * k);
+    }
+    function drawSpeeds():Void {
+        var o:Array = []; var u:Number = used(); var n:Number = next(); var i:Number; for (i = 0; i < cells.length; i++) cells[i].mc._visible = false; big.mc._visible = false; name._x = info._x = text._x = 24;
+        for (i = 0; i < list.length; i++) o.push({id:list[i].id, name:list[i].name + ",  " + FAST[i] + " %", value:i == u ? "the one you use" : list[i].has ? "yours" : i == n ? "the next upgrade" : "", vcolour:i == u ? SwlPadArt.GOOD : i == n ? SwlPadArt.COIN : SwlPadArt.FAINT, mark:i == u, dim:!list[i].has && i != n}); rows.items = o; rows.sel = sels[SPEEDS]; rows.draw();
+        var e:Object = current(); var s:Number = e.i; SwlPadArt.label(kindName, !list.length ? "" : u < 0 ? "You cannot sprint yet" : "You sprint at " + FAST[u] + " %" + (n < 0 && u == top_() ? ", the fastest there is" : "")); SwlPadArt.label(name, e == undefined ? "The game has not told the speeds yet" : e.name); name.textColor = e == undefined ? SwlPadArt.FAINT : SwlPadArt.TEXT;
+        SwlPadArt.label(info, e == undefined ? "" : FAST[s] + " % of your normal speed" + (e.has ? "" : ", not yours yet")); SwlPadArt.words(text, said != "" ? said : e == undefined ? "It may still be loading. Try again in a moment." : e.has ? (s == u ? "" : "You can go back to a slower one at any time.") : s != n ? "The levels come one after the other." : s ? "You see the price first. Nothing is bought before you say yes." : "The first one costs nothing."); text.textColor = said == "" ? SwlPadArt.SOFT : bad ? SwlPadArt.BAD : SwlPadArt.GOOD;
+        help.text = buy.open ? "" : host.help([e == undefined ? "" : e.has ? (s == u ? "" : "Cross: use this speed") : s != n ? "" : s ? "Cross: upgrade" : "Cross: learn it"]);
+    }
+
     // ---- the window ----
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; placing = bad = false; said = ""; host.edit(false); if (!v) return;
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; if (buy.open) buy.hide(); placing = bad = false; said = ""; host.edit(false); if (!v) return;
         for (var t:Number = PETS; t <= EMOTES; t++) { var w:String = t == EMOTES ? "emotes_window" : "petInventory_window"; if (DistributedValue.GetDValue(w, false) == true) DistributedValue.SetDValue(w, false); } // it would write its own idea of the favourites over ours when it closes
         SwlPadArt.place(mc, W, H); turn(tab); if (aim > 0) { for (var i:Number = 0; i < list.length; i++) if (list[i].id == aim) sels[tab] = i; aim = undefined; redraw(); }
     }
     var aim:Number; function turnTo(id:Number):Void { tab = kindOf(id); group = 0; aim = id; } // opens there next time
-    function turn(t:Number):Void { tab = t; list = []; top = 0; load(); redraw(); }
-    function deep():Boolean { return placing; }
-    function back():Void { said = ""; placing = false; host.edit(false); redraw(); }
+    function turn(t:Number):Void { tab = t; list = []; top = 0; if (t == SPEEDS && !asked_ && !levels().length) { asked_ = true; FeatInterface.BuildFeatList(); } load(); if (t == SPEEDS) sels[SPEEDS] = Math.max(0, next() < 0 ? used() : next()); redraw(); }
+    function deep():Boolean { return placing || buy.open == true; }
+    function back():Void { if (buy.open) { if (!buy.back()) shut(); redraw(); return; } said = ""; placing = false; host.edit(false); redraw(); }
     function press(b:Number):Void {
+        if (buy.open) { buy.press(b); redraw(); return; }
         said = ""; bad = false; var n:Number = list.length; var i:Number = sels[tab]; var e:Object = current(); if (placing) { place(b); redraw(); return; }
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((tab + (b == SwlPadMenu.L1 ? 2 : 1)) % 3); return; }
+        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { turn((tab + (b == SwlPadMenu.L1 ? 3 : 1)) % 4); return; }
+        if (tab == SPEEDS) { if (n && (b == SwlPadMenu.UP || b == SwlPadMenu.DOWN)) sels[SPEEDS] = (i + n + (b == SwlPadMenu.UP ? -1 : 1)) % n; else if (b == SwlPadMenu.CROSS && e != undefined) speed(); redraw(); return; }
         if (b == L2) { var h:Boolean = hidden(tab); if (!write(tab, tab == EMOTES ? "Unowned" : "CheckUnowned", [h])) refuse("The game does not keep this now"); filter(); }
         else if (b == R2 && tab == MOUNTS) { if (!write(MOUNTS, "EquipStyle", [(style() + 1) % 3])) refuse("The game does not keep this now"); }
         else if (tab == EMOTES && (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT)) { group = (group + groups.length + (b == SwlPadMenu.LEFT ? -1 : 1)) % groups.length; sels[EMOTES] = 0; list = []; filter(); }
@@ -142,7 +177,7 @@ class SwlPadPets {
     static function onBar(id:Number):Boolean { return SwlPadCfg.onBar("TAG" + id) > 0; }
     function redraw():Void {
         if (!open) return; if (stale) load(); var em:Boolean = tab == EMOTES; var i:Number = sels[tab]; var n:Number = list.length; var e:Object = current(); var c:Number;
-        for (var t:Number = 0; t < 3; t++) SwlPadArt.lit(tabs[t], t == tab); kinds._visible = rows.mc._visible = em; dice._visible = false; thumb._visible = false;
+        for (var t:Number = 0; t < 4; t++) SwlPadArt.lit(tabs[t], t == tab); kinds._visible = rows.mc._visible = em || tab == SPEEDS; kinds["k"]._visible = em; kindName._x = em ? 54 : 24; dice._visible = false; thumb._visible = false; if (tab == SPEEDS) { drawSpeeds(); return; }
         if (em) {
             for (c = 0; c < cells.length; c++) cells[c].mc._visible = false; SwlPadArt.label(kindName, groups.length ? groups[group].name + (group ? "" : " emotes") : ""); var o:Array = []; for (var k:Number = 0; k < n; k++) o.push({id:list[k].id, name:list[k].name, value:list[k].locked ? "not yours yet" : group ? "" : groups[list[k].group + 2].name, vcolour:SwlPadArt.FAINT, mark:list[k].fav, dim:list[k].locked}); rows.items = o; rows.sel = i; rows.draw();
         } else {
@@ -159,5 +194,5 @@ class SwlPadPets {
         if (placing) { help.text = host.help(["Cross: put here", "D-pad: slot", "L2 / R2: page"]); return; }
         help.text = host.help([e == undefined || e.locked ? "" : em ? "Cross: play" : tab == PETS ? "Cross: call or send away" : "Cross: ride or get off", e == undefined || e.locked ? "" : "Square: to hotbar", e == undefined || e.id < 3 ? "" : "Triangle: " + (e.fav ? "remove favourite" : "favourite"), "L2: " + (hidden(tab) ? "show all" : "only yours"), tab == MOUNTS ? "R2: sprint uses " + STYLES[style()] : ""]);
     }
-    function frame():Void { if (host.tick % 30 == 0 && !placing) redraw(); }
+    function frame():Void { if (buy.open) { buy.frame(); if (buy.open && SwlPadBuy.wait == undefined && has(current().i)) { shut(); redraw(); } return; } if (tab == SPEEDS && host.tick % 30 == 0) stale = true; if (host.tick % 30 == 0 && !placing) redraw(); }
 }
