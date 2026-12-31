@@ -46,3 +46,9 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 - The client's media window (`GUI/MediaPlayer`) knows no next and no previous: it is given one picture each time it opens. So paging has to be ours (`SwlPadMedia`, screen 28).
 - To find out first: whether the client names all pictures of the mission (the journal's "show image", which our mission page uses already), or gives out another one each time the thing is used.
 - Wanted: L1 / R1 and left / right on the D-pad for back and on, "2 of 5" beside the title, the buttons shown only if there is more than one.
+
+## Later: hints that still name a key of the keyboard
+
+- Seen on 2026-12-31: "Press O to open the Emote Window, and click "Spit" to spit into the pool!" stands there unchanged, only Circle "close" is ours.
+- Wanted: our button instead of the key (Options + D-pad left opens the emotes, see controls.md) and "choose" instead of "click". Better still, one button in the hint itself that opens the emotes.
+- Find out why this one was missed, and go through all hints of the game that name a key or a click, not only this one. The game may put in the key itself from the player's settings, so a changed key has to be recognised too.
