@@ -311,7 +311,28 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 3. `0xCCCD00`, the ground: `Sleep(50)` until nothing of it is outstanding. In a frame it is reached through `0xC5FEE0` only if the ground is marked for rebuilding (`+0x606`, set in `0xCCBB80`), and through `0xC60162` only when the client changes how drawing commands are handed over (`+0x74` and `+0x78` of the command buffer differ). A jump alone gives no reason for either.
 4. `0xBC2280` (a Flash file, `Sleep(20)`), `0xD11080` (working memory for ground, water and shadows), and waits inside the graphics driver.
 
+**Since 2026-12-30 a fifth, and the likeliest for some of them:** the question for the file server's address, see [A file that is not there yet](#a-file-that-is-not-there-yet). Seen in frames of 101 and 231 ms; that it was behind the older ones is not shown.
+
 `tools/waits` tells them apart. What could be done depends on it. For 1: ask for the file earlier, or let those callers that can do without it for a while go on; risky for whatever expects a finished object, and never for the ground and what one stands on. For 2: write outside the lock; a mistake there damages the game's files, so rather not from outside.
+
+## A file that is not there yet
+
+2026-12-30, 18:35:02, zone 5060, a teleport within the zone: a frame of 101 ms. In 18 of 19 looks, from 25 to 94 ms, the drawing thread waited at one place, and the main thread for the drawing thread. The same day at 18:20:55, zone 3030: 231 ms, there the main thread itself.
+
+**The chain at 18:35:02**
+
+1. PROVEN: in its round over the textures (`0xD6BB60`, `0xD6C840`) the drawing thread lets go of some that are still being loaded, and calls off the order (`0xCAC420`, `0x94C480`). For that it wants the lock of the file manager (`[0x2561758]` + 0x44, at `0x94C4DB`). It no longer has the lock of the drawing then.
+2. PROVEN: whoever orders a file (`0x94B810`) holds that lock (from `0x94B839`) until the order is placed. If the file has to be downloaded, this also needs the lock of all downloads (`0x25B2F64`, at `0x956644`). At 77 ms another thread was seen waiting exactly there. LIKELY, as the holder was not noted: it was the one the drawing thread waited for.
+3. PROVEN: the thread for downloads has that second lock while the library for downloads (curl, built in) does its work (`0x958105` to `0x958485`). The library asks for an address with `gethostbyname` (`0x155689A`), which returns only with the answer. At 51 ms the thread was seen inside it. LIKELY: this one question took the whole wait of about 70 ms.
+4. The library forgets an address after 60 s (PROVEN, `0x1542D43`; nowhere set otherwise that we found). So the first download after a quiet minute asks again. That is why it shows at a teleport: a new place wants files that are not on the disk, in the same moment in which textures of the old place are let go of. Two files were being downloaded in that half minute.
+
+**At 18:20:55** the main thread wanted a file at once that had to be downloaded. `0x958E50` looks whether it has come and otherwise sleeps for 100 ms (`0x958EAA`): 70 of 84 looks. In 10 more, from 102 to 118 ms, it waited for the lock of the downloads (`0x958E65`), and the thread for downloads was seen in `gethostbyname` at 72 ms. A frame of 620 ms at 10:44:02, 15 s after an arrival in zone 5060, was the same sleep in 97 of 100 looks.
+
+**Whose fault:** the client's. None of our switches holds one of the two locks over a wait: `downloads` sleeps without them, `store` takes the first on the main thread for its round only (0.6 ms in that half minute).
+
+**Built: `fetch`** (`addons/perf/t_fetch.h`), off by default, compiled but not run yet. The one call at `0x155689A` leads to us: a known address is given at once, a thread of ours asks anew every 2 minutes. The sleep of 100 ms becomes 1. Not touched: the locks, connecting, how long a download takes, and the three other uses of `gethostbyname`. The first question of a session still waits.
+
+**Open:** who held the first lock. `watch` now has rows `files` and `net` for the holders of both.
 
 ## The freeze at changing characters (2026-12-30)
 

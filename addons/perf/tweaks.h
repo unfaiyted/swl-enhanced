@@ -122,6 +122,7 @@ namespace limit { static volatile LONG g_on; static bool can(char* why, int size
 #include "t_jobstacks.h"
 #include "t_stacks.h"
 #include "t_downloads.h"
+#include "t_fetch.h"
 #include "t_pointer.h"
 #include "t_odds.h"
 #include "t_texts.h"
@@ -202,6 +203,7 @@ static Tweak g_all[] = {
     {"lists", "Lists", "short lists are put in order without the work of long ones, and long ones searched eight entries at a time", HOLD, lists::can, lists::set, 0, lists::tell}, // by name until it has run in the game
     {"cold", "Cold", "only counts: whether what the keys of things need has to come from the main memory. Costs a little time", HOLD, cold::can, cold::set, 0, cold::tell},
     {"downloads", "Downloads", "while files are being downloaded, the asking whether they are there takes a breath of 1 ms", HOLD, downloads::can, downloads::set, 0, downloads::tell}, // by name until it is measured
+    {"fetch", "Fetch", "a file that still has to be downloaded holds nobody up while the address of its server is asked for, and is taken as soon as it is there", HOLD, fetching::can, fetching::set, 0, fetching::tell}, // by name until it has run in the game
     {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
