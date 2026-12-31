@@ -22,13 +22,13 @@ Nearly all work so far was measured on one fast computer with an SSD under Linux
 
 **Built** in `addons/perf/t_disk.h`, at the one call 0xF9A080. Who finds the file in use reads with a handle of ours, at most 7 for each file, opened when first needed and checked to be the same file. If anything is odd or the read comes back short, the client's own function does it.
 
-**OPEN:** how often two meet at one file. `/perf` says it, also under Wine: "wanted a file that somebody was reading". Few of them: no gain. On Windows, compare the ms of "read it at the same time" with the switch on against "the client's way" with `foresee` alone on.
+**OPEN:** how often two meet at one file. `/perf` says it, also under Wine: "wanted a file that somebody was reading". Few of them: no gain. OPEN as well: a virus scanner may look at a file of 1 GB when our handle is opened, and one loader waits for that; "the longest" in the line would show it. On Windows, compare the ms of "read it at the same time" with the switch on against "the client's way" with `foresee` alone on.
 
 ## 2. Read beforehand: `foresee`
 
 **PROVEN.** The client asks for each entry by itself, in the order in which the scene wants it, with up to 12 loaders. For a hard disk that is a jump for each entry, about 10 ms. The same bytes in order of their place are mostly one long read.
 
-**Built** in `addons/perf/t_disk.h`, the thinking in `foresee.h`. For each zone it writes down number of the file, place and length of what was read (`files_<zone>.bin`, up to 40,000 entries, 640 KB; numbers only). When the zone loads again, a thread of ours with low priority reads the same places forwards through the files, and throws the bytes away; the client then finds them in the system's memory. What was wanted while loading comes first, the rest after it at half speed. At most 1 GB and half of the free memory, and not twice within 20 minutes.
+**Built** in `addons/perf/t_disk.h`, the thinking in `foresee.h`. For each zone it writes down number of the file, place and length of what was read (`files_<zone>.bin`, up to 40,000 entries, 640 KB; numbers only). When the zone loads again, a thread of ours with low priority reads the same places forwards through the files, and throws the bytes away; the client then finds them in the system's memory. What was wanted while loading comes first, the rest after it at half speed, and as soon as the world is there everything at half speed. At most 1 GB and half of the free memory, and not twice within 20 minutes.
 
 Which zone is coming is known from the client's number, or sooner from its first reads: 12 different entries that only one known zone wants while it loads.
 
