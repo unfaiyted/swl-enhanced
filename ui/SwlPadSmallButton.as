@@ -12,13 +12,16 @@ class SwlPadSmallButton {
     function light(v:Boolean):Void { hot._visible = v || open; face._alpha = v || open ? 100 : REST; }
     function config():Void { /* not behind a window of ours, which one can see through */ mc._visible = host.num("HUD.MouseButton", 1) != 0 && host.pad.win == undefined; if (!mc._visible) shut(); if (held == undefined) place(); }
     function place():Void { // kept in thousandths of the screen, so that it stays where it was on another one
-        var v:Object = Stage["visibleRect"]; wide = v.width; high = v.height; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; put(v.x + v.width * host.num("HUD.MouseButtonX", 717) / 1000, v.y + Math.max(host.values["HUD.MouseButtonY"] == undefined ? 32 * k : 0, v.height * host.num("HUD.MouseButtonY", 0) / 1000));
+        var v:Object = Stage["visibleRect"]; wide = v.width; high = v.height; var k:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = k * 100; put(v.x + v.width * host.num("HUD.MouseButtonX", 717) / 1000, v.y + (host.num("HUD.MouseButtonY", -1) < 0 ? 32 * k : v.height * host.num("HUD.MouseButtonY", 0) / 1000));
     }
     function put(x:Number, y:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = mc._xscale / 100; mc._x = Math.max(v.x, Math.min(v.x + v.width - W * k, x)); mc._y = Math.max(v.y, Math.min(v.y + v.height - H * k, y)); }
     function drag():Void { if (held == undefined) return; var dx:Number = _root._xmouse - held.x; var dy:Number = _root._ymouse - held.y; if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return; moved = true; shut(); put(held.ox + dx, held.oy + dy); }
     function drop():Void {
-        if (held == undefined) return; drag(); _global.Mouse.removeListener(pull); held = undefined; if (!moved) { if (open) shut(); else show(); return; } var v:Object = Stage["visibleRect"]; light(face.hitTest(_root._xmouse, _root._ymouse, false));
-        host.change("HUD.MouseButtonX", String(Math.round((mc._x - v.x) / v.width * 1000))); host.change("HUD.MouseButtonY", String(Math.round((mc._y - v.y) / v.height * 1000)));
+        if (held == undefined) return; drag(); _global.Mouse.removeListener(pull); held = undefined; if (!moved) { if (open) shut(); else show(); return; } light(face.hitTest(_root._xmouse, _root._ymouse, false)); store();
+    }
+    function area():Object { var k:Number = mc._xscale / 100; return {xMin:mc._x, xMax:mc._x + W * k, yMin:mc._y, yMax:mc._y + H * k}; }
+    function store():Void {
+        var v:Object = Stage["visibleRect"]; host.change("HUD.MouseButtonX", String(Math.round((mc._x - v.x) / v.width * 1000))); host.change("HUD.MouseButtonY", String(Math.round((mc._y - v.y) / v.height * 1000)));
     }
     function make():Void {
         var L:Array = host.entries(); menu = SwlPadArt.clip(mc, "menu"); var tall:Number = L.length * RH + 48; SwlPadArt.glass(menu, 0, 0, LW, tall, 5, 96, 20); SwlPadArt.rule(menu, 12, tall - 36, LW - 24, 1, 55); SwlPadArt.text(menu, "foot", 18, tall - 29, LW - 30, 12, "left", false, SwlPadArt.FAINT).text = "Drag the button to move it"; menu.tall = tall;
