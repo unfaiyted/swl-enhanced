@@ -13,7 +13,7 @@ class SwlPadGains {
 
     // ---- noticing ----
     function onChange():Void { heard++; var n:Number = getTimer(); if (!due) first = n; due = Math.min(n + CALM, first + LATEST); }
-    function count():Object { // how many of each thing you have, in the bags and worn: putting something on or taking it off is no gain
+    function count():Object { // how many of each thing you have, in the bags, among the things of missions, and worn: putting something on or taking it off is no gain
         var o:Object = {}; for (var i:Number = 0; i < bags.length; i++) for (var p:Number = 0; p < bags[i].GetMaxItems(); p++) { var it:Object = bags[i].GetItemAt(p); if (it == undefined || it.m_Name == undefined || it.m_Name == "") continue; var k:String = "i" + it.m_Name + "|" + it.m_Rarity; if (o[k] == undefined) o[k] = {n:0, it:it}; o[k].n += Math.max(1, SwlPadCells.size(it)); o[k].it = it; }
         return o;
     }
@@ -36,7 +36,7 @@ class SwlPadGains {
 
     // Some things never come into a bag: clothes go to the wardrobe, and other things to where only the client knows. But the game's chat names everything: "You received [Lump of Coal]", in every language with the brackets.
     static function same(s):String { return SwlPadQuestData.plain(String(s)).toLowerCase(); }
-    static function find(name:String):Object { var a:Array = [SwlPadBar.inst.bag, SwlPadOpened.store, SwlPadBar.inst.gadgets]; for (var i:Number = 0; i < 3; i++) for (var p:Number = 0; p < a[i].GetMaxItems(); p++) { var it:Object = a[i].GetItemAt(p); if (it.m_Name != undefined && it.m_Name != "" && same(it.m_Name) == same(name)) return it; } return undefined; } // for its picture
+    static function find(name:String):Object { var a:Array = [SwlPadBar.inst.bag, SwlPadOpened.store, SwlPadBar.inst.gadgets, SwlPadBar.inst.quest]; for (var i:Number = 0; i < a.length; i++) for (var p:Number = 0; p < a[i].GetMaxItems(); p++) { var it:Object = a[i].GetItemAt(p); if (it.m_Name != undefined && it.m_Name != "" && same(it.m_Name) == same(name)) return it; } return undefined; } // for its picture
     function word(text:String, tab:String):Void { // a line of the channel for loot. The same line comes once for each tab that shows the channel
         var p:Number = text.indexOf("["); var q:Number = text.indexOf("]", p); if (p < 0 || q < p + 2 || dealing(host.shown)) return; var who:String = text.substring(0, p).toLowerCase(); var a:Array = SwlPadParty.order(); for (var i:Number = 0; i < a.length; i++) { var m:String = String(a[i].el.m_Name).toLowerCase(); if (!a[i].me && a[i].el.m_Name != undefined && m != "" && who.indexOf(m) >= 0) return; } // somebody else got it
         var n:String = text.substring(p + 1, q); for (var j:Number = 0; j < named.length; j++) if (named[j].name == n) { if (named[j].tab == tab) named[j].n++; return; } named.push({name:n, tab:tab, n:1, at:getTimer()});
@@ -96,7 +96,7 @@ class SwlPadGains {
     }
     function frame():Void {
         if (fresh) news(); if (moves) step(); // first what is new, which ends a clearing
-        if (host.bag != undefined && host.bag != bags[0]) { unwire(); bags = [host.bag, host.gadgets]; wire(bags[0], true); wire(bags[1], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
+        if (host.bag != undefined && host.bag != bags[0]) { unwire(); bags = [host.bag, host.gadgets]; if (host.quest != undefined) bags.push(host.quest); /* things of a mission have a bag of their own */ for (var w:Number = 0; w < bags.length; w++) wire(bags[w], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
         if (host.character != undefined && who != host.character) { if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = host.character; who.SignalTokenAmountChanged.Connect(onCoins, this); }
         if (host.tick % 30 == 11) { var here:Number = Character.GetClientCharacter().GetPlayfieldID(); if (here != pf) { pf = here; quiet = getTimer() + LOAD; } }
         if (host.tick % 10 == 4) learn(); SwlPadOpened.tick(); if (named.length) settle(); if (due > 0 ? getTimer() > due : getTimer() - looked > EVERY) look(); if (fresh) news(); if (trying || leaving || !got.length) return; if (getTimer() - lastAt > SwlPadCfg.num("Loot.Time") * 1000) leave();
