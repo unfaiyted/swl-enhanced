@@ -10,11 +10,12 @@ class SwlPadTalkAsk {
         for (var i:Number = 0; i < wait.length; i++) { var r:Object = wait[i]; if (alive(r.d)) { r.seen = true; return r; } if (r.seen) wait.splice(i--, 1); } return undefined;
     }
     function tick(open:Boolean, talk:SwlPadTalk):Void {
-        n = getTimer(); var r:Object = SwlPadCfg.num("Settings.OurPrompts") == 0 ? undefined : current(); if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); } if (r == undefined) return;
+        n = getTimer(); var r:Object = SwlPadCfg.num("Settings.OurPrompts") == 0 ? undefined : current(); if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); if (r != undefined && beside()) host.screens[12].leave("the game asks something"); } if (r == undefined) return;
         var w:MovieClip = r.d.m_Window; if (open) { redraw(); return; }
         // only when the game itself has let go of the controls: an invitation must not take the pad away in a fight
-        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && (host.shown > 0 || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = host.shown; talk.beside = host.opening == 0; host.request(10); }
+        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && ((host.shown > 0 && !beside()) || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = beside() ? 0 : host.shown; talk.beside = host.opening == 0; host.request(10); }
     }
+    function beside():Boolean { return host.shown == 12 && host.opening == 0; } // the menu for a person, while the player goes on: that is no reason to take the pad
     function begin():Void { // two answers start on the safe one
         var b:Object = _global.Enums.StandardButtons; var k:Number = now.d.m_Buttons; count = k == b.e_ButtonsOk || k == b.e_ButtonsCancel ? 1 : 2; sel = count - 1; at = n; drawn = ""; redraw();
     }

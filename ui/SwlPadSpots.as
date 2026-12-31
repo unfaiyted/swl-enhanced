@@ -7,7 +7,7 @@ class SwlPadSpots {
     static function dead(n:Number, s:Object, o:Object):Boolean { return (n == 7 || n == 8) && o == s.sets.changes || n == 24 && o == s.grid && s.form != undefined; } // only to be read, or not now
     static function redraw(n:Number, s:Object):Void { if (n == 27 && s.now != undefined) s.now.draw(); else if (n == 26) s.view.redraw(); else s.redraw(); }
     static function focus(n:Number, s:Object, o:Object, i:Number):Void { // the part of a window with this list or grid gets the cursor
-        if (n == 16) { var p:Number = o == s.panes[0] ? 0 : 1; if (s.side != p && (o == s.panes[0] || o == s.panes[1])) s.step(p); } else if (n == 24 && (o == s.filters || o == s.found)) s.inList = o == s.found; else if ((n == 7 || n == 8) && o == s.sets.list) s.sets.side = 0; else if (n == 27) { if (s.now != undefined) s.now.side = 1; else s.foot = false; }
+        if (n == 12) s.warm(i); else if (n == 16) { var p:Number = o == s.panes[0] ? 0 : 1; if (s.side != p && (o == s.panes[0] || o == s.panes[1])) s.step(p); } else if (n == 24 && (o == s.filters || o == s.found)) s.inList = o == s.found; else if ((n == 7 || n == 8) && o == s.sets.list) s.sets.side = 0; else if (n == 27) { if (s.now != undefined) s.now.side = 1; else s.foot = false; }
     }
     static function sel(n:Number, s:Object, o:Object, i:Number):Boolean { // lists that only show where the cursor is. true: done
         if (n == 7 && s.page == 0) s.ask.no(); if (n != 6) return false; s.sure.no(); s.why = false; s.sel = o == s.areas ? s.groups[i].from : s.groups[s.list[s.sel].at].from + i; SwlPadSound.before(); s.redraw(); SwlPadSound.after(SwlPadMenu.DOWN); return true;

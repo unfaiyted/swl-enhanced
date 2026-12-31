@@ -23,7 +23,7 @@ class SwlPadTarget {
         if (real(picked) && real(friend) && picked.Equal(friend)) return friend; return real(foe) ? foe : friend;
     }
     function use(n:Number):Void { // numbers from mapped() in core.cpp. 13 to 18: an ability that the game has no key for, as a click on the game's own bar
-        if (n > 12) { Shortcut.UseShortcut(host.acts.spellBase + n - 13); return; } if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.request(12); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act(); else if (n == 10 || n == 11) step(n == 10 ? -1 : 1, true);
+        if (n > 12) { Shortcut.UseShortcut(host.acts.spellBase + n - 13); return; } if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.screens[12].ask(); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act(); else if (n == 10 || n == 11) step(n == 10 ? -1 : 1, true);
     }
     static function players(always:Boolean):Boolean { var P:Object = _global.com.GameInterface.PvPMinigame.PvPMinigame; return (always || SwlPadCfg.num("Settings.TargetPlayers") != 0) && P.InPvPPlayfield() != true && P.InMatchPlayfield() != true; } // in PvP nothing is added to what there was
     function around(only:Boolean):Array { // left to right. only: players, and nobody else
@@ -72,7 +72,7 @@ class SwlPadTarget {
     function follow():Void {
         if (turn != undefined) { face(); return; } if (goal == undefined || getTimer() - goalAt < 150) return; // that key may have opened something meanwhile
         var id:ID32 = goal; var CB:Object = CharacterBase; var w:MovieClip = SwlPadTalk.gameWin(id); if (host.shown > 0 || (goalAt > 0 && !CB.IsInReticuleMode())) { goal = undefined; return; }
-        if (id.IsPlayer()) { goal = undefined; host.request(12); return; } var c:Object = Character.GetCharacter(id); var far:Number = c.GetDistanceToPlayer(); goal = undefined; if (far > REACH) { message("Too far away"); return; }
+        if (id.IsPlayer()) { goal = undefined; host.screens[12].ask(); return; } var c:Object = Character.GetCharacter(id); var far:Number = c.GetDistanceToPlayer(); goal = undefined; if (far > REACH) { message("Too far away"); return; }
         if (w != undefined && w["m_ShowWindow"] != false) { SwlPadBar.say("target: talking to the chosen one, " + Math.round(far * 10) / 10 + "m"); CB.ExitReticuleMode(); turn = {id:id, talk:true, at:getTimer(), n:0}; return; } // the way the game's key does it
         var kind:Number = kindOf(id); if (!(kind > 0)) return; turn = {id:id, talk:false, at:0, n:0, gx:.5, gy:.5};
     }

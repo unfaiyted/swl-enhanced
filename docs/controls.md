@@ -222,7 +222,13 @@ Switch on the addon "Follow" first. Put "Follow somebody of your group" on the h
 
 ## The menu for a player
 
-From interacting with a player, Square or Cross on one you have chosen, a name in the chat, the group list, or "The menu for this player" in the list of friends. It has what the game's own menu offers for them at that moment, and entries of addons such as "Follow". Up / Down chooses, Cross does it, R3 opens the game's own, Circle closes. A grey entry says why it cannot be used. Leaving, kicking, ignoring and the like need a second press. Settings > Our windows > "Menu for a player" brings back the game's.
+From interacting with a player, Square or Cross on one you have chosen, a name in the chat, the group list, or "The menu for this player" in the list of friends. It has what the game's own menu offers for them at that moment, and entries of addons such as "Follow". Up / Down chooses, Cross does it, Circle goes back a step or closes. A grey entry says why it cannot be used. Leaving, kicking, ignoring and the like need a second press. Settings > Our windows > "Menu for a player" brings back the game's.
+
+**You keep playing while it is open:** walking, camera, aiming, running, dodging, jumping and the hotbar with L2 / R2 work as always. Only the D-pad and Circle belong to the menu at once. Nothing in it is marked at first, and Cross is still the game's; it belongs to the menu once you have chosen something with the D-pad. So no press meant for the fight can answer it. Square is the game's too: again on the same person it closes the menu, with somebody else chosen it turns to them. "Open the map" and "The game's own menu" are entries at the end.
+
+It closes by itself when you go on with something else: an ability from the hotbar, a fight begins, another target, a window or question of the game comes, 4 seconds of walking after your last choice with the D-pad, or 10 seconds without a press.
+
+It takes the whole controller, as the other windows do, when it comes from one of them (friends, cabal, somebody's equipment) or while the pointer is up. Then Square is the map or no, and R3 the game's own menu. With the mouse: click an entry.
 
 ## Party list
 

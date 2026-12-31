@@ -159,12 +159,15 @@ struct Menu {
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }
     // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
     enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false, want = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet. want: the screen moves something with the left stick, which then is no d-pad there
-    void forget() { deep = held = want = false; asked = 0; why = ""; }
+    void forget() { deep = held = want = picked = false; asked = 0; why = ""; }
     void opens() { forget(); lone = false; id = id % 99999 + 1; turning = true; }
     bool turning = false; // the right stick was held when the screen came: it was turning the view, and scrolls nothing until it is let go
-    unsigned opening() const { return open && !light ? id : 0; } // 0: Circle stays with us, as beside the game
-    void setDeep(unsigned which, unsigned v) { if (which != opening() || !which || v > 3) return; deep = v & 1; want = v & 2; }
-    void answer(unsigned which, unsigned press) { if (which != opening() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
+    unsigned opening() const { return open && !light ? id : 0; } // 0: the screen has not the whole pad, or there is none
+    // Beside the game the menu for a person has steps too, and ends by itself when the player goes on with something else. For the other screens there Circle only closes.
+    enum { PERSON = 12 }; unsigned nearby() const { return light && open == PERSON ? id : 0; } // the number of its opening
+    unsigned steps() const { return opening() | nearby(); }
+    void setDeep(unsigned which, unsigned v) { if (which != steps() || !which || v > 3) return; deep = v & 1; want = v & 2 && !light; }
+    void answer(unsigned which, unsigned press) { if (which != steps() || !which || !asked) return; if ((int)(press - asked) >= 0) asked = 0; else askedAt = seen; } // an earlier one of several: it is alive
     // "now <n> <opening> <screen>": the UI went to another screen by itself, from the menu to one of its windows or because the game asked something. LIGHT is added for one beside the game.
     void moved(unsigned which, unsigned v) {
         int to = v & 0xFF; if (!which || which != opening() || v >= 2 * LIGHT || to < 1 || to > SCREENS) return; if (to == MAP) { if (open != MAP) takeMap(); return; }
@@ -174,6 +177,7 @@ struct Menu {
     static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
+        if (lx * lx + ly * ly < .16f) stoodAt = now;
         if (!open || (light && open != MAP)) { rest(); return; } bool all = open == MAP || want; if (rx * rx + ry * ry < .04f || open == MAP) turning = false; if (turning) rx = ry = 0; if (fresh) { fresh = false; openedAt = now; }
         if (open == MAP && lx * lx + ly * ly > .16f && now - openedAt >= 150) { open = 0; waitRelease = false; owned = prev; walked = true; rest(); return; } // walks at once; held buttons stay ours until they are let go. The short wait lets the UI see that it was open
         if (l1 && rx * rx + ry * ry > .16f) l1Used = true; if (now - zAt < 30) return; zAt = now;
@@ -197,13 +201,18 @@ struct Menu {
     void escape() { if (!closes()) return; if (open != WRITING) push(ESCAPE); beside = false; if (open) hide(", Escape"); else { walked = false; rest(); } }
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
-    bool light = false; uint32_t owned = 0;
+    // The menu for a person takes less: Triangle still jumps, and Cross is the menu's only after the D-pad has chosen something in it. So a Cross meant for a door or for loot never answers it.
+    // Whoever walks on for a while after choosing does not mean the menu any more, and whoever uses the hotbar has something else to do: both close it, here, so that no Cross in between can count.
+    enum { WALKED = 4000, STRIDE = 1000 }; bool light = false, picked = false; uint32_t owned = 0, pickedAt = 0, stoodAt = 0; // picked: the D-pad was used in this opening, pickedAt: when last. stoodAt: when the left stick was at rest last
     uint32_t share(uint32_t down, uint32_t now) {
-        static const uint32_t OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15, OTHER = 1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT;
-        owned &= down; if (!light) return down & ~owned;
-        uint32_t hit = down & ~prev & ~owned & (down & OTHER ? 0 : OWN); prev = down; owned |= hit;
-        if (hit >> 13 & 1) { hide(); feel(4); return down & ~owned; }
-        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i < 4) { rep = 1u << i; at = now + 350; } }
+        static const uint32_t OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15, OTHER = 1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT, SLOTS = 0xF | 0xFu << 12;
+        owned &= down; if (!light) return down & ~owned; const bool person = open == PERSON; const uint32_t news = down & ~prev & ~owned; prev = down;
+        if (person) {
+            const char* end = asked && now - askedAt >= ANSWER ? ", the UI did not answer Circle" : down & (1u << LT | 1u << RT) && news & SLOTS ? ", the hotbar was used" : picked && now - pickedAt >= WALKED && now - stoodAt >= STRIDE ? ", walked on" : 0; if (end) { hide(end); return down & ~owned; }
+        }
+        uint32_t hit = news & (down & OTHER ? 0 : person ? OWN & ~(1u << 15) & ~(picked ? 0 : 1u << 12) : OWN); owned |= hit;
+        if (hit >> 13 & 1) { feel(4); if (!person || (!deep && !(newsAt && now - newsAt < 250))) { hide(); return down & ~owned; } push(13); if (!asked) askedAt = now; asked = count; hit &= ~(1u << 13); } // as in update(): the UI goes back one step, or decides when it may have just made one
+        for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i < 4) { rep = 1u << i; at = now + 350; picked = true; pickedAt = now; } else newsAt = now; }
         if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
         return down & ~owned;
     }
@@ -230,7 +239,7 @@ struct Menu {
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
 inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "", int pictures = SHAPES, int there = 0) { // there: the controller, see PickUp::told. pictures: the buttons to draw, SHAPES or LETTERS; shaders: only on the character list, "done all seconds", see src/early.h
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, placing, mouse, stage, pictures, there, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" d=\"%05u\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, m.nearby(), placing, mouse, stage, pictures, there, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }

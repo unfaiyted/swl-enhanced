@@ -143,7 +143,7 @@ class SwlPadBar {
         if (a.k == undefined || a.k.length != 16) return;
         if (SwlPadState.same(this, a)) return;
         if (!linked) { linked = true; say("controller link is up"); }
-        SwlPadStage.told(parseInt(a.e, 10)); sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); if (g != opening) { opening = g; toldDeep = 0; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
+        SwlPadStage.told(parseInt(a.e, 10)); sticks = a.z; hand = (parseInt(a.w, 10) & 4) == 4; var held:Number = side; var g:Number = parseInt(a.g, 10); var d:Number = parseInt(a.d, 10); if (g != opening || (d > 0 ? d : g) != steps) { opening = g; steps = d > 0 ? d : g; toldDeep = 0; echoes = []; } side = parseInt(a.t, 10); if (side != held) wake(); var j:Number = parseInt(a.j, 10); if (!(j >= 0 && j < 4)) j = 0; if (j != live) { live = j; if (!editing) turn(j); } // always say decimal: Flash takes a leading zero to mean octal
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); SwlPadState.hear(this, a); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
@@ -173,12 +173,12 @@ class SwlPadBar {
 
     // ---- Circle ----
     // A screen with an inner step (a question, a sub-page, a small menu) has deep(), true while there is one, and back(), which leaves one. The DLL then hands us Circle and wants an answer to each;
-    // otherwise it closes the screen by itself. It also closes when Circle is held, when no answer comes, and always on Options. opening is its number for this opening, 0 when it keeps Circle for itself.
+    // otherwise it closes the screen by itself. It also closes when Circle is held, when no answer comes, and always on Options. opening is its number for this opening, 0 while the screen has not the whole pad. steps is the same number, and also there for the menu for a person beside the game; 0 when the DLL keeps Circle for itself.
     static var CIRCLE:Number = 13; static var presses_:Number = 0; // presses_: counts them, see SwlPadList.roll
-    function deep():Boolean { return shown > 0 && opening > 0 && screens[shown].deep() == true; }
-    function tellDeep():Void { var d:Number = (deep() ? 1 : 0) + (shown > 0 && opening > 0 && screens[shown].analog() == true ? 2 : 0); if (d == toldDeep) return; toldDeep = d; if (opening > 0) SwlPadCfg.steps("deep", opening, d); } // analog(): the screen moves something with the left stick, see sticks
+    var steps:Number; function deep():Boolean { return shown > 0 && steps > 0 && screens[shown].deep() == true; }
+    function tellDeep():Void { var d:Number = (deep() ? 1 : 0) + (shown > 0 && opening > 0 && screens[shown].analog() == true ? 2 : 0); if (d == toldDeep) return; toldDeep = d; if (steps > 0) SwlPadCfg.steps("deep", steps, d); } // analog(): the screen moves something with the left stick, see sticks
     function goBack(n:Number):Void { // n: the number of this press
-        tip.gone(); if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", opening, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
+        tip.gone(); if (deep()) { SwlPadSound.before(); screens[shown].back(); SwlPadSound.after(CIRCLE); SwlPadCfg.steps("back", steps, n); } else { showScreen(0); SwlPadCfg.tap("NONE"); } // the step was left by itself in the meantime
     }
     // The line of help of a screen, always in the same order and with the right word for Circle, unless a part brings its own ("Circle: cancel the trade"): host.help(["Cross: open", ready ? "Square: more" : "", "L1 / R1: page"]). "" is left out. Call it whenever the screen draws its texts.
     static var ORDER:Array = ["Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "L3", "R3", "Left", "Right", "Up", "Down", "D-pad", "Touchpad", "Options"];
