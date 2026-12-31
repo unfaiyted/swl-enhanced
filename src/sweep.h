@@ -3,6 +3,7 @@
 // The rule has no Windows in it, so test/mapper_test.cpp can check it. The engine's own way through, when a window or the whole UI goes away, is not touched.
 #pragma once
 #include <stdint.h>
+#include <algorithm>
 namespace sweep {
 struct Rule {
     enum { FEW = 3000, MANY = 40000, REST = 60000, LONGEST = 600000, STILL = 1500 }; // objects, objects, and ms: least time between two in a quiet moment, the longest without one, how long the player must have done nothing
@@ -28,13 +29,13 @@ static void (*g_log)(const char*, ...); static patch::Call g_call; static bool g
 static __attribute__((force_align_arg_pointer)) bool __fastcall onFull(char* c, void*, unsigned* out) { // on the game's thread, when a window has been closed
     patch::In in; if (!inUse(c)) return ((Full)g_full.was)(c, 0, out); if (out) out[0] = out[1] = 0; // as the engine answers when there is nothing to do
     if (InterlockedIncrement(&g_nested) <= 20 && g_log) g_log("the UI's memory: a clean-up was asked for while the engine was giving up objects, left out"); return false;
-} static volatile LONG g_wish = 1, g_quiet; static struct { char* who; Rule rule; DWORD seen; } g_all[MOVIES];
+} static volatile LONG g_wish = 1, g_quiet, g_done, g_doneAt, g_doneUs; /* done: clean-ups so far, when the last one was over (GetTickCount) and what it took, for Perf */ static struct { char* who; Rule rule; DWORD seen; } g_all[MOVIES];
 static __attribute__((force_align_arg_pointer)) void __fastcall onStep(char* c, void*, unsigned* a, unsigned* b) { // on the game's thread, once a frame for each movie
     patch::In in; if (inUse(c)) return; auto was = (Step)g_call.was; if (!g_wish) { was(c, 0, a, b); return; }
     DWORD t = GetTickCount(); int i = 0, old = 0; for (; i < MOVIES && g_all[i].who != c; i++) if (!g_all[i].who || (g_all[old].who && t - g_all[i].seen > t - g_all[old].seen)) old = i; if (i == MOVIES) { i = old; g_all[i].who = c; g_all[i].rule = {}; } g_all[i].seen = t; Rule& r = g_all[i].rule; /* a movie that is gone gives its place to a new one */ auto at = [&](int o) -> unsigned& { return *(unsigned*)(c + o); };
     unsigned n = at(WAITING), least = at(LEAST); if (!r.may(n, least, g_quiet != 0, t)) return; // only its counters would have moved
     if (at(LIMIT) > least) at(LIMIT) = least; unsigned times = at(TIMES); LARGE_INTEGER f, x, y; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&x); was(c, 0, a, b); QueryPerformanceCounter(&y);
-    if (at(TIMES) == times) return; static int lines; if (lines++ < 60) g_log("clean-up of the UI's memory: %u objects looked at, %u freed, %d ms, %u s after the last, %s", n, at(FREED), (int)((y.QuadPart - x.QuadPart) * 1000 / f.QuadPart), (unsigned)(t - r.last) / 1000, g_quiet ? "you stood still" : "it could not wait"); r.done(t);
+    if (at(TIMES) == times) return; g_doneUs = (LONG)std::min((y.QuadPart - x.QuadPart) * 1000000 / f.QuadPart, 100000000ll); g_doneAt = (LONG)GetTickCount(); InterlockedIncrement(&g_done); static int lines; if (lines++ < 60) g_log("clean-up of the UI's memory: %u objects looked at, %u freed, %d ms, %u s after the last, %s", n, at(FREED), (int)((y.QuadPart - x.QuadPart) * 1000 / f.QuadPart), (unsigned)(t - r.last) / 1000, g_quiet ? "you stood still" : "it could not wait"); r.done(t);
 }
 static bool find(HMODULE m) {
     using namespace patch; U8* p = only(m, "55 8B EC 80 7D 08 00 74 13 8D 41 24 50 8B 41 1C 8D 51 20 8B 48 10 52 E8 ?? ?? ?? ?? 5D C2 04 00"); U8* f = p ? target(p + 23) : 0;
