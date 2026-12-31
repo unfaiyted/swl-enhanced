@@ -23,7 +23,10 @@ inline int pictures(int wanted, int pad) { return wanted == SHAPES || wanted == 
 enum { CONTROLLER = 0, DESK = 1, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. DESK: mouse and keyboard with our hotbars (docs/styles.md), only while HotbarTrial=1; without that it is NATIVE
 inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 struct Desk { // [Style1]: A1 to E12 what is in the slots of the five hotbars, OnA to OnE which are there, KeysA to KeysE the keys of a whole one, KeyA1 to KeyE12 another key for one slot. The rest of the section is the UI's
-    enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], freeClicks, clickWay, keepTarget;
+    enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], freeClicks, clickWay, tabKey, clickTarget, keepTarget, noAttack, viewButton; // the last three: -1 while nothing is in the file. freeClicks and clickWay are the names of the first trial for the last two
+    bool turns() const { return viewButton < 0 ? freeClicks && clickWay != 2 : viewButton != 0; } // ViewButton: the pointer is always there, the right button turns the view, and the game hears no click
+    bool quiet() const { return !turns() && (noAttack < 0 ? freeClicks && clickWay == 2 : noAttack != 0); } // NoAttack: a click only talks and opens
+    int keeps() const { return keepTarget < 0 ? tabKey || clickTarget ? 1 : 0 : keepTarget > 2 ? 0 : keepTarget; } // KeepTarget: without it the reticle takes away within half a second whom Tab or a click has chosen
     Bind keyOf(int i) const { // 1 to 0, - and = in a row on the keyboard
         static const int row[WIDE] = {'1','2','3','4','5','6','7','8','9','0',0xBD,0xBB}; if (key[i].vk) return key[i]; int k = keys[i / WIDE]; Bind b = {}; if (k <= NOKEYS || k > ALTED) return b; b.vk = row[i % WIDE]; b.shift = k == SHIFTED; b.ctrl = k == CTRLED; b.alt = k == ALTED; return b; }
 };
@@ -93,7 +96,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
     c->frontEnd = 1; c->loginClip = 2; for (auto& d : {"A=MOUSE1", "X=MOUSE2", "B=ESC", "Start=ESC", "DpadUp=UP", "DpadDown=DOWN", "DpadLeft=LEFT", "DpadRight=RIGHT", "RB=TAB", "LT=WHEELDOWN", "RT=WHEELUP"}) { // never ENTER: it would confirm the deletion of a character
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
     c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = c->evenCam = c->keepTilt = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
-    { static const char* A[] = {"Q","MOUSE1","1","MOUSE2","2","E","Z","C","TAB","SHIFT+1","SHIFT+2","SHIFT+3"}; for (int i = 0; i < Desk::WIDE; i++) parseBind(A[i], &c->desk.act[i]); c->desk.on[0] = c->desk.on[1] = c->desk.clickWay = 1; c->desk.keys[0] = Desk::PLAIN; c->desk.keys[1] = Desk::ALTED; }
+    { static const char* A[] = {"Q","MOUSE1","1","MOUSE2","2","E","Z","C","TAB","SHIFT+1","SHIFT+2","SHIFT+3"}; for (int i = 0; i < Desk::WIDE; i++) parseBind(A[i], &c->desk.act[i]); c->desk.on[0] = c->desk.on[1] = c->desk.clickWay = c->desk.tabKey = c->desk.clickTarget = 1; c->desk.keepTarget = c->desk.noAttack = c->desk.viewButton = -1; c->desk.keys[0] = Desk::PLAIN; c->desk.keys[1] = Desk::ALTED; }
     enum { FRONT = 100, PAGES = 200, STYLE = 300 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -152,7 +155,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         } else if (sec == STYLE) {
             bool isKey; int i = deskSlot(s, &isKey), n; if (i >= 0) { Bind k; if (!*v) continue; if (isKey && ieq(v, "USUAL")) c->desk.key[i] = Bind(); /* as the whole hotbar has it */ else if (!parseBind(v, &k)) log("config: unknown key '%s' for %s", v, s); else (isKey ? c->desk.key : c->desk.act)[i] = k; }
             else if ((n = deskBar(s, "On")) >= 0) c->desk.on[n] = atoi(v) != 0; else if ((n = deskBar(s, "Keys")) >= 0) c->desk.keys[n] = atoi(v);
-            else if (ieq(s,"FreeClicks")) c->desk.freeClicks = atoi(v); else if (ieq(s,"ClickWay")) c->desk.clickWay = atoi(v) == 2 ? 2 : 1; else if (ieq(s,"KeepTarget")) c->desk.keepTarget = atoi(v); // the rest is for the UI
+            else if (ieq(s,"FreeClicks")) c->desk.freeClicks = atoi(v); else if (ieq(s,"ClickWay")) c->desk.clickWay = atoi(v) == 2 ? 2 : 1; else if (ieq(s,"TabKey")) c->desk.tabKey = atoi(v) != 0; else if (ieq(s,"ClickTarget")) c->desk.clickTarget = atoi(v) != 0; else if (ieq(s,"NoAttack")) c->desk.noAttack = atoi(v) != 0; else if (ieq(s,"ViewButton")) c->desk.viewButton = atoi(v) != 0; else if (ieq(s,"KeepTarget")) c->desk.keepTarget = atoi(v); // the rest is for the UI
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }

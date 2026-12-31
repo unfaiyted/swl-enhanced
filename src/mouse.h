@@ -24,6 +24,9 @@ static void hand(MSG* m, UINT e) { // before anything of the message is changed
 // Our hotbars for mouse and keyboard, with FreeClicks (docs/styles.md): the pointer is there all the time, the left and the right button are not the client's, everything else of the mouse is. Held and moved, the right one turns the camera:
 // the movements go to the pretended pointer as those of the stick do, and the real one is out of sight and stays where it was. g_circle: an ability waits for a place on the ground, so the left button is the client's.
 static volatile bool g_row, g_circle; static volatile LONG g_view; /* 1: the right button is down, 2: and it has moved */ static POINT g_home, g_last; static DWORD g_backAt, g_upAt;
+// With a pointer of the game: a click of the player on their way through, for our UI to look who stands there. The client gets it as ever. A drag, or a button held for long, is none.
+static volatile bool g_tells; static volatile LONG g_taps; struct Tap { enum { LONG_ = 400, MOVED = 4 }; bool down = false; POINT at = {}; DWORD when = 0; bool see(UINT e, POINT p, DWORD t, bool shown) { // true: a click has ended. The same message may come twice
+    if (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK) { down = shown; at = p; when = t; return false; } if (e != WM_LBUTTONUP || !down) return false; down = false; return shown && t - when < LONG_ && abs(p.x - at.x) <= MOVED && abs(p.y - at.y) <= MOVED; } };
 struct Turn { // how far the hand has moved, though the pointer is put back again and again: movements from before that may still be on their way
     enum { FAR_ = 80, STILL = 3 };
     static bool arrived(POINT p, POINT home, POINT last) { auto d = [](POINT a, POINT b) { return abs(a.x - b.x) + abs(a.y - b.y); }; return d(p, home) < d(p, last); }
@@ -106,6 +109,7 @@ static void see(MSG* m, bool taken) { // twice for most messages: from the hook 
     UINT e = m->message; if (e < WM_MOUSEFIRST || e > WM_MOUSELAST) return; noattack::see(e, taken); static MSG was; if (e == WM_MOUSEMOVE && was.message == e && was.lParam == m->lParam && was.wParam == m->wParam && was.time == m->time && was.hwnd == m->hwnd) { if (taken) was.message = 0; return; }
     if (e == WM_MOUSEMOVE && taken && m->hwnd == g_wnd && m->wParam >> 16 != MARK && g_view != 2) follow(m->pt, (ULONG_PTR)GetMessageExtraInfo() == g_tag);
     if (e == WM_MOUSEMOVE && m->wParam >> 16 == MARK) { if (taken) g_waiting = 0; if (!own()) { m->message = WM_NULL; return; } POINT p = at(); m->lParam = client(p); m->pt = p; m->wParam = keys(); was = *m; return; }
+    if (static Tap tap; g_tells && taken && m->hwnd == g_wnd && (e == WM_LBUTTONDOWN || e == WM_LBUTTONDBLCLK || e == WM_LBUTTONUP) && (ULONG_PTR)GetMessageExtraInfo() != g_tag && tap.see(e, m->pt, m->time, !own() && cursor::shown())) g_taps++;
     if (m->hwnd != g_wnd || button(m, taken) || !own()) return; if (e == WM_MOUSEMOVE) { static LPARAM last; if (taken && m->lParam != last) { last = m->lParam; g_dropped++; if (g_view) viewMoved(m->pt); if (g_view != 2) hand(m, e); } m->message = WM_NULL; return; }
     POINT p = at(); m->pt = p; m->lParam = e == WM_MOUSEWHEEL || e == WM_MOUSEHWHEEL ? MAKELPARAM(p.x, p.y) : client(p); // a button is pressed where the client believes the pointer to be
 }

@@ -1,0 +1,77 @@
+// Targets with mouse and keyboard, beside our hotbars (docs/targeting.md): Tab is the next enemy, Shift and Tab the one before, and a click on somebody makes them the target. Nothing here attacks, or turns the view or the character.
+// The DLL says when (src/keymap.h, src/mouse.h); who is near comes from the client's own announcements, as in SwlPadTarget, which does this for the controller.
+import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
+class SwlPadDeskTarget {
+    static var PREV:Number = 2; static var NEXT:Number = 3; static var CLICK:Number = 12; static var RANGE:Number = 40; // the numbers of the DLL, all below those of items; metres
+    static var TAG:Number = 141; static var SLIM:Number = .3; static var TALL:Number = 60; // the place of the name above a head; half as wide as this share of the height; how tall somebody is on the screen if their feet are not told
+    var host:SwlPadDesk; var seen:Object; var refused:Object; var picked:ID32; var got:Boolean; var due:Number; var why:String; var tags:Array; var tagsAt:Number; var askedAt:Number; var foe:String; var friend:String; var changedAt:Number; var taken:ID32; var spot:Object; var on_:Boolean; var keep:Number; // spot: a click with the pointer of the game, for which we wait whether the game takes somebody by itself
+    function SwlPadDeskTarget(h:SwlPadDesk) { host = h; seen = {}; refused = {}; tags = []; due = tagsAt = changedAt = keep = 0; why = foe = friend = ""; got = on_ = false; VicinitySystem.SignalDynelEnterVicinity.Connect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Connect(remove, this); Nametags.SignalNametagAdded.Connect(add, this); Nametags.SignalNametagAddedToHatelist.Connect(add, this); }
+    function stop():Void { VicinitySystem.SignalDynelEnterVicinity.Disconnect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Disconnect(remove, this); Nametags.SignalNametagAdded.Disconnect(add, this); Nametags.SignalNametagAddedToHatelist.Disconnect(add, this); untag(); }
+
+    // ---- settings ----
+    function usual(k:String):Number { // what counts while nothing is in the file. As in src/mapper.h, also that the two names of the first trial (FreeClicks, ClickWay) still count
+        if (k == "TabKey" || k == "ClickTarget") return 1; if (k == "KeepTarget") return host.num("TabKey") != 0 || host.num("ClickTarget") != 0 ? 1 : 0; if (k != "ViewButton" && k != "NoAttack") return undefined; return host.num("FreeClicks") != 0 && (host.num("ClickWay") == 2) == (k == "NoAttack") ? 1 : 0;
+    }
+    static function rows():Array { // for the window, see SwlPadDeskPage.rows
+        return [{k:"TabKey", name:"Tab is the next enemy", kind:"b", about:"With Shift the one before. It only chooses and never attacks, and only among enemies on the screen. Off: Tab is the potion, as in the game. The potion is on the first hotbar, too."},
+            {k:"ClickTarget", name:"A click on somebody makes them your target", kind:"b", about:"While there is a pointer: with Alt, or always if the right button turns the view. It never attacks. If people stand close together, Tab helps."},
+            {k:"KeepTarget", name:"Your enemy stays the target", kind:"e", list:[0, 1, 2], words:["No", "Until another", "Until you change"], about:"Until another: until you aim at somebody else. No: as in the game, which drops the one you chose after half a second."},
+            {k:"NoAttack", name:"Clicks do not attack", kind:"b", about:"Not tried in the game yet. A click still talks and opens doors, and the view stays on the mouse. The two abilities of the mouse buttons are on the first hotbar, with their keys."},
+            {k:"ViewButton", name:"The right button turns the view", kind:"b", about:"Not tried in the game yet. The pointer is always there, and the view turns only while you hold the right button. No click attacks, talks or opens; F talks and opens."}];
+    }
+    function config():Void { on_ = host.num("TabKey") != 0 || host.num("ClickTarget") != 0; keep = host.num("KeepTarget"); }
+
+    // ---- who is there ----
+    static function real(id:ID32):Boolean { return id != undefined && !id.IsNull(); }
+    static function key(id:ID32):String { return real(id) ? id.GetType() + "_" + id.GetInstance() : ""; }
+    static function said(id:ID32):String { return !real(id) ? "nobody" : id.IsPlayer() ? "a player" : String(Character.GetCharacter(id).GetName()); } // for the log, which other people may get to read
+    function add(id:ID32):Void { if (real(id) && id.GetType() == _global.Enums.TypeID.e_Type_GC_Character) seen[key(id)] = id; }
+    function remove(id:ID32):Void { delete seen[key(id)]; delete refused[key(id)]; }
+    function ask():Void { // we were loaded after they had come near: name tags for a moment, to hear of them again
+        askedAt = getTimer(); var P:Object = _global.com.GameInterface.PvPMinigame.PvPMinigame; var a:Array = ["ShowVicinityNPCNametags"]; if (P.InPvPPlayfield() != true && P.InMatchPlayfield() != true) a.push("ShowVicinityPlayerNametags"); for (var i:Number = 0; i < a.length; i++) if (!DistributedValue.GetDValue(a[i], false)) { DistributedValue.SetDValue(a[i], true); tags.push(a[i]); tagsAt = host.tick; } Nametags.RefreshNametags();
+    }
+    function untag():Void { while (tags.length) DistributedValue.SetDValue(String(tags.pop()), false); }
+    static function good(p:Object):Boolean { return p != undefined && !isNaN(p.x) && !isNaN(p.y) && p.x > -9000; } // -90000: behind the camera
+    function enemies():Array { // those on the screen, from left to right
+        var o:Array = []; var v:Object = Stage["visibleRect"]; var gone:Array = []; var no:Object = {dead:0, other:0, far:0, hidden:0, outside:0, refused:0}; var n:Number = 0; for (var k:String in seen) {
+            n++; var c:Object = Character.GetCharacter(seen[k]); if (c == undefined) { gone.push(k); continue; } if (getTimer() - refused[k] < 10000) { no.refused++; continue; } if (c.IsClientChar() || !c.IsEnemy()) { no.other++; continue; } if (c.IsDead()) { no.dead++; continue; } var far:Number = c.GetDistanceToPlayer(); if (far > RANGE) { no.far++; continue; } if (!c.IsRendered()) { no.hidden++; continue; }
+            var p:Object = c.GetScreenPosition(); if (!good(p) || p.x < 0 || p.y < -v.height / 4 || p.x > v.width || p.y > v.height) { no.outside++; continue; } o.push({id:seen[k], x:p.x, far:far}); }
+        while (gone.length) delete seen[gone.pop()]; why = n + " near"; for (var r:String in no) if (no[r] != 0) why += ", " + r + " " + no[r]; o.sortOn("x", Array.NUMERIC); return o;
+    }
+    function under(px:Number, py:Number):ID32 { // whoever stands at this place of the screen: from the name above the head down to the feet. The client itself can only tell what is under the reticle
+        var v:Object = Stage["visibleRect"]; px -= v.x; py -= v.y; var best:ID32; var least:Number; for (var k:String in seen) {
+            var c:Object = Character.GetCharacter(seen[k]); if (c == undefined || c.IsClientChar() || c.IsDead() || !c.IsRendered()) continue; if (c.IsPet() && !c.IsEnemy()) continue; var far:Number = c.GetDistanceToPlayer(); if (far > RANGE) continue; var top:Object = c.GetScreenPosition(TAG); if (!good(top)) continue;
+            var feet:Object = c.GetScreenPosition(_global.Enums.AttractorPlace.e_Ground); var h:Number = good(feet) ? feet.y - top.y : 0; var x:Number = h < 8 ? top.x : (top.x + feet.x) / 2; if (h < 8) h = TALL; var half:Number = Math.max(14, h * SLIM); var off:Number = Math.abs(px - x); if (off > half + 6 || py < top.y - 14 || py > top.y + h + 8) continue;
+            var s:Number = off / half + far / RANGE; if (best == undefined || s < least) { best = seen[k]; least = s; } }
+        return best;
+    }
+
+    // ---- choosing ----
+    function use(n:Number):Void { // from the DLL: one press, one step
+        if (host.arranging || host.page.asks) return; if (n == PREV || n == NEXT) step(n == PREV ? -1 : 1); else if (n == CLICK && host.num("ClickTarget") != 0 && !host.circle && !host.held && !CharacterBase.IsInReticuleMode() && open(_root._xmouse, _root._ymouse)) { look(); spot = {x:_root._xmouse, y:_root._ymouse, at:getTimer()}; }
+    }
+    static function open(x:Number, y:Number):Boolean { var M:Object = _global.Mouse; return M.getTopMostEntity == undefined || M.getTopMostEntity(x, y, false) == undefined; } // nothing of the interface is there: the client asks the same before it gives a click to the world
+    function click(x:Number, y:Number):Void { // while the game aims and the pointer is ours. The game hears nothing of this click
+        if (host.num("ClickTarget") == 0 || !open(x, y)) return; var id:ID32 = under(x, y); if (id != undefined) choose(id, "a click");
+    }
+    function step(d:Number):Void {
+        var now:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); var a:Array = enemies(); if (!a.length && !(getTimer() - askedAt < 10000)) { ask(); a = enemies(); } if (!a.length) { SwlPadDesk.say("target: Tab found nobody (" + why + ")"); return; }
+        var at:Number = -1; var i:Number; for (i = 0; i < a.length; i++) if (real(now) && a[i].id.Equal(now)) at = i;
+        if (at >= 0) at = (at + d + a.length) % a.length; else { var mid:Number = Stage["visibleRect"].width / 2; var least:Number; for (i = 0; i < a.length; i++) { var s:Number = Math.abs(a[i].x - mid) / mid + a[i].far / RANGE / 2; if (at < 0 || s < least) { at = i; least = s; } } } // none yet: the one ahead, rather a near one
+        choose(a[at].id, "Tab, " + (at + 1) + " of " + a.length + " (" + why + ")");
+    }
+    function choose(id:ID32, how:String):Void { got = false; picked = id; spot = undefined; due = host.tick + 30; TargetingInterface.SetTarget(id); SwlPadDesk.say("target: " + said(id) + ", by " + how); }
+    function look():Void { var me:Character = Character.GetClientCharacter(); var a:String = key(me.GetOffensiveTarget()); var b:String = key(me.GetDefensiveTarget()); if (a == foe && b == friend) return; var mine:String = key(picked); if (a != foe && a != "" && a != mine) { changedAt = getTimer(); taken = me.GetOffensiveTarget(); } else if (b != friend && b != "" && b != mine) { changedAt = getTimer(); taken = undefined; } foe = a; friend = b; } // has the game taken somebody? taken: an enemy
+    function settle():Void { // a click with the pointer of the game: it may have taken somebody by itself, and knows better who was there. Choosing the same one again only marks them as yours (src/keep.h)
+        look(); var s:Object = spot; spot = undefined; if (changedAt > s.at - 400) { if (taken != undefined) choose(taken, "the game's click"); return; }
+        var id:ID32 = under(s.x, s.y); if (id != undefined) choose(id, "a click with the game's pointer");
+    }
+    function lost():Void { // the reticle cannot take a kept target away, so let go of one that is of no more use
+        var f:ID32 = Character.GetClientCharacter().GetOffensiveTarget(); if (!real(f) || (keep != 1 && !f.Equal(picked))) return; var c:Object = Character.GetCharacter(f); if (c == undefined) return; var far:Number = c.GetDistanceToPlayer(); if (!c.IsDead() && far <= RANGE + 5) return;
+        SwlPadDesk.say("target: let go of " + said(f) + ", " + (c.IsDead() ? "dead" : Math.round(far) + "m away")); picked = undefined; due = 0; TargetingInterface.SetTarget(new ID32(0, 0));
+    }
+    function frame(tick:Number):Void {
+        if (tags.length && tick - tagsAt > 15) untag(); if (on_ && askedAt == undefined && tick > 60) ask(); if (spot != undefined && getTimer() - spot.at > 120) settle(); if (tick % 6 == 3) { if (on_) look(); if (keep != 0) lost(); }
+        if (due == 0) return; var me:Character = Character.GetClientCharacter(); var a:ID32 = me.GetOffensiveTarget(); var b:ID32 = me.GetDefensiveTarget(); if ((real(a) && a.Equal(picked)) || (real(b) && b.Equal(picked))) got = true; if (tick < due) return; due = 0; if (!got) { refused[key(picked)] = getTimer(); SwlPadDesk.say("target: " + said(picked) + " never became the target"); } // some cannot be targets: Tab leaves them out for a while
+    }
+}
