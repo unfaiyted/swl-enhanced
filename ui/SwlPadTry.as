@@ -9,7 +9,7 @@ class SwlPadTry {
     function row(key:String):Void { // the setting that is chosen now; undefined: none, or the window is closed
         var now:Array = parts(key); word = key == undefined ? "" : key.split(".")[0]; if (now.join() == lit.join()) return; var was:Array = lit; lit = now; var i:Number;
         for (i = 0; i < was.length; i++) if (!has(was[i])) one(was[i], false); for (i = 0; i < now.length; i++) { var old:Boolean = false; for (var j:Number = 0; j < was.length; j++) if (was[j] == now[i]) old = true; if (!old) one(now[i], true); }
-        held = moved == true; moved = false; if (key != undefined) aim(STEPS);
+        held = moved == true || (px != undefined && (_root._xmouse != px || _root._ymouse != py)); /* the click can come before our next step */ moved = false; if (key != undefined) aim(STEPS);
     }
     function one(p:String, v:Boolean):Void { if (p == "Quests") host.tracker.preview(v); else if (p == "Frames") host.frames.preview(v); else if (p == "Party") host.party.preview(v); else if (p == "Cast") host.cast.preview(v); else if (p == "Dodge") host.dodge.preview(v); else if (p == "Loot") host.gains.preview(v); }
     function clips():Array {
