@@ -25,13 +25,13 @@ static ID3D11Texture2D* g_copy; static ID3D11DeviceContext* g_ctx; static DXGI_F
 static void drop() { g_map.pData = 0; if (g_copy) g_copy->Release(); if (g_ctx) g_ctx->Release(); g_copy = 0; g_ctx = 0; }
 static void failed(const char* s, HRESULT r = 0) { snprintf(g_why, sizeof g_why, r ? "%s (%08lx)" : "%s", s, r); drop(); g_shot = FAILED; }
 static bool ready() { AddonStageState s; s.size = sizeof s; S->state(H, &s); return s.live && s.ready && s.front; }
-static bool plays() { AddonStageState s; s.size = sizeof s; S->state(H, &s); return !s.live && s.front; }
+static bool plays() { AddonStageState s; s.size = sizeof s; S->state(H, &s); return s.front; }
 static void let() { if (g_map.pData) g_ctx->Unmap(g_copy, 0); drop(); } // the game's drawing thread only
 static int bytes(DXGI_FORMAT f) { // 1 red first, 2 blue first, 3 ten bits a colour
     switch (f) { case DXGI_FORMAT_R8G8B8A8_UNORM: case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB: case DXGI_FORMAT_R8G8B8A8_TYPELESS: return 1; case DXGI_FORMAT_B8G8R8A8_UNORM: case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB: case DXGI_FORMAT_B8G8R8A8_TYPELESS: case DXGI_FORMAT_B8G8R8X8_UNORM: case DXGI_FORMAT_B8G8R8X8_UNORM_SRGB: return 2; case DXGI_FORMAT_R10G10B10A2_UNORM: return 3; default: return 0; }
 }
 static void copy(IDXGISwapChain* sc) {
-    let(); if (!(g_asIs ? plays() : ready())) return failed(g_asIs ? "the game is not in front, or the stage is on" : "the stage is off, or names are not hidden yet"); ID3D11Texture2D *bb = 0, *flat = 0; ID3D11Device* dev = 0; HRESULT r;
+    let(); if (!(g_asIs ? plays() : ready())) return failed(g_asIs ? "the game is not in front" : "the stage is off, or names are not hidden yet"); ID3D11Texture2D *bb = 0, *flat = 0; ID3D11Device* dev = 0; HRESULT r;
     if (FAILED(r = sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) || FAILED(r = sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) { if (bb) bb->Release(); return failed("no picture", r); }
     D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); g_pw = d.Width; g_ph = d.Height; g_fmt = d.Format; dev->GetImmediateContext(&g_ctx); D3D11_TEXTURE2D_DESC t = d; t.SampleDesc = {1, 0}; t.MipLevels = t.ArraySize = 1; t.MiscFlags = 0; t.CPUAccessFlags = 0; t.Usage = D3D11_USAGE_DEFAULT; t.BindFlags = D3D11_BIND_RENDER_TARGET;
     if (!bytes(d.Format)) { bb->Release(); dev->Release(); snprintf(g_why, sizeof g_why, "unknown kind of picture, %d", d.Format); drop(); g_shot = FAILED; return; }
@@ -89,12 +89,10 @@ static bool save(const char* name, char* why, int cap) { // and lets go of g_rgb
 static bool shoot(const char* name, char* why, int cap) {
     const char* bad = photo::named(name); if (!bad && !ready()) bad = "the stage is off, or names are not hidden yet"; if (bad) { snprintf(why, cap, "%s", bad); return false; } return take(false, why, cap) && save(name, why, cap);
 }
-static bool look(const char* words, std::string* more, char* why, int cap) { // tools/dev shot: as it is, nothing opened and nothing hidden. The core has to know where the chat is, before and also after: what our interface says about it arrives a little late. Then that place is covered, here, before anything is written
-    auto no = [&](const char* s) { std::vector<BYTE>().swap(g_rgb); snprintf(why, cap, "%.*s", (int)strcspn(s, "\n"), s); return false; }; photo::Ask a; if (const char* bad = photo::parse(words, &a)) return no(bad);
-    int at[4], now[4]; unsigned told, then; auto place = [&](const char* w, int* p, unsigned* n) { return dev(w) && sscanf(g_reply, "chat=%d %d %d %d\ntold=%u", p, p + 1, p + 2, p + 3, n) == 5 && *n; }; auto reason = [&] { return !strncmp(g_reply, "text=", 5) ? g_reply + 5 : "nobody knows where the chat is"; };
-    if (!place("look", at, &told)) return no(reason()); g_signed = 1; if (!take(true, why, cap)) return no(std::string(why).c_str()); LONG fps = g_fps; if (WaitForSingleObject(g_end, fps > 0 ? std::min(4000L, 500 + 15000 / fps) : 1500) == WAIT_OBJECT_0) return no("switched off");
-    if (!place("looked", now, &then)) return no(reason()); if (then != told || memcmp(at, now, sizeof at)) return no("the chat has moved just now, once more"); bool hid = photo::cover(g_rgb.data(), g_pw, g_ph, at); photo::cut(g_rgb, &g_pw, &g_ph, a); if (!save(a.name.c_str(), why, cap)) return false;
-    *more = "file=" + a.name + ".bmp\npicture=" + std::to_string(g_pw) + "x" + std::to_string(g_ph) + "\nchat=" + (hid ? "covered" : "not shown") + "\n"; return true;
+static bool look(const char* words, std::string* more, char* why, int cap) { // tools/dev shot: the game as it is, nothing opened, nothing hidden. Asked again afterwards: nobody may have been in the world any more when it was taken
+    auto no = [&](const char* s) { std::vector<BYTE>().swap(g_rgb); snprintf(why, cap, "%.*s", (int)strcspn(s, "\n"), s); return false; }; auto may = [](const char* w) { return dev(w) ? 0 : !strncmp(g_reply, "text=", 5) ? g_reply + 5 : "not now"; }; photo::Ask a; if (const char* bad = photo::parse(words, &a)) return no(bad);
+    if (const char* bad = may("look")) return no(bad); g_signed = 1; if (!take(true, why, cap)) return false; if (const char* bad = may("looked")) return no(bad);
+    photo::cut(g_rgb, &g_pw, &g_ph, a); if (!save(a.name.c_str(), why, cap)) return false; *more = "file=" + a.name + ".bmp\npicture=" + std::to_string(g_pw) + "x" + std::to_string(g_ph) + "\n"; return true;
 }
 
 // ---------- commands ----------

@@ -15,6 +15,9 @@ static bool run(const AddonHost*, const char* words, char* answer, int size) { /
     if (size > 0) lstrcpynA(answer, why, size); ReleaseSRWLockExclusive(&g_turn); return ok;
 }
 static void state(const AddonHost*, AddonStageState* s) { int n = s->size; AcquireSRWLockShared(&g_lock); if (n > 0 && n <= (int)sizeof g_state) memcpy(s, &g_state, n); ReleaseSRWLockShared(&g_lock); s->size = n; if (g_gone && n >= (int)sizeof g_state) s->live = s->ready = s->shooting = 0; }
+static void rests(bool front) { // with the game's own controls, every time round: there is no stage, and nobody waits for one
+    AcquireSRWLockExclusive(&g_lock); g_state.front = front; if (g_phase == 1) { g_result = -1; lstrcpynA(g_said, "only with the controller's interface", sizeof g_said); } ReleaseSRWLockExclusive(&g_lock); InterlockedCompareExchange(&g_phase, 3, 1);
+}
 static bool dev(const AddonHost*, const char*, char*, int); // devhand.h
 static const AddonStage g_face = {2, run, state, dev};
 static const AddonStage* offer(const AddonHost* h, int version) { return !strcmp(h->name, "stage") && (version == 1 || version == 2) ? &g_face : 0; } // an addon only runs while it is switched on

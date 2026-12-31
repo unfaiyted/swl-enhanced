@@ -1,5 +1,5 @@
 // The developer's commands, docs/stage.md: tools/dev runs our own chat commands and gets their answers. No Windows calls, so it is tested natively; devhand.h is the rest.
-// What is not listed here cannot be done, whatever the tool asks for. No command of the client is here, nothing that says something to others, walks, targets or uses an ability.
+// What is not listed here cannot be done, whatever the tool asks for. No command of the client is here but /reloadui, nothing that says something to others, walks, targets or uses an ability.
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
@@ -9,7 +9,7 @@
 #include <vector>
 #include "mapper.h"
 namespace dev {
-enum Where { ADDON, UI, MODE, SET }; // who does it: the addon that has the command; our interface; the core itself
+enum Where { ADDON, UI, SMALL, MODE, SET }; // who does it: the addon that has the command; our interface; the small one for mouse and keyboard; the core itself
 enum { CALM = 1,   // changes the picture or opens something: not in a fight, nor while nobody can tell
        YES = 2,    // replaces or puts away something of the player's: only with --yes
        ALONE = 4,  // cannot be put back: not in a sequence
@@ -25,13 +25,15 @@ static const Rule RULES[] = {
     {"rumble", "", ADDON, 0, 10, 1500}, {"rumble", "test", ADDON, CALM, 180, 6000}, {"rumble", "test *", ADDON, CALM, 120, 6000}, {"rumble", "stop", ADDON, STOPS | SILENT, 5, 1500},
     {"status", "", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"status", "clock", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"status", "fps", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"status", "ping", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"status", "zone", ADDON, CALM | ALONE | SILENT, 5, 1500}, {"status", "target", ADDON, CALM | ALONE | SILENT, 5, 1500},
     {"pad", "cost", UI, 0, 60, 1500}, {"pad", "cost #", UI, 0, 30, 1500}, // the time measured comes on top
+    {"page", "open *", SMALL, CALM, 10, 1500}, {"page", "tab *", SMALL, CALM, 10, 1500}, {"page", "row *", SMALL, CALM, 10, 1500}, {"page", "close", SMALL, 0, 10, 1500}, // of the small interface, only to look at: ui/SwlPadSmallDev.as
     {"padmode", "game", MODE, CALM, 10, 1500}, {"padmode", "controller", MODE, CALM, 10, 1500},
+    {"reloadui", "", MODE, CALM, 45, 1500}, // the client's own, and the only thing here that presses a key: always the same one, as AutoReload does. The player has allowed it
     {"set", "* *", SET, CALM, 20, 3000}, // "set perf.Cores 1"
 };
 static const char* const SETTABLE[] = {"perf", "looks", "watch", "status"}; // the addons whose settings "set" may change. Not stage: nobody but the player switches the commands on
 inline bool settable(const char* a) { for (auto s : SETTABLE) if (!strcmp(s, a)) return true; return false; }
 static const struct { const char *start, *why; } REFUSED[] = { // the reason, where there is more to say than "not on the list"
-    {"perf heaps", "it can make the game stand still"}, {"reloadui", "it is the client's own, and all we could do is press a key for it. Our interface alone starts anew with: padmode game, then padmode controller"},
+    {"perf heaps", "it can make the game stand still"},
     {"watch ", "a note is for the player"}, {"padmode", "say which: padmode game, padmode controller"}, {"padsettings", "tools/stage opens our screens"}, {"padaddons", "tools/stage opens our screens"}, {"padhud", "tools/stage opens our screens"}, {"pad", "of /pad only cost; tools/stage opens our screens"},
     {"padfollow", "nobody walks for the player"}, {"follow", "nobody walks for the player"}, {"note", "these are the player's notes"}};
 
@@ -60,13 +62,13 @@ inline bool parse(const char* s, Order* o, std::string* why) { // what a file sa
     for (auto& r : REFUSED) if (!o->line.compare(0, strlen(r.start), r.start)) return no("not allowed, " + std::string(r.why)); return no("not on the list, so not allowed. tools/dev list shows it");
 }
 inline std::string list() { // for the tool
-    std::string o; for (auto& r : RULES) { std::string l = r.name; if (*r.words) { l += ' '; for (const char* p = r.words; *p; p++) l += *p == '*' ? "<word>" : *p == '+' ? "<words>" : *p == '#' ? "<5 to 300>" : std::string(1, *p); } if (r.where == SET) l = "set <addon>.<setting> <value>"; if (r.flags & YES) l += " --yes"; if (r.flags & CALM) l += "   (not in a fight)"; if (r.flags & ALONE) l += "   (not in a sequence)"; o += "line=" + l + "\n"; } return o;
+    std::string o; for (auto& r : RULES) { std::string l = r.name; if (*r.words) { l += ' '; for (const char* p = r.words; *p; p++) l += *p == '*' ? "<word>" : *p == '+' ? "<words>" : *p == '#' ? "<5 to 300>" : std::string(1, *p); } if (r.where == SET) l = "set <addon>.<setting> <value>"; if (r.flags & YES) l += " --yes"; if (r.flags & CALM) l += "   (not in a fight)"; if (r.flags & ALONE) l += "   (not in a sequence)"; if (r.where == SMALL) l += "   (only with the game's own controls)"; o += "line=" + l + "\n"; } return o;
 }
 
 // The answer to one command: the lines the one who does it writes from then on, until nothing more is to come
 struct Job {
     enum { MOST = 400, MARGIN = 90000 }; unsigned id = 0; bool on = false, more = false; const Rule* rule = 0; std::string line, who, note; std::vector<std::string> lines; uint32_t last = 0, from = 0, limit = 0; int want = 0, got = 0; // more: it has said that there is more to come. want, got: results of a comparison. note: why it ended, if not by itself
-    void begin(const Order& o, const char* whose, uint32_t t) { unsigned n = id + 1; *this = Job(); id = n; on = true; rule = o.rule; line = o.line; who = whose; from = last = t; limit = rule->secs * 1000u + o.n * 1000u; more = rule->where == UI; }
+    void begin(const Order& o, const char* whose, uint32_t t) { unsigned n = id + 1; *this = Job(); id = n; on = true; rule = o.rule; line = o.line; who = whose; from = last = t; limit = rule->secs * 1000u + o.n * 1000u; more = rule->where == UI || rule->where == SMALL; }
     void end(const char* why) { if (!on) return; on = false; note = why; }
     static bool has(const std::string& s, const char* w) { return s.find(w) != s.npos; }
     void longer(const std::string& s, const char* before, uint32_t t) { // "... 5 min 20 s": twice that, as pairs are taken again
@@ -76,7 +78,7 @@ struct Job {
         if (!s.compare(0, 19, "Perf: counting for ")) begins = more = true, want = 0;
         else if (!s.compare(0, 16, "Perf: comparing ")) { begins = more = true; got = 0; want = 0; size_t e = s.find(" min "); if (e == s.npos) want = 9999, limit = 6 * 3600 * 1000; /* so many that it took more than one line */ else { for (size_t i = 0; i < e; i++) want += s[i] == ','; longer(s, " min ", t); } }
         else if (!s.compare(0, 6, "Perf: ") && has(s, " rounds of ")) { begins = more = true; want = 0; int n = 0, c = 0; if (sscanf(s.c_str(), "Perf: %d rounds of %d", &n, &c) == 2 && n > 0 && n < 1000 && c > 0 && c < 1000) { from = t; limit = (uint32_t)(n * c) * 2000u + MARGIN; } }
-        if (begins || !more || rule->where == UI) return;
+        if (begins || !more || rule->where == UI || rule->where == SMALL) return;
         if (rule->flags & LASTS) { if (want) { if (has(s, "For information only") || has(s, "stopped before the first pair")) got++; if (got >= want || has(s, "Perf: done.") || has(s, "stopped") || has(s, "giving up")) more = false; } else if (has(s, "long frames cost") || has(s, "so this ends") || has(s, "too few to say")) more = false; }
         else if (!s.compare(0, 6, "Perf: ")) more = false; // what "counting" had announced
     }
@@ -94,9 +96,7 @@ inline bool kept(const std::string& t, std::vector<Kept>* k, int* mode) {
 }
 
 // Whoever plays: is this a moment in which something may change?
-struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1; uint32_t padAt = 0; bool padUsed = false; int chat[4] = {}; unsigned told = 0; }; // fight: -1 nobody knows. padAt: when the controller was used last, if ever. chat: where our chat window is, in 1/10000, all 0 if it is not shown; told: 0 if that is not known or the game's own may be seen, else another number whenever something was said about it
-inline const char* unseen(const Facts& f, bool live) { // why there can be no picture of the game as it is. What people write must not be in one, so in doubt there is none
-    if (!f.world) return "no character is in the world"; if (!f.front) return "the game is not in front"; if (live) return "the stage is on: tools/stage shot takes that picture"; if (f.mode) return "with the game's own controls its chat window shows, and nobody knows where that is";
-    if (f.screen == 14 || f.screen == 15 || f.screen == 25) return "what people write is on the screen: chat, keyboard or cabal is open"; return f.told ? 0 : "it is not certain where the chat is. Our chat window has to stand in for the game's: Settings > Chat, and some lines must have come"; }
+struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1; uint32_t padAt = 0; bool padUsed = false; }; // fight: -1 nobody knows. padAt: when the controller was used last, if ever.
+inline const char* unseen(const Facts& f) { return !f.world ? "no character is in the world" : !f.front ? "the game is not in front" : 0; } // why there can be no picture of the game: nothing of the login or the account may be in it, and nothing of the desktop
 inline const char* uncalm(const Facts& f) { return !f.world ? "no character is in the world" : !f.front ? "the game is not in front, so a fight could not be seen" : f.fight < 0 ? "it is not known whether there is a fight; the interface says so within some seconds" : f.fight ? "not in a fight" : 0; }
 }

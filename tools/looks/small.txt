@@ -1,0 +1,31 @@
+# The page of the small UI for mouse and keyboard, only with the game's own controls (/padmode game): its two lists, and Perf, tab by tab, with a row marked in each: tools/dev run tools/looks/small.txt
+wait still
+page open settings
+shot small-settings
+page open addons
+wait 1
+shot small-addons
+page open perf
+wait 3
+shot small-perf
+page tab 1
+page row 4
+wait 1
+shot small-perf-1
+page tab 2
+page row 4
+wait 1
+shot small-perf-2
+page tab 3
+page row 4
+wait 1
+shot small-perf-3
+page tab 4
+page row 4
+wait 1
+shot small-perf-4
+page tab 5
+page row 4
+wait 1
+shot small-perf-5
+page close

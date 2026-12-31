@@ -20,7 +20,6 @@ static volatile int g_window; static volatile bool g_escape; // something of our
 static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
 static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
-static volatile LONG g_areaTold; static DWORD g_areaAt; static void placed(const int* a) { static LONG n; g_areaTold = 0; for (int i = 0; i < 4; i++) g_area[i] = a ? a[i] : 0; g_areaAt = GetTickCount(); if (a) g_areaTold = ++n; } // g_areaTold: 0 not known, else another number each time
 static bool (*g_holds)(int); static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
 static void open(const wchar_t* s, char how = 0, const char* why = "key") {

@@ -5,11 +5,11 @@
 #   tools/dev state                zone, fight, window, frames a second, how many seconds nobody has touched anything ...
 #   tools/dev wait still [120]     until the character stands, no fight, no window, nobody touches anything; so many seconds at most
 #   tools/dev run FILE             a sequence, "-": from here. A command a line, also "wait 20", "wait still", "shot NAME" and steps of tools/stage ("stage open bags"). At its end, or if it is broken off, the settings are as before. Some are in tools/looks/
-#   tools/dev shot [NAME] [part=0,0,500,500] [half]   the game as it is now, into build/looks/: nothing opened, the chat covered. The part: left, top, width, height in thousandths
+#   tools/dev shot [NAME] [part=0,0,500,500] [half]   the game as it is now, into build/looks/: nothing opened, also while somebody plays. The part: left, top, width, height in thousandths
 #   tools/dev pair cores [part=...] [half]            one switch of perf off and on, from the same place with hands off, and where the two pictures differ
 #   tools/dev answer               the answer to the last command, again or while it is still coming
 #   tools/dev stop                 ends what is running
-# STAGE_DIR: the addon's folder. LOOKS_OUT: where pictures go. They are only to look at: names may be in them.
+# STAGE_DIR: the addon's folder. LOOKS_OUT: where pictures go. They are only to look at: names and chat may be in them.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ME=dev; . "$root/tools/ask.sh"; O="${LOOKS_OUT:-$root/build/looks}"; STAGED=""; SKIP=""; TRIES=160 # 8 seconds: the addon answers at once, or it is not there
 [ $# -gt 0 ] || { sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 ask() { send dev "$@"; }; words() { [[ "$*" != *[![:print:]]* ]] && [ ${#1} -le 120 ] || die "one line of plain letters, 120 at most"; }
@@ -22,13 +22,13 @@ still() { # false: that moment did not come
 }
 rest() { local end=$((SECONDS + $1)); while [ $SECONDS -lt $end ]; do sleep 1; beat || return 1; done; }
 beat() { ask ping || { echo "dev: $(get text)" >&2; return 1; }; [ "$(get seq)" = 1 ] || { echo "dev: the sequence was ended in the game" >&2; return 1; }; } # it goes on only as long as it hears from us
-# ---------- pictures ----------
+# ---------- pictures: as the game is, with names and chat, so only to look at ----------
 shotargs() { # NAME [part=...] [half], as the addon wants it, into S; false if it is no such thing
     local a name="" part="" half=""; for a in "$@"; do if [[ "$a" =~ ^part=([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4})$ ]]; then part=" part ${BASH_REMATCH[*]:1}"; elif [ "$a" = half ]; then half=" half"; elif [ -z "$name" ] && [[ "$a" =~ ^[a-z0-9][a-z0-9-]{0,47}$ ]]; then name="$a"; else return 1; fi; done; S="${name:-$(date +%H%M%S)}$part$half"
 }
-snap() { # S. The chat is covered by the addon, before it writes anything
-    local n="${S%% *}" k ok="" TRIES=300; for k in 1 2 3; do ask "shot $S" && { ok=1; break; }; case "$(get text)" in *"once more"*) ;; *) break;; esac; done; [ -n "$ok" ] || { echo "dev: no picture: $(get text)" >&2; return 1; }
-    local size=$(get picture) chat=$(get chat); mkdir -p "$O"; magick "$D/shots/$n.bmp" -strip -set comment "only to look at, names may be in it" "$O/.$n.png" && mv "$O/.$n.png" "$O/$n.png"; k=$?; rm -f "$D/shots/$n.bmp"; [ $k = 0 ] || { echo "dev: cannot turn it into a PNG" >&2; return 1; }; echo "$O/$n.png  $size, chat $chat"
+snap() { # S
+    local n="${S%% *}" k TRIES=300; ask "shot $S" || { echo "dev: no picture: $(get text)" >&2; return 1; }
+    local size=$(get picture); mkdir -p "$O"; magick "$D/shots/$n.bmp" -strip -set comment "only to look at, names may be in it" "$O/.$n.png" && mv "$O/.$n.png" "$O/$n.png"; k=$?; rm -f "$D/shots/$n.bmp"; [ $k = 0 ] || { echo "dev: cannot turn it into a PNG" >&2; return 1; }; echo "$O/$n.png  $size"
 }
 share() { magick "$1" "$2" -compose difference -composite -colorspace gray -threshold 6% -format '%[fx:100*mean]' info:; } # how much of the picture is different, in percent
 hands() { ask state || return 1; [ "$(get untouched)" -ge "$1" ] 2>/dev/null && [ "$(get moving)" = 0 ] || { echo "dev: somebody has touched something, so the pictures do not compare" >&2; return 1; }; }
@@ -40,7 +40,7 @@ print(next((k for k in on if k.lower() == w or k == names.get(w)), ''))
 P
 ); [ -n "$key" ] || die "perf has no switch $1"; shift; shotargs "${key,,}-off" "$@" || die "pair cores, part=0,0,500,500, half"; still 120 || exit 1; opened; s0=$SECONDS; order in "perf config" > /dev/null || exit 1
     for v in "off 0" "on 1" "again 0"; do order in "set perf.$key ${v#* }" && rest 4 || exit 1; shotargs "${key,,}-${v% *}" "$@"; snap || exit 1; done; hands $((SECONDS - s0)) || exit 1; finish; n="$O/${key,,}"
-    magick "$n-off.png" "$n-on.png" -compose difference -composite -evaluate multiply 6 "$n-diff.png"; echo "$n-diff.png  where they differ, six times as bright"; echo "different: $(share "$n-off.png" "$n-on.png") % of the picture between off and on, $(share "$n-off.png" "$n-again.png") % between off and off again"
+    magick "$n-off.png" "$n-on.png" -compose difference -composite -evaluate multiply 6 -set comment "only to look at, names may be in it" "$n-diff.png"; echo "$n-diff.png  where they differ, six times as bright"; echo "different: $(share "$n-off.png" "$n-on.png") % of the picture between off and on, $(share "$n-off.png" "$n-again.png") % between off and off again"
     [ -z "$(sed -n "/^\[$key\]/,/^\[/p" "$root/addons/perf/cards.ini" | grep -iE "next start|when it starts")" ] || echo "dev: $key seems to count only from the start of the game, so this may say nothing"
 }
 # ---------- steps of the stage in a sequence: through tools/stage, with its own lists, and its own end when anybody touches anything ----------

@@ -117,27 +117,24 @@ Only what is on the list in `src/dev.h`, in the DLL. The tool, and whatever is i
 | Allowed | |
 |---|---|
 | `perf`, `perf mark <word>`, `perf stop`, `perf shaders`, `perf config`, `watch`, `looks`, `rumble`, `rumble stop`, `pad cost`, `pad cost 60` | whenever a character is in the world |
-| `perf ab ...`, `perf try <switch>`, `perf config load <name>`, `perf show`, `set ...`, `status ...`, `watch show`, `rumble test`, `padmode game`, `padmode controller` | they change the picture or open something: not in a fight, and not while the game is behind another window, as a fight could not be seen then |
+| `perf ab ...`, `perf try <switch>`, `perf config load <name>`, `perf show`, `set ...`, `status ...`, `watch show`, `rumble test`, `padmode game`, `padmode controller`, `page ...` (small interface), `reloadui` | they change the picture or open something: not in a fight, and not while the game is behind another window, as a fight could not be seen then |
 | `perf config save <name>`, `perf shaders clear`, `clear all`, `restore` | they replace or put away something saved: only with `--yes` behind them |
 
-Everything else is refused: every command of the client, so nothing is said, sent, bought or used and nobody walks; `/perf heaps`, which can make the game stand still; a note for `/watch`; `/note`, `/padfollow`; our screens, which `tools/stage` opens; the switch for these commands. `/reloadui` as well: it is the client's, and we could only press a key for it.
+Everything else is refused: every command of the client but `/reloadui`, so nothing is said, sent, bought or used and nobody walks; `/perf heaps`, which can make the game stand still; a note for `/watch`; `/note`, `/padfollow`; our screens, which `tools/stage` opens; the switch for these commands.
 
-- Nothing goes through the chat line and no key is pressed. The addon's own function is called, as the chat does it. Only `pad cost` belongs to our interface and is handed to that, and `padmode` is a line in `swlpad.ini`.
+- Nothing goes through the chat line, and no key is pressed but for `reloadui`. The addon's own function is called, as the chat does it. Only `pad cost` belongs to our interface and is handed to that, and `padmode` is a line in `swlpad.ini`.
+- **`reloadui`** loads our interface anew, and that of the game with it. It waits up to 15 seconds for a calm moment: in front, in the world, no fight, no window or pointer, nobody types, walks or touches anything for a second. Then the core presses Ctrl+Shift+F1 once, the client's own key for it, as `AutoReload` does, but also without a controller and with the game's own controls. The answer comes when our interface has reported back, or says why nothing was done. The way that hands a written line to the client (`src/direct.h`) would not be simpler: it is on trial, needs our chat window, and an Enter as well. In a sequence what has to be put back is kept in a file by the core, so a reload does not touch it.
 - **What comes back** are the lines this addon writes while the answer is waited for. They are in your chat, too. Lines of the chat are never read, and the state has no names but that of the zone.
 - **One answer at a time.** Meanwhile only `perf stop` and `rumble stop` are taken. Each command has its time limit; a comparison gets twice the time it names.
 - While the stage is on or somebody is filmed, addons rest or must not be disturbed, and commands are refused. `pad cost` goes with the stage on: so the cost of an open window can be measured.
 
 ### Pictures
 
-`tools/dev shot [name] [part=left,top,width,height] [half]` takes the game's own picture as it is at that moment, also while you play: nothing is opened or pressed. It goes to `build/looks/`, which git leaves out, and the tool prints its path and size. `part` is in thousandths of the picture, `half` makes it half as large. The game's drawing thread only copies the picture on the graphics card and hands it over some frames later; the work is done on the addon's thread. A picture takes about a second, as the place of the chat is asked for again afterwards.
+`tools/dev shot [name] [part=left,top,width,height] [half]` takes the game's own picture as it is at that moment, also while you play: nothing is opened or pressed. It goes to `build/looks/`, which git leaves out, and the tool prints its path and size. `part` is in thousandths of the picture, `half` makes it half as large. The game's drawing thread only copies the picture on the graphics card and hands it over some frames later; the work is done on the addon's thread.
 
-**These pictures are only to look at.** Names over heads, your own notes and whatever the game's windows show may be in them. They carry a mark, and a release with one is refused; for the README there are `tools/stage` and `tools/shoot`.
+**These pictures are only to look at, on this computer.** Nothing is hidden in them: names over heads, the chat, your notes and whatever the game's windows show can be there. They are for finding out whether a change came out right, never for others. They carry a mark, and a release with one is refused; for the README there are `tools/stage` and `tools/shoot`, which hide the chat and replace names. The chat is never read or written down as text.
 
-**The chat is never in one.** The place of our chat window is covered by the addon before anything is written, whatever part is asked for, and the tool cannot switch that off. There is no picture:
-
-- when it is not certain where the chat is: our chat window is switched off or has not begun, or the game's own may be seen. Nobody knows the place of that one, so with the game's own controls there is no picture at all;
-- with the chat, the keyboard or the cabal open, as people write there. A letter in one of the game's own windows is not noticed: do not take one while you read your mail;
-- with another window in front, after `/dev stop`, while an answer is waited for, or with the stage on.
+It works with the controller and with the game's own controls, also in a fight and with a window open. There is no picture with another window in front, so nothing of the desktop is in one; none without a character in the world, so nothing of the login or the account; and none after `/dev stop`.
 
 Panels of the addons `status` and `watch` and the lines at the top are drawn after the copy, so they are not in it.
 
@@ -155,7 +152,7 @@ Steps of the stage can stand in it, as `stage open bags`, `stage press right 2`,
 
 Ready ones, in `tools/looks/`: `windows.txt` (every window of ours), `addons.txt` (the page of every addon), `perf.txt` (the place where you stand, as it is and without Perf).
 
-The small interface for mouse and keyboard cannot be shown this way yet: the stage lives in the large one, and the game's own chat is on the screen beside the small one.
+`small.txt` is for the game's own controls (`/padmode game`). The stage lives in the large interface and is refused there. The small one for mouse and keyboard has steps of its own: `page open settings`, `page open addons`, `page open perf` (or another addon), `page tab 2`, `page row 4` (marks it, so that its explanation shows) and `page close`. They change no setting (`ui/SwlPadSmallDev.as`). What a sequence has opened there is closed at its end.
 
 Switches of Perf that count only from the start of the game (`steps`, `stacks`, `texts` and others say so) do nothing in a sequence.
 

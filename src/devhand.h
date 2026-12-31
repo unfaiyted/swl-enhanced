@@ -1,10 +1,10 @@
-// The Windows side of dev.h: runs the commands of tools/dev, collects what is answered, and puts back what a sequence has changed. Nothing here sends anything to the game or presses a key.
+// The Windows side of dev.h: runs the commands of tools/dev, collects what is answered, and puts back what a sequence has changed. Nothing here sends anything to the game or presses a key, but for reloadui, which the core does as AutoReload would (reloadStep in core.cpp).
 // Three threads come here: the addon "stage" with what the tool asks (dev), the one that looks after the addons twice a second (tick), and whoever writes a line (heard, line).
 #pragma once
 #include "addons.h"
 #include "dev.h"
 namespace dev {
-static void (*g_facts)(Facts*); static bool (*g_ours)(int vk); static bool (*g_setMode)(int); // of the core: how things are; is this key down because we hold it; writes Mode into swlpad.ini
+static void (*g_facts)(Facts*); static bool (*g_ours)(int vk); static bool (*g_setMode)(int); static void (*g_reload)(bool); // of the core: how things are; is this key down because we hold it; writes Mode into swlpad.ini; the interface starts anew at the next calm moment, or (false) not after all
 static SRWLOCK g_do = SRWLOCK_INIT, g_jobLock = SRWLOCK_INIT; static Job g_job; static volatile LONG g_waits; // g_do: one at a time, never taken by who writes a line. g_waits: g_job wants lines
 static bool g_seq, g_back, g_blocked; static DWORD g_beat, g_cleanAt, g_backNext; static int g_wantMode = -1; static std::string g_sign; static DWORD g_signAt; // all under g_do. g_seq: a sequence runs. g_back: what it changed is still to be put back. g_blocked: /dev stop
 enum { DEAD = 15000, SHOWN = 6000, STILL = 3000 };
@@ -15,6 +15,9 @@ static bool line(const char* s) { // of the UI's log, controller thread. True: i
     if (c && !strncmp(c, "started, potion icon", 20)) { AcquireSRWLockExclusive(&g_jobLock); if (g_job.on && g_job.who == "ui") g_job.end("our interface was loaded anew meanwhile"); ReleaseSRWLockExclusive(&g_jobLock); return false; }
     c = pad::uiCommand(s, "dev"); if (!c) return false; char w[8] = "", why[64] = ""; unsigned id = 0; int n = sscanf(c, "%u %7s %63[a-z ]", &id, w, why); AcquireSRWLockExclusive(&g_jobLock);
     if (n >= 2 && g_job.on && g_job.who == "ui" && id == g_job.id) { if (!strcmp(w, "over")) g_job.end(""); else if (!strcmp(w, "no")) g_job.end(*why ? why : "the interface refuses"); } ReleaseSRWLockExclusive(&g_jobLock); return true;
+}
+static void reloaded(const char* why) { // controller thread: what came of reloadui, "" if our interface is there again
+    if (!*why) { heard("core", "Our interface has started anew."); return; } AcquireSRWLockExclusive(&g_jobLock); if (g_job.on && g_job.who == "core") g_job.end(why); ReleaseSRWLockExclusive(&g_jobLock);
 }
 static Facts facts() { Facts f; if (g_facts) g_facts(&f); char b[16]; int n = addons::hData(0, "combat", b, sizeof b); f.fight = n > 0 && (*b == '0' || *b == '1') ? *b - '0' : -1; return f; }
 
@@ -45,9 +48,10 @@ static void back() { // until all is as it was, and has stayed so for a moment: 
 }
 static void give(const char* why) { // ends what is under way
     AcquireSRWLockExclusive(&g_jobLock); Job j = g_job; g_job.end(why); g_waits = 0; ReleaseSRWLockExclusive(&g_jobLock);
-    if (j.on && j.who == "perf" && j.rule->flags & LASTS) addons::typed("perf", "stop"); if (j.on && j.who == "ui") addons::addLine("stop", (int)j.id);
+    if (j.on && j.who == "perf" && j.rule->flags & LASTS) addons::typed("perf", "stop"); if (j.on && j.who == "core" && g_reload) g_reload(false); if (j.on && j.who == "ui") addons::addLine("stop", (int)j.id);
 }
-static void over(const char* why) { give(why); if (!g_seq) return; g_seq = false; if (LONG v = hand::g_live; *why && v && v != stage::PLAYING) { char a[128]; hand::run(0, "stop", a, sizeof a); } /* what it had opened */ g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
+static bool g_paged; // a sequence, or the last command, has opened the page of the small interface
+static void over(const char* why) { give(why); if (g_paged) { g_paged = false; addons::addLine("page end", 0); } if (!g_seq) return; g_seq = false; if (LONG v = hand::g_live; *why && v && v != stage::PLAYING) { char a[128]; hand::run(0, "stop", a, sizeof a); } /* what it had opened */ g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
 
 static void tick() { // twice a second, on the thread that looks after the addons: goes on also when "stage" is switched off
     static bool first = true; AcquireSRWLockExclusive(&g_do); if (first) { first = false; char p[MAX_PATH + 80]; keptFile(p, ""); g_back = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; } // the game, or our core, ended in the middle of one
@@ -60,15 +64,16 @@ static bool order(const char* s, bool seq, std::string* o) {
     Order c; std::string why; auto no = [&](const std::string& t) { *o = "text=" + t + "\n"; return false; }; if (!parse(s, &c, &why)) return no(why); const Rule& r = *c.rule; Facts f = facts();
     if (g_blocked) return no("the player has stopped it in the game; /dev go there allows it again"); if (g_seq != seq && !(r.flags & STOPS)) return no(seq ? "the sequence is over" : "a sequence is running: tools/dev stop ends it"); if (seq && r.flags & ALONE) return no("not in a sequence, as it could not be put back");
     if (g_back) return no("what the last sequence changed is not put back yet"); if (!f.world) return no(f.login ? "no character is in the world" : "no character is in the world, or a zone is loading"); if (hand::g_live && (r.where != UI || hand::g_live == stage::PLAYING)) return no(hand::g_live == stage::PLAYING ? "somebody is being filmed" : "the stage is on, and addons rest meanwhile: tools/stage stop");
-    if (r.flags & CALM) if (auto u = uncalm(f)) return no(u); if (r.where == UI && (!f.front || f.mode != 0)) return no(f.mode ? "only with the controller's interface" : "the game is not in front, so its answer would not be seen");
-    const char* who = r.where == ADDON ? r.name : r.where == UI ? "ui" : r.where == MODE ? "core" : 0; if (!who) for (auto a : SETTABLE) if (c.addon == a) who = a; // a word that stays
+    if (r.flags & CALM) if (auto u = uncalm(f)) return no(u); if (r.where == UI && (!f.front || f.mode != 0)) return no(f.mode ? "only with the controller's interface" : "the game is not in front, so its answer would not be seen"); if (r.where == SMALL && (!f.front || f.mode != pad::NATIVE)) return no(f.front ? "only with the game's own controls; with the controller there is tools/stage" : "the game is not in front, so its answer would not be seen");
+    const char* who = r.where == ADDON ? r.name : r.where == UI || r.where == SMALL ? "ui" : r.where == MODE ? "core" : 0; if (!who) for (auto a : SETTABLE) if (c.addon == a) who = a; // a word that stays
     AcquireSRWLockExclusive(&g_jobLock); bool busy = g_job.on, joins = busy && r.flags & STOPS && g_job.who == who; size_t at = g_job.lines.size(); std::string of = g_job.line; ReleaseSRWLockExclusive(&g_jobLock); if (busy && !joins) return no("still waiting for the answer to " + of + ". tools/dev answer shows it, tools/dev stop gives it up");
     std::string key; if (r.where == SET) { auto k = addons::cardsOf(who); for (auto& q : addons::options(who)) { auto* w = k.find(q.key); if (!q.act && (pad::ieq(q.key, c.key.c_str()) || (w && pad::ieq(w->name.c_str(), c.key.c_str())))) { key = std::string(who) + "." + q.key; why = now(who, q); } } if (key.empty()) return no(std::string("there is no setting ") + c.key + " in " + who); }
     if (r.where == ADDON && addons::state(who) != 1) return no(std::string("the addon ") + who + " is off");
     if (!joins) { AcquireSRWLockExclusive(&g_jobLock); g_job.begin(c, who, GetTickCount()); at = 0; g_waits = 1; ReleaseSRWLockExclusive(&g_jobLock); }
     addons::say("dev: %s", c.line.c_str()); g_sign = "Assistant: " + c.line; g_signAt = GetTickCount(); bool ok = true;
     if (r.where == ADDON) ok = addons::typed(r.name, c.words.c_str()); else if (r.where == UI) addons::addLine(("cost " + std::to_string(c.n)).c_str(), (int)g_job.id);
-    else if (r.where == MODE) { g_wantMode = c.words == "game" ? pad::NATIVE : 0; ok = g_setMode && g_setMode(g_wantMode); } else { ok = addons::setOption(key.c_str(), c.value.c_str()); if (ok) heard(who, (key + "=" + c.value + ", was " + why).c_str()); }
+    else if (r.where == SMALL) { addons::addLine(c.line.c_str(), (int)g_job.id); g_paged = c.words != "close"; }
+    else if (r.where == MODE && !strcmp(r.name, "reloadui")) { g_wantMode = -1; ok = g_reload != 0; if (ok) g_reload(true); } else if (r.where == MODE) { g_wantMode = c.words == "game" ? pad::NATIVE : 0; ok = g_setMode && g_setMode(g_wantMode); } else { ok = addons::setOption(key.c_str(), c.value.c_str()); if (ok) heard(who, (key + "=" + c.value + ", was " + why).c_str()); }
     if (!ok) { if (!joins) { AcquireSRWLockExclusive(&g_jobLock); g_job.end("it could not be done"); g_waits = 0; ReleaseSRWLockExclusive(&g_jobLock); } return no(r.where == SET ? "not a value for " + key + ", or its file cannot be written now" : r.where == ADDON ? "the addon has not started yet" : "swlpad.ini cannot be written now"); }
     *o = "from=" + std::to_string(at) + "\n"; return true;
 }
@@ -88,8 +93,7 @@ static bool ask(const char* w, std::string* o) { // under g_do
     if (!strcmp(w, "block")) { g_blocked = true; over("the player has stopped it"); return true; } if (!strcmp(w, "allow")) { g_blocked = false; return true; } if (!strcmp(w, "leave")) { over("the addon was switched off"); return true; } // nor these
     g_beat = GetTickCount(); if (!strcmp(w, "ping")) { *o = g_seq ? "seq=1\n" : "seq=0\n"; return true; } if (!strcmp(w, "state")) { *o = state(); return true; } if (!strcmp(w, "list")) { *o = list(); return true; }
     if (!strcmp(w, "look") || !strcmp(w, "looked")) { // before and after a picture. The rest of it is in the addon
-        Facts f = facts(); if (g_blocked) return no("the player has stopped it in the game; /dev go there allows it again"); if (auto u = unseen(f, hand::g_live != 0)) return no(u); if (!w[4]) { if (waits()) return no("still waiting for an answer, and a picture could disturb what is measured"); g_sign = "Assistant: a picture of the game"; g_signAt = GetTickCount(); addons::say("dev: a picture"); }
-        char b[96]; snprintf(b, sizeof b, "chat=%d %d %d %d\ntold=%u\n", f.chat[0], f.chat[1], f.chat[2], f.chat[3], f.told); *o = b; return true; }
+        if (g_blocked) return no("the player has stopped it in the game; /dev go there allows it again"); if (auto u = unseen(facts())) return no(u); if (!w[4]) { g_sign = "Assistant: a picture of the game"; g_signAt = GetTickCount(); addons::say("dev: a picture"); } return true; }
     if (!strncmp(w, "said ", 5) && w[5] >= '0' && w[5] <= '9') { *o = said(strtoul(w + 5, 0, 10)); return true; }
     if (!strncmp(w, "do ", 3)) return order(w + 3, false, o); if (!strncmp(w, "in ", 3)) return order(w + 3, true, o);
     if (!strncmp(w, "check ", 6)) { if (!parse(w + 6, &c, &why)) return no(why.c_str()); return c.rule->flags & ALONE ? no("not in a sequence, as it could not be put back") : true; }
@@ -97,6 +101,6 @@ static bool ask(const char* w, std::string* o) { // under g_do
     if (!strcmp(w, "begin")) { if (g_blocked) return no("the player has stopped it in the game; /dev go there allows it again"); if (g_seq || waits()) return no("something is running already: tools/dev stop ends it"); if (g_back) return no("what the last sequence changed is not put back yet"); if (!facts().world) return no("no character is in the world"); if (!keepAll(&why)) return no(why.c_str()); g_seq = true; g_sign = "Assistant: a sequence begins"; g_signAt = GetTickCount(); addons::say("dev: a sequence begins"); return true; }
     return no("not a command of tools/dev");
 }
-static void start(void (*facts)(Facts*), bool (*ours)(int), bool (*setMode)(int)) { g_facts = facts; g_ours = ours; g_setMode = setMode; addons::g_heard = heard; addons::g_tick = tick; } // before the addons
+static void start(void (*facts)(Facts*), bool (*ours)(int), bool (*setMode)(int), void (*reload)(bool)) { g_reload = reload; g_facts = facts; g_ours = ours; g_setMode = setMode; addons::g_heard = heard; addons::g_tick = tick; } // before the addons
 }
 static bool hand::dev(const AddonHost*, const char* words, char* answer, int size) { AcquireSRWLockExclusive(&::dev::g_do); std::string o; bool ok = ::dev::ask(words, &o); ReleaseSRWLockExclusive(&::dev::g_do); if (size > 0) lstrcpynA(answer, o.c_str(), size); return ok; }
