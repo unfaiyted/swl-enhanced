@@ -56,9 +56,9 @@ static void** findNote(HMODULE m) { // the tab's own function for a line without
 
 // ---------- for the UI: chat.xml has the latest lines, chatall.xml everything kept ----------
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
-static void write(const char* path, bool everything) {
+static unsigned write(const char* path, bool everything) { // the number of the newest line in it; 0: not written
     AcquireSRWLockExclusive(&g_lock); std::string t = g_lines.file(everything); unsigned n = g_lines.count; ReleaseSRWLockExclusive(&g_lock); // only copied in here: the client's thread may be waiting with the next line
-    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && everything) g_lines.whole = n; }
+    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && (!everything || (g_lines.whole = n, true))) return n; } return 0;
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
     WIN32_FILE_ATTRIBUTE_DATA a; FILETIME born, x, y, z; if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a)) return; if (!GetProcessTimes(GetCurrentProcess(), &born, &x, &y, &z) || CompareFileTime(&a.ftLastWriteTime, &born) < 0) { DeleteFileA(path); return; }
@@ -74,8 +74,9 @@ static void start(const char* news, const char* all, void (*log)(const char*, ..
 }
 static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, true); } // lets a call in progress finish
 static void publish(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
-    static DWORD next, nextAll; if (g_changed && (LONG)(now - next) >= 0) { next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); unsigned n = g_count; bool piled = g_lines.piled(); ReleaseSRWLockShared(&g_lock); if (!g_told || piled) { nextAll = now + 5000; write(g_all, true); } write(g_news, false); g_told = n; }
-    if (g_told && g_told != g_lines.whole && (LONG)(now - nextAll) >= 0) { nextAll = now + 5000; write(g_all, true); }
+    static DWORD next, nextAll; if ((LONG)(now - next) < 0) return; bool fresh = g_changed != 0, all = g_told && g_told != g_lines.whole && (LONG)(now - nextAll) >= 0; if (!fresh && !all) return;
+    next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); bool piled = g_lines.piled(); ReleaseSRWLockShared(&g_lock); if (!g_told || piled || all) { nextAll = now + 5000; write(g_all, true); }
+    if (unsigned n = write(g_news, false)) g_told = n; else InterlockedExchange(&g_changed, 1); // told is what the file really has: lines come while we write, and a UI that finds more than it was told takes that for a new start and reads everything again. chat.xml comes last, so it is never behind chatall.xml
 }
 
 }
