@@ -13,6 +13,7 @@ enum { MOST = 240, PAST = 30 };
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::wstring g_text, g_line; static size_t g_at; static std::vector<std::wstring> g_past; static size_t g_back; // everything here under the lock
 static unsigned g_rev = 1, g_tabs, g_sent; static volatile LONG g_on, g_inside; static volatile bool g_eaten[256]; // keys whose press the game did not see, until they are let go
 static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game's window; the game shows its pointer; R and Ctrl+T are ours
+static volatile int g_reply = 'R', g_tell = 'T' | 0x200; // the game's keys for answering and whispering, 0x100 Shift, 0x200 Ctrl. 0: it has none, so nothing is taken from the keyboard
 static volatile bool g_hand; // the keyboard or the mouse was used last, not the pad: the UI then names keys instead of buttons
 static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
@@ -54,13 +55,14 @@ static bool key(int vk, LPARAM l) { // a key went down. true: the game must not 
     if (!g_on) {
         if (closes(vk) && !again) { g_escape = true; return true; }
         if (!g_ours || again || g_field == 1 || real(VK_MENU)) return false; bool shift = real(VK_SHIFT);
-        if (real(VK_CONTROL)) { if (vk != 'T' || shift || !g_replies) return false; open(L"", 't', "whisper key"); }
+        const int k = vk | (shift ? 0x100 : 0) | (real(VK_CONTROL) ? 0x200 : 0); const bool chats = g_replies && !(g_screen && k < 0x200) && (k == g_reply || k == g_tell); // in the chat window a letter is a letter
+        if (chats) { if (k == g_tell) open(L"", 't', "whisper key"); else open(L"", 'r', "reply key"); } else if (k & 0x200) return false;
         else if (vk == VK_RETURN && !shift && (g_field == 0 || !g_pointer)) open(L""); // with a pointer there may be a field of the game that wants Enter
         else if (slash(vk, shift)) open(L"/");
         else if (g_screen) { // the controller is in the chat: writing begins with any letter, and no hotkey goes off by surprise
             if (never(vk)) return false; wchar_t c[9]; if (vk == VK_PRIOR || vk == VK_NEXT) { g_pages += vk == VK_PRIOR ? 1 : -1; g_rev++; return true; }
             int n = letter(vk, l, c); if (n <= 0 || c[0] <= 32 || c[0] == 127) return true; c[n < 8 ? n : 8] = 0; open(c);
-        } else if (vk == 'R' && !shift && g_replies) open(L"", 'r', "reply key"); else return false;
+        } else return false;
         if (g_screen) g_leave = true; return true;
     }
     if (vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT) return false; if (vk >= VK_F1 && vk <= VK_F24) return true;
@@ -116,7 +118,7 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
 static HHOOK g_hook; static LRESULT CALLBACK onQueue(int c, WPARAM w, LPARAM l) { In in; if (c == HC_ACTION && l) sift((MSG*)l, w == PM_REMOVE); return CallNextHookEx(0, c, w, l); }
 static bool g_ready; static void* volatile g_errand; static volatile DWORD g_errandFor;
 static bool errand(void (*f)(), HWND w) { DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_errandFor = t; InterlockedExchangePointer(&g_errand, (void*)f); for (int i = 0; i < 60 && g_errand; i++) Sleep(4); return !InterlockedExchangePointer(&g_errand, 0); } // runs f once on the thread of that window, where the client takes its keys. false: it did not come by
-static void* volatile g_later[2]; static volatile DWORD g_laterFor; static bool later(void (*f)(), HWND w) { // the same without waiting for it, for two askers (marks.h, wells.h): f says itself when it is done. Called only by the thread of the controller
+static void* volatile g_later[3]; static volatile DWORD g_laterFor; static bool later(void (*f)(), HWND w) { // the same without waiting for it, for three askers (marks.h, wells.h, roll.h): f says itself when it is done. Called only by the thread of the controller
     DWORD t = w ? GetWindowThreadProcessId(w, 0) : 0; if (!g_ready || !t) return false; g_laterFor = t; for (auto& l : g_later) if (l == (void*)f) return true; for (auto& l : g_later) if (!l) { InterlockedExchangePointer(&l, (void*)f); return true; } return false; }
 static BOOL WINAPI hPeek(LPMSG m, HWND w, UINT a, UINT b, UINT f) {
     In in; g_veil = false; if (g_errand && GetCurrentThreadId() == g_errandFor) if (void* e = InterlockedExchangePointer(&g_errand, 0)) ((void (*)())e)(); for (auto& l : g_later) if (l && GetCurrentThreadId() == g_laterFor) if (void* e = InterlockedExchangePointer(&l, 0)) ((void (*)())e)(); BOOL r = oPeek(m, w, a, b, f); if (r) sift(m, f & PM_REMOVE); return r;

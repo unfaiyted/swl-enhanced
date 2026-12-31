@@ -3,10 +3,10 @@
 import com.GameInterface.*; import com.GameInterface.Game.*; import com.Utils.ID32;
 class SwlPadTarget {
     static var RANGE:Number = 40; static var NEAR:Number = 20; static var MEET:Number = 30; static var REACH:Number = 5; static var CROWD:Number = 8; // metres: enemies, people of the game, players, talking; CROWD: so many players at most, the nearest
-    var host:SwlPadBar; var seen:Object; var asked:Boolean; var due:Number; var picked:ID32; var why:String; var cross:Object; var tags:Array; var tagsAt:Number; var refused:Object; var got:Boolean; var aimed:ID32; var goal:ID32; var goalAt:Number; var turn:Object; var away:ID32; var awayAt:Number; var beside:ID32; var strolled:Boolean; // strolled: the target was chosen with left / right; away: a member of the group who is not around, so the game cannot target them; only marked in our party list
+    var host:SwlPadBar; var seen:Object; var asked:Boolean; var due:Number; var picked:ID32; var why:String; var cross:Object; var tags:Array; var tagsAt:Number; var refused:Object; var got:Boolean; var aimed:ID32; var goal:ID32; var goalAt:Number; var turn:Object; var away:ID32; var awayAt:Number; var beside:ID32; var strolled:Boolean; var asks:SwlPadGameKeys; // strolled: the target was chosen with left / right; away: a member of the group who is not around, so the game cannot target them; only marked in our party list
     // Who is near: the game announces everybody who comes close, name tag or not. Name tags of others are off by default, but the fight list and the aim use the other two.
-    function SwlPadTarget(b:SwlPadBar) { host = b; seen = {}; asked = strolled = false; due = 0; tags = []; tagsAt = 0; why = ""; refused = {}; goalAt = 0; VicinitySystem.SignalDynelEnterVicinity.Connect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Connect(remove, this); Nametags.SignalNametagAdded.Connect(add, this); Nametags.SignalNametagAddedToHatelist.Connect(add, this); }
-    function stop():Void { VicinitySystem.SignalDynelEnterVicinity.Disconnect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Disconnect(remove, this); Nametags.SignalNametagAdded.Disconnect(add, this); Nametags.SignalNametagAddedToHatelist.Disconnect(add, this); cross.Disconnect(aim, this); untag(); }
+    function SwlPadTarget(b:SwlPadBar) { host = b; asks = new SwlPadGameKeys(b); seen = {}; asked = strolled = false; due = 0; tags = []; tagsAt = 0; why = ""; refused = {}; goalAt = 0; VicinitySystem.SignalDynelEnterVicinity.Connect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Connect(remove, this); Nametags.SignalNametagAdded.Connect(add, this); Nametags.SignalNametagAddedToHatelist.Connect(add, this); }
+    function stop():Void { asks.stop(); VicinitySystem.SignalDynelEnterVicinity.Disconnect(add, this); VicinitySystem.SignalDynelLeaveVicinity.Disconnect(remove, this); Nametags.SignalNametagAdded.Disconnect(add, this); Nametags.SignalNametagAddedToHatelist.Disconnect(add, this); cross.Disconnect(aim, this); untag(); }
     static function key(id:ID32):String { return id.GetType() + "_" + id.GetInstance(); }
     function add(id:ID32):Void { if (real(id) && id.GetType() == _global.Enums.TypeID.e_Type_GC_Character) seen[key(id)] = id; }
     function remove(id:ID32):Void { delete seen[key(id)]; delete refused[key(id)]; }
@@ -22,8 +22,8 @@ class SwlPadTarget {
         if (real(away)) return away; var me:Character = Character.GetClientCharacter(); var foe:ID32 = me.GetOffensiveTarget(); var friend:ID32 = me.GetDefensiveTarget();
         if (real(picked) && real(friend) && picked.Equal(friend)) return friend; return real(foe) ? foe : friend;
     }
-    function use(n:Number):Void { // numbers from mapped() in core.cpp
-        if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.request(12); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act(); else if (n == 10 || n == 11) step(n == 10 ? -1 : 1, true);
+    function use(n:Number):Void { // numbers from mapped() in core.cpp. 13 to 18: an ability that the game has no key for, as a click on the game's own bar
+        if (n > 12) { Shortcut.UseShortcut(host.acts.spellBase + n - 13); return; } if (n == 2 || n == 3) step(n == 2 ? -1 : 1); else if (n == 4) back(); else if (n == 5) host.request(12); else if (n == 6 || n == 7) group(n == 6 ? -1 : 1); else if (n == 8) act(); else if (n == 10 || n == 11) step(n == 10 ? -1 : 1, true);
     }
     static function players(always:Boolean):Boolean { var P:Object = _global.com.GameInterface.PvPMinigame.PvPMinigame; return (always || SwlPadCfg.num("Settings.TargetPlayers") != 0) && P.InPvPPlayfield() != true && P.InMatchPlayfield() != true; } // in PvP nothing is added to what there was
     function around(only:Boolean):Array { // left to right. only: players, and nobody else
@@ -96,7 +96,7 @@ class SwlPadTarget {
     static function step1(d:Number):Number { return Math.round(Math.max(-250, Math.min(250, d * .8))); }
     static function learn(g:Number, sent:Number, moved:Number):Number { if (Math.abs(sent) < 4 || Math.abs(moved) < 3) return g; var r:Number = sent / moved; return Math.max(-4, Math.min(4, r)); }
     function frame():Void { // did it stick?
-        follow(); if (host.tick % 6 == 0 && SwlPadCfg.num("Settings.KeepTarget") != 0 && SwlPadCfg.num("Settings.TabTarget") != 0) lost();
+        asks.frame(); follow(); if (host.tick % 6 == 0 && SwlPadCfg.num("Settings.KeepTarget") != 0 && SwlPadCfg.num("Settings.TabTarget") != 0) lost();
         if (real(away) && host.shown == 0) { var f:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); if (getTimer() - awayAt > 10000 || (real(f) ? !(real(beside) && f.Equal(beside)) : real(beside))) away = undefined; } // the game has moved on
         if (cross == undefined) { cross = _global.com.Utils.GlobalSignal.SignalCrosshairTargetUpdated; cross.Connect(aim, this); } if (!asked && host.tick > 60 && SwlPadCfg.num("Settings.TabTarget") != 0) ask(); if (tags.length && host.tick - tagsAt > 15) untag();
         if (due == 0) return; var now:ID32 = current(); var kept:Boolean = real(picked) ? real(now) && now.Equal(picked) : !real(now); if (kept) got = true; if (host.tick < due) return; due = 0; if (!got && real(picked)) refused[key(picked)] = getTimer(); // some cannot be targets: leave them out for a while. Not one that was, and that the reticle dropped again

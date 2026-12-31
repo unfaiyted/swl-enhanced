@@ -2,6 +2,8 @@
 
 ## Not released
 
+- **R1 dodges whatever key the dodge has in the game.** It pressed Shift, so it did nothing for anybody who had given the dodge another key. Now it needs no key at all: the game is told directly, with the way the stick points, and decides as ever whether you may dodge. Not tried in the game yet
+- **Buttons follow the keys you have changed in the game.** Jumping, sprinting, talking, the hotbar's abilities, walking and the game's windows use the key the game has for them now, no longer the one it comes with. If something has no key, the screen says so once; an ability works all the same. A key you put into swlpad.ini yourself stays. Not tried in the game yet
 - **Things for a mission have their picture in the list of what you got,** such as a rat corpse or a lump of coal. The game keeps them in a bag of their own, where the list did not look. Not tried in the game yet
 - **Coordinates on our map:** your place in the corner, small map and large, and below it the place under the cursor or the mouse. On a sign it is the place of the sign. Settings, map: "Coordinates". Not tried in the game yet
 - **Look at yourself in the dressing room.** The window stands at the left and your character beside it. The right stick turns you and goes up and down, L2 / R2 zoom, L3 goes through head, upper body, legs, feet, back and all of you, and the view follows the kind of clothing you choose. The touchpad puts our window away, so that only you are left. With the mouse: drag, wheel and right click. In a first trial only turning worked; the rest is repaired and not tried again yet
