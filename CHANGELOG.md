@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **The experience line is as small as it can be.** Only a small orange mark for the next ability point and a blue one for the next skill point, inside the line; the signs and numbers below it are gone. At the highest level the line shows how far both are. Settings, Health and casts: "Marks with signs" is the way it was before
+- **New setting: no experience line at the highest level** ("Experience line at the highest level")
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

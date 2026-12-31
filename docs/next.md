@@ -60,7 +60,7 @@ What was built for pre.7 is in the [change list](../CHANGELOG.md). All of it pas
 - **The agents' window after a contract:** ours, on the missions
 - Seen and fine (2026-12-31): the free camera, used for some time, and the launcher starting the game by itself. Still open: Shift held to stop that
 - **Four switches of Perf that are off:** `keeppics`, `resting`, `foresee`, `beside` ([trials.md](trials.md)). `beside` can only help on real Windows
-- `/pad cost 60` typed before a fight: what the chat costs there is still not known
+- Seen: what our interface costs in a fight, 1.33 ms a step, less than half of before; the chat hardly counts ([client/uicode.md](client/uicode.md)). So a native chat window is not needed for speed
 
 ## Open
 
