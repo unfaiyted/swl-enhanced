@@ -94,8 +94,10 @@ inline bool parseFollow(const char* s) { s = uiCommand(s, "follow"); return s &&
 inline bool nativeLine(const char* s) {
     for (auto v : {"set", "command", "data", "front", "addon", "deep", "back"}) if (uiCommand(s, v)) return true; Bind b; return parseFollow(s) || parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
 }
-// With our hotbars for mouse and keyboard: those, a click on a slot, and whether a text field of the game has the keyboard.
-inline bool deskLine(const char* s) { if (nativeLine(s) || uiCommand(s, "act")) return true; const char* f = uiCommand(s, "chatfocus"); return f && (*f == '0' || *f == '1') && (!f[1] || f[1] == '\r'); }
+// "asking <n> 0|1": the window of the hotbars waits for a key, so the next button of the mouse is the answer, except the left one. -1 if it is another line.
+inline int parseAsking(const char* s) { s = uiCommand(s, "asking"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// With our hotbars for mouse and keyboard: the keys of the game, that the UI waits for a key, a click on a slot, and whether a text field of the game has the keyboard.
+inline bool deskLine(const char* s) { if (nativeLine(s) || uiCommand(s, "act") || uiCommand(s, "gamekeys") || parseAsking(s) >= 0) return true; const char* f = uiCommand(s, "chatfocus"); return f && (*f == '0' || *f == '1') && (!f[1] || f[1] == '\r'); }
 // "data <n> key=text": something about the game for the addons. The text is free, but one short line of it.
 inline bool parseData(const char* s, char* key, int kcap, char* val, int vcap) {
     if (!(s = uiCommand(s, "data"))) return false; int n = 0;
@@ -142,8 +144,10 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
         int n = 0; for (; *s && *s != stop && *s != '\r' && *s != '\n'; s++) {
             int l = lower(*s); if (!((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9') || strchr(extra, *s)) || n >= cap - 1) return false; o[n++] = *s; }
         o[n] = 0; return n > 0; };
-    if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
-    int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2")) && deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk < 8))); // a key must be one that a keyboard has
+    if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : ieq(c->sec, "Style1") || ieq(c->sec, "Style2") ? "_" : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
+    int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2"))) {
+        if (int id = strncmp(c->key, "Move", 4) ? -1 : gameKey(c->key + 4); id >= 0) return parseBind(c->val, &b) && (b.vk == NONE || (b.vk > 3 && b.vk < 0x100)); // another key for something of the game: not the left or the right button
+        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3))); } // a key must be one that a keyboard or a mouse has; the wheel is none
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 

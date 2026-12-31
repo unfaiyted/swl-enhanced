@@ -2,12 +2,12 @@
 import com.GameInterface.Game.CharacterBase;
 import com.GameInterface.Inventory;
 class SwlPadSwap {
-    static var W:Number = 326; static var H:Number = 584; static var CALM:Number = 1200; // ms both sides must have been still before a confirmation counts
+    static var W:Number = 326; static var H:Number = 584; static var CALM:Number = 1200; static var ANSWER:Number = 4000; // ms: both sides must have been still for so long before a confirmation counts; so long the game has to answer
     var host:SwlPadBar; var mc:MovieClip; var w:MovieClip; var left:Boolean; var side:Number; var at:MovieClip; var grid:SwlPadCells; var ticks:Array; var sum:MovieClip; var under:MovieClip; var head:TextField; var room:TextField; var detail:SwlPadDetail; var view:SwlPadAsk; var sure:SwlPadSure; var help:SwlPadHint; var lists:Array;
-    var since:Number; var was:String; var movedAt:Number; var asked:String; var askedAt:Number; var agreed:String; var goneAt:Number; var wait:Object; var said:String; var bad:Boolean; var cash:Number; var put:Object; var mark:MovieClip; var drawn:String; var tip:Object; var still:Number; var linked:Boolean; var heard:Boolean; // heard: the game has said that our confirmation stands
+    var since:Number; var was:String; var movedAt:Number; var asked:String; var askedAt:Number; var agreed:String; var goneAt:Number; var wait:Object; var said:String; var bad:Boolean; var cash:Number; var put:Object; var mark:MovieClip; var drawn:String; var tip:Object; var still:Number; var linked:Boolean; var heard:Boolean; var sent:Object; var undoAt:Number; var told:String; // heard: the game has said that our confirmation stands; sent: what we asked of it and have no answer to yet; undoAt: when a confirmation was taken back because of a change; told: the state last written to the log
 
     function SwlPadSwap(p:MovieClip, b:SwlPadBar) {
-        host = b; mc = SwlPadArt.clip(p, "swap"); left = linked = heard = bad = false; side = 1; since = movedAt = askedAt = goneAt = cash = still = 0; was = asked = agreed = said = drawn = ""; put = {}; ticks = []; lists = []; mc._visible = false;
+        host = b; mc = SwlPadArt.clip(p, "swap"); left = linked = heard = bad = false; side = 1; since = movedAt = askedAt = goneAt = cash = still = undoAt = 0; was = asked = agreed = said = drawn = told = ""; put = {}; ticks = []; lists = []; mc._visible = false;
     }
     var made:Boolean; function make():Void { // the parts of the window, when it is opened for the first time: the client goes through all there are, also hidden ones
         made = true; var b:SwlPadBar = host; SwlPadArt.panel(mc, W, H, "Your bags"); head = mc["head"]; room = SwlPadArt.text(mc, "room", 140, 15, W - 164, 13, "right", false, SwlPadArt.FAINT); grid = new SwlPadCells(mc, "grid", b, 22, 50, 6, 8, this);
@@ -16,14 +16,18 @@ class SwlPadSwap {
         detail = new SwlPadDetail(mc, "detail", b, 14, 430, W - 28); view = detail.ask; sure = new SwlPadSure(mc, "sure", 14, 508, W - 28); help = new SwlPadHint(mc, "help", 14, 540, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     static function win():MovieClip { var m:MovieClip = _root["tradecontroller"]["m_TradeWindow"]; return m != undefined && m._parent != undefined && m["m_Content"]["m_ClientItemSlots"].length > 0 && m["m_Content"]["m_PartnerInventory"] != undefined ? m : undefined; }
-    static function U():Object { return _global.com.GameInterface.Utils; }
+    static function U():Object { return SwlPadCfg.lib("Utils", "AcceptTrade"); } // the client has all of these in UtilsBase; in Utils they are undefined, and calling them does nothing at all
     function c():MovieClip { return w["m_Content"]; }
     function find():Boolean {
-        if (!linked && U().SignalPartnerCashUpdated != undefined) { linked = true; U().SignalPartnerCashUpdated.Connect(onCash, this); } var m:MovieClip = win(); if (m == w) return w != undefined;
-        if (w != undefined) { unmark(); hideTip(); } w = m; left = false; agreed = asked = said = ""; cash = 0; put = {}; wait = undefined; goneAt = 0; if (w != undefined) { was = print(); movedAt = getTimer(); SwlPadBar.say("group: a trade began"); } return w != undefined;
+        if (!linked && U().SignalPartnerCashUpdated != undefined) { linked = true; U().SignalPartnerCashUpdated.Connect(onCash, this); U().SignalTradeEnded.Connect(onEnd, this); } var m:MovieClip = win(); if (m == w) return w != undefined;
+        if (w != undefined) { unmark(); hideTip(); } w = m; fresh(); if (w != undefined) { was = print(); movedAt = getTimer(); SwlPadBar.say("group: a trade began"); } return w != undefined;
+    }
+    function fresh():Void { left = heard = false; agreed = asked = said = told = ""; cash = goneAt = undoAt = 0; put = {}; wait = sent = undefined; }
+    function onEnd(ok:Boolean):Void { // the game says whether it was done; it ends also when the other side cancels, walks away or is gone
+        if (w == undefined) return; SwlPadBar.say("group: trade ended, " + (ok ? "done" : "cancelled")); unmark(); hideTip(); w = undefined; fresh(); if (SwlPadGroup.ours()) SwlPadPopup.message(ok ? "The trade is done." : "The trade was cancelled.");
     }
     function onCash(n:Number):Void { cash = n > 0 ? n : 0; }
-    function stop():Void { if (linked) U().SignalPartnerCashUpdated.Disconnect(onCash, this); hideTip(); unmark(); }
+    function stop():Void { if (linked) { U().SignalPartnerCashUpdated.Disconnect(onCash, this); U().SignalTradeEnded.Disconnect(onEnd, this); } hideTip(); unmark(); }
     function wants():Boolean { return !left && !SwlPadGroupGame.fight(); }
     function waits():Boolean { return w != undefined; }
     function begin():Void { if (!made) make(); since = getTimer(); still = 0; side = 1; asked = said = ""; at = undefined; left = false; mc._visible = true; place(); draw(); }
@@ -38,15 +42,28 @@ class SwlPadSwap {
     function print():String { return one(0).join("|") + "#" + one(1).join("|") + "#" + cash; }
     function mineOk():Boolean { return c()["m_HasAcceptedTrade"] == true; }
     function theirsOk():Boolean { return c()["m_PartnerAccepted"]._visible == true; }
+    function held():Boolean { return mineOk() || sent.yes == true; } // confirmed, or on its way: both sides stay in view, and only taking it back or cancelling is left
+    function state():String { return "ours " + goods(0).length + ", theirs " + goods(1).length + ", money " + (cash > 0 ? "yes" : "no") + ", we " + (mineOk() ? "confirmed" : "not") + ", they " + (theirsOk() ? "confirmed" : "not"); } // for the log: no names, no amounts
+    function send(yes:Boolean):Void { // the game answers by SignalClientCharAccepted and its opposite, which its window keeps in m_HasAcceptedTrade
+        var u:Object = U(); SwlPadBar.say("group: trade, asking the game to " + (yes ? "confirm" : "take back") + ", " + state() + (u.AcceptTrade == undefined ? ", but it has no such function" : "")); if (yes) u.AcceptTrade(); else u.NoLongerAcceptTrade();
+    }
+    function answer(n:Number):Void { // what became of what we asked
+        var s:String = state(); if (s != told) { told = s; SwlPadBar.say("group: trade, " + s); }
+        if (undoAt > 0 && n - undoAt > 1500) { undoAt = 0; if (mineOk()) { undoAt = n; send(false); } } // our confirmation was still on its way when the offer changed
+        if (sent == undefined) return; var yes:Boolean = sent.yes;
+        if (mineOk() == yes) { sent = undefined; still = 0; if (!yes) say("Taken back. You can change your offer."); else { said = ""; SwlPadSound.play("done"); } }
+        else if (n - sent.at > ANSWER) { sent = undefined; SwlPadBar.say("group: trade, no answer to that"); say(yes ? "The game did not confirm the trade. Look at both sides and try again." : "The game did not take it back. Try again.", true); }
+    }
     static function fewer(now:String, then:String):Boolean { // only things taken away, as happens when a trade goes through
         var a:Array = now.split("#"); var b:Array = then.split("#"); for (var p:Number = 0; p < 2; p++) { var x:Array = a[p] == "" ? [] : a[p].split("|"); var y:String = "|" + b[p] + "|"; for (var i:Number = 0; i < x.length; i++) if (y.indexOf("|" + x[i] + "|") < 0) return false; } return true;
     }
     function watch_():Void { // every frame, also while the pad is elsewhere: a confirmation holds only for exactly what was shown
         var n:Number = getTimer(); var now:String = print(); if (now != was) { was = now; movedAt = n; still = 0; if (asked != "" && now != asked) { asked = ""; view.lost(); say(SwlPadAsk.CHANGED, true); } } if (wait != undefined) { if (now != wait.was) wait = undefined; else if (n - wait.at > 1800) { wait = undefined; say("The game did not take that.", true); } }
-        if (agreed == "") return; if (mineOk()) heard = true; else if (heard) { agreed = ""; return; } if (now == agreed) { goneAt = 0; return; }
+        answer(n); if (agreed == "") return; if (mineOk()) heard = true; else if (heard) { lost(now != agreed ? "The offer changed, so your confirmation was taken back." : "The game took your confirmation back. Look at the offer again."); return; } if (now == agreed) { goneAt = 0; return; }
         if (heard && theirsOk() && fewer(now, agreed) && (goneAt == 0 || n - goneAt < 1000)) { if (goneAt == 0) goneAt = n; return; } // both agreed: it is most likely going through right now
-        agreed = ""; goneAt = 0; U().NoLongerAcceptTrade(); say("The offer changed, so your confirmation was taken back.", true); SwlPadBar.say("group: trade changed after confirming, taken back"); SwlPadPopup.message(said);
+        send(false); undoAt = n; lost("The offer changed, so your confirmation was taken back.");
     }
+    function lost(why:String):Void { agreed = ""; heard = false; goneAt = 0; sent = undefined; say(why, true); SwlPadBar.say("group: trade, the confirmation is gone"); SwlPadPopup.message(why); }
 
     function say(s:String, no:Boolean):Void { said = s; bad = no == true; if (bad) SwlPadSound.play("refuse"); }
 
@@ -65,7 +82,7 @@ class SwlPadSwap {
         if (best == undefined) return false; at = best; return true;
     }
     function press(b:Number):Void {
-        if (getTimer() - since < 400 || w == undefined) return; still = 0; hideTip(); view.touch(); var shown:String = asked; asked = said = "";
+        if (getTimer() - since < 400 || w == undefined) return; still = 0; hideTip(); view.touch(); var shown:String = asked; asked = said = ""; if (held()) { if (b == SwlPadMenu.TRIANGLE) ask(); draw(); return; }
         if (shown != "") { if (b == SwlPadMenu.CROSS) confirm(shown); draw(); return; } // any other button: back to choosing
         if (view.press(b)) { say(SwlPadAsk.CHANGED, true); draw(); return; } if (b == SwlPadMenu.TRIANGLE) { ask(); draw(); return; }
         if (b == SwlPadMenu.CROSS && !view.steady(key())) { say(SwlPadAsk.CHANGED, true); draw(); return; }
@@ -77,23 +94,23 @@ class SwlPadSwap {
     function offered(pos:Number):Boolean { // things stay in the bag until the trade is done; this only knows what was put in with the controller
         var e:Object = put["p" + pos]; if (e == undefined || SwlPadCells.kind(host.bag.GetItemAt(pos)) != e.kind) return false; var it:Object = inv(0).GetItemAt(e.slot); if (it != undefined && it.m_Name == e.name) return true; if (getTimer() - e.at > 1800) delete put["p" + pos]; return false;
     }
-    function free():Boolean { if (mineOk()) { say("You have confirmed. {Triangle} takes that back.", true); return false; } if (wait != undefined) return false; return true; }
+    function free():Boolean { if (mineOk()) { say("You have confirmed. {Triangle} takes that back.", true); return false; } if (wait != undefined || sent != undefined) return false; return true; }
     function give():Void {
         var sel:Number = grid.pos(); var it:Object = grid.item(); if (it == undefined || !free()) return; if (offered(sel)) { say("This is on the table already.", true); return; } if (it.m_IsBoundToPlayer == true) { say("This is bound to you and cannot be traded.", true); return; }
         var v:Inventory = inv(0); var slot:Number = v.GetFirstFreeItemSlot(); if (!(slot > -1 && slot < slots(0).length)) { say("There is no room left on the table.", true); return; } wait = {was:print(), at:getTimer()}; put["p" + sel] = {slot:slot, name:it.m_Name, kind:SwlPadCells.kind(it), at:getTimer()}; SwlPadSound.play("done"); v.AddItem(host.bag.GetInventoryID(), sel, slot);
     }
     function use(e:Object):Void {
         if (e.k == "yes") { ask(); return; } if (e.k == "no") { SwlPadBar.say("group: trade cancelled here"); U().AbortTrade(); return; } if (e.p == 1 || inv(0).GetItemAt(e.pos) == undefined || !free()) return;
-        for (var k:String in put) if (put[k].slot == e.pos) delete put[k]; wait = {was:print(), at:getTimer()}; host.bag.AddItem(inv(0).GetInventoryID(), e.pos, host.bag.GetFirstFreeItemSlot()); // as a right click in the game's window
+        for (var k:String in put) if (put[k].slot == e.pos) delete put[k]; wait = {was:print(), at:getTimer()}; host.bag.AddItem(inv(0).GetInventoryID(), e.pos, Math.max(0, host.bag.GetFirstFreeItemSlot())); // as a right click in the game's window; with full bags as its bag does it, since the thing never left
     }
     function loading():Boolean { for (var p:Number = 0; p < 2; p++) { var g:Array = goods(p); for (var i:Number = 0; i < g.length; i++) if (g[i].it.m_Name == undefined || g[i].it.m_Name == "") return true; } return false; }
     function ask():Void { // both sides at a glance; the second press comes from here
-        if (mineOk()) { agreed = ""; U().NoLongerAcceptTrade(); say("Taken back. You can change your offer."); return; } if (wait != undefined) return; if (loading()) { say("The game is still fetching what is on the table.", true); return; }
+        if (sent != undefined) return; if (mineOk()) { agreed = ""; heard = false; sent = {yes:false, at:getTimer()}; send(false); return; } if (wait != undefined) return; if (loading()) { say("The game is still fetching what is on the table.", true); return; }
         if (goods(0).length + goods(1).length == 0 && cash == 0) { say("There is nothing on the table yet.", true); return; } asked = print(); askedAt = getTimer(); SwlPadSound.play("ask"); lists[0].sel = lists[1].sel = 0;
     }
     function confirm(shown:String):Void {
         var n:Number = getTimer(); var now:String = print(); if (now != shown) { say(SwlPadAsk.CHANGED, true); return; } if (n - askedAt < 700 || n - movedAt < CALM) { asked = shown; return; } // a double press, or one meant for what was there a moment ago
-        agreed = now; heard = false; goneAt = 0; U().AcceptTrade(); SwlPadSound.play("done"); SwlPadBar.say("group: trade confirmed");
+        agreed = now; heard = false; goneAt = undoAt = 0; sent = {yes:true, at:n}; send(true);
     }
 
     // ---- drawing ----
@@ -102,15 +119,15 @@ class SwlPadSwap {
     }
     function unmark():Void { mark.removeMovieClip(); mark = undefined; drawn = ""; }
     function draw():Void {
-        if (w == undefined) return; var ok:Boolean = mineOk(); var q:Boolean = asked != ""; grid.mc._visible = room._visible = detail.mc._visible = !q; sum._visible = q; SwlPadArt.label(head, q ? "Confirm this trade?" : "Your bags"); var e:Object = side == 0 ? here() : undefined; var mk:String = side == 0 && !q ? String(at) : "";
+        if (w == undefined) return; var ok:Boolean = mineOk(); var h:Boolean = held(); var q:Boolean = asked != "" || h; grid.mc._visible = room._visible = detail.mc._visible = !q; sum._visible = q; SwlPadArt.label(head, ok ? "You have confirmed" : h ? "Confirming..." : q ? "Confirm this trade?" : "Your bags"); var e:Object = side == 0 ? here() : undefined; var mk:String = side == 0 && !q ? String(at) : "";
         if (mk != drawn || (mk != "" && mark._parent == undefined)) { unmark(); if (mk != "") mark = SwlPadGroupGame.ring(c(), at, true); drawn = mk; }
         if (q) { // SwlPadSure's bar, with a stricter answer: see confirm()
-            for (var p:Number = 0; p < 2; p++) table(p); sure.key = asked; sure.show(getTimer() - movedAt < CALM ? "Something just moved. One moment..." : goods(1).length || cash > 0 ? "Cross again: trade this" : "Cross again: give this for nothing!"); help.text = host.helpAsk("trade"); return;
+            for (var p:Number = 0; p < 2; p++) table(p); if (h) { sure.key = "held"; sure.show(!ok ? "Waiting for the game..." : theirsOk() ? "Both sides have confirmed." : "Waiting for the other side..."); help.text = host.help([ok ? "Triangle: change the offer" : "", "Circle: cancel the trade"]); return; } sure.key = asked; sure.show(getTimer() - movedAt < CALM ? "Something just moved. One moment..." : goods(1).length || cash > 0 ? "Cross again: trade this" : "Cross again: give this for nothing!"); help.text = host.helpAsk("trade"); return;
         }
-        sure.no(); bag(); view.saw(key()); var it:Object = side == 1 ? grid.item() : e.k == undefined ? inv(e.p).GetItemAt(e.pos) : undefined; var mine:Boolean = it != undefined && !ok; var bound:Boolean = it.m_IsBoundToPlayer == true;
-        var words:String = wait != undefined ? "One moment..." : ok ? (theirsOk() ? "Both have confirmed." : "You have confirmed. Waiting for the other side.") : theirsOk() ? "The other side has confirmed." : side == 0 && e.p == 1 && it != undefined ? "The other side gives this." + many(it) : it == undefined ? "" : bound ? "Bound to you, cannot be traded." : many(it).substr(1);
-        detail.show(it, e.k == "yes" ? (ok ? "Take back your confirmation" : "Confirm the trade") : e.k == "no" ? "Cancel the trade" : it == undefined ? "Empty space" : it.m_Name, SwlPadDetail.quality(it), "", words, said, bad, e.k != undefined ? SwlPadArt.TEXT : undefined);
-        help.text = host.help([side == 1 ? (mine && !bound && !offered(grid.pos()) ? "Cross: offer it" : "") : e.k != undefined ? "Cross: " + (e.k == "no" ? "cancel the trade" : ok ? "take it back" : "look and confirm") : e.p == 0 && mine ? "Cross: take it back" : "", "Triangle: " + (ok ? "change the offer" : "confirm"), "L1 / R1: " + (side ? "the table" : "your bags"), "Circle: cancel the trade"]);
+        sure.no(); bag(); view.saw(key()); var it:Object = side == 1 ? grid.item() : e.k == undefined ? inv(e.p).GetItemAt(e.pos) : undefined; var mine:Boolean = it != undefined; var bound:Boolean = it.m_IsBoundToPlayer == true;
+        var words:String = wait != undefined || sent != undefined ? "One moment..." : theirsOk() ? "The other side has confirmed." : side == 0 && e.p == 1 && it != undefined ? "The other side gives this." + many(it) : it == undefined ? "" : bound ? "Bound to you, cannot be traded." : many(it).substr(1);
+        detail.show(it, e.k == "yes" ? "Confirm the trade" : e.k == "no" ? "Cancel the trade" : it == undefined ? "Empty space" : it.m_Name, SwlPadDetail.quality(it), "", words, said, bad, e.k != undefined ? SwlPadArt.TEXT : undefined);
+        help.text = host.help([side == 1 ? (mine && !bound && !offered(grid.pos()) ? "Cross: offer it" : "") : e.k != undefined ? "Cross: " + (e.k == "no" ? "cancel the trade" : "look and confirm") : e.p == 0 && mine ? "Cross: take it back" : "", "Triangle: confirm", "L1 / R1: " + (side ? "the table" : "your bags"), "Circle: cancel the trade"]);
     }
     static function many(it:Object):String { return it.m_StackSize > 1 ? " " + it.m_StackSize + " in this stack." : ""; }
     function table(p:Number):Void {
@@ -124,5 +141,5 @@ class SwlPadSwap {
         var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
-    function tick():Void { still++; if (still == 9 && asked == "") showTip(); if (host.tick % 6 == 0) { var k:String = view.seen; place(); draw(); if (k != view.seen) { hideTip(); still = 0; } } }
+    function tick():Void { still++; if (still == 9 && asked == "" && !held()) showTip(); if (host.tick % 6 == 0) { var k:String = view.seen; place(); draw(); if (k != view.seen) { hideTip(); still = 0; } } }
 }

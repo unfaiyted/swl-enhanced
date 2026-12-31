@@ -251,10 +251,10 @@ class SwlPadBar {
     var spare:SwlPadMadeUp;
     function frame():Void {
         if (spare == undefined) spare = new SwlPadMadeUp(); if (spare.is() && shown == 0 && !editing) return; goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
-        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (tracker.dirty || tracker.more || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
+        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); var full:Boolean = tracker.dirty || tracker.more; /* new lines of quests in this step: those of the loot list wait for the next */ if (full || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
-        target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }
+        target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); if (!full) gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }
         for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
         if (awake || editing) hotbar(); SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside(); SwlPadStage.frame(); if (tick % 60 == 30) follow();
     }

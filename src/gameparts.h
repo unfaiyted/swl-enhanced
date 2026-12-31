@@ -120,7 +120,7 @@ inline Bytes icons(const fs::path& folder, const Bytes& swf, Said& said) {
 
 // ---------- signs on the map ----------
 static const char* const signs[] = {"arrowself", "player", "playerdirection", "player_dragons", "player_illuminati", "player_templars", "shop", "missiongiver", "missiongiver_new", "missionitem", "missionitem_new", "questlocation", "questdirection", "resurrectionpoint", "resurrectionpoint_red", "tracking", "marker", "marker_green", "tower", "facility", "boss", "boss_grey", "enemy_spawns", "npc_help", "radar_blip", "energy_cybernetic", "tombstone", "tombstonedirection",
-    "entrance_zone", "entrance_dungeon", "entrance_agartha", "npc", "control_dragons", "control_illuminati", "control_templars", "spawn_dragons", "spawn_illuminati", "spawn_templars", "hotspot"};
+    "entrance_zone", "entrance_dungeon", "entrance_agartha", "npc", "control_dragons", "control_illuminati", "control_templars", "spawn_dragons", "spawn_illuminati", "spawn_templars", "hotspot", "vendor", "vendor_pvp", "bank", "tradepost", "hairsalon", "facial"};
 inline Bytes tga(const Bytes& d, int& w, int& h) {
     const int kind = d.at(2), z = d.at(16) / 8; size_t o = 18 + d.at(0); w = U16(d, 12); h = U16(d, 14); if ((kind != 2 && kind != 10) || (z != 3 && z != 4) || w > 4096 || h > 4096) throw Broken("an unknown kind of picture"); Bytes px((size_t)w * h * z);
     if (kind == 2) { if (d.size() < o + px.size()) throw Broken("cut off"); std::copy(d.begin() + o, d.begin() + o + px.size(), px.begin()); }

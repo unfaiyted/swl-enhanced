@@ -11,10 +11,10 @@ class SwlPadDesk {
     static var inst:SwlPadDesk; static var left:Boolean; static var hidden:Boolean; static var was:Boolean; static var seq:Number = 0; static var BARS:Number = 5; static var WIDE:Number = 12; static var AT_ONCE:Number = 6;
     static var FIRST:Array = ["Q", "MOUSE1", "1", "MOUSE2", "2", "E", "Z", "C", "TAB", "SHIFT+1", "SHIFT+2", "SHIFT+3"]; // of the first hotbar: the twelve places the game has. As in src/mapper.h
     static var DEFS:Object = {OnA:1, OnB:1, KeysA:1, KeysB:4, Lock:1, Names:1, Hide:1, ClickWay:1}; /* and those of SwlPadDeskTarget.usual */ static var EXTRA:Object = {OnA:1, Lock:1, Names:1}; static var ROW:Array = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]; static var WITH:Array = ["", "", "SHIFT+", "CTRL+", "ALT+"];
-    static var NAMES:Array = [["MOUSE1", "Ability 2", ""], ["MOUSE2", "Ability 4", ""], ["Q", "Ability 1", ""], ["1", "Ability 3", ""], ["2", "Ability 5", ""], ["E", "Ability 6", ""], ["Z", "Ultimate", ""], ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", "QUICK 1"], ["SHIFT+2", "Quick item 2", "QUICK 2"], ["SHIFT+3", "Quick item 3", "QUICK 3"], ["SHIFT+R", "Swap weapons", "SWAP"], ["X", "Sprint", "SPRINT"],
+    static var NAMES:Array = [["MOUSE1", "Ability 2", ""], ["MOUSE2", "Ability 4", ""], ["Q", "Ability 1", ""], ["1", "Ability 3", ""], ["2", "Ability 5", ""], ["E", "Ability 6", ""], ["Z", "Ultimate", ""], ["C", "Gadget", ""], ["TAB", "Potion", "POTION"], ["SHIFT+1", "Quick item 1", "QUICK 1"], ["SHIFT+2", "Quick item 2", "QUICK 2"], ["SHIFT+3", "Quick item 3", "QUICK 3"], ["SHIFT+R", "Swap weapons", "SWAP"], ["DODGE", "Dodge", "DODGE"], ["X", "Sprint", "SPRINT"],
         ["I", "Bags", "BAGS"], ["N", "Abilities and passives", "SKILLS"], ["J", "Journal", "QUESTS"], ["M", "Map", "MAP"], ["L", "Achievements and lore", "LORE"], ["Y", "Crafting", "CRAFT"], ["H", "Auction house", "TRADE"], ["SHIFT+P", "Pets and mounts", "PETS"], ["O", "Emotes", "EMOTES"], ["SHIFT+T", "Teleport", "TRAVEL"], ["SHIFT+V", "Group finder", "GROUPS"], ["SHIFT+J", "Challenges", "TASKS"], ["SHIFT+I", "Dressing room", "DRESS"], ["P", "Agents", "AGENTS"], ["SHIFT+F", "Friends", "FRIENDS"], ["SHIFT+G", "Cabal", "CABAL"], ["V", "Vanity camera", "CAMERA"]]; // what the game's own keys do, with a word for a slot without a picture
-    static var SIGNS:Object = {EQUALS:"=", MINUS:"-", COMMA:",", PERIOD:".", SLASH:"/", GRAVE:"`", LBRACKET:"[", RBRACKET:"]", BACKSLASH:"\\", QUOTE:"'", SEMICOLON:";"};
-    var root:MovieClip; var field:MovieClip; var acts:SwlPadAction; var slots:Array; var rows:Array; var values:Object; var ready:Boolean; var tick:Number; var busy:Number; var line:XML; var cfg:String; var waits:Number; var awake:Boolean; var restyle:Boolean; var lively:Array; var turn:Number; var tags:SwlPadDeskTags; var target:SwlPadDeskTarget; var page:SwlPadDeskPage; var order:DistributedValue;
+    static var SIGNS:Object = {EQUALS:"=", MINUS:"-", COMMA:",", PERIOD:".", SLASH:"/", GRAVE:"`", LBRACKET:"[", RBRACKET:"]", BACKSLASH:"\\", QUOTE:"'", SEMICOLON:";", OEM102:"<", MOUSE1:"LMB", MOUSE2:"RMB", MOUSE3:"MMB", MOUSE4:"M4", MOUSE5:"M5"};
+    var root:MovieClip; var field:MovieClip; var acts:SwlPadAction; var slots:Array; var rows:Array; var values:Object; var ready:Boolean; var tick:Number; var busy:Number; var line:XML; var cfg:String; var waits:Number; var awake:Boolean; var restyle:Boolean; var lively:Array; var turn:Number; var tags:SwlPadDeskTags; var target:SwlPadDeskTarget; var page:SwlPadDeskPage; var game:SwlPadDeskGame; var order:DistributedValue;
     var hits:Number; var uses:Number; var focus:String; var focusAt:Number; var circle:Boolean; var stock:MovieClip; var bags:Object; var clicked:Number; var chosen:Boolean; var again:Number; var way:Number; var hides:Boolean; // way: 1 instead of the game's bar, 2 extra ones; hides: the game's bar is out of sight; chosen: the settings have said once that we are wanted; again: the step in which to look once more
     var live:Boolean; var said:String; var x:Number; var y:Number; var lefts:Number; var rights:Number; var held:Boolean; var grab:Object; var ghost:MovieClip; var arranging:Boolean; var over:Object; var mark:MovieClip; var tip:MovieClip; var seenX:Number; var seenY:Number; // live: the DLL tells where the mouse is, as the game keeps it to itself while it aims
 
@@ -29,12 +29,12 @@ class SwlPadDesk {
 
     function SwlPadDesk(mc:MovieClip) { root = mc; slots = []; rows = []; lively = []; values = {}; tick = busy = waits = turn = focusAt = clicked = way = 0; hides = false; cfg = said = ""; ready = awake = restyle = circle = live = held = arranging = false; x = y = 0; }
     function start():Void {
-        say("hotbars: started, fonts: " + SwlPadArt.chooseFonts(root)); field = root.createEmptyMovieClip("field", 5); mark = root.createEmptyMovieClip("mark", 8); page = new SwlPadDeskPage(this); tags = new SwlPadDeskTags(this); target = new SwlPadDeskTarget(this); acts = new SwlPadAction(this);
+        say("hotbars: started, fonts: " + SwlPadArt.chooseFonts(root)); field = root.createEmptyMovieClip("field", 5); mark = root.createEmptyMovieClip("mark", 8); page = new SwlPadDeskPage(this); tags = new SwlPadDeskTags(this); target = new SwlPadDeskTarget(this); acts = new SwlPadAction(this); game = new SwlPadDeskGame(this);
         var self:SwlPadDesk = this; bags = {onDragEnd:function(e:Object) { self.dropped(e); }}; _global.gfx.managers.DragManager.instance.addEventListener("dragEnd", bags, "onDragEnd"); // something out of the game's own bags
         order = DistributedValue.Create("SwlPadDeskDo"); order.SignalChanged.Connect(ordered, this); read();
     }
     function stop():Void {
-        order.SignalChanged.Disconnect(ordered, this); _global.gfx.managers.DragManager.instance.removeEventListener("dragEnd", bags, "onDragEnd"); page.shut(); if (ready) { acts.hear(false); acts.belongings(false); acts.potions(false); } tags.stop(); target.stop(); give(); slots = []; ready = false;
+        order.SignalChanged.Disconnect(ordered, this); _global.gfx.managers.DragManager.instance.removeEventListener("dragEnd", bags, "onDragEnd"); page.shut(); if (ready) { acts.hear(false); acts.belongings(false); acts.potions(false); } tags.stop(); target.stop(); game.stop(); give(); slots = []; ready = false;
     }
     function give():Void { if (stock != undefined) stock._visible = DistributedValue.GetDValue("ability_bar_visibility", true) != false; stock = undefined; } // the game's bar as the game wants it
     function cover():Void { if (!hides) return; if (stock == undefined) stock = _root["abilitybar"]; if (stock._visible) stock._visible = false; } // in the frame in which ours appear, and whenever the game shows it again. Its place is looked up until it is there: it may be loaded after us
@@ -64,6 +64,7 @@ class SwlPadDesk {
     function keyOf(n:Number):String { var s:String = values[own("Key" + place(n))]; if (s == "NONE") return ""; if (s != undefined && s != "" && s != "USUAL") return s; var k:Number = num("Keys", Math.floor(n / WIDE)); return k > 0 && k < 5 ? WITH[k] + ROW[n % WIDE] : ""; }
     static function pretty(k:String):String { // SHIFT+EQUALS is "Shift ="
         var a:Array = k.split("+"); for (var i:Number = 0; i < a.length; i++) if (SIGNS[a[i]] != undefined) a[i] = SIGNS[a[i]]; else if (a[i].length > 1 && !(a[i].charAt(0) == "F" && a[i].length < 4)) a[i] = a[i].charAt(0) + a[i].substr(1).toLowerCase(); return a.join(" "); }
+    static function spoken(k:String):String { var W:Object = {MOUSE1:"Left button", MOUSE2:"Right button", MOUSE3:"Middle button", MOUSE4:"4th mouse button", MOUSE5:"5th mouse button"}; var a:Array = k.split("+"); var b:String = W[a[a.length - 1]]; if (b == undefined) return pretty(k); a.pop(); return a.length ? pretty(a.join("+")) + " + " + b : b; } // for a sentence
     static function same(k:String):String { var a:Array = k.split("+"); for (var i:Number = 0; i < a.length; i++) if (SIGNS[a[i]] != undefined) a[i] = SIGNS[a[i]]; return a.join("+"); } // both ways to write one key are one
     function there(n:Number):Boolean { var b:Number = Math.floor(n / WIDE); return num("On", b) != 0 && n % WIDE < SwlPadDeskRow.clamp(num("Count", b), 1, WIDE); } // is that slot on the screen? Only then its key counts, as in keymap.h
     function taken(n:Number, k:String):Number { if (k == "") return -1; k = same(k); for (var i:Number = 0; i < BARS * WIDE; i++) if (i != n && there(i) && act(i) != "NONE" && same(keyOf(i)) == k) return i; return -1; } // another slot with that key. Of two the first one counts, as in keymap.h
@@ -75,7 +76,7 @@ class SwlPadDesk {
         var v:Object = Stage["visibleRect"]; if (way != 2) return v.y + v.height - 8; var y:Number = v.y + v.height * .78; var b:Object = _root["abilitybar"].getBounds(_root); return b.yMin > v.y + v.height * .5 ? Math.min(y, b.yMin - 8) : y;
     }
     function settle():Void { // where they stand: their own place, or one above the other
-        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; var up:Number = low(); var i:Number; for (i = 0; i < BARS; i++) if (rows[i] != undefined) { rows[i].scale(); if (num("PosX", i) >= 0) rows[i].put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); }
+        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H); /* the window too, on a screen of another size */ var up:Number = low(); var i:Number; for (i = 0; i < BARS; i++) if (rows[i] != undefined) { rows[i].scale(); if (num("PosX", i) >= 0) rows[i].put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); }
         for (i = 0; i < BARS; i++) if (rows[i] != undefined && !(num("PosX", i) >= 0)) { var r:SwlPadDeskRow = rows[i]; r.put(v.x + v.width / 2, up - r.tall() / 2); for (var j:Number = 0; j < BARS; j++) { var o:SwlPadDeskRow = rows[j]; if (o != undefined && num("PosX", j) >= 0 && Math.abs(o.x - r.x) < (o.width_() * o.k + r.width_() * r.k) / 2 && Math.abs(o.y - r.y) < (o.tall() + r.tall()) / 2) { r.put(r.x, o.y - (o.tall() + r.tall()) / 2 - 4); j = -1; if (r.y - r.tall() / 2 <= v.y) break; } } /* not on one that has its own place */ up = r.y - r.tall() / 2 - 4; }
     }
 
@@ -90,13 +91,13 @@ class SwlPadDesk {
     }
     function heard(a:Object):Void {
         if (a.k == undefined || a.k.length != 16) return; if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } circle = a.a == "1"; if (!ready) return;
-        var p:Number = parseInt(a.p, 10); if (p == 0) { if (tick - focusAt > 30) focus = undefined; } else if (hits > 0 && p > hits) pressed(p % 64); hits = p; // 0: the DLL does not know yet whether somebody types
+        var p:Number = parseInt(a.p, 10); if (p == 0) { if (tick - focusAt > 30) { focus = undefined; if (game.due == 0) game.changed(); } } else if (hits > 0 && p > hits) pressed(p % 64); hits = p; // 0: the DLL does not know yet whether somebody types
         var u:Number = parseInt(a.u, 10); if (uses != undefined && u > uses) use(parseInt(a.i, 10)); uses = u; told(a.f);
     }
-    function typing():Void { var p:String = Selection.getFocus(); var f:Boolean = false; if (p != undefined && p != null && p != "") { var t = eval(p); f = t != undefined && t["type"] == "input"; for (; f && t != undefined; t = t._parent) if (t._visible == false) f = false; } var s:String = f || page.asks ? "1" : "0"; if (s != focus) { focus = s; focusAt = tick; send("chatfocus", s); } } // as SwlPadLog.field: a text field of the game has the keyboard
+    function typing():Void { var p:String = Selection.getFocus(); var f:Boolean = false; if (p != undefined && p != null && p != "") { var t = eval(p); f = t != undefined && t["type"] == "input"; for (; f && t != undefined; t = t._parent) if (t._visible == false) f = false; } if (!f && !CharacterBase.IsInReticuleMode()) f = SwlPadDeskGame.keyed(); var s:String = f || page.asks ? "1" : "0"; if (s != focus) { focus = s; focusAt = tick; send("chatfocus", s); } } // as SwlPadLog.field: a text field of the game has the keyboard
     function pressed(n:Number):Void { for (var i:Number = 0; i < slots.length; i++) if (slots[i].at == n) { slots[i].push = 1; awake = true; } }
     function use(id:Number):Void { // an item or a tag: one press, one use
-        var i:Number; if (id == 40 || id == 41) { acts.command(id); return; } if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
+        var i:Number; if (id == 40 || id == 41) { acts.command(id); return; } if (id > 12 && id < 19) { Shortcut.UseShortcut(acts.spellBase + id - 13); return; } /* an ability the game has no key for, or one of the mouse buttons while there is a pointer: as a click on the game's bar */ if (id == 19) { message("The game has no key for this. You can give it one in the game's options"); return; } if (id > 20 && id < 27) { page.keys.mouse(id - 20); return; } if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
         acts.scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { message("There is none of these in your bags"); return; } e.inv.UseItem(e.pos); for (i = 0; i < slots.length; i++) if (slots[i].kind == "item" && slots[i].id == id) acts.flash(slots[i]);
     }
 
@@ -110,7 +111,7 @@ class SwlPadDesk {
     function pointed():Boolean { return way == 1 && num("ViewButton") != 0; } // is the pointer there without Alt?
     function free():Boolean { return page.open || num("Lock") == 0 || Key.isDown(Key.SHIFT); }
     function press(px:Number, py:Number, right:Boolean):Void {
-        if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks) page.answer("");
+        if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks && (right || !page.keys.run || under(px, py) == undefined)) page.answer(""); /* one slot after the other: a click on a slot goes on there */
         if (arranging) return;
         var s:Object = under(px, py); if (s == undefined) { if (live && !right) target.click(px, py); return; } if (right) { if (free()) page.fill(s.at); return; } grab = {slot:s, x:px, y:py}; held = true;
     }
@@ -155,7 +156,7 @@ class SwlPadDesk {
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (hidden != was) { was = hidden; if (was) { page.shut(); let(true); live = false; root._visible = false; give(); } else { root._visible = true; busy = 0; line = undefined; hits = uses = undefined; focus = undefined; said = ""; if (ready) { acts.alive(); acts.bagNews = true; awake = true; } } }
         if (was) return; tick++; if (tick % 2 == 0) poll(); if (!ready) { if (tick % 10 == 1 && cfg != "" && values["Settings.Mode"] != undefined) first(); return; } if (tick % 4 == 1) typing();
         if (!live && (tick & 1) && (held || over != undefined || !CharacterBase.IsInReticuleMode())) { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (nx != x || ny != y) { if (held) move(nx, ny); x = nx; y = ny; hover(false); } }
-        cover(); page.frame(tick);
+        cover(); page.frame(tick); game.frame(tick);
         if (tick % 30 == 2) { var v:Object = Stage["visibleRect"]; if (v.width != seenX || v.height != seenY) settle(); if (acts.bagNews || tick % 240 == 2) { acts.count(tick % 240 == 2); awake = true; } } tags.frame(tick); target.frame(tick); work();
     }
     function work():Void { // the same few slots a frame, however many there are: six of them are looked at in turn, and only those in which something moves are drawn

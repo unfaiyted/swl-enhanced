@@ -3,10 +3,17 @@
 ## Not released
 
 - **Look at yourself in the dressing room.** The window stands at the left and your character beside it. The right stick turns you and goes up and down, L2 / R2 zoom, L3 goes through head, upper body, legs, feet, back and all of you, and the view follows the kind of clothing you choose. The touchpad puts our window away, so that only you are left. With the mouse: drag, wheel and right click. Not tried in the game yet
-- **Saved looks.** Save what you see under a name and put all of it on with one press. For each character, up to 20; saving over one or deleting one asks first. After this update the game has to be started once before it keeps them. Not tried in the game yet
+- **Saved looks.** Save what you see under a name and put all of it on with one press. For each character, up to 20; saving over one or deleting one asks first. Go to your looks and what you tried on is what gets saved; without any, what you wear. After this update the game has to be started once before it keeps them. Not tried in the game yet
 - **The dressing room shows and finds more:** favourites, a search by name or colour, lists of what is yours, not yours yet or to buy, all colours of a piece side by side, its picture, price and where it comes from. You can buy there now; it always asks first
 - **Buttons in the dressing room have changed:** Triangle goes back to what you wear (it was Square), Square opens a menu with everything else, L2 zooms (it switched between yours and all)
 - **The dressing room opens and closes without a hitch.** The recording of a real evening showed 197 ms and 85 ms. The work is now spread over many frames. Not measured in the game yet
+
+## 0.1.0-pre.8, 2026-12-31
+
+- **Updating from pre.7 with "Update now":** the group finder shows our own drawn signs for the roles, and the map plain dots for shops, the bank and the hairdresser, until the next update or until you run the install line once more. Nothing else is affected
+- **Gear sets work for a character without any, and after a change of zone.** The page said "The game has not loaded your sets yet" and offered nothing. The game forgets with every new zone that it has loaded them, so we no longer rely on that. Your first set can be saved at once; Square saves it under a name you type. New in the menu of a set (Square): rename and delete, which asks first. With the controller and the mouse. Not tried in the game yet
+- The warning "in a saved set" before an item is sold or used up in crafting was missing for the same reason, and so was keeping a set from a chat link
+- **Trading with the controller works.** Confirming, taking it back and cancelling never reached the game: "Cross again: trade this" just went back to your bags. Now both sides stay in view after you confirm, with what the game says: on its way, waiting for the other side, both. If the game does not answer or takes your confirmation back, you are told, and also whether the trade was done or cancelled. Money from the other side is shown now, too.
 - **Settings show what they change.** While you choose a setting of the quest list, health, party, casts, dodge bar or loot, that display is on the screen, with an example if it has nothing to show, and follows at once. The settings window goes aside for it. "Size of everything on the screen" shows them all. Until now the quest list was hidden behind the settings
 - **The experience line is as small as it can be.** Only a small orange mark for the next ability point and a blue one for the next skill point, inside the line; the signs and numbers below it are gone. At the highest level the line shows how far both are. Settings, Health and casts: "Marks with signs" is the way it was before
 - **New setting: no experience line at the highest level** ("Experience line at the highest level")
@@ -27,6 +34,14 @@
 - **`/perf record` before a dungeon, `/perf record stop` after it,** and there is a report of the whole run: frames a second in fights and outside, every hitch with what is known about its cause, and what our interface cost. In between you have nothing to do: it goes on through loading screens, deaths and a reload of the interface, a crash loses at most the last second, and it ends by itself after two hours or when you log out. No names and no chat are in it, only counts. Needs the addon Perf. Not tried in the game yet
 - **A long fight no longer pushes whispers and group chat out of our chat window.** The window kept the last 300 lines of all tabs together, and a fight writes that in minutes. Now each tab has its own 120, and the messages of the fight go first
 - **Our chat window costs less in a big fight.** Lines of a fight come in a few at a time, those nobody would see are not prepared, and a line that is already there only moves when new ones come. What somebody says is still shown at once
+- **Our hotbars instead of the game's bar: the keys of the game's bar no longer work behind them.** Q, E, Z, C, Tab, Shift+1 to 3 and the fourth mouse button still used the hidden bar. Now they do nothing there unless you give them to a slot. Nothing is changed in the game: back on its own bar all is as before. Not tried in the game yet
+- **Set the keys of a hotbar one after the other:** "Set its keys" beside each hotbar, then press a key for each slot, or Skip, Back, No key, Stop. A click on a slot's key changes only that one
+- **Buttons of the mouse can be keys of a slot.** For the left and the right one you choose: attacks as in the game, attacks nobody, or what a slot holds. Windows, talking and setting down an ability stay as they are. Not tried in the game yet
+- **A key that the game uses for something else:** the window says for what, and you choose: use it here, use it here and give the game's use another key, or take another. All of them are listed under "Keys", with "Give back"
+- **The hotbars know the keys you have changed in the game,** and press those. Not tried in the game yet
+- **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
+- Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
+- **Fewer presses are lost on the hotbars:** two slots pressed one after the other never turn the second into a quick item, a dodge works while an ability key is held, quick items no longer dodge while you walk, and `/` can be a key of a slot. After R (answer in the chat) the first letters reach the chat. Not tried in the game yet
 
 ## 0.1.0-pre.7, 2026-12-31
 
