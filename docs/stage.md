@@ -42,7 +42,7 @@ Only what is on two lists: `src/stage.h` in the DLL (screens, and the buttons fo
 | `hud` | L1, R1, L2, R2 | the D-pad moves the HUD |
 | `minimap` | up, down | left and right change its settings |
 
-`look` is no button of a controller. It is one step into a screen where the player would need Cross or Triangle: from the small map to the large one, from the list of addons to the page of Perf, and from the drawing of the hotbar to what can go on a slot (`ui/SwlPadStageLook.as`). It chooses nothing, and nothing can be chosen in there.
+`look` is no button of a controller. It is one step into a screen where the player would need Cross or Triangle: from the small map to the large one, from the list of addons to the page of Perf and from one page to the next, and from the drawing of the hotbar to what can go on a slot (`ui/SwlPadStageLook.as`). It chooses nothing, and nothing can be chosen in there.
 
 Circle closes a screen, and is refused where it would go back or answer. `hold l2` and `hold r2` only light up that half of the hotbar; nothing can be used with them. Shop, conversation, questions, bank, trade, mail, the menus for people and the world map are never opened. `agents`, `lore`, `cabal`, `crafting`, `groupfinder` and `wardrobe` are refused if our screen for them is switched off, as the game's window would open instead.
 
@@ -92,6 +92,8 @@ tools/dev list                what is allowed
 tools/dev state               zone, fight, window, frames a second, for how many seconds nobody has touched anything
 tools/dev wait still 120      until all is calm, 120 seconds at most
 tools/dev run measure.txt     a sequence; "-" reads it from the shell
+tools/dev shot [name]         the game as it is now, see "Pictures"
+tools/dev pair cores          one switch of perf off and on, and where the pictures differ
 tools/dev answer              the last answer once more, or go on waiting for it
 tools/dev stop                ends what is running
 ```
@@ -125,6 +127,22 @@ Everything else is refused: every command of the client, so nothing is said, sen
 - **One answer at a time.** Meanwhile only `perf stop` and `rumble stop` are taken. Each command has its time limit; a comparison gets twice the time it names.
 - While the stage is on or somebody is filmed, addons rest or must not be disturbed, and commands are refused. `pad cost` goes with the stage on: so the cost of an open window can be measured.
 
+### Pictures
+
+`tools/dev shot [name] [part=left,top,width,height] [half]` takes the game's own picture as it is at that moment, also while you play: nothing is opened or pressed. It goes to `build/looks/`, which git leaves out, and the tool prints its path and size. `part` is in thousandths of the picture, `half` makes it half as large. The game's drawing thread only copies the picture on the graphics card and hands it over some frames later; the work is done on the addon's thread. A picture takes about a second, as the place of the chat is asked for again afterwards.
+
+**These pictures are only to look at.** Names over heads, your own notes and whatever the game's windows show may be in them. They carry a mark, and a release with one is refused; for the README there are `tools/stage` and `tools/shoot`.
+
+**The chat is never in one.** The place of our chat window is covered by the addon before anything is written, whatever part is asked for, and the tool cannot switch that off. There is no picture:
+
+- when it is not certain where the chat is: our chat window is switched off or has not begun, or the game's own may be seen. Nobody knows the place of that one, so with the game's own controls there is no picture at all;
+- with the chat, the keyboard or the cabal open, as people write there. A letter in one of the game's own windows is not noticed: do not take one while you read your mail;
+- with another window in front, after `/dev stop`, while an answer is waited for, or with the stage on.
+
+Panels of the addons `status` and `watch` and the lines at the top are drawn after the copy, so they are not in it.
+
+`tools/dev pair cores` waits for a quiet moment, then takes `cores-off`, `cores-on` and `cores-again` (off once more) from the same place, puts the setting back and makes `cores-diff`, where the first two differ, six times as bright. It says how much of the picture is different between off and on, and between off and off: people, leaves and clouds move by themselves, so only what is clearly more than that says something. If anybody touches anything meanwhile, there is no result.
+
 ### What the player sees
 
 A small line at the top says what was sent, as long as it runs, and some seconds more. **`/dev stop`** in the chat ends it at once, puts back what a sequence has changed and refuses everything until `/dev go`. Switching off the setting or the addon does the same for good.
@@ -132,6 +150,12 @@ A small line at the top says what was sent, as long as it runs, and some seconds
 ### A sequence
 
 Before its first command, all settings of `perf`, `looks`, `watch` and `status` and the mode are written into `before.txt` in the addon's folder. They are put back at the end, after an error, Ctrl+C or `/dev stop`, when the tool has said nothing for 15 seconds, and at the next start if the game ended meanwhile. In a fight, or with another window in front, that waits; `tools/dev state` says `back=1` until it is done, and no other command is taken before. **What you change yourself in these addons during a sequence is put back as well.** What cannot be put back, such as `perf show` or saving, is refused in one. The whole file is looked at before anything begins.
+
+Steps of the stage can stand in it, as `stage open bags`, `stage press right 2`, `stage look`, `stage hold l2 1500`, `stage wait 700` (milliseconds), `stage shot bags`, `stage close` and `stage stop`, and `shot now half` for a picture as above. The stage begins by itself, always clean, and is ended before any other command, as addons rest while it is on. Its lists are the same as ever. A window that is refused is left out with what follows it; if the stage ends because somebody touched something, the sequence ends too. However that comes about, what it had opened is closed. Its pictures also go to `build/looks/`.
+
+Ready ones, in `tools/looks/`: `windows.txt` (every window of ours), `addons.txt` (the page of every addon), `perf.txt` (the place where you stand, as it is and without Perf).
+
+The small interface for mouse and keyboard cannot be shown this way yet: the stage lives in the large one, and the game's own chat is on the screen beside the small one.
 
 Switches of Perf that count only from the start of the game (`steps`, `stacks`, `texts` and others say so) do nothing in a sequence.
 
@@ -141,4 +165,4 @@ Switches of Perf that count only from the start of the game (`steps`, `stacks`, 
 
 ### How it works
 
-`dev do <command>` in the same `do.txt`; the answer is fetched with `dev said <line>`. A file without the end of its line, with odd letters or with an old number is no command. The addon looks at the file 30 times a second for ten seconds after a command and 5 times otherwise, on a thread of its own; without the addon nothing of it runs. `src/dev.h` has the list and knows when an answer is complete, `src/devhand.h` the rest, `ui/SwlPadDev.as` the part for `pad cost`. The release has neither the addon nor the tools (`release/check.py`), and the core offers this to no other addon. Tests: `test/dev.sh`, `build/mapper_test`, scene `meter`.
+`dev do <command>` in the same `do.txt`; the answer is fetched with `dev said <line>`. A file without the end of its line, with odd letters or with an old number is no command. The addon looks at the file 30 times a second for ten seconds after a command and 5 times otherwise, on a thread of its own; without the addon nothing of it runs. `dev shot <name> [part x y wide high] [half]` is the addon's own, with `addons/stage/photo.h` for the cover. `src/dev.h` has the list and knows when an answer is complete, `src/devhand.h` the rest, `ui/SwlPadDev.as` the part for `pad cost`. The release has neither the addon nor the tools (`release/check.py`), and the core offers this to no other addon. Tests: `test/dev.sh`, `build/mapper_test`, scene `meter`.

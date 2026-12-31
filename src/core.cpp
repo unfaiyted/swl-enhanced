@@ -165,6 +165,7 @@ static volatile LONG g_modeWish = -1; // for tools/dev: written into swlpad.ini 
 static void devFacts(dev::Facts* f) { // from other threads, only to look
     DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); f->front = p == GetCurrentProcessId(); f->login = g_front.on(); f->world = inWorld(); f->mode = g_cfg.mode; f->screen = (int)g_screen; f->pointer = cursor::shown(); f->typing = typing::g_on != 0; f->padAt = g_padAt; f->padUsed = g_padUsed != 0;
     f->moving = g_run.on || addons::g_following || (GetAsyncKeyState(VK_LBUTTON) < 0 && GetAsyncKeyState(VK_RBUTTON) < 0); for (int k : {'W', 'A', 'S', 'D'}) f->moving |= GetAsyncKeyState(k) < 0; // the controller walks with these keys, too
+    LONG n = typing::g_areaTold; for (int i = 0; i < 4; i++) f->chat[i] = typing::g_area[i]; f->told = n == typing::g_areaTold && typing::g_ours && veil::g_on ? n : 0; // the game's own window is kept from being drawn at all while the veil is on, also when the client brings it back for a moment
 }
 static bool devMode(int m) { InterlockedExchange(&g_modeWish, m); return true; }
 static void touches(uint32_t btn, bool stick) { // without L1, L2, R2 and the right stick: by themselves they choose a side of the hotbar or turn the camera
@@ -196,7 +197,7 @@ static uint64_t uiStamp() { char p[MAX_PATH + 64]; uiFile(p, "SwlPadBar.swf"); W
 static void remember() { char b[24]; snprintf(b, sizeof b, "%llx", (unsigned long long)g_fresh.running); SetEnvironmentVariableA("SWLPAD_UI", b); }
 static void freshStart() { char b[24]; addons::g_mayNotice = GetPrivateProfileIntA("Settings", "Notices", 1, g_ini) != 0; g_fresh.look(uiStamp(), GetTickCount()); if (GetEnvironmentVariableA("SWLPAD_UI", b, sizeof b)) { g_fresh.running = strtoull(b, 0, 16); addons::notice("Controller core updated"); } else { g_fresh.loaded(); remember(); } }
 static void uiStarted() { // the UI has said so in the log
-    static bool before; g_fresh.look(uiStamp(), GetTickCount()); bool asked = g_fresh.waiting, news = g_fresh.news(); g_fresh.loaded(); remember(); if (asked || news || (before && GetTickCount() - g_outAt > 8000)) addons::notice(news ? "Controller UI updated and reloaded" : "Controller UI reloaded"); before = true;
+    if (GetTickCount() - typing::g_areaAt > 3000) typing::g_areaTold = 0; /* what the one before said */ static bool before; g_fresh.look(uiStamp(), GetTickCount()); bool asked = g_fresh.waiting, news = g_fresh.news(); g_fresh.loaded(); remember(); if (asked || news || (before && GetTickCount() - g_outAt > 8000)) addons::notice(news ? "Controller UI updated and reloaded" : "Controller UI reloaded"); before = true;
 }
 static void freshStep(const char* busy, DWORD tick) { // busy: why not now, 0 if nothing speaks against it
     static DWORD next; if ((LONG)(tick - next) >= 0) { next = tick + 500; g_fresh.look(uiStamp(), tick); } static const char* told; if (!g_fresh.news()) told = 0; else if (busy && busy != told) { static int lines; if (lines++ < 60) logf_("new UI: not now, %s", busy); told = busy; }
@@ -242,12 +243,12 @@ static bool tailApply(pad::Menu& menu) { // true if swlpad.ini was changed
         if (!skip && strstr(line, "SwlPad - started, potion icon")) uiStarted();
         char dk[24], dv[128]; if (!skip && pad::parseData(line, dk, sizeof dk, dv, sizeof dv)) addons::setData(dk, dv);
         if (int v = skip ? -1 : pad::parseBeside(line); v >= 0) menu.beside = v;
-        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
+        if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; typing::g_areaTold = 0; /* it says that anew */ veil::told(); } // so the UI learns whether there is a typing bar at all
         if (!skip && (!menu.open || menu.light || !pad::Menu::asks(menu.open)) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && pad::parseEnter(line)) { static DWORD at; if (GetTickCount() - at > 200) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
         if (char o[128]; !skip && (!menu.open || menu.light) && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (char o[256]; !skip && (!menu.open || !pad::Menu::asks(menu.open)) && typing::g_ours && typing::g_ready && pad::parseInsert(line, o, sizeof o)) { wchar_t w[256]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 256)) typing::insert(w); }
         if (int f = skip ? -1 : pad::parseChatFocus(line); f == 4) { if (typing::g_ours && !typing::g_on) { typing::open(L"", 0, "mouse"); if (menu.open == 15) menu.hide(); } } else if (f == 5) typing::leave(); else if (f >= 0) { typing::g_field = f & 1; typing::g_replies = f & 2; }
-        if (int a[4]; !skip && pad::parseChatArea(line, a)) { for (int i = 0; i < 4; i++) typing::g_area[i] = a[i]; static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
+        if (int a[4]; !skip && pad::parseChatArea(line, a)) { typing::placed(a); static int told; if (told++ < 30) logf_("chat: our window covers %d,%d to %d,%d of 10000", a[0], a[1], a[2], a[3]); }
         if (unsigned n, v; !skip && pad::parseWell(line, "wells", &n, &v)) { if (inWorld()) wells::tell(n, (int)v, typing::errand, g_wnd); } else if (!skip && front && pad::parseWell(line, "travel", &n, &v)) { if (inWorld()) wells::travel(v, typing::errand, g_wnd); }
         if (unsigned n; !skip && pad::parseAddon(line, &n, dk, sizeof dk)) addonPage(n, dk);
         int dx, dy, lk = skip || menu.open || !g_cfg.tabTarget || g_ptr != PTR_GAME ? 0 : pad::parseLook(line, &dx, &dy);
@@ -320,7 +321,7 @@ static DWORD WINAPI padThread(void*) {
         }
         const bool native = g_cfg.mode == pad::NATIVE; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
             if (hand::g_stage.live) hand::g_stage.end("the game's own controls", menu, tick); motors::quit(motor); hid.finish(100); hid.close(); slot = -1; g_connected = g_focused = 0; g_link = 0; g_layer = 0; g_wantMenu = 0; g_pressing = g_desk = false; g_press = {}; g_act = {};
-            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; for (int i = 0; i < 4; i++) typing::g_area[i] = 0; menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; menu.hide(", a controller plays"); } sendState(0, menu); } }
+            typing::close(false); typing::g_ours = false; typing::g_replies = typing::g_field = 0; typing::placed(0); menu.beside = false; menu.hide(", the game's own controls"); g_ptr = PTR_GAME; memset(&g_pad, 0, sizeof g_pad); lastBtn = 0; reset(); } else { nextScan = tick; g_wantMenu = 0; menu.hide(", a controller plays"); } sendState(0, menu); } }
         { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; mouse::step((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on()), g_desk || g_cfg.freeMouse, g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, g_desk); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);

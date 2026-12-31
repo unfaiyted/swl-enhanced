@@ -1,0 +1,45 @@
+# The list of addons, and the page of each one with its first card: tools/dev run tools/looks/addons.txt. Of Perf all groups. Hands off.
+# "look" goes from the list to the page of Perf, and from a page to the next. With fewer addons it begins again from the top.
+wait still
+stage open addons
+stage wait 1200
+stage shot addons-list
+stage look
+stage wait 1300
+stage shot addons-perf-1
+stage press r1
+stage wait 500
+stage shot addons-perf-2
+stage press r1
+stage wait 500
+stage shot addons-perf-3
+stage press r1
+stage wait 500
+stage shot addons-perf-4
+stage press r1
+stage wait 500
+stage shot addons-perf-5
+stage press r1
+stage wait 500
+stage shot addons-perf-6
+stage look
+stage wait 1300
+stage shot addons-next-1
+stage look
+stage wait 1300
+stage shot addons-next-2
+stage look
+stage wait 1300
+stage shot addons-next-3
+stage look
+stage wait 1300
+stage shot addons-next-4
+stage look
+stage wait 1300
+stage shot addons-next-5
+stage look
+stage wait 1300
+stage shot addons-next-6
+stage look
+stage wait 1300
+stage shot addons-next-7

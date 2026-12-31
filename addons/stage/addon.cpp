@@ -2,7 +2,7 @@
 // do.txt   "<number> <command>", put there by renaming; a number that was there when we started is old
 // done.txt the answer: "<number> ok|no", then one "key=value" a line
 // The director, tools/shoot, uses the same two files and card.txt, and what the camera hands over: film.h, card.h, docs/showcase.md. While it is not there none of that runs.
-// tools/dev runs our own chat commands through the same two files ("dev ...", docs/stage.md), if the player has switched that on: Commands in the settings of this addon. What it may do is in the core, src/dev.h.
+// tools/dev runs our own chat commands through the same two files ("dev ...", docs/stage.md), and takes pictures of the game as it is, if the player has switched that on: Commands in the settings of this addon. What it may do is in the core, src/dev.h.
 // The core decides what is allowed and ends it when the player touches anything. This file only takes pictures: of the game's own picture, so nothing else of the desktop can be in them.
 #include <windows.h>
 #define COBJMACROS
@@ -10,24 +10,28 @@
 #include <dxgi.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include "addon.h"
 #include "film.h"
 #include "card.h"
+#include "photo.h"
 static const AddonHost* H; static const AddonStage* S; static HANDLE g_thread, g_end; static volatile LONG g_w, g_h, g_fps, g_fpsAt; static bool g_dev; // g_dev: Commands is on
 
 // ---------- a picture: asked for by our thread, copied by the game's drawing thread, fetched some frames later so that the game never waits ----------
-enum { IDLE, ASKED, COPIED, HERE, FAILED }; static volatile LONG g_shot; static std::vector<BYTE> g_rgb; static UINT g_pw, g_ph; static char g_why[96];
+enum { IDLE, ASKED, COPIED, HERE, READ, FAILED }; static volatile LONG g_shot; static volatile bool g_asIs; static D3D11_MAPPED_SUBRESOURCE g_map; /* HERE: our thread may read g_map; READ: it has. g_asIs: for tools/dev, while somebody plays */ static std::vector<BYTE> g_rgb; static UINT g_pw, g_ph; static char g_why[96];
 static ID3D11Texture2D* g_copy; static ID3D11DeviceContext* g_ctx; static DXGI_FORMAT g_fmt;
-static void drop() { if (g_copy) g_copy->Release(); if (g_ctx) g_ctx->Release(); g_copy = 0; g_ctx = 0; }
+static void drop() { g_map.pData = 0; if (g_copy) g_copy->Release(); if (g_ctx) g_ctx->Release(); g_copy = 0; g_ctx = 0; }
 static void failed(const char* s, HRESULT r = 0) { snprintf(g_why, sizeof g_why, r ? "%s (%08lx)" : "%s", s, r); drop(); g_shot = FAILED; }
 static bool ready() { AddonStageState s; s.size = sizeof s; S->state(H, &s); return s.live && s.ready && s.front; }
+static bool plays() { AddonStageState s; s.size = sizeof s; S->state(H, &s); return !s.live && s.front; }
+static void let() { if (g_map.pData) g_ctx->Unmap(g_copy, 0); drop(); } // the game's drawing thread only
 static int bytes(DXGI_FORMAT f) { // 1 red first, 2 blue first, 3 ten bits a colour
     switch (f) { case DXGI_FORMAT_R8G8B8A8_UNORM: case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB: case DXGI_FORMAT_R8G8B8A8_TYPELESS: return 1; case DXGI_FORMAT_B8G8R8A8_UNORM: case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB: case DXGI_FORMAT_B8G8R8A8_TYPELESS: case DXGI_FORMAT_B8G8R8X8_UNORM: case DXGI_FORMAT_B8G8R8X8_UNORM_SRGB: return 2; case DXGI_FORMAT_R10G10B10A2_UNORM: return 3; default: return 0; }
 }
 static void copy(IDXGISwapChain* sc) {
-    if (!ready()) return failed("the stage is off, or names are not hidden yet"); ID3D11Texture2D *bb = 0, *flat = 0; ID3D11Device* dev = 0; HRESULT r;
+    let(); if (!(g_asIs ? plays() : ready())) return failed(g_asIs ? "the game is not in front, or the stage is on" : "the stage is off, or names are not hidden yet"); ID3D11Texture2D *bb = 0, *flat = 0; ID3D11Device* dev = 0; HRESULT r;
     if (FAILED(r = sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb)) || FAILED(r = sc->GetDevice(__uuidof(ID3D11Device), (void**)&dev))) { if (bb) bb->Release(); return failed("no picture", r); }
     D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); g_pw = d.Width; g_ph = d.Height; g_fmt = d.Format; dev->GetImmediateContext(&g_ctx); D3D11_TEXTURE2D_DESC t = d; t.SampleDesc = {1, 0}; t.MipLevels = t.ArraySize = 1; t.MiscFlags = 0; t.CPUAccessFlags = 0; t.Usage = D3D11_USAGE_DEFAULT; t.BindFlags = D3D11_BIND_RENDER_TARGET;
     if (!bytes(d.Format)) { bb->Release(); dev->Release(); snprintf(g_why, sizeof g_why, "unknown kind of picture, %d", d.Format); drop(); g_shot = FAILED; return; }
@@ -35,11 +39,11 @@ static void copy(IDXGISwapChain* sc) {
     t.Usage = D3D11_USAGE_STAGING; t.BindFlags = 0; t.CPUAccessFlags = D3D11_CPU_ACCESS_READ; if (d.SampleDesc.Count == 1 || flat) r = dev->CreateTexture2D(&t, 0, &g_copy);
     if (g_copy) g_ctx->CopyResource(g_copy, flat ? flat : bb); if (flat) flat->Release(); bb->Release(); dev->Release(); if (!g_copy) return failed("no memory for the picture", r); g_shot = COPIED;
 }
-static void fetch() {
-    D3D11_MAPPED_SUBRESOURCE m; HRESULT r = g_ctx->Map(g_copy, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &m); if (r == DXGI_ERROR_WAS_STILL_DRAWING) return; if (FAILED(r)) return failed("cannot read the picture", r);
+static void fetch() { HRESULT r = g_ctx->Map(g_copy, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &g_map); if (r == DXGI_ERROR_WAS_STILL_DRAWING) return; if (FAILED(r)) { g_map.pData = 0; return failed("cannot read the picture", r); } g_shot = HERE; }
+static void turn() { // on our thread: millions of dots, which would be a hitch on the game's
     int kind = bytes(g_fmt); g_rgb.resize((size_t)g_pw * g_ph * 3); BYTE* o = g_rgb.data(); // blue, green, red, as a BMP wants them
-    for (UINT y = 0; y < g_ph; y++) { const BYTE* p = (const BYTE*)m.pData + y * m.RowPitch; for (UINT x = 0; x < g_pw; x++, p += 4, o += 3) { if (kind == 3) { UINT v = *(const UINT*)p; o[0] = v >> 22; o[1] = v >> 12; o[2] = v >> 2; } else { o[0] = p[kind == 1 ? 2 : 0]; o[1] = p[1]; o[2] = p[kind == 1 ? 0 : 2]; } } }
-    g_ctx->Unmap(g_copy, 0); drop(); g_shot = HERE;
+    for (UINT y = 0; y < g_ph; y++) { const BYTE* p = (const BYTE*)g_map.pData + y * g_map.RowPitch; for (UINT x = 0; x < g_pw; x++, p += 4, o += 3) { if (kind == 3) { UINT v = *(const UINT*)p; o[0] = v >> 22; o[1] = v >> 12; o[2] = v >> 2; } else { o[0] = p[kind == 1 ? 2 : 0]; o[1] = p[1]; o[2] = p[kind == 1 ? 0 : 2]; } } }
+    g_shot = READ;
 }
 // ---------- commands of tools/dev ----------
 static SRWLOCK g_signLock = SRWLOCK_INIT; static char g_sign[160]; static volatile LONG g_signed, g_typed; static char g_reply[32768]; // g_sign: what the player sees while one runs. g_typed: /dev was typed, 1 stop, 2 go; our thread does it
@@ -66,18 +70,31 @@ static void shootOver(const char* why) { if (!g_shoot) return; char a[128]; g_sh
 static void frame(const AddonCanvas* c) {
     if (c->frame % 30 == 0) { static DWORD was; DWORD t = GetTickCount(); if (t != was) g_fps = 30000 / (t - was); g_fpsAt = was = t; }
     auto sc = (IDXGISwapChain*)c->swapChain; DXGI_SWAP_CHAIN_DESC d; if (c->frame % 60 == 0 && SUCCEEDED(sc->GetDesc(&d))) { g_w = d.BufferDesc.Width; g_h = d.BufferDesc.Height; }
-    if (g_shot == ASKED) copy(sc); else if (g_shot == COPIED) fetch();
+    if (g_shot == ASKED) copy(sc); else if (g_shot == COPIED) fetch(); else if (g_shot == READ) { let(); InterlockedCompareExchange(&g_shot, IDLE, READ); }
     if (film::g_state) film::frame(sc, film::g_state == film::ON && ready(), bytes); if (g_shoot) { AcquireSRWLockExclusive(&g_cardLock); if (g_card.on) card::draw(c, g_card, GetTickCount()); ReleaseSRWLockExclusive(&g_cardLock); } // the card last: everything was copied before it
     if (g_signed && !g_shoot) { AddonStageState s; s.size = sizeof s; S->state(H, &s); if (!s.live) devSign(c); }
 }
-static bool shoot(const char* name, char* why, int cap) {
-    auto no = [&](const char* s) { snprintf(why, cap, "%s", s); return false; }; int n = 0; for (; name[n]; n++) if (!((name[n] >= 'a' && name[n] <= 'z') || (name[n] >= '0' && name[n] <= '9') || (name[n] == '-' && n))) return no("a name of small letters, digits and -"); if (!n || n > 48) return no("a name of small letters, digits and -");
-    if (!ready()) return no("the stage is off, or names are not hidden yet"); InterlockedExchange(&g_shot, ASKED); for (int i = 0; i < 300 && g_shot != HERE && g_shot != FAILED; i++) if (WaitForSingleObject(g_end, 10) == WAIT_OBJECT_0) return no("switched off");
+static bool take(bool asIs, char* why, int cap) { // into g_rgb
+    auto no = [&](const char* s) { snprintf(why, cap, "%s", s); return false; }; g_asIs = asIs; InterlockedExchange(&g_shot, ASKED); for (int i = 0; i < 300 && g_shot != HERE && g_shot != FAILED; i++) if (WaitForSingleObject(g_end, 10) == WAIT_OBJECT_0) return no("switched off");
     if (g_shot == FAILED) { g_shot = IDLE; return no(g_why); } if (g_shot != HERE) { if (InterlockedCompareExchange(&g_shot, IDLE, ASKED) != ASKED) for (int i = 0; i < 100 && g_shot == COPIED; i++) Sleep(20); if (g_shot != HERE) { g_shot = IDLE; return no("the game draws nothing"); } }
-    char dir[MAX_PATH + 32], f[MAX_PATH + 96]; snprintf(dir, sizeof dir, "%sshots", H->dir); CreateDirectoryA(dir, 0); snprintf(f, sizeof f, "%s\\%s.bmp", dir, name); FILE* h = fopen(f, "wb"); if (!h) { g_shot = IDLE; return no("cannot write the picture"); }
+    turn(); return true;
+}
+static bool save(const char* name, char* why, int cap) { // and lets go of g_rgb, which is large for a program of 32 bits
+    auto no = [&](const char* s) { std::vector<BYTE>().swap(g_rgb); snprintf(why, cap, "%s", s); return false; };
+    char dir[MAX_PATH + 32], f[MAX_PATH + 96]; snprintf(dir, sizeof dir, "%sshots", H->dir); CreateDirectoryA(dir, 0); snprintf(f, sizeof f, "%s\\%s.bmp", dir, name); FILE* h = fopen(f, "wb"); if (!h) return no("cannot write the picture");
     UINT row = (g_pw * 3 + 3) & ~3u; BITMAPFILEHEADER b = {}; BITMAPINFOHEADER i = {}; b.bfType = 0x4D42; b.bfOffBits = sizeof b + sizeof i; b.bfSize = b.bfOffBits + row * g_ph; i.biSize = sizeof i; i.biWidth = g_pw; i.biHeight = g_ph; i.biPlanes = 1; i.biBitCount = 24;
     static const BYTE pad[4] = {}; bool ok = fwrite(&b, sizeof b, 1, h) == 1 && fwrite(&i, sizeof i, 1, h) == 1; for (UINT y = g_ph; ok && y-- > 0;) { ok = fwrite(&g_rgb[(size_t)y * g_pw * 3], 1, g_pw * 3, h) == g_pw * 3; if (ok && row > g_pw * 3) ok = fwrite(pad, 1, row - g_pw * 3, h) == row - g_pw * 3; }
-    ok = !fclose(h) && ok; g_shot = IDLE; if (!ok) { DeleteFileA(f); return no("cannot write the picture"); } snprintf(why, cap, "%s.bmp", name); return true;
+    ok = !fclose(h) && ok; if (!ok) { DeleteFileA(f); return no("cannot write the picture"); } no((std::string(name) + ".bmp").c_str()); return true;
+}
+static bool shoot(const char* name, char* why, int cap) {
+    const char* bad = photo::named(name); if (!bad && !ready()) bad = "the stage is off, or names are not hidden yet"; if (bad) { snprintf(why, cap, "%s", bad); return false; } return take(false, why, cap) && save(name, why, cap);
+}
+static bool look(const char* words, std::string* more, char* why, int cap) { // tools/dev shot: as it is, nothing opened and nothing hidden. The core has to know where the chat is, before and also after: what our interface says about it arrives a little late. Then that place is covered, here, before anything is written
+    auto no = [&](const char* s) { std::vector<BYTE>().swap(g_rgb); snprintf(why, cap, "%.*s", (int)strcspn(s, "\n"), s); return false; }; photo::Ask a; if (const char* bad = photo::parse(words, &a)) return no(bad);
+    int at[4], now[4]; unsigned told, then; auto place = [&](const char* w, int* p, unsigned* n) { return dev(w) && sscanf(g_reply, "chat=%d %d %d %d\ntold=%u", p, p + 1, p + 2, p + 3, n) == 5 && *n; }; auto reason = [&] { return !strncmp(g_reply, "text=", 5) ? g_reply + 5 : "nobody knows where the chat is"; };
+    if (!place("look", at, &told)) return no(reason()); g_signed = 1; if (!take(true, why, cap)) return no(std::string(why).c_str()); LONG fps = g_fps; if (WaitForSingleObject(g_end, fps > 0 ? std::min(4000L, 500 + 15000 / fps) : 1500) == WAIT_OBJECT_0) return no("switched off");
+    if (!place("looked", now, &then)) return no(reason()); if (then != told || memcmp(at, now, sizeof at)) return no("the chat has moved just now, once more"); bool hid = photo::cover(g_rgb.data(), g_pw, g_ph, at); photo::cut(g_rgb, &g_pw, &g_ph, a); if (!save(a.name.c_str(), why, cap)) return false;
+    *more = "file=" + a.name + ".bmp\npicture=" + std::to_string(g_pw) + "x" + std::to_string(g_ph) + "\nchat=" + (hid ? "covered" : "not shown") + "\n"; return true;
 }
 
 // ---------- commands ----------
@@ -98,6 +115,7 @@ static DWORD WINAPI run(void*) {
 
         if (g_shoot && GetTickCount() - g_heard > 6000) shootOver(": no word for six seconds"); // killed, perhaps: nothing of it stays
         if (!read(&n, w, sizeof w) || n == last) continue; last = n; asked = GetTickCount(); if (strncmp(w, "dev ", 4)) g_heard = asked; a[0] = 0; bool ok; int ms; char e;
+        if (!strncmp(w, "dev shot ", 9) && g_dev) { std::string more; ok = look(w + 9, &more, a, sizeof a); if (!ok && !busy) H->log(H, "dev, no picture: %s", a); busy = !ok; answer(n, ok, ok ? "" : a, more.c_str()); continue; }
         if (!strncmp(w, "dev ", 4)) { // its answers have keys of their own, "text" is the reason for a no
             static const char OFF[] = "text=the commands are switched off: main menu > Addons > Stage > Commands\n"; ok = g_dev && dev(w + 4); if (ok) g_signed = 1; const char* r = g_dev ? g_reply : OFF; if (!ok && !busy) H->log(H, "dev, refused: %.*s", (int)strcspn(r, "\n"), r); busy = !ok;
             char fps[32] = ""; if (ok && !strcmp(w, "dev state")) snprintf(fps, sizeof fps, "fps=%ld\n", GetTickCount() - (DWORD)g_fpsAt < 3000 ? (long)g_fps : 0); std::string m = std::string(r) + fps; char* t = ok ? 0 : strstr(&m[0], "text="); if (t) { snprintf(a, sizeof a, "%s", t + 5); a[strcspn(a, "\n")] = 0; } answer(n, ok, a, ok ? m.c_str() : ""); continue; }

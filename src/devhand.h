@@ -47,7 +47,7 @@ static void give(const char* why) { // ends what is under way
     AcquireSRWLockExclusive(&g_jobLock); Job j = g_job; g_job.end(why); g_waits = 0; ReleaseSRWLockExclusive(&g_jobLock);
     if (j.on && j.who == "perf" && j.rule->flags & LASTS) addons::typed("perf", "stop"); if (j.on && j.who == "ui") addons::addLine("stop", (int)j.id);
 }
-static void over(const char* why) { give(why); if (!g_seq) return; g_seq = false; g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
+static void over(const char* why) { give(why); if (!g_seq) return; g_seq = false; if (LONG v = hand::g_live; *why && v && v != stage::PLAYING) { char a[128]; hand::run(0, "stop", a, sizeof a); } /* what it had opened */ g_back = true; g_cleanAt = 0; g_backNext = GetTickCount() + 1500; addons::say("dev: the sequence is over, %s", *why ? why : "done"); } // Perf may still be writing what the last command asked for
 
 static void tick() { // twice a second, on the thread that looks after the addons: goes on also when "stage" is switched off
     static bool first = true; AcquireSRWLockExclusive(&g_do); if (first) { first = false; char p[MAX_PATH + 80]; keptFile(p, ""); g_back = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; } // the game, or our core, ended in the middle of one
@@ -87,6 +87,9 @@ static bool ask(const char* w, std::string* o) { // under g_do
     if (!strcmp(w, "sign")) { *o = waits() || g_seq || (!g_sign.empty() && GetTickCount() - g_signAt < SHOWN) ? "sign=" + g_sign + "\n" : ""; return true; } // no word of the tool's
     if (!strcmp(w, "block")) { g_blocked = true; over("the player has stopped it"); return true; } if (!strcmp(w, "allow")) { g_blocked = false; return true; } if (!strcmp(w, "leave")) { over("the addon was switched off"); return true; } // nor these
     g_beat = GetTickCount(); if (!strcmp(w, "ping")) { *o = g_seq ? "seq=1\n" : "seq=0\n"; return true; } if (!strcmp(w, "state")) { *o = state(); return true; } if (!strcmp(w, "list")) { *o = list(); return true; }
+    if (!strcmp(w, "look") || !strcmp(w, "looked")) { // before and after a picture. The rest of it is in the addon
+        Facts f = facts(); if (g_blocked) return no("the player has stopped it in the game; /dev go there allows it again"); if (auto u = unseen(f, hand::g_live != 0)) return no(u); if (!w[4]) { if (waits()) return no("still waiting for an answer, and a picture could disturb what is measured"); g_sign = "Assistant: a picture of the game"; g_signAt = GetTickCount(); addons::say("dev: a picture"); }
+        char b[96]; snprintf(b, sizeof b, "chat=%d %d %d %d\ntold=%u\n", f.chat[0], f.chat[1], f.chat[2], f.chat[3], f.told); *o = b; return true; }
     if (!strncmp(w, "said ", 5) && w[5] >= '0' && w[5] <= '9') { *o = said(strtoul(w + 5, 0, 10)); return true; }
     if (!strncmp(w, "do ", 3)) return order(w + 3, false, o); if (!strncmp(w, "in ", 3)) return order(w + 3, true, o);
     if (!strncmp(w, "check ", 6)) { if (!parse(w + 6, &c, &why)) return no(why.c_str()); return c.rule->flags & ALONE ? no("not in a sequence, as it could not be put back") : true; }

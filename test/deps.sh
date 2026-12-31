@@ -10,6 +10,6 @@ W=$(git show "$C:build.sh" | grep -v 'test/[a-z]*_test\.cpp' | sha1sum; of 'src/
 for t in headless menu steps light front login loginstd reload chat direct place wells follow addons perf stage dev shoot pointer mouse look tilt dodge autorun fresh escape rumble clicks feel looks native desk launcher launcherui findchat findwatch findini findperf findperf1 findperf2 findperf3 findtogether findbackwards finddownloads; do
   names=$(grep -oE 'addons/[a-z]+|[a-z]+\.(sh|cpp)' "test/$t.sh" | sort -u); a=$(grep '^addons/' <<< "$names" | sed 's/$/\//' | paste -sd'|'); s=$(grep -v '^addons/' <<< "$names" | sed 's/^/test\//; s/\./\\./; s/$/$/' | paste -sd'|')
   [[ $t != launcher* ]] || a='test/launch/|ui/compile\.sh$'
-  case $t in stage|dev) a="$a|tools/(stage|dev|ask\.sh)\$";; esac
+  case $t in stage|dev) a="$a|tools/(stage|dev|ask\.sh)\$|tools/looks/";; esac
   [ $t != shoot ] || a="$a|tools/(shoot|scenes\.txt)\$"
   case $t in findchat) a='addons/follow/';; findwatch) a='addons/perf/[a-z]*\.h$';; findini) ;; find*) a='addons/|test/find[a-z]*\.(h|cpp)$|test/findperf\.sh$';; esac; echo "wine $t $({ echo "$W"; of "test/$t\.sh\$${a:+|$a}${s:+|$s}"; } | key)"; done

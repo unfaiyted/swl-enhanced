@@ -4,12 +4,14 @@
 #   tools/dev list                 what is on the list. Everything else is refused
 #   tools/dev state                zone, fight, window, frames a second, how many seconds nobody has touched anything ...
 #   tools/dev wait still [120]     until the character stands, no fight, no window, nobody touches anything; so many seconds at most
-#   tools/dev run FILE             a sequence, "-": from here. A command a line, also "wait 20" and "wait still". At its end, or if it is broken off, the settings are as before
+#   tools/dev run FILE             a sequence, "-": from here. A command a line, also "wait 20", "wait still", "shot NAME" and steps of tools/stage ("stage open bags"). At its end, or if it is broken off, the settings are as before. Some are in tools/looks/
+#   tools/dev shot [NAME] [part=0,0,500,500] [half]   the game as it is now, into build/looks/: nothing opened, the chat covered. The part: left, top, width, height in thousandths
+#   tools/dev pair cores [part=...] [half]            one switch of perf off and on, from the same place with hands off, and where the two pictures differ
 #   tools/dev answer               the answer to the last command, again or while it is still coming
 #   tools/dev stop                 ends what is running
-# STAGE_DIR: the addon's folder.
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ME=dev; . "$root/tools/ask.sh"; TRIES=160 # 8 seconds: the addon answers at once, or it is not there
-[ $# -gt 0 ] || { sed -n '2,10s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+# STAGE_DIR: the addon's folder. LOOKS_OUT: where pictures go. They are only to look at: names may be in them.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ME=dev; . "$root/tools/ask.sh"; O="${LOOKS_OUT:-$root/build/looks}"; STAGED=""; SKIP=""; TRIES=160 # 8 seconds: the addon answers at once, or it is not there
+[ $# -gt 0 ] || { sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 ask() { send dev "$@"; }; words() { [[ "$*" != *[![:print:]]* ]] && [ ${#1} -le 120 ] || die "one line of plain letters, 120 at most"; }
 follow() { # prints lines from number $1 on until the answer is complete. False: it did not come to its end
     local at="$1" note; while :; do ask "said $at" || { echo "dev: $(get text)" >&2; return 1; }; sed -n 's/^line=//p' <<< "$answer"; at=$(get next); [ "$(get busy)" = 1 ] || break; sleep .4; done; note=$(get note); [ -z "$note" ] || { echo "dev: $note" >&2; return 1; }
@@ -18,22 +20,59 @@ order() { words "$2"; ask "$1 $2" || { echo "dev: $(get text)" >&2; return 1; };
 still() { # false: that moment did not come
     local end=$((SECONDS + ${1:-120})); while :; do ask state || die "$(get text)"; [ "$(get still)" != 1 ] || return 0; [ $SECONDS -lt $end ] || { echo "dev: no quiet moment: $(sed -n '/^\(world\|front\|fight\|moving\|window\|typing\|untouched\)=/p' <<< "$answer" | paste -sd' ')" >&2; return 1; }; sleep .5; done
 }
-rest() { local end=$((SECONDS + $1)); while [ $SECONDS -lt $end ]; do sleep 1; ask ping || { echo "dev: $(get text)" >&2; return 1; }; [ "$(get seq)" = 1 ] || { echo "dev: the sequence was ended in the game" >&2; return 1; }; done; } # the addon ends it if it hears nothing for 15 seconds
+rest() { local end=$((SECONDS + $1)); while [ $SECONDS -lt $end ]; do sleep 1; beat || return 1; done; }
+beat() { ask ping || { echo "dev: $(get text)" >&2; return 1; }; [ "$(get seq)" = 1 ] || { echo "dev: the sequence was ended in the game" >&2; return 1; }; } # it goes on only as long as it hears from us
+# ---------- pictures ----------
+shotargs() { # NAME [part=...] [half], as the addon wants it, into S; false if it is no such thing
+    local a name="" part="" half=""; for a in "$@"; do if [[ "$a" =~ ^part=([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4})$ ]]; then part=" part ${BASH_REMATCH[*]:1}"; elif [ "$a" = half ]; then half=" half"; elif [ -z "$name" ] && [[ "$a" =~ ^[a-z0-9][a-z0-9-]{0,47}$ ]]; then name="$a"; else return 1; fi; done; S="${name:-$(date +%H%M%S)}$part$half"
+}
+snap() { # S. The chat is covered by the addon, before it writes anything
+    local n="${S%% *}" k ok="" TRIES=300; for k in 1 2 3; do ask "shot $S" && { ok=1; break; }; case "$(get text)" in *"once more"*) ;; *) break;; esac; done; [ -n "$ok" ] || { echo "dev: no picture: $(get text)" >&2; return 1; }
+    local size=$(get picture) chat=$(get chat); mkdir -p "$O"; magick "$D/shots/$n.bmp" -strip -set comment "only to look at, names may be in it" "$O/.$n.png" && mv "$O/.$n.png" "$O/$n.png"; k=$?; rm -f "$D/shots/$n.bmp"; [ $k = 0 ] || { echo "dev: cannot turn it into a PNG" >&2; return 1; }; echo "$O/$n.png  $size, chat $chat"
+}
+share() { magick "$1" "$2" -compose difference -composite -colorspace gray -threshold 6% -format '%[fx:100*mean]' info:; } # how much of the picture is different, in percent
+hands() { ask state || return 1; [ "$(get untouched)" -ge "$1" ] 2>/dev/null && [ "$(get moving)" = 0 ] || { echo "dev: somebody has touched something, so the pictures do not compare" >&2; return 1; }; }
+pair() { # off, on, and off once more: people, clouds and leaves move by themselves, and that much says nothing
+    local key s0 v n; key=$(python3 -I - "$1" "$root/addons/perf" <<'P'
+import re, sys
+w, d = sys.argv[1].lower(), sys.argv[2]; on = [m[1] for m in re.finditer(r'^(\w+)=[^|\n]*\|b\|', open(d + '/options.ini', encoding='utf-8').read(), re.M)]; names = dict((m[2].lower(), m[1]) for m in re.finditer(r'^\[(\w+)\]\n(?:(?!\[)[^\n]*\n)*?Name=(\w+)', open(d + '/cards.ini', encoding='utf-8').read(), re.M))
+print(next((k for k in on if k.lower() == w or k == names.get(w)), ''))
+P
+); [ -n "$key" ] || die "perf has no switch $1"; shift; shotargs "${key,,}-off" "$@" || die "pair cores, part=0,0,500,500, half"; still 120 || exit 1; opened; s0=$SECONDS; order in "perf config" > /dev/null || exit 1
+    for v in "off 0" "on 1" "again 0"; do order in "set perf.$key ${v#* }" && rest 4 || exit 1; shotargs "${key,,}-${v% *}" "$@"; snap || exit 1; done; hands $((SECONDS - s0)) || exit 1; finish; n="$O/${key,,}"
+    magick "$n-off.png" "$n-on.png" -compose difference -composite -evaluate multiply 6 "$n-diff.png"; echo "$n-diff.png  where they differ, six times as bright"; echo "different: $(share "$n-off.png" "$n-on.png") % of the picture between off and on, $(share "$n-off.png" "$n-again.png") % between off and off again"
+    [ -z "$(sed -n "/^\[$key\]/,/^\[/p" "$root/addons/perf/cards.ini" | grep -iE "next start|when it starts")" ] || echo "dev: $key seems to count only from the start of the game, so this may say nothing"
+}
+# ---------- steps of the stage in a sequence: through tools/stage, with its own lists, and its own end when anybody touches anything ----------
+STEP='^(open [a-z]+|close|look|stop|wait [0-9]{1,4}|press (up|down|left|right|l1|r1|l2|r2|circle)( [0-9]{1,2})?|hold (l2|r2)( [0-9]{1,4})?|shot [a-z0-9][a-z0-9-]{0,47})$'
+stage() { STAGE_OUT="$O" STAGE_WAIT=8 "$root/tools/stage" "$@" 2>&1; }
+lower() { [ -z "$STAGED" ] || { STAGED=""; SKIP=""; send stop || true; }; } # commands are refused while it is on
+raise() { # clean, whatever it was before: names replaced, no chat
+    local k out; send state || return 1; case "$(get stage)" in off) ;; clean) STAGED=1; return 0;; names) send stop;; *) echo "dev: somebody is being filmed" >&2; return 1;; esac
+    for ((k = 0; k < 15; k++)); do out=$(stage start) && { STAGED=1; return 0; }; case "$out" in *"not in front"*|*"player is busy"*) beat || return 1;; *) break;; esac; done; echo "$out" >&2; return 1
+}
+step() { # a screen that is refused is left out with what follows it, as in a tour; the end of the stage ends the sequence
+    local s="$1"; [ "$s" != stop ] || { lower; return 0; }; [ -n "$STAGED" ] || raise || return 1; case "$s" in open*|close|hold*) SKIP="";; esac; [ -z "$SKIP" ] || return 0
+    case "$s" in wait*) sleep "$(printf '%d.%03d' $((10#${s#* } / 1000)) $((10#${s#* } % 1000)))";; *) stage $s || { send state; [ "$(get stage)" != off ] || return 1; [[ "$s" != open* ]] || SKIP=1; };; esac; beat
+}
 number() { [[ "$1" =~ ^[0-9]{1,4}$ ]]; }
 finish() { # whatever happened: puts back, and says whether that is done
-    trap '' INT TERM HUP; trap - EXIT; ask end || true; for ((k = 0; k < 40; k++)); do ask state || break; [ "$(get back)" != 0 ] || { echo "dev: the settings are as before"; return; }; sleep .5; done; echo "dev: the settings are NOT as before yet. That happens as soon as the game is in front and there is no fight, or at its next start" >&2
+    trap '' INT TERM HUP; trap - EXIT; lower; ask end || true; for ((k = 0; k < 40; k++)); do ask state || break; [ "$(get back)" != 0 ] || { echo "dev: the settings are as before"; return; }; sleep .5; done; echo "dev: the settings are NOT as before yet. That happens as soon as the game is in front and there is no fight, or at its next start" >&2
 }
+opened() { ask begin || die "$(get text)"; trap 'finish; exit 1' EXIT; trap 'exit 1' INT TERM HUP; }
 run() {
     local L=() line a b c; [ "$1" = - ] || [ -r "$1" ] || die "no such file: $1"; while IFS= read -r line || [ -n "$line" ]; do line="${line%%#*}"; read -r a b c <<< "$line"; [ -n "$a" ] || continue; line="$a${b:+ $b}${c:+ $c}"; L+=("$line"); done < <(cat -- "$1"); [ ${#L[@]} -gt 0 ] && [ ${#L[@]} -le 200 ] || die "1 to 200 lines"
-    for line in "${L[@]}"; do read -r a b c <<< "$line"; if [ "$a" = wait ]; then [ "$b" = still ] && { [ -z "$c" ] || number "$c"; } || { number "$b" && [ -z "$c" ]; } || die "wait 20, wait still or wait still 120: $line"; else words "$line"; ask "check $line" || die "$line: $(get text)"; fi; done # all of them before the first one
-    ask begin || die "$(get text)"; trap 'finish; exit 1' EXIT; trap 'exit 1' INT TERM HUP
-    for line in "${L[@]}"; do echo "> $line"; read -r a b c <<< "$line"; case "$a $b" in "wait still") still "$c";; "wait "*) rest "$b";; *) order in "$line";; esac || { echo "dev: broken off at: $line" >&2; exit 1; }; done; finish
+    for line in "${L[@]}"; do read -r a b c <<< "$line"; if [ "$a" = stage ]; then [[ "${line#* }" =~ $STEP ]] || die "not a step of the stage: $line"; elif [ "$a" = shot ]; then shotargs $b $c || die "shot NAME part=0,0,500,500 half: $line"; elif [ "$a" = wait ]; then [ "$b" = still ] && { [ -z "$c" ] || number "$c"; } || { number "$b" && [ -z "$c" ]; } || die "wait 20, wait still or wait still 120: $line"; else words "$line"; ask "check $line" || die "$line: $(get text)"; fi; done # all of them before the first one
+    opened
+    for line in "${L[@]}"; do echo "> $line"; read -r a b c <<< "$line"; case "$a $b" in "stage "*) step "${line#* }";; "wait still") lower; still "$c";; "wait "*) rest "$b";; "shot "*) lower; shotargs $b $c; snap;; *) lower; order in "$line";; esac || { echo "dev: broken off at: $line" >&2; exit 1; }; done; finish
 }
 case "$1" in
 list|state) ask "$1" || die "$(get text)"; if [ "$1" = list ]; then sed -n 's/^line=//p' <<< "$answer"; else sed -n '/^world=/,$p' <<< "$answer"; fi;;
 wait) [ "$2" = still ] && [ $# -le 3 ] && { [ -z "$3" ] || number "$3"; } || die "wait still, or wait still 120"; still "$3";;
 answer) follow 0;;
 stop) ask stop || die "$(get text)"; sed -n 's/^line=//p' <<< "$answer";;
+shot) shift; shotargs "$@" || die "shot [NAME] [part=0,0,500,500] [half]"; snap || exit 1;;
+pair) [ $# -ge 2 ] || die "pair cores"; shift; pair "$@";;
 run) [ $# = 2 ] || die "run FILE"; run "$2";;
 *) order do "$*";;
 esac

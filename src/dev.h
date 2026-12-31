@@ -94,6 +94,9 @@ inline bool kept(const std::string& t, std::vector<Kept>* k, int* mode) {
 }
 
 // Whoever plays: is this a moment in which something may change?
-struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1; uint32_t padAt = 0; bool padUsed = false; }; // fight: -1 nobody knows. padAt: when the controller was used last, if ever
+struct Facts { bool world = false, login = false, front = false, moving = false, typing = false, pointer = false; int screen = 0, mode = 0, fight = -1; uint32_t padAt = 0; bool padUsed = false; int chat[4] = {}; unsigned told = 0; }; // fight: -1 nobody knows. padAt: when the controller was used last, if ever. chat: where our chat window is, in 1/10000, all 0 if it is not shown; told: 0 if that is not known or the game's own may be seen, else another number whenever something was said about it
+inline const char* unseen(const Facts& f, bool live) { // why there can be no picture of the game as it is. What people write must not be in one, so in doubt there is none
+    if (!f.world) return "no character is in the world"; if (!f.front) return "the game is not in front"; if (live) return "the stage is on: tools/stage shot takes that picture"; if (f.mode) return "with the game's own controls its chat window shows, and nobody knows where that is";
+    if (f.screen == 14 || f.screen == 15 || f.screen == 25) return "what people write is on the screen: chat, keyboard or cabal is open"; return f.told ? 0 : "it is not certain where the chat is. Our chat window has to stand in for the game's: Settings > Chat, and some lines must have come"; }
 inline const char* uncalm(const Facts& f) { return !f.world ? "no character is in the world" : !f.front ? "the game is not in front, so a fight could not be seen" : f.fight < 0 ? "it is not known whether there is a fight; the interface says so within some seconds" : f.fight ? "not in a fight" : 0; }
 }

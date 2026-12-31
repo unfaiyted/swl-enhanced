@@ -1,0 +1,7 @@
+# The place where you stand, as it is and without any switch of Perf: tools/dev run tools/looks/perf.txt. Hands off. For a single switch: tools/dev pair cores
+wait still
+perf config
+shot perf-now
+perf config load none
+wait 6
+shot perf-none
