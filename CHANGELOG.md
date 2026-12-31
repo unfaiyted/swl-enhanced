@@ -2,6 +2,8 @@
 
 ## Not released
 
+- **Our interface no longer makes a slow frame slower.** After a long frame the game runs its interface up to three times at once to catch up. Ours now sits out the extra turns. `/pad cost` says how many
+
 ## 0.1.0-pre.7, 2026-12-31
 
 - **After a new contract you get our agents' window, on your missions.** The game opened its own there, which the controller cannot use. Ours also comes when the game's key or menu opens theirs; R3 still leads to the game's. Not tried in the game yet

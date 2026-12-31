@@ -19,8 +19,9 @@ class SwlPadRota {
     static var there:String; static function windows(T:Array):String { var o:String = ""; for (var i:Number = 0; i < T.length; i++) { var n:String = String(T[i].m_ObjectName); var c:String = n.charAt(0); if (c == "T" && n.substr(0, 13) == "TooltipWindow" || c == "L" && n.substr(0, 12) == "Layer2DText_") continue; o += n + " "; } return o; } // the client's windows without those two
     static function resting():Boolean { return !all; }
     static function often(steps:Number):Number { return fight ? steps * 2 : steps; }
+    static var spare:SwlPadMadeUp = new SwlPadMadeUp();
     static function run():Void {
-        step++; var n:Number = getTimer(); var S:Object = _global.GUIFramework.SFClipLoader; var a:Number = S.m_NextClipID; var b:Number = S.s_TopLevelClips.length; if (a !== made || b !== many) { made = a; many = b; var w:String = windows(S.s_TopLevelClips); if (w !== there) { there = w; wake(); } }
+        if (spare.is() && host.shown == 0) return; step++; var n:Number = getTimer(); var S:Object = _global.GUIFramework.SFClipLoader; var a:Number = S.m_NextClipID; var b:Number = S.s_TopLevelClips.length; if (a !== made || b !== many) { made = a; many = b; var w:String = windows(S.s_TopLevelClips); if (w !== there) { there = w; wake(); } }
         if (CharacterBase.IsInReticuleMode()) aimAt = n; if (step % 15 == 0) fight = host.character.IsInCombat() == true; all = n < until; var every:Number = a > 0 && b > 0 ? fight ? FIGHT : REST : BLIND; var gone:Boolean;
         for (var i:Number = 0; i < L.length; i++) {
             var e:Object = L[i]; if (e.always) { e.o[e.what](); continue; } if (!all && !e.busy && (step + i) % every != 0) continue; if (!e.safe) { if (gone == undefined) gone = host.gone(); if (gone) continue; }

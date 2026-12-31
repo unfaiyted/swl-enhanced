@@ -248,8 +248,9 @@ class SwlPadBar {
     var goneAt:Number; var goneSaid:Boolean; // the answer for this step: the first clock that asks works it out for all. frame(), which runs after them, always asks for itself and clears it; nor is it ever used for more than 8 ms
     function gone():Boolean { var now:Number = getTimer(); if (goneAt != undefined && now - goneAt < 8 && now >= goneAt) return goneSaid; goneSaid = left(); goneAt = now; return goneSaid; }
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
+    var spare:SwlPadMadeUp;
     function frame():Void {
-        goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
+        if (spare == undefined) spare = new SwlPadMadeUp(); if (spare.is() && shown == 0 && !editing) return; goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
         tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); if (tracker.dirty || tracker.more || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
         if (linked) { screens[22].always(); idle.frame(); }
