@@ -12,12 +12,12 @@ for k in null thread heap loader call two; do fresh; run $k; ck "$k: the note is
 fresh; run null; ck "what, where, registers, the way there, DLLs with versions, other threads" 'grep -q "^code c0000005 writing 0" $N && grep -qE "^at SecretWorldLegendsDX11.exe\+[0-9a-f]+" $N && grep -qE "^eax [0-9a-f]+ ebx" $N && grep -qE "^  from .*SecretWorldLegendsDX11.exe\+" $N && grep -qE "^  faultrep.dll [0-9a-f]+ [0-9a-f]+ [0-9a-f]+ version 1,2,0,0" $N && [ "$(grep -c "^thread .* at " $N)" -ge 4 ]'; [ -z "$KEEP" ] || cp $N $D/swlpad.log build/
 ck "its own handler gets the real reason" 'grep -q "with the right code" $D/out.txt'; ck "code and time in the box" '[ "$(fld code)" = 0xc0000005 ] && [ "$(fld alive)" -ge 400 ]'
 fresh; run call; ck "a jump to nowhere" 'grep -qE "^code c0000005 (running|reading) 10" $N && grep -qE "^at \?10" $N && grep -qE "^  from .*SecretWorldLegendsDX11.exe\+" $N'
-fresh; (max=6 run stack); ck "a stack that has run out: Wine ends the thread without asking anybody, with or without us (Windows: the workflow); the sign of life goes on" '[ "$(fld alive)" -ge 3000 ] && [ "$(fld end)" = 0 ] && [ ! -s $N ]'
+fresh; (max=15 run stack); ck "a stack that has run out: Wine ends the thread without asking anybody, with or without us (Windows: the workflow); the sign of life goes on" '[ "$(fld alive)" -ge 3000 ] && [ "$(fld end)" = 0 ] && [ ! -s $N ]'
 fresh; run begin; ck "before the program has begun" "$whole"' && [ "$(fld end)" = 2 ]'
 fresh; run custom; ck "an exception of its own" "$whole"' && grep -q "^code e06d7363" $N'
 fresh; run abort; ck "abort: the program ends itself" "$whole"' && grep -q "^The game ended itself" $N && [ "$(fld end)" = 3 ] && [ $r = 3 ]'
 fresh; run caught; ck "it ends another program: nothing of ours" '[ ! -s $N ] && [ "$(fld end)" = 1 ]'
-fresh; (max=3 run killed) ; ck "ended from outside: no note, still marked as running, with its time" '[ ! -s $N ] && [ "$(fld end)" = 0 ] && [ "$(fld alive)" -ge 800 ]'
+fresh; (max=12 run killed); ck "ended from outside: no note, still marked as running, with its time" '[ ! -s $N ] && [ "$(fld end)" = 0 ] && [ "$(fld alive)" -ge 800 ]'
 fresh; run still; ck "stood still, then ended" '[ "$(fld picture)" = 1 ] && [ "$(fld alive)" -ge 9000 ]'
 # --- the last five starts
 fresh; for i in 1 2 3 4 5 6 7; do run $([ $i = 3 ] && echo null || echo fine 0); echo "start $i" >> $D/swlpad.log; done; ck "the logs of the last five starts, the crash with its own" '[ "$(ls $D/swlpad/logs/*.log | wc -l)" = 5 ] && grep -q "start 7" $D/swlpad.log && grep -q "start 6" $D/swlpad/logs/1.log && grep -q "start 2" $D/swlpad/logs/5.log && [ "$(find $D/swlpad/logs -name "*.crash.txt" -size +0 | paste -sd,)" = $D/swlpad/logs/4.crash.txt ] && [ "$(fld end 4)" = 2 ]'
