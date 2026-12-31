@@ -8,6 +8,7 @@
 #include <string.h>
 #include "host.h"
 #include "copies.h"
+#include "crashnote.h"
 
 static char g_dir[MAX_PATH];
 static FILE* g_log;
@@ -36,13 +37,16 @@ typedef HRESULT (WINAPI *CreateFacFn)(REFIID, void**);
 typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
+static session::Box* g_box; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
+static void came(session::Step s) { if (g_box) g_box->steps |= 1u << s; }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
+    if (g_box) g_box->picture = (GetTickCount() - g_born) | 1;
     if (!(fl & DXGI_PRESENT_TEST)) { Use u; if (u.c) u.c->present(sc); }
     return oPresent(sc, i, fl);
 }
 static HRESULT STDMETHODCALLTYPE hCreateSC(IDXGIFactory* f, IUnknown* d, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out) {
     HRESULT h = oCreateSC(f, d, desc, out);
-    if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[8], (void*)hPresent)) { oPresent = (PresentFn)o; logf_("Present hooked"); }
+    if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[8], (void*)hPresent)) { oPresent = (PresentFn)o; logf_("Present hooked"); came(session::GRAPHICS); }
     return h;
 }
 static HRESULT WINAPI hCreateFac(REFIID r, void** out) {
@@ -86,7 +90,14 @@ static void* hookImport(const char* dll, const char* fn, void* repl) {
     logf_("import %s!%s not found", dll, fn); return 0;
 }
 
-extern "C" DWORD WINAPI ReportFault(void*, DWORD) { logf_("client reported a crash"); return 3; /* frrvErr */ }
+// ---------- when the game ends badly ----------
+// The client sets a handler of its own for crashes, which writes its files, calls ReportFault and ends the process. Ours stands before it in the same place: a note for a problem report (crashnote.h), then the client's, or Windows', goes on exactly as before. It is there from the first moment on, also while the client has none yet.
+typedef LPTOP_LEVEL_EXCEPTION_FILTER Filter; static Filter volatile g_theirs;
+static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); const Filter f = g_theirs; return f ? f(p) : EXCEPTION_CONTINUE_SEARCH; }
+static Filter WINAPI hSetFilter(Filter f) { return (Filter)InterlockedExchangePointer((void* volatile*)&g_theirs, (void*)f); }
+typedef BOOL (WINAPI *EndFn)(HANDLE, UINT); static EndFn oEnd;
+static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) crashnote::note(0, true, (DWORD)__builtin_return_address(0), code); return oEnd(h, code); } // a check of the client has failed, or abort()
+extern "C" DWORD WINAPI ReportFault(void* p, DWORD) { crashnote::note((EXCEPTION_POINTERS*)p); logf_("client reported a crash"); return 3; /* frrvErr */ }
 
 // ---------- live reload ----------
 static bool swapCore(int n) {
@@ -106,12 +117,12 @@ static bool swapCore(int n) {
     logf_("core: %s (built %s)", old ? "RELOADED" : "started", c->build); return true;
 }
 static DWORD WINAPI watchThread(void*) {
-    copies::sweep(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {};
+    copies::sweep(g_dir); session::trim(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {};
     if (GetFileAttributesA(src) == INVALID_FILE_ATTRIBUTES) logf_("core: swlpad_core.dll is not there (%lu). A virus scanner may have taken it", GetLastError());
     for (int n = 0;; Sleep(500)) {
-        WIN32_FILE_ATTRIBUTE_DATA a;
+        WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born;
         if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a) || !CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
-        seen = a.ftLastWriteTime; swapCore(n++);
+        seen = a.ftLastWriteTime; if (swapCore(n++)) { came(session::CORE); if (g_box) g_box->cores++; }
     }
 }
 
@@ -128,15 +139,18 @@ static DWORD WINAPI launcherThread(void*) {
     if (auto run = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher")) run(g_dir); return 0;
 }
 
-BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) {
+BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
+    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
+    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
+    if (alone) { g_box = session::begin(g_dir, own ? own + 1 : exe); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
+    if (hookImport("KERNEL32.dll", "SetUnhandledExceptionFilter", (void*)hSetFilter)) g_theirs = SetUnhandledExceptionFilter(hFilter); oEnd = (EndFn)hookImport("KERNEL32.dll", "TerminateProcess", (void*)hEnd);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
     oAsync = (KeyFn)hookImport("USER32.dll", "GetAsyncKeyState", (void*)hAsync);

@@ -23,7 +23,8 @@ WINDOWS 10 AND 11
   Our panel in the game's launcher says when there is a newer version. For that it asks GitHub at each start for the list of versions and sends nothing about you;
   "Look for a newer version at every start" in the settings switches it off.
   Removing: double-click WINDOWS-remove.
-  Something does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
+  The game crashed or something looks wrong: "Report a problem" in our panel in the launcher, or /padreport in the game. It makes a file on your computer and sends nothing.
+  The installation does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
 
   It needs no other program and no administrator rights, and changes no setting of Windows.
 

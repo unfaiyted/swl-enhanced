@@ -45,6 +45,8 @@ class SwlPadRows {
         if (n == SwlPadMode.HERE) { said = "You play this way now."; SwlPadSound.play("done"); }
         else if (SwlPadMode.picks(n)) { if (leaving > 0 && getTimer() - leaving > 350) SwlPadMode.pick(host, n); else { leaving = getTimer(); said = SwlPadMode.ASK; SwlPadSound.play("ask"); } }
         else if (n == -2) { host.tip.again(); said = SwlPadCfg.num("Settings.Tips") != 0 ? "All tips will be shown again." : "They will be shown again once \"Show button tips\" is on."; SwlPadSound.play("done"); }
+        else if (n == -7) { SwlPadChat.report(false, host); said = "Your report is being made. The chat says where it is."; SwlPadSound.play("done"); }
+        else if (n == -8) SwlPadChat.report(true, host);
         else { said = SwlPadData.mark(host); SwlPadSound.play(SwlPadData.works() ? "done" : "refuse"); }
     }
     function adjust(e:Object, b:Number):Void {
@@ -91,6 +93,6 @@ class SwlPadRows {
     }
     function helps():Array { // for the line of help: what the buttons do with this row
         var c:Object = L[row]; if (c == undefined) return []; var k:String = kind(c);
-        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
+        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link == -7 ? "Cross: make it" : c.link == -8 ? "Cross: write" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
     }
 }

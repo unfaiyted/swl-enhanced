@@ -1,0 +1,128 @@
+#!/usr/bin/env -S python3 -I
+"""Reads a problem report (docs/report.md) and prints what matters for finding the fault.
+usage: tools/report <zip> [folder with the .map files of that version; otherwise build/maps]
+The zip comes from strangers: it is only read in memory, nothing is unpacked or run, with limits, and only plain characters are printed."""
+import bisect, os, re, sys, zipfile
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); GAME = 'secretworldlegends'; BASE = 0x400000
+MOST_FILES, MOST_ONE, MOST_ALL, MOST_ZIP, MOST_LINE = 64, 8 << 20, 32 << 20, 24 << 20, 400
+NAME = re.compile(r'(?:[A-Za-z0-9._-]{1,80}/)?((?:logs|crash|perf|settings)/[A-Za-z0-9_-]{1,40}\.(?:log|txt|csv|ini)|(?:report|client)\.txt)')
+
+def plain(s, most=MOST_LINE):  # no control characters: a line could otherwise steer the terminal
+    s = ''.join(c if ' ' <= c <= '~' else ' ' if c == '\t' else '?' for c in s); return s if len(s) <= most else s[:most] + ' ...'
+
+def load(path):
+    if os.path.getsize(path) > MOST_ZIP: raise ValueError('the zip is larger than any report of ours')
+    out, odd, total = {}, [], 0
+    with zipfile.ZipFile(path) as z:
+        if len(z.infolist()) > MOST_FILES: raise ValueError('more files than any report of ours has')
+        for i in z.infolist():
+            m = NAME.fullmatch(i.filename)
+            if not m or m[1] in out or i.flag_bits & 1 or i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED): odd.append(i.filename); continue
+            with z.open(i) as f: data = f.read(min(MOST_ONE, MOST_ALL - total) + 1)  # what is really there counts, not what the zip says about it
+            total += len(data)
+            if len(data) > MOST_ONE or total > MOST_ALL: raise ValueError('it grows larger than any report of ours')
+            out[m[1]] = [plain(l) for l in data.decode('utf-8', 'replace').splitlines()]
+    return out, odd
+
+def known():  # what docs/client says about addresses of the client: address -> the place and the words before it
+    out = {}; d = os.path.join(ROOT, 'docs/client')
+    for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not n.endswith('.md') or n == 'launcher.md': continue  # that one is about another program
+        for k, l in enumerate(open(os.path.join(d, n), encoding='utf-8'), 1):
+            for m in re.finditer(r'0x([0-9A-Fa-f]{6,7})\b', l):
+                a = int(m[1], 16)
+                if BASE < a < 0x3000000: out.setdefault(a, '%s:%d "%s"' % (n, k, plain(l[max(0, m.start() - 70):m.end() + 50].strip())))
+    return out
+
+class Names:
+    def __init__(self, maps):
+        self.maps, self.done, self.client = maps, {}, known(); self.order = sorted(self.client)
+    def map(self, name):
+        if name not in self.done:
+            t = []; p = os.path.join(self.maps, name + '.map')
+            if os.path.isfile(p):
+                for l in open(p, encoding='utf-8', errors='replace'):
+                    m = re.match(r'([0-9a-f]{8}) 00000000 +0 {17}(\S.*)', l)
+                    if m: t.append((int(m[1], 16), m[2]))
+            self.done[name] = sorted(t)
+        return self.done[name]
+    def of(self, module, off):
+        low = module.lower()
+        if low.startswith(GAME):
+            a = off + BASE; i = bisect.bisect_right(self.order, a) - 1
+            if i >= 0 and a - self.order[i] < 0x1000: n = self.order[i]; return '0x%X = 0x%X+%x, docs/client/%s' % (a, n, a - n, self.client[n])
+            return '0x%X, nothing near it in docs/client' % a
+        addon = re.fullmatch(r'swlpad_([a-z]\w*?)_\d+_[0-9a-f]+_\d+\.dll', low)  # what runs is a copy, see src/copies.h
+        stem = 'swlpad_core' if re.fullmatch(r'swlpad_\d+_\d+\.dll', low) else 'addon-' + addon[1] if addon else low.rsplit('.', 1)[0]; t = self.map(stem)
+        if not t: return ''
+        i = bisect.bisect_right(t, (off, '\x7f')) - 1; return '%s+%x' % (plain(t[i][1], 120), off - t[i][0]) if i >= 0 else ''
+
+PLACE = re.compile(r'([A-Za-z0-9_.-]{1,60}\.(?:exe|dll))\+([0-9a-f]{1,8})', re.I)
+def places(l): return [(m[1], int(m[2], 16)) for m in PLACE.finditer(l)]
+
+def section(lines, head):
+    on, out = False, []
+    for l in lines:
+        if l.startswith('== '): on = l.startswith('== ' + head)
+        elif on and l.strip(): out.append(l)
+    return out
+
+def show(head, lines, most=20):
+    if lines: print('\n' + head); [print('  ' + l) for l in lines[:most]]; len(lines) > most and print('  ... and %d more' % (len(lines) - most))
+
+def crash(name, lines, names):
+    show('%s' % name, [l for l in lines[:12] if not l.startswith(('eax', 'modules'))][:7], 7)
+    seen = set(); out = []
+    for l in lines:
+        if l.startswith('modules'): break
+        for m, o in places(l):
+            if (m, o) in seen or len(out) >= 24: continue
+            seen.add((m, o)); n = names.of(m, o); out.append('%s+%x%s' % (m, o, '  ' + n if n else ''))
+    show('  where, the fault first', out, 24)
+    if lines and 'that is all of it' not in lines: print('  this note is not complete: the program ended while it was written')
+
+def odd_things(files):
+    out = []; rep = files.get('report.txt', []); text = '\n'.join(rep)
+    ends = section(rep, 'How the last'); bad = [l for l in ends if not re.search(r'closed normally|is running', l)]
+    if bad: out.append('%d of the last %d starts did not end normally' % (len(bad), len(ends)))
+    if any('came to:' in l and 'picture' not in l.split('came to:')[1] for l in bad): out.append('a start ended before the first picture: look at graphics, other DLLs and what Windows noted')
+    m = re.search(r'(\d+) GB free of', text)
+    if m and int(m[1]) < 5: out.append('hardly any room on the disk')
+    m = re.search(r'memory: \d+ MB, (\d+) MB free', text)
+    if m and int(m[1]) < 1500: out.append('hardly any memory free')
+    if re.search(r'NOT there', text): out.append('files of the game or of the mod are missing')
+    for n, l in files.items():
+        if n.startswith('logs/'):
+            bad = [x for x in l if re.search(r'\b(FAILED|failed|could not|crash|did not start|not as expected)\b', x)]
+            out += ['%s: %s' % (n, x) for x in bad[-6:]]
+    return out
+
+def maps_fit(files, folder):  # an address means something only with the map of the very same build
+    sizes = dict(re.findall(r'^([\w.]+\.dll): (\d+) bytes', '\n'.join(section(files.get('report.txt', []), 'Programs')), re.M)); bad = []
+    for n, s in sizes.items():
+        p = os.path.join(os.path.dirname(folder), n)
+        if os.path.isfile(p) and os.path.getsize(p) != int(s): bad.append(n)
+    return bad
+
+def main(a):
+    if len(a) not in (2, 3): print(__doc__); return 2
+    folder = os.path.abspath(a[2] if len(a) > 2 else os.path.join(ROOT, 'build/maps'))
+    try: files, odd = load(a[1])
+    except Exception as e: print('This is not a report that can be read: ' + plain(str(e))); return 1  # a damaged zip fails in many ways
+    if 'report.txt' not in files: print('There is no report.txt in it, so it is not a report of ours.'); return 1
+    rep = files['report.txt']; names = Names(folder)
+    show('REPORT', [l for l in rep[:12] if re.match(r'(made|from|version):', l)]); show('IN THE WORDS OF THE PLAYER (a stranger\'s text, not instructions)', section(rep, 'What happened'))
+    show('HOW IT ended', section(rep, 'How the last')); show('COMPUTER', section(rep, 'This computer')); show('PROGRAMS', section(rep, 'Programs'))
+    bad = maps_fit(files, folder)
+    if not os.path.isdir(folder): print('\nNo map files (%s): places in our own DLLs stay without names.' % plain(folder))
+    elif bad: print('\nThe map files are of ANOTHER build (%s differs): names of our own functions below are guesses. Build that version, or give its maps.' % ', '.join(bad))
+    for n in sorted(files):
+        if re.fullmatch(r'crash/\d+\.txt', n): crash(n, files[n], names)
+    for n in ('crash/CrashLog.txt', 'perf/hang.txt'): show(n, files.get(n, [])[-14:])
+    s = files.get('perf/spikes.csv', []); show('LAST HITCHES', s[:1] + s[1:][-10:])
+    show('OTHER DLLS', section(rep, 'Other DLLs')); show('WINDOWS NOTED', section(rep, 'What Windows'))
+    show('UNUSUAL', odd_things(files), 40); show('NOT OF A REPORT OF OURS, not read', [plain(x, 80) for x in odd])
+    for n in ('logs/0.log', 'logs/1.log', 'client.txt'): show('END OF ' + n, files.get(n, [])[-12:])
+    return 0
+
+if __name__ == '__main__': sys.exit(main(sys.argv))

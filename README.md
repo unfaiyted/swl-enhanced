@@ -165,7 +165,7 @@ For trying out what is not finished; for now that is all there is. The line reme
 | Test versions, too | `-Pre` | `pre` |
 | Only finished ones again | `-Stable` | `stable` |
 | One version by its number, also an older one | `-Version 0.1.0` | `version 0.1.0` |
-| Something does not work: a report for us, without names | `-Report` | |
+| The installation does not work: a report for us, without names | `-Report` | |
 | The game stutters badly: Microsoft's shader compiler (96 MB) | | `directx` |
 
 It never goes back to an older version by itself. After `-Version` the short line updates again.
@@ -230,6 +230,10 @@ The line at the bottom of each window names its buttons. Everything is in [docs/
 ## Settings
 
 Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. An update never overwrites yours, so new default buttons have to be added by hand.
+
+## Something went wrong?
+
+Press "Report a problem" in our panel in the game's launcher, or type `/padreport` and what happened in the game's chat. It makes one zip on your computer: on the desktop on Windows, in the game's folder under `swlpad/reports` on Linux. Nothing is sent. Look inside, and if you like, open an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose) and drag it in; everybody can read it there. Chat, account, characters and memory of the game are left out ([how](docs/report.md)).
 
 ## Documentation
 

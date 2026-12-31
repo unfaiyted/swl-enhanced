@@ -22,6 +22,7 @@ def swf(name, d):
 def dll(name, d):
     if struct.unpack_from('<H', d, struct.unpack_from('<I', d, 60)[0] + 4)[0] != 0x14C: bad.append(name + ': not a 32-bit program')
     if 'SWL Enhanced'.encode('utf-16le') not in d: bad.append(name + ': does not say what it is (src/version.rc)')
+    if name == 'mod/swlpad_update.exe' and d.count(b'\0Funcom\0') == 1: d = d.replace(b'\0Funcom\0', b'\0\0') # one word of ours: the folder of the player's settings, whose names a problem report must not have in it (src/report.h). A file of theirs says it in its description as well, in wide letters
     for word in (b'Microsoft Corporation', b'Funcom'):
         if word in d or word.decode().encode('utf-16le') in d: bad.append('%s: says %s' % (name, word.decode()))
 root, names = sys.argv[1], []

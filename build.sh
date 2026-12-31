@@ -2,18 +2,19 @@
 set -e; cd "$(dirname "$0")"; mkdir -p build/test
 exec 6> build/build.lock; flock 6 2> /dev/null || : # two builds in one copy would write into each other
 K=$(test/built.sh); rm -f build/made; [ "$1" != test ] || rm -f build/test/made # what this is made from: written down at the end, see test/built.sh
-CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestamp -Wall -Wno-misleading-indentation"
+CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestamp -Wall -Wno-misleading-indentation"; map() { echo "-Wl,-Map=build/maps/$1.map"; }; mkdir -p build/maps # which function is where, for tools/report; not in the package
 # res <file> <name of the DLL> <what it is> [version]: its details in Explorer. A release sets SWL_VERSION. The loader has a number of its own, for with each new one the game has to be started anew
 V="${SWL_VERSION:-0.0.0}"; res() { rv="${4:-$V}"; rn="${rv%%-*}"; toolchain/bin/i686-w64-mingw32-windres -O coff $MANIFEST -DNUMBER="$(echo "$rn" | tr . ,),0" -DVERSION="\\\"$rv\\\"" -DNAME="\\\"$2\\\"" -DWHAT="\\\"$3\\\"" src/version.rc "$1"; }
-mkdir -p build/res; res build/res/loader.o faultrep.dll "SWL Enhanced: loads the mod into Secret World Legends" 1.1.0; res build/res/core.o swlpad_core.dll "SWL Enhanced: core"; res build/res/launcher.o swlpad_launcher.dll "SWL Enhanced: the controller in the launcher of Secret World Legends"; res build/res/helper.o swlpad_shaders.exe "SWL Enhanced: makes shaders for the game beforehand"
-$CXX -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def build/res/loader.o -luser32
+mkdir -p build/res build/gen; tools/forms.py > build/gen/forms.new; cmp -s build/gen/forms.new build/gen/forms.h && rm build/gen/forms.new || mv build/gen/forms.new build/gen/forms.h # what a line of our logs can look like, for the problem report
+res build/res/loader.o faultrep.dll "SWL Enhanced: loads the mod into Secret World Legends" 1.2.0; res build/res/core.o swlpad_core.dll "SWL Enhanced: core"; res build/res/launcher.o swlpad_launcher.dll "SWL Enhanced: the controller in the launcher of Secret World Legends"; res build/res/helper.o swlpad_shaders.exe "SWL Enhanced: makes shaders for the game beforehand"
+$CXX $(map faultrep) -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def build/res/loader.o -luser32
 { [ -f build/liblua.a ] && [ -z "$(find third_party/lua -newer build/liblua.a)" ]; } || { mkdir -p build/lua; ls third_party/lua/*.c | xargs -P 4 -I{} sh -c 'toolchain/bin/i686-w64-mingw32-clang -O2 -c {} -o build/lua/$(basename {} .c).o'; toolchain/bin/i686-w64-mingw32-ar rcs build/liblua.a build/lua/*.o; }
 NAMED="${SWL_VERSION:+-DSWLPAD_VERSION=\"$SWL_VERSION\"}"; rm -f build/swlpad.version; [ -z "$SWL_VERSION" ] || echo "$SWL_VERSION" > build/swlpad.version # only a release has a version: in the DLLs, and in this file beside them for the installers. What somebody builds here asks nobody for a newer one
-$CXX $NAMED -shared -o build/swlpad_core.dll src/core.cpp build/res/core.o build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi
-$CXX $NAMED -shared -o build/swlpad_launcher.dll src/launcher.cpp build/res/launcher.o -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
-UPDATE="-municode -mwindows -std=c++17 -lwinhttp -lbcrypt -lcomctl32 -luser32 -lgdi32 -lhid -lsetupapi"; MANIFEST=-DMANIFEST; res build/res/update.o swlpad_update.exe "SWL Enhanced: update"; MANIFEST=; $CXX -o build/swlpad_update.exe src/update.cpp build/res/update.o $UPDATE
+$CXX $NAMED $(map swlpad_core) -shared -o build/swlpad_core.dll src/core.cpp build/res/core.o build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi
+$CXX $NAMED $(map swlpad_launcher) -shared -o build/swlpad_launcher.dll src/launcher.cpp build/res/launcher.o -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
+UPDATE="-municode -mwindows -std=c++17 -Ibuild/gen -lwinhttp -lbcrypt -lcomctl32 -luser32 -lgdi32 -lhid -lsetupapi -ladvapi32 -lshell32 -lole32"; MANIFEST=-DMANIFEST; res build/res/update.o swlpad_update.exe "SWL Enhanced: update, and problem report"; MANIFEST=; $CXX $(map swlpad_update) -o build/swlpad_update.exe src/update.cpp build/res/update.o $UPDATE
 cp src/swlpad.ini build/
-for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Enhanced: addon $n"; $CXX -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
+for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Enhanced: addon $n"; $CXX $(map "addon-$n") -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
 if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; build/mapper_test src/swlpad.ini
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; build/updates_test test/versions.txt
@@ -38,12 +39,14 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; build/standin_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DSTANDIN -shared -o build/test/launcher_standin.dll src/launcher.cpp -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
+  $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -DFAKE_CLASSIC -o build/test/fakeclassic.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
