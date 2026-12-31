@@ -10,7 +10,7 @@ class SwlPadHint {
     }
     static function pads(b:String):Boolean { if ((b != "1" && b != "2") || xbox == (b == "2")) return false; xbox = b == "2"; return true; } // b of state.xml; an older DLL has none. True: draw everything again, see repaint()
     static function repaint(m:MovieClip):Void { // what is there already, in m and all it holds. Once for each change, never in a step
-        if (m == undefined) return; if (m.hint != undefined) { m.hint.draw(); return; } if (m.picture == true) { SwlPadArt.press(m); return; } if (m.shape != undefined) { m.clear(); SwlPadArt.glyph(m, true, m.shape, m.shapeK); }
+        if (m == undefined) return; if (m.hint instanceof SwlPadHint) { m.hint.draw(); return; } /* not merely "is there": a clip may hold a line of help of that name, as the tip and the map do */ if (m.picture == true) { SwlPadArt.press(m); return; } if (m.shape != undefined) { m.clear(); SwlPadArt.glyph(m, true, m.shape, m.shapeK); }
         for (var n:String in m.sized) { var o:Object = m.sized[n]; if (o.named != undefined && m[n].text == o.saying) SwlPadArt.named(m[n], o.named); }
         for (var c:String in m) if (typeof(m[c]) == "movieclip" && m[c]._parent == m && c != "_parent") repaint(m[c]);
     }

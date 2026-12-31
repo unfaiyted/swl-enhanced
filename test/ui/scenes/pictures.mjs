@@ -15,10 +15,10 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, js, 
   await press('left'); await run(600); check('pictures: by the controller again', conf.get('Settings.ButtonPictures') === '0' && said().pop() === 'buttons: Xbox' && await has('LT')); st.m = 0; await run(400);
   // the windows with many buttons, in both ways, once made and then changed while they are open
   for (const [m, n] of [[3, 'menu'], [34, 'hotbar'], [2, 'bags'], [8, 'abilities'], [26, 'crafting'], [18, 'map']]) { st.pad = 2; st.m = m; await run(900); await shot(`1010-${n}-xbox`); const x = await texts(); st.pad = 1; await run(400); await shot(`1011-${n}-shapes`); const p = await texts(); check(`pictures: ${n}, no name of the other kind stays`, !p.some(t => /^(LB|RB|LT|RT)$/.test(t)) && !x.some(t => /^(L1|R1|L2|R2)$/.test(t))); st.m = 0; await run(400); }
-  // our pictures in the game's own displays
-  st.pad = 2; await run(400); await set('Settings.ButtonHints', 1); await fire('lore:notice:20112', 700); await shot('1020-notice-xbox'); st.pad = 1; await run(700); await shot('1021-notice-shapes'); await fire('lore:noticeoff'); await run(400);
+  // our pictures in the game's own displays: the touchpad opens what was found, so the notice shows it
+  st.pad = 2; await run(400); await set('Settings.ButtonHints', 1); await set('Settings.TabTarget', 1); await set('TabTarget.Touch', 'FOCUS'); await fire('lore:some'); await fire('lore:notice:20112', 700); await shot('1020-notice-xbox'); st.pad = 1; await run(700); await shot('1021-notice-shapes'); await fire('lore:noticeoff'); await run(3600); /* so long the touchpad still opens what was found */
   // the touchpad's way through the parts of the screen: a short press of View comes as that button
-  st.pad = 2; await set('Settings.TabTarget', 1); st.m = 5; await run(500); const to = logs.length; await press('touch'); await run(400); check('pictures: View goes on to the next part', logs.slice(to).some(l => /^now \d+ \d+ \d+$/.test(l))); st.m = 0; await run(400);
+  st.pad = 2; st.m = 5; await run(500); const to = logs.length; await press('touch'); await run(400); check('pictures: View goes on to the next part', logs.slice(to).some(l => /^now \d+ \d+ \d+$/.test(l))); st.m = 0; await run(400);
   // after a reload, and before the world
   await reload(); check('pictures: after a reload as the controller is', said().pop() === 'buttons: Xbox' && await has('LT', 'RT'));
   await fire('before:start'); await run(500); st.l = 2; await fire('before:list'); await run(900); await shot('1030-characters-xbox'); st.pad = 1; await run(500); await shot('1031-characters-shapes'); st.pad = 2; await fire('before:create:1'); await run(900); await shot('1032-create-xbox'); st.l = 0;

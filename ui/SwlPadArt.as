@@ -140,7 +140,7 @@ class SwlPadArt {
     }
     static function work(all:Boolean):Void { while (todo.length) { again(MovieClip(todo.pop())); if (!all) return; } }
     static function again(m:MovieClip):Void {
-        if (m.hint != undefined) { m.hint.draw(); return; } if (m.steady) return; var k:Number = growth(m); for (var n:String in m.sized) { var t:TextField = m[n]; var o:Object = m.sized[n]; if (t._parent != m) continue; if (o.mates != undefined) { level(o.mates); continue; } resize(t, letters(o.size, k)); if (o.cut != undefined && t.text == o.cut) short(t, o.full, o.room); if (o.tall) words(t, t.text); }
+        if (m.hint instanceof SwlPadHint) { m.hint.draw(); return; } if (m.steady) return; var k:Number = growth(m); for (var n:String in m.sized) { var t:TextField = m[n]; var o:Object = m.sized[n]; if (t._parent != m) continue; if (o.mates != undefined) { level(o.mates); continue; } resize(t, letters(o.size, k)); if (o.cut != undefined && t.text == o.cut) short(t, o.full, o.room); if (o.tall) words(t, t.text); }
         for (var c:String in m) if (typeof(m[c]) == "movieclip" && m[c]._parent == m && c != "_parent") again(m[c]);
     }
     static function level(a:Array):Void { // labels that belong together: all as large as the setting says, or as much of it as the longest has room for
