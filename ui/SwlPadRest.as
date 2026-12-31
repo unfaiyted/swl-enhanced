@@ -20,7 +20,7 @@ class SwlPadRest {
     static function down(h:SwlPadBar, open:Array):Void {
         missing = []; for (var o:Number = 0; o < open.length; o++) { var s:Object = h.screens[open[o]]; var m:MovieClip = s.mc != undefined ? s.mc : s.clock; missing.push([open[o], m._name, m.getDepth()]); if (s.stop != undefined) s.stop(); m.removeMovieClip(); } h.shown = h.next = 0;
         h.tip.gone(); clocks = []; var a:Array = parts(h.root); for (var i:Number = 0; i < a.length; i++) if (a[i].onEnterFrame != undefined) { clocks.push({c:a[i], f:a[i].onEnterFrame}); delete a[i].onEnterFrame; }
-        SwlPadCfg.flush(); SwlPadBar.front(3); SwlPadBar.reticle(true); h.belongings(false); h.potions(false); h.target.stop(); h.tracker.rest(true);
+        SwlPadCfg.flush(); SwlPadBar.front(3); SwlPadBar.reticle(true); h.acts.belongings(false); h.acts.potions(false); h.target.stop(); h.tracker.rest(true);
         h.gains.stop(); var low:MovieClip = h.gains.mc._parent; h.gains.mc.removeMovieClip(); h.gains = new SwlPadGains(low, h); h.gains.apply(); SwlPadBar.say("a scene, the interface rests" + (open.length ? ", windows ended for it: " + open.join(" ") : ""));
     }
     static function up(h:SwlPadBar):Void {

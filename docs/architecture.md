@@ -92,6 +92,7 @@ ActionScript 2, drawn entirely in code.
 |---|---|
 | `SwlPadBar.as` | entry point: hotbar, link to the DLL, screen switching, hiding game displays |
 | `SwlPadBag.as`, `SwlPadHub.as`, `SwlPadMenu.as` | bags, main menu, the menus Settings and Controller |
+| `SwlPadAction.as` | what stands in the slots of a hotbar: pictures, counts, cooldowns, range, for any number of slots; `SwlPadBar` says where they are and how they are lit |
 | `SwlPadHotbar.as`, `SwlPadCross.as` | the Hotbar window, and the bar as a drawing in it ([menus.md](menus.md)) |
 | `SwlPadPicker.as`, `SwlPadSide.as`, `SwlPadActions.as` | choosing what a slot or button does: the list, its column of groups, and what there is with a sentence for each |
 | `SwlPadRows.as`, `SwlPadMenuRows.as` | rows of settings in a window, and which setting is shown where |
