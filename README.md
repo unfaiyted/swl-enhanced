@@ -47,7 +47,7 @@ The addon **Perf** makes the game itself run better, without turning down its gr
 | Work of the thread that holds the game back | | | -31% |
 | Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
-Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Visibility answers one frame later"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
+Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Skip the wait for what is hidden"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
 
 That is a place full of people, where the mod helps most. Running through a zone of the open world, one round each:
 

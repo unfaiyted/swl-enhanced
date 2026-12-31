@@ -12,12 +12,12 @@ class SwlPadSmallData {
     function take(r:XMLNode):Void {
         while (r != null && r.nodeName != "Addon") r = r.nextSibling; var a:Object = r.attributes; if (r == null || Number(a.n) != n || a.k != id) return; waits = false; ready = true; commands = [];
         var L:Array = text(a.g) == "" ? [] : a.g.split("|"); var o:Array = []; var by:Object = {}; for (var g:Number = 0; g < L.length; g++) { o.push({name:L[g], rows:[]}); by["g" + L[g]] = o[g]; } var rest:Object = {name:L.length ? "More" : "", rows:[]};
-        for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var b:Object = c.attributes; if (c.nodeName == "C") { commands.push({name:b.n, id:Number(b.d)}); continue; } if (c.nodeName != "O") continue;
-            var to:Object = by["g" + b.g]; if (to == undefined) to = rest; to.rows.push({key:"Addon." + id + "." + b.k, name:text(b.t), kind:b.y, def:b.y == "c" ? text(b.d) : Number(b.d), was:Number(b.v), low:Number(b.a), high:Number(b.b), step:Number(b.s), about:text(b.i), notice:text(b.c), wanted:b.e == undefined ? undefined : Number(b.e)}); }
+        for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var b:Object = c.attributes; if (c.nodeName == "C") { commands.push({name:b.n, id:Number(b.d), help:text(b.h)}); continue; } if (c.nodeName != "O") continue;
+            var to:Object = by["g" + b.g]; if (to == undefined) to = rest; to.rows.push({key:"Addon." + id + "." + b.k, name:text(b.t), kind:b.y, def:b.y == "c" ? text(b.d) : Number(b.d), was:Number(b.v), low:Number(b.a), high:Number(b.b), step:Number(b.s), about:text(b.i), notice:text(b.c), measured:text(b.m), state:text(b.z), short_:text(b.n), wanted:b.e == undefined ? undefined : Number(b.e)}); }
         o.push(rest); groups = []; for (var i:Number = 0; i < o.length; i++) if (o[i].rows.length) groups.push(o[i]); after();
     }
     function plain():Void { // the DLL did not answer: from bar.xml, which has them only while the addon is on
-        var o:Array = []; var s:String = "Addon." + id + "."; for (var i:Number = 0; i < host.addons.length; i++) { var a:Object = host.addons[i]; if (a.key.substr(0, s.length) == s) o.push({key:a.key, name:a.title, kind:a.kind, def:a.def, was:a.def, low:a.low, high:a.high, step:a.step, about:"", notice:""}); } groups = o.length ? [{name:"", rows:o}] : [];
+        var o:Array = []; var s:String = "Addon." + id + "."; for (var i:Number = 0; i < host.addons.length; i++) { var a:Object = host.addons[i]; if (a.key.substr(0, s.length) == s) o.push({key:a.key, name:a.title, kind:a.kind, def:a.def, was:a.def, low:a.low, high:a.high, step:a.step, about:"", notice:"", measured:"", state:"", short_:""}); } groups = o.length ? [{name:"", rows:o}] : [];
     }
     function num(e:Object):Number { var v:Number = host.num(e.key, e.was); return isNaN(v) ? Number(e.def) : v; }
     function put(e:Object, v:Number):Void { e.was = v; host.change(e.key, String(v)); }

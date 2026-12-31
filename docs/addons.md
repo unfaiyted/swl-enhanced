@@ -17,7 +17,7 @@ New addons are off. Switch them on in the main menu under Addons, or in `swlpad.
 
 Main menu > Addons, or `/padaddons`. The list shows every addon with a line about it and its state: on, off, "Stopped" after an error, "Kept off" after two starts that ended early. Left and right switch one off or on, Cross opens its page.
 
-A page has the addon's settings by groups, with L1 and R1 between them, and beside them a card about the chosen one: what it does, what you may notice, what was measured, whether it is recommended, its default. The right stick scrolls a long card. Settings can be changed while the addon is off too. A dot marks what differs from the default; Triangle puts one setting back, and pressed again, after a question, the whole group.
+A page has the addon's settings by groups, with L1 and R1 between them, and beside them a card about the chosen one: what it is for, what you may notice, what was measured, whether it is recommended, its default, its short name. The right stick scrolls a long card. The small window for mouse and keyboard ([native.md](native.md)) shows the same card, about the line that was pointed at or clicked last. Settings can be changed while the addon is off too. A dot marks what differs from the default; Triangle puts one setting back, and pressed again, after a question, the whole group.
 
 "Use the recommended settings" is there if the addon recommends any. It says how many settings it would change and asks first; Square takes it back while the page is open. Nothing else changes settings of yours, an update neither.
 
@@ -126,7 +126,7 @@ Forget=Forget all notes|c|notes clear ; does something: title, c, a chat command
 
 (Without the comments.) The value goes to `[Settings]` in `addon.ini` and the addon restarts, so reading settings once at the start is enough. The default stands only here: a setting that `addon.ini` does not name is as `options.ini` has it, for `swl.setting` and `host->setting` as well. So leave settings out of the `addon.ini` you ship, and a new default reaches everybody who has not chosen for himself. Up to 100 settings.
 
-A section `[Windows]` with lines like `X=0` names another default for real Windows, not Wine or Proton. For tests under Wine the variable `SWLPAD_LIKE_WINDOWS` has it read, too.
+A section `[Windows]` with lines like `X=0` names another default for real Windows, not Wine or Proton. If the setting has a recommended value, that default takes its place there. For tests under Wine the variable `SWLPAD_LIKE_WINDOWS` has it read, too.
 
 A row with `c` is no setting: Cross asks first, then runs the command, as if it had been typed (up to 39 characters). The addon has to be running and to have registered the command. Nothing is written into `addon.ini`.
 
@@ -154,12 +154,18 @@ Recommended=1
 | `[Addon]` `About` | one line for the list, up to 200 bytes |
 | `Groups` | the tabs in their order, up to 8, with commas between them. A setting without a group, or with one that is not named here, goes to the last tab |
 | `[X]` | the setting `X` of `options.ini`. Their order on a tab is that of `options.ini` |
-| `Name` | a short name, shown in the row and on the card, if people call it by one |
+| `Name` | a short name, shown small at the bottom of the card. Only if commands or the log use it |
 | `About`, `Notice`, `Measured` | what it does; what you may notice or lose; what was found, with the place and the date. One line each, up to 900 bytes |
 | `State` | `recommended`, `nogain`, `untested` or `testing` (only for measuring) |
 | `Recommended` | the value "Use the recommended settings" gives it. Without this line it is left as it is: right for matters of taste |
 
-Write for people who do not know the game's insides, and say where and how often something was measured.
+Write for people who play and know nothing of how a game is made, and whose first language may be another one:
+
+- **The name** says what somebody gets, or what the setting is about: "Smoother arrival of other players", not "Finished models checked less often". If nothing can be promised, say simply what it is: "Uses less memory: sound". No two may sound alike. Room, also with the largest text: 44 letters, 36 for a number, 16 for a group.
+- **The first sentence** of `About` says why somebody would want it, or when to switch it off. How it works comes after, short.
+- Nothing is promised that was not measured. Say where, when and how often something was.
+- The same words everywhere: fps, stutter or hitch, loading, memory, and "from the next start of the game".
+- Keep the key and the short name when a name changes: saved settings, commands and the log go by them.
 
 The core reads the file when the page of the addon opens and sends that page alone, as `addon.xml`; nothing of it is read or kept while you play, except the line for the list.
 

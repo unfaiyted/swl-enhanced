@@ -66,7 +66,7 @@ Both are the same function with all it calls, so nothing else of the 0.79 belong
 
 ### The counter: `news`
 
-Built (`addons/perf/news.h`, `t_news.h`), off by default, under Measuring. It changes nothing in what the client does. It stands where the client gives back the lock after each of the six writers, and where the walk takes its two locks. There it goes through the groups itself, before the client, and compares. What `/perf` writes into the log:
+Built (`addons/perf/news.h`, `t_news.h`), off by default, under For testing. It changes nothing in what the client does. It stands where the client gives back the lock after each of the six writers, and where the walk takes its two locks. There it goes through the groups itself, before the client, and compares. What `/perf` writes into the log:
 
 | Number | What it decides |
 |---|---|

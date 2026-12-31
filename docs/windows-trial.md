@@ -23,7 +23,7 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
    - Then the game must look and play as before: same bars, same keys, same mouse, no cross hotbar. New is only a **small dark button under the game's bar at the top**.
    - Three keys are new in the game's list: `/` opens the chat, F6 and F7 choose enemies.
 4. **Five things to try**
-   1. Hold Alt and click the small button: a list opens with Addons, Settings, How do you want to play? and Help. Open Addons, then Perf, look at its groups, click a switch on and off, close with the mouse. Drag the button somewhere else. `/pad` in the chat (Enter, `/pad`, Enter) opens the settings as well.
+   1. Hold Alt and click the small button: a list opens with Addons, Settings, How do you want to play? and Help. Open Addons, then Perf, read what stands at the right, look at its groups, click a switch on and off, close with the mouse. Drag the button somewhere else. `/pad` in the chat (Enter, `/pad`, Enter) opens the settings as well.
    2. Type `/perf`: a few lines in the chat, among them the frame rate and which switches are on.
    3. Go back to the place from before, stand still for a minute, and write down the frame rate again.
    4. Play for 15 minutes: a fight, a teleport, a change of zone, a shop, the bags. Look for flicker, missing things, wrong colours, stutter.
@@ -54,4 +54,4 @@ The report holds our own log (only kinds of lines we know), Windows version, pro
 
 ## Which switches of Perf a stranger gets
 
-The defaults of `addons/perf/options.ini`, except `consts`: its reason is the way DXVK hands out memory, and it has never been measured with Microsoft's Direct3D, so on real Windows it is off (`[Windows]` in that file), and `jobstacks`, as drivers there may need more stack. All the others are what the author plays with under Linux. What needs Wine or Linux (`gather`, `stacks`) says so and does nothing. If the picture is wrong, switch Perf off on the `/pad` page and see whether it is right again; that alone is a good answer.
+The defaults of `addons/perf/options.ini`, except `consts`: its reason is the way DXVK hands out memory, and it has never been measured with Microsoft's Direct3D, so on real Windows it is off (`[Windows]` in that file), and `jobstacks`, as drivers there may need more stack. "Use the recommended settings" leaves both off there. All the others are what the author plays with under Linux. What needs Wine or Linux (`gather`, `stacks`) says so and does nothing. If the picture is wrong, switch Perf off on the `/pad` page and see whether it is right again; that alone is a good answer.

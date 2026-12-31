@@ -4,7 +4,7 @@ import com.GameInterface.Game.Character;
 class SwlPadSmallSetup {
     static var W:Number = 588; static var H:Number = 414; static var CW:Number = 264; static var OWN:Number = 0; static var PAD:Number = 1; static var asked:Boolean; // asked: once while the game runs, also if it was closed without a choice
     static var NAMES:Array = ["The game's own controls", "Controller"];
-    static var ABOUT:Array = ["Mouse, keyboard and screen as the game has them. Of ours only the addons, and what makes the game run better.", "A cross hotbar, and windows, chat and quest list made for a controller. Mouse and keyboard still work beside it."];
+    static var ABOUT:Array = ["For mouse and keyboard. Everything looks and works as the game has it; added are only our addons, which you can switch on and off.", "For a controller. A cross hotbar, and windows, chat and quest list made for it. Mouse and keyboard still work beside it."];
     var mc:MovieClip; var host:SwlPadSmall; var open:Boolean; var made:Boolean; var choice:Number; var step:Number; var better:Boolean; var touched:Boolean; var since:Number; var cards:Array; var first:MovieClip; var second:MovieClip; var yes:MovieClip; var no:MovieClip; var later:MovieClip; var next:MovieClip; var help:SwlPadHint; var data:SwlPadSmallData; static var n:Number = 0;
     function SwlPadSmallSetup(m:MovieClip, h:SwlPadSmall) { mc = m; host = h; open = made = false; choice = OWN; step = 0; better = true; cards = []; mc._visible = false; data = new SwlPadSmallData(h, function():Void {}); }
 
@@ -35,7 +35,7 @@ class SwlPadSmallSetup {
     function make():Void {
         made = true; var self:SwlPadSmallSetup = this; SwlPadArt.panel(mc, W, H, NAMES[0]); var ground:MovieClip = SwlPadArt.clip(mc, "ground"); SwlPadSmallButton.hit(ground, 0, 0, W, H); ground.useHandCursor = false; ground.onPress = function() {}; // a click beside a card does not reach the game
         first = SwlPadArt.clip(mc, "first"); second = SwlPadArt.clip(mc, "second"); for (var i:Number = 0; i < 2; i++) cards.push(card(i));
-        SwlPadArt.group(part(second), 20, 56, W - 40, 134); words(second, 34, 66, 500, 16, SwlPadArt.TEXT, "Make the game run better?", 1); words(second, 34, 92, W - 68, 13, SwlPadArt.SOFT, "Switches on the addon Perf with its recommended settings: more frames and fewer hitches. Later you find each setting under Addons.", 2);
+        SwlPadArt.group(part(second), 20, 56, W - 40, 134); words(second, 34, 66, 500, 16, SwlPadArt.TEXT, "Make the game run better?", 1); words(second, 34, 92, W - 68, 13, SwlPadArt.SOFT, "Switches on the addon Perf with its recommended settings: more fps and fewer hitches. You can look at every setting later, under Addons > Perf.", 2);
         yes = key(second, "yes", 34, 146, 130, "Yes", function() { self.better = true; self.redraw(); }); no = key(second, "no", 176, 146, 130, "No", function() { self.better = false; self.redraw(); });
         SwlPadArt.rule(part(mc), 20, 324, W - 40, 1, 55); words(mc, 22, 334, W - 44, 13, SwlPadArt.SOFT, "You can change this at any time: type /padsetup in the chat.", 1); help = new SwlPadHint(mc, "help", 22, 375, 260, 13, "left", false, SwlPadArt.SOFT);
         later = key(mc, "later", W - 300, 368, 130, "", function() { if (self.step) self.back(); else self.wait(); }); next = key(mc, "next", W - 158, 368, 138, "", function() { self.go(); });

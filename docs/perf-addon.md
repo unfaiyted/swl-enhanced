@@ -1,6 +1,6 @@
 # Perf: measure, switch, compare
 
-`addons/perf` measures how the game runs, writes it down, and holds the changes meant to make it faster. Each change is a switch of its own, off until you want it. Switch the addon on in the main menu under Addons and open its page. The switches are there by groups, each with its short name (`cores`, `texkeep`), which is the one used below and in the commands, and a card that says what it does and what was measured. "Use the recommended settings" at the top sets everything found worth it.
+`addons/perf` measures how the game runs, writes it down, and holds the changes meant to make it faster. Each change is a switch of its own, off until you want it. Switch the addon on in the main menu under Addons and open its page. The switches are there by groups, each with a card that says what it is for, what it does and what was measured. At the bottom of the card stands its short name (`cores`, `texkeep`), which is the one used below, in the commands and in the log. The first page, "Start here", says whether all is as recommended; "Use the recommended settings" there sets everything we play with ourselves.
 
 ## The first evening
 
@@ -20,13 +20,13 @@ Before: the frame rate must be free. No limit in the game, the driver or an over
 
 **2. Is the picture right? (10 minutes)** `/perf config load faster`, then walk about, outside and inside, and look for things that flicker, are missing or pop up late. If something is wrong, switch the rows on the page of Perf off one by one until it is gone. `/perf config load none` takes everything out again.
 
-**2b. The new ones.** `/perf config load new`, then ten minutes of walking about: lamps with people behind you, figures half behind walls, water, the windows of the game, and one change of zone. Look for flicker, missing shadows, wrong places or colours. If all is well, stand still and type `/perf ab new`, 5 min 20 s. After it, one minute with "Time the parts of a frame" (`passes`) switched on tells us where to go on.
+**2b. The new ones.** `/perf config load new`, then ten minutes of walking about: lamps with people behind you, figures half behind walls, water, the windows of the game, and one change of zone. Look for flicker, missing shadows, wrong places or colours. If all is well, stand still and type `/perf ab new`, 5 min 20 s. After it, one minute with "Time each part of a frame" (`passes`) switched on tells us where to go on.
 
 **3. Why does it fall? (30 to 45 minutes)** Restart the game and leave every switch of Perf off. Go to a place you can find again, stand still for two minutes, type `/perf mark start`. Play as always. When it feels slow, type `/perf mark slow`. At the end go back to the same place, stand still for two minutes, `/perf mark end`, and wait another minute. No comparisons during this part.
 
 **Send back:** from `swlpad/addons/perf` the files `results.txt`, `results.csv`, `perf.csv`, `spikes.csv`, and `swlpad.log` from the game's folder; and in your words what looked wrong. The first four have no names in them; the log is for us only, not for a public place.
 
-**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "Equal things drawn together" (`instance`) somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
+**4. The big question: drawing equal things together (another evening, about 25 minutes).** This may help most, or not at all, and nobody has seen it run in the game yet. Switch on "Draw equal things together" (`instance`) somewhere safe, not in a fight, and walk about there for some minutes: the game makes the shaders it needs one by one, and `/perf` shows how many are still waiting. Look for things that flicker, are missing or stand in the wrong place, shadows and people too; if you see any, switch it off and tell us where. If all is well and few are waiting, stand still and type `/perf ab instance`, 5 min 20 s.
 
 Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try loadwait` just after a start of the game, and `/perf ab long <switch>` (16 minutes) for whatever was close.
 
@@ -110,7 +110,7 @@ Only the Blue Mountain is a blind test: the lists were fixed first and counted o
 | Another driver, graphics card, Windows or Proton | not needed: ours are in the form of DirectX, which is the same for all of them. The driver (and DXVK under Linux) makes its own from them, and keeps those itself | nothing of ours | after such an update short stops can come back the first time a thing is drawn. Not ours, and nothing here changes it |
 | Another `d3dcompiler_43.dll` | no, and not needed: what another version of Microsoft's made stays right. With Wine's own instead nothing is made | nothing | nothing |
 
-**By hand**, for a test or if something looks wrong, in Addons > Perf > Against stutter (each asks first), or in the chat:
+**By hand**, for a test or if something looks wrong, in Addons > Perf > For testing (each asks first), or in the chat:
 
 | | |
 |---|---|
@@ -138,7 +138,7 @@ No list knows every shader: some options are set only where and when a thing is 
 
 ## Writing down how the game runs: `Record`
 
-Off for somebody new; under Measuring on the page of the addon, or `Record=1` in `addon.ini`. On, the tables below are written. Off, none of them, and nothing is counted for them: no frame times, no Flash lists, no owners of memory, no handles or areas, and the two hooks that only count (files opened for the UI, tidying after a change of zone) are not set. `/perf` then counts for 10 seconds from the moment you type it; `/perf show`, `/perf ab` and `/perf try` count while they run.
+Off for somebody new; under For testing on the page of the addon, or `Record=1` in `addon.ini`. On, the tables below are written. Off, none of them, and nothing is counted for them: no frame times, no Flash lists, no owners of memory, no handles or areas, and the two hooks that only count (files opened for the UI, tidying after a change of zone) are not set. `/perf` then counts for 10 seconds from the moment you type it; `/perf show`, `/perf ab` and `/perf try` count while they run.
 
 What stays with it off: our thread wakes four times a second instead of fifty times, asks for the zone and lets the switches do their work. If `store`, `texkeep` or `unpack` is on, the free addresses are counted at a change of zone and 15 and 60 seconds after it, and else every 30 to 240 seconds: the more is free, the more seldom, so that it cannot fall under 256 MB unseen as fast as it ever fell while playing.
 
@@ -146,7 +146,7 @@ What it costs, measured outside the game with 18,000 areas on a computer that wa
 
 ## What long frames are made of: `Watch`
 
-Off by default; under Measuring on the page of the addon, or `Watch=1` in `addon.ini`. The tables say how long a frame took and which thread was busy. This says with what. It works with and without `Record`.
+Off by default; under For testing on the page of the addon, or `Watch=1` in `addon.ini`. The tables say how long a frame took and which thread was busy. This says with what. It works with and without `Record`.
 
 **What it does.** Once a frame has lasted 25 ms (or 1.5 times the usual, if that is more), a thread of ours looks about every 1.5 ms where the main thread and the drawing thread stand and which calls led there. It also looks at whoever else holds the lock of the client's whole drawing (0x26C2408) at that moment, and in turn at one of the client's other threads, among them those that load files. If the frame took 33 ms or more, it is written down when it is over; at most 60 a minute, none that gives no picture for 3 seconds.
 
@@ -365,8 +365,8 @@ A switch looks for its places in the client by their exact bytes. If they are no
 
 ## Another switch
 
-A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, a part in `cards.ini`, and a row above. `test/wine.sh finds` then checks by itself that it finds its places in the installed client and puts every byte back.
+A file `addons/perf/t_<name>.h` with `can` and `set`, a row in `g_all` in `tweaks.h` (read the comments there), a line in `options.ini`, a part in `cards.ini`, and a row above. How to write the name and the text: [addons.md](addons.md#what-the-menu-says-about-them). `test/wine.sh finds` then checks by itself that it finds its places in the installed client and puts every byte back.
 
-Recommended is what the author plays with, measured or not (since 2026-12-30); `Measured` on the card says which. It stands in `cards.ini` (`State` and `Recommended`), what is on for somebody new in the third field of `options.ini`. `addon.ini` does not list the switches, so nobody's own choice is overwritten. After a measurement, change the card too: only what [performance.md](performance.md) says, with the place and the date. `./build.sh test` checks that every switch has a card and the right short name.
+Recommended is what the author plays with, measured or not (since 2026-12-30); `Measured` on the card says which. It stands in `cards.ini` (`State` and `Recommended`), what is on for somebody new in the third field of `options.ini`. `addon.ini` does not list the switches, so nobody's own choice is overwritten. After a measurement, change the card too: only what [performance.md](performance.md) says, with the place and the date. `./build.sh test` checks that every switch has a card and the right short name, that names fit and differ, and that a switch of the kind `START` says "from the next start of the game".
 
 `ACTION`, `HOLD` and `LOOK` are never part of `all` and `each` unless named; `START` takes effect at the next start of the game and cannot be compared live.
