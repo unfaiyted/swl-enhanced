@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 namespace updates {
-enum { TEXT = 80 }; static const long long DAY = 86400;
+enum { TEXT = 80 }; static const long long PAUSE = 60; // seconds
 inline bool digit(char c) { return c >= '0' && c <= '9'; } inline bool letter(char c) { return digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 // 0.1.0 or 0.1.0-pre.1: three numbers, then at most four parts of letters and digits. Whatever comes from outside has to pass here before it is shown or becomes part of an address.
 inline bool valid(const char* s) {
@@ -28,7 +28,7 @@ inline bool newest(const char* json, bool tests, char* out) {
 struct Note { long long at = 0; char version[TEXT] = "", failed[TEXT] = ""; };
 inline Note readNote(const char* s) { Note n; char v[TEXT] = "", f[TEXT] = ""; if (sscanf(s, "%lld %79s %79s", &n.at, v, f) < 1) n.at = 0; if (valid(v)) strcpy(n.version, v); if (valid(f)) strcpy(n.failed, f); return n; }
 inline int writeNote(char* o, int cap, const Note& n) { return snprintf(o, cap, "%lld %s%s%s\n", n.at, *n.version ? n.version : "-", *n.failed ? " " : "", n.failed); }
-inline bool due(const Note& n, long long now) { return n.at > now || now - n.at >= DAY; } // a clock that was set back does not stop it for good
+inline bool due(const Note& n, long long now) { return n.at > now || now - n.at >= PAUSE; } // at every start of the launcher; only one opened again within a minute does not ask, as GitHub answers 60 questions an hour and no more. A clock that was set back does not stop it for good
 inline bool worth(const Note& n, const char* mine, bool tests) { return *n.version && valid(mine) && (tests || !test(n.version)) && compare(n.version, mine) > 0; }
 // The program that updates (update.cpp) asks nobody but these: GitHub about this project's versions, their files, and the place GitHub sends a download on to (sentOn)
 inline bool mayAsk(const char* host, const char* path, bool sentOn) {

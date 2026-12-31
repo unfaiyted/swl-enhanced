@@ -47,7 +47,7 @@ Actions > Release > Run workflow does everything except the release, good after 
 
 `release/package.sh 0.1.0` builds with `SWL_VERSION`. It is then in the details of each DLL, in the core (`swlpad.log`, the settings with `/pad`), in the panel in the launcher, and in `swlpad.version` beside the DLLs, by which the installers go. That file is written last, so an installation that was cut short counts as the old one. `check.py` refuses a package in which these differ. The loader's DLL keeps a number of its own. What somebody builds at home has no version: the panel shows the day, and it never asks for a newer one.
 
-The panel asks once a day at most (`src/updates.h`, `lookUp` in `src/launcher.cpp`), on a thread of its own, with 5 seconds for each step and 15 for the answer. When it asked, and what it heard, is in `swlpad/update.txt`. It sends `User-Agent: swl-enhanced`, and nothing else.
+The panel asks each time the launcher starts, but not twice within a minute (`src/updates.h`, `lookUp` in `src/launcher.cpp`), on a thread of its own, with 5 seconds for each step and 15 for the answer. When it asked, and what it heard, is in `swlpad/update.txt`. It sends `User-Agent: swl-enhanced`, and nothing else.
 
 ## Update now
 

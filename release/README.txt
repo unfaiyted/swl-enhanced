@@ -20,8 +20,8 @@ WINDOWS 10 AND 11
   Typing /pad in the chat opens the settings, too, /padsetup asks again how you want to play, and /perf tells how fast the game runs. The launcher must be set to DirectX 11, which is usual.
 
   Updating: extract the new zip and do the same with it, or use the one line from the project's page, which needs no download by hand. Your settings are kept.
-  Our panel in the game's launcher says when there is a newer version. For that it asks GitHub once a day for the list of versions and sends nothing about you;
-  "Look for a newer version once a day" in the settings switches it off.
+  Our panel in the game's launcher says when there is a newer version. For that it asks GitHub at each start for the list of versions and sends nothing about you;
+  "Look for a newer version at every start" in the settings switches it off.
   Removing: double-click WINDOWS-remove.
   Something does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
 

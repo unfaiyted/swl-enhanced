@@ -34,7 +34,8 @@ static void whereFrame(HDC from) { DIBSECTION s; if (!GetObjectA(GetCurrentObjec
     static int seen, astray; static std::string was; { launch::Box b = g.map.box(launch::ourButton); int y = (int)b.cy(); auto light = [&](int x, int y) { return (px[y * 792 + x] & 255) > 225; }; if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y) && light((int)b.cx(), (int)b.y0 - 4) && light((int)b.cx(), (int)b.y1 + 3)) { if (was != "ours") { was = "ours"; OUT("frame around our button"); } return; }
       b = g.map.box(launch::newsButton); y = (int)b.cy(); if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y)) { if (was != "news") { was = "news"; OUT("frame around the newer version"); } return; }
       b = g.map.box(launch::whatsButton); if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y)) { if (was != "whats") { was = "whats"; OUT("frame around what is new"); } return; }
-      b = g.map.box(launch::autoButton); y = (int)b.cy(); if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y)) { if (was != "auto") { was = "auto"; OUT("frame around update automatically"); } return; } }
+      b = g.map.box(launch::autoButton); y = (int)b.cy(); if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y)) { if (was != "auto") { was = "auto"; OUT("frame around update automatically"); } return; }
+      b = g.map.box(launch::pageButton); if (x1 < 0 && light((int)b.x0 - 4, y) && light((int)b.x1 + 3, y)) { if (was != "page") { was = "page"; OUT("frame around show news"); } return; } }
     { static bool once; const launch::Box g0 = g.map.box(launch::ourPanel); if (!once && (px[(int)g0.cy() * 792 + (int)g0.x0 + 4] >> 24) > 230) { once = true; OUT("our panel is there"); } }
     if (x1 < 0) return; seen++; std::string at; auto is = [&](launch::Box b, const std::string& n) { b = g.map.box(b); if (abs(x0 - (int)b.x0 + 3) <= 2 && abs(y0 - (int)b.y0 + 3) <= 2 && abs(x1 - (int)b.x1 - 2) <= 2 && abs(y1 - (int)b.y1 - 2) <= 2) at = n; };
     if (g.ask >= 0) { is({221,401,396,446}, "YES"); is({396,401,571,446}, "NO"); } else if (g.list >= 0) { auto& h = launch::ctls[launch::lists[g.list]]; for (int i = 0; i < g.visible; i++) { float y = 80.9f + h.y + 21.25f + i * 18.8f, x = 43.15f + h.x + 103; is({x - 101, y, x + 101, y + 18.8f}, "row" + std::to_string(g.scroll + i)); } } else for (auto& c : launch::ctls) is(c.at, c.name);
@@ -52,7 +53,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         std::vector<std::string> did; did.swap(g.did); for (auto& s : did) { OUT("click %s", s.c_str());
             if (s == "m_StartButton" && !g.lic) { OUT("START THE GAME"); PostMessageW(h, WM_CLOSE, 0, 0); } if (s == "m_EULA.m_AcceptButton") { OUT("ACCEPTED"); PostMessageW(h, WM_CLOSE, 0, 0); } if (s == "YES") PostMessageW(h, WM_CLOSE, 0, 0);
             if (s == "m_AccountButton") OUT("box: %d", MessageBoxW(h, L"Really?", L"Launcher", MB_YESNO | MB_DEFBUTTON2));
-            if (s == "m_NotesButton") { struct { DLGTEMPLATE t; WORD z[3]; } d = {{WS_POPUP | WS_VISIBLE | WS_CAPTION, 0, 0, 10, 10, 150, 60}, {}}; DialogBoxIndirectParamW(0, &d.t, h, mail, 0); } }
+            if (s == "m_NotesButton" && !GetEnvironmentVariableA("FAKE_NOTES", 0, 0)) { struct { DLGTEMPLATE t; WORD z[3]; } d = {{WS_POPUP | WS_VISIBLE | WS_CAPTION, 0, 0, 10, 10, 150, 60}, {}}; DialogBoxIndirectParamW(0, &d.t, h, mail, 0); } }
         return 0; }
     if (m == WM_CLOSE) { DestroyWindow(h); return 0; } if (m == WM_DESTROY) { PostQuitMessage(0); return 0; } return DefWindowProcW(h, m, w, l);
 }

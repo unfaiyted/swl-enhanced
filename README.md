@@ -176,7 +176,7 @@ Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unf
 
 ### When it asks GitHub
 
-The installer when you run it, and once a day our panel in the game's launcher, for the list of versions and nothing else. When you press "Update now" there and confirm, our program `swlpad/swlpad_update.exe` asks for the list, downloads that version and its checksum from this project's releases, and writes it into the game's folder. GitHub sees your address on the internet, as with any page you open. If you have switched on "Update automatically", it does the same without the click, only while the launcher is open. Nothing is downloaded or installed unless you want one of the two, and nothing about you, the computer or the game is sent. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
+The installer when you run it, and each time you open the game's launcher our panel there, for the list of versions and nothing else. When you press "Update now" there and confirm, our program `swlpad/swlpad_update.exe` asks for the list, downloads that version and its checksum from this project's releases, and writes it into the game's folder. GitHub sees your address on the internet, as with any page you open. If you have switched on "Update automatically", it does the same without the click, only while the launcher is open. Nothing is downloaded or installed unless you want one of the two, and nothing about you, the computer or the game is sent. Off: "Look for a newer version once a day" in the settings, or `Updates=0` in `swlpad.ini`.
 
 ### Building it yourself (Linux)
 
