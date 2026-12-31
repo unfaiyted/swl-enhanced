@@ -29,6 +29,13 @@ template <class F> static bool frames(FILE* f, F each) { // each(t_ms at its end
     return true;
 }
 
+// ---------- in front of a file ----------
+struct Held { // a fixed piece of memory. What the disk does not take (it is full) stays here for the next time, and what then has no room is left out whole: so a file never goes on in the middle of a line or a frame
+    enum { ROOM = 48 << 10 }; char b[ROOM]; int n = 0; bool failed = false;
+    template <class W> void flush(W write) { if (!n) return; int w = write(b, n); w = std::min(std::max(w, 0), n); if (w < n) { failed = true; memmove(b, b + w, n - w); } n -= w; } // write: gives back how many bytes it took
+    template <class W> void put(const void* p, int k, W write) { if (n + k > ROOM) flush(write); if (n + k <= ROOM) memcpy(b + n, p, k), n += k; }
+};
+
 // ---------- many frames in little room ----------
 struct Hist {
     enum { FINE = 1200, BINS = 2400 }; // to 120 ms in steps of 0.1, then in steps of 1
