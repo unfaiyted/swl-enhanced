@@ -9,7 +9,7 @@ An unofficial mod for **Secret World Legends** that adds what the game never had
 A small DLL reads the controller and presses the game's keys. A Flash UI mod draws the hotbar and windows inside the game. No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
-> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English. There is an installer for Windows, but nobody has tried the mod in the game there yet.
+> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English. A first try on a real Windows PC worked at once (2026-12-30); there is little experience there yet, and no measurement.
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
@@ -104,7 +104,7 @@ All this is on when you say yes to Perf at the first start. Every part is a swit
 
 **Missing**
 
-- Windows in practice: the installer is there, but the mod needs somebody to try it in the game ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
+- Windows over a longer time: a first try worked, but how much Perf gains there is not measured ([docs/roadmap.md](docs/roadmap.md#windows-wanted))
 - Steam Deck: not tried yet, planned ([docs/roadmap.md](docs/roadmap.md#steam-deck-wanted))
 - Controllers other than the DualSense only work if they appear as an Xbox-style one
 - Light bar, adaptive triggers and motion
@@ -118,18 +118,18 @@ What comes next: [docs/roadmap.md](docs/roadmap.md). What changed: [CHANGELOG.md
 
 Install the game in Steam and start it once. Then close it and its launcher.
 
-> There is no finished version yet. Until then the short lines say so and stop; the ones for [test versions](#test-versions) take what there is, and as long as there is none of those either, use the way [below](#building-it-yourself-linux).
+> There is no finished version yet, only test versions. So for now the lines here take those (`-Pre`, `pre`). Once there is a finished one, they get shorter.
 
 **Windows 10 and 11:** open PowerShell (Start, type "PowerShell", Enter; not as administrator) and paste this line:
 
 ```powershell
-irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
 ```
 
 **Linux** (needs `curl` and `python3`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
 Start the game. Once you are in the world it asks whether you play with its own controls or with a controller. For a controller, turn **Steam Input off** for the game in Steam (Properties > Controller).
@@ -158,7 +158,7 @@ It needs no administrator, changes no setting of Windows, and sends nothing abou
 
 ### Test versions
 
-For trying out what is not finished. The line remembers it, so later the short one is enough:
+For trying out what is not finished; for now that is all there is. The line remembers it, so later the short one is enough: `irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex` on Windows, `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash` on Linux.
 
 | | Windows: behind `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1)))` | Linux: behind `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s --` |
 |---|---|---|
