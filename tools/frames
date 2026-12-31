@@ -67,6 +67,6 @@ def main():
     groups = [(f["head"], [f]) for f in frames] if o.each else [(f"zone {z}", [f for f in frames if f["zone"] == z]) for z in dict.fromkeys(f["zone"] for f in frames)]
     for name, some in groups:
         by = collections.Counter(f["by"] for f in some); print(f"\n{name}: {len(some)} frames, {sum(f['ms'] for f in some):.0f} ms, counted as " + ", ".join(f"{k or '?'} {n}" for k, n in by.most_common()))
-        for t in [o.thread] if o.thread else ["main", "render", "holder", "lock", "other"]: tree(some, t, o.least)
+        for t in [o.thread] if o.thread else ["main", "render", "holder", "files", "net", "lock", "other"]: tree(some, t, o.least)
         for t in ["main", "render"]: linux(some, t)
 main()
