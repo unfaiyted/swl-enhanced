@@ -6,27 +6,28 @@
 | --- | --- |
 | 0, or not in the file | Controller: everything as before |
 | 1 | With `HotbarTrial=1`: as 2, and our hotbars for keys |
+| 2, and `Extra=1` in `[Style1]` | As 2, with hotbars of ours beside the game's bar; also only with `HotbarTrial=1` |
 | 2 | The game's own controls: its own screen, keys and mouse. Only the core, the addons, notices and updates of ours are left |
 
-1 is on trial: mouse and keyboard with our own hotbars, see [styles.md](styles.md). It only counts with `HotbarTrial=1`; without that it is the same as 2.
+1 is on trial: mouse and keyboard with our own hotbars, see [styles.md](styles.md). It only counts with `HotbarTrial=1`, which is written when somebody chooses the hotbars; without that it is the same as 2.
 
 ## The first start
 
-A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are two cards, the game's own controls and the controller, and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
+A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are three cards, controller, our hotbars and the game's own look, the last with a tick for extra hotbars; and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
 
 - **Whoever chooses in the launcher, with our button there, has answered as well** and is not asked. The question about Perf is then left out, too; it is on, and `/padsetup` has both
 - A cutscene closes the window; it asks again afterwards.
 - **Whoever has a `swlpad.ini` already is not asked** and keeps how they play: a file without `Setup` counts as chosen. The installers never write into a file that is there.
 - "Done" and "Decide later" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
-- Mouse and controller both work in it. The first press of a controller chooses the controller's card. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
+- Mouse and controller both work in it. At the first start, the first press of a controller chooses the controller's card. Triangle is the tick. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
 - Until then no controller is read, so the character list has to be used with the mouse the first time.
 - `SWL_MODE=native` or `SWL_MODE=controller` before `./install.sh` choose at a first installation without the question.
 
-You switch in the menu (Settings; here the small button), with `/padmode`, in Funcom's launcher with the button "Play with", or in the file. It works at once, both ways, as often as you like.
+You switch in the settings (their first line, with the controller and with the mouse), with `/padmode`, by picking up a controller, in Funcom's launcher with the button "Play with", or in the file. It works at once, both ways, as often as you like.
 
 ## The parts
 
-- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller and does not look for one. From the UI it takes only settings, chat commands, what addons want to know, where the game is, and questions about an addon. Everything that would press a key, move the mouse or open a window of the large UI is refused.
+- **The DLL** reads `Mode` with all other settings, once a second. With 2 it acts as if every setting that touches the game were off (`onlyNative` in `src/mapper.h`), closes the controller. Only with `PickUp` it still looks whether a button of one is pressed, and tells the UI (docs/styles.md, C). From the UI it takes only settings, chat commands, what addons want to know, where the game is, and questions about an addon. Everything that would press a key, move the mouse or open a window of the large UI is refused.
 - **One exception for the controller:** while a window of the small UI is open (`screen 33`), the DLL looks for a controller and hands its presses to that window. The game hears nothing of them. Once the window is closed and all is let go of, the controller is closed again.
 - **The large UI** (`SwlPadBar.swf`) is not loaded.
 - **The small UI** (`SwlPadSmall.swf`) is loaded in its place: chat commands, the lines addons write into the chat, what addons want to know about the game, a small button for the mouse, and the settings it opens.
@@ -71,7 +72,7 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 | Part | |
 |---|---|
 | `faultrep.dll`, `swlpad_core.dll` | loaded, 0.5 and 1.4 MB. Their places in the game stay taken (picture, keys, mouse pointer), and pass everything on |
-| The core's thread | looks every 4 ms whether something has changed and does its small work ten times a second. No controller is looked for |
+| The core's thread | looks every 4 ms whether something has changed and does its small work ten times a second. With `PickUp` it looks for a controller every 3 seconds, and reads its buttons if there is one |
 | `SwlPadSmall.swf` | 0.15 MB, instead of `SwlPadBar.swf` with 1.8: the button and, once opened, its windows |
 | `SwlPadLogin.swf` | 0.15 MB, at the login, the character list and character creation, in every style; the DLL tells it nothing |
 | Addons | those switched on, above all Perf, as ever |
@@ -81,7 +82,7 @@ What we only hide on the screen (`_visible`) is shown again directly. Moving the
 
 **The button:** small and dark, under the game's bar at the top. Alt gives you the game's pointer; a click opens a list: Addons, Settings, How do you want to play?, Help. Drag it anywhere; its place is `MouseButtonX` and `MouseButtonY` in `[HUD]`, in thousandths of the screen. `MouseButton=0` switches it off.
 
-**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. At the right is a card, always there: about the line that was pointed at or clicked last (what it is for, what you may notice, what was measured, default, short name), and before that about the page. The wheel over it, or the right stick, scrolls it if it is long. The line below the list says what was just done, or what is asked. There are the switch back to the controller, the button, the lines about updates and `SmoothUI`. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
+**The settings:** also `/pad`, `/padsettings`, and `/padaddons` for the addons. A click changes a value, the wheel scrolls, Escape or Close ends it. At the right is a card, always there: about the line that was pointed at or clicked last (what it is for, what you may notice, what was measured, default, short name), and before that about the page. The wheel over it, or the right stick, scrolls it if it is long. The line below the list says what was just done, or what is asked. It has three pages, settings, addons and hotbars. The first line of the settings is "How do you want to play?"; then come the button, what happens when a controller is picked up, the lines about updates and `SmoothUI`. The page Hotbars switches them on, beside the game's bar or instead of it, and leads to the window for their slots. Every addon has a page of its own with its groups, explanations, defaults and the recommended settings, also while it is switched off. A controller works in it as in the large UI: D-pad, Cross, Circle, L1 and R1. `/padmode` switches, `/padhelp` lists what works. Commands of addons, such as `/perf`, work as always. `/padhud`, `/padtarget` and `/padchat` say that they need the controller.
 
 A new version of our UI does not load by itself here, as that needs a key press: type `/reloadui`. A new core and new addons do.
 

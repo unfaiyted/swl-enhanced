@@ -8,6 +8,10 @@
 
 ## Not released
 
+- **"How do you want to play?" shows three cards with pictures:** controller, our hotbars for mouse and keyboard, and the game's own look. The third has a tick for extra hotbars beside the game's bar. The hotbars are still on trial, and say so. Not tried in the game yet
+- **The same choice is the first line of the settings,** with the controller and with the mouse. No chat command is needed. `/padmode hotbar` and `/padmode extra` now work from the controller, too
+- **One window for the mouse:** settings, addons and hotbars are its three pages, with the explanation at the right
+- **Pick up a controller, press a button, and you are asked whether to change to it.** "Always" does it without asking from then on. When the controller has been gone for 10 seconds, it goes back in the same way. Never in a fight, during a cast, in a cutscene or while you type; that first press does nothing in the game. Settings: "When you pick up a controller" (`PickUp`: 0 nothing, 1 ask, 2 at once). Not tried in the game yet
 - **The launcher no longer opens with Funcom's old news.** You see the picture and what you need to start. "Patch notes" still opens the page, and "Show news" in our panel or in the settings brings it back for good
 - **New versions show up at every start of the launcher**, no longer only once a day
 - **Pictures that show how to do a step of a quest are one button away:** Triangle, in the quest window and in the quest list on the screen. A line says when a step has one, and closing it leads back to the quest. They were hidden under More

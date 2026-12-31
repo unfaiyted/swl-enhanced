@@ -8,7 +8,7 @@ class SwlPadMode {
     static function wanted():Boolean { var m:Number = SwlPadCfg.num("Settings.Mode"); return m == NATIVE || m == 1; }
     static function print(s:String):Void { _global.com.GameInterface.UtilsBase.PrintChatText(s); }
     static function choose(host:SwlPadBar, w:String):Void { // /padmode
-        w = w.toLowerCase(); if (w == "controller" || w == "pad") print("The controller is on already. /padmode switches to the game's own controls."); else if (w == "" || w == "game" || w == "native") go(host); else if (w == "hotbar" || w == "hotbars") go(host, 1); else if (w == "extra") go(host, NATIVE, true); else print("/padmode game  or  hotbar, extra, controller");
+        w = w.toLowerCase(); if (w == "controller" || w == "pad") print("The controller is on already. /padmode switches to the game's own controls."); else if (w == "") go(host); else if (w == "game" || w == "native") go(host, NATIVE, false); else if (w == "hotbar" || w == "hotbars") go(host, 1); else if (w == "extra") go(host, NATIVE, true); else print("/padmode game  or  hotbar, extra, controller");
     }
     static function setup():Void { print("The controller is chosen. The first lines of the settings change how you play; so do /padmode game and /padmode hotbar."); } // /padsetup
     static function picks(n:Number):Boolean { return n <= OWN && n > HERE; }
