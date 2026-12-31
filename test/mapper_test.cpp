@@ -494,5 +494,6 @@ int main(int, char** a) {
     { // players only, and the settings that are for the UI
       cfg("[Buttons]\nDpadLeft=PLAYERPREV\nDpadRight=PLAYERNEXT\n[Settings]\nTargetPlayers=2\nOurPerson=0\n"); ok("players: keys and settings are known", logs == 0 && C.layer[0].tap[2].vk == PLAYERPREV && C.layer[0].tap[3].vk == PLAYERNEXT); }
       ok("commands on a slot: their words", vkFromName("CMDMARK") == CMDMARK && vkFromName("CMDPERF") == CMDPERF && vkFromName("CMDCOST") == CMDCOST);
+      { Pause p; ok("commands: a second press too soon does nothing, each for itself", p.may(0, 5) && !p.may(0, 2900) && p.may(1, 2900) && !p.may(0, 3004) && p.may(0, 3005) && !p.may(1, 12899) && p.may(1, 12900) && p.may(2, 0xFFFFFF00u) && !p.may(2, 0x100) && p.may(2, 0x2000)); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

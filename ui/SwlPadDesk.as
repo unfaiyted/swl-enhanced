@@ -95,7 +95,7 @@ class SwlPadDesk {
     function typing():Void { var p:String = Selection.getFocus(); var f:Boolean = false; if (p != undefined && p != null && p != "") { var t = eval(p); f = t != undefined && t["type"] == "input"; for (; f && t != undefined; t = t._parent) if (t._visible == false) f = false; } var s:String = f || page.asks ? "1" : "0"; if (s != focus) { focus = s; focusAt = tick; send("chatfocus", s); } } // as SwlPadLog.field: a text field of the game has the keyboard
     function pressed(n:Number):Void { for (var i:Number = 0; i < slots.length; i++) if (slots[i].at == n) { slots[i].push = 1; awake = true; } }
     function use(id:Number):Void { // an item or a tag: one press, one use
-        var i:Number; if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
+        var i:Number; if (id == 40 || id == 41) { acts.command(id); return; } if (id <= SwlPadDeskTarget.CLICK) { target.use(id); return; } if (id >= SwlPadDeskTags.TAGS) { id -= SwlPadDeskTags.TAGS; tags.use(id); for (i = 0; i < slots.length; i++) if (slots[i].kind == "tag" && slots[i].id == id) acts.flash(slots[i]); return; }
         acts.scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { message("There is none of these in your bags"); return; } e.inv.UseItem(e.pos); for (i = 0; i < slots.length; i++) if (slots[i].kind == "item" && slots[i].id == id) acts.flash(slots[i]);
     }
 
