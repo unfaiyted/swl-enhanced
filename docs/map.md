@@ -112,6 +112,8 @@ Read from the installed program file (DX11 client, base 0x400000), as the minima
 - `com.GameInterface.Game.Camera.m_AngleY` is made by the same arithmetic from the camera's rotation (0xBF3CF0), the one the client copies into the character while aiming (0xA2F2E1). So the camera looks along `-m_AngleY`. The game's compass agrees: north is in its middle at 0 and moves right as the angle grows.
 - The client fills `m_AngleY` and `m_Pos` once somebody has called `RequestCameraPosRotUpdates(true)`. `Compass.swf` is always loaded and does so. There is one timer for all, so we ask when the map opens and never switch it off.
 
+**Coordinates** (`Map.Spot`, `SwlPadMapSpot`): metres from the lower left corner, x and z of `GetPosition()`, in the upper left corner of the map: you, and the cursor, the mouse or the chosen sign. That players count the same way is to be compared in the game.
+
 The cone (`Map.Cone`) is 60 degrees wide. The real field of view is not told to the UI; 60 is what the game sets for its own scenes. It is hidden while the angle is missing or the camera is more than 60 m away from you, as in scenes. Once per session `ClientLog.txt` says `map: camera looks 40, you are 41 from it, facing 90`: the first two must be about the same, because the camera stands behind you.
 
 The window looks where you are every third frame, and every frame while something changes. Turning only turns the arrow and the cone; the rest is drawn when you move, when a marker changes or when the view does.
