@@ -3,6 +3,10 @@
 ## Not released
 
 - **The mouse as in The Secret World**, beside our hotbars: the pointer is always there and windows stay open while you walk and fight. Left button held turns the camera, right button camera and character, both run. A click chooses a target, and your abilities go to it without the reticle. Off; a tick on the card "Our hotbars" under "How do you want to play?", or `/padmode mouse`, which also ends it. Not tried in the game yet
+
+## 0.1.0-pre.8, 2026-12-31
+
+- **Updating from pre.7 with "Update now":** the group finder shows our own drawn signs for the roles, and the map plain dots for shops, the bank and the hairdresser, until the next update or until you run the install line once more. Nothing else is affected
 - **Gear sets work for a character without any, and after a change of zone.** The page said "The game has not loaded your sets yet" and offered nothing. The game forgets with every new zone that it has loaded them, so we no longer rely on that. Your first set can be saved at once; Square saves it under a name you type. New in the menu of a set (Square): rename and delete, which asks first. With the controller and the mouse. Not tried in the game yet
 - The warning "in a saved set" before an item is sold or used up in crafting was missing for the same reason, and so was keeping a set from a chat link
 - **Trading with the controller works.** Confirming, taking it back and cancelling never reached the game: "Cross again: trade this" just went back to your bags. Now both sides stay in view after you confirm, with what the game says: on its way, waiting for the other side, both. If the game does not answer or takes your confirmation back, you are told, and also whether the trade was done or cancelled. Money from the other side is shown now, too.
