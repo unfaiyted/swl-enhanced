@@ -74,7 +74,7 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 ## 11. The interface must not make a slow frame slower
 
 - A raid, 2026-12-31 (zone 7720, 100% fight, other programs on 20 of 24 cores): 25 to 36 fps, main thread 21 to 34 ms, drawing thread 22 to 30 ms. 38% of the looks at the main thread in the slow frames were in the scripts of the interface, the game's and ours together
-- The interface moves 60 times a second; after a long frame up to three steps run in one (`docs/client/uicode.md`, E1). Below 60 fps this makes slow frames slower. A limit for all is out: it was looked into (E1), and warnings and cast bars of the game would come late in the fights that are slow already. What can be done: our own interface does no work in a step that only makes up for time, except for presses. First the recording of a whole dungeon has to say what share is ours
+- The interface moves 60 times a second; after a long frame up to three steps run in one (`docs/client/uicode.md`, E1). Below 60 fps this makes slow frames slower. A limit for all is out: it was looked into (E1), and warnings and cast bars of the game would come late in the fights that are slow already. What can be done: our own interface does no work in a step that only makes up for time, except for presses. Built, see `ui/SwlPadMadeUp.as`. Asking for `state.xml` less often was looked at again and stays as it is: it would delay every press by up to 17 ms
 
 ## 12. New items in the bags can be seen
 

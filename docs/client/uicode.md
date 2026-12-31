@@ -296,6 +296,8 @@ b1698a  movss xmm0,[ebp+8] ... b1699c call eax       ; and the same into Advance
 
 So everything a frame lasts is owed. With at most two steps of 16.7 ms a frame, each frame above 33 ms leaves something over. Below 30 fps for longer that only grows: at 25 fps the UI would play 50 steps a second instead of 60, and fall behind by a sixth of a second every second. What counts steps, such as animations of cast bars and warnings, would come late in exactly the fights that are slow already. The client has the same limit at 20 fps; it should not be moved up. `6A 00` would throw the rest away, which is no better. U1 has taken most of what made such steps long.
 
+**Built instead (`ui/SwlPadMadeUp.as`):** only our own interface leaves such a step out: `SwlPadBar.frame` and the clocks of `SwlPadRota`, while no window of ours is open. The game's own runs on as before, so nothing of the game comes late. A step is taken for one that makes up for time if `Utils.GetGameTime()` has not moved since the last one, it comes within 14 ms, and not more than two were left out in a row. OPEN: that this clock really stands still within a frame has to be seen in the game; "/pad cost" says how many were left out. If it does not, none is, and all is as it was. The interface for mouse and keyboard (`SwlPadDesk`, `SwlPadSmall`) does not do this yet. Test: `madeup`.
+
 ## E2: what is under the mouse
 
 **Not built: no waste found.** The engine looks only when it has to:

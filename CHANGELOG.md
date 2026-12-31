@@ -8,6 +8,7 @@
 - **Our own commands on a slot.** Where you fill the hotbars, under "Pages, commands" with the controller and "Our commands" with mouse and keyboard: "Mark this moment" (for a hitch you have just felt), "How the game runs", and for the controller "What our interface costs". One press, also in a fight
 - `/perf mark` needs no word any more: marks are counted, and the log has the exact time of each
 - **New items in your bags stand out.** What came since you last looked has a bright edge and "NEW" on it, and the line at the top says how many there are. The mark goes when you have looked at an item, or when you close the bags. R2 also sorts "new first". Gear that you only take off is not new
+- **Our interface no longer makes a slow frame slower.** After a long frame the game runs its interface up to three times at once to catch up. Ours now sits out the extra turns. `/pad cost` says how many
 
 ## 0.1.0-pre.7, 2026-12-31
 
