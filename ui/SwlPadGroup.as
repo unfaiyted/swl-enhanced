@@ -33,7 +33,7 @@ class SwlPadGroup {
     }
     function finds():Void { // doors of dungeons and the game's key open its window: ours comes instead
         var n:Number = getTimer(); var there:Boolean = _root["groupfinder"] != undefined && DistributedValue.GetDValue(VAR, false) == true; if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
-        if (!there) { if (seen || n - given > 4000) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; asked = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || !ours() || now != undefined) return;
+        if (!there) { if (!Boolean(DistributedValue.GetDValue(VAR, false)) && (seen || n - given > 4000)) given = 0; /* a scene and the dressing room take the window away for a while; the variable stays, and so does what R3 asked for */ seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; cameAt = n; asked = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || !ours() || now != undefined) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) away(); return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || host.shown == 21 || asked > 2 || (asked > 0 && n - cameAt < 3000)) return; asked++; cameAt = n; if (asked == 1) SwlPadBar.say("group: the game opened its group finder, ours comes instead"); host.request(27); // again if the DLL missed it
     }

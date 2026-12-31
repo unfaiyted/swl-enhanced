@@ -28,7 +28,7 @@ class SwlPadLore {
     function tick():Void {
         var n:Number = getTimer(); var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
-        if (!there) { if (seen || n - given > PATIENCE) given = 0; seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
+        if (!there) { if (!Boolean(DistributedValue.GetDValue(VAR, false)) && (seen || n - given > PATIENCE)) given = 0; /* a scene and the dressing room take the window away for a while; the variable stays, and so does what R3 asked for */ seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) leave(); return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || tries > 2 || (tries > 0 && n - at < 3000)) return; tries++; at = n; called = true; host.request(ME); // again if the DLL missed it
     }

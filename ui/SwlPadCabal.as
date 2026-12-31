@@ -34,13 +34,13 @@ class SwlPadCabal {
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
     }
     function follow(s:Object):Void {
-        if (_root[s.clip] == undefined || !Boolean(DistributedValue.GetDValue(s.variable, false))) { if (s.seen || n - s.given > PATIENCE) s.given = 0; s.seen = false; return; }
-        var fresh:Boolean = !s.seen; if (fresh) { s.seen = true; s.at = n; s.tries = 0; s.aimed = n - SwlPadRota.aimAt < 1500; } if (s.given > 0 || SwlPadCfg.num("Settings.OurCabal") == 0) return;
+        if (_root[s.clip] == undefined || !Boolean(DistributedValue.GetDValue(s.variable, false))) { if (Boolean(DistributedValue.GetDValue(s.variable, false)) ? !s.stood && n - s.given > PATIENCE : s.seen || n - s.given > PATIENCE) s.given = 0; /* a scene and the dressing room take the window away for a while: the variable stays, and so does what R3 asked for, if the window has stood there */ s.seen = false; return; }
+        var fresh:Boolean = !s.seen; if (fresh) { s.seen = true; s.stood = s.given > 0; s.at = n; s.tries = 0; s.aimed = n - SwlPadRota.aimAt < 1500; } if (s.given > 0 || SwlPadCfg.num("Settings.OurCabal") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; aimed = s.aimed; backAt = n + 250; DistributedValue.SetDValue(s.variable, false); if (again && (s.page == FRIENDS) == (page == FRIENDS)) leave(); else if (s.page != page) turn(s.page); return; } // its key again while ours is up means close
         if (host.shown == 10 || host.shown == 14 || s.tries > 2 || (s.tries > 0 && n - s.at < 3000)) return; s.tries++; s.at = n; start = s.page; host.request(ME); // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
-    function original():Void { var s:Object = theirs[page == FRIENDS ? 1 : 0]; s.given = n; host.showScreen(0); DistributedValue.SetDValue(s.variable, true); SwlPadCfg.tap("NONE"); }
+    function original():Void { var s:Object = theirs[page == FRIENDS ? 1 : 0]; s.given = n; s.stood = false; host.showScreen(0); DistributedValue.SetDValue(s.variable, true); SwlPadCfg.tap("NONE"); }
     function show(v:Boolean):Void {
         if (v && SwlPadCfg.num("Settings.OurCabal") == 0) { host.showScreen(0); SwlPadCfg.tap("SHIFT+G"); return; } // from the main menu
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; menu = undefined; more.hide(); sure.no(); quit.no(); box._visible = veil._visible = false; if (!v) { parked = host.next == 10; return; } // 10: a question of the game, after which we are back
