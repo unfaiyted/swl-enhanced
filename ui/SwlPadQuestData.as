@@ -10,10 +10,10 @@ class SwlPadQuestData {
     static var raw:Array; // what list() was told last
     static function mark(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) { var t:Object = a[i].m_CurrentTask; s += a[i].m_ID + "." + t.m_ID + "." + t.m_Tier + "." + t.m_Timeout + "." + a[i].m_MissionName + "|"; } return s; } // which quests there are and how far: much less work than list()
     static function kinds():Array { // [name, colour, quest types], in display order
-        var t:Object = _global.Enums.MainQuestType;
-        return [["Story", 0x7CC4D6, [t.e_Story]], ["Main", 0xEA9C80, [t.e_Action, t.e_Sabotage, t.e_Challenge, t.e_StoryRepeat]], ["Investigation", 0xA9C268, [t.e_Investigation]],
-            ["Dungeon", 0xB49BDD, [t.e_Lair, t.e_Group, t.e_Raid, t.e_Scenario]], ["Side", 0xB9C4C0, [t.e_Item, t.e_Massacre, t.e_InvestigationSide]], ["PvP", 0xE07C93, [t.e_PvP]], ["In this area", 0xE8C66A, [t.e_AreaMission]]];
-    }
+        if (kinds_ != undefined) return kinds_; var t:Object = _global.Enums.MainQuestType;
+        var a:Array = [["Story", 0x7CC4D6, [t.e_Story]], ["Main", 0xEA9C80, [t.e_Action, t.e_Sabotage, t.e_Challenge, t.e_StoryRepeat]], ["Investigation", 0xA9C268, [t.e_Investigation]],
+            ["Dungeon", 0xB49BDD, [t.e_Lair, t.e_Group, t.e_Raid, t.e_Scenario]], ["Side", 0xB9C4C0, [t.e_Item, t.e_Massacre, t.e_InvestigationSide]], ["PvP", 0xE07C93, [t.e_PvP]], ["In this area", 0xE8C66A, [t.e_AreaMission]]]; if (t.e_Story != undefined) kinds_ = a; return a; // asked for each quest and each goal: nine lists each time, the most of all we made
+    } static var kinds_:Array;
     static function kind(type:Number):Number { if (type == undefined) return -1; var k:Array = kinds(); for (var i:Number = 0; i < k.length; i++) for (var j:Number = 0; j < k[i][2].length; j++) if (k[i][2][j] == type) return i; return -1; }
     static function detail(type:Number):String { // what the broad kinds leave out
         var t:Object = _global.Enums.MainQuestType; var a:Array = [t.e_Action, "Action", t.e_Sabotage, "Sabotage", t.e_StoryRepeat, "Story, repeated", t.e_Group, "For a group", t.e_Raid, "Raid", t.e_Scenario, "Scenario", t.e_InvestigationSide, "Investigation"];

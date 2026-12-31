@@ -171,6 +171,36 @@ Also, a goal that belongs to none of the quests we may see made us ask for all q
 
 Closed windows go half a minute after they were closed (before: one minute); the five minutes for one opened three times stay.
 
+### A find reads everything
+
+A frame of 154 ms in a fight (2026-12-31, 16:43:24), all of it on the main thread; an enemy fell and two finds came. **Whose script it was: the game's.** PROVEN from 31 samples in scripts and the client's code:
+
+- When a tag is added (an achievement, a step of one, lore) the client calls `Lore.ClearCache` (0x1031850, as do 0x1031740, 0x10317C0, 0x1031960 and 0x10319C0) and then tells everybody. The game's notice (`GetEffectsController`) asks `Lore.ShouldShowGetAnimation`, and that reads the whole tree of achievements, or of lore, anew: type, name, picture, locked, new, faction and children of thousands of entries. All it wants is whether the entry is in it, and afterwards its picture.
+- The samples have `GetTagName` (0x1031BC0), `GetTagChildrenIdArray` (0x1030B70), `GetTagType` (0x1031A10), in others also `GetIcon`, `IsLocked` and `HasPlayerFaction`: exactly what that walk asks for. Nothing of ours asks for these in play. About 30 frames of 35 to 166 ms between 13:51 and 16:43 of that day show them.
+- The tree is a ring (each entry knows the one above it), so only the clean-up can free it. LIKELY 18,000 to 20,000 objects a walk, from the steps in the log. The clean-up in the same frame was no accident: the walk itself brought the count over the limit.
+
+**Built: `Notices`** (Perf, off; `ui/SwlPadFinds.as`). `ShouldShowGetAnimation` is answered by going from the entry up to the heading of its kind: each has to be among the children the client names for the one above, and of the player's faction for achievements; the picture is the first one on the way up. The two functions that build the notice get an empty tree while they run. Everybody else gets what they got, the achievement window too. Scene `finds`: the same answer and the same picture for all 1,100 entries of the stand-in, 1,119 entries read before and 0 now for two finds. The one assumption: an entry hangs in one place only, as the client has one number for the one above. Not tried in the game.
+
+### Three fall at once
+
+What our own part of such a second does (scene `killburst`: three enemies, six things, a step of a quest, two finds, the end of the fight), at most in one frame:
+
+| | before | now |
+|---|---|---|
+| texts made | 72 | 36: a line of the quest list that only changes its look counts for the two new lines a frame as well |
+| pictures of things loaded | 5 | 1 |
+| the same, with an older list still on the screen, in all | 5 | 5, and none again for lines that only move up |
+
+What we make by place (`MAKES=1 test/ui.sh makes`), a step: 3.9 objects and lists in a quiet moment, 6.4 in a fight, 22.8 in such a second, now 3.1, 4.5 and 13.9, and **no functions**, which would each be a ring. In a fight the most were the nine lists of the kinds of quests, made for each quest and goal (1.1 a step, 8.8 in such a second), kept now, and one of `SwlPadFeel` while the rumble is off (1.0), gone. All these are let go at once and are no work for the clean-up as far as we know; so the 75 to 100 objects a second that it finds in play besides the trees are LIKELY not ours. Whose they are is OPEN.
+
+### The clean-up of the UI's memory
+
+17 clean-ups of one evening: 7 to 9 ms for the way through everything and 0.5 to 0.8 ms for each 1,000 objects found; 42 ms at 45,667. So more of them means a longer one, and it matters when. `src/sweep.h`: in a fight and in the first 12 seconds after it the limit is 70,000 instead of 40,000; nothing puts it off beyond 90,000 (some 25 MB, RECKONED, not measured). Reaching the limit it waits up to 3 seconds for a frame that is not slow already: no long frame just before, and not one in which the count has jumped by 1,500. With 15,000 or more it comes as soon as you stand still for 1.5 seconds (before: once a minute at the most), and 12 seconds after a fight even while you run. The rule is tested (`test/mapper_test.cpp`); what it does for the frames in the game is not measured. The line in the log now says why: "you stood still", "after a fight", "it could not wait", and "in a fight".
+
+### A window of the game for a fifth of a second
+
+16:43:52, 125 ms: the log had the game's journal loaded and unloaded, but **the long frame is another window.** Its samples are in `OptionSlider_c`, `OptionCheckBox_c` and the texts of the client's own options window, which is not Flash; the pointer was on for the next 6 seconds. The journal came and went about 0.7 seconds before, with a frame of 35 ms. Nothing in our interface or DLL opens or closes either: `mission_journal_window` is only read, in `SwlPadTheirs`. LIKELY both were keys of the player (J, Escape or F10). So there is nothing to prevent; the client builds the options anew each time.
+
 ### The small interface
 
 For somebody with mouse and keyboard (`SwlPadSmall`). At rest it has the button and nothing else, looks at `state.xml` five times a second and sleeps otherwise. Changed: the names of the quest and of the zone, for addons, are asked for when the number changes and the quest again after 5 s, no longer seven times a second; and the windows for settings and for the first question go with all their parts a minute after they were closed, not in a fight: 8 elements at rest, 350 with the settings, which used to stay (scene `native`).

@@ -27,7 +27,7 @@ class SwlPadSmall {
         front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
-    function stop():Void { SwlPadRecord.stop(); front(3); trail.stop(); pick.rest(); unwish(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
+    function stop():Void { SwlPadFinds.want(false); SwlPadRecord.stop(); front(3); trail.stop(); pick.rest(); unwish(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
 
     // ---- settings ----
     function read():Void {
@@ -37,7 +37,7 @@ class SwlPadSmall {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; addons = []; list = []; last = {};
         for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) { var t:Object = c.attributes;
             if (t.k != undefined) { v[t.k] = String(t.v); if (t.t != undefined) addons.push({key:t.k, title:t.t, main:t.y == undefined, kind:t.y == undefined ? "b" : t.y, def:t.y == undefined ? 0 : Number(t.d), low:Number(t.a), high:Number(t.b), step:Number(t.s), runs:Number(t.r), about:t.i}); } else if (t.n != undefined) list.push({name:t.n, help:t.h}); }
-        values = v; if (num("Settings.Mode", 0) != 2 && num("Settings.Mode", 0) != 1) { leave(); return; } bars(desk()); button.config(); page.config(); setup.config(); dodging();
+        values = v; SwlPadFinds.want(num("Addons.perf", 0) != 0 && num("Addon.perf.Notices", 0) != 0); if (num("Settings.Mode", 0) != 2 && num("Settings.Mode", 0) != 1) { leave(); return; } bars(desk()); button.config(); page.config(); setup.config(); dodging();
         var o:Array = []; for (var i:Number = 0; i < addons.length; i++) if (addons[i].runs == 3 && num(addons[i].key, 0) != 0) o.push(addons[i].title); if (o.length && !warned) { warned = true; print("The game ended early twice in a row, so these addons stay off: " + o.join(", ") + ". /pad turns them on again."); }
     }
     function turnOn(key:String):Void { for (var i:Number = 0; i < addons.length; i++) if (addons[i].key == key) addons[i].runs = 1; change(key, "1"); } // kept off by the DLL, and wanted all the same
@@ -133,6 +133,7 @@ class SwlPadSmall {
     function person(p:String, c:Character):Void { var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; data(p + "name", any ? c.GetName() : ""); data(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); data(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); data(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : ""); }
     var place:Number; var zone:String; var asked:Number; var from:Number; var mission:String; var due:Number; // names that were asked for, and when
     function tell():Void {
+        SwlPadFinds.look();
         var all:Boolean = wanted(); var dev:Boolean = num("Addons.stage", 0) != 0 && num("Addon.stage.Commands", 0) != 0; if (!all && !dev) { last = {}; return; } var n:Number = getTimer(); if (n - again > 20000) { again = n; last = {}; }
         if (dev) { var w:String = SwlPadTheirs.open(); data("window", w == "" ? "none" : w); }
         var c:Character = Character.GetClientCharacter(); var lv:Number = _global.Enums.Stat.e_Level; if (c == undefined || (lv != undefined && !(c.GetStat(lv, 2) > 0))) return; // between two servers it is gone, see SwlPadBar.gone

@@ -458,7 +458,7 @@ static DWORD WINAPI padThread(void*) {
             g_outAt = tick;
             watch.step(tick); motors::step(false, tick, logf_, motor); static DWORD next; if ((LONG)(tick - next) < 0) continue; next = tick + 100; sendState(0, menu); addons::g_mayNotice = g_cfg.notices != 0;
             static const BYTE keys[] = {1, 2, 4, 5, 6, 'W', 'A', 'S', 'D', 'Q', 'E', 'F', '1', '2', '3', '4', '5', VK_SPACE, VK_SHIFT, VK_CONTROL, VK_TAB, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT}; bool busy = !inWorld() || cursor::shown(); for (BYTE k : keys) busy |= GetAsyncKeyState(k) < 0;
-            static POINT at; POINT p = at; GetCursorPos(&p); busy |= p.x != at.x || p.y != at.y; at = p; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight); sweep::update(g_cfg.sweep != 0, !busy && strcmp(fight, "1")); continue; } else if (small) g_outAt = tick;
+            static POINT at; POINT p = at; GetCursorPos(&p); busy |= p.x != at.x || p.y != at.y; at = p; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight); sweep::update(g_cfg.sweep != 0, !busy && strcmp(fight, "1"), !strcmp(fight, "1")); continue; } else if (small) g_outAt = tick;
         if (watch.open()) { watch.close(); nextScan = tick; } // a window of the small UI, or the controller plays: from here on it is read as ever
         if (!g_connected && !hand::g_stage.live && !g_quit) {
             DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (p == GetCurrentProcessId() && inWorld()) desk(menu, mapper.page, tick);
@@ -519,7 +519,7 @@ static DWORD WINAPI padThread(void*) {
             sendState(0, menu); continue; }
         if (front || !inWorld()) g_outAt = tick;
         { const auto& g = s.Gamepad; bool still = abs(g.sThumbLX) < 6000 && abs(g.sThumbLY) < 6000 && abs(g.sThumbRX) < 6000 && abs(g.sThumbRY) < 6000; char fight[8] = ""; addons::hData(0, "combat", fight, sizeof fight);
-            const char* busy = front || !inWorld() ? "not in the world" : menu.open ? "a window of ours" : typing::g_on ? "typing" : g_pressing || g_wantMenu || btn || !still ? "the controller is in use" : g_run.on ? "autorun" : g_cfg.pointer && cursor::shown() ? "a pointer" : !strcmp(fight, "1") ? "a fight" : 0; freshStep(busy, tick); sweep::update(g_cfg.sweep != 0, !busy); }
+            const char* busy = front || !inWorld() ? "not in the world" : menu.open ? "a window of ours" : typing::g_on ? "typing" : g_pressing || g_wantMenu || btn || !still ? "the controller is in use" : g_run.on ? "autorun" : g_cfg.pointer && cursor::shown() ? "a pointer" : !strcmp(fight, "1") ? "a fight" : 0; freshStep(busy, tick); sweep::update(g_cfg.sweep != 0, !busy, !strcmp(fight, "1")); }
         pressed();
         const uint32_t raw = btn; bool marks = false; if (front) {
             btn = g_front.route(btn, s.Gamepad.sThumbLX / 32767.f, s.Gamepad.sThumbLY / 32767.f, s.Gamepad.sThumbRX / 32767.f, s.Gamepad.sThumbRY / 32767.f, tick, menu); g_link = g_front.link(); marks = g_link == 2;

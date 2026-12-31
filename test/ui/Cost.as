@@ -14,6 +14,7 @@ class Cost {
   static function dress():Void { // what the dressing room asks of the game. For the scene "dressopen"
     var D:Object = _global.com.GameInterface.DressingRoom; var L:Array = ["GetChildren", "GetParent", "NodeOwned", "NodeEquipped", "PreviewNodeItem", "ClearPreview"]; for (var i:Number = 0; i < L.length; i++) wrap(D, L[i], "asks." + L[i]);
   }
+  static function m(where:String) { if (on1) { var c = n["m:" + where]; n["m:" + where] = c == undefined ? 1 : c + 1; } return undefined; } // MAKES=1 of test/ui.sh, see makes.mjs
   static function k(where:String, name:String):String { if (on1) { var c = n["w:" + where]; n["w:" + where] = c == undefined ? 1 : c + 1; } return name; } // WRITES=1 of test/ui.sh puts it in front of whatever sets something, see there
   static function bar(B:SwlPadBar):String {
     var o:Array = []; for (var h:Number = 0; h < 2; h++) { var m:MovieClip = B.halves[h]; o.push("half" + h, Math.round(m._alpha), Math.round(m._xscale), Math.round(m._x), Math.round(m._y), Math.round(m.glow._alpha)); }

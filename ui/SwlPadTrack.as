@@ -143,7 +143,7 @@ class SwlPadTrack {
     }
     function line(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, tone:Number):Number { // black all around: readable over any scenery without a panel, and without a filter
         var l:Number = inset && y + size * 3 > barTop ? inset : 0; var e:Object = kept[n]; var i:Number; var k:Number = SwlPadEdge.X.length; var t:TextField; if (e == undefined && fresh-- < 1) { more = true; return y + (s.length > 38 ? 2 : 1) * Math.round(size * 1.25) + 4; } // its place is kept
-        if (e != undefined && (e.size != size || e.bold != bold || e.tone != tone || e.l != l || e.col != col)) { drop(n); e = undefined; }
+        if (e != undefined && (e.size != size || e.bold != bold || e.tone != tone || e.l != l || e.col != col)) { if (fresh < 1 && e.h == undefined && e.l == l && e.col == col) more = true; /* only another look: it gets that in one of the next steps, and the new words now */ else { fresh--; drop(n); e = undefined; } }
         var key:Boolean = false; if (e == undefined || e.s !== s) { for (i = 0; i < s.length; i++) if (SwlPadHint.starts(s, i) != undefined) { key = true; break; } if (e != undefined && (key || e.h != undefined)) { drop(n); e = undefined; } } // the name of a button in it is drawn
         if (e == undefined) {
             e = kept[n] = {s:s, y:y, size:size, bold:bold, tone:tone, l:l, col:col};

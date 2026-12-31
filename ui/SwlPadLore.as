@@ -21,12 +21,12 @@ class SwlPadLore {
         page_ = new SwlPadLoreView(mc, b, list); body = page_.body; help = new SwlPadHint(mc, "help", 14, H - 30, W - 28, 13, "center", false, SwlPadArt.SOFT); news = new SwlPadHint(mc, "news", 22, TOP + ROWS * RH, LW, 13, "left", false, SwlPadArt.TEXT);
     }
     function bare(n:String, depth:Number):Void { hush(); mc.removeMovieClip(); mc = host.root.createEmptyMovieClip(n, depth); mc._visible = made = false; shownTabs = ""; strip = undefined; node = undefined; } // see SwlPadIdle
-    function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); SwlPadRota.end(this); }
+    function stop():Void { hush(); SwlPadLoreData.stop(); SwlPadFound.stop(); SwlPadFinds.want(false); SwlPadRota.end(this); }
 
     // ---- the game's window ----
     function rests():Boolean { return !open && !seen && !(given > 0) && !(backAt > 0); } // see SwlPadRota
     function tick():Void {
-        var n:Number = getTimer(); var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
+        SwlPadFinds.look(); var n:Number = getTimer(); var there:Boolean = _root[CLIP] != undefined && DistributedValue.GetDValue(VAR, false) == true;
         if (backAt > 0 && n > backAt) { backAt = 0; if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); } // their window ended aiming
         if (!there) { if (!Boolean(DistributedValue.GetDValue(VAR, false)) && (seen || n - given > PATIENCE)) given = 0; /* a scene and the dressing room take the window away for a while; the variable stays, and so does what R3 asked for */ seen = false; return; } var fresh:Boolean = !seen; if (fresh) { seen = true; at = n; tries = 0; aimed = n - SwlPadRota.aimAt < 1500; } if (given > 0 || SwlPadCfg.num("Settings.OurLore") == 0) return;
         if (open) { var again:Boolean = fresh && n - shownAt > 500; backAt = n + 250; DistributedValue.SetDValue(VAR, false); if (again) leave(); return; } // its key again while ours is up means close

@@ -104,7 +104,7 @@ class SwlPadCfg {
         ADDONS.splice(0); defs = {}; SwlPadChat.LIST = []; SwlPadChat.PEOPLE = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r), t.i] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h}); else if (c.attributes.e != undefined) SwlPadChat.PEOPLE.push({id:Number(c.attributes.e), name:c.attributes.t, group:c.attributes.w == "2", why:c.attributes.h == undefined ? "" : c.attributes.h});
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
-        values = v; nums = {}; return true;
+        values = v; nums = {}; SwlPadFinds.want(num("Addons.perf") != 0 && num("Addon.perf.Notices") != 0); return true;
     }
     static function action(key:String):Array { for (var i:Number = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] == key) return ACTIONS[i]; return undefined; }
 }

@@ -77,7 +77,7 @@ class GameWindows {
     if (a[0] == "fight") Character.fighting = a[1] == "1"; if (a[0] == "gone") GoneStub.start(a[1] == "1");
     if (a[0] == "hub") HubStub.fire(a.slice(1)); else if (a[0] == "later") LaterStub.fire(a.slice(1)); else if (a[0] == "sizes") SizesStub.fire(a.slice(1));
     if (a[0] == "anima") AnimaStub.fire(a.slice(1)); if (a[0] == "skills") SkillsStub.fire(a.slice(1)); if (a[0] == "pets") PetsStub.start(a[1]); if (a[0] == "speed") SpeedStub.start(a[1]); if (a[0] == "trade") TradeStub.tell(a[1], a[2]);
-    if (a[0] == "post") PostStub.start(a.slice(1)); if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1)); if (a[0] == "travel") TravelStub.start(a[1], Number(a[2]));
+    if (a[0] == "post") PostStub.start(a.slice(1)); if (a[0] == "cabal") CabalStub.start(a.slice(1)); if (a[0] == "lore") LoreStub.start(a.slice(1)); if (a[0] == "finds") FindsStub.start(a.slice(1)); if (a[0] == "wardrobe") WardrobeStub.start(a.slice(1)); if (a[0] == "travel") TravelStub.start(a[1], Number(a[2]));
     if (a[0] == "shop" || a[0] == "sellonly") { C.aiming = false; shop = new ShopInterface(npc); shop.only = a[0] == "sellonly"; ShopInterface.SignalOpenShop.Emit(shop); }
     else if (a[0] == "walkaway") shop.CloseShop(); else if (a[0] == "use") { C.aiming = false; QuestsBase.SignalOpenMissionWindow.Emit(npc); }
     else if (a[0] == "near") { DialogueBase.SignalNPCChatQuestionListReceived.Emit(npc, ["The Fog", "About this town", "Himself"]); DialogueBase.SignalConversationInfoReceived.Emit(npc, [2, 1, 3]); }
