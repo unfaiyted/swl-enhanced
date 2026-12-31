@@ -37,7 +37,12 @@ Setup is `_root.scenariointerface`, the result `_root.scenarioscoreboard` (clips
 
 ## Trading
 
-- The game's trade window has no field for money, so there is none here either. `Utils.SetTradeCash` exists but the game's window never uses it. Money from the other side is shown and counts as a change.
+- The game's trade window has no field for money, so there is none here either. `UtilsBase.SetTradeCash` exists but the game's window never uses it. Money from the other side is shown and counts as a change.
+- **All of the client's trade functions and signals are in `UtilsBase`,** not in `Utils`. The game's sources write `Utils.AcceptTrade()`, and its compiler puts `UtilsBase` there; looked up by name in `Utils` they are undefined, and nothing happens. Until 2026-12-31 our window did that, so neither confirming, taking back nor cancelling did anything. `SwlPadCfg.lib` finds the right class.
+- What the client does (its machine code): `AcceptTrade` and `NoLongerAcceptTrade` are two different messages to the server, so asking twice does not undo anything. The client checks nothing before sending them. Only the server's answer raises `SignalClientCharAccepted` or its opposite; the game's window keeps that in `m_HasAcceptedTrade`. `SignalTradeEnded` carries true when the trade was done and false when it was cancelled. Whether the server refuses with an answer is not known.
+- After the second press both sides stay in view with what the game says: on its way, waiting for the other side, both. Only Triangle (take it back) and Circle do something then. No answer for 4 s, or a confirmation that the game takes back, is said.
+- The log has a line for each request and each new state (`group: trade, ...`): numbers of things on both sides, whether there is money, who has confirmed.
+- The game puts whole stacks on the table, also when a part of one is dragged there. To offer a part, split the stack first.
 - A confirmation belongs to exactly the state that was shown: every item on both sides with level, stack, rank and so on, and the money. Any change before the second press voids it; any change after it calls `NoLongerAcceptTrade`.
 - Items vanishing from the table after both have confirmed is taken for the trade going through, for one second. If they are still gone and the window still open after that, the confirmation is taken back.
 - The second press only counts 0.7 s after the question and 1.2 s after the last change.
