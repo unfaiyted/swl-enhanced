@@ -5,7 +5,7 @@ class SwlPadGroupData {
     static var MATCH:Number = 5830; static var ROLES:Array = ["Tank", "Damage", "Heal"]; static var ROLE_NAMES:Array = ["Tank", "Damage", "Healer"]; // MATCH: the only PvP field left, queued for in another system than the rest
     static var DOORS:Object = {p3030:5040, p3040:5140, p3050:5170, p3090:5080, p3100:5150, p3120:5190, p3130:5160, p3140:5000}; // zone and the one dungeon whose door is there, as in the game's Waypoints/PF<zone>.xml
     static var STORY_LOCK:Number = 7961764; static var ELITE_LOCK:Number = 9125207; static var AGARTHA_LOCK:Number = 9455536; // buffs that say a raid's loot has been taken; the game's own windows have the same fixed numbers
-    static var pvp:Boolean = false; static var since:Number = 0; static var asked:Number = 0; static var wanted:Object = {}; static var linked:Boolean = false; static var note:String = "";
+    static var pvp:Boolean = false; static var since:Number = 0; static var asked:Number = 0; static var wanted:Object = {}; static var linked:Boolean = false; static var begun:Boolean = false; static var note:String = "";
     static function F():Object { return _global.com.GameInterface.GroupFinder; }
     static function P():Object { return _global.com.GameInterface.PvPMinigame.PvPMinigame; }
     static function T():Object { return _global.com.GameInterface.Game.TeamInterface; }
@@ -18,12 +18,13 @@ class SwlPadGroupData {
         if (linked || F().SignalClientJoinedGroupFinder == undefined) return; linked = true; signals(true); if (P().RequestIsInMatchMaking != undefined) P().RequestIsInMatchMaking();
     }
     static function signals(v:Boolean):Void {
-        var D:Object = SwlPadGroupData; var a:Array = [[F().SignalClientJoinedGroupFinder, D.joined], [F().SignalClientLeftGroupFinder, D.left], [F().SignalClientStartedGroupFinderActivity, D.left], [F().SignalNeededRolesUpdated, D.needs], [P().SignalYouAreInMatchMaking, D.matched], [P().SignalNoLongerInMatchMaking, D.unmatched]];
+        var D:Object = SwlPadGroupData; var a:Array = [[F().SignalClientJoinedGroupFinder, D.joined], [F().SignalClientLeftGroupFinder, D.left], [F().SignalClientStartedGroupFinderActivity, D.started], [F().SignalNeededRolesUpdated, D.needs], [P().SignalYouAreInMatchMaking, D.matched], [P().SignalNoLongerInMatchMaking, D.unmatched]];
         for (var i:Number = 0; i < a.length; i++) if (a[i][0] != undefined) { if (v) a[i][0].Connect(a[i][1], ear); else a[i][0].Disconnect(a[i][1], ear); }
     }
     static function unlink():Void { if (linked) signals(false); linked = false; }
     static function joined():Void { if (since == 0) since = getTimer(); asked = 0; }
     static function left():Void { if (asked > 0 && F().IsClientActive() != true) note = "The game did not take the sign-up."; if (!pvp) since = 0; asked = 0; }
+    static function started():Void { begun = true; left(); } // begun: the choice in our window is over
     static function matched():Void { pvp = true; joined(); }
     static function unmatched():Void { pvp = false; if (F().IsClientSignedUp() != true) since = 0; }
     static function needs(a:Array):Void { for (var i:Number = 0; i + 1 < a.length; i += 2) wanted["q" + a[i]] = a[i + 1]; } // queue, role, queue, role
@@ -65,8 +66,8 @@ class SwlPadGroupData {
         var s:String = word("GroupSearchGUI", "SeekAndPreserve", "Seek and Preserve"); var d_:String = word("GroupSearchGUI", "OccultDefence", "Occult Defence"); var G:Number = 9306829;
         return [{name:s + ", alone", of:s, brief:"alone", items:range([], "e_ScenarioSoloElite", 1, 17, G)}, {name:s + ", two players", of:s, brief:"two", items:range([], "e_ScenarioDuoElite", 1, 17, G)}, {name:d_ + ", alone", of:d_, brief:"alone", items:range([], "e_ScenarioOccultDefenceSolo", 1, 17, G)}, {name:d_ + ", group", of:d_, brief:"group", items:range([], "e_ScenarioOccultDefenceGroup", 1, 17, G)}];
     }
-    static function waits():String { // what we are queued for
-        var a:Array = signed() ? F().GetQueuesSignedUp() : []; var o:Array = pvp ? [word("Playfieldnames", String(MATCH), "Shambala")] : []; var s:Array = story(); for (var i:Number = 0; i < a.length; i++) { var n:String = word("GroupSearchGUI", "QueueName_" + a[i], ""); for (var k:Number = 0; k < s.length; k++) if (s[k].id == a[i]) n = s[k].name; if (n != "") o.push(n); } return o.join(", ");
+    static function waits():Array { // what we are queued for
+        var a:Array = signed() ? F().GetQueuesSignedUp() : []; var o:Array = pvp ? [word("Playfieldnames", String(MATCH), "Shambala")] : []; var s:Array = story(); for (var i:Number = 0; i < a.length; i++) { var n:String = word("GroupSearchGUI", "QueueName_" + a[i], ""); for (var k:Number = 0; k < s.length; k++) if (s[k].id == a[i]) n = s[k].name; if (n != "") o.push(n); } return o;
     }
     static function about(e:Object):String { return e.id == MATCH ? word("GroupSearchGUI", "QueueDescription_" + MATCH, "Two sides fight for the field.") : word("GroupSearchGUI", "QueueDescription_" + e.id, ""); }
 

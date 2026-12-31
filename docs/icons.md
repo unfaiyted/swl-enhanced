@@ -12,7 +12,7 @@
 | `BladesIcon`, `HammersIcon`, `FistsIcon`, `BloodIcon` and so on, `CastTimeIcon`, `ReCastTimeIcon` | weapons, cast time and recharge in the abilities window | `SkillHiveSimple` |
 | `LogoTemplar`, `LogoIlluminati`, `LogoDragon`, `Cloth_<place>` | emblems of the factions and the orange pictures of the clothes, for the window about another player; the clothes have no name of their own and are taken from inside the window (`INSIDE` in `addicons.py`) | `InspectionController` |
 | `NewNotification`, `checkmark`, `RewardIcon`, `FilthFilter` | new, done, has a reward; what grows over the picture while the Filth speaks | `Achievement` |
-| `Icon_Role_Tank`, `Icon_Role_Damage`, `Icon_Role_Healer`, each also with `_Off` | the signs of the roles, in colour and grey: group finder, role question, party list. `SwlPadParty.role_()` draws one of ours where they are missing. They have an empty edge, which `SwlPadIcon.put` cuts off | `GroupSearch` |
+| `Icon_Role_Tank`, `Icon_Role_Damage`, `Icon_Role_Healer`, each also with `_Off` | the signs of the roles, in colour and grey: group finder, role question, party list. `SwlPadParty.role_()` draws one of ours where they are missing. They have an empty edge, which `SwlPadIcon.put` cuts off. An update is done by the program of the version before it, so whoever updates from 0.1.0-pre.7 with "Update now" gets them only with the update after that | `GroupSearch` |
 | `MailIcon` | a letter, for Mail in the main menu; without it `SwlPadSign` draws one | `MainMenuWindow` |
 
 In the UI:
