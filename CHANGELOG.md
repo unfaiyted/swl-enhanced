@@ -9,6 +9,7 @@
 - **The hotbars know the keys you have changed in the game,** and press those. Not tried in the game yet
 - **Dodge can stand on a hotbar,** with a key of its own. Shift goes on working
 - Your hotbar keys now work while your bags are open, and Ctrl or Shift held at the same time no longer changes what they do
+- **Fewer presses are lost on the hotbars:** two slots pressed one after the other never turn the second into a quick item, a dodge works while an ability key is held, quick items no longer dodge while you walk, and `/` can be a key of a slot. After R (answer in the chat) the first letters reach the chat. Not tried in the game yet
 
 ## 0.1.0-pre.7, 2026-12-31
 
