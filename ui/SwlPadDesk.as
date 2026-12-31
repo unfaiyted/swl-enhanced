@@ -65,7 +65,8 @@ class SwlPadDesk {
     static function pretty(k:String):String { // SHIFT+EQUALS is "Shift ="
         var a:Array = k.split("+"); for (var i:Number = 0; i < a.length; i++) if (SIGNS[a[i]] != undefined) a[i] = SIGNS[a[i]]; else if (a[i].length > 1 && !(a[i].charAt(0) == "F" && a[i].length < 4)) a[i] = a[i].charAt(0) + a[i].substr(1).toLowerCase(); return a.join(" "); }
     static function same(k:String):String { var a:Array = k.split("+"); for (var i:Number = 0; i < a.length; i++) if (SIGNS[a[i]] != undefined) a[i] = SIGNS[a[i]]; return a.join("+"); } // both ways to write one key are one
-    function taken(n:Number, k:String):Number { if (k == "") return -1; k = same(k); for (var i:Number = 0; i < BARS * WIDE; i++) if (i != n && num("On", Math.floor(i / WIDE)) != 0 && act(i) != "NONE" && same(keyOf(i)) == k) return i; return -1; } // another slot with that key. Of two the first one counts, as in keymap.h
+    function there(n:Number):Boolean { var b:Number = Math.floor(n / WIDE); return num("On", b) != 0 && n % WIDE < SwlPadDeskRow.clamp(num("Count", b), 1, WIDE); } // is that slot on the screen? Only then its key counts, as in keymap.h
+    function taken(n:Number, k:String):Number { if (k == "") return -1; k = same(k); for (var i:Number = 0; i < BARS * WIDE; i++) if (i != n && there(i) && act(i) != "NONE" && same(keyOf(i)) == k) return i; return -1; } // another slot with that key. Of two the first one counts, as in keymap.h
     function apply():Void { // everything as the settings say
         var i:Number; var fresh:Boolean = false; for (i = 0; i < BARS; i++) { var on_:Boolean = num("On", i) != 0; if (!on_ && rows[i] != undefined) { rows[i].remove(); rows[i] = undefined; fresh = true; } else if (on_) { if (rows[i] == undefined) rows[i] = new SwlPadDeskRow(i, this); if (rows[i].config()) fresh = true; } }
         if (fresh) { slots = []; for (i = 0; i < BARS; i++) if (rows[i] != undefined) slots = slots.concat(rows[i].slots); acts.slots = slots; grab = over = undefined; hover(true); } acts.bagNews = true; acts.count(false); for (i = 0; i < slots.length; i++) acts.assign(slots[i], act(slots[i].at)); settle(); awake = true; hides = way == 1 && num("Hide") != 0; if (hides) cover(); else give();
@@ -105,6 +106,7 @@ class SwlPadDesk {
         if (l) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, false); else if (r) press(v.x + v.width * a[6] / 10000, v.y + v.height * a[7] / 10000, true); if (held && live) { move(x, y); if (a[2] != 1) let(false); } hover(false);
     }
     function under(px:Number, py:Number):Object { if (page.covers(px, py)) return undefined; for (var i:Number = BARS - 1; i >= 0; i--) { var s:Object = rows[i] == undefined ? undefined : rows[i].under(px, py); if (s != undefined) return s; } return undefined; }
+    function pointed():Boolean { return way == 1 && num("FreeClicks") != 0 && num("ClickWay") != 2; } // is the pointer there without Alt?
     function free():Boolean { return page.open || num("Lock") == 0 || Key.isDown(Key.SHIFT); }
     function press(px:Number, py:Number, right:Boolean):Void {
         if (circle && !right) return; /* that click sets down the ability that waits for its place */ x = px; y = py; if (page.asks) page.answer("");

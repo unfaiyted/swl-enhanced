@@ -22,8 +22,8 @@ enum { SHAPES = 1, LETTERS = 2 }; // which buttons the UI draws: PlayStation or 
 inline int pictures(int wanted, int pad) { return wanted == SHAPES || wanted == LETTERS ? wanted : pad == LETTERS ? LETTERS : SHAPES; } // wanted: the setting; pad: what is connected, or was the last time, 0 if there was none yet
 enum { CONTROLLER = 0, DESK = 1, NATIVE = 2 }; // Mode in [Settings]: who the mod is for, see docs/native.md. DESK: mouse and keyboard with our hotbars (docs/styles.md), only while HotbarTrial=1; without that it is NATIVE. NATIVE with HotbarTrial=1 and [Style1] Extra=1: extra hotbars of ours beside the game's own bar, see Config::hotbars
 inline int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
-struct Desk { // [Style1], and [Style2] for the extra hotbars, which so have their own things in them: A1 to E12 what is in the slots of the five hotbars, OnA to OnE which are there, KeysA to KeysE the keys of a whole one, KeyA1 to KeyE12 another key for one slot. The rest of the section is the UI's
-    enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], freeClicks, clickWay, keepTarget, extra; // extra: only of [Style1]
+struct Desk { // [Style1], and [Style2] for the extra hotbars, which so have their own things in them: A1 to E12 what is in the slots of the five hotbars, OnA to OnE which are there, KeysA to KeysE the keys of a whole one, CountA to CountE how many slots it has, KeyA1 to KeyE12 another key for one slot. The rest of the section is the UI's
+    enum { BARS = 5, WIDE = 12, SLOTS = BARS * WIDE, NOKEYS = 0, PLAIN, SHIFTED, CTRLED, ALTED }; Bind key[SLOTS], act[SLOTS]; int on[BARS], keys[BARS], count[BARS], freeClicks, clickWay, keepTarget, extra; // extra: only of [Style1]; count: how many slots of a hotbar are there, 1 to 12
     Bind keyOf(int i) const { // 1 to 0, - and = in a row on the keyboard
         static const int row[WIDE] = {'1','2','3','4','5','6','7','8','9','0',0xBD,0xBB}; if (key[i].vk) return key[i]; int k = keys[i / WIDE]; Bind b = {}; if (k <= NOKEYS || k > ALTED) return b; b.vk = row[i % WIDE]; b.shift = k == SHIFTED; b.ctrl = k == CTRLED; b.alt = k == ALTED; return b; }
 };
@@ -95,7 +95,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
         char k[16]; snprintf(k, sizeof k, "%s", d); char* v = strchr(k, '='); *v++ = 0; parseBind(v, &c->front.tap[button(k)]); }
     c->pointer = c->freeMouse = c->ignoreMouse = c->showMouse = c->evenCam = c->keepTilt = 1; c->ptrSpeed = 900; c->holdMs = 300; c->barPages = c->dodgeTwice = 1; c->tapMs = 60; c->wheelMs = 120; c->ourLoot = c->keepTarget = 1; c->zoomStick = c->autoRun = c->autoReload = c->notices = c->sweep = 1; c->zoomOut = 200;
     { static const char* A[] = {"Q","MOUSE1","1","MOUSE2","2","E","Z","C","TAB","SHIFT+1","SHIFT+2","SHIFT+3"}; for (int i = 0; i < Desk::WIDE; i++) parseBind(A[i], &c->desk.act[i]); c->desk.on[0] = c->desk.on[1] = c->desk.clickWay = 1; c->desk.keys[0] = Desk::PLAIN; c->desk.keys[1] = Desk::ALTED;
-      for (Bind& b : c->beside.act) b.vk = NONE; c->beside.on[0] = c->beside.clickWay = 1; } // the extra ones: one, empty, and no key
+      for (Bind& b : c->beside.act) b.vk = NONE; c->beside.on[0] = c->beside.clickWay = 1; for (int i = 0; i < Desk::BARS; i++) c->desk.count[i] = c->beside.count[i] = Desk::WIDE; } // the extra ones: one, empty, and no key
     enum { FRONT = 100, PAGES = 200, STYLE = 300, STYLE2 = 301 }; int sec = -1; bool settings = false; // sec: layer index, -1 = none
     if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;
     for (char *line = text, *next; line; line = next) {
@@ -153,7 +153,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) { int m = (int)f; c->mode = m == NATIVE || m == DESK ? m : (int)CONTROLLER; } else if (ieq(s,"HotbarTrial")) c->trial = (int)f; else if (ieq(s,"Setup")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"LauncherNews") || ieq(s,"Updates") || ieq(s,"AutoUpdate") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
         } else if (sec == STYLE || sec == STYLE2) { Desk& D = sec == STYLE ? c->desk : c->beside;
             bool isKey; int i = deskSlot(s, &isKey), n; if (i >= 0) { Bind k; if (!*v) continue; if (isKey && ieq(v, "USUAL")) D.key[i] = Bind(); /* as the whole hotbar has it */ else if (!parseBind(v, &k)) log("config: unknown key '%s' for %s", v, s); else (isKey ? D.key : D.act)[i] = k; }
-            else if ((n = deskBar(s, "On")) >= 0) D.on[n] = atoi(v) != 0; else if ((n = deskBar(s, "Keys")) >= 0) D.keys[n] = atoi(v);
+            else if ((n = deskBar(s, "On")) >= 0) D.on[n] = atoi(v) != 0; else if ((n = deskBar(s, "Keys")) >= 0) D.keys[n] = atoi(v); else if ((n = deskBar(s, "Count")) >= 0) { int many = atoi(v); D.count[n] = many < 1 ? 1 : many > Desk::WIDE ? (int)Desk::WIDE : many; }
             else if (sec == STYLE2) {} else if (ieq(s,"Extra")) D.extra = atoi(v) == 1; else if (ieq(s,"FreeClicks")) c->desk.freeClicks = atoi(v); else if (ieq(s,"ClickWay")) c->desk.clickWay = atoi(v) == 2 ? 2 : 1; else if (ieq(s,"KeepTarget")) c->desk.keepTarget = atoi(v); // the rest is for the UI
         } else if (sec >= 0) {
             bool hold = false; if (char* d = strchr(s, '.')) { *d = 0; hold = ieq(d + 1, "hold"); if (!hold) { log("config: unknown '%s.%s'", s, d + 1); continue; } }

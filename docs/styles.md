@@ -132,10 +132,10 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
 
 **Built** (`src/keymap.h`, `src/desk.h`), only with one of the two ways:
 
-- `[Style1]`, or `[Style2]` for the extra hotbars, holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default
+- `[Style1]`, or `[Style2]` for the extra hotbars, holds what stands in the slots (`A1` to `E12`), which hotbars are on (`OnA` to `OnE`), the keys of a whole one (`KeysA` to `KeysE`: 0 none, 1 plain, 2 Shift, 3 Ctrl, 4 Alt) and another key for one slot (`KeyA1` to `KeyE12`). What is not in the file has its default. A slot beyond the number of a hotbar (`CountA` to `CountE`) keeps what is in it, but takes no key
 - The real key is kept from the game, down and up, and the controller's thread sends the game's own instead, within about 5 ms, for as long as yours is held. What the keyboard repeats does nothing. A key that began for the game stays the game's until it is up
 - Nothing is turned while a text field has the keyboard, for 0.4 s after Enter or /, while the game shows a pointer or a window of ours is open, for 0.3 s after the game came to the front, outside the world, and until the UI of this style has said that nobody types. So without that UI, or if it dies, the keys are the game's
-- An empty slot takes no key. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go
+- An empty slot takes no key. Alt is only held back if a slot with Alt has something in it; pressed alone the game gets it when it is let go. So where the pointer comes with Alt (without `FreeClicks`, and with the extra hotbars), holding Alt no longer shows it then; the window says so
 - Ctrl is the game's help with aiming and is held beside other keys: Ctrl+2 counts as 2 unless a slot has Ctrl+2
 - The second and fourth ability are a click marked as ours. It is only sent while the mouse is over the game
 - Nothing is written into the game's own list of keys. After a crash, and without our files, every key is the game's

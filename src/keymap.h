@@ -9,8 +9,8 @@ class KeyMap {
 public:
     enum { PASS = 0, EAT = 1, ALTKEY = 0x12, SIZE = 64, ALT_TAP = -1 };
     struct Event { int slot; bool down; Bind act; }; // slot ALT_TAP: Alt was pressed alone, so the game gets it after all
-    void set(const Desk& d) { // a hotbar that is off, and an empty slot, take no key
-        for (int i = 0; i < Desk::SLOTS; i++) { key[i] = d.on[i / Desk::WIDE] ? d.keyOf(i) : Bind(); act[i] = d.act[i]; if (act[i].vk == NONE || key[i].vk == NONE) act[i].vk = 0; }
+    void set(const Desk& d) { // a hotbar that is off, a slot it does not have, and an empty one take no key
+        for (int i = 0; i < Desk::SLOTS; i++) { key[i] = d.on[i / Desk::WIDE] && i % Desk::WIDE < d.count[i / Desk::WIDE] ? d.keyOf(i) : Bind(); act[i] = d.act[i]; if (act[i].vk == NONE || key[i].vk == NONE) act[i].vk = 0; }
         alt = false; for (int i = 0; i < Desk::SLOTS; i++) alt |= act[i].vk && key[i].vk && key[i].alt; }
     // A real key goes down. again: the keyboard repeats it. may: it counts for the hotbars now
     int down(int vk, bool shift, bool ctrl, bool altHeld, bool again, bool may) {
