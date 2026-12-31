@@ -18,6 +18,7 @@ class SwlPadSmallPick {
         if (typing()) return "typing"; if (host.pad.win != undefined || host.button.open) return "a window of ours"; var w:String = SwlPadTheirs.open(); return w == "" ? "" : "the game's window " + w;
     }
     function frame():Void {
+        if (offer != undefined && Character.GetClientCharacter().IsInCombat()) { rest(); at = getTimer(); said = false; cast = undefined; why = ""; } // somebody attacks: the aim is given back, and it asks after the fight
         if (at == undefined || host.tick % 6 != 0) return; if (getTimer() - at > LONG || how() == 0) { at = undefined; return; } var c:Character = Character.GetClientCharacter(); if (c == undefined || !(c.GetStat(_global.Enums.Stat.e_Level, 2) > 0)) return;
         var s:String = busy(c); if (s != "") { if (s != why && s != "a cast") SwlPadSmall.say("controller: not now, " + s); why = s; if (s == "a fight" && !said) { said = true; _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(how() == 2 ? "The controller takes over after the fight" : "You can change to the controller after the fight", 0); } return; }
         at = undefined; if (how() == 2) { host.controller(true); return; } var self:SwlPadSmallPick = this;

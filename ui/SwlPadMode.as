@@ -22,13 +22,13 @@ class SwlPadMode {
     // The way back, for somebody who changed by picking up a controller (Settings.Before, SwlPadSmallPick): it is gone for ten seconds. r of state.xml is 00 then. Asked in every step.
     static var GONE:Number = 10000; static var goneAt:Number; static var refused:Boolean; static var offer:SwlPadOffer; static var node:Object; static var aimed:Boolean;
     static function told(host:SwlPadBar, r:String):Void {
-        if (r != "00") { goneAt = undefined; refused = false; if (offer != undefined) drop(); return; } if (goneAt == undefined) goneAt = getTimer(); if (host.tick % 10 != 0 || getTimer() - goneAt < GONE || offer != undefined || refused || left) return;
+        if (r != "00") { goneAt = undefined; refused = false; drop(); return; } if (offer != undefined && host.character.IsInCombat()) drop(); /* somebody attacks: aim again, and ask after the fight */ if (goneAt == undefined) goneAt = getTimer(); if (host.tick % 10 != 0 || getTimer() - goneAt < GONE || offer != undefined || refused || left) return;
         var to:Number = SwlPadCfg.num("Settings.Before"); var how:Number = SwlPadCfg.num("Settings.PickUp"); if ((to != 1 && to != NATIVE) || how == 0 || host.character.IsInCombat() != false || host.cast.bars[0].busy || host.shown > 0 || (SwlPadState.kept.w & 1)) return; if (how == 2) { go(host, to, undefined, true); return; }
         aimed = CharacterBase.IsInReticuleMode(); if (aimed) CharacterBase.ExitReticuleMode(); /* so that there is a pointer */ node = SwlPadOffer.escape(function() { SwlPadMode.offer.shut(); });
         offer = new SwlPadOffer(host.root.createEmptyMovieClip("offer", host.root.getNextHighestDepth()), "Back to mouse and keyboard?", "Your controller is gone. If you change back, the screen is again as you had it before you picked it up. If it comes back, this question goes by itself.", function(n:Number) { SwlPadMode.answer(host, n); });
     }
     static function drop():Void { // the question goes
-        var o:SwlPadOffer = offer; offer = undefined; SwlPadOffer.unescape_(node); node = undefined; if (!o.done) { o.done = true; o.mc.removeMovieClip(); } if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false;
+        if (offer == undefined) return; var o:SwlPadOffer = offer; offer = undefined; SwlPadOffer.unescape_(node); node = undefined; if (!o.done) { o.done = true; o.mc.removeMovieClip(); } if (aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false;
     }
     static function answer(host:SwlPadBar, n:Number):Void { drop(); if (n == 2) { refused = true; return; } if (n == 1) SwlPadCfg.change("Settings.PickUp", "2"); go(host, SwlPadCfg.num("Settings.Before"), undefined, true); }
     static function leaves(host:SwlPadBar):Boolean { // asked whenever the settings are applied
@@ -41,7 +41,7 @@ class SwlPadMode {
         for (var h:Number = 0; h < H.length; h++) if (SwlPadCfg.values[H[h][1]] != undefined && H[h][2] == "h") for (var d:Number = 0; d < H[h][4].length; d++) o.push([H[h][4][d], SwlPadCfg.num(H[h][1]) != 0, true]); return o;
     }
     static function leave(host:SwlPadBar):Void {
-        left = true; if (offer != undefined) drop(); goneAt = undefined; if (host.tick > 60) print("You play with mouse and keyboard now. The small button at the top of the screen, or /pad, shows the settings; there you also find the way back to the controller."); if (host.shown > 0) host.showScreen(0);
+        left = true; drop(); goneAt = undefined; if (host.tick > 60) print("You play with mouse and keyboard now. The small button at the top of the screen, or /pad, shows the settings; there you also find the way back to the controller."); if (host.shown > 0) host.showScreen(0);
         var n:Number = SwlPadKept.back(rows()); host.cast.hid = false; host.frames.game(true); /* what is only hidden on the screen */ host.stop(); SwlPadBar.inst = undefined;
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { var r:Array = SwlPadCfg.HUD[h]; if (r[5] != undefined && _root[r[5]] != undefined) _root[r[5]]._visible = Boolean(DistributedValue.GetDValue(r[4][0])); }
         host.root._visible = false; SwlPadBar.say("mode: the game's own controls, " + n + " of its settings put back"); DistributedValue.SetDValue("SwlPadSmall", true); DistributedValue.SetDValue("SwlPadBar", false); // the last line may be the last thing this clip does

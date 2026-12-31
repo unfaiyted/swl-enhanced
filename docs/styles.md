@@ -203,10 +203,10 @@ One press is one action. Nothing is used by itself, nothing is queued by us. Cho
 **Built** (`src/pickup.h`, `SwlPadSmallPick`, `SwlPadOffer`, `SwlPadMode.told`), not yet tried in the game:
 
 - `[Settings] PickUp`: 0 nothing, 1 ask (also without the line), 2 change at once. The question has three answers: yes, always, no. After a no it asks again only when the game is started anew
-- With mouse and keyboard the core looks for a controller every 3 seconds while the game is in front, on its own thread, and only reads its buttons. The UI gets a number, `r` in state.xml: 00 no controller, another number than before is a press. With `PickUp=0` none is looked for
+- With mouse and keyboard the core looks for a controller every 3 seconds while the game is in front, and only reads its buttons. It looks on a thread that does nothing else: going through all devices can take many milliseconds, and the thread for the controller also turns the keys of our hotbars. The UI gets a number, `r` in state.xml: 00 no controller, another number than before is a press. With `PickUp=0` none is looked for
 - What is held when the controller takes over does nothing until it is let go of
 - Back: only if the change came from picking it up. `[Settings] Before` keeps the style (1 or 2) for that, also over a restart of the game. Whoever chooses a style by hand clears it. Somebody who always plays with a controller is never asked
-- It waits for the end of a fight (one line says so), a cast, a cutscene, an open window and typing, for at most two minutes. `swlpad.log` says what it waits for (`controller: not now, ...`)
+- It waits for the end of a fight (one line says so), a cast, a cutscene, an open window and typing, for at most two minutes. If a fight begins while the question is open, it goes, the aim is given back, and it comes again after the fight. `swlpad.log` says what it waits for (`controller: not now, ...`)
 
 **A controller counts when one of its buttons is pressed**, not when it is plugged in. Many people leave one connected. The press that wakes it does nothing else. Leftover drift of a stick does not count.
 
