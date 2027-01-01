@@ -126,7 +126,10 @@ try {
 
     Ok 'the part for the launcher is there' (Get-FileHash -LiteralPath (Join-Path $game 'swlpad_launcher.dll')).Hash (Get-FileHash -LiteralPath (Join-Path $Package 'mod/swlpad_launcher.dll')).Hash
     [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), 'x')
+    [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/logs')); [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/reports/last/logs'))
+    foreach ($f in 'logs/0.box', 'logs/1.log', 'logs/1.crash.txt', 'reports/made.txt', 'reports/last/report.txt', 'reports/last/logs/0.log', 'reports/swl-report-2026-01-01-120000.zip') { [IO.File]::WriteAllText((Join-Path $game "swlpad/$f"), 'x') }
     Ok 'removes' (Run 'remove.ps1' $at) 0
+    Ok 'logs and the copy of a report go, a report itself stays' ((@(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad') -Name | Sort-Object) + @(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad/reports') -Name)) -join ' ') 'addons reports swl-report-2026-01-01-120000.zip'
     Ok 'an addon of the player stays' (Read-Text 'swlpad/addons/mine/main.lua') 'x'
     Ok 'and a script of the player' (Read-Text 'Scripts/mine') '/say hello'
     foreach ($d in 'swlpad', 'Scripts') { Remove-Item -LiteralPath (Join-Path $game $d) -Recurse }

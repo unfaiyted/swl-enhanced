@@ -39,14 +39,14 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; build/standin_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test; python3 -I test/formnames.py
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DSTANDIN -shared -o build/test/launcher_standin.dll src/launcher.cpp -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
-  $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll
+  $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll -luser32; $CXX -shared -o build/test/latecrash.dll test/latecrash.cpp build/faultrep.dll
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -DFAKE_CLASSIC -o build/test/fakeclassic.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
