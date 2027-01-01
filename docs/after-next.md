@@ -57,6 +57,8 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 
 ## When the game's servers are back: a README for every kind of player
 
+**Prepared on 2026-12-31:** the README is rewritten and the details moved to `docs/`; the director has scenes for mouse and keyboard. What is left is the evening itself, by [showcase.md](showcase.md), and then the pictures in the README. Nothing of the new scenes has run yet.
+
 Asked for on 2026-12-31, after feedback from a reader: too much detail, and it looks like a mod for controllers only. Most players will
 probably use mouse and keyboard, and for them the speed, the looks and the addons are the main thing.
 
@@ -68,5 +70,5 @@ probably use mouse and keyboard, and for them the speed, the looks and the addon
 - **New pictures and clips without a controller,** taken in the game: the addons window with Perf and Looks, the question "How do you want
   to play?", our hotbars and the page for their keys, the extra hotbars beside the game's own bar, moving things on the screen with the
   mouse, the launcher panel. No names of characters, no chat.
-- **The stage and the director** ([showcase.md](showcase.md)) know only scenes for the controller: add scenes for the other ways to play.
+- **The stage and the director** ([showcase.md](showcase.md)) knew only scenes for the controller. Done: eleven for the other ways to play.
 - **Every clip says which way to play it shows,** so that nobody takes the cross hotbar for the only one.

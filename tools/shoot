@@ -462,7 +462,7 @@ def grid(cells):
     row = lambda c: "| " + " | ".join(c + [""] * (2 - len(c))) + " |"; o = ["| | |", "|:---:|:---:|"] + [row(cells[i:i + 2]) for i in range(0, len(cells), 2)]; return "\n".join(o) + "\n"
 def page():
     """README: what is between the marks <!-- shoot:play --> and <!-- /shoot -->, only pictures that are there. docs/gallery.md: all of them, with a word where one is still missing"""
-    all_ = scenes(); there = lambda f: (DOCS / "docs/pictures" / f).exists(); r = DOCS / "README.md"; t = r.read_text(); old = t.split("<!-- shoot:")[0]; some = False
+    all_ = scenes(); there = lambda f: (DOCS / "docs/pictures" / f).exists(); r = DOCS / "README.md"; t = r.read_text(); old = re.sub(r"<!-- shoot:\w+ -->.*?<!-- /shoot -->", "", t, flags=re.S); some = False
     for kind, head in KINDS_OF_PAGE:
         cells = [f"![{c}](docs/pictures/{f})<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s)[:1] if there(f) and f"docs/pictures/{f})" not in old]; m = re.compile(rf"(<!-- shoot:{kind} -->\n).*?(<!-- /shoot -->)", re.S)
         if not m.search(t): die(f"README.md has no place for {kind}")
