@@ -46,13 +46,22 @@ For trying out what is not finished; for now that is all there is. The line reme
 | Only finished ones again | `-Stable` | `stable` |
 | One version by its number, also an older one | `-Version 0.1.0` | `version 0.1.0` |
 | The installation does not work: a report for us, without names | `-Report` | |
-| The game stutters badly: Microsoft's shader compiler (96 MB) | | `directx` |
+| Only Microsoft's three DirectX files, if installing could not add them | | `directx` |
 
 It never goes back to an older version by itself. After `-Version` the short line updates again.
 
 ## By hand
 
-Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unfaiyted/swl-enhanced/releases) page, unpack it into a folder of its own, and double-click `WINDOWS-install` in it, or run `./install.sh`. Most computers with Windows do not run scripts that way: `WINDOWS-install` then says so, changes nothing, and shows the line to paste into PowerShell instead. We do not go around that rule, so there the line is the way. More is in its `README.txt`. If the game stutters badly under Linux: `./install.sh directx`.
+Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unfaiyted/swl-enhanced/releases) page, unpack it into a folder of its own, and double-click `WINDOWS-install` in it, or run `./install.sh`. Most computers with Windows do not run scripts that way: `WINDOWS-install` then says so, changes nothing, and shows the line to paste into PowerShell instead. We do not go around that rule, so there the line is the way. More is in its `README.txt`.
+
+## Microsoft's DirectX files on Linux
+
+The game needs `d3dcompiler_43.dll`, `d3dx11_43.dll` and `d3dx9_43.dll`. With Proton's own ones thousands of its pictures cannot be loaded: menus stay white, and the game stands still while it tries. So the installer for Linux puts Microsoft's into the game's folder, where they stay when Proton changes its version.
+
+- They come from the package that Steam keeps on your disk (`Steamworks Shared`, looked for in every library of Steam). If it is not there, the installer says so and fetches Microsoft's own download (96 MB). Each file is checked by its SHA-256 before it goes in. We ship none of them.
+- To unpack them it needs `bsdtar`, `7z` or `cabextract`. SteamOS has `bsdtar`. If none is there, or nothing can be fetched, it says so and installs the rest; the same line again tries once more.
+- A file of that name that is there already is never touched. Ours are noted in `swlpad/directx`, and `remove` takes out only those, and only if nobody has changed them since.
+- "Update now" in the launcher does not add them. Whoever has updated that way runs the install line once; it then adds them although the version is the newest.
 
 ## When it asks GitHub
 

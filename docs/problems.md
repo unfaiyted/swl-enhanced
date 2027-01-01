@@ -10,7 +10,7 @@
 | You want the usual settings back | In the game: `/pad`, "Back to the usual settings". Or close the game and delete both `swlpad.ini` and `swlpad.ini.bak`: if only the first one is gone, your settings come back from the copy. Then install again |
 | "Another game runs from this folder" | Two games at once share our files, so only the first has our windows and saves settings. Close one. If the other one hangs, this one takes over by itself after about 20 seconds |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
-| The game stutters badly | On Linux the install line with `directx` at its end, or `./install-directx.sh` in this repository: Proton's own shader compiler cannot build this game's shaders |
+| Menus stay white, come only after seconds, or the game stutters badly | On Linux: the install line once more, with the game closed. It adds three DirectX files of Microsoft that the game needs: [install.md](install.md#microsofts-directx-files-on-linux) (SWL-404) |
 | Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |
 | Something looks wrong after an update | `/reloadui`, or Main menu > System > "Reload the UI" |
 | One of our windows misbehaves | Most can be switched off one by one in the settings; the game's own window then opens again |
@@ -54,6 +54,7 @@ Reports name what they think they have found. A code is a hint and no proof. `re
 | SWL-401 | Our interface did not answer. | Restart the game completely once |
 | SWL-402 | Another change of the game's windows may be in the way of ours. | Take the other change out for a try |
 | SWL-403 | The settings file is damaged, or cannot be read or written. | As a rule nothing: our copy of the last good settings, `swlpad.ini.bak` beside it, is put back by itself, and what was damaged stays as `swlpad.ini.damaged`. If it comes again: another program, such as a virus scanner or an editor that is still open, holds `swlpad.ini`. With no copy left, install again: a fresh one is made |
+| SWL-404 | Three DirectX files of Microsoft are missing on Linux, so menus can stay white and load slowly. | The install line for Linux once more, with the game closed: it puts them there. If it says that it cannot, it says why |
 | SWL-501 | The connection to the game's server was lost or did not come about. | Nothing of ours: wait, or look at the connection |
 | SWL-502 | Reading from the disk took most of the loading time. | Close what else reads from that disk |
 | SWL-503 | The game had hardly any memory left. | Close other programs; lower the textures |

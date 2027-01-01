@@ -25,6 +25,7 @@
     X(401, "Our interface did not answer.") \
     X(402, "Another change of the game's windows may be in the way of ours.") \
     X(403, "The settings file is damaged, or cannot be read or written.") \
+    X(404, "Three DirectX files of Microsoft are missing on Linux, so menus can stay white and load slowly.") \
     X(501, "The connection to the game's server was lost or did not come about.") \
     X(502, "Reading from the disk took most of the loading time.") \
     X(503, "The game had hardly any memory left.") \

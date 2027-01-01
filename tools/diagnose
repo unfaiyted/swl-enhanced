@@ -249,6 +249,12 @@ def two(f): return f.log(TWO, 2)
 def hung(f): return f.log(HUNG, 2)
 @rule(None, 8, '', 'swlpad.ini had become much shorter; what was in it before is in swlpad.ini.older:')
 def shorter(f): return f.log(SHORTER, 1)
+WINES, MICROSOFTS, WHITE, LINUX = says("DirectX files: .* are Wine's own"), says("DirectX files: all .* are Microsoft's"), says(r'(\d+) pictures of the game could not be loaded', where='report'), says(', Wine ', where='report')
+@rule(404, 57, 'Are the menus white, or do they come only after seconds?')
+def white(f):  # with the files of Wine. An older version of ours does not say whose they are, so there many pictures and Linux have to do
+    l = f.log(WINES, 1); m = WHITE.search('\n'.join(f.rep)); n = ['report.txt: ' + m[0]] if m else []; return l + n if l or (n and int(m[1]) >= 100 and not f.log(MICROSOFTS) and LINUX.search('\n'.join(f.rep))) else []
+@rule(None, 28, 'Which menus or pictures are missing?', 'The game could not load many of its pictures.')
+def pictures(f): m = WHITE.search('\n'.join(f.rep)); return m and not white(f) and ['report.txt: ' + m[0]]
 REFUSED = says('chat: a line was not sent, ', 'chat: no word about (?:a line|an Enter)', where='ui')
 @rule(None, 29, 'Which channel was it, and did the line stay in the typing bar?', 'A chat line was not sent and given back as a draft, or nobody knows whether it was sent.')
 def refused(f): return [l for l in f.z.lines('client.txt') if REFUSED.search(l)][-3:]
