@@ -16,11 +16,12 @@ class SwlPadHow {
     }
 
     static function upper(s:String):String { s = s.toUpperCase().split("\u00E9").join("\u00C9"); while (s.charAt(0) == " ") s = s.substr(1); while (s.length && s.charAt(s.length - 1) == " ") s = s.substr(0, s.length - 1); return s; }
+    static function digit(c:String):Boolean { var n:Number = Number(c); return c.length == 1 && n > -1; } // never n >= 0: MTASC makes "not smaller" of it, which is true for a letter as well
     static function letter(c:String):Boolean { if (c == "") return false; var n:Number = c.charCodeAt(0); return n >= 48 && n <= 57 || n >= 65 && n <= 90 || n >= 97 && n <= 122 || n >= 192; }
     static function key(s:String):String { // "Shift + T", "Maj+T", "i", "Spacebar": as our settings write it, or "" if it is no key
         if (s == undefined || s.length > 24) return ""; s = upper(s); for (var l:Number = 0; l < LONG.length; l += 2) s = s.split(LONG[l]).join(LONG[l + 1]); if (s == "+" || s == "") return ""; var a:Array = s.split("+"); for (var i:Number = 0; i < a.length; i++) {
             var k:String = upper(a[i]); if (NAMES[k] != undefined) k = NAMES[k]; var last:Boolean = i == a.length - 1; if (!last && k != "SHIFT" && k != "CTRL" && k != "ALT") return "";
-            if (last) { var n:Number = k.charCodeAt(0); var one:Boolean = k.length == 1 && (n >= 48 && n <= 57 || n >= 65 && n <= 90); var f:Number = k.charAt(0) == "F" && k.length < 4 ? Number(k.substr(1)) : 0; if (!one && WHOLE[k] != 1 && !(f >= 1 && f <= 12)) return ""; } a[i] = k;
+            if (last) { var n:Number = k.charCodeAt(0); var one:Boolean = k.length == 1 && (n >= 48 && n <= 57 || n >= 65 && n <= 90); var f:Number = k.charAt(0) == "F" ? Number(k.substr(1)) : 0; if (!one && WHOLE[k] != 1 && !(f > 0 && f < 13)) return ""; } a[i] = k;
         }
         return a.join("+");
     }
@@ -31,7 +32,7 @@ class SwlPadHow {
         if (!near && !(b == "the" && s.substr(at + w.length, 4).toLowerCase() == " key")) return ""; var plain:Boolean = b != "press" && b != "pressing"; var all:String = w; var e:Number = at + w.length;
         while (true) { var p:Number = e; while (s.charAt(p) == " ") p++; if (s.charAt(p) != "+") break; p++; while (s.charAt(p) == " ") p++; var m:String = word(s, p); if (m == "") break; e = p + m.length; all = s.substring(at, e); }
         for (var l:Number = 0; l < LONG.length; l += 2) if (upper(s.substr(at, LONG[l].length)) == LONG[l] && !letter(s.charAt(at + LONG[l].length))) return s.substr(at, LONG[l].length);
-        if (all == w) { if (w.length == 1) { if (w != w.toUpperCase() || Number(w) >= 0) return ""; if (w == "A" && (plain || letter(s.charAt(e + 1)) && s.substr(e, 4) != " to ")) return ""; } else if (plain && w != w.toUpperCase() && NAMES[w.toUpperCase()] == undefined) return ""; if (s.charAt(e) == "'" || s.charAt(e) == "\u2019" || s.charAt(e) == "-") return ""; }
+        if (all == w) { if (w.length == 1) { if (w != w.toUpperCase() || digit(w)) return ""; if (w == "A" && (plain || letter(s.charAt(e + 1)) && s.substr(e, 4) != " to ")) return ""; } else if (plain && w != w.toUpperCase() && NAMES[w.toUpperCase()] == undefined) return ""; if (s.charAt(e) == "'" || s.charAt(e) == "\u2019" || s.charAt(e) == "-") return ""; }
         return key(all) == "" ? "" : all;
     }
     // Every key in the text that a button is known for. how(key): the button, as SwlPadHint writes it, or "". plain: as words instead of pictures
@@ -39,7 +40,7 @@ class SwlPadHow {
         s = filled(s); var o:String = ""; var at:Number = 0; while (at < s.length) {
             var c:String = s.charAt(at); var k:String = ""; var end:Number = at; if (c == "<") { var z:Number = s.indexOf(">", at); if (z > at) { o += s.substring(at, z + 1); at = z + 1; continue; } }
             for (var p:Number = 0; k == "" && p < PAIRS.length; p += 2) if (c == PAIRS[p]) {
-                var e:Number = s.indexOf(PAIRS[p + 1], at + 1); if (e < 0 || e - at > 25 || at > 0 && PARTS.indexOf(" " + before(s, at) + " ") >= 0) continue; var in_:String = s.substring(at + 1, e); if (in_.length == 1 && (c == "(" && Number(in_) >= 0 || c != "[" && in_ != "i" && in_ != in_.toUpperCase())) continue; // "(1)" counts something, and a small letter in quotes is a word
+                var e:Number = s.indexOf(PAIRS[p + 1], at + 1); if (e < 0 || e - at > 25 || at > 0 && PARTS.indexOf(" " + before(s, at) + " ") >= 0) continue; var in_:String = s.substring(at + 1, e); if (in_.length == 1 && (c == "(" && digit(in_) || c != "[" && in_ != "i" && in_ != in_.toUpperCase())) continue; // "(1)" counts something, and a small letter in quotes is a word
                 k = key(in_); end = e + 1;
             }
             if (k == "" && letter(c) && !letter(s.charAt(at - 1))) { var l:String = lone(s, at); if (l != "") { k = key(l); end = at + l.length; } }

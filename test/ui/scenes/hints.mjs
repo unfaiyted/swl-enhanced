@@ -19,6 +19,6 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) =>
   // another key in the game
   await set('Keys.Toggle_EmotesWindow', 'U'); await same('the game\'s text has the standard key', 'Press (O) now', 'Press Options + D-pad left now'); await same('or the one the player has set', 'Press (U) now', 'Press Options + D-pad left now');
   // off, and with the keyboard
-  st.w = 4; await run(300); await same('with the keyboard the game\'s words', 'Press (F), then click the box', 'Press (F), then click the box'); st.w = 0; await run(300); await set('Settings.ButtonHints', '0'); await same('turned off too', 'Press (F), then click the box', 'Press (F), then click the box');
+  st.h = 0; st.w = 4; await run(700); await same('with the keyboard the game\'s words', 'Press (F), then click the box', 'Press (F), then click the box'); st.w = 0; await run(700); await set('Settings.ButtonHints', '0'); await same('turned off too', 'Press (F), then click the box', 'Press (F), then click the box');
   t = await tip('Press O to open the Emote Window.'); st.m = 3; await run(500); check('and then the main menu is the main menu', st.m === 3 && t.startsWith('TIP true'));
 };
