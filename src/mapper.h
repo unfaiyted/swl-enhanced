@@ -1,6 +1,7 @@
 // Button mapping: config parsing, layers, tap/hold. No Windows calls, so it can be unit-tested natively.
 #pragma once
 #include "gamekeys.h"
+#include "due.h"
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +17,9 @@ struct Bind { int vk; bool shift, ctrl, alt; unsigned char as; }; // as: 0, or t
 struct Pause { // a command of ours on a slot: a press that comes too soon after the last one that counted does nothing. The same times are in SwlPadAction.PAUSE, which draws them
     enum { SPRINT = 3, FOLLOWS, MANY }; // FOLLOWS: both slots that begin to follow
     uint32_t at[MANY] = {}; bool was[MANY] = {}; bool may(int which, uint32_t now, bool off = false) { static const uint32_t ms[MANY] = {3000, 10000, 5000, 2000, 2000}; if (!off && was[which] && now - at[which] < ms[which]) return false; /* off: what switches something off never waits */ was[which] = true; at[which] = now; return true; }
+};
+struct Asleep { // buttons that were held when the controller, or the game, came back: each does nothing until it has been let go of. One that hangs, a worn trigger for instance, holds up none of the others
+    uint32_t held = 0; void all() { held = ~0u; } uint32_t pass(uint32_t down, bool knows = true) { if (!knows) all(); else held &= down; return down & ~held; } // knows: false while the controller has not said anything yet, or has fallen silent. What it says first is not new
 };
 struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
 // A thumb never pushes exactly sideways, and without this the little that goes up or down with it tilts the view slowly. What the smaller direction has must be more than this share of the larger one; from there on it grows from 0, so nothing jumps.
@@ -80,6 +84,7 @@ inline int vkFromName(const char* s) {
     return 0;
 }
 inline bool parseBind(const char* in, Bind* out) {
+    for (auto& w : kWords) if (ieq(in, w.word)) { const int i = gameKey(w.id); parseBind(kGame[i].key, out); out->as = (unsigned char)(NAMED | (i + 1)); return true; }
     Bind b = {}; char s[64]; snprintf(s, sizeof s, "%s", in); char* key = s;
     for (char* p; (p = strchr(key, '+')) && p[1]; key = p + 1) {
         *p = 0;
@@ -164,7 +169,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             else if (ieq(s,"HoldTime")) c->holdMs = (int)f; else if (ieq(s,"TabTarget")) c->tabTarget = (int)f; else if (ieq(s,"BarPages")) c->barPages = (int)f; else if (ieq(s,"DodgeTwice")) c->dodgeTwice = (int)f; else if (ieq(s,"TapLength")) c->tapMs = (int)f;
             else if (ieq(s,"ZoomStick")) c->zoomStick = (int)f; else if (ieq(s,"AutoRun")) c->autoRun = (int)f; else if (ieq(s,"AutoReload")) c->autoReload = (int)f; else if (ieq(s,"Notices")) c->notices = (int)f; else if (ieq(s,"SmoothUI")) c->sweep = (int)f; else if (ieq(s,"ZoomOut")) c->zoomOut = (int)f;
             else if (ieq(s,"FreeCamera")) c->freeCam = (int)f; else if (ieq(s,"CameraFollow")) c->camFollow = (int)f; else if (ieq(s,"KeepTarget")) c->keepTarget = (int)f; else if (ieq(s,"OurLoot")) c->ourLoot = (int)f; else if (ieq(s,"DirectChat")) c->directChat = (int)f; else if (ieq(s,"FreeMouse")) c->freeMouse = (int)f; else if (ieq(s,"IgnoreMouseButtons")) c->ignoreMouse = (int)f; else if (ieq(s,"ShowMouse")) c->showMouse = (int)f; else if (ieq(s,"EvenCamera")) c->evenCam = (int)f; else if (ieq(s,"KeepTilt")) c->keepTilt = (int)f; else if (ieq(s,"DirectCommands")) c->commands = (int)f; else if (ieq(s,"ButtonPictures")) c->pictures = f == SHAPES ? SHAPES : f == LETTERS ? LETTERS : 0;
-            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) { int m = (int)f; c->mode = m == NATIVE || m == DESK ? m : (int)CONTROLLER; } else if (ieq(s,"HotbarTrial")) c->trial = (int)f; else if (ieq(s,"PickUp")) { int p = (int)f; c->pickUp = p < 0 || p > 2 ? 1 : p; } else if (ieq(s,"Setup") || ieq(s,"Before")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"LauncherNews") || ieq(s,"AutoStart") || ieq(s,"AskReport") || ieq(s,"Updates") || ieq(s,"AutoUpdate") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
+            else if (ieq(s,"WheelRepeat")) c->wheelMs = (int)f; else if (ieq(s,"Mode")) { int m = (int)f; c->mode = m == NATIVE || m == DESK ? m : (int)CONTROLLER; } else if (ieq(s,"HotbarTrial")) c->trial = (int)f; else if (ieq(s,"PickUp")) { int p = (int)f; c->pickUp = p < 0 || p > 2 ? 1 : p; } else if (ieq(s,"Setup") || ieq(s,"Before") || ieq(s,"SmallScreen") || ieq(s,"SmallOwn")) {} /* for the UI: the window of the first start */ else if (ieq(s,"Launcher") || ieq(s,"LauncherNews") || ieq(s,"AutoStart") || ieq(s,"AskReport") || ieq(s,"Updates") || ieq(s,"AutoUpdate") || ieq(s,"TestVersions")) {} /* for the loader and our part in Funcom's launcher; the last also for the installers */ else log("config: unknown setting '%s'", s);
         } else if (sec == STYLE || sec == STYLE2) { Desk& D = sec == STYLE ? c->desk : c->beside;
             bool isKey; int i = deskSlot(s, &isKey), n; if (i >= 0) { Bind k; if (!*v) continue; if (isKey && ieq(v, "USUAL")) D.key[i] = Bind(); /* as the whole hotbar has it */ else if (!parseBind(v, &k)) log("config: unknown key '%s' for %s", v, s); else (isKey ? D.key : D.act)[i] = k; }
             else if ((n = deskBar(s, "On")) >= 0) D.on[n] = atoi(v) != 0; else if ((n = deskBar(s, "Keys")) >= 0) D.keys[n] = atoi(v); else if ((n = deskBar(s, "Count")) >= 0) { int many = atoi(v); D.count[n] = many < 1 ? 1 : many > Desk::WIDE ? (int)Desk::WIDE : many; }
@@ -175,7 +180,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
             if (!*v) continue;
             Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
-            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
+            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE || k.as)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
             if (sec >= PAGES) { if (hold || !slot(b)) log("config: %s does not belong on a page of the hotbar", s); else c->page[(sec - PAGES) / 2][(sec - PAGES) % 2][b] = k; continue; }
             Layer& L = sec == FRONT ? c->front : c->layer[sec]; (hold ? L.hold : L.tap)[b] = k;
         }
@@ -205,7 +210,7 @@ public:
     bool canRun(const Config& c, uint32_t down, uint32_t now) const { return c.autoRun && alone(down, now); } // the same with the left stick
     bool alone(uint32_t down, uint32_t now) const { // L1 is held, and nothing else has used it
         const Btn& b = st[LB]; if (front || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
-        return b.used || b.phase == PENDING || (int32_t)(now - b.at) >= 250;
+        return b.used || b.phase == PENDING || due::age(now, b.at) >= 250;
     }
     uint32_t gap = 0; int dodges = 0, late = 0; // for the log: ms between the two presses, dodges, pairs that came too slowly
     void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
@@ -220,11 +225,11 @@ public:
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < NBTN; i++) {
             uint32_t bit = 1u << i; if (((c.layerKeys & bit) != 0) != (pass == 0)) continue;
             Btn& b = st[i]; bool d = down & bit, was = prev & bit;
-            if (b.phase == PULSE && (int32_t)(now - b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
+            if (b.phase == PULSE && due::age(now, b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
             if (d && !was) press(c, i, down, now);
-            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
+            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && due::age(now, b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
             else if (!d && was) release(c, b, now);
-            if (b.phase == HELD && isWheel(b.active) && (int32_t)(now - b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
+            if (b.phase == HELD && isWheel(b.active) && due::age(now, b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
         }
         prev = down;
     }
@@ -274,7 +279,7 @@ private:
         }
         if (i == BACK && !b.tap.vk && !b.hold.vk && !((down | also) & ~(1u << BACK))) if (b.tap = touch(c); b.tap.vk) { b.lent = true; b.phase = PENDING; return; } // a button of its own for Create, or NONE, comes first
         b.waits = i == LB && (c.zoomStick || c.autoRun) && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
-        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
+        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && due::age(now, r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
         if (i == RB) {
             bool second = tapped && now - tapAt < TWICE; uint32_t apart = now - tapAt; if (tapped && !second && apart < 1000) { gap = apart; late++; } tapped = false;
             if (c.dodgeTwice && c.pageKey && own && b.tap.vk && !b.hold.vk) { if (second) { gap = apart; dodges++; start(b, b.tap, PULSE, now); } else { b.first = true; b.phase = PENDING; } return; } // also with a trigger held: one rule
@@ -286,8 +291,8 @@ private:
     void release(const Config& c, Btn& b, uint32_t now) {
         if (b.phase == HELD) { key(b.active, false); b.phase = IDLE; }
         else if (b.phase == PENDING) {
-            if (b.first) { tapped = !b.used && (int32_t)(now - b.at) < c.holdMs; tapAt = b.at; b.phase = IDLE; }
-            else if (!b.used && b.tap.vk && (int32_t)(now - b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
+            if (b.first) { tapped = !b.used && due::age(now, b.at) < c.holdMs; tapAt = b.at; b.phase = IDLE; }
+            else if (!b.used && b.tap.vk && due::age(now, b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
         }
     }
 };

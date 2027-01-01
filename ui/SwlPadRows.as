@@ -18,12 +18,12 @@ class SwlPadRows {
         return {mc:l, hot:hot, head:head, star:star, art:art, icon:undefined, path:"", arrows:arrows, slider:s, fill:fill, tick:tick, knob:knob, sw:w, lit:lit, dot:dot, key:new SwlPadHint(l, "k", 24, 4, 250, 14, "left", false, SwlPadArt.TEXT), name:SwlPadArt.text(l, "n", 22, 3, 390, 14, "left", false, SwlPadArt.TEXT), title:words_, val:SwlPadArt.text(l, "v", 0, 3, 10, 14, "right", false, SwlPadArt.COIN)};
     }
     function show(a:Array, at:Number):Void { L = a; row = at < a.length ? at : 0; if (L[row].head != undefined) row++; top = 0; calm(); }
-    function calm():Void { said = ""; undo = undefined; } // no question, no answer
+    function calm():Void { said = ""; undo = undefined; before = undefined; leaving = 0; } // no question, no answer: what is no longer on the screen is no longer armed
 
     // ---- buttons ----
-    function deep():Boolean { return undo.all === false; }
+    function deep():Boolean { return undo.all === false || (leaving > 0 && before == undefined); } // a question: Circle leaves it, not the window
     function press(b:Number):Boolean { // false: not one of ours
-        var M:Object = SwlPadMenu; var t:Number = getTimer(); many = b == was && t - wasAt < 170 ? many + 1 : 0; was = b; wasAt = t; if (b != M.CROSS || t - leaving > 15000) leaving = 0; if (b != M.TRIANGLE) undo = undefined; said = "";
+        var M:Object = SwlPadMenu; var t:Number = getTimer(); many = b == was && t - wasAt < 170 ? many + 1 : 0; was = b; wasAt = t; if (b != M.CROSS || t - leaving > 15000) { leaving = 0; before = undefined; } if (b != M.TRIANGLE) undo = undefined; said = "";
         if (!L.length) return false; if (b == M.UP || b == M.DOWN) step(b == M.UP ? -1 : 1); else if (b == M.L2 || b == M.R2) page(b == M.L2 ? -1 : 1); else if (b == M.TRIANGLE) standard(); else if (b == M.LEFT || b == M.RIGHT || b == M.CROSS) adjust(L[row], b); else return false; return true;
     }
     function step(d:Number):Void { var n:Number = L.length; for (var i:Number = 0; i < n; i++) { row = (row + d + n) % n; if (L[row].head == undefined) return; } }
@@ -40,13 +40,15 @@ class SwlPadRows {
     }
     static function changed(e:Object):Boolean { if (e.r == undefined || SwlPadCfg.values[e.key] == undefined) return false; var d:String = SwlPadMenuRows.def(e.r); return e.r[2] == "k" ? SwlPadCfg.str(e.key).toUpperCase() != d.toUpperCase() : Math.abs(SwlPadCfg.num(e.key) - Number(d)) > .001; }
     function set(e:Object, v:String):Void { SwlPadCfg.change(e.key, v); }
-    function follow(e:Object):Void { // a link: another window, or something that is done here
-        var n:Number = e.link; if (n > 0) { host.showScreen(n); return; }
+    var whom:Number; function follow(e:Object):Void { // a link: another window, or something that is done here
+        var n:Number = e.link; if (n > 0) { host.showScreen(n); return; } if (n != whom) { leaving = 0; before = undefined; whom = n; } // a click with the mouse on another line is no answer
         if (n == SwlPadMode.HERE) { said = "You play this way now."; SwlPadSound.play("done"); }
         else if (SwlPadMode.picks(n)) { if (leaving > 0 && getTimer() - leaving > 350) SwlPadMode.pick(host, n); else { leaving = getTimer(); said = SwlPadMode.ASK; SwlPadSound.play("ask"); } }
         else if (n == -2) { host.tip.again(); said = SwlPadCfg.num("Settings.Tips") != 0 ? "All tips will be shown again." : "They will be shown again once \"Show button tips\" is on."; SwlPadSound.play("done"); }
         else if (n == -7) { SwlPadChat.report(false, host); said = "Your report is being made. The chat says where it is."; SwlPadSound.play("done"); }
         else if (n == -8) SwlPadChat.report(true, host);
+        else if (n == -9) usual();
+        else if (n == -10) { SwlPadChat.print(SwlPadChat.WHERE); said = "The address is in the chat."; SwlPadSound.play("done"); }
         else { said = SwlPadData.mark(host); SwlPadSound.play(SwlPadData.works() ? "done" : "refuse"); }
     }
     function adjust(e:Object, b:Number):Void {
@@ -57,12 +59,20 @@ class SwlPadRows {
         else { var to:Number = b == M.CROSS ? (v != 0 ? 0 : 1) : b == M.RIGHT ? 1 : 0; if (to == v) return; v = to; }
         set(e, String(v)); host.applyConfig();
     }
+    static function put(o:Array, e:Object):Void { var x:Object = {e:e, v:SwlPadCfg.str(e.key)}; if (e.key == "Settings.SmallScreen") o.unshift(x); else o.push(x); } // what goes back to its default, last to first, and comes again, first to last: the other sizes only mean the same while the ones for a small screen are on as they were
+    // "Back to the usual settings": asked first, and the next press takes it back. Only the rows of the two lists of settings, so no hotbar, addon or place on the screen
+    var before:Array; function usual():Void {
+        var i:Number; if (before != undefined && leaving > 0) { if (getTimer() - leaving < 350) return; for (i = 0; i < before.length; i++) set(before[i].e, before[i].v); before = undefined; leaving = 0; said = "Everything is as it was before."; SwlPadSound.play("done"); host.applyConfig(); return; }
+        before = undefined; var o:Array = []; for (var p:Number = 1; p < 36; p += 34) { var P:Array = SwlPadMenuRows.build(p); for (i = 0; i < P.length; i++) for (var j:Number = 0; j < P[i].rows.length; j++) { var e:Object = P[i].rows[j]; if (changed(e)) put(o, e); } }
+        if (!o.length) { said = "Everything is at its default already."; leaving = 0; return; } if (!(leaving > 0)) { leaving = getTimer(); said = "{Cross} again: " + o.length + (o.length == 1 ? " change goes" : " changes go") + " back to default"; SwlPadSound.play("ask"); return; } if (getTimer() - leaving < 350) { said = "{Cross} again"; return; }
+        for (i = o.length - 1; i >= 0; i--) set(o[i].e, SwlPadMenuRows.def(o[i].e.r)); before = o; leaving = getTimer(); said = "Done.   {Cross} again: undo it"; SwlPadSound.play("done"); host.applyConfig();
+    }
     // Triangle: this row back to its default. Again: all of them. And again: everything as it was before that.
     function standard():Void {
         var t:Number = getTimer(); var i:Number; if (undo != undefined && t - asked < 350) return; asked = t; var e:Object = L[row];
         if (undo.all) { for (i = 0; i < undo.old.length; i++) set(undo.old[i].e, undo.old[i].v); undo = undefined; said = "Everything is as it was before."; host.applyConfig(); return; }
         if (undo == undefined) { if (changed(e)) { set(e, SwlPadMenuRows.def(e.r)); host.applyConfig(); } var n:Number = 0; for (i = 0; i < L.length; i++) if (changed(L[i])) n++; if (!n) { said = "Everything here is at its default."; return; } undo = {all:false}; said = "Triangle again: " + where + " back to default (" + n + (n == 1 ? " change)" : " changes)"); SwlPadSound.play("ask"); return; }
-        var old:Array = []; for (i = 0; i < L.length; i++) if (changed(L[i])) { old.push({e:L[i], v:SwlPadCfg.str(L[i].key)}); set(L[i], SwlPadMenuRows.def(L[i].r)); } undo = {all:true, old:old}; said = "Done.   Triangle again: undo it"; SwlPadSound.play("done"); host.applyConfig();
+        var old:Array = []; for (i = 0; i < L.length; i++) if (changed(L[i])) put(old, L[i]); for (i = old.length - 1; i >= 0; i--) set(old[i].e, SwlPadMenuRows.def(old[i].e.r)); undo = {all:true, old:old}; said = "Done.   Triangle again: undo it"; SwlPadSound.play("done"); host.applyConfig();
     }
     function words(e:Object, v:String):String { // a value as the player reads it
         var k:String = kind(e); if (k == "k") return host.title(v.toUpperCase()); if (k == "@") return ""; var n:Number = Number(v); if (k == "h") return n != 0 ? "Shown" : "Hidden"; if (k == "b") return n == 0 ? "Off" : "On"; return k == "e" ? (names(e)[n] == undefined ? "?" : SwlPadHint.words(names(e)[n])) : v + (e.r[7] == undefined ? "" : e.r[7]);
@@ -88,11 +98,11 @@ class SwlPadRows {
     // The two lines below the rows: what the chosen one does, or what has just happened; and a question, in its golden bar.
     function foot(about:SwlPadHint, sure:SwlPadSure):Void {
         var c:Object = L[row]; var k:String = kind(c); var s:String = c == undefined ? "" : c.about == "@" ? "Only while \"Choose targets with the D-pad\" is on." : c.about;
-        if (k == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Ours works with the controller and with the mouse. The game's own only with the pointer."; if (k == "k" && s == "") s = "What this button does while no trigger is held."; if (changed(c)) s += (s == "" ? "" : s.length > 90 ? "   " : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r));
+        if (k == "e" && c.names == SwlPadMenuRows.OURS && s == "") s = "Ours works with the controller and with the mouse. The game's own only with the pointer."; if (k == "k" && s == "") s = "What this button does while no trigger is held."; if (c.key == "HUD.Size" && Math.round(SwlPadCfg.whole() * 100) < SwlPadCfg.num("HUD.Size")) s = "On this screen it stops at " + Math.round(SwlPadCfg.whole() * 100) + "%: there the parts would touch. Each also has a size of its own."; if (changed(c)) s += (s == "" ? "" : s.length > 90 ? "   " : "\n") + "{#FFD98A}Changed.{#} The default is: " + words(c, SwlPadMenuRows.def(c.r));
         var told:Boolean = c.link < 0 && said != ""; sure.key = told ? "" : said; sure.show(said); about.visible = sure.key == ""; about.text = told ? said : s; about.textColor = !told ? SwlPadArt.SOFT : c.link == -2 || c.link <= SwlPadMode.OWN || SwlPadData.works() ? SwlPadArt.GOOD : SwlPadArt.BAD;
     }
     function helps():Array { // for the line of help: what the buttons do with this row
         var c:Object = L[row]; if (c == undefined) return []; var k:String = kind(c);
-        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link == -7 ? "Cross: make it" : c.link == -8 ? "Cross: write" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
+        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link == -7 ? "Cross: make it" : c.link == -8 ? "Cross: write" : c.link == -9 ? "Cross: put back" : c.link == -10 ? "Cross: into the chat" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
     }
 }

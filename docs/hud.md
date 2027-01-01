@@ -29,9 +29,9 @@ The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a
 
 The first time these displays run (no `Health.X` saved yet), a cast bar standing where they or their effects are moves to its new place above them. One that is far enough away stays.
 
-## The game's messages (`SwlPadMoved`)
+## The game's messages (`SwlPadMessages`)
 
-Second group of the HUD layout. The game has no settings for these, so they are offsets in `[Moved]`, applied every frame and taken back when our UI stops. At 0 / 0 / 100 nothing is touched.
+Second group of the HUD layout, and with mouse and keyboard in "Move things on the screen" ([native.md](native.md)). The same places count in both. `SwlPadMoved` has them for the controller's UI, `SwlPadSmallTexts` for the small one. The game has no settings for these, so they are offsets in `[Moved]`, applied every frame and taken back when our UI stops. At 0 / 0 / 100 nothing is touched, and while none is moved nothing is done at all.
 
 | Part | What is moved |
 |---|---|
@@ -45,7 +45,7 @@ Second group of the HUD layout. The game has no settings for these, so they are 
 - Our UI is loaded only in play (`GUIMODEFLAGS_INPLAY`). Whether that includes cutscenes is not known; if it does not, their subtitles stay where they are.
 - Read from the game's files and tried with a stand-in only. Log: `moved: a text of the game, letters <size>`, once for each size.
 
-The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`).
+The name of a game module in `_root` is that of its .swf file in small letters, not its name in `Modules.xml`: `GetEffects` is `geteffectscontroller`, `ScenarioReport` is `scenarioscoreboard`, `Inventory` is `backpack2`. The watch addon logs them all (`watch: loaded ...`). Read in the program as well (2027-01-01): 0x8822B0 loads a file of the UI, and 0x881480 makes the name from that of the file: `/` and `.` become `_`, small letters, and `_swf` at the end is cut off. `Modules.xml` has `PvPScoreboard.swf` for the score of a match, so that one is `pvpscoreboard`. Windows the program opens itself go the same way, see [world.md](world.md). `GUIFramework/SFClipLoader.as` then makes the clip as `<name>_<number>_` and puts `_root.<name>` beside it, so both names lead to it.
 
 `SwlPadNotes` (screen 76, known only to the UI) goes through the game's small signs: visible icons of `AnimaWheelLink` and `SignUpNotifications`, and `Tradepost.HasUnreadMail()`. Cross calls the icon's own `onPress`, the same function a click runs; messages are read one by one as in the quest list, queues open our group finder, mail our mail page. Most icons in `AnimaWheelLink` (lore, achievements, pets) are commented out in this version of the game, so in practice it is messages, claims, PvP rewards and support answers.
 
@@ -54,6 +54,8 @@ The claims and the PvP rewards open `SwlPadClaim` (screen 31) in place of the ga
 For a scene or a loading screen the client unloads our UI, but modules with `GMF_PRELOAD` (`PlayerInfo`, `TargetInfo`, `TeamGUI`, `GetEffects` ...) stay loaded and are only made invisible. So `stop()` must not make any game display visible: it would stand in the scene. The next start shows them if ours are switched off.
 
 The list of the game's displays, and how they are moved, is `SwlPadPlaces`. The controller's layout (`SwlPadLayout`) and the one for the mouse (`SwlPadMove`, see [native.md](native.md)) both use it.
+
+What the game shows only now and then (`RARE`) has a stand-in of about its size: the score of PvP and the timers, counters and progress bars of missions. Those of missions (`GUI.ScryWidgets`) are no modules of `HUDController`: the client loads each as a clip of its own when a mission wants it, and the clip reads `ScryTimerX`, `Y` and `Scale` itself. So a clip that is there is found by the setting it watches, and only while somebody arranges the screen. Their numbers count from the left and top of the screen as they are, without the game's size of its interface.
 
 ## Your dodge
 

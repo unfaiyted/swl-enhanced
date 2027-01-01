@@ -23,12 +23,14 @@ Before each block: no tests and no updates running, other programs quiet. `/perf
 
 Until 09:38 that day the computer was short of memory (left-over helpers of our own tests had filled the swap), so single long frames from before may have come from that and not from the game.
 
+A new number goes onto the card of its switch (`Measured` in `addons/perf/cards.ini`) in the same commit: that is where players read it.
+
 | Switch | In the game | So |
 |---|---|---|
 | `ready` | 21,619 shaders in 76.7 s at the login. After that 1 shader held up the drawing in The Carpathian Fangs (19 ms), 2 in The Savage Coast, none in Kingsmouth Town and The Shadowy Forest | works; about 11,000 of 66,300 were still open |
 | `lists` | longest frame of the lists 11.5 ms instead of an estimated 91, and 24 instead of 106 | stays on |
 | `symbols` | 110 MB given back, but the game froze at the first change of character, 5 of 5; without it 5 of 5 were good, and so were two changes with everything else on but `stacks` and `jobstacks` | taken out on 2026-12-30 |
-| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
+| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | on for everybody; comparison with and without still open |
 | `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
 | `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
 | `news` | "nobody told: 0" in 57,559 frames | `told` may be tried |
@@ -38,7 +40,7 @@ Until 09:38 that day the computer was short of memory (left-over helpers of our 
 | `splash` | the frame of the picture 50 to 60 ms longer, see [loading.md](client/loading.md) | repaired, try again |
 | `outside` | the drawing lock free for 222 ms more over four teleports and one change of zone | stays on |
 | `pointer`, repaired | 0.27 ms of the main thread for each frame | stays on |
-| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on; `stacks` rests since 2026-12-30 until it has had a session of its own with changes of character |
+| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on, also `stacks` under Linux. Its session with two changes of character is still owed, see part 4 |
 | `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)
@@ -62,9 +64,9 @@ The new setting in the camera section, once off and once on, turning evenly at t
 |---|---|---|
 | `lists` | on, one change of zone, `/perf` | its line shows time saved |
 | `downloads` | on, a zone whose files are not all there yet | files come sooner, no longer frames |
-| `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
+| `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames. It is on for everybody meanwhile, decided for pre.12: smooth frames come before how soon a far thing has its right outline |
 | `soundroom`, `texts` | on, start anew, play as usual, `/perf` after some zones | more free addresses |
-| `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only |
+| `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only. Both are on meanwhile, and so are played with every day, but **this trial is still owed**: the first thing to switch off if a change of character ever freezes |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
 | `latesweep` | `watch` and `onesweep` on. Ten minutes without, ten with it, the same things: open and close the game's own windows (character, clothes, skills) five times each, two teleports, one change of zone, `/perf` after each ten minutes | `/perf`: fewer looks "made instead" than "put off". In `frames.csv` fewer long frames of the main thread with `b16f06` or `134abbc`. Windows open, close and answer as ever, above all one that is opened again at once; nothing is done twice |
 | clean-up in a fight | no switch. Two long fights, `swlpad.log` after them | lines "clean-up of the UI's memory ... in a fight" with about 12,000 objects and mostly 10 to 20 ms, none much above 30. If they take as long as the large ones did, a higher limit is better again (`FIGHT` in `src/sweep.h`) |
@@ -161,13 +163,17 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 2. Walk with W. Does the pointer stay? Open the bags and walk: do they stay open?
 3. Hold the left button and drag, then the right one, then both. Camera; camera and you; run? Is the pointer back where it was? Let both go: do you stand still at once? Then these, new since the first trial: run with both and steer with the mouse; W with the right button; stand and turn with the right button; look round with the left one, then add the right one (you turn to the camera, the view must not jump); let go of the right one first (the camera goes on, you do not turn). `swlpad.log`: `classic: ran with both buttons, you look to 40, the camera to 41, 1 apart; you turned 85, the camera 86`. More than about 10 apart, or "you turned 0" while the camera turned, means it does not work
 4. A and D without a button, then with the right one held: turn, then step aside?
-5. Click on the person, once with each button: do they become the target, and do they talk? Walk away during the conversation: does it close after a step or two? **New, as no click found anything in the first two trials:** stand close and click once with each button on a door, a bag of loot, a sign or lore, a mailbox and somebody with a mission. Each is used once. From about 10 metres: nothing but "This is too far away". Then switch off "Click on people and things in the world" ("Hotbars and keys", "Mouse, on trial"): clicks must do nothing now, and the buttons and F go on; switch it on again. Then F in front of a door. Does the pointer change over them? `swlpad.log`: `classic: left click, kind 51320, 2.3 m away: used`. If it says "used" and nothing happened, the server or the client refused: that line is what we need. If nothing is found again, the lines `classic: pressed at ...` say why, see "Who is under the pointer" in [classic.md](classic.md)
+5. Click on the person, once with each button: do they become the target, and do they talk? Walk away during the conversation: does it close after a step or two? The same with an open bag of loot, a keypad, a computer and the window of somebody you look at; then go back to the bag: is everything still in it? **New, as no click found anything in the first two trials:** stand close and click once with each button on a door, a bag of loot, a sign or lore, a mailbox and somebody with a mission. Each is used once. From about 10 metres: nothing but "This is too far away". Then switch off "Click on people and things in the world" ("Hotbars and keys", "Mouse, on trial"): clicks must do nothing now, and the buttons and F go on; switch it on again. Then F in front of a door. Does the pointer change over them? `swlpad.log`: `classic: left click, kind 51320, 2.3 m away: used`. If it says "used" and nothing happened, the server or the client refused: that line is what we need. If nothing is found again, the lines `classic: pressed at ...` say why, see "Who is under the pointer" in [classic.md](classic.md)
+   New in pre.12: a target is chosen when the button goes up, not down. Choose the enemy, then press on the other person and turn the camera: the enemy must stay your target, also if you press on empty ground. Hold the button on a door for a second and let go: nothing. Is the click quick enough for you?
 6. Click on the enemy. It must only choose, never attack (`an enemy, only chosen`). The same for another player. Click on empty ground: is the target gone? Then Tab several times with enemies, people and players near: enemies first, then the others? And in a fight enemies only?
 7. Choose the enemy, press 1. Then with him at the side of the screen: does it hit? Then behind you, with several abilities: none may hit him, and he stays chosen. What does the game say?
 8. Shift with W, S, A and D, and the dodge by pressing a direction twice
 9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there? A short right click must not set it down
 10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?
-11. `/padmode mouse`, one step: is everything as Legends has it?
+11. Click another window, then back into the game with the pointer on a door or on empty ground: nothing is used, and your target stays. The next click counts. Hold 1 while you change windows with Alt+Tab, come back still holding it: nothing may be used
+12. In a group: `/pad`, Hotbars, "Your group", switch on "Point at somebody of your group to heal them". Point at somebody in the game's list and press a heal: does it reach them? Is your former friend the target again when the pointer leaves, and is your enemy chosen all the time? Turn the camera with a button that went down beside the list: nothing may change. Switch it off: pointing does nothing
+13. Press Tab and an ability at once after it, several times: does it always go to the new one?
+14. `/padmode mouse`, one step: is everything as Legends has it?
 
 ## Sprint by itself, and the slots to follow
 
@@ -180,3 +186,27 @@ What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak en
 5. Somewhere the game forbids sprinting (indoors): how many `sprint: refused` lines come in two minutes? More than 3 would be too many
 6. Walk, do not run (the game's key for walking). Does it start? It should not; if it does, the log line and your speed help
 7. The slots "Sprint by itself" and "Follow: on / off": is the lit edge easy to see in a fight, and does the slot rest after a press? With a friend: does a press on "Follow: on / off" while following end it and not begin anew?
+
+## New commands for slots and buttons
+
+Somewhere quiet, in a group of two or more. `/pad`, Hotbar (or Hotbars, with the mouse), "Targets and group".
+
+1. Member 1 to 5 and "Your friend's target": does each choose the right one? Is member 1 really you, and do 2 to 5 stand in the same order as in the list?
+2. Group search and lockouts open and close with the same slot. The weapon is drawn and put away. Walk, then run.
+3. A screenshot: does the file appear where the game puts its own? Hide the interface, then the same press again: is all of it back?
+
+## The score of a PvP match
+
+Play one match to its end with the controller. The score comes up: does one Cross close it, and do you aim again at once? The line of hints must not hide anything of it. If you are still being attacked then, D-pad left first.
+
+## Timers and counters of missions at a place of your own
+
+Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere else and make it larger. Then a mission with a timer, or a scenario: does it stand there, in that size? Open "Move the HUD" while it runs: is the frame around the real one? The same for the score of PvP in a match.
+
+## Currencies and group search in the main menu
+
+Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
+
+## Reminder
+
+Switch the addon Reminder on. Use something that lasts longer than ten minutes: does the line come two minutes before its end, once, with the right name? Send an agent on a short mission: does a line come when he is back, and is the line of the game itself not enough? Somewhere between 06:30 and 07:00 UTC: does the line about the day come, and do the challenges really start over at 07:00?

@@ -24,6 +24,7 @@ class SwlPadHub {
             ["Return to Agartha", "r", 0]
         ], [
             ["Group finder", "s", 27],
+            ["Group search", "k", "SHIFT+C"],
             ["Agents", "s", 19],
             ["Auction house", "k", "H", 0],
             ["Mail", "k", "H", 4],
@@ -32,7 +33,8 @@ class SwlPadHub {
             ["Friends", "k", "SHIFT+F"],
             ["Cabal", "s", 25],
             ["Emotes", "e", 2],
-            ["Dressing room", "s", 29]
+            ["Dressing room", "s", 29],
+            ["Currencies", "s", 36]
         ], [
             ["Settings", "s", 1],
             ["Controller", "s", 35],
@@ -58,7 +60,7 @@ class SwlPadHub {
         ["Bags", "bags", "Use, equip and move what you carry, or put it on the hotbar."], ["Character", "character", "Your equipment, your stats and your saved builds (gear sets)."], ["Abilities", "abilities", "Learn abilities and passives and choose the ones you use."], ["Hotbar", "hotbar", "Choose what the buttons do while you hold {L2} or {R2}."], ["Quests", "quests", "What you are doing, what is paused and what you have finished."],
         ["Teleport", "teleport", "Travel to a place you have already found."], ["Map", "map", "The map of this area. You can walk on while it is open."], ["Return to Agartha", "home", "Teleports you to Agartha at once."], ["Daily rewards", "gift", "Challenges of the day and the reward for logging in."],
         ["Mission reports", "reports", "Send in reports of finished missions and choose your reward."], ["Mounts and pets", "paw", "Choose what you ride and who follows you."], ["Dressing room", "clothes", "Change how your clothes and weapons look.", "Settings.OurWardrobe"], ["Chat", "chat", "Read back in the chat and write to others."],
-        ["Group finder", "group", "Find people for dungeons, raids and scenarios.", "Settings.OurGroups"], ["Agents", "agent", "Send your agents on missions and collect what they bring.", "Settings.OurAgents"], ["Auction house", "scales", "Buy and sell with other players.", "Settings.OurTrade"], ["Mail", "mail", "Read your letters and take what is in them.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
+        ["Group finder", "group", "Find people for dungeons, raids and scenarios.", "Settings.OurGroups"], ["Group search", "flag", "Find a group of other players, or people for your own."], ["Currencies", "coins", "What you have of each currency and key, and how much you can keep."], ["Agents", "agent", "Send your agents on missions and collect what they bring.", "Settings.OurAgents"], ["Auction house", "scales", "Buy and sell with other players.", "Settings.OurTrade"], ["Mail", "mail", "Read your letters and take what is in them.", "Settings.OurTrade"], ["Crafting", "hammer", "Improve, combine and take apart equipment.", "Settings.OurCraft"],
         ["Achievements and lore", "book", "What you have achieved, and the lore you have found.", "Settings.OurLore"], ["Friends", "friends", "Who is online, and the people you ignore.", "Settings.OurCabal"], ["Cabal", "shield", "Your cabal, its members and its ranks.", "Settings.OurCabal"], ["Emotes", "smile", "Gestures and dances for your character."],
         ["Settings", "gear", "Size and text, sounds, chat, quest list, party, map, and what is shown on the screen."], ["Controller", "pad", "What the buttons and sticks do, the camera, and choosing targets."], ["Addons", "addons", "Extra parts, each with its settings and what they do."], ["Move the HUD", "move", "Move the parts of the screen, and make them larger or smaller."], ["Game menu", "lines", "The game's own menu with its options, for the pointer."], ["Character select", "friends", "Logs this character out and goes back to the list of your characters."], ["Exit game", "door", "Logs out and closes the game."], ["Reload the UI", "reload", "Starts the interface again if something on it is stuck."],
         ["Character sheet", "character", "Everything about your character in one window."], ["Ability window", "abilities", "Needed for learning a new weapon."], ["Bag window", "bags", "All your bags, side by side."], ["Journal", "quests", "The quest journal."], ["Teleport window", "teleport", "The list of places to travel to."], ["Full map", "map", "The map over the whole screen."], ["Mounts and pets window", "paw", "Mounts and pets, with previews."], ["Emotes window", "smile", "The list of emotes."], ["Challenges", "target", "Challenges of the day and the week."], ["Login rewards", "gift", "The calendar of login rewards."]];

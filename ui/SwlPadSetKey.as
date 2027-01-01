@@ -32,9 +32,19 @@ class SwlPadSetKey {
 
     // ---- a press ----
     function use(id:Number):Boolean { // true: it was one of ours
-        if (!mine(id)) return false; var t:Number = getTimer(); if (wait != undefined && t - wait.at > 2 * ANSWER) end(); /* nobody has looked: never blocked for good */ if (id == SAVE) { if (t >= saveUntil) { if (wait != undefined) message("One moment, a build is being put on"); else save(); } return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { message(no); return true; }
-        until = t + REST * 1000; acts.cool("set", REST); light(id); var n:String = name(id); wait = {name:n, at:t}; listen(true); G().UseBuild(n); return true;
+        if (!mine(id)) return false; var t:Number = getTimer(); if (wait != undefined && t - wait.at > 2 * ANSWER) end(); /* nobody has looked: never blocked for good */ if (id == SAVE) { sure = undefined; if (t >= saveUntil) { if (wait != undefined) message("One moment, a build is being put on"); else save(); } return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { sure = undefined; message(no); return true; }
+        var n:String = name(id); if (sure != undefined && sure.id == id && t - sure.at < STANDS) { if (t - sure.at >= DOUBLE) go(id, n); return true; } sure = undefined; var a:Array = SwlPadSets.names(); var first:Array = []; var rest:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != n) { if (a[i] == kept || seen["s" + code(a[i])].worn == true) first.push(a[i]); else rest.push(a[i]); }
+        wait = {name:n, at:t, id:id, left:first.concat(rest)}; if (first.length) look_(); if (wait.left != undefined) { clearInterval(looks); looks = setInterval(this, "look_", 30); } return true;
     }
+    function go(id:Number, n:String):Void { done_(); sure = undefined; until = getTimer() + REST * 1000; acts.cool("set", REST); light(id); wait = {name:n, at:getTimer()}; kept = n; listen(true); G().UseBuild(n); }
+    // What you have now would be lost if no build holds it: then the page Builds asks, and so does the slot, with a second press. One build is read in a step, the likely ones first, as each costs the client something: with the one you wear on a hotbar too, it is the first.
+    var sure:Object; var kept:String; var looks:Number; static var STANDS:Number = 5000; static var DOUBLE:Number = 350; // sure: the slot that asked, and when; kept: the build that was worn when we looked last; how long the question stands, and what is no second press but a double one
+    function look_():Void {
+        if (wait.left == undefined) { done_(); return; } var id:Number = wait.id; var n:String = wait.name; if (SwlPadSets.fight()) { end(); message("You cannot change builds in a fight"); return; }
+        var b = wait.left.shift(); if (b != undefined && worn(G().GetBuild(b))) { kept = b; go(id, n); return; } if (wait.left.length) return;
+        end(); sure = {id:id, at:getTimer()}; message("What you have now is not saved as a build. Press again to put on " + n);
+    }
+    function done_():Void { clearInterval(looks); looks = undefined; if (wait.left != undefined) wait.left = undefined; }
     function refusal(id:Number):String { // why it is not even tried
         var s:Number = SwlPadSets.state(); if (s == SwlPadSets.NONE) return "The game does not show us its builds"; if (s == SwlPadSets.ASKING) return "Asking the game for your builds, try again in a moment"; if (s == SwlPadSets.SILENT) return "The game has not told us your builds yet"; var n:String = name(id); if (n == undefined) return "This build is gone: it was deleted, or it has another name now"; var me:Character = Character.GetClientCharacter();
         if (me.IsDead() == true) return "Not while you are dead"; if (SwlPadSets.closed()) return "The game does not allow builds yet"; if (SwlPadSets.fight()) return "You cannot change builds in a fight"; var b:Object = G().GetBuild(n); nowAt = -99999; if (worn(b)) return "You wear " + n + " already"; var gone:String = missing(b); return gone == "" ? "" : n + " was not put on: " + gone + " is not with you. The page Builds can equip the rest";
@@ -52,10 +62,11 @@ class SwlPadSetKey {
     // ---- what became of it ----
     function listen(v:Boolean):Void { if (v == on_ || G().SignalGearManagerError == undefined) return; on_ = v; if (v) G().SignalGearManagerError.Connect(onError, this); else G().SignalGearManagerError.Disconnect(onError, this); }
     function onError(c:Number):Void { if (wait == undefined) return; var n:String = wait.name; end(); message(n + ": " + SwlPadSets.refusal(c)); }
-    function end():Void { wait = undefined; listen(false); fresh(); }
+    function end():Void { done_(); wait = undefined; listen(false); fresh(); }
     function frame():Void { // a few times a second
-        if (wait == undefined || getTimer() - askedAt < 200) return; askedAt = getTimer(); var n:String = wait.name; var late:Boolean = getTimer() - wait.at > ANSWER; if (wait.save) { if (SwlPadSets.has(n)) { end(); message("Saved as " + n); } else if (late) { end(); message("The game has not saved it"); } return; }
+        if (sure != undefined && (acts.host.shown > 0 || acts.host.page.open || SwlPadSets.fight())) sure = undefined; // a window over it, or a fight: the line with the question is not what you look at any more
+        if (wait == undefined || wait.left != undefined || getTimer() - askedAt < 200) return; askedAt = getTimer(); var n:String = wait.name; var late:Boolean = getTimer() - wait.at > ANSWER; if (wait.save) { if (SwlPadSets.has(n)) { end(); message("Saved as " + n); } else if (late) { end(); message("The game has not saved it"); } return; }
         nowAt = -99999; if (worn(G().GetBuild(n))) { end(); message("You wear " + n + " now"); } else if (late) { end(); message("Not all of " + n + " was put on. The game refuses while you cast and while an ability is on cooldown"); }
     }
-    function stop():Void { wait = undefined; listen(false); fresh(); SwlPadSets.forget(); }
+    function stop():Void { done_(); wait = sure = kept = undefined; listen(false); fresh(); SwlPadSets.forget(); }
 }

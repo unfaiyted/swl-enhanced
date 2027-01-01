@@ -1,10 +1,10 @@
 // Windows of the game that open by themselves, used with the controller: the game's own window stays, the choice is marked in it, and a line below names the buttons.
 import com.GameInterface.Game.CharacterBase;
 class SwlPadPopup {
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var again:SwlPadAgain; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimed:Boolean; var light:Boolean; var back:Number; var waiting:Object; var toldAt:Number; var later:Boolean; var going:Boolean;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var loot:SwlPadLoot; var prompt:SwlPadPrompt; var again:SwlPadAgain; var sizes:SwlPadSizePop; var mine:Boolean; var now:Object; var at:Number; var tries:Number; var aimed:Boolean; var light:Boolean; var back:Number; var waiting:Object; var toldAt:Number; var later:Boolean; var going:Boolean;
     var small:MovieClip; var keys:SwlPadHint; var plate:MovieClip; var dark:MovieClip; var name:TextField; var help:SwlPadHint; var drawn:String; static var W:Number = 420;
     function SwlPadPopup(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); again = new SwlPadAgain(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
+        mc = m; host = b; open = later = aimed = light = mine = false; back = toldAt = 0; n = getTimer(); at = tries = 0; loot = new SwlPadLoot(this); prompt = new SwlPadPrompt(this); again = new SwlPadAgain(this); sizes = new SwlPadSizePop(this); plate = SwlPadArt.clip(mc, "plate"); dark = SwlPadArt.clip(plate, "dark"); plate._visible = false; drawn = "";
         name = SwlPadArt.text(plate, "name", 10, 5, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(plate, "help", 10, 29, W - 20, 14, "center", false, SwlPadArt.SOFT);
         small = SwlPadArt.clip(mc, "small"); small._visible = false; SwlPadArt.glass(small, 0, 0, 92, 72, 6, SwlPadArt.CLEAR); keys = new SwlPadHint(small, "keys", 9, 5, 80, 14, "left", false, SwlPadArt.TEXT);
         var self:SwlPadPopup = this; waiting = {box:function(where) { return self.host.screens[10].ask.now.d.m_Window.getBounds(where); }, title:function() { return "This question waits for you"; }, colour:function() { return SwlPadArt.TEXT; }, hint:function() { return SwlPadPopup.key() + ": answer"; }}; SwlPadRota.add(b, "popupclock", this, true, "tick", true);
@@ -20,8 +20,8 @@ class SwlPadPopup {
     function tick():Void {
         SwlPadLeave.look(host); n = getTimer(); // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
-        if (now == undefined) { if (host.tick % SwlPadRota.often(6) == 0 && prompt.find()) now = prompt; else if (loot.find()) now = prompt.find() ? prompt : loot; else if (host.tick % 30 == 0 && again.find()) now = again; if (now != undefined) start(); } // loot is waited for with a button in hand, the others can take a tenth of a second
-        else if (now == again && (prompt.find() || loot.find())) { if (open) leave(); now.end(false); now = prompt.find() ? prompt : loot; start(); } // the game comes first, ours asks again afterwards
+        if (now == undefined) { if (host.tick % SwlPadRota.often(6) == 0 && prompt.find()) now = prompt; else if (loot.find()) now = prompt.find() ? prompt : loot; else if (host.tick % 30 == 0 && again.find()) now = again; else if (host.tick % 30 == 0 && sizes.find()) now = sizes; if (now != undefined) start(); } // loot is waited for with a button in hand, the others can take a tenth of a second
+        else if ((now == again || now == sizes) && (prompt.find() || loot.find())) { if (open) leave(); now.end(false); now = prompt.find() ? prompt : loot; start(); } // the game comes first, ours asks again afterwards
         else if (now == prompt && !open && (later || !now.ready()) && loot.find()) { now.end(false); now = loot; start(); } // loot does not wait for a window that is waiting itself
         if (now == undefined) { if (was == undefined) remind(); else { plate._visible = small._visible = false; if (open) leave(); else if (was.ours()) aim(); } return; }
         if (now.held && aimed) steer(); now.tick(open); if (now == undefined) return;

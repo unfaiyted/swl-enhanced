@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "mapper.h"
+#include "due.h"
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
@@ -84,7 +85,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result. "<number>++": L1 and R1 too, to turn pages; PAGES is added as well.
-enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 35, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
+enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 36, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     int light = *s == '+' ? s++, LIGHT : 0; if (light && *s == '+') s++, light |= PAGES; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
@@ -118,6 +119,8 @@ inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, 
 inline bool parseInsert(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "insert")) || *s != '[') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return n > 2 && o[n - 1] == ']'; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "chatline <n> <id> done|again": what became of a line the player wrote in the typing bar. 1 done, 2 it was not sent, 0 something else
+inline int parseChatLine(const char* s, unsigned* id) { if (!(s = uiCommand(s, "chatline"))) return 0; char w[8] = "", e = 0; const int n = sscanf(s, "%10u %5[a-z]%c", id, w, &e); if (*s < '0' || *s > '9' || !(n == 2 || (n == 3 && e == '\r'))) return 0; return !strcmp(w, "done") ? 1 : !strcmp(w, "again") ? 2 : 0; }
 // "beside <n> 0|1": our map window is open beside the game, so that Escape has something to close. -1 if it is another line.
 inline int parseBeside(const char* s) { s = uiCommand(s, "beside"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.
@@ -148,7 +151,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
     if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : ieq(c->sec, "Style1") || ieq(c->sec, "Style2") ? "_" : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
     int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2"))) {
         if (int id = strncmp(c->key, "Move", 4) ? -1 : gameKey(c->key + 4); id >= 0) return parseBind(c->val, &b) && (b.vk == NONE || (b.vk > 3 && b.vk < 0x100)); // another key for something of the game: not the left or the right button
-        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3))); } // a key must be one that a keyboard or a mouse has; the wheel is none
+        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3 || b.as))); } // a key must be one that a keyboard or a mouse has; the wheel is none
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 
@@ -188,7 +191,7 @@ struct Menu {
     // Create (View) alone, let go within holdMs and with no other button meanwhile, is the touchpad here too, see Mapper::touch. also: buttons that something else has used, holdMs: HoldTime; both from outside
     uint32_t also = 0, loneAt = 0; int holdMs = 300; bool lone = false;
     bool tapped(uint32_t down, uint32_t hit, uint32_t let, uint32_t now) { // hit and let: only real buttons
-        const uint32_t me = 1u << BACK; if ((down | also) & ~me) lone = false; else if (hit & me) { lone = true; loneAt = now; } if (!(let & me)) return false; bool yes = lone && (int32_t)(now - loneAt) < holdMs; lone = false; return yes;
+        const uint32_t me = 1u << BACK; if ((down | also) & ~me) lone = false; else if (hit & me) { lone = true; loneAt = now; } if (!(let & me)) return false; bool yes = lone && due::age(now, loneAt) < holdMs; lone = false; return yes;
     }
     int felt = 0; // what the player should feel of this round's buttons, one of FEEL_... in addon.h, the strongest; click.h takes it away
     void feel(int what) { if (what > felt) felt = what; }
@@ -197,7 +200,7 @@ struct Menu {
     void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; pages = light && which & PAGES; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
     // The Escape key of the keyboard closes all of ours at once, however deep, as Circle does it from the first page. The UI hears of it as a press, for what lies under a question. The on-screen keyboard is typing: only that is left, and the UI goes back to where it came from.
-    enum { ESCAPE = 99, WRITING = 14 }; bool beside = false; // beside: the map is open without the pad
+    enum { CLOSED = 98, ESCAPE = 99, WRITING = 14 }; /* CLOSED: with Options or a held Circle, which close all of ours, too, but not the map beside the game. Under a question the UI has a window that waits, and must hear of it */ bool beside = false; // beside: the map is open without the pad
     bool closes() const { return open || beside; }
     void escape() { if (!closes()) return; if (open != WRITING) push(ESCAPE); beside = false; if (open) hide(", Escape"); else { walked = false; rest(); } }
     // Light: the player goes on moving, looking and fighting; only the D-pad, Cross, Circle and Triangle, pressed without a trigger or another layer button, belong to the screen.
@@ -215,7 +218,7 @@ struct Menu {
         uint32_t hit = news & (down & OTHER ? 0 : person ? OWN & ~(1u << 15) & ~(picked ? 0 : 1u << 12) : OWN); owned |= hit;
         if (hit >> 13 & 1) { feel(4); if (!person || (!deep && !(newsAt && now - newsAt < 250))) { hide(); return down & ~owned; } push(13); if (!asked) askedAt = now; asked = count; hit &= ~(1u << 13); } // as in update(): the UI goes back one step, or decides when it may have just made one
         for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i < 4) { rep = 1u << i; at = now + 350; picked = true; pickedAt = now; } else newsAt = now; }
-        if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
+        if (!(owned & rep) || down & OTHER) rep = 0; else if (due::reached(now, at)) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
         return down & ~owned;
     }
     // Returns true while the game should see nothing.
@@ -225,26 +228,33 @@ struct Menu {
        
         if (open != MAP && !want && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
-        if (open == MAP) { if (hit >> LB & 1) { l1Used = false; l1At = now; } else if (down >> LB & 1 && hit) l1Used = true; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used && (int32_t)(now - l1At) < holdMs) { push(LB); feel(2); } } // there L1 is also half of the zoom, and shows what the other buttons do, so on its own it counts when it is let go within holdMs and nothing else was pressed meanwhile
+        if (open == MAP) { if (hit >> LB & 1) { l1Used = false; l1At = now; } else if (down >> LB & 1 && hit) l1Used = true; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used && due::age(now, l1At) < holdMs) { push(LB); feel(2); } } // there L1 is also half of the zoom, and shows what the other buttons do, so on its own it counts when it is let go within holdMs and nothing else was pressed meanwhile
         hit &= ~(1u << BACK); if (pad) { push(TOUCH); feel(kind(TOUCH)); newsAt = now; }
-        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
+        if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { if (hit & 1u << 4 && open != WRITING) push(CLOSED); hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
         if (hit >> 13 & 1) { if (!asked) askedAt = now; held = true; heldAt = now; } else if (!(down >> 13 & 1)) held = false;
-        if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { hide(", Circle was held"); return true; }
+        if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { if (open != WRITING) push(CLOSED); hide(", Circle was held"); return true; }
         for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i == 13) asked = count; else if (i > 3) newsAt = now; if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
-        else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 70; }
+        else if (due::reached(now, at)) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 70; }
         return true;
     }
 };
 // Place on the cross hotbar of a button pressed while a trigger is held, in the UI's order (SwlPadCfg.SLOTS), or -1. side: 1 left, 2 right.
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
-inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "", int pictures = SHAPES, int there = 0) { // there: the controller, see PickUp::told. pictures: the buttons to draw, SHAPES or LETTERS; shaders: only on the character list, "done all seconds", see src/early.h
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" d=\"%05u\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, m.nearby(), placing, mouse, stage, pictures, there, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
+inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "", int pictures = SHAPES, int there = 0, unsigned marks = 0) { // marks: the number of marks.xml. there: the controller, see PickUp::told. pictures: the buttons to draw, SHAPES or LETTERS; shaders: only on the character list, "done all seconds", see src/early.h
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" d=\"%05u\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\" mk=\"%05u\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, m.nearby(), placing, mouse, stage, pictures, there, marks, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
 // The number of the writing in front, so that the UI, which reads in every step, sees without looking further that nothing is new.
-inline int numbered(char* o, int cap, const char* state, unsigned serial) { return snprintf(o, cap, "<S s=\"%010u\"%s", serial, state + 2); }
+inline int numbered(char* o, int cap, const char* state, unsigned serial, const char* before = "") { return snprintf(o, cap, "<S s=\"%010u\"%s%s", serial, before, state + 2); }
+// What the UI is asked to do (u and i in state.xml) is a count and the latest number, and the UI looks only every other frame: two within that time would be one. So the three before it stand there as well, oldest first: v="a b c", 0 for none. Nothing is kept for longer than a second, as nobody wants a press of long ago.
+struct Uses {
+    enum { KEPT = 4, FOR = 1000 }; unsigned id[KEPT] = {}; uint32_t at[KEPT] = {}; unsigned count = 0;
+    void add(unsigned i, uint32_t now) { for (int k = 0; k < KEPT - 1; k++) { id[k] = id[k + 1]; at[k] = at[k + 1]; if (now - at[k] > FOR) id[k] = 0; } id[KEPT - 1] = i; at[KEPT - 1] = now; count++; }
+    unsigned last() const { return id[KEPT - 1]; }
+    void before(char* o, int cap) const { snprintf(o, cap, " v=\"%010u %010u %010u\"", id[0], id[1], id[2]); } // always as long
+};
 }

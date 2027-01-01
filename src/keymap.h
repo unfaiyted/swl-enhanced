@@ -30,9 +30,11 @@ public:
         for (int i = 0; i < ALL; i++) { key[i] = act[i] = Bind(); number[i] = 0; if (i >= OURS) { key[i] = d.move[i - OURS]; act[i] = g.key[i - OURS]; } else if (d.on[i / Desk::WIDE] && i % Desk::WIDE < d.count[i / Desk::WIDE] && d.act[i].vk && d.act[i].vk != NONE) { key[i] = d.keyOf(i); act[i] = g.real(d.act[i]); number[i] = (signed char)GameKeys::ability(d.act[i]); }
             if (key[i].vk == NONE || (key[i].vk < 3 && !d.instead)) key[i].vk = 0; /* beside the game's own bar the left and the right button stay the game's */ if (!key[i].vk) act[i].vk = 0; alt |= act[i].vk && key[i].vk && key[i].alt; } }
     // A real key goes down. again: the keyboard repeats it. may: it counts for the hotbars now
-    int down(int vk, bool shift, bool ctrl, bool altHeld, bool again, int may) {
+    bool began[256] = {}; // its press went to the game, for instance as a letter: then so do its repeats
+    int down(int vk, bool shift, bool ctrl, bool altHeld, bool again, int may) { const int r = press(vk, shift, ctrl, altHeld, again, may); if (!again) began[vk & 255] = r == PASS; return r; }
+    int press(int vk, bool shift, bool ctrl, bool altHeld, bool again, int may) {
         vk &= 255; if (live[vk]) { if (again) return EAT; end(vk); } // its end was never seen
-        if (again) return PASS; if ((vk == 0x10 || vk == 0x11) && may != NO && meets(vk == 0x10)) { live[vk] = MODS; Bind b = {}; b.vk = vk == 0x10 ? 0xA0 : 0xA2; push({MODIFIER, true, b}); return EAT; } // the client tries a modifier with every key that is down: with slot 3 held (its 1) the dodge would be Shift+1, an item, and Ctrl beside the ultimate (its Z) would hide the whole interface
+        if (again) return may != NO && !began[vk] && mine(vk, shift, ctrl, altHeld || live[ALTKEY]) ? EAT : PASS; /* held since before another window was in front: the game saw no press of it, so it gets no repeats either */ if ((vk == 0x10 || vk == 0x11) && may != NO && meets(vk == 0x10)) { live[vk] = MODS; Bind b = {}; b.vk = vk == 0x10 ? 0xA0 : 0xA2; push({MODIFIER, true, b}); return EAT; } // the client tries a modifier with every key that is down: with slot 3 held (its 1) the dodge would be Shift+1, an item, and Ctrl beside the ultimate (its Z) would hide the whole interface
         if (vk == ALTKEY) { if (may != YES || !alt) return PASS; live[vk] = ALTS; used = false; return EAT; }
         if (may == NO) return PASS; const bool a = altHeld || live[ALTKEY]; int s = -1; if (may == YES) { s = find(vk, shift, ctrl, a); if (s < 0 && ctrl) s = find(vk, shift, false, a); // Ctrl is the game's help with aiming, and is held while other keys are pressed
             if (s < 0 && vk == TABKEY && tab && !a) { live[vk] = TABS; Bind b = {}; b.vk = shift ? TARGETPREV : TARGETNEXT; push({TARGET, true, b}); return EAT; } // Tab on a slot comes first; with Alt it changes windows
@@ -40,17 +42,20 @@ public:
         if (s < 0 && rests && !(vk == TABKEY && a)) if (int w = theirs.what(vk, shift, ctrl, a); w >= 0 && w < BARKEYS) { live[vk] = DEAD; if (a) used = true; return EAT; } // the game's own bar is out of sight, so its keys do nothing by themselves
         if (s < 0) { if (live[ALTKEY]) used = true; return PASS; } if (a) used = true; live[vk] = (short)(s + 1); held[vk] = act[s]; if (vk < 3 && number[s] && through) held[vk] = Bind(); push({s, true, held[vk]}); return held[vk].vk ? EAT : THROUGH;
     }
-    int up(int vk) { vk &= 255; int s = live[vk]; if (!s) return PASS; bool pass = s > 0 && s <= ALL && !held[vk].vk; end(vk); return pass ? THROUGH : EAT; }
+    int up(int vk) { vk &= 255; began[vk] = false; int s = live[vk]; if (!s) return PASS; bool pass = s > 0 && s <= ALL && !held[vk].vk; end(vk); return pass ? THROUGH : EAT; }
     bool turned(int vk) const { return live[vk & 255] != 0; }
     int ability(int vk) const { int s = live[vk & 255]; return s > 0 && s <= ALL && !held[vk & 255].vk ? number[s - 1] : 0; } // the left or the right button is held for that ability: the click goes to the game, which talks or opens if there is somebody or a door, and otherwise uses it (noattack.h). 0: it is not
     void lost(int vk) { vk &= 255; if (live[vk] == ALTS) used = true; end(vk); } // it is up, and nobody has told us
     bool through = false; // that way is open: the places in the client were found
     bool take(Event& e) { unsigned r = out.load(std::memory_order_relaxed); if (r == in.load(std::memory_order_acquire)) return false; e = q[r % SIZE]; out.store(r + 1, std::memory_order_release); return true; }
-    void forget() { for (auto& l : live) l = 0; used = false; } // another window is in front, or the style is left: whoever calls lets go of what is held
+    void forget() { for (auto& l : live) l = 0; for (auto& b : began) b = false; used = false; } // another window is in front, or the style is left: whoever calls lets go of what is held
 private:
     enum { ALTS = 1000, TABS, DEAD, MODS }; Bind key[ALL] = {}, act[ALL] = {}, held[256] = {}; signed char number[ALL] = {}; short live[256] = {}; bool alt = false, used = false, tab = false, rests = false; GameKeys theirs; Event q[SIZE]; std::atomic<unsigned> in{0}, out{0}; // held: what went down for that key, which is what has to go up, also if the slot was changed meanwhile
     bool meets(bool shift) const { for (int v = 1; v < 256; v++) if (live[v] > 0 && live[v] <= ALL && held[v].vk > 6 && held[v].vk < 0x100 && theirs.exact(GameKeys::plain(held[v].vk), shift, !shift, false) >= 0) return true; return false; }
     int find(int vk, bool shift, bool ctrl, bool a) const { for (int i = 0; i < ALL; i++) if (key[i].vk && act[i].vk && GameKeys::plain(key[i].vk) == vk && key[i].shift == shift && key[i].ctrl == ctrl && key[i].alt == a) return i; return -1; }
+    bool mine(int vk, bool shift, bool ctrl, bool a) const { // would a press of it be for a slot, for Tab, or for the game's bar that is out of sight? As in down()
+        if (find(vk, shift, ctrl, a) >= 0 || (ctrl && find(vk, shift, false, a) >= 0) || (vk == TABKEY && tab && !a)) return true; if (shift) if (int w = theirs.exact(vk, shift, ctrl, a); (w < 0 || (rests && w < BARKEYS)) && find(vk, false, false, a) >= 0) return true;
+        if (!rests || (vk == TABKEY && a)) return false; const int w = theirs.what(vk, shift, ctrl, a); return w >= 0 && w < BARKEYS; }
     void end(int vk) { int s = live[vk]; live[vk] = 0; if (s == ALTS) { if (!used) push({ALT_TAP, true, {}}); } else if (s == MODS) { Bind b = {}; b.vk = vk == 0x10 ? 0xA0 : 0xA2; push({MODIFIER, false, b}); } else if (s && s < ALTS) push({s - 1, false, held[vk]}); }
     void push(const Event& e) { unsigned w = in.load(std::memory_order_relaxed); if (w - out.load(std::memory_order_acquire) >= SIZE) return; q[w % SIZE] = e; in.store(w + 1, std::memory_order_release); }
 };

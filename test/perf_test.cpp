@@ -11,6 +11,7 @@ static int g_n, g_bad; static void ck(const char* w, bool ok) { g_n++; if (!ok) 
 static bool near(double a, double b, double e = .01) { return fabs(a - b) <= e; }
 using namespace perf;
 int main() {
+    { Short s; auto all = [&](unsigned gap) { int n = 0; while (s.next(gap)) n++; return n; }; ck("addresses: enough", !all(1500) && !all(512)); ck("below the first two", all(200) == 2 && !all(200) && !all(255)); ck("a little more is not enough again", !all(380) && !all(200)); ck("half as much again is, for that one", !all(384) && all(200) == 1); ck("and the last", all(127) == 1 && !all(0)); ck("all anew", !all(900) && all(60) == 3); }
     { Stat s = stat({}); ck("no frames", s.n == 0 && s.fps == 0); std::vector<float> v(990, 10); for (int i = 0; i < 9; i++) v.push_back(40); v.push_back(160); s = stat(v); // 9900 + 360 + 160
         ck("average", near(s.fps, 1000 * 1000 / 10420.)); ck("median", near(s.median, 10)); ck("1% low: the slowest ten", near(s.low1, 1000 / 52.)); ck("0.1% low: the slowest one", near(s.low01, 1000 / 160.)); ck("spikes", s.over33 == 10 && s.over50 == 1 && s.over100 == 1 && s.longest == 160 && near(s.seconds, 10.42)); ck("one frame", near(stat({20}).low1, 50)); }
     { ck("pairs change their order", !onFirst(0) && onFirst(1) && !onFirst(2)); ck("change in percent", near(percent(change(20, 19)), -5) && change(0, 5) == 0 && near(change(50, 100), -change(100, 50)));

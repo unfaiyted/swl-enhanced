@@ -12,5 +12,5 @@ if s.count(a) != 1 or s.count(c) != 1: print('the hotkey file looks different, k
 label = 'label="&lt;localized token=Hotkeys_Combat_Targetlock /&gt;"'
 s = s.replace(a, a + f'\n    <HotKey id="Target_HostilePrevious" key1="F6" {label}/>\n    <HotKey id="Target_HostileNext" key1="F7" {label}/>').replace(c, c + ' key2="SLASH"') + f'<!-- {mark} -->\n'
 x.parseString(s.encode())
-if not os.path.exists(out) or open(out, encoding='utf-8').read() != s: open(out, 'w', encoding='utf-8').write(s); print('keys: / opens the chat, F6 / F7 previous / next enemy (restart the game)')
+if not os.path.exists(out) or open(out, encoding='utf-8').read() != s: open(out + '.new', 'w', encoding='utf-8').write(s); os.replace(out + '.new', out); print('keys: / opens the chat, F6 / F7 previous / next enemy (restart the game)')
 P

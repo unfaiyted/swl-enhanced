@@ -9,14 +9,14 @@ class SwlPadDeskRow {
         var c:Number = clamp(host.num("Count", n), 1, SwlPadDesk.WIDE); cols = Math.min(c, clamp(host.num("Cols", n), 1, SwlPadDesk.WIDE)); lines = Math.ceil(c / cols); var s:String = c + " " + cols; var fresh:Boolean = s != made; if (fresh) { remove(); make(c); made = s; } names(); return fresh;
     }
     function make(c:Number):Void {
-        mc = host.field.createEmptyMovieClip("row" + n, 10 + n); var self:SwlPadDeskRow = this; var W:Number = width_(); var H:Number = height_(); for (var i:Number = 0; i < c; i++) { var s:Object = host.acts.make(mc, i, -W / 2 + SwlPadAction.SIZE / 2 + (i % cols) * STEP, -H / 2 + SwlPadAction.SIZE / 2 + Math.floor(i / cols) * STEP); s.at = n * SwlPadDesk.WIDE + i; slots.push(s); SwlPadArt.target(mc, s.mc._x, s.mc._y, SwlPadAction.SIZE, SwlPadAction.SIZE); /* empty ones, too */ }
+        mc = host.field.createEmptyMovieClip("row" + n, 10 + n); var self:SwlPadDeskRow = this; var W:Number = width_(); var H:Number = height_(); for (var i:Number = 0; i < c; i++) { var s:Object = host.acts.make(mc, i, -W / 2 + SwlPadAction.SIZE / 2 + (i % cols) * STEP, -H / 2 + SwlPadAction.SIZE / 2 + Math.floor(i / cols) * STEP); s.at = n * SwlPadDesk.WIDE + i; slots.push(s); SwlPadArt.target(mc, s.mc._x - GAP / 2, s.mc._y - GAP / 2, STEP, STEP); /* empty ones, too, and the gaps between them: a click there would go to the world behind */ }
         mc.useHandCursor = false; mc.onPress = function() { if (self.pointer()) self.host.press(_root._xmouse, _root._ymouse, false); }; mc.onRelease = mc.onReleaseOutside = function() { if (!self.host.live && self.host.held) { self.host.move(_root._xmouse, _root._ymouse); self.host.let(false); } }; mc["onMousePress"] = function(b) { if (b == 2 && self.pointer()) self.host.press(_root._xmouse, _root._ymouse, true); }; // as in SwlPadMouse.take
     }
     function pointer():Boolean { return !host.live && !CharacterBase.IsInReticuleMode(); }
     function width_():Number { return cols * STEP - GAP; }
     function height_():Number { return lines * STEP - GAP; }
     function tall():Number { return height_() * k; }
-    function scale():Void { k = SwlPadArt.scale() * clamp(host.num("Size", n), 50, 200) / 100; mc._xscale = mc._yscale = k * 100; }
+    function scale():Void { k = SwlPadArt.plain() * clamp(host.num("Size", n), 50, 200) / 100; mc._xscale = mc._yscale = k * 100; }
     function put(px:Number, py:Number):Void { var v:Object = Stage["visibleRect"]; var w:Number = width_() * k / 2; var h:Number = height_() * k / 2; x = Math.max(v.x + Math.min(w, v.width / 2), Math.min(v.x + v.width - Math.min(w, v.width / 2), px)); y = Math.max(v.y + Math.min(h, v.height / 2), Math.min(v.y + v.height - Math.min(h, v.height / 2), py)); mc._x = x; mc._y = y; } // never off the screen
     function names():Void { // the key of each slot, small at its lower right. One field and a dark ground: these stand there all the time
         var show:Boolean = host.num("Names") != 0; for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; var t:String = show && host.act(s.at) != "NONE" ? SwlPadDesk.pretty(host.keyOf(s.at)) : ""; write(s, t); }

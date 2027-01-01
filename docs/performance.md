@@ -103,7 +103,7 @@ How known: the test compares step and outline with the client alone in every fra
 | names over heads (0xA891C4), `IsRendered` (0xB8BD79), places for Flash (0xB9401F), for somebody farther away than the limit | none of the three has a distance of its own that was found. Whoever is there cannot be chosen by the crosshair or by us |
 | the mouse pointer (0x52CF60): its ray goes as far as one can see, so a thing beyond the limit can be hit by the outline of another step | the same |
 
-To keep the rule to the letter, `lumps` has to be off, and for somebody new it is.
+To keep the rule to the letter, `lumps` would have to be off. It is on for everybody, as `latent` is, decided for pre.12: smooth frames come before how soon somebody appears. What `lumps` risks is a wrong outline far away for some frames; what is near is never late.
 
 ### Could scenery alone be late? Reckoned, and not built (2026-12-30)
 
@@ -551,6 +551,16 @@ The last three are in no line of our log and do not ask `sweep.h`. 14:04:25: win
 
 **The dressing room.** 197 and 85 ms were measured before it was built anew. By now all of ours has a frame for each piece of work (`test/ui.sh dressopen`). What still happens at once is the game's: its own dressing room has to be opened below ours, as it holds the character (76 and 120 ms frames in this recording, 44 of them a look through the memory as a window closed, about 50 the client's own code for items), and closed again, with another such look. `latesweep` takes the looks out of both.
 
+## When something goes wrong with the shaders, and what the log costs (2027-01-01)
+
+Found by reading, tested outside the game with the client's own code, **not seen in the game yet**. The rule for all of it: what may take long happens on threads of ours or in a loading screen, never in a frame of play.
+
+- **A slow read in a loading screen.** The client's loaders asked our reader, which had 40 ms; while it was late, everybody else went to the compiler at once. With a reader that takes 60 ms and four loaders nothing of 12 shaders is compiled now. With one that stands for 3 s all four are back after about a second, together, the drawing thread after a tenth of a second; after five in vain nobody waits that long any more. While somebody plays the limits are the old ones, 10 and 40 ms.
+- **`ready` tries again** in loading screens: a file that somebody has open, a failed write, a second process that did not start. Three times, on its own thread. Inside the game it makes only what was asked for, no longer the list of some 30,000.
+- **Counting the free addresses** takes 4 to 6 ms for 12,000 areas, on Perf's own thread; the longest single step, which is all that another thread could ever wait for, was 0.02 to 0.14 ms. While somebody plays it is done no more often than before (every 30 to 240 s, because `store` and others need it); the new lines take their numbers from there and from loading screens.
+- **The count of what the driver is asked for** (`LoadCount`) is one look at a flag and two counted numbers for each buffer, texture or shader that is made: 17 ns (`test/findperf.sh 3`). By itself it is off on real Windows, where it costs nothing then.
+- **Not built:** a lock around the writing of our patches, against two of our DLLs writing into the same page at the same moment. Nobody has seen that, and the lock could hold up a thread of the game.
+
 ## The chat under load (2026-12-31)
 
 In the game a fight of one player brought 140 lines in a minute. `test/ui/scenes/chatload.mjs` feeds 10, 50 and 100 lines **a second**. The times are of the tests' player on a busy computer, so only before and after can be compared, not with the game:
@@ -573,3 +583,76 @@ Nothing grew worse than in proportion, but single steps were long, and **lines w
 - **Where links stand** is looked for only when a pointer or the cursor can reach them.
 
 How many lines are taken in, measured and painted in one step is counted in the test, so it fails on any computer if this comes back.
+
+## Our interface in a raid (2027-01-01)
+
+`makes` and `chatload` never played a fight as it is: no cooldowns, energy, range, effects, loot or other people. The scenes `raid` (controller) and `raiddesk` (five hotbars for mouse and keyboard, 60 slots) do. In a second come 6 cooldowns, 14 times "enough energy", 10 times "near enough", 3 abilities used, 60 hits on the target, 15 or 45 changes of the 40 effects on it, now and then another target; the boss falls with 40 lines of loot and three things for you, all in one step. **How often each comes is a guess**, apart from the chat and the hits. The tests' player makes 30 steps a second; the game makes more, so what is done in every step counts more there.
+
+A question is a call into the client (not `ID32`, which is ActionScript there, too). Before is pre.11.
+
+| A second of it | questions, before | after | things made, before | after | of them functions |
+|---|---|---|---|---|---|
+| fight of 10 | 2,589 | 1,559 | 858 | 781 | 33, now 0 |
+| the same, small map open, on the move | 2,698 | 1,575 | 1,002 | 865 | 36, now 0 |
+| fight of 40 | 3,358 | 1,654 | 1,518 | 1,432 | 33, now 0 |
+| the same, small map open, on the move | 3,393 | 1,684 | 1,583 | 1,430 | 35, now 0 |
+| the boss of 40 falls (3 s) | 5,730 | 1,758 | 2,494 | 1,521 | 73, now 0.3 |
+| hotbars of mouse and keyboard, a fight | 1,456 | 1,279 | 972 | 762 | 33, now 0 |
+| the same, nothing happens | 400 | 371 | 160 | 130 | 0 |
+
+| The largest single step | questions, before | after | calls of our functions, before | after | things made, before | after |
+|---|---|---|---|---|---|---|
+| fight of 10 | 396 | 210 | 453 | 430 | 94 | 92 |
+| fight of 40 | 398 | 209 | 542 | 495 | 116 | 102 |
+| map open and shut, 40 | 396 | 231 | 812 | 630 | 111 | 123 |
+| the boss of 10 falls | 1,795 | 183 | 2,975 | 1,232 | 552 | 217 |
+| the boss of 40 falls | 6,834 | 213 | 11,411 | 1,407 | 1,979 | 225 |
+| hotbars of mouse and keyboard, a fight | 120 | 105 | 654 | 667 | 164 | 147 |
+
+For a while one step asked 497 questions, seen where the map was opened and shut, though the map had no part in it. Traced (`WHY=1 test/ui.sh raid` says who asked what in the largest step): making the list of 40 people 169, drawing ten of them 140, the look into the bags 158. Each comes up by its own clock, and now and then all three came up together, in any fight. Now each has a step of its own: the list is made in one step and drawn in the next, and whoever is due together with the bags waits for one step, never longer, as two looks into the bags are 0.3 s apart at the least. A window that opens or shuts is answered at once, and the list waits for the step after it. The scene `raid` fails when two of the three share a step again.
+
+Time of a whole step in the tests' player, in ms, the interface and the player's own work together (the least of three runs for each step, before and after in turn, on a busy computer; only to be compared with each other, not with the game; taken before the list, its drawing and the bags got steps of their own):
+
+| | median, before | after | 95 of 100 steps below, before | after | longest, before | after |
+|---|---|---|---|---|---|---|
+| fight of 10 | 14.2 | 12.4 | 21.3 | 18.1 | 155 | 96 |
+| fight of 40 | 17.5 | 15.2 | 26.8 | 20.7 | 93 | 92 |
+| map open and shut, 40 | 22.4 | 19.9 | 31.2 | 26.3 | 109 | 105 |
+| the boss of 10 falls | 14.4 | 10.9 | 20.6 | 17.1 | 104 | 77 |
+| **the boss of 40 falls** | 24.6 | 19.4 | 34.6 | 27.4 | **304** | **105** |
+| hotbars of mouse and keyboard, a fight | 12.8 | 12.4 | 20.9 | 19.2 | 28 | 24 |
+| the same, nothing happens | 7.9 | 8.1 | 12.4 | 12.1 | 16 | 16 |
+
+Each stretch has two to four steps of 60 ms and more, before and after, also where our code does no more than in the step next to it. They are LIKELY the player's own clean-up of memory, so "longest" says something only where it is far above them, as in the one of 304 ms.
+
+What was done:
+
+- **Loot:** each line of it asked the client for the whole raid, to see whether somebody else got the thing. It now looks into the party list, which is made anew every second anyway.
+- **The party list was made anew with every setting that changed,** and opening or closing the map, or its zoom, is one. With 40 people these were ten thousand calls in one step. Now only for its own setting.
+- **The four signals of the hotbars** made a function each, which only the large clean-up of the Flash engine can free. Nothing is made now.
+- **Name and rank of the target** (some twenty questions) were asked for with every hit, now for a new target at once and then twice a second at 30 steps, four times at 60. **Effects:** whether one is only a mark of the game is asked once for each, not for all forty with every new one.
+- **Quick items** made an object for the bag 30 times a second with nothing going on, 177 times in a fight. Now there is one for each bag.
+- **The open map** took its file with all markers apart every two seconds (5 times in 10 s, now only when there is a new one: the DLL says its number in `state.xml`, which is read anyway), and looked for pieces of the picture in every step on the move.
+- Smaller: the bags in a fight every 4 s without a signal, the cast bar, the friend in the party list, the order of the colours on the map, the chat's question for the mouse, the walk through the game's windows with a pointer (twice a second, was 15 times).
+
+What is left is mostly `SwlPadFrames.gather`: one object for each effect with every change of one (1,180 of the 1,432 things a second with 40 effects). They are let go at once.
+
+## The chat's files (2027-01-01)
+
+`chat.xml` and `chatall.xml` were put together and written by the thread that reads the controller, up to six times a second, and the large one every 5 seconds or 80 lines. While it copied the lines, the client's thread had to wait with the next one. Now a thread of our own with lower priority does all of it. The client's thread hangs a line onto a list without any lock, and the controller's thread only wakes the writer. What is in the files, and when which one is written, is as before, so the window falls behind no sooner and reads the large file no more often.
+
+`test/chatcost.cpp`, 150 lines a second for 20 seconds with the files really written, under Wine on a busy computer, before and after in turns, twice each:
+
+| Microseconds | before | after |
+|---|---|---|
+| the client's thread, in a second | 4,775 and 4,384 | 1,931 and 1,288 |
+| the same, one line: usual / longest | 32 / 286 and 27 / 1,499 | 12 / 111 and 7 / 69 |
+| the controller's thread, in a second | 2,720 and 2,806 | 146 and 105 |
+| the same, one look: 99 of 100 below / longest | 374 / 1,606 and 411 / 1,180 | 7 / 17 and 6 / 28 |
+
+Two ideas were **not** built, as they would cost more than they save:
+
+- *Ten lines at least in `chat.xml` instead of 40.* In a raid a hundred lines a second come. The window would find a gap after each tenth of a second in which it does not look, and read the large file with up to 600 lines. Keeping the lines of the last seconds instead saves nothing where many come, and after a loading screen with few lines it would also lead to the large file, where now there is no gap.
+- *`chatall.xml` less often.* Then `chat.xml`, which is read six times a second, grows instead.
+
+**In the window** the times did not change: in `chatload` every row lies within what two runs of the same code differ by (100 lines a second on its own page: 32 and 29 ms of each second before, 30, 28 and 40 after; longest step 4 to 6 ms in all of them). What became less is what a drawing leaves for the engine's clean-up. The tabs and the bar on the left are only made anew when they have changed, the mouse is only asked where it is while there is a pointer, and two text formats serve for all pieces of a line. Before, `MAKES=1 test/ui.sh chatflood` counted 78 new things for one drawing with new lines: 36 for the formats, about 5 elsewhere in `SwlPadLog`, 37 in the other classes. Of those 37 now 19 are left. `SwlPadLog` itself has become too large for the counters, so for its own 41 there is no second number, only the code: the formats make none any more. At most five drawings a second happen, and only while lines come.

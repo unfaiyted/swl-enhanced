@@ -38,7 +38,7 @@ For a DualSense on a computer we say "turn Steam Input off", because the mod rea
    It should end with "Done". If it does not find the game, put the folder into the line: `... | SWL_DIR="/run/media/.../steamapps/common/Secret World Legends" bash -s -- pre`. If it says that something is missing, stop and note what. Do not unlock the system for it.
 4. **Return to Gaming Mode.** On the game's page: the controller symbol > choose a "Gamepad" layout from the templates. Steam Input stays on.
 5. **Start the game and look at the launcher.** Is our panel there, with "Play with: ..."? Does it show a controller, or "No controller found"? Try the D-pad and A. Does one press do one thing? If the controls do nothing, use the touch screen.
-6. **Enter the world** and answer "How do you want to play?" with the controller. Then try: walking, the camera, the hotbar with L2 and R2, the main menu, a fight. Can the text be read at 1280x800?
+6. **Enter the world** and answer "How do you want to play?" with the controller. Then try: walking, the camera, the hotbar with L2 and R2, the main menu, a fight. Can the text be read at 1280x800? Some seconds later a question about larger letters comes: say yes, and look at the settings, the bags, the chat and the small map.
 7. **Speed:** stand still in Agartha for a minute and read the frame rate from the Deck's own display (the "..." button > Performance). Type `/perf` in the chat if a keyboard is there.
 8. **Sleep:** press the power button, wait a minute, wake it up. Are the controls still there?
 9. **Update**, when the next version is out: "Update now" in the panel, in the gaming mode. Later "Update automatically".
@@ -52,6 +52,29 @@ curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh 
 ## If the controls do nothing
 
 Look into `swlpad.log` in the game's folder. "controller 0 connected" means that the mod sees Steam's controller. If that line is missing, the layout is probably keyboard and mouse: choose a "Gamepad" template and start the game again. If it is still missing, turn Steam Input off once and note whether that changes anything; we expect that it does not help.
+
+## Sizes for a small screen
+
+On a screen of up to 1280 x 800 points (the Deck's, but also others) we ask once: "This is a small screen. Larger letters and windows?", with a line of our menus as it is and as it would be, in their true sizes. It comes some seconds after entering the world, out of a fight, with no window open; also for somebody who has updated, and not beside "How do you want to play?". Nothing is chosen beforehand. Closed without an answer, it comes again at the next start of the game.
+
+The switch "Sizes for a small screen" in the settings (Sizes and addons; with mouse and keyboard on the first page) does the same at any time and takes it back.
+
+| Setting | Usual | Small screen |
+|---|---|---|
+| `HUD.MenuSize`, `HUD.TextSize` | 100, 100 | 125, 115 |
+| `HUD.Size` | 100 | 105 (more does not fit beside each other) |
+| `Chat.Text`, `Quests.Max` | 14, 8 | 17, 5 |
+| `Quests.Scale`, `Party.Scale`, `Health.Scale`, `Target.Scale` | 100 | 110 |
+| `Map.Width`, `Map.Height`, `Map.Scale` | 420, 340, 100 | 440, 320, 120 |
+| `Chat.X`, `Chat.Y`, `Chat.Height` | 40, -60, 230 | 12, -20, 300: in the corner, higher instead of wide. Above the cast bars it would be wider, but lie on the list of a full group |
+| `Loot.X` | 40 | 330: beside the group, not under it |
+
+With mouse and keyboard only the first two count.
+
+- **Nothing of it is written** (`SwlPadSizes`). `Settings.SmallScreen` (missing: not asked, 0, 1) is the only answer in the file. While it is on and the screen is small, what stands at its usual value counts as the one on the right. What the player has set stays. So "off" gives back exactly what was there, and on a television, or any larger screen, everything has its usual size.
+- Somebody may want the usual value on the small screen, too. In the file that looks like "not set", so `Settings.SmallOwn` keeps a bit for it (the order is that of `SwlPadSizes.KEYS`).
+- "How do you want to play?" itself is as large as the small screen allows, up to 1.44 times.
+- None of this was seen on a Deck: the sizes are reckoned for its 7 inches, and looked at in pictures of 1280 x 800.
 
 ## What we need to know afterwards
 

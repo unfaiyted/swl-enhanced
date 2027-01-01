@@ -15,13 +15,13 @@ class SwlPadTrack {
     function rest(v:Boolean):Void { // while a scene hides us, see SwlPadRest: nothing is heard, and afterwards it is as after a new start
         SwlPadTurnIn.start(this, !v); for (var i:Number = 0; i < signals.length; i++) if (v) signals[i][0].Disconnect(signals[i][1], this); else signals[i][0].Connect(signals[i][1], this); if (v) return; known = {}; news = {}; names = {}; strange = {}; tasks = []; notes = []; born = getTimer(); learn(); wake();
     }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); was = ""; var s:String = looks_(v) + "|" + mc._xscale; if (s === looks0) return; looks0 = s; anew = true; }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); SwlPadPlaces.inside(mc, -W, 0, W, 60); was = ""; var s:String = looks_(v) + "|" + mc._xscale; if (s === looks0) return; looks0 = s; anew = true; }
     var looks0:String; static function looks_(v:Object):String { var s:String = SwlPadHint.xbox + "|" + v.width + "|" + v.height + "|" + SwlPadCfg.num("HUD.TextSize"); var o:Object = SwlPadCfg.values; for (var k:String in o) { var p:String = k.substr(0, 7); if (p == "Quests." || p == "Buttons" || p == "Setting") s += "|" + k + o[k]; } return s; } // what the lines are made for. Each setting that is changed, also in the middle of moving a slider, takes all settings in again: only if one of these is another one is the list made anew
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 
     // ---- news ----
     function learn():Void { var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) known["q" + a[i].id] = {tier:a[i].tier, name:a[i].name, area:a[i].area, pic:a[i].pic}; }
-    function wake():Void { was = ""; dirty = true; }
+    function wake():Void { was = ""; dirty = true; host.map.signs.same = 0; } // the last: with a quest the signs of those who give them change, too, so the open map looks often again
     function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") != 0) note(s, colour, pic); }
     function note(s:String, colour:Number, pic:String, more:Array):Void { var t:Number = more.length > 0 ? NOTE + 4000 : NOTE; notes.push({text:s, colour:colour, pic:pic, more:more, at:getTimer(), until:getTimer() + t}); /* more: lines below it, {text, colour} */ if (notes.length > 3) notes.shift(); wake(); }
     var tasks:Array; var strange:Object; var unsure:Number; // steps the game has told of since our last step; goals that belong to none of the quests we may see, a challenge for instance: they were looked for once. Not right after a new step (unsure: until when), as the game may tell of a goal before its own list has it

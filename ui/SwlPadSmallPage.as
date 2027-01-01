@@ -32,7 +32,7 @@ class SwlPadSmallPage {
         if (view == "hotbars") { o.push([host.desk() ? "Your hotbars, on trial. What is in them has a window of its own; here is what counts for all of them." : "On trial: hotbars of ours for mouse and keyboard, beside the game's ability bar or instead of it. You can stop using them here at any time.", SwlPadArt.TEXT]); add(o, "Now", "You play " + host.playing() + "."); tell("Hotbars", o); return; }
         o.push(["You play " + host.playing() + ". The first line changes that. Below are the few settings of SWL Enhanced that count for mouse and keyboard.", SwlPadArt.TEXT]); add(o, "How this page works", "Point at a line, or click it, to read here what it does. The addons and the hotbars have pages of their own."); o.push(["\n\nIn the chat", SwlPadArt.FAINT], ["\n/padhelp", SwlPadArt.COIN], ["  lists all commands", SwlPadArt.SOFT]); add(o, "Version", host.values["About.version"]); tell("Settings", o);
     }
-    static function word(e:Object, v:Number):String { return e.kind == "e" ? (e.names[v] == undefined ? e.names[e.def] : e.names[v]) : e.kind == "b" ? (v != 0 ? "On" : "Off") : String(v); }
+    static function word(e:Object, v:Number):String { return e.kind == "e" ? (e.names[v] == undefined ? e.names[e.def] : e.names[v]) : e.kind == "b" ? (v != 0 ? "On" : "Off") : v + (e.unit == undefined ? "" : e.unit); }
     function card(e:Object):Void { // about one row
         if (e == undefined || e.head != undefined) { page(); return; } var o:Array = []; var about:String = e.about == undefined ? "" : e.about;
         if (e.runs != undefined) { var a:Object = view == "addon" ? addon(data.id) : addon(e.open); o.push([a.about == undefined ? "An addon from the folder swlpad\\addons." : a.about, SwlPadArt.TEXT]); if (view == "addon" && advice() != "") o.push(["\n\n" + advice(), SwlPadArt.TEXT]); add(o, "Now", now(a)); if (view == "addon") commands(o); else add(o, "Its settings", "A click on the name opens them. They can also be set while the addon is off."); tell(nameOf(a.title), o); return; }
@@ -42,7 +42,7 @@ class SwlPadSmallPage {
         if (e.short_ != undefined && e.short_ != "") o.push(["\nShort name: ", SwlPadArt.FAINT], [e.short_, SwlPadArt.SOFT], ["     In addon.ini: ", SwlPadArt.FAINT], [e.key.substr(e.key.lastIndexOf(".") + 1), SwlPadArt.SOFT]); tell(e.name, o);
     }
     function tell(title:String, parts:Array):Void { // writes it, if it is not there yet. Then it begins at the top
-        var s:String = ""; for (var i:Number = 0; i < parts.length; i++) s += parts[i][0]; if (title + s == shown_) return; shown_ = title + s; name_.text = title; var y:Number = 9 + name_.textHeight + 9; var tall:Number = IH - y - 8; body._y = y; body._height = tall; body.text = s; body.scroll = 1;
+        var s:String = ""; for (var i:Number = 0; i < parts.length; i++) s += parts[i][0] = SwlPadHint.words(parts[i][0]); if (title + s == shown_) return; shown_ = title + s; name_.text = title; var y:Number = 9 + name_.textHeight + 9; var tall:Number = IH - y - 8; body._y = y; body._height = tall; body.text = s; body.scroll = 1;
         var f:TextFormat = new TextFormat(); var from:Number = 0; for (var k:Number = 0; k < parts.length; k++) { var to:Number = from + parts[k][0].length; if (to > from) { f.color = parts[k][1]; body.setTextFormat(from, to, f); } from = to; }
         if (body.maxscroll > 1) { var one:Number = body.textHeight / (body.maxscroll + body.bottomScroll - body.scroll); body._height = Math.floor((tall - 4) / one) * one + 5; } slide._y = y; mark(); // no half lines at the end
     }
@@ -82,7 +82,7 @@ class SwlPadSmallPage {
     function at(i:Number):Void { if (i != over) said = ""; over = i; var e:Object = rows()[top + i]; for (var k:Number = 0; k < ROWS; k++) lines[k].hot._visible = k == i && e != undefined && e.head == undefined; card(e); say(e); }
     function say(e:Object):Void { // the line below: what was done, or what is asked
         var ask:Boolean = said == "" && e != undefined && sure == e.key && sure != ""; var n:Number = ask && e.kind == "do" ? data.wanted().length : 0; note.textColor = said != "" ? SwlPadArt.GOOD : ask ? SwlPadArt.COIN : SwlPadArt.SOFT;
-        note.text = said != "" ? said : ask ? (host.pad.used ? "Press Cross again: " : "Click \"Again: yes\": ") + (n ? "changes " + n + (n == 1 ? " setting" : " settings") : e.name) : over < 0 ? "Point at a line: the right side says what it does." + (view == "addons" ? "" : " A click on the words of an On or Off changes it, too.") : view == "addon" && host.num("Addons." + data.id, 0) == 0 ? nameOf(addon(data.id).title) + " is switched off, so its settings do nothing yet." : "";
+        SwlPadArt.label(note, said != "" ? said : ask ? (host.pad.used ? SwlPadHint.words("Press {Cross} again: ") : "Click \"Again: yes\": ") + (n ? "changes " + n + (n == 1 ? " setting" : " settings") : e.name) : over < 0 ? "Point at a line: the right side says what it does." + (view == "addons" ? "" : " A click on the words of an On or Off changes it, too.") : view == "addon" && host.num("Addons." + data.id, 0) == 0 ? nameOf(addon(data.id).title) + " is switched off, so its settings do nothing yet." : "");
     }
     function roll(d:Number):Void { var n:Number = Math.max(0, Math.min(rows().length - ROWS, top + d)); if (n != top) { top = n; said = ""; redraw(); } }
     function press(b:Number):Void { // of a controller, as in the large UI
@@ -90,7 +90,7 @@ class SwlPadSmallPage {
         else if (b == P.UP || b == P.DOWN || over < 0) { var d:Number = b == P.UP ? -1 : 1; var i:Number = over < 0 ? (d < 0 ? L.length : -1) : top + over; do { i += d; } while (L[i].head != undefined); if (i >= 0 && i < L.length) { said = sure = ""; if (i < top) top = i; if (i >= top + ROWS) top = i - ROWS + 1; over = i - top; } }
         else { var e:Object = L[top + over]; if (b == P.CROSS) turn(over, e.open != undefined ? 9 : 0); else if (b == P.LEFT || b == P.RIGHT) { var to:Number = b == P.RIGHT ? 1 : -1; if (e.kind == "n" || e.kind == "e" || (e.kind == "b" && (value(e) != 0) != (to > 0))) turn(over, to); } } redraw();
     }
-    function value(e:Object):Number { return view == "addon" && e.runs == undefined ? data.num(e) : host.num(e.key, e.def); }
+    function value(e:Object):Number { return view == "addon" && e.runs == undefined ? data.num(e) : host.num(e.key, e.now != undefined ? e.now : e.def); }
     function certain(k:String):Boolean { if (sure == k && getTimer() - sureAt > 350) { sure = ""; return true; } if (sure != k) { sure = k; sureAt = getTimer(); } return false; } // asked twice
     function turn(i:Number, d:Number):Void {
         var e:Object = rows()[top + i]; if (e == undefined || e.head != undefined) return; if (sure != e.key) sure = ""; said = ""; over = i; if (d == 9) { if (e.open != undefined) go("addon", e.open); return; } if (e.kind == "go") { e.go(); return; }
@@ -100,14 +100,18 @@ class SwlPadSmallPage {
     function show(v:String):Void { // one of VIEWS
         if (!made) make(); go(v); if (open) return; open = true; mc._visible = true; SwlPadArt.place(mc, W, H); _global.Mouse.addListener(wheel); host.pad.take(this); redraw();
     }
+    function fits():Void { // another size, or another screen. What the pointer is on stays under it, so that "+" can be clicked again
+        if (!open) return; var x:Number = mc._xmouse; var y:Number = mc._ymouse; SwlPadArt.fit(mc, W, H); shown_ = undefined; if (host.pad.used || x < 0 || y < 0 || x > W || y > H) return; var v:Object = Stage["visibleRect"]; var k:Number = mc._xscale / 100;
+        mc._x = Math.max(v.x + SwlPadArt.EDGE, Math.min(v.x + v.width - SwlPadArt.EDGE - W * k, mc._x + (mc._xmouse - x) * k)); mc._y = Math.max(v.y + SwlPadArt.EDGE, Math.min(v.y + v.height - SwlPadArt.EDGE - H * k, mc._y + (mc._ymouse - y) * k));
+    }
     function shut():Void { if (!open) return; open = false; mc._visible = false; data.waits = false; _global.Mouse.removeListener(wheel); host.pad.let(this); }
     function config():Void { if (!open) return; if (view == "addon") { var a:Object = addon(data.id); if (a == undefined) { go("addons"); return; } if (a.runs != state) { state = a.runs; data.open(data.id); } } redraw(); } // the settings have come anew. An addon that has started has commands now
     function redraw():Void {
         if (!open) return; var L:Array = rows(); var i:Number; var N:Array = TABS; if (view == "addon") { N = []; for (i = 0; i < data.groups.length; i++) N.push(data.groups[i].name); } strip(N, view == "addon" ? group : at_()); SwlPadArt.label(mc["head"], view == "addon" ? "Addons:  " + nameOf(addon(data.id).title) : "Settings, for mouse and keyboard"); back_._visible = view == "addon";
         if (top > L.length - ROWS) top = Math.max(0, L.length - ROWS); SwlPadArt.slide(bar, top, ROWS, L.length, ROWS * RH - 2);
         for (i = 0; i < ROWS; i++) { var l:Object = lines[i]; var e:Object = L[top + i]; l.mc._visible = e != undefined; if (e == undefined) continue; l.hit.useHandCursor = whole(e); var n:Boolean = e.kind == "n"; var h:Boolean = e.head != undefined; var v:Number = value(e); l.less._visible = l.more._visible = l.val._visible = n; l.flip._visible = !h && !n; l.more_._visible = e.open != undefined;
-            l.name.textColor = h ? SwlPadArt.FAINT : SwlPadArt.TEXT; SwlPadArt.short(l.name, h ? e.head : e.runs != undefined && view == "addon" && v == 0 ? nameOf(addon(data.id).title) + " is switched off" : e.name, (l.name._width = (h ? IN : e.open != undefined ? FLIP - 98 : FLIP) - 18) - 6); if (n) { l.val.text = String(v); continue; } if (h) continue;
-            var acts:Boolean = e.kind == "go" || e.kind == "do" || e.kind == "c"; l.flip.t.text = acts ? (sure == e.key ? "Again: yes" : e.kind == "c" ? "Do it" : e.word) : e.runs == 3 && v != 0 ? "Kept off, turn on" : e.kind == "e" ? word(e, v) : v != 0 ? "On" : "Off"; l.flip.t.textColor = acts ? (sure == e.key ? SwlPadArt.COIN : SwlPadArt.TEXT) : v != 0 ? SwlPadArt.GOOD : SwlPadArt.FAINT; }
+            l.name.textColor = h ? SwlPadArt.FAINT : SwlPadArt.TEXT; SwlPadArt.short(l.name, h ? e.head : e.runs != undefined && view == "addon" && v == 0 ? nameOf(addon(data.id).title) + " is switched off" : e.name, (l.name._width = (h ? IN : e.open != undefined ? FLIP - 98 : FLIP) - 18) - 6); if (n) { SwlPadArt.label(l.val, v + (e.unit == undefined ? "" : e.unit)); continue; } if (h) continue;
+            var acts:Boolean = e.kind == "go" || e.kind == "do" || e.kind == "c"; SwlPadArt.label(l.flip.t, acts ? (sure == e.key ? "Again: yes" : e.kind == "c" ? "Do it" : e.word) : e.runs == 3 && v != 0 ? "Kept off, turn on" : e.kind == "e" ? word(e, v) : v != 0 ? "On" : "Off"); l.flip.t.textColor = acts ? (sure == e.key ? SwlPadArt.COIN : SwlPadArt.TEXT) : v != 0 ? SwlPadArt.GOOD : SwlPadArt.FAINT; }
         if (over >= 0) at(over); else { for (i = 0; i < ROWS; i++) lines[i].hot._visible = false; page(); say(); }
         help.text = !host.pad.used ? "" : (view == "addons" ? "Cross: open     Left / Right: off or on" : "Left / Right: change     Cross: choose") + (tabs.length ? "     L1 / R1: page" : "") + (body.maxscroll > 1 ? "     Right stick: read on" : "") + (view == "addon" ? "     Circle: back" : "     Circle: close");
     }

@@ -17,7 +17,7 @@ game() { fresh; sed -i 's/^FrontEnd=.*/FrontEnd=1/' "$T/swlpad.ini"; [ -z "$perf
 
 launcher() {
   patcher 26000 FAKE_STAND=6000; wait $H; ask; case_ "1 the launcher stands still" SWL-103 "after [0-9]+ s: [0-9]+ pictures, the last 1[0-9]{4} ms ago"
-  patcher 24000 FAKE_BLIND=1; wait $H; ask; case_ "1 its buttons are never found" "never found the launcher's own buttons" "no button was found"
+  patcher 24000 FAKE_WRONG=empty; wait $H; ask; case_ "1 its buttons are never found" "never found the launcher's own buttons" "no button was found"
   patcher 12000 FAKE_ASIDE=29 FAKE_MAP="1 0 1.025 0"; sees "our panel is there" "$T/out.txt"; sleep 1; for m in "move 400 655" "down 400 655" "up 400 655"; do echo "$m" > "$T/mouse.new"; mv "$T/mouse.new" "$T/mouse.txt"; sleep .2; done; wait $H; ask; case_ "3 a click lands beside the pointer" SWL-104 "-29 up or down"
 }
 clicks() { # every click of test/classicmouse.sh, in a client whose list of things is empty

@@ -7,7 +7,7 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 ## For players
 
 - **In the launcher:** the button "Report a problem" in our panel. After a game that did not close properly the panel asks once: "The game did not close properly. Make a report?" Yes / Not now / Never ask.
-- **In the game:** `/padreport`, or `/padreport` and what happened, in the chat. In the settings, page "Report a problem": "Report a problem", "Report a problem in your own words", and "Ask for a report after a bad end" (`AskReport` in `swlpad.ini`). With the game's own controls: the small button, "Report a problem". `/padreport show` opens the window with the last one.
+- **In the game:** `/padreport`, or `/padreport` and what happened, in the chat. In the settings, page "Something wrong": "Report a problem", "Report a problem in your own words", and "Ask for a report after a bad end" (`AskReport` in `swlpad.ini`). With the game's own controls: the small button, "Report a problem". `/padreport show` opens the window with the last one.
 - **Where it is:** on the desktop on Windows, under Proton in `<game>/swlpad/reports`. If neither can be written, in the folder for temporary files. In `swlpad/reports` the last five are kept; on the desktop nothing is deleted. Removing the mod leaves those zips and the logs of the last starts (`swlpad/logs`, 3 MB at most), so that a report or `-Logs` is still possible afterwards; `-Remove -All`, on Linux `remove all`, takes the logs, too. A copy to read is in `swlpad/reports/last`; begin with `report.txt`.
 - **From the launcher a window opens** and says what is in it: "Look inside", "Show the file", and "Open a report on GitHub". That one opens the browser at a new issue. Everybody can read what is written there, and the zip has to be dragged in by hand. The address holds three things: how the game ended, the version, and Windows or Linux with its number.
 
@@ -54,7 +54,7 @@ However a report is made, it has the same files under the same names: the button
 |---|---|
 | `report.txt` | On top a summary for us: versions, how the last game and launcher ended, the last step, [codes](problems.md#codes), what is unusual here. Then the player's sentence, how each of the last starts ended, the computer (also scaling, places of the screens, "compatibility" settings, virus scanners), our files with a checksum, other DLLs, what Windows noted about the game and stopped of ours in 14 days |
 | `timeline.txt` | The steps of launcher and game in one list |
-| `logs/` | `0.log` to `5.log`, `launcher-0.log` to `launcher-5.log`, `update.log`; 0 is the last start |
+| `logs/` | `0.log` to `5.log`, `launcher-0.log` to `launcher-5.log`, `update.log` and the three before it; 0 is the last start |
 | `boxes/` | The box of each start as it is: numbers, our version, the program |
 | `crash/` | Our notes about crashes, the cleaned `CrashLog.txt` and `RawCallstack.txt` |
 | `client.txt`, `client-1.txt` ... | Of the client's log what our own windows wrote, and what it says about its connection, of the last five games |

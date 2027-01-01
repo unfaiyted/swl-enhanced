@@ -17,6 +17,7 @@
 #include "film.h"
 #include "card.h"
 #include "photo.h"
+#include "../../src/due.h"
 static const AddonHost* H; static const AddonStage* S; static HANDLE g_thread, g_end; static volatile LONG g_w, g_h, g_fps, g_fpsAt; static bool g_dev; // g_dev: Commands is on
 
 // ---------- a picture: asked for by our thread, copied by the game's drawing thread, fetched some frames later so that the game never waits ----------
@@ -51,7 +52,7 @@ static void devTyped(const char* w) { bool stop = !_stricmp(w, "stop"), go = !_s
 static void devSign(const AddonCanvas* c) { char s[160]; AcquireSRWLockShared(&g_signLock); lstrcpynA(s, g_sign, sizeof s); ReleaseSRWLockShared(&g_signLock); if (!*s) return; float w = c->textWidth(c, 14, s) + 24; c->panel(c, (c->width - w) / 2, 6, w, 24); c->box(c, 0, 0, w, 24, 5, 0xc0101318); c->text(c, w / 2, 4, 14, 0xffd9b45a, s, 1); }
 static bool dev(const char* words) { g_reply[0] = 0; return S->dev(H, words, g_reply, sizeof g_reply); }
 static void devRound(DWORD t) { // what is not asked by the tool: the player's /dev, and the sign, for some minutes after the last command
-    static DWORD next; if (LONG v = InterlockedExchange(&g_typed, 0)) dev(v == 1 ? "block" : "allow"); if (!g_signed || (LONG)(t - next) < 0) return; next = t + 500; dev("sign"); bool any = !strncmp(g_reply, "sign=", 5); if (char* e = strchr(g_reply, '\n')) *e = 0;
+    static DWORD next; if (LONG v = InterlockedExchange(&g_typed, 0)) dev(v == 1 ? "block" : "allow"); if (!g_signed || !due::at(t, next)) return; next = t + 500; dev("sign"); bool any = !strncmp(g_reply, "sign=", 5); if (char* e = strchr(g_reply, '\n')) *e = 0;
     AcquireSRWLockExclusive(&g_signLock); snprintf(g_sign, sizeof g_sign, "%.110s%s", any ? g_reply + 5 : "", any ? "     /dev stop" : ""); ReleaseSRWLockExclusive(&g_signLock); if (!any) g_signed = 0;
 }
 // ---------- the director ----------

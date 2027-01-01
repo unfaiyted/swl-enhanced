@@ -92,7 +92,7 @@ def taken(f):
 MIXED, PACKAGE = says('core: version mismatch'), says('ANOTHER one than in this package', where='report')
 @rule(205, 80)
 def mixed(f): return f.log(MIXED) + list(dict.fromkeys(l for l in f.files if PACKAGE.search(l)))
-NOTLOADED = says('our part is not loaded', 'so our part is left out this time', 'so our part stays out until', soon='clock12')
+NOTLOADED = says('our part is not loaded', 'so our part is left out this time', 'so our part stays out until')
 @rule(101, 75, 'Is there a file swlpad_launcher.log in the folder of the game?')
 def panel(f):
     l = f.launcher
@@ -105,7 +105,7 @@ def panel(f):
 ANOTHER = says('another launcher, nothing is done', 'another version of the launcher', 'this launcher is not as expected')
 @rule(102, 70)
 def other_launcher(f): return f.launcher and (f.launcher.find(ANOTHER) + (['the check of the launcher failed'] if f.launcher.has('KNOWN', B.FAILED) else []))
-DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('still waiting after', 'the last start of the launcher with our part did not end well', soon='clock12'), says('does not answer Windows')
+DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('still waiting after', 'the last start of the launcher with our part did not end well'), says('does not answer Windows')
 @rule(103, 72, 'Does the launcher still move at all, and does it react when our part is off (Launcher=0 in swlpad.ini)?')
 def stands(f):
     l = f.launcher; out = []
@@ -128,7 +128,7 @@ def blind(f): l = f.launcher; return l and l.seconds >= 20 and l.has('WINDOW') a
 NINE = says("this is the game's DirectX 9 program")
 @rule(206, 60)
 def dx9(f): return f.game and (f.game.find(NINE) or (['the program was SecretWorldLegends.exe'] if f.game.exe.lower() == 'secretworldlegends.exe' else []))
-HELD = 'CORE', 'ADDON', 'SWITCH'; GOESIN = says('goes in now', soon='perf12'); CUT = says('its last start was cut short', 'did not survive its last two starts')
+HELD = 'CORE', 'ADDON', 'SWITCH'; GOESIN = says('goes in now'); CUT = says('its last start was cut short', 'did not survive its last two starts')
 @rule(201, 86, 'Does it start when the part named here is off (the same name =0 in swlpad.ini or in swlpad/addons/perf/addon.ini)?')
 def switching(f):
     s = f.bad; out = []
@@ -189,25 +189,25 @@ def memory(f):
         m = LOWMEM.search(l)
         if m and int(m[1]) < 700: out = [l]
     return out
-PIECE = says(r'largest free piece is below \d+ MB now: (\d+) MB', soon='perf12'), says(r'addresses free \d+ MB, largest piece (\d+) MB', soon='perf12')
+PIECE = says(r'largest free piece is below \d+ MB now: (\d+) MB'), says(r'addresses free \d+ MB, largest piece (\d+) MB')
 @rule(505, 48, 'How long had the game run, and through how many zones?')
 def addresses(f):
     low = [(int(m[1]), l) for m, l in ((rx.search(l), l) for rx in PIECE for s in f.ended[:2] + f.games[:1] for l in s.find(rx, 40)) if m]
     if not low: return []
     mb, l = min(low); return mb < 256 and ([l, 'the largest free piece of addresses was %d MB: %s' % (mb, 'a crash is to be expected' if mb < 128 else 'a crash is possible')], 40 if mb < 128 and f.bad and f.bad.seconds > 600 else 0)
-READY = says('nothing done: ', 'stopped making them: ', 'its file cannot be written now'), says('another game or program has the file', r'variants\.bin cannot be written now', r'the second process \w+\. Shaders', 'the second process ended by itself', soon='perf12'); TOPIC = says('ready: ')
+READY = says('nothing done: ', 'stopped making them: ', 'its file cannot be written now'), says('another game or program has the file', r'variants\.bin cannot be written now', r'the second process \w+\. Shaders', 'the second process ended by itself'); TOPIC = says('ready: ')
 @rule(506, 20)
 def ready(f): return [l for l in f.perf if TOPIC.search(l) and any(rx.search(l) for rx in READY)][-3:]
-PUTBACK = says(r'not everything was put back within \d+ s', soon='perf12')
+PUTBACK = says(r'not everything was put back within \d+ s')
 @rule(207, 47)
 def putback(f): return f.log(PUTBACK)
-INI = says(r'swlpad\.ini not usable', r'could not save swlpad\.ini'); INISOON = says(r'settings: swlpad\.ini: ', 'settings: not saved', soon='core12'); INILAUNCHER = says(r'swlpad\.ini could not be changed')
+INI = says(r'swlpad\.ini not usable', r'could not save swlpad\.ini', until='0.1.0-pre.11'); INISOON = says(r'settings: swlpad\.ini: ', 'settings: not saved'); INILAUNCHER = says(r'swlpad\.ini could not be changed')
 @rule(403, 58, 'Did you change swlpad.ini yourself, and with which program?')
 def settings(f): return f.log(INI) + f.log(INISOON) + [l for s in f.both() for l in s.find(INILAUNCHER)]
 STRANGE = says('this client is not as expected')
 @rule(701, 35)
 def client(f): return f.log(STRANGE, 4)
-INWORLD, NATIVE, DUAL, XPAD = says('in the world'), says("the game's own controls: no controller is read"), says('DualSense opened'), says(r'controller (\d+) connected'); GONEPAD, SECOND, ANY = says('disconnected'), says('is there, too, and not used', soon='core12'), says('a controller is there'); NOXINPUT = says('no XInput available'); FOCUS = says(r'game focus: (\d)')
+INWORLD, NATIVE, DUAL, XPAD = says('in the world'), says("the game's own controls: no controller is read"), says('DualSense opened'), says(r'controller (\d+) connected'); GONEPAD, SECOND, ANY = says('disconnected'), says('is there, too, and not used'), says('a controller is there'); NOXINPUT = says('no XInput available'); FOCUS = says(r'game focus: (\d)')
 USED = says(r'menu opened \((?!.*for the mouse)', 'dodge: (?:sent|not sent), ', r'bar: page \d', 'zoom: from ', 'look: the right stick ', r'look: \d+ frames with the stick', 'hotbar: a key for slot', 'autorun: ', 'typing: bar opened', 'a button of the controller was pressed')  # only what somebody did; most of these words also begin lines every start has, and the pointer mode goes on and off at each login
 def controllers(f):  # the lines about controllers of the last game that was played with one
     g = f.game; return g and f.mode in (0, None) and (g.seconds >= 60 or g.find(INWORLD)) and not g.find(NATIVE) and g

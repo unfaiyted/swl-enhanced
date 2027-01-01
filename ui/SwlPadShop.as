@@ -5,11 +5,11 @@ import com.GameInterface.InventoryItem;
 import com.Utils.ID32;
 class SwlPadShop {
     static var W:Number = 600; static var H:Number = 486; static var BUY:Number = 0; static var SELL:Number = 1; static var BACK:Number = 2; static var TABS:Array = ["Buy", "Sell", "Buy back"];
-    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
+    var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var n:Number; var at:Number; var tries:Number; var seen:Boolean; var gone:Boolean; var parked:Boolean; var given:Boolean; var shop:ShopInterface; var old:ShopInterface; var sold:Inventory;
     var tab:Number; var tabs:Array; var list:SwlPadList; var money:SwlPadHint; var note:TextField; var detail:SwlPadDetail; var ask:SwlPadAsk; var help:SwlPadHint; var said:String; var picky:Boolean; var tip:Object; var still:Number; var shownAt:Number;
 
     function SwlPadShop(m:MovieClip, b:SwlPadBar) {
-        mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false;
+        mc = m; host = b; open = false; n = getTimer(); seen = gone = parked = picky = given = false; tab = BUY; tabs = []; said = ""; still = 0; mc._visible = false;
         back_(); ShopInterface.SignalOpenShop.Connect(onOpen, this);
         SwlPadRota.add(b, "shopclock", this, false);
     }
@@ -29,7 +29,7 @@ class SwlPadShop {
         SwlPadRota.wake(); shop = s; at = n = getTimer(); tries = 0; seen = gone = false; tab = BUY; list.items = []; list.sel = list.top = 0; s.SignalCloseShop.Connect(onGone, this);
     }
     function onGone():Void { gone = true; } // handled in tick(): disconnecting inside a signal makes it skip the next listener, which may be the game's window
-    function drop():Void { if (shop != undefined) { release(); old = shop; } shop = undefined; parked = false; hideTip(); }
+    function drop():Void { if (shop != undefined) { release(); old = shop; } shop = undefined; parked = given = false; hideTip(); }
     function release():Void { if (old != undefined) old.SignalCloseShop.Disconnect(onGone, this); old = undefined; }
     function rests():Boolean { return !open && shop == undefined && old == undefined; } // see SwlPadRota
     function tick():Void {
@@ -38,17 +38,18 @@ class SwlPadShop {
         if (shop != undefined && (gone || (seen && w == undefined))) drop(); // walked away, or closed with the keyboard
         if (shop == undefined) { if (open) leave(); return; }
         if (w == undefined) { if (n - at > 2000) { SwlPadBar.say("shop: the game's window was not found, leaving it alone"); drop(); } return; }
-        seen = true; if (open || parked) { w._visible = false; return; }
+        seen = true; if (given) return; if (open || parked) { w._visible = false; return; }
         if (tries < 3 && (tries == 0 || n - at > 2999)) { tries++; at = n; host.request(9); } // again if the DLL missed it
     }
     function leave():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); }
+    function hand():Void { var w:MovieClip = win(); if (w == undefined) return; given = true; w._visible = true; leave(); } // the game's own window, where things can be tried on; the trade goes on there until it is closed
     function end():Void { // the same way out as Esc in the game's window, so the server is told and the window goes away
         var s:ShopInterface = shop; if (s == undefined) return; drop(); var w:MovieClip = win(); if (w != undefined) w._visible = true;
         var c:MovieClip = _root["shopcontroller"]; if (w != undefined && c["SlotCloseShop"] != undefined) c["SlotCloseShop"](); if (win() != undefined || w == undefined) s.CloseShop();
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); said = ""; hideTip();
-        if (v) { parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else end(); // a question from the game comes back here afterwards
+        if (v) { parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 1); still = 0; shownAt = n; redraw(); } else if (host.next == 10 && shop != undefined) parked = true; else if (!given) end(); // a question from the game comes back here afterwards
     }
     function stop():Void { hideTip(); ShopInterface.SignalOpenShop.Disconnect(onOpen, this); if (win() != undefined) win()._visible = true; drop(); release(); SwlPadRota.end(this); }
 
@@ -93,7 +94,7 @@ class SwlPadShop {
     function press(b:Number):Void {
         if (shop == undefined || (b == SwlPadMenu.CROSS && n - shownAt < 350)) return; // not the press that opened the shop
         ask.touch(); if (ask.look()) { no(SwlPadAsk.CHANGED); redraw(); return; } if (ask.press(b)) { redraw(); return; } said = "";
-        if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { var c:Number = pages(); tab = (tab + (b == SwlPadMenu.L1 ? c - 1 : 1)) % c; list.items = []; list.sel = list.top = 0; }
+        if (b == 7) { hand(); return; } if (b == SwlPadMenu.L1 || b == SwlPadMenu.R1) { var c:Number = pages(); tab = (tab + (b == SwlPadMenu.L1 ? c - 1 : 1)) % c; list.items = []; list.sel = list.top = 0; }
         else if (b == SwlPadMenu.TRIANGLE) { if (tab == BUY) picky = !picky; }
         else if (b == SwlPadMenu.LEFT || b == SwlPadMenu.RIGHT) { list.sel = Math.max(0, Math.min(list.items.length - 1, list.sel + (b == SwlPadMenu.LEFT ? -list.rows : list.rows))); }
         else if (b == SwlPadMenu.CROSS) { trade(); redraw(); return; } else list.move(b);
@@ -118,7 +119,7 @@ class SwlPadShop {
         var why:Array = []; if (e != undefined && tab == BUY) { if (!sellable(it)) why.push("Not for sale to you."); else for (var i:Number = 0; i < e.price.length; i++) { var gap:Number = e.price[i][1] - have(e.price[i][0]); if (gap > 0) why.push("You need " + count(gap) + " " + SwlPadIcon.coin(e.price[i][0]) + " more."); } if (it.m_CanUse == false) why.push("You cannot use this."); }
         var s:String = why.join("  "); if (s != "") s = SwlPadDetail.red(s); if (tab == BUY && it.m_MaxBuyLimit > 0) s += (s == "" ? "" : "  ") + "Limit " + it.m_BuyLimit + " / " + it.m_MaxBuyLimit + "."; else if (tab != BUY && it.m_StackSize > 1) s = it.m_StackSize + " in this stack.";
         detail.show(it, e == undefined ? (tab == BUY ? (picky ? "Nothing here that you can use and afford" : "Nothing for sale") : tab == SELL ? "Nothing in your bags that this vendor buys" : "Nothing sold here yet") : it.m_Name == undefined ? "..." : it.m_Name, SwlPadDetail.quality(it), e == undefined ? "" : e.cost == "" ? "Free" : (tab == SELL ? "You get  " : "Costs  ") + e.cost, s, said, true);
-        help.text = ask.open() ? host.helpAsk(verb(tab)) : host.help([e == undefined ? "" : "Cross: " + verb(tab), tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") : ""]);
+        help.text = ask.open() ? host.helpAsk(verb(tab)) : host.help([e == undefined ? "" : "Cross: " + verb(tab), tab == BUY ? "Triangle: " + (picky ? "show everything" : "only what I can use and afford") : "", "R3: the game's window"]);
     }
     function showTip():Void { // the game's own tooltip, as in the bag window
         var T:Object = _global.com.GameInterface.Tooltip; var e:Object = list.current(); if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || e == undefined) return;

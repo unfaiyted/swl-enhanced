@@ -16,7 +16,7 @@ class SwlPadCast {
     static function game(v:Boolean):Void { SwlPadKept.put("player_cast_bar", v); SwlPadKept.put("target_cast_bar", v); }
     function shows(i:Number):Boolean { return SwlPadCfg.num(PARTS[i] + ".Show") != 0; }
     function apply():Void {
-        var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var m:MovieClip = bars[i].mc; var p:String = PARTS[i]; m._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); m._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); m._xscale = m._yscale = SwlPadCfg.size(p); m._visible = shows(i) && (bars[i].busy || trying); }
+        var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var m:MovieClip = bars[i].mc; var p:String = PARTS[i]; m._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); m._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); m._xscale = m._yscale = SwlPadCfg.size(p); SwlPadPlaces.inside(m, -W / 2, 0, W, H); m._visible = shows(i) && (bars[i].busy || trying); }
         var ours:Boolean = shows(0) && shows(1); if (ours && !hid) { hid = true; game(false); } else if (!ours && hid) { hid = false; game(SwlPadCfg.num("HUD.CastBars") != 0); } // two of each would be one too many
     }
     function preview(v:Boolean):Void { trying = v; for (var i:Number = 0; i < 2; i++) { var b:Object = bars[i]; if (v && !b.busy) { SwlPadFrames.write(b.name, i ? "Your target casts" : "You cast"); b.fill._xscale = 60; b.edge._visible = i == 1; } } apply(); }
@@ -25,7 +25,7 @@ class SwlPadCast {
     function follow(b:Object, c:Object, id:String):Void {
         var o:Object = b.who; if (o != undefined) { o.SignalCommandStarted.Disconnect(b.started, b); o.SignalCommandEnded.Disconnect(b.ended, b); o.SignalCommandAborted.Disconnect(b.ended, b); }
         b.who = c; b.id = id; b.busy = false; b.mc._visible = trying && b.mc._visible; if (c == undefined) return; var self:SwlPadCast = this;
-        b.started = function(name:String, type:Number, firm:Boolean) { self.begin(b, name, type, firm); }; b.ended = function() { b.busy = false; if (!self.trying) b.mc._visible = false; };
+        if (b.started == undefined) { b.started = function(name:String, type:Number, firm:Boolean) { self.begin(b, name, type, firm); }; b.ended = function() { b.busy = false; if (!self.trying) b.mc._visible = false; }; } // once for each bar: another target comes every second in a fight
         c.SignalCommandStarted.Connect(b.started, b); c.SignalCommandEnded.Connect(b.ended, b); c.SignalCommandAborted.Connect(b.ended, b); c.ConnectToCommandQueue();
     }
     function begin(b:Object, name:String, type:Number, firm:Boolean):Void {

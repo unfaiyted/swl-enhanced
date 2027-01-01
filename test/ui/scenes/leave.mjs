@@ -5,6 +5,7 @@ export default async ({ st, logs, press, run, shot, check, saw, fire, entry }) =
   const yes = async name => { await main(); await entry(name, false); await press('cross'); await run(600); await press('cross'); };
   // to the characters
   await main(); await entry('Character select', false); await press('cross'); await run(600); await shot('814-leave-asks'); check('leave: the first press only asks', !saw('QUIT') && !saw('PROMPT')); await close(); await run(1000); check('leave: closing the menu is a no', !saw('QUIT') && !saw('PROMPT'));
+  await main(); await entry('Character select', false); await press('cross'); await run(600); await fire('mode:round', 60); await press('cross'); await run(900); check('leave: a question from before another screen is void, also if nobody took it back', !saw('QUIT')); await close();
   await yes('Character select'); await run(900); check('leave: the second press leaves, and the game\'s window is answered', count('QUIT') === 1 && exits() === 1 && saw('answered with your yes')); check('leave: it never took the buttons', !saw('popup: leave window') && st.m === 0);
   // a window that nobody of ours asked for
   await fire('prompt:leave', 1200); check('leave: the answer was good once, another window asks', exits() === 1 && mine()); check('leave: no line below it', !(await plate()).includes('true')); await shot('815-leave-game'); await run(300); await press('circle'); await run(500); check('leave: Circle stays', stays() === 1 && st.m === 0);

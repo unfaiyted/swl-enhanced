@@ -20,7 +20,7 @@ class SwlPadMapWin {
         foot = SwlPadArt.clip(mc, "foot"); foot._x = EDGE; info = SwlPadArt.text(foot, "info", 8, 4, 200, 14, "left", true, SwlPadArt.TEXT); todo = SwlPadArt.text(foot, "todo", 8, 23, 200, 13, "left", false, SwlPadArt.TEXT); hint = new SwlPadHint(foot, "hint", 8, 24, 200, 13, "left", false, SwlPadArt.SOFT); side = SwlPadArt.clip(mc, "side"); goals = new SwlPadMapGoals(side, this, b); numbers = new SwlPadMapSpot(this); face = new SwlPadMapLook(this); line = new SwlPadMapHelp(this); edge = SwlPadArt.clip(mc, "edge"); var grip:MovieClip = SwlPadArt.clip(mc, "grip");
         SwlPadArt.box(grip, -18, -18, 20, 20, 0, 0, 0); grip.lineStyle(1.5, SwlPadArt.SOFT, 80); for (var g:Number = 1; g < 4; g++) { grip.moveTo(-3, -4 * g); grip.lineTo(-4 * g, -3); }
         var self:SwlPadMapWin = this; hand = new SwlPadMapMouse(this, b); wells = new SwlPadMapWells(this); signs = new SwlPadMapMarks(this);
-        loader = new MovieClipLoader(); loader.addListener({onLoadInit:function(t) { if (!self.sure) { self.sure = true; SwlPadBar.say("map pictures come from " + SwlPadMapWin.PATHS[self.way]); } }, onLoadError:function(t, e) { self.missing(e); }});
+        loader = new MovieClipLoader(); loader.addListener({onLoadInit:function(t) { if (!self.sure) { self.sure = true; SwlPadBar.say("map pictures come from " + SwlPadMapWin.PATHS[self.way]); } }, onLoadError:function(t, e) { self.missing(t, e); }});
         camera = _global.com.GameInterface.Game.Camera; if (me.attachMovie("map_arrowself", "a", 1) == undefined) { SwlPadBar.say("map: the game's own sign for you is missing"); me.lineStyle(1.5, 0, 80); me.beginFill(0xFF9A1F, 100); me.moveTo(0, -10); me.lineTo(7, 8); me.lineTo(0, 4); me.lineTo(-7, 8); me.lineTo(0, -10); me.endFill(); }
         var index:XML = new XML(); index.ignoreWhite = true; index.onLoad = function(ok:Boolean) { self.maps = {}; if (ok) for (var n:XMLNode = index.firstChild.firstChild; n != null; n = n.nextSibling) { var a:Object = n.attributes; self.maps["m" + a.i] = {i:a.i, w:Number(a.w), h:Number(a.h), v:String(a.v), same:a["as"]}; } else SwlPadBar.say("maps.xml not readable: the map has no pictures"); self.pf = -1; }; index.load("SwlPad/maps/maps.xml");
     }
@@ -47,9 +47,9 @@ class SwlPadMapWin {
     function enlarge(from:Number):Void {
         if (big) return; kept = open; smallK = k; smallFilter = filter; origin = from; if (!open) appear(true); locate(); big = true; filter = 0; follow = false; head.shut._visible = mc.grip._visible = false; W = 0; place(); goals.start(VH); choose(); whole();
     }
-    function shrink():Void { if (!big) return; big = false; goals.end(); goal = undefined; k = smallK; filter = smallFilter; follow = true; mc.grip._visible = true; mc._xscale = mc._yscale = 100; W = 0; open = kept; if (!open) mc._visible = false; place(); choose(); cx = px; cz = pz; keep(); x = VW / 2; y = VH / 2; read(); }
+    function shrink():Void { if (!big) return; big = false; goals.end(); goal = undefined; k = smallK; filter = smallFilter; follow = true; mc.grip._visible = true; W = 0; open = kept; if (!open) mc._visible = false; place(); choose(); cx = px; cz = pz; keep(); x = VW / 2; y = VH / 2; read(); }
     function whole():Void { // all of this place, or the quest that was asked for
-        read(); k = least(); cx = Number(pic.w) / 2; cz = Number(pic.h) / 2; if (pic == undefined) { cx = px; cz = pz; } keep(); x = sx(px); y = sy(pz); var id:Number = want; want = 0; if (id) for (var i:Number = 0; i < goals.rows.length; i++) if (goals.rows[i].q.id == id) { k = Math.max(k, 1.2); keep(); goals.go(goals.rows[i]); break; } paint();
+        read(); k = least(); cx = Number(pic.w) / 2; cz = Number(pic.h) / 2; if (pic == undefined) face.bare(); keep(); x = sx(px); y = sy(pz); var id:Number = want; want = 0; if (id) for (var i:Number = 0; i < goals.rows.length; i++) if (goals.rows[i].q.id == id) { k = Math.max(k, 1.2); keep(); goals.go(goals.rows[i]); break; } paint();
     }
     function deep():Boolean { return big; }
     function back():Void { hand.used = false; if (goals.pick.open) { goals.pick.hide(); words(); } else if (origin) quests(goals.current().q.id); else if (kept) shrink(); else close(); } // without a small map before, nothing may stay behind that has the pad but cannot be seen
@@ -61,7 +61,8 @@ class SwlPadMapWin {
     function place():Void {
         if (big) { var a:Object = Stage["visibleRect"]; var f:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = f * 100; var wide:Number = Math.min(a.width - 40, Math.max(1500 * f, a.width * .8)); var high:Number = Math.min(a.height - 60, Math.max(900 * f, a.height * .8)); mc._x = Math.round(a.x + (a.width - wide) / 2); mc._y = Math.round(a.y + (a.height - high) / 2); size(wide / f, high / f); side._x = W - EDGE - SwlPadMapGoals.W; side._y = HEAD; goals.fit(VH); return; }
         var v:Object = Stage["visibleRect"]; var w:Number = Math.min(v.width - 20, SwlPadCfg.num("Map.Width")); var h:Number = Math.min(v.height - 20, SwlPadCfg.num("Map.Height"));
-        var p:Object = stand(v, w, h); mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w, h);
+        var f:Number = Math.min(SwlPadCfg.size("Map") / 100, Math.min(w / 240, h / 170)); if (f < 1 && SwlPadCfg.size("Map") >= 100) f = 1; /* letters and signs in their size; the window itself is as large as it was made */
+        var p:Object = stand(v, w, h); mc._xscale = mc._yscale = f * 100; mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w / f, h / f);
     }
     function stand(v:Object, w:Number, h:Number):Object { // Left alone in its standard place it makes room for the party list: below it if the chat leaves enough there, else beside it. Never into the middle of the screen
         var o:Object = {x:SwlPadCfg.num("Map.X"), y:SwlPadCfg.num("Map.Y")}; if (o.x != Number(SwlPadCfg.def("Map.X")) || o.y != Number(SwlPadCfg.def("Map.Y")) || !host.party.active) return o; var p:Object = host.party.place(); var a:Number = p.xMax - v.x; var b:Number = p.yMax - v.y;
@@ -96,12 +97,14 @@ class SwlPadMapWin {
         var w:Object = maps["m" + pf]; if (w.same != undefined) w = maps["m" + w.same]; pic = w; if (floor >= floors()) floor = 0; var f:String = face.pick(w, floor); if (f == fit) return; fit = f; clear(); stale = true; none.text = f == "" ? "There is no picture of this place" : ""; if (f != "") load(base, f, size512() / 512); words();
     }
     function size512():Number { return Math.max(Number(pic.w), Number(pic.h)); }
-    function clear():Void { for (var b:String in blocks) blocks[b].removeMovieClip(); blocks = {}; base.p.removeMovieClip(); }
+    function clear():Void { for (var b:String in blocks) blocks[b].removeMovieClip(); blocks = {}; left0 = undefined; base.p.removeMovieClip(); }
+    var left0:Number; var right0:Number; var top0:Number; var low0:Number; var fit0:String; var big0:Boolean; // what fill() saw to last
     function load(into:MovieClip, f:String, scale:Number):Void { var c:MovieClip = into.createEmptyMovieClip("p", 1); c._xscale = c._yscale = scale * 100; loader.loadClip(PATHS[way] + f + ".swf", c.createEmptyMovieClip("c", 1)); }
-    function missing(e:String):Void { if (sure || fit == "") return; if (way + 1 < PATHS.length) { way++; var f:String = fit; fit = undefined; choose(); return; } SwlPadBar.say("map picture " + fit + " does not load: " + e); fit = ""; none.text = "The picture of this place does not load"; pic = undefined; }
+    function missing(t:MovieClip, e:String):Void { if (fit == "" || (sure && t._parent._parent != base)) return; /* only a sharper piece: the whole picture is there */ if (!sure && way + 1 < PATHS.length) { way++; var f:String = fit; fit = undefined; choose(); return; } SwlPadBar.say("map picture " + fit + " does not load: " + e); fit = ""; none.text = "The picture of this place does not load"; pic = undefined; stale = true; if (big && goals.at == "") whole(); }
     function fill():Void { // the sharper pieces, only those in sight and only when they show more than the whole picture
-        var need:Object = {}; if (fit != "" && k * 1.1 > 512 / size512()) {
-            var h:Number = Number(pic.h); var x0:Number = Math.max(0, Math.floor((cx - VW / 2 / k) / BLOCK)); var x1:Number = Math.min(Math.ceil(Number(pic.w) / BLOCK) - 1, Math.floor((cx + VW / 2 / k) / BLOCK)); var y0:Number = Math.max(0, Math.floor((h - cz - VH / 2 / k) / BLOCK)); var y1:Number = Math.min(Math.ceil(h / BLOCK) - 1, Math.floor((h - cz + VH / 2 / k) / BLOCK));
+        var x0:Number = 0; var x1:Number = -1; var y0:Number = 0; var y1:Number = -1; if (fit != "" && k * 1.1 > 512 / size512()) { var h:Number = Number(pic.h); x0 = Math.max(0, Math.floor((cx - VW / 2 / k) / BLOCK)); x1 = Math.min(Math.ceil(Number(pic.w) / BLOCK) - 1, Math.floor((cx + VW / 2 / k) / BLOCK)); y0 = Math.max(0, Math.floor((h - cz - VH / 2 / k) / BLOCK)); y1 = Math.min(Math.ceil(h / BLOCK) - 1, Math.floor((h - cz + VH / 2 / k) / BLOCK)); }
+        if (x0 == left0 && x1 == right0 && y0 == top0 && y1 == low0 && fit == fit0 && big == big0) return; left0 = x0; right0 = x1; top0 = y0; low0 = y1; fit0 = fit; big0 = big; // on the move this is asked in every step, and the pieces in sight are others only now and then
+        var need:Object = {}; if (x1 >= x0) {
             if (!big || (x1 - x0 + 1) * (y1 - y0 + 1) <= 36) for (var by:Number = y0; by <= y1; by++) for (var bx:Number = x0; bx <= x1; bx++) { var n:String = bx + "_" + by; need[n] = true; if (blocks[n] != undefined) continue; var c:MovieClip = SwlPadArt.clip(tiles, "b" + n); c._x = bx * BLOCK; c._y = by * BLOCK; blocks[n] = c; load(c, fit + "_" + n, .5); }
         }
         var many:Number = 0; for (var a:String in blocks) many++; if (many > (big ? 40 : 16)) for (var b:String in blocks) if (!need[b]) { blocks[b].removeMovieClip(); delete blocks[b]; }

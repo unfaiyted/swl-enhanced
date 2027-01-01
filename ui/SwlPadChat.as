@@ -1,6 +1,7 @@
 // Chat commands. Typing /name runs a small script the DLL wrote, which sets two variables of ours: the words after the command, then its number.
 import com.GameInterface.DistributedValue;
 class SwlPadChat {
+    static var WHERE:String = "https://github.com/unfaiyted/swl-enhanced/blob/main/docs/problems.md";
     static var LIST:Array = []; static var PEOPLE:Array = []; static var seq:Number = 0; // from bar.xml. LIST: {name, help}; PEOPLE: entries of addons for the menu of a player, {id, name, group: only for members, why: what others are told, "" leaves it out}
     var host:SwlPadBar; var number:DistributedValue; var last:Number;
     function SwlPadChat(b:SwlPadBar) { host = b; number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); SwlPadRota.add(b, "bigclock", {tick:function() { SwlPadBig.look(SwlPadCfg.values["Addon.looks.Big"] != "0", SwlPadCfg.num("Addon.looks.Flat") != 0); }, rests:function() { return true; }}, true); }
@@ -25,6 +26,6 @@ class SwlPadChat {
         if (n == 9) SwlPadMode.choose(host, w); else if (n == 10) SwlPadMode.setup(); else if (n == 1) host.request(3); else if (n == 2) host.request(1); else if (n == 3) host.request(13); else if (n == 4) host.request(SwlPadAddons.ME);
         else if (n == 5) { var v:Boolean = SwlPadCfg.num("Settings.TabTarget") == 0; SwlPadCfg.change("Settings.TabTarget", v ? "1" : "0"); print("Tab targeting is " + (v ? "on" : "off")); }
         else if (n == 7) host.request(15);
-        else if (n == 6) for (var i:Number = 0; i < LIST.length; i++) if (LIST[i].help != "") print("/" + LIST[i].name + "  " + LIST[i].help);
+        else if (n == 6) { for (var i:Number = 0; i < LIST.length; i++) if (LIST[i].help != "") print("/" + LIST[i].name + "  " + LIST[i].help); print("If something is wrong: " + WHERE); }
     }
 }

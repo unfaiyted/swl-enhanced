@@ -375,4 +375,4 @@ Read in the program; the ones led through us are checked by their bytes, and run
 | 0xFCBE51 | where the client gives the stat 0xD7 its name, `e_GmLevel` |
 | 0x532B80 | the search itself; who was near the ray is in the list at +0x10 and +0x14 of 0x3589EA8, in pairs of somebody and a distance |
 | 0x532620, 0x533790 | the ray, in every frame, at +0x34 of 0x3589EA8, from the pointer of [0x26C2084], the picture's size at 0x26C47C0 and the camera at 0x270CEF0 |
-| 0x6223F0 | makes somebody the target |
+| 0x6223F0 | makes somebody the target. stdcall: who chooses ([you + 0x438]), 1, the body, the reference, of which it gives one count back. Called at 0xAAF325, when the button goes down; we call it when a click ends |

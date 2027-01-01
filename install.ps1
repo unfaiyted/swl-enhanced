@@ -16,7 +16,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
       -Helper            also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
       -Game "D:\Games\Secret World Legends"
 
-  In an unpacked download: double-click WINDOWS-install.cmd, or .\install.ps1 with the same words behind it.
+  In an unpacked download, if Windows lets scripts run: double-click WINDOWS-install.cmd, or .\install.ps1 with the same words behind it.
 
 It needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else, and changes no settings of Windows.
 What it downloads is one file of a release and its checksum, both from GitHub; nothing about you, the computer or the game is sent.
@@ -205,8 +205,18 @@ function Assert-Free([string[]]$files) {
 function Copy-Over([string]$from, [string]$to) {
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $to))
     [IO.File]::Copy($from, "$to.new", $true)
-    if ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
-    [IO.File]::Move("$to.new", $to)
+    Switch-File $to
+}
+
+# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none. A virus scanner may hold a new file for a moment, so it is tried for two seconds
+function Switch-File([string]$to) {
+    for ($i = 0; ; $i++) {
+        try {
+            if ([IO.File]::Exists($to)) { [IO.File]::Replace("$to.new", $to, [NullString]::Value) } else { [IO.File]::Move("$to.new", $to) }
+            return
+        } catch { if ($i -ge 10 -or -not [IO.File]::Exists("$to.new")) { throw } }
+        Start-Sleep -Milliseconds 200
+    }
 }
 
 function Remove-IfEmpty([string]$dir) {
@@ -244,6 +254,7 @@ function Install-Mod {
     $control = Get-AppControl
     if (Test-OtherLoader) { Stop-Here "In the game's folder is a faultrep.dll that is not ours. It belongs to another mod, and only one can be there. Nothing was changed." }
     $work = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-' + [Guid]::NewGuid().ToString('N'))
+    $keepOld = $false
     try {
         Write-Host 'adding the fonts, icons and maps of your game (a few seconds) ...'
         $made = Join-Path $work 'ui'
@@ -287,9 +298,12 @@ function Install-Mod {
 
         # From here on something changes. What is replaced is kept until all is there, and comes back if anything fails
         $undo = @()
+        $old = Join-Path $work 'old files'
         $maps = Join-Path $Game "$ui/maps"
         $new = Join-Path $made 'maps'
         $movedMaps = $false
+        $why = $null
+        $whole = $false
         try {
             if (-not (Test-Same (Join-Path $new 'stamp') (Join-Path $maps 'stamp'))) {
                 foreach ($d in "$maps.new", "$maps.old") { if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
@@ -307,20 +321,20 @@ function Install-Mod {
             }
             foreach ($t in $todo) {
                 $kept = ''
-                if ([IO.File]::Exists($t[1])) { $kept = Join-Path $work "old-$($undo.Count)"; [IO.File]::Copy($t[1], $kept) }
+                if ([IO.File]::Exists($t[1])) { $kept = Join-Path $old $t[1].Substring($Game.TrimEnd('\', '/').Length).TrimStart('\', '/'); [void][IO.Directory]::CreateDirectory((Split-Path -Parent $kept)); [IO.File]::Copy($t[1], $kept, $true) }
                 $undo += , @($kept, $t[1])
                 Copy-Over $t[0] $t[1]
                 if ($t[1] -ne $keys) { Write-Host "installed: $(Split-Path -Leaf $t[1])" }
             }
             foreach ($t in $todo) { if (-not (Test-Same $t[0] $t[1])) { Stop-Here "$(Split-Path -Leaf $t[1]) is gone again, or was changed. A virus scanner has probably taken it away: Windows Security > Protection history says so if it was Defender. This installer does not go around that." } }
-        } catch {
-            $why = $_
+            $whole = $true
+        } catch { $why = $_ } finally { if (-not $whole) { # also after Ctrl+C, which no catch sees
             $failed = 0
             for ($i = $undo.Count - 1; $i -ge 0; $i--) {
                 $to = $undo[$i][1]
                 try {
+                    if ($undo[$i][0]) { if (-not (Test-Same $undo[$i][0] $to)) { Copy-Over $undo[$i][0] $to } } elseif ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
                     if ([IO.File]::Exists("$to.new")) { [IO.File]::Delete("$to.new") }
-                    if ($undo[$i][0]) { [IO.File]::Copy($undo[$i][0], $to, $true) } elseif ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
                 } catch { $failed++ }
             }
             try {
@@ -330,9 +344,10 @@ function Install-Mod {
                 }
                 if ([IO.Directory]::Exists("$maps.new")) { [IO.Directory]::Delete("$maps.new", $true) }
             } catch { $failed++ }
-            Write-Host $(if ($failed) { "$failed files could not be put back as they were. Run the installer again before you play." } else { 'It did not work, and everything was put back as it was.' }) -ForegroundColor Yellow
-            throw $why
-        }
+            $keepOld = $failed -gt 0
+            Write-Host $(if ($failed) { "$failed files could not be put back as they were. Run the installer again before you play. The old files are kept, in the folders they belong in: $old" } else { 'It did not work, and everything was put back as it was.' }) -ForegroundColor Yellow
+        } }
+        if ($why) { throw $why }
         $rest = Join-Path $Game 'swlpad/updating' # of an update that was stopped half way: all of it is new now
         if ([IO.Directory]::Exists($rest)) { [IO.Directory]::Delete($rest, $true) }
         if ([IO.Directory]::Exists("$maps.old")) { try { [IO.Directory]::Delete("$maps.old", $true) } catch { } }
@@ -349,7 +364,7 @@ function Install-Mod {
             } catch { }
             if (-not $there) { Write-Host 'Note: swlpad_update.exe could not be put there; a virus scanner may have taken it away. That is all right: everything else is installed. "Update now" in the launcher will not work, this installer still does.' -ForegroundColor Yellow }
         }
-    } finally { if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) } }
+    } finally { if ([IO.Directory]::Exists($work) -and -not $keepOld) { [IO.Directory]::Delete($work, $true) } }
 
     if ($env:windir) { # Steam runs Microsoft's installer for these when the game starts for the first time
         $sys = Join-Path $env:windir 'SysWOW64'
@@ -394,10 +409,10 @@ function Save-Logs {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'SwlPadMove.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'marks.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
-    $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'sprint', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
+    $names = @('follow', 'looks', 'notes', 'perf', 'remind', 'rumble', 'sprint', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
     if ($mod -and (Test-Path -LiteralPath (Join-Path $mod 'addons'))) { $names = @($names + @(Get-ChildItem -LiteralPath (Join-Path $mod 'addons') -Directory | ForEach-Object { $_.Name }) | Select-Object -Unique) }
     $addons = @($names | ForEach-Object { Join-Path $Game "swlpad/addons/$_" })
     $run = Join-Path $Game 'swlpad/run' # the copies that ran, see src/copies.h
@@ -467,7 +482,7 @@ function Set-Channel {
         $m = [regex]::Match($s, '(?m)^\[Settings\][^\r\n]*(\r?\n)')
         if ($m.Success) { $t = $s.Insert($m.Index + $m.Length, $line + $m.Groups[1].Value) } else { $t = $s + "`n[Settings]`n$line`n" }
     }
-    if ($t -cne $s) { [IO.File]::WriteAllText("$f.new", $t, $plain); [IO.File]::Delete($f); [IO.File]::Move("$f.new", $f) }
+    if ($t -cne $s) { [IO.File]::WriteAllText("$f.new", $t, $plain); Switch-File $f }
     Write-Host $(if ($Pre) { 'Test versions count from now on. -Stable ends that.' } else { 'Only finished versions count from now on.' })
 }
 
@@ -627,6 +642,7 @@ $say = @(
     'Present hooked',
     'SendInput failed, error [-+0-9a-fx. ]{1,20}',
     'Start is pressed',
+    'The copy of it counts',
     'The name of the game''s folder is too lon',
     'The program that updates \(swlpad\\swlpad_',
     'The program that updates did not run, or',
@@ -635,11 +651,12 @@ $say = @(
     'The report takes very long\. When it is r',
     'The virus scanner of this computer has s',
     'Version ',
+    'What was read before goes on',
     'Windows [-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20}',
     'Windows did not start the program that u',
     'Wine ',
     '\[(?:follow|looks|perf|rumble|scenes|stage|status)\] ',
-    '\[(?:notes|sprint|watch)\] (?:chat command /|no room for |not a usable )',
+    '\[(?:notes|remind|sprint|watch)\] (?:chat command /|no room for |not a usable )',
     'a button of the controller was pressed: ',
     'a click on ',
     'a click talks and opens doors, and does ',
@@ -648,21 +665,21 @@ $say = @(
     'a report: its window opens',
     'a report: swlpad_update\.exe did not star',
     'addon ',
-    'addon\.xml not written \([-+0-9a-fx. ]{1,20}\)',
     'addons: [-+0-9a-fx. ]{1,20} found',
     'after [-+0-9a-fx. ]{1,20} s: [-+0-9a-fx. ]{1,20} pictures, the last [-+0-9a-fx. ]{1,20} ms ago, n',
     'an update is running',
     'an update was not finished',
+    'another game runs from this folder: this',
     'another launcher, nothing is done here: ',
     'another version of the launcher \([-+0-9a-fx. ]{1,20}\): noth',
     'another window',
     'as the game has it',
     'as the game has them',
+    'asked for ',
     'asked or said: ',
     'at most 8 Lua addons at a time',
     'autorun: ',
     'bar: page [-+0-9a-fx. ]{1,20}',
-    'bar\.xml not written \([-+0-9a-fx. ]{1,20}\)',
     'before the world: login screens',
     'buttons: the game''s commands are given d',
     'buttons: the game''s commands go by their',
@@ -674,6 +691,7 @@ $say = @(
     'chat: line [-+0-9a-fx. ]{1,20} was not taken, so it goes th',
     'chat: line [-+0-9a-fx. ]{1,20} went straight to the game, o',
     'chat: listening',
+    'chat: no thread for its files, so our ch',
     'chat: our window covers [-+0-9a-fx. ]{1,20},[-+0-9a-fx. ]{1,20} to [-+0-9a-fx. ]{1,20},[-+0-9a-fx. ]{1,20} of 10000',
     'chat: tab ''',
     'chat: the direct way could not be switch',
@@ -693,10 +711,12 @@ $say = @(
     'clean-up of the UI''s memory: [-+0-9a-fx. ]{1,20} objects lo',
     'clicks: ',
     'client reported a crash',
+    'code [-+0-9a-fx. ]{1,20}, after [-+0-9a-fx. ]{1,20} s',
     'config loaded: [-+0-9a-fx. ]{1,20} layers',
     'config: ',
     'controller [-+0-9a-fx. ]{1,20} connected',
     'controller [-+0-9a-fx. ]{1,20} disconnected',
+    'controller [-+0-9a-fx. ]{1,20} is there, too, and not used',
     'controller mode',
     'controller: ',
     'core: ',
@@ -734,14 +754,20 @@ $say = @(
     'in the world',
     'is not possible now',
     'is possible',
+    'it crashed or was ended from outside',
     'it did not work \([-+0-9a-fx. ]{1,20}\), the old version stay',
     'it is installed',
     'it is made in the background',
     'it is there and checked',
+    'it stood or was slow',
+    'its Flash is another kind',
+    'its Flash is not there',
+    'its Flash was not looked for',
     'its own window',
     'its window opens',
     'keep: ',
     'let go',
+    'let in again',
     'level: place, turn, vanity, water, shake',
     'listens to the controller only',
     'listens to the mouse as well',
@@ -801,11 +827,9 @@ $say = @(
     'no panel: the mouse cannot be kept off t',
     'no stand-in',
     'none that we know',
-    'nor can it be written \([-+0-9a-fx. ]{1,20}\)',
-    'nor can it be written to its end',
     'not now',
     'not understood, so the usual key counts:',
-    'nothing can be written beside swlpad\.ini',
+    'nothing has looked at the buttons in the',
     'notice: ',
     'off, as the game has it',
     'on, from the next time',
@@ -813,6 +837,12 @@ $say = @(
     'our arrow \(the game''s cursor is not read',
     'our button: ',
     'our hotbars for mouse and keyboard',
+    'our part is not loaded: Windows refuses ',
+    'our part is not loaded: its copy in swlp',
+    'our part is not loaded: swlpad_launcher\.',
+    'our part is too slow here, place [-+0-9a-fx. ]{1,20}: it le',
+    'our part needed [-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20} ms at most for a pictu',
+    'our part stays out, as Launcher=0 in swl',
     'overlay: [-+0-9a-fx. ]{1,20}x[-+0-9a-fx. ]{1,20} ctx1=[-+0-9a-fx. ]{1,20} rtv=[-+0-9a-fx. ]{1,20}',
     'parked: could not be switched on \([-+0-9a-fx. ]{1,20}\)',
     'parked: ready',
@@ -832,39 +862,55 @@ $say = @(
     'put back as it was',
     'report: ',
     'rumble: the controller takes no orders \(',
-    'so it was written in its place',
+    'settings: not saved after [-+0-9a-fx. ]{1,20} tries: ',
+    'settings: not saved: ',
+    'settings: saved with try [-+0-9a-fx. ]{1,20}, after [-+0-9a-fx. ]{1,20} ms',
+    'settings: swlpad\.ini can be read again',
+    'settings: swlpad\.ini is too long, only i',
+    'settings: swlpad\.ini: ',
+    'so our part is left out this time, and t',
+    'so our part stays out until there is ano',
     'somewhere else',
     'stage: off',
     'stage: on',
     'start by itself: ',
+    'started by hand',
+    'started by the launcher, after a click',
+    'started by the launcher, by itself',
+    'still waiting after 10 s: ',
     'stopped by an error: ',
     'swlpad in the launcher \(built ',
     'swlpad loaded in ',
-    'swlpad\.ini cannot be read \([-+0-9a-fx. ]{1,20}\)',
-    'swlpad\.ini cannot be replaced \([-+0-9a-fx. ]{1,20}\)',
+    'swlpad\.ini cannot be replaced \([-+0-9a-fx. ]{1,20}\), so it ',
     'swlpad\.ini could not be changed',
+    'swlpad\.ini was not changed: ',
     'swlpad_update\.exe did not start',
     'the UI''s memory is cleaned up while you ',
     'the UI''s memory: a clean-up was asked fo',
     'the UI''s memory: the place of the full c',
     'the UI''s memory: this client is not as e',
+    'the buttons in the Flash cannot be read',
     'the controller is let go, everything is ',
     'the game''s cursor',
     'the game''s own controls are set: no cont',
     'the game''s own controls: no controller i',
     'the keys of the game are known',
     'the last game did not close properly: as',
+    'the last start of the launcher with our ',
     'the launcher could not be started \([-+0-9a-fx. ]{1,20}\)',
     'the launcher did not stay open',
+    'the launcher has drawn nothing',
     'the launcher is as expected',
     'the launcher is open again',
-    'the launcher''s buttons cannot be read ye',
+    'the launcher stands in our part, place [-+0-9a-fx. ]{1,20}:',
     'the launcher''s own numbers for it: at [-+0-9a-fx. ]{1,20}, ',
     'the launcher''s window is there',
     'the line could not be copied',
     'the line is copied',
     'the line is offered',
     'the other button',
+    'the other game has ended: this one has t',
+    'the panel in the launcher: ',
     'the press was dropped',
     'the program that updates could not be st',
     'the question about the last game: ',
@@ -874,6 +920,7 @@ $say = @(
     'the taskbar',
     'the window is at [-+0-9a-fx. ]{1,20}, [-+0-9a-fx. ]{1,20}; the screen is free ',
     'there is an advertisement in the field b',
+    'there is no note to change',
     'this is the game''s DirectX 9 program: no',
     'this launcher is not as expected \(',
     'this one needs the button',
@@ -886,6 +933,7 @@ $say = @(
     'update: the program could not be started',
     'using ',
     'version ',
+    'was not left out',
     'wells: [-+0-9a-fx. ]{1,20} found in this place, travelling ',
     'wells: handed to the game, which asks be',
     'wells: that one is not in the client''s l',
@@ -909,6 +957,7 @@ $sayUi = @(
     'abilities: ',
     'agents: nothing came of ',
     'agents: the game opened its window, ours',
+    'away: you walked away \(',
     'bank: contents there, look ',
     'bank: the game shows us no contents',
     'buttons: ',
@@ -916,6 +965,7 @@ $sayUi = @(
     'buy: no answer yet',
     'cabal: ',
     'camera: the game does not move it any mo',
+    'chat: a line was not sent, its receiver ',
     'chat: command ',
     'chat: lines are sent ',
     'chat: lines go ',
@@ -978,15 +1028,20 @@ $sayUi = @(
     'person: no aiming, so it takes the pad',
     'person: no screen for the menu',
     'pets: the game offers no place to keep ',
+    'pointing at the group: as it was',
+    'pointing at the group: on',
     'popup: ',
     'quests: ',
     'quick items: ',
     'shop: the game''s window was not found, l',
+    'sizes for a small screen: ',
     'slots: buying for the ',
     'slots: the game offers for the ',
+    'small: asks about sizes for a small scre',
     'small: command ',
     'small: started, fonts: ',
     'small: the large UI takes over',
+    'small: the question about sizes waits, ',
     'started, potion icon ',
     'talk: the game''s window was not found, l',
     'talk: you walked away \(',
@@ -1027,7 +1082,7 @@ $patcher = @(
     @('Failed to download RDBHashes', 'the list of the game''s files could not be downloaded', $false),
     @('FileTree initialized', 'the list of the game''s files is there', $false)
 )
-$settings = 'AbilityBar|About|Addon|Addons|After|Ahead|Alone|Anew|AnewAll|AnewBack|Areas|Arrive|AskReport|Asked|AutoLoot|AutoReload|AutoRun|AutoStart|AutoUpdate|Back|Backdrop|Bar|BarPages|Big|BigStyle|Block|Blocks|Blows|BlowsStrength|Bones|Box|Buffs|ButtonHints|ButtonPictures|Buttons|Calls|CameraFollow|Cast|CastTarget|Casts|Chat|Checks|Clock|Cold|Colours|Commands|Cone|Consts|Copies|CopiesEarly|Cores|Cursor|DirectChat|DirectCommands|Distance|Distances|Dodge|DodgeTwice|Downloads|DpadDown|DpadLeft|DpadRight|DpadUp|Drop|EachBlock|EachPairs|Empty|Energy|EvenCamera|Every|Fade|Falls|Fetch|FindsStrength|First|Flag|Flat|Follow|Foresee|Fps|FreeCamera|FreeMouse|FrontEnd|Gather|Glow|Group|Groups|Grow|HUD|HandIn|Hash|Health|Height|Held|HideGame|Hits|HitsStrength|HoldBack|HoldLT|HoldRT|HoldStart|HoldTime|HoldTouch|HotbarTrial|Idle|IgnoreMouseButtons|Instance|InvertX|InvertY|JobStacks|KeepBlocks|KeepPics|KeepScene|KeepTarget|KeepTilt|KeepUi|Key|L|LB|LT|LateSweep|Latent|Launcher|LauncherNews|Least|LetGo|Limit|LimitFps|Lists|LoadSign|LoadWait|LockWait|Log|LogWait|LoginClip|Longer|Longest|LookCrowd|LookCurve|LookDeadzone|LookDetail|LookFar|LookGrass|LookLampFar|LookLamps|LookPeople|LookRange|LookSmall|LookSpeedX|LookSpeedY|LookStraight|LookSunGlow|LookTide|LookWater|Loot|Low|LowAt|Lumps|Map|MapBack|Math|Max|Measured|Menu|MenuSize|MenuStrength|Minutes|Missions|Mode|Money|Most|MoveDeadzone|Moved|Name|News|NoFreeze|Notice|Notices|Odds|OnceOnly|OneSweep|Opacity|Open|Options|Others|OurAgents|OurBank|OurCabal|OurClaims|OurCraft|OurDaily|OurGroups|OurInspect|OurLoot|OurLore|OurPerson|OurPopups|OurPrompts|OurShop|OurTalk|OurTrade|OurWardrobe|OurWorld|Outside|Overlay|PETS|Pairs|Party|Passes|Physics|PickUp|Ping|Pointer|PointerMode|PointerSpeed|Points|Query|Quests|R|RB|RT|Reads|Ready|Recommended|Record|ReplyKeys|RestFps|Resting|Rewards|Scale|Scratch|Session|Settings|Setup|Shade|ShaderRoom|Shakes|ShakesStrength|Shipped|Show|ShowMouse|SideBySide|Size|Slow|SmallCache|SmoothUI|Sort|SoundRoom|Sounds|Source|Sparks|Splash|Spot|Spread|Stacks|Start|Starts|State|Steps|Store|StoreMb|Strength|Style|TabTarget|TapLength|Target|TargetNpcs|TargetPlayers|TestVersions|TexKeep|TexKeepMb|TexLod|Text|TextSize|Texts|Time|Tips|Title|Told|Top|Touch|Tree|TriggerThreshold|Trim|TryBlows|TryFinds|TryHits|TryMenu|TryShakes|Twice|Unpack|Updates|Use|Views|Walk|Watch|WeaponEnergy|WeaponGauges|WheelRepeat|Width|Windows|XP|Xp|Zone|Zoom|ZoomOut|ZoomStick|auto|perf|status' # until here
+$settings = 'AbilityBar|About|Addon|Addons|After|Agents|Ahead|Alone|Anew|AnewAll|AnewBack|Areas|Arrive|AskReport|Asked|AutoLoot|AutoReload|AutoRun|AutoStart|AutoUpdate|Back|Backdrop|Bar|BarPages|Big|BigStyle|Block|Blocks|Blows|BlowsStrength|Bones|Box|Buffs|ButtonHints|ButtonPictures|Buttons|Calls|CameraFollow|Cast|CastTarget|Casts|Chat|Checks|Clock|Cold|Colours|Commands|Cone|Consts|Copies|CopiesEarly|Cores|Cursor|Day|DirectChat|DirectCommands|Distance|Distances|Dodge|DodgeTwice|Downloads|DpadDown|DpadLeft|DpadRight|DpadUp|Drop|EachBlock|EachPairs|Effects|Empty|Energy|EvenCamera|Every|Fade|Falls|Fetch|FindsStrength|First|Flag|Flat|Follow|Foresee|Fps|FreeCamera|FreeMouse|FrontEnd|Gather|Glow|Group|Groups|Grow|HUD|HandIn|Hash|Health|Height|Held|HideGame|Hits|HitsStrength|HoldBack|HoldLT|HoldRT|HoldStart|HoldTime|HoldTouch|HotbarTrial|Idle|IgnoreMouseButtons|Instance|InvertX|InvertY|JobStacks|KeepBlocks|KeepPics|KeepScene|KeepTarget|KeepTilt|KeepUi|Key|L|LB|LT|LateSweep|Latent|Launcher|LauncherNews|Least|LetGo|Limit|LimitFps|Lists|LoadCount|LoadSign|LoadWait|LockWait|Log|LogWait|LoginClip|Longer|Longest|LookCrowd|LookCurve|LookDeadzone|LookDetail|LookFar|LookGrass|LookLampFar|LookLamps|LookPeople|LookRange|LookSmall|LookSpeedX|LookSpeedY|LookStraight|LookSunGlow|LookTide|LookWater|Loot|Low|LowAt|Lumps|Map|MapBack|Math|Max|Measured|Menu|MenuSize|MenuStrength|Minutes|Missions|Mode|Money|Most|MouseButton|MoveDeadzone|Moved|Name|News|NoFreeze|Notice|Notices|Odds|OnceOnly|OneSweep|Opacity|Open|Options|Others|OurAgents|OurBank|OurCabal|OurClaims|OurCraft|OurDaily|OurGroups|OurInspect|OurLoot|OurLore|OurPerson|OurPopups|OurPrompts|OurShop|OurTalk|OurTrade|OurWardrobe|OurWorld|Outside|Overlay|PETS|Pairs|Party|Passes|Physics|PickUp|Ping|Pointer|PointerMode|PointerSpeed|Points|Query|Quests|R|RB|RT|Reads|Ready|Recommended|Record|ReplyKeys|RestFps|Resting|Rewards|Scale|Scratch|Session|Settings|Setup|Shade|ShaderRoom|Shakes|ShakesStrength|Shipped|Show|ShowMouse|SideBySide|Size|Slow|SmallCache|SmallScreen|SmoothUI|Sort|SoundRoom|Sounds|Source|Sparks|Splash|Spot|Spread|Stacks|Start|Starts|State|Steps|Store|StoreMb|Strength|Style|TabTarget|TapLength|Target|TargetNpcs|TargetPlayers|TestVersions|TexKeep|TexKeepMb|TexLod|Text|TextSize|Texts|Time|Tips|Title|Told|Top|Touch|Tree|TriggerThreshold|Trim|TryBlows|TryFinds|TryHits|TryMenu|TryShakes|Twice|Unpack|Updates|Use|Views|Walk|Watch|WeaponEnergy|WeaponGauges|WheelRepeat|Width|Windows|XP|Xp|Zone|Zoom|ZoomOut|ZoomStick|auto|perf|status' # until here
 $openAt = New-Object regex ('^((?:\d\d:\d\d:\d\d\.\d{3} )?(?:\[[a-z0-9]+\] )?(?:' + ($open -join '|') + '))(.+)$')
 function Hide-Words([string]$s) {
     $m = $openAt.Match($s)
@@ -1236,6 +1291,7 @@ function Write-Collected([string]$why) { # without that program
             foreach ($b in "$n.box", "launcher-$n.box") { $p = Join-Path $old $b; if (Test-Path -LiteralPath $p) { try { $v = New-Object byte[] 1248; $in = New-Object IO.FileStream $p, 'Open', 'Read', 'ReadWrite, Delete'; try { $k = $in.Read($v, 0, 1248) } finally { $in.Close() }; if ([Text.Encoding]::ASCII.GetString($v, 0, 7) -ceq 'SWLBOX1') { [Array]::Resize([ref]$v, $k); [IO.File]::WriteAllBytes((Join-Path $dir "boxes/$b"), $v) } } catch { $missed.Add("boxes/${b}: in use") } } }
         }
         Save 'logs/update.log' { $l = @(Read-Shared (Newest 'swlpad/update.log', 'swlpad/logs/update.log')); if ($l.Count) { Select-Lines $l $oursUpdate 300 } }
+        foreach ($i in 1..3) { $n = $i; Save "logs/update-$n.log" { $l = @(Read-Shared (Join-Path $Game "swlpad/logs/update-$n.log")); if ($l.Count) { Select-Lines $l $oursUpdate 300 } } }
         Save 'launcher.txt' { Select-Theirs (Read-Shared (Join-Path $Game 'Patcher.log')) $patcher 'launcher' '\[\w{1,30}\] (?:: )?' }
         $all = @(Get-ChildItem -LiteralPath $Game -Filter 'ClientLog.txt' -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath (Join-Path $Game 'OldLogs') -Filter 'ClientLog*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
         for ($i = 0; $i -lt [Math]::Min(5, $all.Count); $i++) { # the game's own log outlives taking the mod out, and our windows write into it: the last game, and those before it

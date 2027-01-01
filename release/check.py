@@ -37,6 +37,8 @@ for at, _, files in os.walk(root):
         if n.endswith(('.dll', '.exe')): dll(n, d)
         if n.endswith('.cmd') and re.search(rb'(?<!\r)\n', d): bad.append(n + ': its lines must end as on Windows, or it runs wrong there')
         if n.endswith(('.cmd', '.ps1', '.cs')) and re.search(rb'[^\0-\x7f]', d): bad.append(n + ': only plain letters, Windows PowerShell 5.1 reads others wrong')
+        if re.search(rb'-(ExecutionPolicy|ep|ex|exec)\s+\W?(Bypass|Unrestricted)|Set-ExecutionPolicy|PSExecutionPolicyPreference|Unblock-File', d.replace(b'\0', b''), re.I): bad.append(n + ': goes around the rule of Windows for scripts')
+        if n.endswith('.cmd') and not re.search(rb'echo (irm \S+/install\.ps1 \^\| iex|\^& \(\[scriptblock\]::Create\(\(irm \S+/install\.ps1\)\)\) -\w+)\r\n', d): bad.append(n + ': does not show the line to paste')
         for h in {m for m in re.findall(rb'(?:/home/|/Users/|C:\\Users\\)[\w.-]+', d) if m != b'/home/runner'}: bad.append('%s: the folder of a person (%s)' % (n, h.decode()))
 for n in ('install.sh', 'install.ps1', 'WINDOWS-install.cmd', 'WINDOWS-remove.cmd', 'WINDOWS-report.cmd', 'mod/faultrep.dll', 'mod/swlpad_core.dll', 'mod/swlpad_launcher.dll', 'mod/swlpad_update.exe', 'mod/ui/SwlPad/SwlPadBar.swf', 'mod/ui/SwlPad/SwlPadLogin.swf', 'mod/ui/SwlPad/SwlPadSmall.swf', 'mod/ui/SwlPad/SwlPadDesk.swf', 'mod/ui/SwlPad/SwlPadMove.swf', 'mod/swlpad.version', 'licences/lua.txt', 'licences/swlpad.txt'):
     if n not in names: bad.append(n + ' is missing')
