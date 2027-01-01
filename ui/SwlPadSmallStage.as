@@ -30,7 +30,7 @@ class SwlPadSmallStage {
     static function does(host:SwlPadSmall, w:Array, id:Number):String { // "", why not, or undefined: later
         if (w[0] != "page") return "not known here"; if (w[1] == "close") { close(host); return ""; } var k:Number = Number(w[2]) - 1; var S:Object = slots(); var M:Object = host.move;
         if (w[1] == "open") {
-            close(host); ours = true; if (w[2] == "setup") { host.setup.show(true); return host.setup.open ? "" : "it does not open"; }
+            var other:Boolean = w[2] == "setup" || w[2] == "slots" || w[2] == "move"; if (other || !host.page.open) close(host); ours = true; if (w[2] == "setup") { host.setup.show(true); return host.setup.open ? "" : "it does not open"; }
             if (w[2] == "slots") { if (!host.desk() || S == undefined) return "no hotbars of ours"; S.show(); return S.open ? "" : "the hotbars are not ready"; }
             if (w[2] == "move") { host.moving(""); if (host.wants == undefined) return "the game has to be started anew once"; waits = id; return undefined; }
             return SwlPadSmallDev.does(host, w);

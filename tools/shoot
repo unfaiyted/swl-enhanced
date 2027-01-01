@@ -2,7 +2,8 @@
 """The director: goes through the scenes for the README with you, films and takes pictures. docs/showcase.md
 
   tools/shoot                  begins, or goes on where the last time stopped. Then everything is on the card in the game
-  tools/shoot best             only the ten best that are still missing
+  tools/shoot best             only the best ones that are still missing
+  tools/shoot mouse            only what is played with mouse and keyboard; tools/shoot controller: only the rest
   tools/shoot list             all scenes: who, how long, where, what is taken
   tools/shoot check            is all here that filming needs? Makes a second of film of its own to see
   tools/shoot sheet            one page with everything taken, and pictures out of every film
@@ -13,7 +14,8 @@
   tools/shoot add SCENE FILE   a picture you took yourself, as of the launcher
   tools/shoot forget SCENE     as if it had not been taken; its files go to "old"
 
-In the game: Create + D-pad up goes on (begin, done, next), Create + D-pad down does the scene again. Or typed: /take /done /again /skip /cut, /scenes and /scenes NUMBER.
+In the game: Create + D-pad up goes on (begin, done, next), Create + D-pad down does the scene again. With mouse and keyboard: F8 and Shift+F8. Or typed: /take /done /again /skip /cut, /scenes and /scenes NUMBER.
+Changing between the ways to play is up to you: the card asks for it and waits, and at the end it says how to get back.
 SHOOT_OUT: where films and pictures go, ~/Videos/swl-showcase if not set. STAGE_DIR: the folder of the addon "stage". SHOOT_CODER=x264: without the graphics card's encoder."""
 import configparser, fcntl, json, mmap, os, re, shutil, signal, struct, subprocess, sys, threading, time
 from pathlib import Path
@@ -21,7 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent; HOME = Path.home()
 DIR = Path(os.environ.get("STAGE_DIR") or HOME / ".local/share/Steam/steamapps/common/Secret World Legends/swlpad/addons/stage")
 OUT = Path(os.environ.get("SHOOT_OUT") or HOME / "Videos/swl-showcase"); LIST = Path(os.environ.get("SHOOT_LIST") or ROOT / "tools/scenes.txt"); DOCS = Path(os.environ.get("SHOOT_DOCS") or ROOT)
 RING = Path(f"/dev/shm/swlpad-film-{os.getpid()}"); PLACES, FIRST = 6, 65536; FPS = 60; KINDS = {1: "rgb0", 2: "bgr0", 3: "x2bgr10le"}  # as in addons/stage/film.h
-GO, AGAIN = "Create + D-pad up", "Create + D-pad down"
+MODES = {"controller": ({0}, "With a controller", "/padmode controller", "a controller"), "own": ({2}, "With the game's own controls", "/padmode game", "the game's own controls"), "extra": ({3}, "The game's own controls, with extra hotbars", "/padmode extra", "the game's own controls and extra hotbars"),
+         "hotbars": ({1}, "Our hotbars, with mouse and keyboard", "/padmode hotbar", "our hotbars"), "any": ({0, 1, 2, 3}, "", "", "")}  # the numbers are those of AddonStageState.mode: what the game says, what stands below a picture, how to get there, what it is called
+KINDS_OF_PAGE = (("mouse", "For everybody, and with mouse and keyboard"), ("play", "With a controller: playing"), ("windows", "With a controller: windows"), ("settings", "With a controller: hotbar and settings"))
 
 
 def die(s): print("shoot:", s, file=sys.stderr); sys.exit(1)
@@ -35,20 +39,32 @@ class Scene:
         self.name, self.no = name, no; g = s.get; bad = lambda why: die(f"{LIST.name}, [{name}]: {why}")
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", name): bad("a name of small letters, digits and -")
         self.title, self.place, self.who, self.say, self.take, self.begin, self.end, self.caption, self.page = (g(k, "").strip() for k in ("title", "place", "who", "say", "take", "begin", "end", "caption", "page"))
-        try: self.best, self.before, self.after, self.length, self.minutes = s.getboolean("best"), float(g("before")), float(g("after")), int(g("length")), float(g("minutes"))
+        try: self.best, self.before, self.after, self.length = s.getboolean("best"), float(g("before")), float(g("after")), int(g("length"))
         except ValueError as e: bad(e)
-        self.small = g("small"); self.steps = [l.split() for l in g("steps", "").splitlines() if l.strip()]
-        for k, v, may in (("who", self.who, "tool you hand"), ("take", self.take, "clip picture steps"), ("begin", self.begin, "button fight loot talk handed"), ("end", self.end, "button fight loot talk"), ("page", self.page, "play windows settings none")):
+        self.mode = g("mode", "controller").strip(); self.pointer = s.getboolean("pointer", False); self.small = g("small"); self.steps = [l.split() for l in g("steps", "").splitlines() if l.strip()]
+        for k, v, may in (("who", self.who, "tool you hand"), ("take", self.take, "clip picture steps"), ("begin", self.begin, "button fight loot talk handed"), ("end", self.end, "button fight loot talk"), ("page", self.page, "play windows settings mouse none"), ("mode", self.mode, " ".join(MODES))):
             if v not in may.split(): bad(f"{k} is one of: {may}")
         if not (self.title and self.say and self.place): bad("title, place and say are needed")
         if len(self.say) > 260: bad("say is too long for the card")
         if not (1 <= self.length <= 60 and 0 <= self.before <= 10 and 0 <= self.after <= 10): bad("length 1 to 60, before and after 0 to 10")
         if (self.who == "tool") != bool(self.steps): bad("steps are for the tool, and it needs some")
         for w in self.steps:
-            if w[0] not in ("open", "press", "look", "hold", "wait", "shot", "close") or (w[0] in ("open", "press", "hold", "wait", "shot")) != (len(w) > 1): bad("not a step: " + " ".join(w))
+            if w[0] not in ("open", "press", "look", "hold", "wait", "shot", "close", "page") or (w[0] in ("open", "press", "hold", "wait", "shot", "page")) != (len(w) > 1): bad("not a step: " + " ".join(w))
+            if w[0] not in ("wait", "shot") and (w[0] == "page") != (self.mode != "controller"): bad(f"not with this way to play: {' '.join(w)}")
         spec(self.small); self.shots = {w[1]: " ".join(w[2:]) for w in self.steps if w[0] == "shot"}
-        if self.who == "tool": self.minutes = round((sum(int(w[1]) for w in self.steps if w[0] == "wait") / 1000 + len(self.steps) * .12 + 5) / 60, 1)
+        self.secs = sum(int(w[1]) for w in self.steps if w[0] == "wait") / 1000 if self.who == "tool" else self.before + self.length + self.after if self.take == "clip" and self.who == "you" else 0  # how long it lasts at most; the way there nobody knows
     def files(self): return ([self.name + ".mp4"] if self.take == "clip" and self.who != "hand" else [self.name + ".png"] if self.take == "picture" or self.who == "hand" else []) + [s + ".png" for s in self.shots]
+
+ARROW = ["#", "##", "#.#", "#..#", "#...#", "#....#", "#.....#", "#......#", "#.......#", "#........#", "#.....#####", "#..#..#", "#.# #..#", "##  #..#", "#    #..#", "     #..#", "      ##"]
+def arrow(pic, size, at):
+    """the pointer into one picture: Windows draws it over the game, so the film has none. at: as pointer() in addons/stage/addon.cpp gives it; 0 is none. White and black are the same bytes in every kind of picture we get"""
+    if not at & 1: return
+    w, h = size; x0, y0, k = (at >> 17) * w // 32768, (at >> 1 & 32767) * h // 32768, max(1, round(h / 720))
+    for r, line in enumerate(ARROW):
+        for y in range(y0 + r * k, min(h, y0 + (r + 1) * k)):
+            for m in re.finditer(r"#+|\.+", line):
+                a, b = (min(w, x0 + c * k) for c in m.span())
+                if b > a: pic[(y * w + a) * 4:(y * w + b) * 4] = (b"\0\0\0\xff" if m[0][0] == "#" else b"\xff" * 4) * (b - a)
 
 def spec(text):  # "1-9 w640 0.2,0.5,0.6,0.5": from, to, width, what of the picture
     o = {"from": 0.0, "to": 7.0, "w": 640, "crop": None}
@@ -105,6 +121,8 @@ class Game:
         w = self.s.get("text") or self.s.get("why") or "no reason given"
         return "names cannot be hidden: our chat window has to be on, and nothing half written in it" if w.startswith("clean is not possible") else w
     def num(self, k): return int(self.s.get(k) or 0)
+    def mode(self): return next((m for m, v in MODES.items() if self.num("mode") in v[0]), "controller")
+    def keys(self): return ("Create + D-pad up", "Create + D-pad down") if self.num("mode") == 0 else ("F8", "Shift+F8")  # go on, again
     def card(self, **k):
         k = {a: str(b).replace("\n", " ") for a, b in k.items()}
         if k == self.told: return
@@ -121,7 +139,8 @@ def coder():  # the graphics card's own encoder costs the game next to nothing
 
 class Film:
     """From the addon's pictures to a row of files of one second each, of which old ones go while nothing has happened yet. Its clock begins with the film"""
-    def __init__(self, game, how):
+    def __init__(self, game, how, pointer=False):
+        self.pointer = pointer
         w, h = (int(x) for x in game.s["size"].split("x"))
         if w < 16 or h < 16: raise Trouble("the game's picture is not known yet")
         self.game, self.size, self.how = game, (w, h), how; self.place = (w * h * 4 + 65535) & ~65535; self.last = -1; self.now = 0.0; self.bad = ""; self.ends = False; self.ff = None; self.seen = time.monotonic(); self.keep = 0; self.gap = 0.0
@@ -145,6 +164,7 @@ class Film:
                 ms = struct.unpack_from("<I", self.m, 32 + (tail % PLACES) * 8)[0]; to = round(ms * FPS / 1000)
                 if self.ff is None: self.start()
                 at = FIRST + (tail % PLACES) * self.place; pic = v[at:at + n]
+                if self.pointer: arrow(pic, self.size, struct.unpack_from("<I", self.m, 32 + PLACES * 8 + (tail % PLACES) * 4)[0])
                 for _ in range(max(0, min(to - self.last, FPS * 20)) if self.last >= 0 else to + 1): self.ff.stdin.write(pic)  # a picture for every 60th of a second; where the game was slower, the same once more
                 pic.release(); self.last = max(self.last, to); self.gap = max(self.gap, ms / 1000 - self.now); self.now = ms / 1000; self.seen = time.monotonic(); struct.pack_into("<I", self.m, 24, tail + 1)
                 if self.keep and self.last % FPS == 0: self.prune(self.now - self.keep)
@@ -192,10 +212,15 @@ def png(game, name):
 # ---------- the evening ----------
 class Shoot:
     FLAG = {"fight": 1, "loot": 2, "talk": 4}; WORDS = {"fight": "the fight", "loot": "the loot", "talk": "the conversation", "handed": "the report"}
-    def __init__(self, all_, only_best):
-        self.all, self.list = all_, [s for s in all_ if s.who != "hand" and (s.best or not only_best)]; self.taken = Taken(); self.how = coder(); self.film = None; self.left = {}; self.old = None; self.g = Game()
+    def __init__(self, all_, which):
+        self.all, self.list = all_, [s for s in all_ if s.who != "hand" and (not which or (s.best if which == "best" else (s.mode == "controller") == (which == "controller")))]; self.taken = Taken(); self.how = coder(); self.film = None; self.left = {}; self.old = None; self.g = Game()
         if not self.g.send("shoot on"): die(self.g.why())
-        self.old = tuple(self.g.num(k) for k in ("go", "again", "words"))
+        self.old = tuple(self.g.num(k) for k in ("go", "again", "words")); self.first = self.g.mode()
+    def other(self, s): return self.g.num("mode") not in MODES[s.mode][0]
+    def change(self, s):  # nobody's settings are changed for them, and so nothing has to be put back if this ends in the middle
+        left = [x for x in self.list if x.mode == s.mode and not self.taken.has(x)]; n = len(left) or 1
+        self.g.card(no="", title=f"Play with {MODES[s.mode][3]}", place=s.place, best=0, say=f"Type {MODES[s.mode][2]} in the chat. You choose it, this tool never does. It goes on by itself once that is so.", state="change", note=f"{n} scene{'s are' if n > 1 else ' is'} waiting for it. At the end you hear how to get back.", next="/skip: leave these out for now     /cut: enough")
+    def back(self): now = self.g.mode(); return f"You began with {MODES[self.first][3]}. To get back, type {MODES[self.first][2]}" if now != self.first else ""
     def asked(self):  # what the player wants now: go, again, done, skip, cut, scenes ...; "" nothing. One at a time
         self.g.send("state"); now = tuple(self.g.num(k) for k in ("go", "again", "words")); was, self.old = self.old, now
         if now[2] != was[2]:
@@ -224,16 +249,17 @@ class Shoot:
             if not any(w in self.g.why() for w in ("busy", "front")) or time.monotonic() > end: raise Trouble(self.g.why())
             time.sleep(.3)
         files, left = [], []; skip = False
-        if s.take == "clip": self.film = Film(self.g, self.how)
+        if s.take == "clip": self.film = Film(self.g, self.how, s.pointer)
         self.pause(.3); a = self.film.now if self.film else 0
         for w in s.steps:
-            if w[0] in ("open", "close", "hold"): skip = False
+            first = w[0] in ("open", "close", "hold") or w[:2] in (["page", "open"], ["page", "close"])
+            if first: skip = False
             if skip: continue
             if w[0] == "wait": self.pause(int(w[1]) / 1000); continue
             if w[0] == "shot": self.g.send("state"); self.on(); png(self.g, w[1]); files.append(w[1] + ".png"); continue
             for k in range(int(w[2]) if w[0] == "press" and len(w) > 2 else 1):
                 if not self.g.send("press look" if w[0] == "look" else " ".join(w[:2]) if w[0] == "press" else " ".join(w)):
-                    why = self.g.why(); self.g.send("state"); self.on(); left.append(f"{' '.join(w)}: {why}"); skip = w[0] == "open"; break
+                    why = self.g.why(); self.g.send("state"); self.on(); left.append(f"{' '.join(w)}: {why}"); skip = first and "open" in w[:2]; break
                 if w[0] == "press": time.sleep(.13)
         if skip and not files: raise Trouble(left[-1])
         if self.film:
@@ -246,7 +272,7 @@ class Shoot:
             if time.monotonic() > end or "front" not in self.g.why() and "ended" not in self.g.why(): raise Trouble(self.g.why())
             time.sleep(.3)
         if s.take == "picture": self.g.send("state"); self.on(); png(self.g, s.name); self.quiet(); self.taken.put(s, [s.name + ".png"]); return ""
-        self.film = f = Film(self.g, self.how); start = stop = wrote = None; bit = self.FLAG.get(s.begin, 0); over = self.FLAG.get(s.end, 0)
+        self.film = f = Film(self.g, self.how, s.pointer); GO, AGAIN = self.g.keys(); start = stop = wrote = None; bit = self.FLAG.get(s.begin, 0); over = self.FLAG.get(s.end, 0)
         end = time.monotonic() + 5
         while f.now < .2:  # until pictures really come
             self.asked(); self.on()
@@ -284,12 +310,24 @@ class Shoot:
     def tell(self):
         rows = [f"{'+' if self.taken.has(s) else '*' if s.best else '-'} {s.no} {s.title}" for s in self.all if s.who != "hand"]
         for i in range(0, len(rows), 3): self.g.send("say " + ",   ".join(rows[i:i + 3]))
-        self.g.send("say + is taken, * one of the best ten. /scenes and a number goes to that one")
+        self.g.send("say + is taken, * one of the best. /scenes and a number goes to that one")
+    def to(self, w):  # "scenes 5": that one. Without a number: says them all
+        t = find(self.all, w[6:].strip()) if w[6:].strip() else None
+        if t and t.who != "hand": return t
+        self.tell(); return None
     def run(self):
         s = next((x for x in self.list if not self.taken.has(x)), None)
         if not s: self.g.send("say Everything is taken. /scenes and a number are for tools/shoot when something is missing"); print("shoot: everything is taken. tools/shoot sheet shows it; tools/shoot forget SCENE takes one anew"); return
         saved = flow = False; note = ""; bad = False; print(f"shoot: {sum(self.taken.has(x) for x in self.list)} of {len(self.list)} are taken. Go to the game, everything else is on the card there"); go = ""
         while s:
+            self.g.beat()
+            if not saved and self.other(s):
+                flow = saved = bad = False; note = go = ""; self.change(s); w = self.asked(); time.sleep(.1)
+                if w == "skip": s = next((x for x in self.list if x.mode != s.mode and not self.taken.has(x)), None)
+                elif w.startswith("scenes"): s = self.to(w) or s
+                elif not self.other(s): self.rest(2)  # the interface for it is just being loaded
+                continue
+            GO, AGAIN = self.g.keys()
             if not flow and not go:
                 n = sum(1 for _ in self.along(s)); more = f"{n} scenes go by themselves now, one after the other. " if s.who == "tool" and n > 1 and not saved else ""
                 self.card(s, "saved" if saved else "trouble" if bad else "ready", (more + note).strip(), f"{GO}: next, {n.title}     {AGAIN}: once more     /cut: enough" if saved and (n := self.next(s)) else f"{GO}: that was all     {AGAIN}: once more" if saved else f"{GO} or /take: begin     /skip: another one     /cut: enough")
@@ -297,9 +335,8 @@ class Shoot:
             else: w, go, flow = go or "go", "", False
             if not w: continue
             if w.startswith("scenes"):
-                t = find(self.all, w[6:].strip()) if w[6:].strip() else None
-                if t and t.who != "hand": s, saved, bad, note = t, False, False, "Taken already. A new one takes its place." if self.taken.has(t) else ""
-                else: self.tell()
+                t = self.to(w)
+                if t: s, saved, bad, note = t, False, False, "Taken already. A new one takes its place." if self.taken.has(t) else ""
                 continue
             if w == "skip" or (saved and w in ("go", "done")): t = self.next(s); note, bad = "", False; s, saved = (t if t is not s else None) if t or saved or self.taken.has(s) else s, False; continue
             if w == "done": continue
@@ -315,12 +352,12 @@ class Shoot:
             if s.who == "tool" and (saved or not self.touched(note)):  # one confirmation for all that follow here
                 t = next(iter(list(self.along(s))[1:]), None)
                 if t: s, saved, bad, note, flow = t, False, False, "", True; self.rest(.8)
-        self.g.card(no="", title="That is all", say="Every scene is taken. Nothing is filmed any more, and your names are back.", state="saved", note="In a terminal: tools/shoot sheet, then tools/shoot make. Look at every picture before you use it.", next=""); self.rest(6); print("shoot: that was the last one. Next: tools/shoot sheet")
+        self.g.card(no="", title="That is all", say=(f"{n} scene{'s are' if n > 1 else ' is'} left out; tools/shoot goes on with them another day. " if (n := sum(not self.taken.has(x) for x in self.list)) else "Every scene is taken. ") + "Nothing is filmed any more, and your names are back.", state="saved", note="In a terminal: tools/shoot sheet, then tools/shoot make. Look at every picture before you use it.", next=self.back()); self.rest(6); print("shoot: that was the last one. Next: tools/shoot sheet")
     def touched(self, why): return "you " in why.lower() or "front" in why or "ended" in why
     def along(self, s):  # this one and those of the tool that follow it, still missing
         yield s
         for x in self.list[self.list.index(s) + 1:] if s in self.list else []:
-            if x.who != "tool": return
+            if x.who != "tool" or x.mode != s.mode: return
             if not self.taken.has(x): yield x
     def rest(self, secs):
         end = time.monotonic() + secs
@@ -328,12 +365,15 @@ class Shoot:
             if self.asked() == "again": return
             time.sleep(.1)
     def over(self):
-        for f in (self.quiet, lambda: self.g.send("shoot off", 5)):
+        def says():
+            self.quiet(); self.g.send("state", 5); b = self.back()
+            if b: print("shoot: " + b); self.g.send("say " + b, 5)
+        for f in (says, lambda: self.g.send("shoot off", 5)):
             try: f()
             except (Cut, OSError): pass
         RING.unlink(missing_ok=True); shutil.rmtree(OUT / ".film", ignore_errors=True)
 
-def shoot(best):
+def shoot(which):
     OUT.mkdir(parents=True, exist_ok=True); lock = open(OUT / ".lock", "w")
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: die("it is running already, in another terminal")
@@ -342,7 +382,7 @@ def shoot(best):
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(sig, ends)  # also when the terminal is closed
     for f in Path("/dev/shm").glob("swlpad-film-*"):  # of one that was killed
         if f.name[12:].isdigit() and not Path(f"/proc/{f.name[12:]}").exists() and f.stat().st_uid == os.getuid(): f.unlink()
-    try: S = Shoot(scenes(), best); S.run()
+    try: S = Shoot(scenes(), which); S.run()
     except Cut as e: print("shoot: stopped" + (f", {e}" if str(e) else "") + ". What is taken stays; tools/shoot goes on")
     except KeyboardInterrupt: print("\nshoot: stopped. What is taken stays; tools/shoot goes on")
     finally:
@@ -366,11 +406,12 @@ def check():
     print("the addon: " + ("runs" if (DIR / "done.txt").exists() else "installed, but the game is not running or it is off" if (DIR / "addon.dll").exists() else "not installed: ./install.sh stage")); print(f"films and pictures go to {OUT}, {shutil.disk_usage(OUT).free // 2**30} GB free"); sys.exit(0 if ok and "libwebp_anim" in enc and free > 60 else 1)
 
 def table():
-    all_, T = scenes(), Taken(); place = ""
+    all_, T = scenes(), Taken(); place = mode = ""
     for s in all_:
+        if s.mode != mode: mode = s.mode; print(f"\n== {MODES[mode][1] or 'By hand'}" + (f": {MODES[mode][2]}" if MODES[mode][2] else ""))
         if s.place != place: place = s.place; print(f"\n{place}")
-        print(f" {s.no:3} {'*' if s.best else ' '} {s.name:12} {s.title:42} {s.who:5}{(str(round(s.length + s.before)) + ' s') if s.take == 'clip' else 'picture':9}{'taken ' + T.of[s.name]['at'] if T.has(s) else ''}")
-    m = lambda l: round(sum(s.minutes for s in l)); print(f"\n{len(all_)} scenes, about {m(all_)} minutes with the way; the {sum(s.best for s in all_)} marked * alone about {m([s for s in all_ if s.best])}. {sum(T.has(s) for s in all_)} are taken")
+        print(f" {s.no:3} {'*' if s.best else ' '} {s.name:15}{s.title:44} {s.who:5}{(str(round(s.secs)) + ' s') if s.secs else 'picture':9}{'taken ' + T.of[s.name]['at'] if T.has(s) else ''}")
+    m = lambda l: "%d:%02d" % divmod(round(sum(s.secs for s in l)), 60); print(f"\n{len(all_)} scenes. They last {m(all_)} minutes at most, {m([s for s in all_ if s.best])} of them the {sum(s.best for s in all_)} best, marked *; without the ways, the confirming and second tries. {sum(T.has(s) for s in all_)} are taken")
 
 def frames(s, T, every=None):  # labelled pictures out of what was taken
     o = []; d = OUT / ".sheet"; d.mkdir(exist_ok=True)
@@ -415,24 +456,25 @@ def pictures(s):  # [(file, caption)] of a scene: its film first
     o = [(s.name + "-clip.webp", s.caption)] if s.take == "clip" and s.who != "hand" else [(s.name + ".webp", s.caption)] if s.take == "picture" or s.who == "hand" else []
     for i, (n, words) in enumerate(s.shots.items()): o.append((n + ".webp", words or (s.caption if not i else n.replace("-", " ").capitalize())))
     return o
+def under(s, c): return c + (f"<br><sub>{MODES[s.mode][1]}</sub>" if MODES[s.mode][1] else "")  # every picture says how it was played
 def grid(cells): 
     if not cells: return ""
     row = lambda c: "| " + " | ".join(c + [""] * (2 - len(c))) + " |"; o = ["| | |", "|:---:|:---:|"] + [row(cells[i:i + 2]) for i in range(0, len(cells), 2)]; return "\n".join(o) + "\n"
 def page():
     """README: what is between the marks <!-- shoot:play --> and <!-- /shoot -->, only pictures that are there. docs/gallery.md: all of them, with a word where one is still missing"""
     all_ = scenes(); there = lambda f: (DOCS / "docs/pictures" / f).exists(); r = DOCS / "README.md"; t = r.read_text(); old = t.split("<!-- shoot:")[0]; some = False
-    for kind, head in (("play", "Playing"), ("windows", "Windows"), ("settings", "Hotbar, settings, addons")):
-        cells = [f"![{c}](docs/pictures/{f})<br>{c}" for s in all_ if s.page == kind for f, c in pictures(s)[:1] if there(f) and f"docs/pictures/{f})" not in old]; m = re.compile(rf"(<!-- shoot:{kind} -->\n).*?(<!-- /shoot -->)", re.S)
+    for kind, head in KINDS_OF_PAGE:
+        cells = [f"![{c}](docs/pictures/{f})<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s)[:1] if there(f) and f"docs/pictures/{f})" not in old]; m = re.compile(rf"(<!-- shoot:{kind} -->\n).*?(<!-- /shoot -->)", re.S)
         if not m.search(t): die(f"README.md has no place for {kind}")
         some |= bool(cells); more = "More pictures: [docs/gallery.md](docs/gallery.md)\n\n" if some and kind == "settings" else ""; t = m.sub(lambda x: x[1] + (f"\n**{head}**\n\n{grid(cells)}\n" if cells else "\n" if more else "") + more + x[2], t)
     r.write_text(t); o = ["# Gallery\n\nTaken in the running game with [`tools/shoot`](showcase.md), which also writes this page. Names of people are replaced.\n"]
-    for kind, head in (("play", "Playing"), ("windows", "Windows"), ("settings", "Hotbar, settings, addons")):
-        cells = [f"![{c}](pictures/{f})<br>{c}" if there(f) else f"*still to be taken*<br>{c}" for s in all_ if s.page == kind for f, c in pictures(s)]; o.append(f"## {head}\n\n{grid(cells)}")
+    for kind, head in KINDS_OF_PAGE:
+        cells = [f"![{c}](pictures/{f})<br>{under(s, c)}" if there(f) else f"*still to be taken*<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s)]; o.append(f"## {head}\n\n{grid(cells)}")
     (DOCS / "docs/gallery.md").write_text("\n".join(o))
 
 def main(a):
     c, a = a[0] if a else "", a[1:]
-    if c in ("", "best"): return shoot(c == "best")
+    if c in ("", "best", "mouse", "controller"): return shoot(c)
     if c in ("-h", "--help", "help"): return print(__doc__)
     if c == "list": return table()
     if c == "check": return check()

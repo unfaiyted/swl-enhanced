@@ -37,9 +37,9 @@ static bool step(pad::Menu& m, const XINPUT_GAMEPAD& g, DWORD tick, bool front, 
     if ((s.live != 0) != was) log(s.live ? "stage: on%s" : "stage: off%s, %s", s.live == 2 ? ", clean" : s.live == stage::PLAYING ? ", names hidden while the player plays" : "", s.why); was = s.live != 0; g_live = s.live;
     AcquireSRWLockExclusive(&g_lock); auto& o = g_state; auto n = stage::screen(m.open); o.mode = g_mode; o.live = s.live; o.screen = m.open; lstrcpynA(o.name, n ? n->name : m.open ? "other" : "", sizeof o.name); o.ready = s.ready(tick); o.front = front; o.held = s.side; o.shooting = s.shooting; o.go = s.go; o.again = s.again; o.writing = typing::g_on != 0; o.flags = s.live == stage::PLAYING ? s.ui.flags : 0; o.handed = s.live == stage::PLAYING ? s.ui.handed : 0; lstrcpynA(o.why, s.why, sizeof o.why); ReleaseSRWLockExclusive(&g_lock); return s.owns();
 }
-// With mouse and keyboard, every time round: no controller is read, and the director's two buttons are F9 and Shift+F9, which the game has on nothing
+// With mouse and keyboard, every time round: no controller is read, and the director's two buttons are F8 and Shift+F8, which the game has on nothing (F9 writes your place into the chat, F10 and F11 are taken, too)
 static void small(pad::Menu& m, DWORD tick, bool front, bool world, bool idle, void (*log)(const char*, ...)) {
-    auto& s = g_stage; auto down = [](int vk) { return GetAsyncKeyState(vk) < 0; }; s.keys(front && s.shooting && down(VK_F9) ? down(VK_SHIFT) ? 2 : 1 : 0);
+    auto& s = g_stage; auto down = [](int vk) { return GetAsyncKeyState(vk) < 0; }; s.keys(front && s.shooting && down(VK_F8) ? down(VK_SHIFT) ? 2 : 1 : 0);
     static const XINPUT_GAMEPAD none = {}; step(m, none, tick, front, world, idle, false, log, true); if (*s.order) { if (g_order) g_order(s.order, (int)s.pages); s.order[0] = 0; }
 }
 }
