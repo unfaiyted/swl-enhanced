@@ -30,7 +30,7 @@ class SwlPadRemind {
         if (s != m.agents) m.agents = s; if (n > 0) tell(n == 1 ? "An agent is back from a mission" : n + " agents are back from their missions");
     }
     static function purse(c:Object):Void {
-        var i:Number; if (caps == undefined) { caps = []; var T:Object = _global.Enums.Token; var U:Object = _global.com.GameInterface.Utils; if (U.GetGameTweak == undefined) U = _global.com.GameInterface.UtilsBase; for (i = 0; i < MONEY.length; i++) { var t:Number = T["e_" + MONEY[i]]; var name:String = t == undefined ? "" : c.GetTokenCapTweakName(t); var cap:Number = name == undefined || name == "" ? 0 : Number(U.GetGameTweak(name)); if (cap > 0) caps.push([t, cap]); } return; }
+        var i:Number; if (caps == undefined) { caps = []; var T:Object = _global.Enums.Token; var U:Object = _global.com.GameInterface; U = U.Utils.GetGameTweak != undefined ? U.Utils : U.UtilsBase; for (i = 0; i < MONEY.length; i++) { var t:Number = T["e_" + MONEY[i]]; var name:String = t == undefined ? "" : c.GetTokenCapTweakName(t); var cap:Number = name == undefined || name == "" ? 0 : Number(U.GetGameTweak(name)); if (cap > 0) caps.push([t, cap]); } return; }
         var said:Object = memory().said; for (i = 0; i < caps.length; i++) { var k:String = "t" + caps[i][0]; var v:Number = Number(c.GetTokens(caps[i][0])); var of:Number = caps[i][1]; if (said[k]) { if (v < of * LESS) said[k] = false; continue; } if (!(v >= of * NEAR)) continue; said[k] = true; tell(com.Utils.LDBFormat.LDBGetText("Tokens", "Token" + caps[i][0]) + (v >= of ? ": you cannot keep more, spend some" : ": nearly as much as you can keep")); return; }
     }
     static function night():Void {
