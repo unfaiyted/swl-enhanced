@@ -3,6 +3,7 @@
 ## Not released
 
 - **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
+- **The launcher keeps its mouse until we are sure of it.** As long as our part has not recognized the launcher's window, it does not touch a single click. If that takes longer than 10 seconds, `swlpad_launcher.log` says what is missing.
 
 ## 0.1.0-pre.11, 2027-01-01
 

@@ -223,16 +223,16 @@ static bool canvas() {
     g_paper = (uint32_t*)p; for (int i = 0; i < launch::WORDS; i++) if (!ink(i, launch::words[i])) return false;
     g_px = (uint32_t*)p; return true;
 }
-static int g_fit; // 1: the Flash is the one we know
+static int g_fit, g_looks; // fit: 1, the Flash is the one we know. looks: how often it was read for that
 static bool fits(void* m) {
-    if (g_fit) return g_fit > 0; static DWORD next, begun; DWORD now = GetTickCount(); if (!begun) begun = now; if (!due::at(now, next)) return false; next = now + 250;
+    if (g_fit) return g_fit > 0; static DWORD next; const DWORD now = GetTickCount(); if (!due::at(now, next)) return false; next = now + 250; g_looks++;
     char kind[launch::PLACES]; double v[launch::PLACES]; char n[launch::NAME]; float want; int bad; for (int i = 0; i < launch::PLACES; i++) { launch::placeOf(i, n, sizeof n, &want); kind[i] = ask(m, n, &v[i]); }
     int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; logf_("the launcher is as expected"); return true; }
     static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("%s is at %.2f and not at %.2f: another launcher, nothing is done here", n, v[bad], want); g_fit = -1; InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
-    static bool told; if (!r && !told && now - begun > 30000) { told = true; logf_("the launcher's buttons cannot be read yet"); } return false;
+    return false;
 }
 static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
-    MSG* m = (MSG*)l; RECT r; if (code != HC_ACTION || taken != PM_REMOVE || g_off || m->hwnd != g_wnd || m->message < WM_MOUSEFIRST || m->message > WM_MOUSELAST || !GetWindowRect(m->hwnd, &r)) return CallNextHookEx(0, code, taken, l);
+    MSG* m = (MSG*)l; RECT r; if (code != HC_ACTION || taken != PM_REMOVE || g_off || g_fit <= 0 /* not the Flash we know, or not yet: the launcher gets its mouse as if we were not there */ || m->hwnd != g_wnd || m->message < WM_MOUSEFIRST || m->message > WM_MOUSELAST || !GetWindowRect(m->hwnd, &r)) return CallNextHookEx(0, code, taken, l);
     const UINT what = m->message; const bool down = what == WM_LBUTTONDOWN || what == WM_LBUTTONDBLCLK, up = what == WM_LBUTTONUP; POINT p, now_; g_fake = false; if (!oCursor(&now_)) return CallNextHookEx(0, code, taken, l); now_.x -= r.left; now_.y -= r.top;
     p = now_; if (down || up) { p = {GET_X_LPARAM(m->lParam), GET_Y_LPARAM(m->lParam)}; ClientToScreen(m->hwnd, &p); p.x -= r.left; p.y -= r.top; } // where it was pressed, not where the pointer has got to meanwhile. The message counts from inside the window's frame, which is there though nobody sees it (3 and 29 in Proton), everything here from the window's corner. Windows gives both in the same measure to a program that knows nothing of scaling
     const DWORD now = GetTickCount(); const float x = (float)p.x, y = (float)p.y; const bool in = g_panel && within(g_ground, p); const int button = in ? launch::hit(g_map, x, y, g_news, g_only, g_asks) : 0; bool keep = false, hide = false; launch::Click::End end;
@@ -245,7 +245,7 @@ static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
     if (static int lost; end.lost >= 0 && lost < 20) { lost++; logf_("a click on %s did not count: %s (at %ld, %ld, the pointer at %ld, %ld)", launch::Brain::name(end.lost), end.why, p.x, p.y, now_.x, now_.y); }
     if (static int good; end.press && good < 20) { good++; logf_("a click on %s at %ld, %ld, the pointer at %ld, %ld; page %d, the launcher %s", launch::Brain::name(end.press), p.x, p.y, now_.x, now_.y, (int)g_screen, g_brain.placed() ? "agrees about the pointer" : "has not said where the pointer is"); }
     if (const int b = end.press) { g_brain.did(now); b == launch::N_BUTTON ? ourButton() : b == launch::N_NEWS ? newsButton() : b == launch::N_WHATS ? whatsButton() : b == launch::N_AUTO ? autoButton() : b == launch::N_PAGE ? pageButton() : b == launch::N_START ? startButton() : b == launch::N_REPORT ? report(false) : answer(b - launch::N_YES + 1); }
-    if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = true; g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
+    if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = (what >= WM_MOUSEMOVE && what <= WM_LBUTTONDBLCLK) || what == WM_MOUSEWHEEL; /* with these it asks for the pointer. Kept for another message, the place would be a wrong answer later */ g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
     return CallNextHookEx(0, code, taken, l);
 }
 // The launcher stands in the middle of the screen, also under the taskbar: launch::lifted. Once, before its first picture of ours; afterwards it is where the player pulls it
@@ -318,6 +318,11 @@ static void witness(HWND w) {
     static int lines; if (lines++ >= 12) return; static const char* const stages[] = {"between two pictures", "looking at the place of the window", "looking for the Flash", "reading the Flash", "painting our panel", "handing the picture to Windows", "moving the pointer"}; static const char* const flash[] = {"not looked for yet", "not there", "there, but cannot be read (1)", "there, but cannot be read (2)", "there, but another kind", "found"};
     logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", IsHungAppWindow(w) ? "does not answer Windows" : "answers Windows"); }
 
+// Said once if our part still waits after 10 s, and what for. From the controller's thread, which does not depend on the launcher drawing. The launcher may take longer: then the other lines follow as always
+static void waits(HWND w) {
+    static const DWORD came = GetTickCount(); static bool told; const DWORD now = GetTickCount(); if (told || g_fit || now - came < 10000) return; told = true; const ULONGLONG up = (session::clock() - session::booted()) / 600000000;
+    logf_("still waiting after 10 s: %s (the Flash was read %d times). Windows is on for %lu hours", !w ? "the launcher has drawn nothing" : g_flash == 0 ? "its Flash was not looked for" : g_flash == 1 ? "its Flash is not there" : g_flash != 5 ? "its Flash is another kind" : !g_looks ? "nothing has looked at the buttons in the Flash" : "the buttons in the Flash cannot be read", g_looks, (DWORD)(up / 60)); }
+
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
     InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
     snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_auto = autoNow(); g_showNews = newsNow(); g_start = g_startNow = startNow(); g_brief = g_start && firstminute::endedEarly(dir); g_ask = GetPrivateProfileIntA("Settings", "AskReport", 1, g_ini) && session::worthAsking(dir); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
@@ -334,7 +339,7 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
     logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
     for (;; Sleep(8)) { // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
-        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; if (!w) { Sleep(50); continue; } witness(w);
+        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; waits(w); if (!w) { Sleep(50); continue; } witness(w);
         HWND fg = GetForegroundWindow(); DWORD now = GetTickCount(), who = 0; if (fg) GetWindowThreadProcessId(fg, &who); if (who == GetCurrentProcessId()) front = now; if (native && g_mode == 2) front = 0; // switched over in here it goes on until the launcher is closed, so that it can be switched back
         if (!front || now - front > 2000) { if (hid.isOpen()) hid.close(); slot = -1; g_pad = g_held = g_pressed = 0; last = 0; Sleep(50); continue; }
         ds::State st = {}; bool ok = false;
