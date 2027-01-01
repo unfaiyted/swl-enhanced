@@ -92,7 +92,7 @@ inline int parseScreen(const char* s) {
 inline bool parseFollow(const char* s) { s = uiCommand(s, "follow"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
 // With the game's own controls only these lines count: settings, chat commands, what addons want to know or say of themselves, where the game is, that somebody is to be followed, and that a window of the small UI wants the buttons of a controller or lets go of them. All others press keys, move the mouse or open screens of ours.
 inline bool nativeLine(const char* s) {
-    for (auto v : {"set", "command", "data", "front", "addon", "deep", "back"}) if (uiCommand(s, v)) return true; Bind b; return parseFollow(s) || parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
+    for (auto v : {"set", "command", "data", "front", "addon", "deep", "back", "stage"}) if (uiCommand(s, v)) return true; Bind b; return parseFollow(s) || parseScreen(s) == SMALL || (parsePress(s, &b) && b.vk == NONE);
 }
 // "asking <n> 0|1": the window of the hotbars waits for a key, so the next button of the mouse is the answer, except the left one. -1 if it is another line.
 inline int parseAsking(const char* s) { s = uiCommand(s, "asking"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }

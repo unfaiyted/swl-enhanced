@@ -1,5 +1,6 @@
 // The developer's stage, docs/stage.md: an addon opens our own screens and moves the marks in them, to take pictures. No Windows calls, so it is tested natively; stagehand.h is the rest.
 // It has a second mode for the director, docs/showcase.md: "play". The player plays, names stay hidden, and the stage touches nothing at all: no screen, no button, no line of the UI.
+// With mouse and keyboard the large interface is not there. Then only the director may use it, "play" is the same, and instead of screens and buttons there are the pages of the small interface (PAGES), which SwlPadSmallStage.as opens: only to look at, like all the rest.
 // What is not listed here cannot be done: no button that chooses, confirms or sends, no key or click for the game, no walking. SwlPadStage.as looks again, at what the screen really shows.
 #pragma once
 #include <stdarg.h>
@@ -24,12 +25,19 @@ inline const Screen* screen(int n) { for (auto& s : SCREENS) if (s.n == n) retur
 inline const Screen* screen(const char* name) { for (auto& s : SCREENS) if (pad::ieq(s.name, name)) return &s; return 0; }
 inline int button(const char* s) { static const struct { const char* name; int b; } B[] = {{"up", 0}, {"down", 1}, {"left", 2}, {"right", 3}, {"l1", pad::LB}, {"r1", pad::RB}, {"l2", pad::LT}, {"r2", pad::RT}, {"circle", CIRCLE}, {"look", LOOK_}}; for (auto& b : B) if (pad::ieq(b.name, s)) return b.b; return -1; }
 
-enum { NOTHING, START, STOP, OPEN, CLOSE, PRESS, HOLD, PLAY, SHOOT }; enum { PLAYING = 3 }; // the last: in Stage.live
-struct Cmd { int what = NOTHING, a = 0, b = 0; };
-inline bool parse(const char* s, Cmd* c, char* why, int cap) { // "open bags", "press right", "hold l2 1500", "close", "start", "start names", "stop", "play", "shoot on", "shoot off"
+static const char* const PAGES[] = {"settings", "addons", "hotbars", "setup", "slots", "move", "perf", "looks", "status", "notes", "follow", "rumble"}; // the lists of the small interface, "How do you want to play?", the window of our hotbars, moving things on the screen, and the pages of our addons
+inline bool page(const char* verb, const char* of) { // what may follow "page": open <one of PAGES>, tab, row and card <number>, part <a display that can be moved>, close. All of them only mark something
+    int n = atoi(of); bool digits = *of != 0, letters = *of != 0; for (const char* p = of; *p; p++) { digits &= *p >= '0' && *p <= '9'; letters &= (*p >= 'a' && *p <= 'z') || (p > of && *p >= '0' && *p <= '9'); }
+    if (!strcmp(verb, "close")) return !*of; if (!strcmp(verb, "open")) { for (auto p : PAGES) if (!strcmp(p, of)) return true; return false; }
+    if (!strcmp(verb, "part")) return letters; return digits && n >= 1 && n <= (!strcmp(verb, "tab") ? 9 : !strcmp(verb, "card") ? 3 : !strcmp(verb, "row") ? 40 : 0);
+}
+enum { NOTHING, START, STOP, OPEN, CLOSE, PRESS, HOLD, PLAY, SHOOT, PAGE }; enum { PLAYING = 3 }; // the last: in Stage.live
+struct Cmd { int what = NOTHING, a = 0, b = 0; char text[40] = ""; }; // text: of PAGE, as it goes to the small interface
+inline bool parse(const char* s, Cmd* c, char* why, int cap) { // "open bags", "press right", "hold l2 1500", "close", "start", "start names", "stop", "play", "shoot on", "shoot off", "page open perf"
     char w[3][16] = {}; char more = 0; int n = sscanf(s, "%15s %15s %15s %c", w[0], w[1], w[2], &more); *c = Cmd(); auto no = [&](const char* t) { snprintf(why, cap, "%s", t); return false; }; if (n < 1 || n > 3) return no("not a command");
     if (pad::ieq(w[0], "start") && n <= 2) { if (n == 2 && !pad::ieq(w[1], "names") && !pad::ieq(w[1], "clean")) return no("start, start clean or start names"); c->what = START; c->a = n == 2 && pad::ieq(w[1], "names") ? 1 : 2; return true; }
     if (pad::ieq(w[0], "play") && n == 1) { c->what = PLAY; return true; } if (pad::ieq(w[0], "shoot") && n == 2 && (pad::ieq(w[1], "on") || pad::ieq(w[1], "off"))) { c->what = SHOOT; c->a = pad::ieq(w[1], "on"); return true; }
+    if (pad::ieq(w[0], "page") && n >= 2) { if (!page(w[1], w[2])) return no("not something the small interface may show"); c->what = PAGE; snprintf(c->text, sizeof c->text, "page %s%s%s", w[1], *w[2] ? " " : "", w[2]); return true; }
     if (pad::ieq(w[0], "stop") && n == 1) { c->what = STOP; return true; } if (pad::ieq(w[0], "close") && n == 1) { c->what = CLOSE; return true; }
     if (pad::ieq(w[0], "open") && n == 2) { auto t = screen(w[1]); if (!t) return no("no such screen, or not one the stage may open"); c->what = OPEN; c->a = t->n; return true; }
     if (pad::ieq(w[0], "press") && n == 2) { int b = button(w[1]); if (b < 0) return no("not a button of the stage: up down left right l1 r1 l2 r2 circle look"); c->what = PRESS; c->a = b; return true; }
@@ -46,15 +54,17 @@ inline bool parseTold(const char* s, Told* t) {
     if (!strncmp(s, "play ", 5)) { int n = sscanf(s + 5, "%1d %3u %9u%c", &t->tidy, &t->flags, &t->handed, &e); if (s[5] < '0' || s[5] > '1' || !(n == 3 || (n == 4 && e == '\r'))) return false; t->kind = 4; return true; }
     int n = sscanf(s, "%d %1d %1d %u %1d%c", &t->screen, &t->deep, &t->tidy, &t->press, &t->good, &e); if (*s < '0' || *s > '9' || !(n == 5 || (n == 6 && e == '\r'))) return false; t->kind = 3; return true;
 }
-struct Now { uint32_t tick; bool front, world, idle; const char* touched; bool writing = false; }; // idle: nothing is held and nobody types. touched: what the player has just used, or null
+struct Now { uint32_t tick; bool front, world, idle; const char* touched; bool writing = false, small = false; }; // idle: nothing is held and nobody types. touched: what the player has just used, or null. small: the small interface is there, for mouse and keyboard
 struct Stage { // all of it on the controller thread
     enum { PAUSE = 1000, PATIENCE = 5000, DEAF = 3000, BORED = 120000 };
     int live = 0; char why[64] = "not started"; Told ui; uint32_t heard = 0, ended = 0, busyAt = 0; uint32_t sideTo = 0; int side = 0, opened = 0; // live: 1 on, 2 on and clean, 3 clean while the player plays. opened: the screen that we have opened and nobody else has taken over
     Cmd cmd; uint32_t cmdAt = 0; unsigned no = 0; bool begun = false; char said[128] = "";
     bool shooting = false; unsigned go = 0, again = 0; uint32_t kept = 0, was = 0, wroteAt = 0; bool wrote = false; // shooting: the director is there. go, again: how often its two buttons were pressed. wrote: somebody typed since we play, and the chat was to be seen
+    bool small = false; unsigned pages = 0; char order[48] = ""; int key = 0; // small: as in Now. pages: how many orders the small interface got; order: the next one, for stagehand.h to hand over. key: which key of the director is down
     bool owns() const { return live && live != PLAYING; } // the player's hands are off, or it ends
     // The director's buttons, only while it is there: Create + D-pad up and down, which nothing else uses. Returns the buttons left for the game
     uint32_t hands(uint32_t down) { uint32_t ud = down & 3, hit = ud & ~was; was = ud; if (!shooting) { kept = 0; return down; } if (down >> 5 & 1 && hit) { if (hit & 1) go++; else again++; kept |= hit; } kept &= ud; return down & ~kept; }
+    void keys(int k) { if (shooting && k && !key) { if (k == 1) go++; else again++; } key = k; } // the same with mouse and keyboard: 1 on, 2 again. Only looked at, and nothing else has to be held back
     void end(const char* reason, pad::Menu& m, uint32_t tick) { // a screen that the game or the player has opened in the meantime is left alone
         if (!live) return; if (live == PLAYING) {} else if (opened && m.open == opened) m.hide(", the stage has ended"); else m.prev = ~0u; live = side = opened = 0; ended = tick; snprintf(why, sizeof why, "%s", reason);
     }
@@ -63,8 +73,8 @@ struct Stage { // all of it on the controller thread
     // A line of the UI's log. True: it is dealt with, nobody else may look at it. While we are at work the UI can ask for nothing: no key, no chat line, no click, no way out of the game
     bool line(const char* s, pad::Menu& m, uint32_t tick) {
         if (!live) return false; Told t; pad::Bind b; char o[8]; int x, y; unsigned at, v;
-        if (parseTold(s, &t)) { if (t.kind == 1) { char w[64]; snprintf(w, sizeof w, "%s", t.why); end(w, m, tick); } else if (t.kind == 2) { if (cmd.what == OPEN && begun && t.screen == cmd.a) { snprintf(said, sizeof said, "the UI refuses: %s", t.why); if (m.open == opened) m.hide(); opened = 0; } } else if ((t.kind == 4) == (live == PLAYING)) { ui = t; heard = tick; if (wrote && tick - wroteAt > 400) wrote = false; } return true; }
-        if (live == PLAYING) return false;
+        if (parseTold(s, &t)) { if (t.kind == 1) { char w[64]; snprintf(w, sizeof w, "%s", t.why); end(w, m, tick); } else if (t.kind == 2) { if (cmd.what == PAGE && begun && t.screen == (int)pages) snprintf(said, sizeof said, "the small interface refuses: %s", t.why); else if (cmd.what == OPEN && begun && t.screen == cmd.a) { snprintf(said, sizeof said, "the UI refuses: %s", t.why); if (m.open == opened) m.hide(); opened = 0; } } else if ((t.kind == 4) == (live == PLAYING)) { ui = t; heard = tick; if (wrote && tick - wroteAt > 400) wrote = false; } return true; }
+        if (live == PLAYING) return false; if (small && pad::parseScreen(s) == pad::SMALL) return true; // a page of the small interface that we have opened: no controller is asked for it
         if (pad::parsePress(s, &b)) { if (m.open) m.hide(); opened = 0; return true; }
         if (pad::parseQuit(s) || pad::parseEnter(s) || pad::parseType(s, o, sizeof o) || pad::parseLook(s, &x, &y)) return true;
         if (int to = pad::parseScreen(s); to && to != opened) end("another screen opened", m, tick);
@@ -74,20 +84,24 @@ struct Stage { // all of it on the controller thread
     }
     int fail(const char* f, ...) { va_list a; va_start(a, f); vsnprintf(said, sizeof said, f, a); va_end(a); return -1; }
     int step(const Now& n, pad::Menu& m) { // every time round: first whether we may go on, then the command. 0 still at it, 1 done, -1 no
+        small = n.small;
         if (live) { if (!n.front) end("the game is not in front", m, n.tick); else if (n.touched && owns()) end(n.touched, m, n.tick); else if (!n.world) end("not in the world", m, n.tick); else if ((int32_t)(n.tick - heard) > DEAF && cmd.what != START && cmd.what != PLAY) end("no word from the UI", m, n.tick); else if (owns() && n.tick - busyAt > BORED) end("nothing to do", m, n.tick); }
         if (side && (m.open || (int32_t)(n.tick - sideTo) >= 0)) side = 0; if (live == PLAYING && n.writing) { wrote = true; wroteAt = n.tick; } if (owns()) m.sticks(0, 0, 0, 0, false, n.tick); if (cmd.what == NOTHING) return 0; int r = work(n, m); if (r) { cmd.what = NOTHING; busyAt = n.tick; } return r;
     }
     int work(const Now& n, pad::Menu& m) {
         uint32_t t = n.tick - cmdAt;
+        if (small && (cmd.what == OPEN || cmd.what == CLOSE || cmd.what == PRESS || cmd.what == HOLD || ((cmd.what == START || cmd.what == PLAY) && (!shooting || cmd.a == 1)))) return fail("only with the controller's interface");
+        if (!small && cmd.what == PAGE) return fail("only with mouse and keyboard");
         if (cmd.what == STOP) { end("stopped", m, n.tick); return 1; }
         if (cmd.what == SHOOT) { shooting = cmd.a; if (!shooting && live == PLAYING) end("stopped", m, n.tick); return 1; }
         if (cmd.what == START || cmd.what == PLAY) { const int to = cmd.what == PLAY ? (int)PLAYING : cmd.a;
             if (live && !begun) { if (live == to) return 1; return fail("already on, stop it first"); }
             if (!begun) { if (!n.front) return fail("the game is not in front"); if (!n.world) return fail("not in the world"); if (ended && (int32_t)(n.tick - ended) < PAUSE) return 0; /* the UI has to notice that it was off */ if (to != PLAYING && (n.touched || !n.idle || m.open)) return t < PAUSE ? 0 : fail("the player is busy: a button, a key or one of our screens");
                 begun = true; ui = Told(); heard = n.tick; live = to; wrote = false; side = opened = 0; why[0] = 0; return 0; }
-            if (!live) return fail("ended at once: %s", why); if (ready(n.tick)) return 1; if (t < PATIENCE) return 0; bool deaf = !ui.kind; end("could not start", m, n.tick); return fail(deaf ? "no answer from the UI: is it the one that belongs to this version, and are you in the world?" : "clean is not possible: the game's own chat window cannot be hidden. Switch on our chat, or start names");
+            if (!live) return fail("ended at once: %s", why); if (ready(n.tick)) return 1; if (t < PATIENCE) return 0; bool deaf = !ui.kind; end("could not start", m, n.tick); return fail(deaf ? "no answer from the UI: is it the one that belongs to this version, and are you in the world?" : small ? "names cannot be hidden: a window of the game is open, or somebody is writing" : "clean is not possible: the game's own chat window cannot be hidden. Switch on our chat, or start names");
         }
         if (!live) return fail("the stage is off: %s", why); if (live == PLAYING) return fail("the player has the controls"); const Screen* s = screen(m.open);
+        if (cmd.what == PAGE) { if (said[0]) return -1; if (!begun) { begun = true; pages++; snprintf(order, sizeof order, "stage %s", cmd.text); return 0; } return ui.press == pages ? ui.good ? 1 : fail("the small interface refuses") : t < PATIENCE + 1500 ? 0 : fail("the small interface did not do it"); } // moving things is a clip of its own, which has to be loaded first
         if (cmd.what == HOLD) { if (m.open) return fail("close the screen first"); side = cmd.a == pad::LT ? 1 : 2; sideTo = n.tick + cmd.b; return 1; }
         if (cmd.what == OPEN) { if (said[0]) return -1; if (!begun) { begun = true; m.show(0, cmd.a); opened = cmd.a; ui.screen = -1; return 0; } if (!opened) return fail("it closed again"); return ui.screen == cmd.a ? 1 : t < PATIENCE ? 0 : fail("the UI does not show it"); }
         if (cmd.what == CLOSE || (cmd.what == PRESS && cmd.a == CIRCLE)) { if (!begun) { if (!m.open) return cmd.what == CLOSE ? 1 : fail("no screen is open"); if (!opened) return fail("not a screen of the stage"); if (cmd.what == PRESS && (ui.deep || m.deep)) return fail("circle would answer or go back here"); begun = true; m.hide(); opened = 0; return 0; } return ui.screen == 0 ? 1 : t < PATIENCE ? 0 : fail("the UI does not close it"); }

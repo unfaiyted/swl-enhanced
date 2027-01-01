@@ -67,11 +67,15 @@ static bool readCard() {
 }
 static void shootOver(const char* why) { if (!g_shoot) return; char a[128]; g_shoot = 0; S->run(H, "shoot off", a, sizeof a); film::end(g_end); AcquireSRWLockExclusive(&g_cardLock); g_card = card::Card(); ReleaseSRWLockExclusive(&g_cardLock); H->log(H, "the director has gone%s", why); }
 
+static UINT pointer(HWND w) { // where the game's pointer is in its picture, for films with mouse and keyboard: x and y in 32768ths, x in the upper half, and the lowest bit set; 0 if there is none. Windows draws it, so the picture has none
+    char b[8] = ""; POINT p; RECT r; if (H->data(H, "pointer", b, sizeof b) <= 0 || *b != '1' || !GetCursorPos(&p) || !ScreenToClient(w, &p) || !GetClientRect(w, &r) || p.x < 0 || p.y < 0 || p.x >= r.right || p.y >= r.bottom) return 0;
+    return (UINT)((ULONGLONG)p.x * 32768 / r.right) << 17 | (UINT)((ULONGLONG)p.y * 32768 / r.bottom) << 1 | 1;
+}
 static void frame(const AddonCanvas* c) {
     if (c->frame % 30 == 0) { static DWORD was; DWORD t = GetTickCount(); if (t != was) g_fps = 30000 / (t - was); g_fpsAt = was = t; }
-    auto sc = (IDXGISwapChain*)c->swapChain; DXGI_SWAP_CHAIN_DESC d; if (c->frame % 60 == 0 && SUCCEEDED(sc->GetDesc(&d))) { g_w = d.BufferDesc.Width; g_h = d.BufferDesc.Height; }
+    auto sc = (IDXGISwapChain*)c->swapChain; DXGI_SWAP_CHAIN_DESC d = {}; if ((c->frame % 60 == 0 || film::g_state == film::ON) && SUCCEEDED(sc->GetDesc(&d))) { g_w = d.BufferDesc.Width; g_h = d.BufferDesc.Height; }
     if (g_shot == ASKED) copy(sc); else if (g_shot == COPIED) fetch(); else if (g_shot == READ) { let(); InterlockedCompareExchange(&g_shot, IDLE, READ); }
-    if (film::g_state) film::frame(sc, film::g_state == film::ON && ready(), bytes); if (g_shoot) { AcquireSRWLockExclusive(&g_cardLock); if (g_card.on) card::draw(c, g_card, GetTickCount()); ReleaseSRWLockExclusive(&g_cardLock); } // the card last: everything was copied before it
+    if (film::g_state) film::frame(sc, film::g_state == film::ON && ready(), film::g_state == film::ON ? pointer(d.OutputWindow) : 0, bytes); if (g_shoot) { AcquireSRWLockExclusive(&g_cardLock); if (g_card.on) card::draw(c, g_card, GetTickCount()); ReleaseSRWLockExclusive(&g_cardLock); } // the card last: everything was copied before it
     if (g_signed && !g_shoot) { AddonStageState s; s.size = sizeof s; S->state(H, &s); if (!s.live) devSign(c); }
 }
 static bool take(bool asIs, char* why, int cap) { // into g_rgb
@@ -103,7 +107,7 @@ static bool read(unsigned* n, char* words, int cap) {
 static void answer(unsigned n, bool ok, const char* text, const char* more = "") { // more: further lines, as they are
     AddonStageState s; s.size = sizeof s; S->state(H, &s); char p[MAX_PATH + 32], t[MAX_PATH + 40]; snprintf(p, sizeof p, "%sdone.txt", H->dir); snprintf(t, sizeof t, "%s.new", p); FILE* f = fopen(t, "wb"); if (!f) return;
     fprintf(f, "%u %s\ntext=%s\nstage=%s\nscreen=%s\nready=%d\nfront=%d\nsize=%ldx%ld\nwhy=%s\n", n, ok ? "ok" : "no", text, !s.live ? "off" : s.live == 3 ? "play" : s.live == 2 ? "clean" : "names", s.screen ? s.name : "none", s.ready, s.front, g_w, g_h, s.live ? "" : s.why);
-    if (g_shoot) { AcquireSRWLockShared(&g_wordLock); fprintf(f, "go=%d\nagain=%d\nwriting=%d\nflags=%u\nhanded=%u\nwords=%u\nword=%s\nfilm=%s\nfilmwhy=%s\n", s.go, s.again, s.writing, s.flags, s.handed, g_words, g_word, film::g_state == film::ON ? "on" : "off", film::g_why); ReleaseSRWLockShared(&g_wordLock); }
+    if (g_shoot) { AcquireSRWLockShared(&g_wordLock); fprintf(f, "mode=%d\ngo=%d\nagain=%d\nwriting=%d\nflags=%u\nhanded=%u\nwords=%u\nword=%s\nfilm=%s\nfilmwhy=%s\n", s.mode, s.go, s.again, s.writing, s.flags, s.handed, g_words, g_word, film::g_state == film::ON ? "on" : "off", film::g_why); ReleaseSRWLockShared(&g_wordLock); }
     fprintf(f, "shoot=%d\n%s", (int)g_shoot, more); fclose(f); MoveFileExA(t, p, MOVEFILE_REPLACE_EXISTING);
 }
 static DWORD WINAPI run(void*) {
