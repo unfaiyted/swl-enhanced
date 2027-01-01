@@ -57,7 +57,7 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 
 ## When the game's servers are back: a README for every kind of player
 
-**Prepared on 2026-12-31:** the README is rewritten and the details moved to `docs/`; the director has scenes for mouse and keyboard. What is left is the evening itself, by [showcase.md](showcase.md), and then the pictures in the README. Nothing of the new scenes has run yet.
+**Prepared on 2026-12-31:** the README is rewritten and the details moved to `docs/`; the director has scenes for mouse and keyboard. What is left is the evening itself, by [showcase.md](showcase.md), and then the pictures in the README. The new scenes have only run with a stand-in for the game.
 
 Asked for on 2026-12-31, after feedback from a reader: too much detail, and it looks like a mod for controllers only. Most players will
 probably use mouse and keyboard, and for them the speed, the looks and the addons are the main thing.

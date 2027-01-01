@@ -1,6 +1,6 @@
 # Showcase: taking the pictures
 
-`tools/shoot` is a director for the pictures and films of the README. It goes through a list of scenes with you: a card in the game says what to do, windows are gone through by themselves, and you only play what has to be played. It is for developers and not part of a normal install. Not yet tried in the real game; its tests for mouse and keyboard are written and have not run yet.
+`tools/shoot` is a director for the pictures and films of the README. It goes through a list of scenes with you: a card in the game says what to do, windows are gone through by themselves, and you only play what has to be played. It is for developers and not part of a normal install. Not yet tried in the real game; with a stand-in for it every kind of scene has run.
 
 The list has 39 scenes in four parts, one for each way to play, so that you change it only three times. They last **5 and a half minutes** at most when added up, the 16 best of them 3 and a half. That is the length of the scenes alone. How long the ways between them, second tries and reading the card take, nobody has measured. You can stop after any scene and go on another day.
 
