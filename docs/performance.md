@@ -103,7 +103,7 @@ How known: the test compares step and outline with the client alone in every fra
 | names over heads (0xA891C4), `IsRendered` (0xB8BD79), places for Flash (0xB9401F), for somebody farther away than the limit | none of the three has a distance of its own that was found. Whoever is there cannot be chosen by the crosshair or by us |
 | the mouse pointer (0x52CF60): its ray goes as far as one can see, so a thing beyond the limit can be hit by the outline of another step | the same |
 
-To keep the rule to the letter, `lumps` has to be off, and for somebody new it is.
+To keep the rule to the letter, `lumps` would have to be off. It is on for everybody, as `latent` is, decided for pre.12: smooth frames come before how soon somebody appears. What `lumps` risks is a wrong outline far away for some frames; what is near is never late.
 
 ### Could scenery alone be late? Reckoned, and not built (2026-12-30)
 

@@ -24,11 +24,11 @@ class SwlPadSmallButton {
         var v:Object = Stage["visibleRect"]; host.change("HUD.MouseButtonX", String(Math.round((mc._x - v.x) / v.width * 1000))); host.change("HUD.MouseButtonY", String(Math.round((mc._y - v.y) / v.height * 1000)));
     }
     function make():Void {
-        var L:Array = host.entries(); menu = SwlPadArt.clip(mc, "menu"); var tall:Number = L.length * RH + 48; SwlPadArt.glass(menu, 0, 0, LW, tall, 5, 96, 20); SwlPadArt.rule(menu, 12, tall - 36, LW - 24, 1, 55); SwlPadArt.text(menu, "foot", 18, tall - 29, LW - 30, 12, "left", false, SwlPadArt.FAINT).text = "Drag the button to move it"; menu.tall = tall;
+        var L:Array = host.entries(); menu = SwlPadArt.clip(mc, "menu"); var tall:Number = L.length * RH + 48; SwlPadArt.glass(menu, 0, 0, LW, tall, 5, 96, 20); SwlPadArt.rule(menu, 12, tall - 36, LW - 24, 1, 55); SwlPadArt.label(SwlPadArt.text(menu, "foot", 18, tall - 29, LW - 30, 12, "left", false, SwlPadArt.FAINT), "Drag the button to move it"); menu.tall = tall;
         var ground:MovieClip = SwlPadArt.clip(menu, "ground"); SwlPadArt.target(ground, 0, 0, LW, tall); ground.onPress = function() {}; ground.useHandCursor = false; for (var i:Number = 0; i < L.length; i++) row(L[i], i);
     }
     function row(e:Object, i:Number):Void {
-        var self:SwlPadSmallButton = this; var r:MovieClip = SwlPadArt.clip(menu, "row" + i); r._x = 6; r._y = 8 + i * RH; SwlPadArt.target(r, 0, 0, LW - 12, RH); var h:MovieClip = SwlPadArt.clip(r, "hot"); SwlPadArt.chosen(h, 0, 0, LW - 12, RH - 2, 100); h._visible = false; SwlPadArt.text(r, "t", 12, 3, 200, 14, "left", false, SwlPadArt.TEXT).text = e.name;
+        var self:SwlPadSmallButton = this; var r:MovieClip = SwlPadArt.clip(menu, "row" + i); r._x = 6; r._y = 8 + i * RH; SwlPadArt.target(r, 0, 0, LW - 12, RH); var h:MovieClip = SwlPadArt.clip(r, "hot"); SwlPadArt.chosen(h, 0, 0, LW - 12, RH - 2, 100); h._visible = false; SwlPadArt.text(r, "t", 12, 3, 200, 14, "left", false, SwlPadArt.TEXT); SwlPadArt.label(r["t"], e.name);
         r.onRollOver = function() { h._visible = true; }; r.onRollOut = r.onReleaseOutside = r.onDragOut = function() { h._visible = false; }; r.onPress = function() { self.shut(); e.go(); };
     }
     function show():Void {
@@ -36,5 +36,5 @@ class SwlPadSmallButton {
         away = {onMouseDown:function() { if (!self.mc.hitTest(_root._xmouse, _root._ymouse, false)) self.shut(); }}; _global.Mouse.addListener(away);
     }
     function shut():Void { if (!open) return; open = false; menu.removeMovieClip(); menu = undefined; _global.Mouse.removeListener(away); SwlPadOffer.unescape_(node); node = undefined; light(false); }
-    function frame():Void { if (host.tick % 30 != 0) return; var v:Object = Stage["visibleRect"]; if (held == undefined && (v.width != wide || v.height != high)) place(); if (open && CharacterBase.IsInReticuleMode()) shut(); }
+    function frame():Void { if (host.tick % 30 != 0) return; var v:Object = Stage["visibleRect"]; if (held == undefined && (v.width != wide || v.height != high)) { place(); host.fits(); } if (open && CharacterBase.IsInReticuleMode()) shut(); }
 }

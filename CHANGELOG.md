@@ -56,6 +56,21 @@
 - **"Return to Agartha" says why it does not go:** the time that is left, or that the way is not unlocked yet. Nothing happened before.
 - Smaller things: the character window comes back after a question of the game; undoing "all slots back to default" gives back the first slot, too; when the game refuses the sale of a part of a stack, its reason stays to be read; a line emptied on a computer of the game stays empty; "Friends" opens the friends also if the cabal window had been waiting under a question; questions whose window never comes are forgotten.
 
+- **`/padsetup` leaves your settings of Perf alone.** Whoever opened "How do you want to play?" again and went through to Done had every switch of Perf set back to what we recommend, without a word. Now they stay. If some are not as recommended, the window says how many, and a tick there changes them. The same holds for the first start: whoever closed the question, changed something in Perf and was asked again the next day keeps it, and Perf itself stays off if it was switched off.
+- "Decide later" in that window is now called "Keep it as it is", as that is what it does.
+- **With mouse and keyboard our windows and their letters can be made larger, too:** "Size of all menus" and "Text size in menus" in the settings (`/pad`). Before, both only counted with the controller, also if they stood in `swlpad.ini`. The hotbars keep their own sizes.
+- **The cards of Perf say what was measured.** Nine settings said "not measured in the game" although we had numbers; now they are there, also where they are small. `stacks` says that one trial of it is still to come.
+- **The displays of the addons no longer lie over each other** at their usual places: the list of Notes begins further down, below the fps of Perf. If you have moved it, it stays where you put it.
+- New in Perf, For testing: "Count driver work while loading". Nothing changes unless you look for the reason of a long loading screen.
+- **Larger letters and windows on a small screen, such as the Steam Deck's.** On a screen of up to 1280 x 800 points you are asked once, with a line of our menus as it is now and as it would be. Yes makes windows, letters, chat, map and the list of your group larger and puts them so that they do not lie over each other. What you have set yourself stays. The switch "Sizes for a small screen" in the settings takes it back at any time, and on a television or monitor everything keeps its usual size.
+- "How do you want to play?" is as large as a small screen allows.
+- **The letters and signs of the small map have a size of their own:** "Size of its letters and signs", in the settings of the map. They also follow "Size of everything on the screen" now; the window stays as large as you made it.
+- "Back to the usual settings" takes the sizes for a small screen along, and so does undoing it.
+- When the screen gets another resolution, our parts take their places again at once. Before, they waited for the next change of a setting.
+- "Size of everything on the screen" says when your screen does not allow more, and how far it goes.
+- **With mouse and keyboard you can move the messages of the game, too:** subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are in "Move things on the screen"; the places count with the controller as well. Nothing is done for it while you have moved none.
+- **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.

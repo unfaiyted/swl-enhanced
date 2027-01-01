@@ -47,7 +47,7 @@ class SwlPadMapWin {
     function enlarge(from:Number):Void {
         if (big) return; kept = open; smallK = k; smallFilter = filter; origin = from; if (!open) appear(true); locate(); big = true; filter = 0; follow = false; head.shut._visible = mc.grip._visible = false; W = 0; place(); goals.start(VH); choose(); whole();
     }
-    function shrink():Void { if (!big) return; big = false; goals.end(); goal = undefined; k = smallK; filter = smallFilter; follow = true; mc.grip._visible = true; mc._xscale = mc._yscale = 100; W = 0; open = kept; if (!open) mc._visible = false; place(); choose(); cx = px; cz = pz; keep(); x = VW / 2; y = VH / 2; read(); }
+    function shrink():Void { if (!big) return; big = false; goals.end(); goal = undefined; k = smallK; filter = smallFilter; follow = true; mc.grip._visible = true; W = 0; open = kept; if (!open) mc._visible = false; place(); choose(); cx = px; cz = pz; keep(); x = VW / 2; y = VH / 2; read(); }
     function whole():Void { // all of this place, or the quest that was asked for
         read(); k = least(); cx = Number(pic.w) / 2; cz = Number(pic.h) / 2; if (pic == undefined) face.bare(); keep(); x = sx(px); y = sy(pz); var id:Number = want; want = 0; if (id) for (var i:Number = 0; i < goals.rows.length; i++) if (goals.rows[i].q.id == id) { k = Math.max(k, 1.2); keep(); goals.go(goals.rows[i]); break; } paint();
     }
@@ -61,7 +61,8 @@ class SwlPadMapWin {
     function place():Void {
         if (big) { var a:Object = Stage["visibleRect"]; var f:Number = SwlPadArt.scale(); mc._xscale = mc._yscale = f * 100; var wide:Number = Math.min(a.width - 40, Math.max(1500 * f, a.width * .8)); var high:Number = Math.min(a.height - 60, Math.max(900 * f, a.height * .8)); mc._x = Math.round(a.x + (a.width - wide) / 2); mc._y = Math.round(a.y + (a.height - high) / 2); size(wide / f, high / f); side._x = W - EDGE - SwlPadMapGoals.W; side._y = HEAD; goals.fit(VH); return; }
         var v:Object = Stage["visibleRect"]; var w:Number = Math.min(v.width - 20, SwlPadCfg.num("Map.Width")); var h:Number = Math.min(v.height - 20, SwlPadCfg.num("Map.Height"));
-        var p:Object = stand(v, w, h); mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w, h);
+        var f:Number = Math.min(SwlPadCfg.size("Map") / 100, Math.min(w / 240, h / 170)); if (f < 1 && SwlPadCfg.size("Map") >= 100) f = 1; /* letters and signs in their size; the window itself is as large as it was made */
+        var p:Object = stand(v, w, h); mc._xscale = mc._yscale = f * 100; mc._x = v.x + Math.max(0, Math.min(v.width - w, p.x)); mc._y = v.y + Math.max(0, Math.min(v.height - h, p.y)); size(w / f, h / f);
     }
     function stand(v:Object, w:Number, h:Number):Object { // Left alone in its standard place it makes room for the party list: below it if the chat leaves enough there, else beside it. Never into the middle of the screen
         var o:Object = {x:SwlPadCfg.num("Map.X"), y:SwlPadCfg.num("Map.Y")}; if (o.x != Number(SwlPadCfg.def("Map.X")) || o.y != Number(SwlPadCfg.def("Map.Y")) || !host.party.active) return o; var p:Object = host.party.place(); var a:Number = p.xMax - v.x; var b:Number = p.yMax - v.y;

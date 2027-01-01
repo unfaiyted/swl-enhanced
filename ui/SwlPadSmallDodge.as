@@ -3,7 +3,7 @@
 import com.GameInterface.Game.Character;
 class SwlPadSmallDodge extends SwlPadDodgeBar {
     static var GAP:Number = 5; var host:SwlPadSmall; var set:Object; var who:Character; var auto:Boolean; var wide:Number; var high:Number; // auto: no place of its own; wide, high: the screen it was placed on
-    function SwlPadSmallDodge(h:SwlPadSmall) { super(h.root.createEmptyMovieClip("dodge", 3)); host = h; config(); }
+    function SwlPadSmallDodge(h:SwlPadSmall) { super(h.root.createEmptyMovieClip("dodge", 3)); host = h; mc.steady = true; config(); }
     static function on_(h:SwlPadSmall):Number { return h.num(key(h, ""), h.trial() ? 1 : 0); } // 0 never, 1 always, 2 in a fight and while it recharges
     static function key(h:SwlPadSmall, k:String):String { return (h.trial() ? "Style1." : "Style2.") + "Dodge" + k; }
     function config():Void { set = {}; set["Dodge.Show"] = on_(host); set["Dodge.Name"] = host.num(key(host, "Name"), 0); set["Dodge.Time"] = host.num(key(host, "Time"), 0); set["Dodge.Back"] = 0; set["Dodge.Flash"] = 1; set["Dodge.Button"] = set["Dodge.Tidy"] = 0; who = Character.GetClientCharacter(); apply(); }
@@ -15,7 +15,7 @@ class SwlPadSmallDodge extends SwlPadDodgeBar {
     // ---- where it stands ----
     function size():Number { return Math.max(50, Math.min(200, host.num(key(host, "Size"), 100))); }
     function place():Void {
-        var v:Object = Stage["visibleRect"]; wide = v.width; high = v.height; mc._xscale = mc._yscale = SwlPadArt.scale() * size(); var x:Number = host.num(key(host, "X"), -1); auto = !(x >= 0); if (auto) usual(); else put(v.x + v.width * x / 1000, v.y + v.height * host.num(key(host, "Y"), 0) / 1000);
+        var v:Object = Stage["visibleRect"]; wide = v.width; high = v.height; mc._xscale = mc._yscale = SwlPadArt.plain() * size(); var x:Number = host.num(key(host, "X"), -1); auto = !(x >= 0); if (auto) usual(); else put(v.x + v.width * x / 1000, v.y + v.height * host.num(key(host, "Y"), 0) / 1000);
     }
     function half():Object { var k:Number = mc._xscale / 100; var full:Boolean = num("Dodge.Name") != 0 || num("Dodge.Time") > 0; return {l:(num("Dodge.Name") != 0 ? 111 : 59) * k, r:(num("Dodge.Time") > 0 ? 109 : 59) * k, h:(full ? 11 : 8) * k}; } // from its middle, as shape() draws it
     function area():Object { var a:Object = half(); return {xMin:mc._x - a.l, xMax:mc._x + a.r, yMin:mc._y - a.h, yMax:mc._y + a.h}; }
