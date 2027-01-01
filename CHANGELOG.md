@@ -6,6 +6,8 @@
 - **The launcher keeps its mouse until we are sure of it.** As long as our part has not recognized the launcher's window, it does not touch a single click. If that takes longer than 10 seconds, `swlpad_launcher.log` says what is missing.
 - **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
 
+- **The mouse as in The Secret World: turning the camera no longer changes your target.** You were given a new target as soon as the left button went down on somebody, also if you only wanted to look around. Now a target is chosen, and a target let go, only by a click: a short press without a move, when the button goes up. A button held for longer uses nothing, either.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.
