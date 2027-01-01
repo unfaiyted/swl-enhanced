@@ -55,6 +55,8 @@ For a scene or a loading screen the client unloads our UI, but modules with `GMF
 
 The list of the game's displays, and how they are moved, is `SwlPadPlaces`. The controller's layout (`SwlPadLayout`) and the one for the mouse (`SwlPadMove`, see [native.md](native.md)) both use it.
 
+What the game shows only now and then (`RARE`) has a stand-in of about its size: the score of PvP and the timers, counters and progress bars of missions. Those of missions (`GUI.ScryWidgets`) are no modules of `HUDController`: the client loads each as a clip of its own when a mission wants it, and the clip reads `ScryTimerX`, `Y` and `Scale` itself. So a clip that is there is found by the setting it watches, and only while somebody arranges the screen. Their numbers count from the left and top of the screen as they are, without the game's size of its interface.
+
 ## Your dodge
 
 The client says nothing about the dodge itself. After one it keeps a hidden effect on the character, number `DashCooldownSpellID` (a tweak value), with its end in `m_TotalTime`; the game's ability bar draws its dodge line from that, and we hide that bar. The game's older `DodgeBar` module is commented out in `Modules.xml`. `SwlPadDodgeBar.as` looks at `m_InvisibleBuffList` every frame: as long as the effect is there the bar fills up, and the dodge counts as ready when the game takes it away, not when our clock says so. `ClientLog.txt` gets `dodge: recharges for ... s` for the first five. How the real recharge looks is not confirmed in the game yet.

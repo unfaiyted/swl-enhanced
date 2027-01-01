@@ -184,3 +184,27 @@ What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak en
 5. Somewhere the game forbids sprinting (indoors): how many `sprint: refused` lines come in two minutes? More than 3 would be too many
 6. Walk, do not run (the game's key for walking). Does it start? It should not; if it does, the log line and your speed help
 7. The slots "Sprint by itself" and "Follow: on / off": is the lit edge easy to see in a fight, and does the slot rest after a press? With a friend: does a press on "Follow: on / off" while following end it and not begin anew?
+
+## New commands for slots and buttons
+
+Somewhere quiet, in a group of two or more. `/pad`, Hotbar (or Hotbars, with the mouse), "Targets and group".
+
+1. Member 1 to 5 and "Your friend's target": does each choose the right one? Is member 1 really you, and do 2 to 5 stand in the same order as in the list?
+2. Group search and lockouts open and close with the same slot. The weapon is drawn and put away. Walk, then run.
+3. A screenshot: does the file appear where the game puts its own? Hide the interface, then the same press again: is all of it back?
+
+## The score of a PvP match
+
+Play one match to its end with the controller. The score comes up: does one Cross close it, and do you aim again at once? The line of hints must not hide anything of it. If you are still being attacked then, D-pad left first.
+
+## Timers and counters of missions at a place of your own
+
+Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere else and make it larger. Then a mission with a timer, or a scenario: does it stand there, in that size? Open "Move the HUD" while it runs: is the frame around the real one? The same for the score of PvP in a match.
+
+## Currencies and group search in the main menu
+
+Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
+
+## Reminder
+
+Switch the addon Reminder on. Use something that lasts longer than ten minutes: does the line come two minutes before its end, once, with the right name? Send an agent on a short mission: does a line come when he is back, and is the line of the game itself not enough? Somewhere between 06:30 and 07:00 UTC: does the line about the day come, and do the challenges really start over at 07:00?

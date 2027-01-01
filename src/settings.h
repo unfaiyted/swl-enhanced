@@ -85,7 +85,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result. "<number>++": L1 and R1 too, to turn pages; PAGES is added as well.
-enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 35, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
+enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 36, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     int light = *s == '+' ? s++, LIGHT : 0; if (light && *s == '+') s++, light |= PAGES; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
@@ -151,7 +151,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
     if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : ieq(c->sec, "Style1") || ieq(c->sec, "Style2") ? "_" : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
     int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2"))) {
         if (int id = strncmp(c->key, "Move", 4) ? -1 : gameKey(c->key + 4); id >= 0) return parseBind(c->val, &b) && (b.vk == NONE || (b.vk > 3 && b.vk < 0x100)); // another key for something of the game: not the left or the right button
-        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3))); } // a key must be one that a keyboard or a mouse has; the wheel is none
+        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3 || b.as))); } // a key must be one that a keyboard or a mouse has; the wheel is none
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 

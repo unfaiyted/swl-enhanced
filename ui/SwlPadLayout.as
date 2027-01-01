@@ -17,7 +17,7 @@ class SwlPadLayout {
     }
     function list():Void {
         parts = []; if (group == 1) { parts = SwlPadMoved.PARTS; return; }
-        var all:Array = PARTS.concat(SwlPadPlaces.PARTS); for (var i:Number = 0; i < all.length; i++) { var p:Array = all[i]; var m:MovieClip = SwlPadPlaces.module(p[1]); if (p[1] == "" ? p[2] == "Minimap" || (p[2] == "Map" ? host.map.open : SwlPadCfg.num(p[2] + ".Show") != 0) : m != undefined && m._visible) parts.push(p); }
+        var all:Array = PARTS.concat(SwlPadPlaces.PARTS); for (var i:Number = 0; i < all.length; i++) { var p:Array = all[i]; var m:MovieClip = SwlPadPlaces.module(p[1]); if (p[1] == "" ? p[2] == "Minimap" || (p[2] == "Map" ? host.map.open : SwlPadCfg.num(p[2] + ".Show") != 0) : SwlPadPlaces.RARE[p[2]] != undefined || (m != undefined && m._visible)) parts.push(p); }
     }
     function note(p:Array):Boolean { return p[2].length == 1; }
     function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Dodge" || p[2] == "Loot" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
@@ -26,7 +26,7 @@ class SwlPadLayout {
         if (note(p)) { var c:Object = host.moved.area(p); var e:Object = Stage["visibleRect"]; if ((dx < 0 && c.xMin + dx < e.x - 40) || (dx > 0 && c.xMax + dx > e.x + e.width + 40)) dx = 0; if ((dy < 0 && c.yMin + dy < e.y) || (dy > 0 && c.yMax + dy > e.y + e.height)) dy = 0; if (dx) shift(p, "X", SwlPadMoved.get(p[0], "X") + dx); if (dy) shift(p, "Y", SwlPadMoved.get(p[0], "Y") + dy); return; }
         if (own(p)) { if (p[2] == "Map") host.map.keepPlace(); if (dx) SwlPadCfg.change(p[2] + ".X", String(limit(p[2] + ".X", SwlPadCfg.num(p[2] + ".X") + dx))); if (dy) SwlPadCfg.change(p[2] + ".Y", String(limit(p[2] + ".Y", SwlPadCfg.num(p[2] + ".Y") + dy))); host.applyConfig(); return; }
         if (p[2] == "Minimap") { SwlPadPlaces.map(Math.max(0, SwlPadPlaces.num("MinimapTopOffset", 25) + dy), Math.max(0, SwlPadPlaces.num("MinimapRightOffset", 0) - dx)); return; }
-        var m:MovieClip = SwlPadPlaces.module(p[1]); var s:Object = Stage["visibleRect"]; var r:Object = area(p); var x:Number = m._x + SwlPadPlaces.step(dx, r.xMin, r.xMax, s.x, s.x + s.width); var y:Number = m._y + SwlPadPlaces.step(dy, r.yMin, r.yMax, s.y, s.y + s.height); // some of it always stays on the screen
+        var m:MovieClip = SwlPadPlaces.module(p[1]); var s:Object = Stage["visibleRect"]; var r:Object = area(p); var x:Number = (m == undefined ? r.xMin : m._x) + SwlPadPlaces.step(dx, r.xMin, r.xMax, s.x, s.x + s.width); var y:Number = (m == undefined ? r.yMin : m._y) + SwlPadPlaces.step(dy, r.yMin, r.yMax, s.y, s.y + s.height); // some of it always stays on the screen
         SwlPadPlaces.put(p, x, y);
     }
     static function shift(p:Array, what:String, v:Number):Void { SwlPadCfg.change("Moved." + p[0] + what, String(v)); }
@@ -55,7 +55,7 @@ class SwlPadLayout {
         if (p[2] == "Quests") return host.tracker.area(); return (p[2] == "Chat" ? host.log.ground : p[2] == "Map" ? host.map.pane : p[2] == "Party" ? host.party.mc : p[2] == "Dodge" ? host.dodge.back : p[2] == "Loot" ? host.gains.back : p[2] == "Health" ? host.frames.me.back : p[2] == "Target" ? host.frames.foe.back : p[2] == "Cast" ? host.cast.bars[0].back : p[2] == "CastTarget" ? host.cast.bars[1].back : undefined).getBounds(_root);
     }
     function show_(p:Array, a:Object):Void { // an example, unless the real thing is there
-        var say:String = note(p) && host.moved.live(p) == undefined ? p[3] : ""; example._visible = say != ""; if (say == "") return; var w:Number = a.xMax - a.xMin; var h:Number = a.yMax - a.yMin; example._x = a.xMin; example._y = a.yMin; var key:String = say + Math.round(w) + " " + Math.round(h); if (example.key == key) return; example.key = key;
+        var say:String = note(p) ? (host.moved.live(p) == undefined ? p[3] : "") : SwlPadPlaces.RARE[p[2]] != undefined && !SwlPadPlaces.there(p) ? SwlPadPlaces.RARE[p[2]][4] : ""; example._visible = say != ""; if (say == "") return; var w:Number = a.xMax - a.xMin; var h:Number = a.yMax - a.yMin; example._x = a.xMin; example._y = a.yMin; var key:String = say + Math.round(w) + " " + Math.round(h); if (example.key == key) return; example.key = key;
         SwlPadArt.wipe(example); example.t.removeTextField(); SwlPadArt.box(example, 0, 0, w, h, 6, SwlPadArt.GROUND, 70); var z:Number = Math.max(13, Math.min(33, h * .5)); SwlPadArt.text(example, "t", 6, (h - z * 1.4) / 2, w - 12, z, "center", true, SwlPadArt.TEXT).text = say;
     }
     function redraw():Void {
