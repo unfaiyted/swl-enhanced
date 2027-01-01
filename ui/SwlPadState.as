@@ -12,6 +12,6 @@ class SwlPadState {
         for (var v:String in SwlPadCfg.values) { b.applyConfig(); if (b.shown > 0) S[b.shown].redraw(); break; } // with the names in plain texts; not before the settings are there
     }
     static function away(o:Object):Void { for (var k:String in o) if (typeof(o[k]) == "movieclip" && o[k]._name == "swlpadmark") SwlPadHint.repaint(o[k]); }
-    static function hear(b:SwlPadBar, a:Object):Void { if (SwlPadHint.pads(a.b)) pictures(b); kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10)}; chat(b); }
-    static function chat(b:SwlPadBar):Void { b.log.heard(kept.q); b.log.news(kept.h, kept.w); b.log.typed(kept.y); }
+    static function hear(b:SwlPadBar, a:Object):Void { if (SwlPadHint.pads(a.b)) pictures(b); kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10), e:parseInt(a.en, 10)}; chat(b); }
+    static function chat(b:SwlPadBar):Void { b.log.post.heard(kept.q, kept.e); b.log.news(kept.h, kept.w); b.log.typed(kept.y); }
 }

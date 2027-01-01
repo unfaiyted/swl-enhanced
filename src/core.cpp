@@ -224,17 +224,18 @@ static void touches(uint32_t btn, bool stick) { // without L1, L2, R2 and the ri
 }
 static int g_page; // of the hotbar
 static unsigned g_hit; // presses on the hotbar: a count times 64 plus the place
+static unsigned g_entered; // what became of the last Enter the UI has asked for, for state.xml
 static pad::PickUp g_pick; // with mouse and keyboard: whether somebody presses a button of a controller
 static void sendState(int side, const pad::Menu& menu) { // written only when something changed
     g_screen = menu.light ? 0 : menu.open;
     static unsigned told, given; static LONG ticket; unsigned line = addons::g_line; if (line != given) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); given = line; ticket = store::file(store::SAY, p, xml, len); }
     if (told != given && store::landed(store::SAY, ticket)) told = given; barThere(); if (store::second()) return; // state.xml belongs to the other game
-    g_sendNow = false; static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_used.count, g_used.last(), told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind), g_pick.told(g_connected)); if (!strcmp(s, was)) return;
+    g_sendNow = false; static char was[480]; char s[480]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_used.count, g_used.last(), told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind), g_pick.told(g_connected), g_entered); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE) return; // busy or UI not installed: try again next time round
-    static unsigned serial = GetTickCount(); char all[540], before[48]; g_used.before(before, sizeof before); n = pad::numbered(all, sizeof all, s, ++serial, before); // not from 0: a new core must not begin where the UI has just been
+    static unsigned serial = GetTickCount(); char all[560], before[48]; g_used.before(before, sizeof before); n = pad::numbered(all, sizeof all, s, ++serial, before); // not from 0: a new core must not begin where the UI has just been
     DWORD w; if (n < (int)sizeof all && WriteFile(h, all, n, &w, 0) && w == (DWORD)n) { SetEndOfFile(h); strcpy(was, s); } CloseHandle(h);
 }
 static HANDLE g_tail = INVALID_HANDLE_VALUE; // ClientLog.txt, open only while the menu is in use
@@ -287,7 +288,9 @@ static void tailApply(pad::Menu& menu) {
         if ((g_cfg.hotbars() || g_cfg.mode == pad::CONTROLLER) && !skip) { if (int v = g_cfg.hotbars() ? pad::parseAsking(line) : -1; v >= 0) { bars::g_asked = 0; bars::g_asks = v; } if (int k = bars::told(line, g_wnd); k >= 0) { if (k || !bars::g_heard) keyNews = true; bars::g_heard = true; } }
         if (int v = skip ? -1 : pad::parseBeside(line); v >= 0) menu.beside = v;
         if (int h = skip ? -1 : pad::parseHidden(line); h >= 0) { typing::g_ours = h >= 2 && chat::g_slot && typing::g_ready; veil::told(); } // so the UI learns whether there is a typing bar at all
-        if (!skip && (!menu.open || menu.light || !pad::Menu::asks(menu.open)) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && (g_cfg.mode != pad::CONTROLLER ? pad::parseFollow(line) && addons::runs("follow") : pad::parseEnter(line))) { static DWORD at; if (GetTickCount() - at > 200 && (direct::g_held == 1 /* a line of ours waits for it, and that has been looked at already */ || realpress::allowed(realpress::ENTER, GetTickCount(), typing::g_ready, logf_))) { static int told; if (told++ < 30) logf_("chat: Enter for a line of ours"); tapKey(VK_RETURN); at = GetTickCount(); } }
+        if (static bool probe; !skip && g_cfg.mode == pad::CONTROLLER && pad::parseProbe(line)) probe = true; else if (const bool ours = !skip && g_cfg.mode == pad::CONTROLLER && pad::parseEnter(line); ours || (!skip && g_cfg.mode != pad::CONTROLLER && pad::parseFollow(line) && addons::runs("follow"))) { // the UI hears in any case what became of it: a line that somebody has written is not lost without a word
+            static DWORD at; const bool may = (!menu.open || menu.light || !pad::Menu::asks(menu.open)) && front && !typing::g_on && !(g_cfg.frontEnd && g_front.on()) && GetTickCount() - at > 200 && (direct::g_held == 1 /* a line of ours waits for it, and that has been looked at already */ || (ours && typing::finished()) || realpress::allowed(ours && probe ? realpress::PROBE : realpress::ENTER, GetTickCount(), typing::g_ready, logf_));
+            static int told; if (told++ < 30) logf_(may ? "chat: Enter for a line of ours" : "chat: no Enter for a line of ours"); if (may) { tapKey(VK_RETURN); at = GetTickCount(); } if (ours) { g_entered = pad::entered(line, may); probe = false; } }
         if (char o[128]; !skip && (!menu.open || menu.light) && typing::g_ours && typing::g_ready && pad::parseType(line, o, sizeof o)) { wchar_t w[128]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 128)) typing::begin(w); }
         if (char o[256]; !skip && (!menu.open || !pad::Menu::asks(menu.open)) && typing::g_ours && typing::g_ready && pad::parseInsert(line, o, sizeof o)) { wchar_t w[256]; if (MultiByteToWideChar(CP_UTF8, 0, o, -1, w, 256)) typing::insert(w); }
         if (unsigned id; !skip) if (const int w = pad::parseChatLine(line, &id)) typing::answer(id, w == 2);
@@ -451,7 +454,7 @@ static DWORD WINAPI padThread(void*) {
             if (typing::g_escape) { typing::g_escape = false; if (menu.closes()) { static int lines; if (lines++ < 40) logf_("Escape: closes ours (%d%s)", menu.open, menu.beside ? ", the map" : ""); menu.escape(); sendState(0, menu); } } typing::g_window = menu.open && !menu.light ? 2 : menu.closes(); typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && (!hand::g_stage.owns() || native) && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && due::at(tick, nextTail)) { nextTail = tick + 40; tailApply(menu); } }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
-            static unsigned told, rev, sent; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report()) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); if (!g_connected || !g_focused) sendState(0, menu); }
+            static unsigned told, rev, sent, enter; static int was; int state = typing::state(); if (told != chat::g_told || was != state || rev != typing::g_rev || sent != direct::report() || enter != g_entered) { told = chat::g_told; was = state; rev = typing::g_rev; sent = direct::report(); enter = g_entered; if (!g_connected || !g_focused) sendState(0, menu); }
             static char made[48]; if (const char* v = early::shaders(tick); strcmp(v, made)) { snprintf(made, sizeof made, "%s", v); if (!g_connected || !g_focused) sendState(0, menu); } } // the clip on the character list waits by these numbers, also with the keyboard or while another window is in front
         dress::step((menu.open == dress::SCREEN || menu.open == pad::Menu::WRITING) && !menu.light && inWorld());
         { static bool was; const bool may = inWorld() && bars::front() && typing::g_field != 1; if (was && !may) { order::clear(); roll::forget(); } was = may; } // what waits for a frame of the game now would come at the wrong time

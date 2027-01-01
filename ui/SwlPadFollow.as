@@ -35,7 +35,7 @@ class SwlPadFollow {
     function fallen():Number { var me:Object = Character.GetClientCharacter(); if (me.IsDead()) return 1; var c:Object = going ? Character.GetCharacter(id) : undefined; return c != undefined && c.IsDead() ? 2 : 0; }
     function frame():Void {
         if (going && !ready()) going = false; if (until > 0 && getTimer() > until) until = 0; if (going || until > 0 || mc._visible) look();
-        if (step == 1) { if (chosen()) { var w:String = SwlPadWrite.word("FollowCommand_Name"); if (w == undefined) { no("The game does not know how to follow"); return; } step = 2; at = getTimer(); host.log.send("/" + w); SwlPadBar.say("follow: asked the game"); } else if (getTimer() - at > 1500) no("Look away from the enemy, then try again"); }
+        if (step == 1) { if (chosen()) { var w:String = SwlPadWrite.word("FollowCommand_Name"); if (w == undefined) { no("The game does not know how to follow"); return; } step = 2; at = getTimer(); host.log.post.send("/" + w, undefined, undefined, SwlPadSend.OURS); SwlPadBar.say("follow: asked the game"); } else if (getTimer() - at > 1500) no("Look away from the enemy, then try again"); }
         else if (step == 2 && getTimer() - at > 6000) no("The game did not begin to follow");
     }
 }

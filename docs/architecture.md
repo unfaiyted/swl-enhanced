@@ -60,7 +60,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
 - `chatline <n> <number> done|again` says what became of a finished line of the typing bar: it went to the game, or it was not sent and waits in the bar
-- `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
+- `enter <n> now` sends the line the UI has put into the game's chat input. `en` in `state.xml` is that number times ten, plus 1 if Enter was pressed and 2 if not; only then the UI says `chatline`. A line in `typed.xml` is proof enough that somebody wrote it, for three Enters and for as long as it is there; otherwise a press of the last 10 seconds is needed (`pressed.h`). `probe <n> now` goes before the Enter with which the UI tries the way, so that it uses up no press. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`; the right stick is in `z` for every full window, where `SwlPadScroll` passes it on to the screen's `roll(lines)`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
@@ -140,7 +140,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadAddons.as`, `SwlPadAddonData.as` | the window of the addons: list, page and card; and the page as the DLL sends it, or from `bar.xml` if it does not answer |
 | `SwlPadTo.as` | where a line of the chat goes, fixed when it is chosen ([chat-input.md](chat-input.md#where-a-line-goes)) |
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
-| `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
+| `SwlPadLog.as`, `SwlPadSend.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, how a finished line gets to the game, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
 | `SwlPadSpot.as`, `SwlPadSpots.as`, `SwlPadSpots2.as`, `SwlPadSpots3.as` | the real mouse in our windows: rows, grids, tabs and drawn buttons of any window; and what single screens have besides |
 | `SwlPadMapMouse.as`, `SwlPadMiniMouse.as`, `SwlPadMouseTag.as` | the mouse on our map and on the game's minimap, and the name beside it, see [map.md](map.md) |

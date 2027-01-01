@@ -12,6 +12,8 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
 - **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
 
+- **A line you have finished is never lost without a word.** If you read your line over for more than ten seconds before Enter, or it had to wait behind a trade or a question, it could vanish. Now it is sent whenever its turn comes, and if the game cannot take it, it comes back to where you wrote it.
+
 **Settings and starting**
 
 - **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. If you change something in the launcher while the game runs, neither undoes what the other has just saved. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
