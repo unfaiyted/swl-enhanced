@@ -2,51 +2,28 @@
 
 ## Not released
 
-- **Our interface does less in a fight, above all in a raid.** When a boss falls and many lines of loot come at once, the game is no longer asked for the whole raid with each line. The name and rank of your target, its effects and the bags are asked about only as often as needed. The hotbars leave nothing behind for the Flash engine to clean up when a cooldown begins or an ability lights up. This also holds for the hotbars for mouse and keyboard. What you see is the same, with one exception: in a fight, something that gets into your bags without the game saying so is listed after up to 4 seconds instead of 1.5. Work that comes up once in a while, such as the list of a raid and the look into your bags, never falls into the same picture any more. Markers that change while our map is open, such as a champion, show up a little sooner than before.
-- **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was. If you move such a part on the small screen, it starts from where you see it.
-- **The large map of a place without a picture** opens with the signs spread out, not all on one spot. If the picture of a place cannot be loaded, the map now says so, also when other pictures were loaded before.
-- **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
-- **A whisper never goes out as public chat, or to somebody else.** In our chat with the controller, and with a real keyboard there too, a whisper was sent to whoever was your target when you pressed send. If you had lost the target, the line was said to everybody near. Now the name is fixed when you choose Whisper, it stands above the line, and only you can change it. The same for answers: they go to the one who had whispered when you began, also if somebody else whispers meanwhile. If your group, raid or cabal is gone or is another one, nothing is sent: your line stays, the window says why, and you choose anew where it goes (L1 / R1, or Tab). A line left unfinished keeps its receiver; after a reload of the interface it asks you. All earlier versions have this fault.
-- **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
-- **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
-- **The launcher keeps its mouse until we are sure of it.** As long as our part has not recognized the launcher's window, it does not touch a single click. If that takes longer than 10 seconds, `swlpad_launcher.log` says what is missing.
-- **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
-- **Windows: our files no longer go around the rule for scripts.** `WINDOWS-install`, `WINDOWS-remove` and `WINDOWS-report` in the zip started our script even where Windows lets none run, which is the usual setting. Now they look first. If scripts may not run, they say so, change nothing, and show the line to paste into PowerShell, the way we recommend anyway.
-- The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
-- Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
-- This version changes the loader, so it comes with "Update now" and not by itself.
-- **Loading screens on a slow disk.** If one of the game's ready-made shaders took longer than 0.04 s to read, the mod gave up on it and on all others wanted in that moment, and the game made them itself, which takes longer. In a loading screen it waits for the disk now, a second at most. While you play nothing has changed.
-- **The preparing of shaders gets going again by itself.** A virus scanner that looked at our file for a moment, a second game, one failed write or a second program that was slow to start switched it off until the next start of the game, or moved all its work into the game's own memory. Now it tries again in the loading screens, and never while you play. If it has to work inside the game, it makes only what was asked for.
-- **When the game runs out of addresses, you are told, once.** A 32-bit program can only use 4 GB of them, and a long evening with many zones can use them up, which ends in a crash. At the last 128 MB in one piece a line in the chat says that a restart of the game helps. The log has the numbers after every loading screen.
-- **The log says what goes in before it does,** for every part of Perf, so a game that closes itself at the start leaves the name of the part it was at.
-- **On real Windows Perf leaves the graphics driver's table alone for the lines about loading.** That count is only on under Linux now, unless `LoadCount=1` stands in `addon.ini` of Perf.
-- A change of a setting of Perf waits for up to 30 seconds until all is put back, not 8: before, the old and the new copy could be at work at the same time.
+This version changes the loader, the one file that the launcher itself keeps open: it comes with "Update now" in the launcher, not by itself.
 
-- **The mouse as in The Secret World: turning the camera no longer changes your target.** You were given a new target as soon as the left button went down on somebody, also if you only wanted to look around. Now a target is chosen, and a target let go, only by a click: a short press without a move, when the button goes up. A button held for longer uses nothing, either.
-- **There windows close when you walk away from what opened them,** as a talk does: loot, keypads, computers, looking at somebody, and the small menus. The loot stays in its bag on the ground. What you open with a key, such as your bags, stays open.
-- **There the click that brings the game back to the front does nothing else.** It used the door behind your pointer, or let your target go.
-- **Our hotbars with mouse and keyboard:** two quick presses both count, also of Tab; Tab goes on from the one you clicked, not from the one before; a click into the gap between two slots no longer goes to the world behind it; a key that you held while another window was in front does not use the game's own ability; and as soon as a text field has the keyboard, your keys are letters.
-- **New, off by default: point at somebody of your group to heal them.** While the pointer is on them in the game's list of the group, your heal goes to them; when it leaves, the friend you had chosen before is your target again. The game has this itself and only took the option out of its menu. `/pad`, Hotbars, "Your group". When you switch it off, the game's setting is as it was.
-- **Our part in the game presses keys only after you have pressed something.** Our windows ask it for that with a line in the game's log, and another addon for the game could have written such a line, too. Each of your presses now allows one.
+- **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
+
+**New**
+
 - **More for the slots of both hotbars and for the buttons, none of which needs a key of the game:** yourself and members 2 to 5 of your group as a target, the target of your friend ("Attack what your friend attacks"), group search, lockouts, screenshot, hide the interface, walk or run, draw the weapon.
-- **The score at the end of a PvP match closes with Cross or Circle,** and you aim again. Until now it lay over the screen until you took the mouse. In a fight it waits: D-pad left gives it the buttons.
 - **The timers, counters and progress bars of missions, and the score of PvP, can be moved and sized** with the controller (main menu, "Move the HUD") and with the mouse ("Move things on the screen"). You do not have to wait until the game shows one: an example stands in its place.
 - **Currencies and group search in the main menu** (Activities). Currencies shows all you have, with the most you can keep where the game tells it, and the keys for dungeons, scenarios and lairs. What is nearly full says so. Group search opens the game's own window.
-- **A question that is no longer on the screen is no longer armed.** In the settings with the controller, a line that changes the way of playing asks for a second press. If you went to another tab or closed the window in between, the next single press within 15 seconds already changed it. Now it asks again, and Circle takes back the question without closing the window. The same holds for every other "press again", and for a saved build on a slot once a window or a fight came in between.
-- **Triangle on the only slot of a hotbar page that is not at its default** can be taken back with a second press, as it can when others differ as well.
 - **Reminder, a new addon, off by default.** One quiet line when a long effect of yours is about to end, an agent is back, a currency is nearly full, or the day is nearly over for challenges and login rewards. Each of the four has its switch. Never in a fight, each thing once, and it only tells.
 - **One page for when something is wrong,** in the settings with the controller and with mouse and keyboard: make a report, put all settings and buttons back to how they were at first, and the address of our help. You are asked before anything is put back. With the controller one more press undoes it.
-- **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
-- **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
-- **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
-- **Tab, then an ability:** our interface hears of the Tab up to a fiftieth of a second sooner, so the ability more often finds the new target.
-- **Coming back to the game with a button held, or connecting the controller that way, presses nothing.** Let go and press again.
-- **A DualSense over Bluetooth that runs empty or is carried away** lets go of everything after half a second. Before, a stick pushed forward went on until the system noticed.
-- **Mouse buttons exchanged in Windows:** the mouse as in The Secret World now knows which one is which.
-- With that mouse, a short click with the right button keeps your target also when a picture of the game takes long just then, and it talks only to what was really under the pointer.
-- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
-- **Two quick presses on slots both count** when they are ones that the interface works for: items, mounts, emotes, builds, targets. The first one could be lost.
-- **A saved build on a slot no longer takes away a setup that you have not saved.** If what you have now is in none of your builds, the first press says so, and a second one within five seconds puts the build on. Otherwise one press is enough, as before.
+- **With mouse and keyboard you can move the messages of the game, too:** subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are in "Move things on the screen"; the places count with the controller as well. Nothing is done for it while you have moved none.
+
+**Smoother fights**
+
+- **Our interface does less in a fight, above all in a raid.** When a boss falls and many lines of loot come at once, the game is no longer asked for the whole raid with each line. The name and rank of your target, its effects and the bags are asked about only as often as needed. The hotbars leave nothing behind for the Flash engine to clean up when a cooldown begins or an ability lights up. This also holds for the hotbars for mouse and keyboard. What you see is the same, with one exception: in a fight, something that gets into your bags without the game saying so is listed after up to 4 seconds instead of 1.5. Work that comes up once in a while, such as the list of a raid and the look into your bags, never falls into the same picture any more. Markers that change while our map is open, such as a champion, show up a little sooner than before.
+
+**Windows and questions**
+
+- **The large map of a place without a picture** opens with the signs spread out, not all on one spot. If the picture of a place cannot be loaded, the map now says so, also when other pictures were loaded before.
+- **The score at the end of a PvP match closes with Cross or Circle,** and you aim again. Until now it lay over the screen until you took the mouse. In a fight it waits: D-pad left gives it the buttons.
+- **A question that is no longer on the screen is no longer armed.** In the settings with the controller, a line that changes the way of playing asks for a second press. If you went to another tab or closed the window in between, the next single press within 15 seconds already changed it. Now it asks again, and Circle takes back the question without closing the window. The same holds for every other "press again", and for a saved build on a slot once a window or a fight came in between.
 - **Questions of the game wait while you aim,** also with the quest list, the chat or another small display open beside the game. There an invitation could take the whole controller away in a fight.
 - **Finished quests are not handed in by themselves during a fight.** They go as soon as it is over.
 - **Options and a held Circle close everything in one press,** also the bank, the shop or the auction house under a question of the game. They came back by themselves.
@@ -55,6 +32,85 @@
 - **Umlauts, accents and the sharp s on the keyboard on the screen:** the key "Signs" has one page more.
 - **"Return to Agartha" says why it does not go:** the time that is left, or that the way is not unlocked yet. Nothing happened before.
 - Smaller things: the character window comes back after a question of the game; undoing "all slots back to default" gives back the first slot, too; when the game refuses the sale of a part of a stack, its reason stays to be read; a line emptied on a computer of the game stays empty; "Friends" opens the friends also if the cabal window had been waiting under a question; questions whose window never comes are forgotten.
+
+**Small screens and sizes**
+
+- **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was. If you move such a part on the small screen, it starts from where you see it.
+- **With mouse and keyboard our windows and their letters can be made larger, too:** "Size of all menus" and "Text size in menus" in the settings (`/pad`). Before, both only counted with the controller, also if they stood in `swlpad.ini`. The hotbars keep their own sizes.
+- **Larger letters and windows on a small screen, such as the Steam Deck's.** On a screen of up to 1280 x 800 points you are asked once, with a line of our menus as it is now and as it would be. Yes makes windows, letters, chat, map and the list of your group larger and puts them so that they do not lie over each other. What you have set yourself stays. The switch "Sizes for a small screen" in the settings takes it back at any time, and on a television or monitor everything keeps its usual size.
+- "How do you want to play?" is as large as a small screen allows.
+- **The letters and signs of the small map have a size of their own:** "Size of its letters and signs", in the settings of the map. They also follow "Size of everything on the screen" now; the window stays as large as you made it.
+- "Back to the usual settings" takes the sizes for a small screen along, and so does undoing it.
+- When the screen gets another resolution, our parts take their places again at once. Before, they waited for the next change of a setting.
+- "Size of everything on the screen" says when your screen does not allow more, and how far it goes.
+- **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+
+**Chat**
+
+- **A whisper never goes out as public chat, or to somebody else.** In our chat with the controller, and with a real keyboard there too, a whisper was sent to whoever was your target when you pressed send. If you had lost the target, the line was said to everybody near. Now the name is fixed when you choose Whisper, it stands above the line, and only you can change it. The same for answers: they go to the one who had whispered when you began, also if somebody else whispers meanwhile. If your group, raid or cabal is gone or is another one, nothing is sent: your line stays, the window says why, and you choose anew where it goes (L1 / R1, or Tab). A line left unfinished keeps its receiver; after a reload of the interface it asks you. All earlier versions have this fault.
+- **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
+- **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
+
+**Settings and starting**
+
+- **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. If you change something in the launcher while the game runs, neither undoes what the other has just saved. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
+- **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
+- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
+
+**Controller and hotbars**
+
+- **Tab, then an ability:** our interface hears of the Tab up to a fiftieth of a second sooner, so the ability more often finds the new target.
+- **Coming back to the game with a button held, or connecting the controller that way, presses nothing.** Let go and press again.
+- **A DualSense over Bluetooth that runs empty or is carried away** lets go of everything after half a second. Before, a stick pushed forward went on until the system noticed.
+- **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
+- **Our part in the game presses keys only after you have pressed something.** Our windows ask it for that with a line in the game's log, and another addon for the game could have written such a line, too. Each of your presses now allows one.
+- **Our hotbars with mouse and keyboard:** two quick presses both count, also of Tab; Tab goes on from the one you clicked, not from the one before; a click into the gap between two slots no longer goes to the world behind it; a key that you held while another window was in front does not use the game's own ability; and as soon as a text field has the keyboard, your keys are letters.
+- **New, off by default: point at somebody of your group to heal them.** While the pointer is on them in the game's list of the group, your heal goes to them; when it leaves, the friend you had chosen before is your target again. The game has this itself and only took the option out of its menu. `/pad`, Hotbars, "Your group". When you switch it off, the game's setting is as it was.
+- **Triangle on the only slot of a hotbar page that is not at its default** can be taken back with a second press, as it can when others differ as well.
+- **Two quick presses on slots both count** when they are ones that the interface works for: items, mounts, emotes, builds, targets. The first one could be lost.
+- **A saved build on a slot no longer takes away a setup that you have not saved.** If what you have now is in none of your builds, the first press says so, and a second one within five seconds puts the build on. Otherwise one press is enough, as before.
+
+**The mouse as in The Secret World**
+
+- **The mouse as in The Secret World: turning the camera no longer changes your target.** You were given a new target as soon as the left button went down on somebody, also if you only wanted to look around. Now a target is chosen, and a target let go, only by a click: a short press without a move, when the button goes up. A button held for longer uses nothing, either.
+- **There windows close when you walk away from what opened them,** as a talk does: loot, keypads, computers, looking at somebody, and the small menus. The loot stays in its bag on the ground. What you open with a key, such as your bags, stays open.
+- **There the click that brings the game back to the front does nothing else.** It used the door behind your pointer, or let your target go.
+- With that mouse, a short click with the right button keeps your target also when a picture of the game takes long just then, and it talks only to what was really under the pointer.
+- **Mouse buttons exchanged in Windows:** the mouse as in The Secret World now knows which one is which.
+
+**Perf**
+
+- **Loading screens on a slow disk.** If one of the game's ready-made shaders took longer than 0.04 s to read, the mod gave up on it and on all others wanted in that moment, and the game made them itself, which takes longer. In a loading screen it waits for the disk now, a second at most. While you play nothing has changed.
+- **The preparing of shaders gets going again by itself.** A virus scanner that looked at our file for a moment, a second game, one failed write or a second program that was slow to start switched it off until the next start of the game, or moved all its work into the game's own memory. Now it tries again in the loading screens, and never while you play. If it has to work inside the game, it makes only what was asked for.
+- **When the game runs out of addresses, you are told, once.** A 32-bit program can only use 4 GB of them, and a long evening with many zones can use them up, which ends in a crash. At the last 128 MB in one piece a line in the chat says that a restart of the game helps. The log has the numbers after every loading screen.
+- **The log says what goes in before it does,** for every part of Perf, so a game that closes itself at the start leaves the name of the part it was at.
+- **On real Windows Perf leaves the graphics driver's table alone for the lines about loading.** That count is only on under Linux now, unless `LoadCount=1` stands in `addon.ini` of Perf.
+- A change of a setting of Perf waits for up to 30 seconds until all is put back, not 8: before, the old and the new copy could be at work at the same time.
+- **`/padsetup` leaves your settings of Perf alone.** Whoever opened "How do you want to play?" again and went through to Done had every switch of Perf set back to what we recommend, without a word. Now they stay. If some are not as recommended, the window says how many, and a tick there changes them. The same holds for the first start: whoever closed the question, changed something in Perf and was asked again the next day keeps it, and Perf itself stays off if it was switched off.
+- "Decide later" in that window is now called "Keep it as it is", as that is what it does.
+- **The cards of Perf say what was measured.** Nine settings said "not measured in the game" although we had numbers; now they are there, also where they are small. `stacks` says that one trial of it is still to come.
+- **The displays of the addons no longer lie over each other** at their usual places: the list of Notes begins further down, below the fps of Perf. If you have moved it, it stays where you put it.
+- New in Perf, For testing: "Count driver work while loading". Nothing changes unless you look for the reason of a long loading screen.
+
+**Funcom's launcher**
+
+- **The launcher keeps its mouse until we are sure of it.** As long as our part has not recognized the launcher's window, it does not touch a single click. If that takes longer than 10 seconds, `swlpad_launcher.log` says what is missing.
+- **A fault of ours cannot keep the launcher from working.** If the launcher crashes, stands still or gets slow in our part, the next start goes without our panel. After the second time it stays out until there is another version; the game says so once, and `/padlauncher` in its chat lets it in again.
+- **The launcher's window never waits for us.** What our buttons write and start, and our log, is now done beside it.
+- `swlpad_launcher.log` also says why our part was not loaded, and the logs of the last three updates are kept.
+
+**Installing and removing**
+
+- **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
+- **Windows: our files no longer go around the rule for scripts.** `WINDOWS-install`, `WINDOWS-remove` and `WINDOWS-report` in the zip started our script even where Windows lets none run, which is the usual setting. Now they look first. If scripts may not run, they say so, change nothing, and show the line to paste into PowerShell, the way we recommend anyway.
+- **After taking the mod out, the notes of its last starts stay,** in `swlpad/logs` in the game's folder, 3 MB at most: who removes it because something did not work can still make a report. They are never sent, and removing says where they are. `-Remove -All`, on Linux `remove all`, takes them as well.
+
+**Logs and reports**
+
+- **Our notes never hold the game up.** Each line of our log was written to the disk in the moment it was said, now and then also by the game's main thread; a slow disk or a virus scanner could make that a hitch. Now a thread of its own with low priority does it, and nobody waits for it.
+- The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
+- **`-Logs` takes out more:** what you have written yourself (marks, names of chat tabs and styles, lines of your settings), all folders but the game's own, and the names of your accounts and characters. Of files that are not ours it names only the kind.
+- Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
 
 ## 0.1.0-pre.11, 2027-01-01
 

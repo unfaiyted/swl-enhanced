@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # What our own logs can say, taken from the sources: every text in them is a form a line may have, every word in them a word a line may hold. src/sieve.h lets nothing else of a log into a problem report (docs/report.md).
-# usage: tools/forms.py > build/gen/forms.h   Made anew by build.sh, so a new line of the log is known without anybody thinking of it.
+# usage: tools/forms.py > build/gen/forms.h, and tools/forms.py ps1 after a change of OPEN, for the same list in install.ps1   Made anew by build.sh, so a new line of the log is known without anybody thinking of it.
 import re, sys, os, glob
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 def texts(path):
@@ -22,6 +22,15 @@ OPEN = ['notice: ', 'unknown: ', 'mark ', 'Perf: marked as ', 'NOTE: ', 'game ui
     'the recording ', 'dev: ', 'dev, refused: ', 'dev, no picture: ', 'refused: ', 'the UI refuses: ', '[follow] start ', '[%s] not a usable command name: ', '[%s] no room for ', '[%s] chat command /', 'UI loot: ', 'UI map: no quest for a marker: ']
 def opens(form): # where in it the open part begins, or None
     n = [len(o) for o in OPEN if form.startswith(o)]; return max(n) if n else None
+def ps1(): # the same places for install.ps1, which has no sieve: behind them only a number stays. Lines of its block there
+    o = []
+    for t in sorted(OPEN, key=lambda o: (-len(o), o)):
+        if not t.startswith('UI '): o.append("    '" + '.{0,80}?'.join(re.sub(r'([][\\.^$|?*+(){}])', r'\\\1', p) for p in t.split('%s')).replace("'", "''") + "'")
+    return ['$open = @( # made by tools/forms.py ps1'] + [x + ',' for x in o[:-1]] + [o[-1]] + [') # until here']
+def block(write=False): # is the one in install.ps1 the newest? write: put it there
+    f = 'install.ps1'; s = open(f, encoding='utf-8').read(); m = re.search(r"^\$open = @\( # made by tools/forms\.py ps1\n.*?^\) # until here$", s, re.M | re.S); new = '\n'.join(ps1())
+    if write and m and m[0] != new: open(f, 'w', encoding='utf-8').write(s[:m.start()] + new + s[m.end():])
+    return bool(m) and m[0] == new
 def main():
     code = sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp')); addons = sorted(glob.glob('addons/*/*.h') + glob.glob('addons/*/*.cpp')); forms, words = set(), set()
     for f in code + addons:
@@ -42,4 +51,4 @@ def main():
     q = lambda t: '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('??', '?""?') + '"'
     print('// made by tools/forms.py, not kept in the repository\n#pragma once\nnamespace sieve {\nstatic const char* const kForms[] = {'); print(',\n'.join(q(t) for t in sorted(forms))); print('};\nstatic const char* const kOpen[] = { // the longest first\n' + ',\n'.join(q(o) for o in sorted(OPEN, key=lambda o: (-len(o), o)))); print('};\nstatic const char* const kAddons[] = {' + ','.join(q(os.path.basename(d)) for d in sorted(glob.glob('addons/*')) if os.path.isdir(d)) + '};\nstatic const char* const kWords[] = {')
     print(',\n'.join(','.join(q(w) for w in l) for l in [sorted(words)[i:i + 12] for i in range(0, len(words), 12)])); print('};\n}')
-if __name__ == '__main__': main()
+if __name__ == '__main__': block(True) if sys.argv[1:] == ['ps1'] else main()

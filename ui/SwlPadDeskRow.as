@@ -16,7 +16,7 @@ class SwlPadDeskRow {
     function width_():Number { return cols * STEP - GAP; }
     function height_():Number { return lines * STEP - GAP; }
     function tall():Number { return height_() * k; }
-    function scale():Void { k = SwlPadArt.scale() * clamp(host.num("Size", n), 50, 200) / 100; mc._xscale = mc._yscale = k * 100; }
+    function scale():Void { k = SwlPadArt.plain() * clamp(host.num("Size", n), 50, 200) / 100; mc._xscale = mc._yscale = k * 100; }
     function put(px:Number, py:Number):Void { var v:Object = Stage["visibleRect"]; var w:Number = width_() * k / 2; var h:Number = height_() * k / 2; x = Math.max(v.x + Math.min(w, v.width / 2), Math.min(v.x + v.width - Math.min(w, v.width / 2), px)); y = Math.max(v.y + Math.min(h, v.height / 2), Math.min(v.y + v.height - Math.min(h, v.height / 2), py)); mc._x = x; mc._y = y; } // never off the screen
     function names():Void { // the key of each slot, small at its lower right. One field and a dark ground: these stand there all the time
         var show:Boolean = host.num("Names") != 0; for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; var t:String = show && host.act(s.at) != "NONE" ? SwlPadDesk.pretty(host.keyOf(s.at)) : ""; write(s, t); }

@@ -20,9 +20,13 @@ All are invisible and never touch the desktop's focus or pointer.
 |---|---|
 | `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
 | `test/release/linux.sh`, `test/release/windows.ps1` | the installers of a release, in an invented game folder, see [release.md](release.md) |
+| `test/guard.sh` | our part of the launcher crashes, stands still or is slow: does the launcher go on, and is the next start without us? |
 | `test/clock.sh` | the game, the launcher and the updater on computers that seem to have been on for 30 and 47 days, and while the clock turns around (`test/uptime.sh` runs any command that way). Times are only compared through `src/due.h`, and `test/clocks.py` looks that nobody does it by hand |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
+| `test/ui.sh xbox` | with an Xbox controller: no text of ours calls a button as on a PlayStation. `XBOX=1 test/ui.sh <scene>` looks for it in any other scene, `SMALL=1` plays one on the Steam Deck's screen with "Sizes for a small screen" on |
+| `test/ui.sh smallscreen smallask smallhud` | sizes for a small screen: the question with both of our UIs, the switch, a larger screen, and the HUD at 1280 x 800 |
+| `test/ui.sh textmove` | the game's messages moved with the mouse |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
 | `test/ui.sh cards` | the mouse takes all of a card, a tick with its words, a row: grids of clicks on three screens. That nothing of ours has places deaf to the client is checked in every scene (`test/ui/Strict.as`) |
 | `test/ui.sh desk` | our hotbars for mouse and keyboard, on trial: one to five in every shape, clicks, dragging, filling, keys, moving them, and that nothing is left of them afterwards |
@@ -35,6 +39,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
 | `test/retry.sh` | the core and an addon whose file cannot be read for a moment, or never: tried again, said once, and no frame waits |
 | `test/settings.sh` | `swlpad.ini` held, write protected, saved as Unicode, empty, full of zeros, taken away or missing, and two games from one folder |
+| `test/bothini.sh` | the game and our part of the launcher change `swlpad.ini` at the same time: nothing lost, never half a file, nobody in a picture waits |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |

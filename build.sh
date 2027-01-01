@@ -6,7 +6,7 @@ CXX="toolchain/bin/i686-w64-mingw32-clang++ -O2 -static -Wl,--no-insert-timestam
 # res <file> <name of the DLL> <what it is> [version]: its details in Explorer. A release sets SWL_VERSION. The loader has a number of its own, for with each new one the game has to be started anew
 V="${SWL_VERSION:-0.0.0}"; res() { rv="${4:-$V}"; rn="${rv%%-*}"; toolchain/bin/i686-w64-mingw32-windres -O coff $MANIFEST -DNUMBER="$(echo "$rn" | tr . ,),0" -DVERSION="\\\"$rv\\\"" -DNAME="\\\"$2\\\"" -DWHAT="\\\"$3\\\"" src/version.rc "$1"; }
 mkdir -p build/res build/gen; tools/forms.py > build/gen/forms.new; cmp -s build/gen/forms.new build/gen/forms.h && rm build/gen/forms.new || mv build/gen/forms.new build/gen/forms.h # what a line of our logs can look like, for the problem report
-res build/res/loader.o faultrep.dll "SWL Enhanced: loads the mod into Secret World Legends" 1.2.0; res build/res/core.o swlpad_core.dll "SWL Enhanced: core"; res build/res/launcher.o swlpad_launcher.dll "SWL Enhanced: the controller in the launcher of Secret World Legends"; res build/res/helper.o swlpad_shaders.exe "SWL Enhanced: makes shaders for the game beforehand"
+res build/res/loader.o faultrep.dll "SWL Enhanced: loads the mod into Secret World Legends" 1.3.0; res build/res/core.o swlpad_core.dll "SWL Enhanced: core"; res build/res/launcher.o swlpad_launcher.dll "SWL Enhanced: the controller in the launcher of Secret World Legends"; res build/res/helper.o swlpad_shaders.exe "SWL Enhanced: makes shaders for the game beforehand"
 $CXX $(map faultrep) -shared -o build/faultrep.dll src/loader.cpp src/faultrep.def build/res/loader.o -luser32
 { [ -f build/liblua.a ] && [ -z "$(find third_party/lua -newer build/liblua.a)" ]; } || { mkdir -p build/lua; ls third_party/lua/*.c | xargs -P 4 -I{} sh -c 'toolchain/bin/i686-w64-mingw32-clang -O2 -c {} -o build/lua/$(basename {} .c).o'; toolchain/bin/i686-w64-mingw32-ar rcs build/liblua.a build/lua/*.o; }
 NAMED="${SWL_VERSION:+-DSWLPAD_VERSION=\"$SWL_VERSION\"}"; rm -f build/swlpad.version; [ -z "$SWL_VERSION" ] || echo "$SWL_VERSION" > build/swlpad.version # only a release has a version: in the DLLs, and in this file beside them for the installers. What somebody builds here asks nobody for a newer one
@@ -44,15 +44,16 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; build/scenes_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; build/due_test; python3 -I test/clocks.py
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/guard_test test/guard_test.cpp; build/guard_test
   clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
-  python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
+  python3 -I test/defaults.py; python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_ABI=99 -shared -o build/test/core_abi.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DSTANDIN -shared -o build/test/launcher_standin.dll src/launcher.cpp -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
-  $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll -luser32; $CXX -shared -o build/test/latecrash.dll test/latecrash.cpp build/faultrep.dll
+  $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll -luser32; $CXX -o build/test/logcost.exe test/logcost.cpp; $CXX -shared -o build/test/latecrash.dll test/latecrash.cpp build/faultrep.dll
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -DFAKE_CLASSIC -o build/test/fakeclassic.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32

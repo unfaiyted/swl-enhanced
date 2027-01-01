@@ -38,16 +38,19 @@ enum Code : uint16_t { NONE = 0,
 #undef X
     BEGINS = 0x8000, FAILED = 0x4000, WHICH = 0x3FFF };
 struct Step { uint32_t ms; uint16_t code, nr; uint32_t value; }; // ms: since the start. nr: the lower half of its number, so that a half written one is known
-enum { FIRST = 16, RING = 48, ALL = FIRST + RING };
+enum { FIRST = 16, RING = 48, ALL = FIRST + RING, LAST = 16 };
 struct Track { uint32_t count; Step first[FIRST], ring[RING]; }; // the beginning stays, of the rest the last ones
+struct Sure { uint32_t count; Step last[LAST]; }; // those that were written into the file at once (session::sure), apart from the others: the file can know of them before it knows the rest
 static_assert(sizeof(Step) == 12 && sizeof(Track) == 4 + 12 * ALL, "it lies in files");
 inline constexpr uint32_t name(const char* s) { uint32_t h = 5381; for (; *s; s++) h = h * 33 + (uint8_t)(*s >= 'A' && *s <= 'Z' ? *s + 32 : *s); return h; } // of fixed names only; who reads it compares with those we have
-inline void add(Track& t, uint32_t code, uint32_t value, uint32_t ms) {
+inline Step add(Track& t, uint32_t code, uint32_t value, uint32_t ms) {
     const uint32_t n = __atomic_fetch_add(&t.count, 1, __ATOMIC_RELAXED); Step& s = n < FIRST ? t.first[n] : t.ring[(n - FIRST) % RING];
-    __atomic_store_n(&s.code, (uint16_t)0, __ATOMIC_SEQ_CST); s.ms = ms; s.value = value; s.nr = (uint16_t)n; __atomic_store_n(&s.code, (uint16_t)code, __ATOMIC_RELEASE); }
+    __atomic_store_n(&s.code, (uint16_t)0, __ATOMIC_SEQ_CST); s.ms = ms; s.value = value; s.nr = (uint16_t)n; __atomic_store_n(&s.code, (uint16_t)code, __ATOMIC_RELEASE); return {ms, (uint16_t)code, (uint16_t)n, value}; }
 inline int list(const Track& t, Step (&o)[ALL]) { // in their order; what was being written in that moment is left out
     int k = 0; const uint32_t n = t.count; for (uint32_t i = 0; i < n && i < FIRST; i++) if (t.first[i].code && t.first[i].nr == i) o[k++] = t.first[i];
     for (uint32_t i = n > ALL ? n - RING : FIRST; i < n; i++) { const Step& s = t.ring[(i - FIRST) % RING]; if (s.code && s.nr == (uint16_t)i) o[k++] = s; } return k; }
+inline int list(const Track& t, const Sure& u, Step (&o)[ALL + LAST]) { // of a file: what had only reached it by session::sure comes behind the rest. nr tells where steps between are missing
+    Step a[ALL]; int k = list(t, a); memcpy(o, a, sizeof a); for (uint32_t i = u.count > LAST ? u.count - LAST : 0; i < u.count; i++) { const Step& s = u.last[i % LAST]; if (s.code && (int16_t)(s.nr - (uint16_t)t.count) >= 0) { int at = k++; for (; at && (int16_t)(o[at - 1].nr - s.nr) > 0; at--) o[at] = o[at - 1]; o[at] = s; } } return k; }
 inline const char* words(uint32_t code) { switch (code & WHICH) {
 #define X(name, number, value, words) case number: return words;
     SWL_STEPS(X)

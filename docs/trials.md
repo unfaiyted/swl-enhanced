@@ -23,12 +23,14 @@ Before each block: no tests and no updates running, other programs quiet. `/perf
 
 Until 09:38 that day the computer was short of memory (left-over helpers of our own tests had filled the swap), so single long frames from before may have come from that and not from the game.
 
+A new number goes onto the card of its switch (`Measured` in `addons/perf/cards.ini`) in the same commit: that is where players read it.
+
 | Switch | In the game | So |
 |---|---|---|
 | `ready` | 21,619 shaders in 76.7 s at the login. After that 1 shader held up the drawing in The Carpathian Fangs (19 ms), 2 in The Savage Coast, none in Kingsmouth Town and The Shadowy Forest | works; about 11,000 of 66,300 were still open |
 | `lists` | longest frame of the lists 11.5 ms instead of an estimated 91, and 24 instead of 106 | stays on |
 | `symbols` | 110 MB given back, but the game froze at the first change of character, 5 of 5; without it 5 of 5 were good, and so were two changes with everything else on but `stacks` and `jobstacks` | taken out on 2026-12-30 |
-| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | comparison with and without still open |
+| `lumps` | put off 2,338 of 2,407 changes in 15 frames in Kingsmouth Town, nothing elsewhere | on for everybody; comparison with and without still open |
 | `copies` | 0.07 ms a frame in Agartha, 0.05 elsewhere | stays on |
 | `held`, `odds` | 0.05 and 0.02 ms; about 0.04 ms, reckoned | stay on |
 | `news` | "nobody told: 0" in 57,559 frames | `told` may be tried |
@@ -38,7 +40,7 @@ Until 09:38 that day the computer was short of memory (left-over helpers of our 
 | `splash` | the frame of the picture 50 to 60 ms longer, see [loading.md](client/loading.md) | repaired, try again |
 | `outside` | the drawing lock free for 222 ms more over four teleports and one change of zone | stays on |
 | `pointer`, repaired | 0.27 ms of the main thread for each frame | stays on |
-| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on; `stacks` rests since 2026-12-30 until it has had a session of its own with changes of character |
+| `steps`, `stacks`, `told` | 201 of 201 pieces came as large pages; 84 MB of addresses back; 0.03 ms a frame, nobody missed in 1,430 checks | stay on, also `stacks` under Linux. Its session with two changes of character is still owed, see part 4 |
 | `points` | never reached: the files already hold what it would make | taken out |
 
 ## 1. What the longest frames are made of (first, it decides what is built next)
@@ -62,9 +64,9 @@ The new setting in the camera section, once off and once on, turning evenly at t
 |---|---|---|
 | `lists` | on, one change of zone, `/perf` | its line shows time saved |
 | `downloads` | on, a zone whose files are not all there yet | files come sooner, no longer frames |
-| `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames; else it stays off |
+| `lumps` | after its repair: the same run through a zone with much scenery (3030) a few times, off and on, then `/perf`. Not by being put down somewhere: after a leap of the camera it does nothing on purpose | many changes "put off", the longest frame shorter, and the limit in metres known in nearly all frames. It is on for everybody meanwhile, decided for pre.12: smooth frames come before how soon a far thing has its right outline |
 | `soundroom`, `texts` | on, start anew, play as usual, `/perf` after some zones | more free addresses |
-| `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only |
+| `stacks`, `jobstacks` | on, a session of their own, with two changes of character in it | more free addresses, and the game goes on after each change; `stacks` is for Linux only. Both are on meanwhile, and so are played with every day, but **this trial is still owed**: the first thing to switch off if a change of character ever freezes |
 | `onesweep`, then `splash` | one at a time: three teleports inside a zone without, three with it, `/perf` after each three | the frame of the teleport is shorter; `splash` says "made in one size" and how long the picture took |
 | `latesweep` | `watch` and `onesweep` on. Ten minutes without, ten with it, the same things: open and close the game's own windows (character, clothes, skills) five times each, two teleports, one change of zone, `/perf` after each ten minutes | `/perf`: fewer looks "made instead" than "put off". In `frames.csv` fewer long frames of the main thread with `b16f06` or `134abbc`. Windows open, close and answer as ever, above all one that is opened again at once; nothing is done twice |
 | clean-up in a fight | no switch. Two long fights, `swlpad.log` after them | lines "clean-up of the UI's memory ... in a fight" with about 12,000 objects and mostly 10 to 20 ms, none much above 30. If they take as long as the large ones did, a higher limit is better again (`FIGHT` in `src/sweep.h`) |

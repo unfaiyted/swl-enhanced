@@ -2,7 +2,7 @@
 --   /note buy potions     adds one
 --   /note done 1          takes the first one off
 --   /note                 hides or shows the list
-local X, Y = swl.setting("X", 12), swl.setting("Y", 260)
+local X, Y = swl.setting("X", 12), swl.setting("Y", 360)
 local session = swl.setting("Session", true)
 local notes, hidden, started, changes = {}, false, swl.clock(), 0
 

@@ -3,7 +3,7 @@
 #   ./install.sh            installs or updates; your settings (swlpad.ini) are kept
 #   ./install.sh native     the first time: the game's own controls, without the question in the game. /padmode switches (SWL_MODE=controller ./install.sh: the controller at once)
 #   ./install.sh directx    adds three shader DLLs of Microsoft that the game needs with Proton
-#   ./install.sh remove     takes everything out again, your settings too
+#   ./install.sh remove     takes everything out again, your settings too. The logs of the last starts stay for a report; "remove all" takes them, too
 # If the game is not found: SWL_DIR="/path/to/Secret World Legends" ./install.sh
 set -e; cd "$(dirname "$0")"
 case "$1" in ''|native|directx|remove) ;; *) sed -n '2,7s/^# //p' "$0"; exit 1;; esac
@@ -16,7 +16,7 @@ if [ ! -f "$G/SecretWorldLegendsDX11.exe" ] && [ ! -f "$G/SecretWorldLegends.exe
 export SWL_DIR="$G"
 case "$1" in
 directx) bash tools/directx.sh; exit;;
-remove) bash tools/directx.sh remove; SWL_BUILD="$PWD/mod" bash tools/install.sh remove; exit;;
+remove) bash tools/directx.sh remove; SWL_BUILD="$PWD/mod" bash tools/install.sh remove $2; exit;;
 esac
 sha256sum -c --quiet SHA256SUMS || { echo "these files are damaged, download the zip again"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; cp -r mod/. "$T/"

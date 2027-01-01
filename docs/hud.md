@@ -29,9 +29,9 @@ The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a
 
 The first time these displays run (no `Health.X` saved yet), a cast bar standing where they or their effects are moves to its new place above them. One that is far enough away stays.
 
-## The game's messages (`SwlPadMoved`)
+## The game's messages (`SwlPadMessages`)
 
-Second group of the HUD layout. The game has no settings for these, so they are offsets in `[Moved]`, applied every frame and taken back when our UI stops. At 0 / 0 / 100 nothing is touched.
+Second group of the HUD layout, and with mouse and keyboard in "Move things on the screen" ([native.md](native.md)). The same places count in both. `SwlPadMoved` has them for the controller's UI, `SwlPadSmallTexts` for the small one. The game has no settings for these, so they are offsets in `[Moved]`, applied every frame and taken back when our UI stops. At 0 / 0 / 100 nothing is touched, and while none is moved nothing is done at all.
 
 | Part | What is moved |
 |---|---|

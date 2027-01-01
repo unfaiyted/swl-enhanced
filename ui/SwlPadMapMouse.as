@@ -60,13 +60,13 @@ class SwlPadMapMouse {
     function grab(n:String, px:Number, py:Number):Void { drag = n; live = host.mouse.live; held = false; var p:Object = {x:px, y:py}; map.mc.globalToLocal(p); dx = p.x; dy = p.y; var q:Object = {x:px, y:py}; map.view.globalToLocal(q); ax = q.x; ay = q.y; travelled = 0; }
     function drop(ok:Boolean):Void { // ok: not if the mouse was lost meanwhile
         var n:String = drag; drag = ""; live = false; var v:Object = Stage["visibleRect"]; var m:SwlPadMapWin = map; if (n == "") return;
-        if (n == "move") { SwlPadCfg.change("Map.X", String(Math.round(m.mc._x - v.x))); SwlPadCfg.change("Map.Y", String(Math.round(m.mc._y - v.y))); } else if (n == "size") { SwlPadCfg.change("Map.Width", String(Math.round(m.W))); SwlPadCfg.change("Map.Height", String(Math.round(m.H))); }
+        if (n == "move") { SwlPadCfg.change("Map.X", String(Math.round(m.mc._x - v.x))); SwlPadCfg.change("Map.Y", String(Math.round(m.mc._y - v.y))); } else if (n == "size") { var f:Number = m.mc._xscale / 100; SwlPadCfg.change("Map.Width", String(Math.round(m.W * f))); SwlPadCfg.change("Map.Height", String(Math.round(m.H * f))); }
         else if (ok && travelled < STILL) m.click(ax, ay);
     }
     function dragging():Void {
         var m:SwlPadMapWin = map; var c:MovieClip = m.mc; var v:Object = Stage["visibleRect"]; var p:Object = at(c); var a:Number = p.x - dx; var b:Number = p.y - dy; if (!a && !b) return; travelled += Math.abs(a) + Math.abs(b);
-        if (drag == "move") { c._x = Math.max(v.x, Math.min(v.x + v.width - m.W, c._x + a)); c._y = Math.max(v.y, Math.min(v.y + v.height - m.H, c._y + b)); return; }
-        if (drag == "size") m.size(Math.max(260, Math.min(v.x + v.width - c._x, m.W + a)), Math.max(180, Math.min(v.y + v.height - c._y, m.H + b))); else { if (travelled < STILL) return; var o:Object = cursor(); m.pan(-a, -b); away = true; cursor(o); } dx = p.x; dy = p.y;
+        var f:Number = c._xscale / 100; if (drag == "move") { c._x = Math.max(v.x, Math.min(v.x + v.width - m.W * f, c._x + a * f)); c._y = Math.max(v.y, Math.min(v.y + v.height - m.H * f, c._y + b * f)); return; }
+        if (drag == "size") m.size(Math.max(260 / Math.min(1, f), Math.min((v.x + v.width - c._x) / f, m.W + a)), Math.max(180 / Math.min(1, f), Math.min((v.y + v.height - c._y) / f, m.H + b))); else { if (travelled < STILL) return; var o:Object = cursor(); m.pan(-a, -b); away = true; cursor(o); } dx = p.x; dy = p.y;
     }
     function zoom(n:Number, x:Number, y:Number):Void { var o:Object = cursor(); map.follow = false; map.goal = undefined; away = true; map.zoom(Math.pow(1.2, n), x, y, !map.big); cursor(o); }
     function cursor(o:Object):Object { // the controller's cursor stays on its place in the world: first asked for, then given back

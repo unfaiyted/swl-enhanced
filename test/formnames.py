@@ -27,6 +27,7 @@ src/place.h: __VA_ARGS__
 src/launcher.cpp: "swlpad in the launcher (built " __DATE__ " " __TIME__ ")"
 src/launcher.cpp: mine
 src/launcher.cpp: n.version
+src/launcher.cpp: why
 src/launcher.cpp: u in "would open %s"
 src/launcher.cpp: u in "opened %s"
 src/launcher.cpp: u in "%s could not be opened"
@@ -193,4 +194,5 @@ if __name__ == '__main__':
         key = '%s: %s' % (f, e) + (' in "%s"' % form[:24] if re.fullmatch(r'\w{1,2}', e) else ''); seen.add(key)  # a short name says nothing by itself
         if key not in SAFE: bad += 1; print('%s   (%s)' % (key, form[:110]))
     for k in sorted(SAFE - seen): bad += 1; print('no longer there, take it out of the list: ' + k)
+    if not forms.block(): bad += 1; print('the list of open places in install.ps1 is an old one: tools/forms.py ps1')
     print('FAIL %d' % bad if bad else 'PASS %d pieces of text in our logs, none of them a name' % len(seen)); sys.exit(bad != 0)

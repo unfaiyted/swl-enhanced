@@ -74,6 +74,8 @@ CHANGING YOUR MIND
 REMOVING
   Before that, type /padmode game in the chat, if you played with the controller: that puts back what the mod changed in the game's own settings.
   Removing deletes your settings too. Copy swlpad.ini in the game's folder first if you want to keep them.
+  The mod's notes of its last starts stay in swlpad/logs in the game's folder, 3 MB at most, for a report.
+  They are never sent. Delete that folder if you do not want them.
 
 
 SOURCE AND LICENCE

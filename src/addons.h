@@ -248,7 +248,8 @@ static void scan() {
     }
     if (!off.empty()) notice("The game ended early twice, so these addons stay off: %s", off.c_str()); // seen at the login already. In the world our UI asks, see SwlPadAgain
 }
-static DWORD WINAPI run(void*) { ownCommands(); do { if (store::g_ready) scan(); /* before, all of them would be off */ if (g_tick) g_tick(); } while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
+static void (*g_more)(); // a command of the core that has more to do, outside.h
+static DWORD WINAPI run(void*) { ownCommands(); if (g_more) g_more(); do { if (store::g_ready) scan(); /* before, all of them would be off */ if (g_tick) g_tick(); } while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
 static void start(const char* dir, void (*log)(const char*, ...)) {
     say = log; snprintf(g_root, sizeof g_root, "%sswlpad\\addons\\", dir); snprintf(g_scripts, sizeof g_scripts, "%sScripts\\", dir); g_stopping = CreateEventA(0, TRUE, FALSE, 0); g_thread = CreateThread(0, 0, run, 0, 0, 0);
 }
