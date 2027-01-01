@@ -181,7 +181,7 @@ try {
     $script_ = (Resolve-Path -LiteralPath (Join-Path $Package 'install.ps1')).ProviderPath
     $tree = [System.Management.Automation.Language.Parser]::ParseFile($script_, [ref]$null, [ref]$null)
     $switch = @($tree.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Switch-File' }, $true))[0]
-    $steps = @($switch.Body.FindAll({ param($n) ($n -is [System.Management.Automation.Language.PipelineAst] -and $n.Parent -is [System.Management.Automation.Language.StatementBlockAst]) -or $n -is [System.Management.Automation.Language.ReturnStatementAst] }, $true))
+    $steps = @($switch.Body.FindAll({ param($n) ($n -is [System.Management.Automation.Language.PipelineAst] -and ($n.Parent -is [System.Management.Automation.Language.StatementBlockAst] -or $n.Parent -is [System.Management.Automation.Language.NamedBlockAst])) -or $n -is [System.Management.Automation.Language.ReturnStatementAst] }, $true))
     $stops = '$global:n = 0; $stop = { $global:n++; if ($global:n -eq STOP) { [Environment]::Exit(9) } }; ' + (@($steps | ForEach-Object { "`$null = Set-PSBreakpoint -Script '$($script_.Replace("'", "''"))' -Line $($_.Extent.StartLineNumber) -Column $($_.Extent.StartColumnNumber) -Action `$stop" }) -join '; ')
     $wrong = @(); $mixed = 0; $whole_ = $false
     for ($k = 1; $k -le 60 -and -not $whole_; $k++) {
