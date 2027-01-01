@@ -149,7 +149,8 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | **R1** + a shape | its pages; two taps of R1 dodge |
 | **Options** | main menu |
 | **Create + Options** | settings |
-| **D-pad right** | bags |
+| **D-pad** | left / right enemies and people, up / down yourself and your group |
+| **Create + D-pad right** | bags |
 | **Cross**, **Circle** | use and confirm, back |
 
 The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).

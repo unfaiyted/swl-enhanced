@@ -19,9 +19,9 @@ D-pad or left stick chooses, Cross plays or presses, Circle back, Options the ga
 | D-pad right | bags | Options | main menu |
 | Touchpad click, or Create alone | map | | |
 
-## With tab targeting on
+## With tab targeting, as it is at first
 
-Controller > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Settings]`. While it is on, these replace the buttons above; the rest stays. They live in `[TabTarget]`.
+New installations have it on since pre.12; whoever had the mod before keeps what they had. Controller > Targets, `/padtarget` in the chat, or `TabTarget` under `[Settings]`, 1 or 0, changes it. While it is on, these replace the buttons above; the rest stays. It only counts with the controller. They live in `[TabTarget]`.
 
 | Button | Action |
 |---|---|

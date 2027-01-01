@@ -10,7 +10,7 @@ Goal: choose enemies with left / right as in FFXIV or WoW instead of aiming with
 - There are separate commands for turning (`Movement_TurnLeft` / `Right`, cursor keys) and strafing (A / D).
 
 ## What is built
-`TabTarget=1` puts targeting on the D-pad (see controls.md). `ui/SwlPadTarget.as` picks from the characters the game reports as near (`VicinitySystem`), those with name tags, those fighting you and the one under the reticle, and hands the choice to `TargetingInterface.SetTarget`. Each step is logged to `ClientLog.txt` (`target: ...`): who was found, who was picked, and whether it was still the target a second later.
+`TabTarget=1`, the default since pre.12, puts targeting on the D-pad (see controls.md). `ui/SwlPadTarget.as` picks from the characters the game reports as near (`VicinitySystem`), those with name tags, those fighting you and the one under the reticle, and hands the choice to `TargetingInterface.SetTarget`. Each step is logged to `ClientLog.txt` (`target: ...`): who was found, who was picked, and whether it was still the target a second later.
 
 Touchpad + D-pad left / right tries the game's own previous / next enemy instead, through F6 / F7. `./keys.sh`, run by the installer, binds those in a custom copy of the hotkey file (restart the game); `./keys.sh remove` deletes it. That the client reads `Data/Gui/Custom/Hotkeys.xml` is an assumption.
 

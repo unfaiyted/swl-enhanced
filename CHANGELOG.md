@@ -40,6 +40,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 **Small screens and sizes**
 
+- **The quest list no longer lies over the missions that somebody offers you.** It steps aside while you talk, and comes back after it. On together with the sizes for a small screen; on a larger one you can switch it on in the settings of the quest list.
 - **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was. If you move such a part on the small screen, it starts from where you see it.
 - **With mouse and keyboard our windows and their letters can be made larger, too:** "Size of all menus" and "Text size in menus" in the settings (`/pad`). Before, both only counted with the controller, also if they stood in `swlpad.ini`. The hotbars keep their own sizes.
 - **Larger letters and windows on a small screen, such as the Steam Deck's.** On a screen of up to 1280 x 800 points you are asked once, with a line of our menus as it is now and as it would be. Yes makes windows, letters, chat, map and the list of your group larger and puts them so that they do not lie over each other. What you have set yourself stays. The switch "Sizes for a small screen" in the settings takes it back at any time, and on a television or monitor everything keeps its usual size.
@@ -69,6 +70,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 **Controller and hotbars**
 
+- **With a controller the D-pad now chooses targets from the start:** left and right go through enemies and people, up and down through your group. Square opens the map or what you can do with your target, Circle lets go of the target instead of opening the game's menu, and the touchpad, or the View button, goes through quest list, effects, chat and map. Only new installations begin with it. If you have the mod already, nothing changes until you type `/padtarget` or switch it on under Controller, Targets. With mouse and keyboard it has no effect.
 - **Tab, then an ability:** our interface hears of the Tab up to a fiftieth of a second sooner, so the ability more often finds the new target.
 - **Coming back to the game with a button held, or connecting the controller that way, presses nothing.** Let go and press again.
 - **A DualSense over Bluetooth that runs empty or is carried away** lets go of everything after half a second. Before, a stick pushed forward went on until the system noticed.

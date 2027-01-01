@@ -12,6 +12,8 @@ class SwlPadTalk {
         label = SwlPadArt.text(tag, "label", 24, 1, 300, 13, "left", true, SwlPadArt.TEXT); wide = 0; ask = new SwlPadTalkAsk(b); QuestsBase.SignalOpenMissionWindow.Connect(onUse, this);
         SwlPadRota.add(b, "talkclock", this, true);
     }
+    var bare:Boolean; // our quest list is away, so that the missions can be read (HUD.TalkClear). Only in a talk, not for a question of the game
+    function clear():Void { var v:Boolean = open && npc != undefined && ask.now == undefined && SwlPadCfg.num("HUD.TalkClear") != 0; if (v == (bare == true)) return; bare = v; host.tracker.redraw(); }
     function stop():Void { QuestsBase.SignalOpenMissionWindow.Disconnect(onUse, this); dark(); npc = undefined; ask.stop(); SwlPadRota.end(this); }
 
     // ---- following the game's window. "Locked" is its word for being open in front of the player ----
@@ -25,7 +27,7 @@ class SwlPadTalk {
         if (npc != undefined) { // closed by the game, or with the keyboard
             w = gameWin(npc); if (w == undefined || !w["IsLocked"]()) { dark(); npc = undefined; } else if (!open && tries < 3 && (tries == 0 || n - at >= 3000)) { tries++; at = n; host.request(10); }
         }
-        ask.tick(open, this); if (!open) return;
+        ask.tick(open, this); clear(); if (!open) return;
         if (npc == undefined && ask.now == undefined) { away(); return; }
         tag._visible = ask.now == undefined && npc != undefined; if (npc != undefined) settle(w);
     }
@@ -37,7 +39,7 @@ class SwlPadTalk {
     function show(v:Boolean):Void {
         if (v == open) return; open = v; mc._visible = v; sure = "";
         if (v) { shownAt = n; tag._visible = false; if (ask.now != undefined) ask.begin(); return; } // tick() picks which of the two to show
-        if (host.next == 0) ask.dismiss(); ask.unmark(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); if (host.next != 14) host.write.drop(); from = 0;
+        if (host.next == 0) ask.dismiss(); ask.unmark(); if (npc != undefined) end(host.next == 0); if (host.next == 0 && from == 9) host.screens[9].end(); if (host.next != 14) host.write.drop(); from = 0; clear();
     }
     function end(aim:Boolean):Void { // the game's window closes itself when aiming comes back; the second call is for when it did not
         dark(); var w:MovieClip = gameWin(npc); npc = undefined; if (aim) CharacterBase.SetReticuleMode(); if (w["IsLocked"]()) w["SlotEnteredReticuleMode"]();

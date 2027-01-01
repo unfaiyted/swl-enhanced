@@ -58,6 +58,8 @@ Look into `swlpad.log` in the game's folder. "controller 0 connected" means that
 
 On a screen of up to 1280 x 800 points (the Deck's, but also others) we ask once: "This is a small screen. Larger letters and windows?", with a line of our menus as it is and as it would be, in their true sizes. It comes some seconds after entering the world, out of a fight, with no window open; also for somebody who has updated, and not beside "How do you want to play?". Nothing is chosen beforehand. Closed without an answer, it comes again at the next start of the game.
 
+With them the quest list steps aside while you talk to somebody (`HUD.TalkClear`), because there it would lie over the text of the missions. In the settings, Quest list, you can switch that on or off for any screen.
+
 The switch "Sizes for a small screen" in the settings (Sizes and addons; with mouse and keyboard on the first page) does the same at any time and takes it back.
 
 | Setting | Usual | Small screen |
