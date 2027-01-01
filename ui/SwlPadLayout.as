@@ -16,14 +16,14 @@ class SwlPadLayout {
         if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(470, 116); box._xscale = box._yscale = k * 100; box._x = s.x + (s.width - 470 * k) / 2; box._y = s.y + s.height * .4; redraw();
     }
     function list():Void {
-        parts = []; if (group == 1) { parts = SwlPadMoved.PARTS; return; }
+        parts = []; if (group == 1) { parts = SwlPadMessages.PARTS; return; }
         var all:Array = PARTS.concat(SwlPadPlaces.PARTS); for (var i:Number = 0; i < all.length; i++) { var p:Array = all[i]; var m:MovieClip = SwlPadPlaces.module(p[1]); if (p[1] == "" ? p[2] == "Minimap" || (p[2] == "Map" ? host.map.open : SwlPadCfg.num(p[2] + ".Show") != 0) : m != undefined && m._visible) parts.push(p); }
     }
     function note(p:Array):Boolean { return p[2].length == 1; }
     function own(p:Array):Boolean { return p[2] == "Bar" || p[2] == "Quests" || p[2] == "Chat" || p[2] == "Map" || p[2] == "Party" || p[2] == "Dodge" || p[2] == "Loot" || p[2] == "Health" || p[2] == "Target" || p[2].substr(0, 4) == "Cast"; }
     static function limit(key:String, v:Number):Number { var P:Array = SwlPadCfg.LOOK.concat(SwlPadCfg.QUESTS, SwlPadCfg.CHAT, SwlPadCfg.CAST, SwlPadCfg.MAP, SwlPadCfg.PARTY); for (var i:Number = 0; i < P.length; i++) if (P[i][1] == key) return Math.max(P[i][4], Math.min(P[i][5], v)); return v; }
     function move(p:Array, dx:Number, dy:Number):Void {
-        if (note(p)) { var c:Object = host.moved.area(p); var e:Object = Stage["visibleRect"]; if ((dx < 0 && c.xMin + dx < e.x - 40) || (dx > 0 && c.xMax + dx > e.x + e.width + 40)) dx = 0; if ((dy < 0 && c.yMin + dy < e.y) || (dy > 0 && c.yMax + dy > e.y + e.height)) dy = 0; if (dx) shift(p, "X", SwlPadMoved.get(p[0], "X") + dx); if (dy) shift(p, "Y", SwlPadMoved.get(p[0], "Y") + dy); return; }
+        if (note(p)) { var c:Object = host.moved.area(p); var e:Object = Stage["visibleRect"]; if ((dx < 0 && c.xMin + dx < e.x - 40) || (dx > 0 && c.xMax + dx > e.x + e.width + 40)) dx = 0; if ((dy < 0 && c.yMin + dy < e.y) || (dy > 0 && c.yMax + dy > e.y + e.height)) dy = 0; if (dx) shift(p, "X", host.moved.get(p[0], "X") + dx); if (dy) shift(p, "Y", host.moved.get(p[0], "Y") + dy); return; }
         if (own(p)) { if (p[2] == "Map") host.map.keepPlace(); if (dx) SwlPadCfg.change(p[2] + ".X", String(limit(p[2] + ".X", SwlPadCfg.num(p[2] + ".X") + dx))); if (dy) SwlPadCfg.change(p[2] + ".Y", String(limit(p[2] + ".Y", SwlPadCfg.num(p[2] + ".Y") + dy))); host.applyConfig(); return; }
         if (p[2] == "Minimap") { SwlPadPlaces.map(Math.max(0, SwlPadPlaces.num("MinimapTopOffset", 25) + dy), Math.max(0, SwlPadPlaces.num("MinimapRightOffset", 0) - dx)); return; }
         var m:MovieClip = SwlPadPlaces.module(p[1]); var s:Object = Stage["visibleRect"]; var r:Object = area(p); var x:Number = m._x + SwlPadPlaces.step(dx, r.xMin, r.xMax, s.x, s.x + s.width); var y:Number = m._y + SwlPadPlaces.step(dy, r.yMin, r.yMax, s.y, s.y + s.height); // some of it always stays on the screen
@@ -31,13 +31,13 @@ class SwlPadLayout {
     }
     static function shift(p:Array, what:String, v:Number):Void { SwlPadCfg.change("Moved." + p[0] + what, String(v)); }
     function size(p:Array, d:Number):Void {
-        if (note(p)) { if (SwlPadMoved.scales(p)) shift(p, "Scale", Math.max(50, Math.min(200, SwlPadMoved.get(p[0], "Scale") + d))); return; }
+        if (note(p)) { if (SwlPadMessages.scales(p)) shift(p, "Scale", Math.max(50, Math.min(200, host.moved.get(p[0], "Scale") + d))); return; }
         if (p[2] == "Map") { var S:Array = ["Map.Width", "Map.Height"]; for (var i:Number = 0; i < 2; i++) SwlPadCfg.change(S[i], String(limit(S[i], Math.round(SwlPadCfg.num(S[i]) * (1 + d / 100))))); host.applyConfig(); return; }
         if (own(p)) { SwlPadCfg.change(p[2] + ".Scale", String(limit(p[2] + ".Scale", SwlPadCfg.num(p[2] + ".Scale") + d))); host.applyConfig(); return; }
         SwlPadPlaces.size(p, SwlPadPlaces.num(p[2] + "Scale", 100) + d);
     }
     function reset(p:Array):Void {
-        if (note(p)) { shift(p, "X", 0); shift(p, "Y", 0); if (SwlPadMoved.scales(p)) shift(p, "Scale", 100); return; }
+        if (note(p)) { shift(p, "X", 0); shift(p, "Y", 0); if (SwlPadMessages.scales(p)) shift(p, "Scale", 100); return; }
         if (own(p)) { var k:Array = p[2] == "Map" ? [".X", ".Y", ".Width", ".Height"] : [".X", ".Y", ".Scale"]; for (var i:Number = 0; i < k.length; i++) SwlPadCfg.change(p[2] + k[i], SwlPadCfg.def(p[2] + k[i])); host.applyConfig(); return; }
         SwlPadPlaces.reset(p);
     }
@@ -61,7 +61,7 @@ class SwlPadLayout {
     function redraw():Void {
         if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); show_(p, a); SwlPadArt.wipe(frame_); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, SwlPadArt.GOLD, 100);
         tab.text = GROUPS[group]; var c:Number = 0; if (note(p) && box._y < a.yMax && box._y + box._height > a.yMin) c = 1; var s:Object = Stage["visibleRect"]; var up:Number = s.y + s.height * .4; box._y = !c && !(up < a.yMax && up + box._height > a.yMin) ? up : (a.yMin + a.yMax) / 2 > s.y + s.height / 2 ? Math.max(s.y + 8, a.yMin - box._height - 16) : Math.min(s.y + s.height - box._height - 8, a.yMax + 16);
-        head.text = (note(p) ? p[1] : p[0]) + "     " + (sel + 1) + " / " + parts.length; sub.text = host.help(note(p) && !SwlPadMoved.scales(p) ? ["Square: standard place", "L1 / R1: part", "L2 / R2: group", "D-pad: move"] : ["Cross: smaller", "Square: standard", "Triangle: larger", "L1 / R1: part", "L2 / R2: group", "D-pad: move"]);
+        head.text = (note(p) ? p[1] : p[0]) + "     " + (sel + 1) + " / " + parts.length; sub.text = host.help(note(p) && !SwlPadMessages.scales(p) ? ["Square: standard place", "L1 / R1: part", "L2 / R2: group", "D-pad: move"] : ["Cross: smaller", "Square: standard", "Triangle: larger", "L1 / R1: part", "L2 / R2: group", "D-pad: move"]);
     }
     function frame():Void { if (host.tick % 10 == 0) redraw(); }
 }

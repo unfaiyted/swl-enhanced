@@ -23,7 +23,7 @@ class SwlPadStageNames {
 
     // ---- every frame ----
     static function frame(h:SwlPadBar):Void {
-        if (!ready || h.tick % 10 == 0) collect(h); if (SwlPadStagePlay.writes(h)) h.root.chatlog._visible = true; else away(h.root.chatlog); for (var i:Number = 0; i < GAME.length; i++) away(SwlPadMoved.part(GAME[i]));
+        if (!ready || h.tick % 10 == 0) collect(h); if (SwlPadStagePlay.writes(h)) h.root.chatlog._visible = true; else away(h.root.chatlog); for (var i:Number = 0; i < GAME.length; i++) away(SwlPadMessages.part(GAME[i]));
         var note:TextField = h.screens[25].note; if (h.shown == 25 && note.text != "" && note.text != NOTE) SwlPadNames.change(note, NOTE); SwlPadNames.walk(h.root);
     }
     static function away(c:MovieClip):Void { if (c._parent == undefined || !c._visible) return; c._visible = false; for (var i:Number = 0; i < gone.length; i++) if (gone[i] == c) return; gone.push(c); }

@@ -104,7 +104,7 @@ A new version of our UI does not load by itself here, as that needs a key press:
 - The game's displays are moved through the game's own settings (`CompassX`, `CompassY`, `CompassScale` and so on), as its own unlocked interface does it, so they stay there without us. That edit mode is on meanwhile, so that empty displays show a placeholder; only its frames do not take the mouse. Afterwards it is as the game's own lock says
 - The game forgets all places at a login when `CustomGUIResolution` is not the present resolution. After something of the game was moved we set it to the present one, or the places would be lost again
 - The compass lies in a layer of the game above ours. Its name stands beside it for that reason
-- The game's messages (subtitles, hints) can still only be moved with the controller's layout: the offsets need `SwlPadMoved` in every frame
+- The game's messages are there, too: subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are seldom on the screen just then, so click them in the list of our panel first; the frame shows about where they come. Hints, rewards, achievements and lore have no size. Once one of them is moved, `SwlPadSmallTexts` looks after it in every frame ([hud.md](hud.md)); while none is, nothing is done
 
 The addon Sprint works here, too: switch it on in the addons window or with `/padsprint` ([pets.md](pets.md#sprint-by-itself)). A slot for it needs our hotbars.
 

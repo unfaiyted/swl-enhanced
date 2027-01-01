@@ -28,6 +28,7 @@
 - **The displays of the addons no longer lie over each other** at their usual places: the list of Notes begins further down, below the fps of Perf. If you have moved it, it stays where you put it.
 - New in Perf, For testing: "Count driver work while loading". Nothing changes unless you look for the reason of a long loading screen.
 - **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+- **With mouse and keyboard you can move the messages of the game, too:** subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are in "Move things on the screen"; the places count with the controller as well. Nothing is done for it while you have moved none.
 
 ## 0.1.0-pre.11, 2027-01-01
 
