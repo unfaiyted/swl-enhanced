@@ -10,7 +10,7 @@ struct Check {
     template <class Code, class Fine> bool look(const Facts& f, unsigned ms, Code code, Fine fine) { // code(number, part), fine(part). True: it is time to say what was found, once
         if (ms > STEP) ms = STEP; if (f.pad) { everPad = true; fine(parts::CONTROLLER); if (f.front) { everFront = true; fine(parts::FRONT); } if (f.used) fine(parts::USED); } if (f.ui) fine(parts::UI);
         if (!f.world) { silent = 0; heard = f.tail; return false; } if (!f.tail) heard = false;
-        if (heard && !f.ui && (silent += ms) >= SILENT) code(401, parts::UI);
+        if (!f.front) silent = 0; /* the client's log is only read in front: behind, nothing was heard because nobody listened */ else if (heard && !f.ui && (silent += ms) >= SILENT) code(401, parts::UI);
         if (f.mine && !f.pad && !everPad && (none += ms) >= NONE) code(301, parts::CONTROLLER);
         if (f.mine && f.pad && f.front && !f.used && (idle += ms) >= IDLE) code(303, parts::USED);
         if (f.mine && f.pad && !f.front && !everFront && (behind += ms) >= BEHIND) code(304, parts::FRONT);

@@ -584,7 +584,7 @@ function Hide-Folders([string]$s) {
     if (-not $m.Success) { return $s }
     $last = $s.Substring($s.LastIndexOfAny([char[]]'\/') + 1)
     $word = [regex]::Match($last, '^[^ "''),;]*').Value
-    if (-not $word.Contains('.')) { $last = $last.Substring($word.Length) } # a folder as well
+    if ($word -notmatch '\.\w+$') { $q = $last.IndexOf('"'); $last = $(if ($q -ge 0) { $last.Substring($q) } else { '' }) } # a folder as well, and nobody knows where its name ends
     return $s.Substring(0, $m.Index) + '<folder>/' + $last
 }
 # The names of accounts and characters, as the game has folders called like that. Read only to take them out
@@ -630,6 +630,10 @@ $open = @( # made by tools/forms.py lists
     'dev: ',
     'mark '
 )
+$openUi = @(
+    'map: no quest for a marker: ',
+    'loot: '
+)
 $say = @(
     'A report is being made already\.',
     'A report is open already, in a window of',
@@ -671,7 +675,7 @@ $say = @(
     'a controller plays',
     'a report: its window opens',
     'a report: swlpad_update\.exe did not star',
-    'addon ',
+    'addon (?:follow|looks|notes|perf|remind|rumble|scenes|sprint|stage|status|watch): ',
     'addons: [-+0-9a-fx. ]{1,20} found',
     'addons: a file hangs, so they are stoppe',
     'after [-+0-9a-fx. ]{1,20} s: [-+0-9a-fx. ]{1,20} pictures, the last [-+0-9a-fx. ]{1,20} ms ago, n',
@@ -1100,8 +1104,11 @@ $patcher = @(
     @('Failed to download RDBHashes', 'the list of the game''s files could not be downloaded', $false),
     @('FileTree initialized', 'the list of the game''s files is there', $false)
 )
+$addons = 'follow|looks|notes|perf|remind|rumble|scenes|sprint|stage|status|watch'
+$files = '(?:[0-9]{1,10}\.box|[0-9]{1,10}\.crash\.txt|[0-9]{1,10}\.log|about\.txt|about\.version|addon\.dll|addon\.ini|addon\.xml|anew\.bin|bar\.xml|before\.txt|card\.txt|cards\.ini|charprefs\.bxml|charprefs\.xml|chat\.xml|chatall\.xml|clientlog\.txt|clientpatcher\.exe|crash\.txt|d3d11\.dll|d3dcompiler_43\.dll|d3dcompiler_47\.dll|do\.txt|done\.txt|dxgi\.dll|events\.csv|faultrep\.dll|files_[0-9]{1,10}\.bin|follow\.lua|frames\.bin|frames\.csv|frames\.old\.csv|gameoverlayrenderer\.dll|gfxfontlib\.swf|hang\.txt|heaps\.csv|heaps\.old\.csv|hitches\.csv|hotkeys\.xml|kernel32\.dll|launcher-[0-9]{1,10}\.box|launcher-[0-9]{1,10}\.log|launcher\.lua|looks\.lua|made\.txt|main\.lua|mainmenuwindow\.swf|maps\.xml|marks\.bin|marks\.xml|memory\.csv|memory\.old\.csv|missed\.txt|modules\.bxml|modules\.xml|names\.bin|notes\.lua|ntdll\.dll|nvapi\.dll|ole32\.dll|options\.ini|parts\.csv|perf\.csv|perf\.lua|perf\.old\.csv|plan|powrprof\.dll|remind\.lua|report\.txt|results\.csv|results\.txt|rumble\.lua|said\.txt|saved\.ini|say\.xml|scenes\.lua|scripts\.bin|seconds\.csv|secretworldlegends\.exe|secretworldlegendsdx11\.exe|shaders\.bin|spikes\.csv|spikes\.old\.csv|sprint\.lua|stage\.lua|started\.txt|starting|state\.xml|status\.lua|steps\.csv|swlpad\.ini|swlpad\.log|swlpad\.version|swlpad_[0-9]{1,10}_[0-9]{1,10}\.dll|swlpad_core\.dll|swlpad_follow_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_launcher\.dll|swlpad_launcher\.log|swlpad_launcher_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_launcher_[0-9]{1,10}_[0-9a-f]{1,16}_0\.dll|swlpad_looks_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_notes_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_perf_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_remind_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_rumble_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_scenes_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_shaders\.exe|swlpad_sprint_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_stage_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_status_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpad_update\.exe|swlpad_watch_[0-9]{1,10}_[0-9a-f]{1,16}_[0-9]{1,10}\.dll|swlpadbar\.swf|swlpaddesk\.swf|swlpadlogin\.swf|swlpadmove\.swf|swlpadsmall\.swf|test01\.swf|typed\.xml|update-[0-9]{1,10}\.log|update\.log|update\.txt|user32\.dll|variants\.bin|watch\.log|watch\.lua|watch\.old\.log|ways\.csv|wells\.xml|wevtapi\.dll|winhttp\.dll|xinput1_3\.dll|xinput1_4\.dll|xinput9_1_0\.dll)(?:\.new|\.old|\.bak|\.bak\.new|\.damaged|\.older)?'
 $settings = 'AbilityBar|About|Addon|Addons|After|Agents|Ahead|Alone|Anew|AnewAll|AnewBack|Areas|Arrive|AskReport|Asked|AutoLoot|AutoReload|AutoRun|AutoStart|AutoUpdate|Back|Backdrop|Bar|BarPages|Big|BigStyle|Block|Blocks|Blows|BlowsStrength|Bones|Box|Buffs|ButtonHints|ButtonPictures|Buttons|Calls|CameraFollow|Cast|CastTarget|Casts|Chat|Checks|Clock|Cold|Colours|Commands|Cone|Consts|Copies|CopiesEarly|Cores|Cursor|Day|DirectChat|DirectCommands|Distance|Distances|Dodge|DodgeTwice|Downloads|DpadDown|DpadLeft|DpadRight|DpadUp|Drop|EachBlock|EachPairs|Effects|Empty|Energy|EvenCamera|Every|Fade|Falls|Fetch|FindsStrength|First|Flag|Flat|Follow|Foresee|Fps|FreeCamera|FreeMouse|FrontEnd|Gather|Glow|Group|Groups|Grow|HUD|HandIn|Hash|Health|Height|Held|HideGame|Hits|HitsStrength|HoldBack|HoldLT|HoldRT|HoldStart|HoldTime|HoldTouch|HotbarTrial|Idle|IgnoreMouseButtons|Instance|InvertX|InvertY|JobStacks|KeepBlocks|KeepPics|KeepScene|KeepTarget|KeepTilt|KeepUi|Key|L|LB|LT|LateSweep|Latent|Launcher|LauncherNews|Least|LetGo|Limit|LimitFps|Lists|LoadCount|LoadSign|LoadWait|LockWait|Log|LogWait|LoginClip|Longer|Longest|LookCrowd|LookCurve|LookDeadzone|LookDetail|LookFar|LookGrass|LookLampFar|LookLamps|LookPeople|LookRange|LookSmall|LookSpeedX|LookSpeedY|LookStraight|LookSunGlow|LookTide|LookWater|Loot|Low|LowAt|Lumps|Map|MapBack|Math|Max|Measured|Menu|MenuSize|MenuStrength|Minutes|Missions|Mode|Money|Most|MouseButton|MoveDeadzone|Moved|Name|News|NoFreeze|Notice|Notices|Odds|OnceOnly|OneSweep|Opacity|Open|Options|Others|OurAgents|OurBank|OurCabal|OurClaims|OurCraft|OurDaily|OurGroups|OurInspect|OurLoot|OurLore|OurPerson|OurPopups|OurPrompts|OurShop|OurTalk|OurTrade|OurWardrobe|OurWorld|Outside|Overlay|PETS|Pairs|Party|Passes|Physics|PickUp|Ping|Pointer|PointerMode|PointerSpeed|Points|Query|Quests|R|RB|RT|Reads|Ready|Recommended|Record|ReplyKeys|RestFps|Resting|Rewards|Scale|Scratch|Session|Settings|Setup|Shade|ShaderRoom|Shakes|ShakesStrength|Shipped|Show|ShowMouse|SideBySide|Size|Slow|SmallCache|SmallScreen|SmoothUI|Sort|SoundRoom|Sounds|Source|Sparks|Splash|Spot|Spread|Stacks|Start|Starts|State|Steps|Store|StoreMb|Strength|Style|TabTarget|TapLength|Target|TargetNpcs|TargetPlayers|TestVersions|TexKeep|TexKeepMb|TexLod|Text|TextSize|Texts|Time|Tips|Title|Told|Top|Touch|Tree|TriggerThreshold|Trim|TryBlows|TryFinds|TryHits|TryMenu|TryShakes|Twice|Unpack|Updates|Use|Views|Walk|Watch|WeaponEnergy|WeaponGauges|WheelRepeat|Width|Windows|XP|Xp|Zone|Zoom|ZoomOut|ZoomStick|auto|perf|status' # until here
 $openAt = New-Object regex ('^((?:\d\d:\d\d:\d\d\.\d{3} )?(?:\[[a-z0-9]+\] )?(?:' + ($open -join '|') + '))(.+)$')
+$openUiAt = New-Object regex ('^(' + ($openUi -join '|') + ')')
 function Hide-Words([string]$s) {
     $m = $openAt.Match($s)
     if ($m.Success -and $m.Groups[2].Value -notmatch '^-?\d{1,9}(\.\d{1,9})?\s*$') { return $m.Groups[1].Value + '<text>' }
@@ -1112,10 +1119,20 @@ function Hide-Names([string]$s, [bool]$log = $false) {
     $s = Hide-Folders $s
     $s = [regex]::Replace($s, '(?i)([\\/](?:users|home|documents and settings)[\\/])[^\\/"\r\n]+', '$1(you)')
     if ($null -eq $script:hide) { # all of them at once: with hundreds of names one after the other this would take minutes
-        $n = @(@($env:USERNAME, $env:COMPUTERNAME, $env:USERDOMAIN, $env:USER, $(if ($env:USERPROFILE) { Split-Path -Leaf $env:USERPROFILE })) + @(Get-People) | Where-Object { $_ -and $_.Length -gt 1 } | Sort-Object Length -Descending | ForEach-Object { [regex]::Escape($_) })
-        $script:hide = New-Object regex $(if ($n.Count) { '(?<![\p{L}\p{N}])(?:' + ($n -join '|') + ')(?![\p{L}\p{N}])' } else { '(?!)' }), 'IgnoreCase'
+        $n = @(@($env:USERNAME, $env:COMPUTERNAME, $env:USERDOMAIN, $env:USER, $(if ($env:USERPROFILE) { Split-Path -Leaf $env:USERPROFILE })) + @(Get-People) | Where-Object { $_ -and $_.Length -gt 1 } | ForEach-Object { $_; $k = $_ -replace '[ .]', ''; if ($k.Length -ge 4) { $k.Substring(0, [Math]::Min(6, $k.Length)) + '~' } } | Select-Object -Unique | Sort-Object Length -Descending) # also as old programs see a folder: ANNAWE~1
+        $long = @($n | Where-Object { $_.Length -ge 4 } | ForEach-Object { [regex]::Escape($_) }); $short = @($n | Where-Object { $_.Length -lt 4 } | ForEach-Object { [regex]::Escape($_) })
+        $script:hide = New-Object regex ('(?:' + $(if ($long.Count) { $long -join '|' } else { '(?!)' }) + ')|(?<![\p{L}\p{N}_])(?:' + $(if ($short.Count) { $short -join '|' } else { '(?!)' }) + ')(?![\p{L}\p{N}_])'), 'IgnoreCase'
+        $script:mine = New-Object 'System.Collections.Generic.HashSet[string]'; foreach ($w in [regex]::Matches((($say + $sayUi + $open + $openUi) -join ' ') + ' ' + $files, '[A-Za-z]{2,}')) { [void]$script:mine.Add($w.Value.ToLowerInvariant()) }
     }
-    $s = $script:hide.Replace($s, '(name)')
+    if ($script:hide.IsMatch($s)) { # four letters and more also inside of another word, except in a whole one of ours ("loading" with a Load around): as src/sieve.h
+        $o = New-Object System.Text.StringBuilder; $at = 0
+        foreach ($m in $script:hide.Matches($s)) {
+            $a = $m.Index; $b = $a + $m.Length; while ($a -gt 0 -and $s[$a - 1] -match '[A-Za-z]') { $a-- }; while ($b -lt $s.Length -and $s[$b] -match '[A-Za-z]') { $b++ }
+            if ($b - $a -gt $m.Length -and $script:mine.Contains($s.Substring($a, $b - $a).ToLowerInvariant())) { continue }
+            [void]$o.Append($s.Substring($at, $m.Index - $at)).Append('(name)'); $at = $m.Index + $m.Length
+        }
+        $s = $o.ToString() + $s.Substring($at)
+    }
     $s = [regex]::Replace($s, '[\w.+-]+@[\w-]+(\.[\w-]+)+', '(mail)')
     if ($log) { $s = [regex]::Replace($s, '(?<![\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])', '(address)') }
     return $s
@@ -1140,7 +1157,7 @@ function Select-Theirs([string[]]$lines, $table, [string]$who, [string]$level) {
     foreach ($l in $lines) {
         $m = $head.Match($l)
         if ($m.Success) { $rest = $l.Substring($m.Length); foreach ($p in $table) { if ($rest.StartsWith($p[0], [StringComparison]::Ordinal)) { $n = ''; if ($p[2]) { $k = [regex]::Match($rest.Substring($p[0].Length), '^\d{1,9}'); $n = ' ' + $(if ($k.Success) { $k.Value } else { 'not known' }) }; "$($m.Groups[1].Value)$($m.Groups[2].Value) ${who}: $($p[1])$n"; break } } }
-        if ($who -eq 'net') { $u = $uiLine.Match($l); if ($u.Success -and -not $private.IsMatch($u.Groups[1].Value)) { 'ui: ' + (Hide-Names $u.Groups[1].Value $true) } }
+        if ($who -eq 'net') { $u = $uiLine.Match($l); if ($u.Success -and -not $private.IsMatch($u.Groups[1].Value)) { $w = $openUiAt.Match($u.Groups[1].Value); 'ui: ' + $(if ($w.Success) { $w.Groups[1].Value + '<text>' } else { Hide-Names $u.Groups[1].Value $true }) } }
     }
 }
 
@@ -1180,9 +1197,9 @@ function Write-Report([string]$into) {
         }
         if ($into) {
             foreach ($f in 'SecretWorldLegendsDX11.exe', 'ClientPatcher.exe', 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad/swlpad_update.exe') { $p = Join-Path $Game $f; if (Test-Path -LiteralPath $p) { Add "sum of ${f}: $((Get-Sum $p).Substring(0, 16).ToLower())" } }
-            $known = '^(swlpad/((addons/(follow|looks|notes|perf|rumble|scenes|sprint|stage|status|watch)|logs|updating|run)/)?|Data/Gui/Custom/Flash/SwlPad/)[\w.-]+$|^Data/Gui/Custom/Hotkeys\.xml$'
+            $known = '^(?:(?:swlpad/(?:(?:addons/(?:' + $addons + ')|logs|updating|run)/)?|Data/Gui/Custom/Flash/SwlPad/)' + $files + '|Data/Gui/Custom/Hotkeys\.xml)$'
             $others = @{}
-            foreach ($d in 'swlpad', 'Data/Gui/Custom') { # other changes of the game's windows, too. Of a file that is neither ours nor the game's only the kind is said: folders can carry names
+            foreach ($d in 'swlpad', 'Data/Gui/Custom') { # other changes of the game's windows, too. By name only what our sources write ($files), of every other file the kind, also in a folder of ours: names of files can be those of people
                 $p = Join-Path $Game $d
                 if (Test-Path -LiteralPath $p) { foreach ($x in @(Get-ChildItem -LiteralPath $p -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.FullName -notmatch '[\\/](maps|Sources|reports)[\\/]' } | Select-Object -First 1000)) {
                     $q = $x.FullName.Substring($Game.TrimEnd('\', '/').Length).TrimStart('\', '/').Replace('\', '/')
@@ -1227,10 +1244,11 @@ function Write-Report([string]$into) {
             if (-not $ev.Count) { Add 'nothing about the game' }
         }
         Part 'What Windows or Defender has stopped of ours in the last 14 days' {
-            $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'swlpad|faultrep' } | Select-Object -First 5)
+            $stopped = 'swlpad|swl-controller|swl-enhanced|' + [regex]::Escape((Split-Path -Leaf $Game.TrimEnd('\', '/'))) + '\\faultrep' # Windows has a faultrep.dll of its own
+            $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match $stopped } | Select-Object -First 5)
             foreach ($e in $ev) { Add "$($e.TimeCreated.ToString('yyyy-MM-dd HH:mm')) Windows did not allow a file of ours, event $($e.Id)" }
             $det = @()
-            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match 'swlpad|faultrep|swl-controller|swl-enhanced' }) }
+            if (Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue) { $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { "$($_.Resources)" -match $stopped }) }
             foreach ($d in $det) { Add "$($d.InitialDetectionTime.ToString('yyyy-MM-dd HH:mm')) Defender took a file of ours, threat number $($d.ThreatID)" }
             if (-not ($ev.Count + $det.Count)) { Add 'nothing' }
         }

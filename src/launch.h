@@ -134,6 +134,8 @@ public:
 };
 
 // A click of the mouse on our panel: one click is one change, and what does not count has a reason for the log.
+struct Beside { int n = 0; long x = 0, y = 0; bool look(long dx, long dy, bool scaled) { // of each click: how far the place in its message is from the pointer. True: clicks land beside (SWL-104). A hand that moves on leaves the pointer elsewhere, too, but never three times by the same. scaled: Windows gives the launcher other lines than the screen has, then one is enough
+    auto apart = [](long a, long most) { return a > most || a < -most; }; if (!apart(dx, 8) && !apart(dy, 8)) { n = 0; return false; } n = n && !apart(dx - x, 4) && !apart(dy - y, 4) ? n + 1 : 1; x = dx; y = dy; return scaled || n >= 3; } };
 class Click {
     bool mine = false, other = false, again = false; int on = 0, last = 0; float px = 0, py = 0; uint32_t at = 0; const char* no = 0;
 public:

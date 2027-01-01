@@ -22,7 +22,9 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 | crashed | the client called `ReportFault`, or its handler for crashes was called |
 | ended itself after an error | the client ended its own process |
 | stood still and was ended | signs of life went on, pictures did not |
-| ended while it was starting | gone without a word, early |
+| ended while it was starting | gone without a word in its first half minute, while something had begun and not ended, or the second time in a row before the first picture |
+| was ended from outside while it was starting | the same, but it ran well: somebody ended it; nobody is asked |
+| closed, and crashed while it was closing | closed in the ordinary way, and Windows noted a crash after that; nobody is asked |
 | was ended from outside, or went without a word | gone without a word, later: Steam, the task manager; nobody is asked |
 | was open when the computer was shut down | the computer was started anew since, or it is another login of Windows (with fast start the clock runs on over a shutdown); nobody is asked |
 
@@ -79,16 +81,17 @@ At most 10 MB in all. Of a log larger than that the first MB and the last six ar
 1. **A line stays only if it has a form that our own sources write.** `tools/forms.py` takes the forms and words out of the sources at every build. What is filled in must be a number, one of our words, or the name of a DLL. Every other line stays out and is counted; the count is in the report. So a new line in our code goes in by itself, and a line of anybody else does not. Where something a person has written can stand in a line of ours (a mark of Perf, a line of a settings file, the name of a channel, what an addon notices), the line ends there and `<text>` follows; only numbers and a few words such as `big ui` or `stutter` stay. These places are the list `OPEN` in `tools/forms.py`. Lines of addons that are not ours stay out.
    `test/formnames.py` goes through every call in our sources that writes to a log, and fails at any piece of text filled in that is neither fixed words, nor behind such a place, nor in its list of what somebody has looked at. **After a new line with `%s` in it: run it, look where the text comes from, and put it into one of the two.**
 2. **Names known on this computer are replaced by `<name>`,** wherever they stand and also inside of words: the user, the computer, the folders of the client's settings (accounts and characters), and names in the client's log. For names of three letters and fewer only whole words.
-3. **Of a folder only `<folder>/` and the file's name stay.**
+3. **Of a folder only `<folder>/` and the file's name stay.** Where a path ends without a file, nobody knows where the folder's name ends, so nothing after it stays in a line of a log.
+   **A file is named only if our sources write one of that name** (`files()` in `tools/forms.py`), also in our own folders, as a player can lay a file of theirs there. Of every other file the kind is counted: `swlpad, not ours: *.txt, 1`. Of DLLs beside the game only those are named that we know, ReShade and overlays for example.
 4. Letters that are no ASCII take the whole line out, so another alphabet or encoding is no way around it. UTF-16 is read as what it is.
 
-**What is left to the player:** their own sentence goes in as it is written, without the known names, mail addresses and folders. We cannot know the name of a friend in it. The window says that the file should be looked at first. A DLL that somebody named after themselves is in the list if we do not know the name. The model of the processor and graphics card, the version of the system and the size of memory and disk are in it on purpose.
+**What is left to the player:** their own sentence goes in as it is written, without the known names, mail addresses and folders. We cannot know the name of a friend in it. The window says that the file should be looked at first. The model of the processor and graphics card, the version of the system and the size of memory and disk are in it on purpose.
 
 **The two scripts** (`-Logs`, `logs`) cannot use the sieve. They let a line through by how it begins; these lists, too, are made from our sources (`tools/forms.py lists`), and the tests fail if they are old.
 
 ## Reading one
 
-`tools/diagnose <zip>` first. It reads reports and also old `-Logs` zips, and prints one timeline over launcher, game and updater, the likely cause with the lines it rests on, what else was found, what is unusual on that computer, and at most three questions for the player. "nothing unusual" means that no rule fits, not that nothing is wrong. Each rule is a small function at the end of a row with its code and question, so a fault that we met once gets a rule, and a case in `test/diagnose.py`.
+`tools/diagnose <zip>` first. It reads reports and also old `-Logs` zips, and prints one timeline over launcher, game and updater, the likely cause with the lines it rests on, what else was found, what is unusual on that computer, and at most three questions for the player. What counts is the last start; an older bad one, and what was wrong first and fine later in the same start, stand under "unusual". "nothing unusual" is said only of a last start that closed normally or still runs. If it ended in another way and no rule fits, it says "not known". Each rule is a small function at the end of a row with its code and question, so a fault that we met once gets a rule, and a case in `test/diagnose.py`.
 
 `tools/report <zip>` prints how it ended, the crash with names, the last hitches and what is unusual. Places in the client get the nearest address that [client](client/) knows. Places in our DLLs get the name of the function from the linker's maps in `build/maps`, which `build.sh` writes. **A release need not keep its maps:** the same sources give the same DLLs, so check out its tag, run `release/package.sh <version>`, and the maps are there. The tool compares the sizes of the DLLs and says so if they are of another build.
 

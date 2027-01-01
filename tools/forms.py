@@ -23,11 +23,13 @@ OPEN = ['notice: ', 'unknown: ', 'mark ', 'Perf: marked as ', 'NOTE: ', 'game ui
 def opens(form): # where in it the open part begins, or None
     n = [len(o) for o in OPEN if form.startswith(o)]; return max(n) if n else None
 NUMBER = '[-+0-9a-fx. ]{1,20}'; CONV = re.compile(r'%[-+ #0]*[\d*]*(?:\.[\d*]+)?(?:hh|h|ll|l|z|I64)?([a-zA-Z%])'); esc = lambda t: re.sub(r'([][\\.^$|?*+(){}])', r'\\\1', t)
+def addons(): return sorted(os.path.basename(d) for d in glob.glob('addons/*') if os.path.isdir(d))
 def begins(form): # how such a line begins, as a pattern that PowerShell and Python read alike: up to the first word that is filled in, 40 letters at most. None: nothing of ours stands before that
     out, at, seen = '', 0, 0
     for m in list(CONV.finditer(form)) + [None]:
         t = form[at:m.start() if m else len(form)][:40 - seen]; out += esc(t); seen += len(t)
         if not m or seen >= 40: break
+        if m[1] == 's' and form[:m.start()].endswith('addon '): out += '(?:%s)' % '|'.join(addons()); at = m.end(); continue # somebody else's can be called like a person
         if m[1] == '%': out += '%'
         elif m[1] in 'dixXufgeEpc': out += NUMBER if m[1] != 'c' else '.'
         else: break
@@ -60,13 +62,27 @@ def settings(): # the names of our settings and their sections, without a number
     for f in sorted(glob.glob('addons/*/*.ini')) + ['src/swlpad.ini']:
         for k in re.findall(r'^\s*;?\s*\[?([A-Za-z][A-Za-z0-9]{1,30})(?=\]|\s*=)', open(f, encoding='utf-8', errors='replace').read(), re.M): out.add(re.sub(r'\d+$', '', k))
     return '|'.join(sorted(out))
+KEPT = ['#.log', '#.box', '#.crash.txt', 'launcher-#.log', 'launcher-#.box', 'update-#.log', 'update.log', 'starting', 'modules.xml', 'modules.bxml', 'charprefs.xml', 'charprefs.bxml', 'plan', 'main.lua'] # names that are put together where texts() does not see it
+def files(): # the names of all files that are ours in our folders, in small letters, from the sources: # stands for a number, ~ for one in hex. A report names these and no others, as a player can lay a file of his own there (test/report.py). Behind each may stand one of ENDS
+    out = set(KEPT) | {os.path.basename(f).lower() for f in glob.glob('addons/*/*.ini')} | {os.path.basename(f).lower()[:-3] + '.swf' for f in glob.glob('ui/SwlPad*.as') if re.search(r'static function main\(', open(f, encoding='utf-8').read())}
+    for f in sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp') + glob.glob('addons/*/*.h') + glob.glob('addons/*/*.cpp') + glob.glob('ui/*.as')):
+        if os.path.basename(f) in ('guests.h', 'gameparts.h', 'report.h', 'sieve.h'): continue
+        for t in texts(f):
+            for m in re.findall(r'[\w%.-]+\.(?:log|txt|csv|bin|ini|dll|exe|xml|swf|lua|version)(?![\w.])', t):
+                n = re.sub(r'^%s', '', m).lower(); n = re.sub(r'%l?[dui]', '#', re.sub(r'%l?x', '~', n))
+                for a in addons() + ['launcher'] if '%s' in n else ['']:
+                    k = n.replace('%s', a)
+                    if re.search(r'[a-z#]', k.split('.')[0]) and '%' not in k and not k.startswith('.'): out.add(k)
+    return sorted(out)
+ENDS = ['.new', '.old', '.bak', '.bak.new', '.damaged', '.older']
+def filesPattern(): return '(?:%s)(?:%s)?' % ('|'.join(re.escape(n).replace(r'\#', '#').replace(r'\~', '~').replace(r'\-', '-').replace('#', '[0-9]{1,10}').replace('~', '[0-9a-f]{1,16}') for n in files()), '|'.join(re.escape(e) for e in ENDS))
 def openPlaces(): return ['.{0,80}?'.join(esc(p) for p in t.split('%s')) for t in sorted(OPEN, key=lambda o: (-len(o), o))]
 MADE = '# made by tools/forms.py lists'
 def ps1(): # Lines of the block in install.ps1
     q = lambda t: "'" + t.replace("'", "''") + "'"; net, patcher = phrases(); wrap = lambda l: [x for i, t in enumerate(l) for x in ['    ' + q(t) + (',' if i < len(l) - 1 else '')]]; one = lambda l: ['    @(%s, %s, $%s)%s' % (q(a), q(b), 'true' if c else 'false', ',' if i < len(l) - 1 else '') for i, (a, b, c) in enumerate(l)]
-    return ['$open = @( ' + MADE] + wrap([t for t in openPlaces() if not t.startswith('UI ')]) + [')', '$say = @('] + wrap(said()) + [')', '$sayUi = @('] + wrap(interface()) + [')', '$net = @('] + one(net) + [')', '$patcher = @('] + one(patcher) + [')', '$settings = %s # until here' % q(settings())]
+    return ['$open = @( ' + MADE] + wrap([t for t in openPlaces() if not t.startswith('UI ')]) + [')', '$openUi = @('] + wrap([t[3:] for t in openPlaces() if t.startswith('UI ')]) + [')', '$say = @('] + wrap(said()) + [')', '$sayUi = @('] + wrap(interface()) + [')', '$net = @('] + one(net) + [')', '$patcher = @('] + one(patcher) + [')', '$addons = %s' % q('|'.join(addons())), '$files = %s' % q(filesPattern()), '$settings = %s # until here' % q(settings())]
 def sh(): # and of the one in get.sh, which is Python
-    net, patcher = phrases(); q = lambda t: repr(t); return ['OPEN = [ ' + MADE] + ['  %s,' % q(t) for t in openPlaces()] + [']', 'SAY = ['] + ['  %s,' % q(t) for t in said()] + [']', 'SAYUI = ['] + ['  %s,' % q(t) for t in interface()] + [']', 'NET = ['] + ['  %r,' % (t,) for t in net] + [']', 'PATCHER = ['] + ['  %r,' % (t,) for t in patcher] + [']', 'SETTINGS = %r' % settings()] + ['ADDONS = %r # until here' % '|'.join(sorted(os.path.basename(d) for d in glob.glob('addons/*') if os.path.isdir(d)))]
+    net, patcher = phrases(); q = lambda t: repr(t); return ['OPEN = [ ' + MADE] + ['  %s,' % q(t) for t in openPlaces()] + [']', 'SAY = ['] + ['  %s,' % q(t) for t in said()] + [']', 'SAYUI = ['] + ['  %s,' % q(t) for t in interface()] + [']', 'NET = ['] + ['  %r,' % (t,) for t in net] + [']', 'PATCHER = ['] + ['  %r,' % (t,) for t in patcher] + [']', 'SETTINGS = %r' % settings()] + ['FILES = %r' % filesPattern(), 'ADDONS = %r # until here' % '|'.join(addons())]
 def block(write=False): # are the lists in install.ps1 and get.sh the newest? write: put them there
     ok = True
     for f, rx, new in (('install.ps1', r"^\$open = @\( # made by tools/forms\.py [^\n]*\n.*? # until here$", ps1()), ('get.sh', r"^OPEN = \[ # made by tools/forms\.py [^\n]*\n.*? # until here$", sh())):
@@ -92,6 +108,6 @@ def main():
     words.update({'root', 'patcher', 'm'} | {w.lower() for w in re.findall(r'"[mi]_([A-Za-z]+)', open('src/launch.h', encoding='utf-8').read())}) # buttons of Funcom's launcher, as it calls them
     words = {w for w in words if 1 < len(w) <= 24} | {'a', 'i', 'm', 'x', 'y', 'z', 's', 'r', 'l', 'nanx', 'xnan', 'nanxnan'}
     q = lambda t: '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('??', '?""?') + '"'
-    print('// made by tools/forms.py, not kept in the repository\n#pragma once\nnamespace sieve {\nstatic const char* const kForms[] = {'); print(',\n'.join(q(t) for t in sorted(forms))); print('};\nstatic const char* const kOpen[] = { // the longest first\n' + ',\n'.join(q(o) for o in sorted(OPEN, key=lambda o: (-len(o), o)))); print('};\nstatic const char* const kAddons[] = {' + ','.join(q(os.path.basename(d)) for d in sorted(glob.glob('addons/*')) if os.path.isdir(d)) + '};\nstatic const char* const kWords[] = {')
+    print('// made by tools/forms.py, not kept in the repository\n#pragma once\nnamespace sieve {\nstatic const char* const kForms[] = {'); print(',\n'.join(q(t) for t in sorted(forms))); print('};\nstatic const char* const kOpen[] = { // the longest first\n' + ',\n'.join(q(o) for o in sorted(OPEN, key=lambda o: (-len(o), o)))); print('};\nstatic const char* const kAddons[] = {' + ','.join(q(os.path.basename(d)) for d in sorted(glob.glob('addons/*')) if os.path.isdir(d)) + '};\nstatic const char* const kFiles[] = {' + ','.join(q(f) for f in files()) + '};\nstatic const char* const kEnds[] = {"",' + ','.join(q(e) for e in ENDS) + '};\nstatic const char* const kWords[] = {')
     print(',\n'.join(','.join(q(w) for w in l) for l in [sorted(words)[i:i + 12] for i in range(0, len(words), 12)])); print('};\n}')
 if __name__ == '__main__': block(True) if sys.argv[1:] == ['lists'] else main()
