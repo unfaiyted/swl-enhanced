@@ -17,6 +17,10 @@ class SwlPadPlaces {
     static function step(d:Number, a:Number, b:Number, low:Number, high:Number):Number { // how far may a thing from a to b go by d, so that 30 of it stay between low and high? What is out there already comes in all at once, with a step towards the middle
         if (a > high - 30) return d < 0 ? Math.min(d, high - b) : 0; if (b < low + 30) return d > 0 ? Math.max(d, low - a) : 0; return (d > 0 && a + d > high - 30) || (d < 0 && b + d < low + 30) ? 0 : d;
     }
+    static function inside(m:MovieClip, left:Number, top:Number, w:Number, h:Number):Void { // a part of ours has just been put where the settings say, which may have been chosen on a larger screen: 60 of its box (in its own measure) stay to be seen. The settings stay as they are, so on the larger screen it is where it was
+        var v:Object = Stage["visibleRect"]; var k:Number = m._xscale / 100; var x:Number = m._x + left * k - v.x; var y:Number = m._y + top * k - v.y; w *= k; h *= k; var a:Number = Math.min(60, w); var b:Number = Math.min(60, h);
+        if (x + w < a) m._x += a - x - w; else if (x > v.width - a) m._x -= x - v.width + a; if (y + h < b) m._y += b - y - h; else if (y > v.height - b) m._y -= y - v.height + b;
+    }
     static function area(p:Array):Object {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
         if (p[1] == "AnimaWheelLink" || p[1] == "SignUpNotifications") { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too

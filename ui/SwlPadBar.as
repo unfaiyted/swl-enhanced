@@ -104,7 +104,7 @@ class SwlPadBar {
     function applyConfig():Void {
         if (SwlPadMode.leaves(this)) return;
         var v:Object = Stage["visibleRect"];
-        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
+        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar"); SwlPadPlaces.inside(bar, -WIDE / 2, -TALL / 2, WIDE, TALL);
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
         wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i)); drawPages();
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it

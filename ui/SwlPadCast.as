@@ -16,7 +16,7 @@ class SwlPadCast {
     static function game(v:Boolean):Void { SwlPadKept.put("player_cast_bar", v); SwlPadKept.put("target_cast_bar", v); }
     function shows(i:Number):Boolean { return SwlPadCfg.num(PARTS[i] + ".Show") != 0; }
     function apply():Void {
-        var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var m:MovieClip = bars[i].mc; var p:String = PARTS[i]; m._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); m._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); m._xscale = m._yscale = SwlPadCfg.size(p); m._visible = shows(i) && (bars[i].busy || trying); }
+        var v:Object = Stage["visibleRect"]; for (var i:Number = 0; i < 2; i++) { var m:MovieClip = bars[i].mc; var p:String = PARTS[i]; m._x = v.x + v.width / 2 + SwlPadCfg.at(p + ".X"); m._y = v.y + v.height + SwlPadCfg.at(p + ".Y"); m._xscale = m._yscale = SwlPadCfg.size(p); SwlPadPlaces.inside(m, -W / 2, 0, W, H); m._visible = shows(i) && (bars[i].busy || trying); }
         var ours:Boolean = shows(0) && shows(1); if (ours && !hid) { hid = true; game(false); } else if (!ours && hid) { hid = false; game(SwlPadCfg.num("HUD.CastBars") != 0); } // two of each would be one too many
     }
     function preview(v:Boolean):Void { trying = v; for (var i:Number = 0; i < 2; i++) { var b:Object = bars[i]; if (v && !b.busy) { SwlPadFrames.write(b.name, i ? "Your target casts" : "You cast"); b.fill._xscale = 60; b.edge._visible = i == 1; } } apply(); }
