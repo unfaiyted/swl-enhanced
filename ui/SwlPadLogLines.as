@@ -12,12 +12,16 @@ class SwlPadLogLines {
     static var QUIET:Number = 0xC3CBD6; static var FIGHTS:Array = ["incoming", "outgoing", "combat", "damage", "kills"]; static var blows_:Object = {}; static var kinds_:Object = {}; // what is known of a channel: the game has a few dozen
     var log:SwlPadLog; var tabs:Array; var kept:Array; var blows:Array; var wait:Array; var next:Number; var owing:Object; // kept: the lines of each tab; blows: how many of them are blows; wait, from next on: not yet taken in; owing: how many of these each tab has
     function SwlPadLogLines(l:SwlPadLog) { log = l; tabs = []; kept = []; clear(); }
-    function clear():Void { kept = []; blows = []; wait = []; next = 0; owing = {}; for (var i:Number = 0; i < tabs.length; i++) { kept.push([]); blows.push(0); } }
+    function clear():Void { kept = []; blows = []; wait = []; next = 0; owing = {}; rest = undefined; for (var i:Number = 0; i < tabs.length; i++) { kept.push([]); blows.push(0); } }
     function anew():Void { for (var i:Number = 0; i < kept.length; i++) for (var j:Number = 0; j < kept[i].length; j++) kept[i][j].s = kept[i][j].h = undefined; } // another size: they are measured again
+    static var ONCE:Number = 40; var rest:XMLNode; var after:Number; var news:Boolean; // ONCE: lines of a file looked at in one step, as chatall.xml has up to 600. rest: where to go on, undefined when all is done; after: only what is newer; news: it is not the first file of all
     function take(c:XMLNode, last:Number):Number { // the lines after this number; gives back the newest one
-        var news:Boolean = last > 0; var quick:Number = 0; if (news && c != null) { var e:XMLNode = c.parentNode.lastChild; while (e.previousSibling != null && parseInt(e.previousSibling.attributes.n, 10) > last) e = e.previousSibling; c = e; } for (; // of the large file only what is new is looked at
-             c != null; c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > last)) continue; last = i; if (a.w == "") a.w = "Chat"; var f:Boolean = blow(a.c); if (news && !f && bare(a.c) == "lootitems") log.host.gains.word(a.t, a.w);
-            if (news && !f && (quick++ < 8 || kind(a.c)[3] == 1)) add(a.w, a.c, a.f, a.t, a.h, a.k, i); else { wait.push(a); owing[a.w] = (owing[a.w] == undefined ? 0 : owing[a.w]) + 1; } } return last;
+        if (c == null) return last; var e:XMLNode = c.parentNode.lastChild; var n:Number = parseInt(e.attributes.n, 10); if (!(n > last)) return last; news = last > 0; after = last;
+        if (news && n - last < ONCE) { while (e.previousSibling != null && parseInt(e.previousSibling.attributes.n, 10) > last) e = e.previousSibling; c = e; } rest = c; more(); return n; // a few new ones: found from the end
+    }
+    function more():Void { // the next lines of the file
+        var c:XMLNode = rest; var quick:Number = 0; for (var k:Number = 0; k < ONCE && c != null; k++, c = c.nextSibling) { var a:Object = c.attributes; var i:Number = parseInt(a.n, 10); if (!(i > after)) continue; after = i; if (a.w == "") a.w = "Chat"; var f:Boolean = blow(a.c); if (news && !f && bare(a.c) == "lootitems") log.host.gains.word(a.t, a.w);
+            if (news && !f && (quick++ < 8 || kind(a.c)[3] == 1)) add(a.w, a.c, a.f, a.t, a.h, a.k, i); else { wait.push(a); owing[a.w] = (owing[a.w] == undefined ? 0 : owing[a.w]) + 1; } } rest = c == null ? undefined : c;
     }
     function catchUp():Void { // each frame. A blow that would scroll out at once, as a whole page of newer ones waits, is left out
         var n:Number = 4 + Math.floor((wait.length - next) / 20); for (var skip:Number = 60; n > 0 && skip > 0 && next < wait.length; next++) { var a:Object = wait[next]; if (--owing[a.w] >= KEEP && blow(a.c)) { skip--; continue; } add(a.w, a.c, a.f, a.t, a.h, a.k, parseInt(a.n, 10)); n--; } if (next >= wait.length) { wait = []; next = 0; }

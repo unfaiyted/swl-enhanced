@@ -6,20 +6,21 @@
 #include <algorithm>
 namespace sweep {
 // What one costs (17 of them in one evening, one computer): 7 to 9 ms for the way through everything, and 0.5 to 0.8 for each 1,000 objects it finds, so 10 ms at 10,000 and 42 at 45,000. Waiting makes the single one longer, not all of them together: the point is when.
-// In a fight it therefore waits much longer, and is made up for soon after. A frame in which the scripts have just made thousands of objects is slow already (the game's lists, see SwlPadFinds), so that one is never taken unless the last limit is reached.
+// In a fight it waited for 70,000 for a while. The one fight long enough to reach that had a stop of 72 ms (2026-12-31), worse than the four of 28 to 32 that this was meant to spare. So now it is the other way round: in a fight small ones, 10 to 20 ms each, and a fight of a minute or so has none:
+// what was there when the fight began is added to the limit, as its first second is no time to clean up. What is left is made up for soon after. A frame in which the scripts have just made thousands of objects is slow already (the game's lists, see SwlPadFinds), so that one is never taken unless the last limit is reached.
 struct Rule {
-    enum { FEW = 3000, MANY = 40000, FIGHT = 70000, HARD = 90000, AFTER = 15000, JUMP = 1500, SLOW = 30 }; // objects: at rest; the limit; that in a fight; the last one, which nothing puts off (some 25 MB, reckoned from what an object of the engine holds); enough to be made up for after a fight; made since the last frame: this one is slow. SLOW: ms, a frame after one that took this long, and more than usual, waits too
+    enum { FEW = 3000, MANY = 40000, FIGHT = 12000, MORE = 10000, HARD = 90000, AFTER = 8000, JUMP = 1500, SLOW = 30 }; // objects: at rest; the limit; that in a fight, and at least so many more than at its beginning, but never above the limit; the last one, which nothing puts off (some 25 MB, reckoned from what an object of the engine holds); enough to be made up for after a fight; made since the last frame: this one is slow. SLOW: ms, a frame after one that took this long, and more than usual, waits too
     enum { REST = 60000, LONGEST = 600000, STILL = 1500, SOON = 10000, LATE = 12000, PATIENT = 3000 }; // ms: least time between two in a quiet moment, that with AFTER objects, the longest without one, how long the player must have done nothing; how long after a fight we hope for a quiet moment; how long a limit waits for a cheap frame
-    uint32_t last = 0, stillAt = 0, calmAt = 0, overAt = 0, before = 0, was = 0, usual = 0; bool begun = false, still = false, fought = false, over = false, owed = false; const char* why = ""; // usual: 16 times the usual length of a frame
+    uint32_t last = 0, stillAt = 0, calmAt = 0, overAt = 0, before = 0, was = 0, usual = 0, had = 0; bool begun = false, still = false, fought = false, over = false, owed = false; const char* why = ""; // usual: 16 times the usual length of a frame. had: objects when the fight began
     bool may(uint32_t waiting, uint32_t least, bool quiet, uint32_t t, bool fight = false) { // asked once a frame. least: the engine's own lowest number, below which it would never clean up
-        if (!begun) { begun = true; last = before = t; was = waiting; } if (!quiet) still = false; else if (!still) { still = true; stillAt = t; } if (fought && !fight) { calmAt = t; owed = true; } fought = fight; if (fight) owed = false;
+        if (!begun) { begun = true; last = before = t; was = waiting; } if (!quiet) still = false; else if (!still) { still = true; stillAt = t; } if (fought && !fight) { calmAt = t; owed = true; } if (fight && !fought) had = waiting; fought = fight; if (fight) owed = false;
         uint32_t took = std::min(t - before, 1000u); bool cheap = waiting < was + JUMP && (took < SLOW || took * 16 <= usual + usual / 2); usual += took - usual / 16; was = waiting; before = t; if (waiting <= least) { over = false; return false; } uint32_t age = t - last; if (waiting >= HARD) { why = "it could not wait"; return true; }
-        bool fresh = fight || (owed && t - calmAt < LATE); /* also in the first seconds after it */ bool full = waiting >= (fresh ? FIGHT : MANY) || (age >= LONGEST && !fresh) || age >= 2 * LONGEST; if (!full) over = false; else if (!over) { over = true; overAt = t; }
+        bool fresh = fight || (owed && t - calmAt < LATE); /* also in the first seconds after it */ bool full = waiting >= (fresh ? std::min<uint32_t>(MANY, std::max<uint32_t>(FIGHT, had + MORE)) : MANY) || (age >= LONGEST && !fresh) || age >= 2 * LONGEST; if (!full) over = false; else if (!over) { over = true; overAt = t; }
         if (full && (cheap || t - overAt >= PATIENT)) { why = "it could not wait"; return true; } if (!cheap || fight) return false;
         if (still && t - stillAt >= STILL && ((age >= REST && waiting >= FEW) || (age >= SOON && waiting >= AFTER))) { why = "you stood still"; return true; }
         if (owed && t - calmAt >= LATE) { if (t - calmAt < 2 * LATE && waiting >= AFTER && age >= SOON) { why = "after a fight"; return true; } if (t - calmAt >= 2 * LATE) owed = false; } return false;
     }
-    void done(uint32_t t) { begun = true; last = t; over = owed = false; was = 0; }
+    void done(uint32_t t) { begun = true; last = t; over = owed = false; was = had = 0; }
 };
 }
 #ifdef _WIN32

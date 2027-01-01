@@ -149,6 +149,7 @@ When a window's file is let go, `0xB16D90` (told so by "ClipUnloaded", registere
 - **Repair:** note that it is due, and do it once after the last window has gone, in the same or the next frame. About 80 ms of the 577, and 50 to 100 ms over a change of zone, except for the one pass that stays: LIKELY.
 - **Risk:** low. The memory is freed a frame later. The movie has to be held until then, and a movie that goes itself must drop the note.
 - **Built:** `onesweep` (`addons/perf/t_onesweep.h`), off by default. The one pass comes at the end of the same round over all windows, so nothing is freed later than before the first new window opens, and it does not matter if memory is tight.
+- **Built, 2026-12-31:** `latesweep` (`addons/perf/t_latesweep.h`), off by default, for windows that close outside such a round, and for the full look of `0x1334ED0` that `0x134ABB7` asks for when a file has been loaded for a clip that is gone. Its place once a frame is the call at `0x4211DC`, right after the windows have been played. **Why not longer than half a second:** the game's `Signal` does not hold its listeners, so what is left of a closed window goes on hearing signals until the look frees it. That half a second of it does no harm is LIKELY, not proven: a release that is under way already puts the look off until the next one (see above).
 
 ### C. The whole interface is closed and opened within one frame
 
