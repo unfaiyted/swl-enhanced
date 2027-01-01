@@ -26,21 +26,13 @@ The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 
 - Built on 2026-12-31, not tried in the game: see lore.md. Times there: 197 ms to open and 85 ms to close, before
 - To be looked at in the game: the heights of the parts of the body, which way the stick turns, walls behind you, whether the client makes you see-through from near, and that the camera is right again after closing
 
-## Later: sprint by itself, and more of ours on the hotbar
+## Sprint by itself, and more of ours on the hotbar: built, not tried in the game
 
-Asked for by the user on 2026-12-31. For a release after this one, not started.
+Asked for by the user on 2026-12-31. How it works: [pets.md](pets.md#sprint-by-itself), [follow.md](follow.md#using-it); what to try: [trials.md](trials.md). To decide:
 
-- **An addon that sprints by itself.** Out of a fight, once you have run for a moment, it switches on the sprint you have chosen (plain or a mount, as in our mounts window). Off by default.
-  - It leaves the sprint alone: in a fight and shortly after, during a cast, a cutscene, a talk or a trade, where the game does not allow it, and after you have switched it off by hand, until you stop or press its slot again.
-  - It asks the server once and waits for the answer. Refused: a pause that gets longer each time, never a stream of requests.
-  - `ui/SwlPadPets.as` has what is needed: `running()`, the chosen mount, `PetsSprints_Allowed`, and `SummonMountFromTag()`, which switches both on and off, so the state has to be known before.
-- **Slots for the hotbars,** cross hotbar and ours for mouse and keyboard, beside "Mark this moment" and the others:
-  - Sprint by itself: on / off
-  - Follow: on / off
-  - Follow my target: takes the target and starts; the target has to be a player near you. The follow addon keeps its limits: it only walks, and any movement, a fight or a window ends it.
-- **A slot that is on looks it,** with a lit edge, so that you see in a fight what is running.
-- **Each of them rests for a moment after a press** (as `Pause` in `src/mapper.h` does for our other commands), drawn as a cooldown. "Off" always works at once, only "on" waits.
-- Open: does sprinting by itself also start after a zone change or getting up again, or only after the first run by hand?
+- **After a loading screen, a teleport, a cutscene or getting up** it starts only once you have run by yourself for the chosen time again (built so). The other way would be to go on at once if you sprinted before.
+- **"Follow: on / off" starts and stops following.** It does not switch the addon Follow itself; without that it says so.
+- **The pauses:** 10 s, 30 s, 1, 2 and 5 minutes after the first, second ... refusal of the game; a slot rests 2 s after a press.
 
 ## Later: several pictures of one mission
 

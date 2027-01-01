@@ -191,6 +191,8 @@ The server decides damage, cooldowns and loot, so addons change how the game loo
 
 ## Follow
 
+`addons/sprint` is the other way round: a script that does nothing, because our UI does the work ([pets.md](pets.md#sprint-by-itself)). It is an addon so that it has a switch, a page and a card like the others.
+
 `addons/follow` watches over the game's own `/follow`: see [follow.md](follow.md). The core knows it by its name: while it says `[follow] 1`, Circle only ends it.
 
 ## Looks

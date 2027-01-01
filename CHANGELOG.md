@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **Sprint by itself, a new addon, off by default.** Once you have run for a moment outside a fight, it starts the sprint or mount you have chosen. It stays away in a fight and shortly after, while you cast, talk or trade, and when you have ended the sprint yourself, until you stand still. If the game says no, it waits longer each time. It works in every way to play: switch it on under Addons or with `/padsprint`. Not tried in the game yet
+- **New for the hotbars, with the controller and with mouse and keyboard:** "Sprint by itself: on / off", "Follow: on / off" and "Follow my target" (was "Follow somebody of your group"; your slots keep it). A slot that is on has a lit edge. Off works at once, on again after 2 seconds. Not tried in the game yet
+
 
 ## 0.1.0-pre.10, 2026-12-31
 

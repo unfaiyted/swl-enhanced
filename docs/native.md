@@ -105,6 +105,8 @@ A new version of our UI does not load by itself here, as that needs a key press:
 - The compass lies in a layer of the game above ours. Its name stands beside it for that reason
 - The game's messages (subtitles, hints) can still only be moved with the controller's layout: the offsets need `SwlPadMoved` in every frame
 
+The addon Sprint works here, too: switch it on in the addons window or with `/padsprint` ([pets.md](pets.md#sprint-by-itself)). A slot for it needs our hotbars.
+
 The addon Follow is started by you, with "Follow" in the game's menu for a player of your group or with `/padfollow`, and then walks for you as always ([follow.md](follow.md)). The rumble has nothing to shake.
 
 ## Our windows with mouse and keyboard (not built)
