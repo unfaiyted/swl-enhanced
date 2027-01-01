@@ -17,6 +17,11 @@ window.step=async()=>{T+=1000/30+.01;const q=Q;Q=[];for(const [,f] of q)f(T);for
 // What the UI stands on: plain (GROUND=... for another one in every picture), or the pictures ui.sh paints. LIGHT=1 judges the texts in every picture of a scene, see light().
 const GROUNDS = { plain: '#4b4a3a', dark: '#07080a url(ground-dark.png)', bright: '#e9eef3 url(ground-bright.png)', busy: '#4b5a3a url(ground-busy.png)' }; const home = GROUNDS[process.env.GROUND] || GROUNDS.plain;
 let serial = 5000, written = ''; const numbered = s => { if (s !== written) { written = s; serial++; } return st.unnumbered ? s : s.replace('<S', `<S s="${p10(serial)}"`); }; // as the DLL does it; unnumbered: an older DLL
+// The typing bar as src/typing.h has it: a scene sets what the player does (st.ty: v, a, b, c, s, l, o as before; left: clicked elsewhere, the line stays), and here each line gets its number. A finished one stays until the UI says what became of it; st.back is the last one that came back
+const bar = { ids: 500, s: 0, v: 0, out: [], h: '-' }; const bartext = () => { const t = st.ty, v = +t.v, s = +t.s || 0;
+  if (v && !bar.v) { if (bar.d && !/[rt]/.test(t.o || '')) { bar.i = bar.d; bar.d = 0; } else bar.i = ++bar.ids; bar.h = t.o || '-'; }
+  if (s > bar.s && t.l) { if (!v && !bar.v) { bar.i = ++bar.ids; bar.h = t.o || '-'; } bar.out.push({ n: s, i: bar.i, h: bar.h, e: t.at ?? t.c ?? 0, l: t.l || '' }); } else if (!v && bar.v && t.left) bar.d = bar.i; bar.s = s; bar.v = v;
+  return `<T n="${st.y}" v="${t.v}" c="${t.c || 0}" s="${s}" a="${t.a || ''}" b="${t.b || ''}" i="${bar.i || 0}"${bar.d ? ` d="${bar.d}"` : ''}${t.k ? ` m="${t.m}" k="${t.k}"` : ''} o="${t.o || '-'}" r="${t.r || 0}">\n` + bar.out.map(x => `<S n="${x.n}" i="${x.i}" h="${x.h}" e="${x.e}" l="${x.l}"/>\n`).join('') + '</T>\n'; };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (/maps\/[\w.]+$/.test(u) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
@@ -24,7 +29,7 @@ const srv = http.createServer((q, r) => {
   else if (u.endsWith('marks.xml')) body = st.marks ? st.marks() : '<marks/>';
   else if (u.endsWith('wells.xml')) body = st.wells ? st.wells() : '<wells/>';
   else if (u.endsWith('addon.xml')) body = st.page || '<Addon/>';
-  else if (u.endsWith('typed.xml')) body = `<T n="${st.y}" v="${st.ty.v}" c="${st.ty.c || 0}" s="${st.ty.s || 0}" a="${st.ty.a || ''}" b="${st.ty.b || ''}" l="${st.ty.l || ''}"${st.ty.k ? ` m="${st.ty.m}" k="${st.ty.k}"` : ''} o="${st.ty.o || '-'}" r="${st.ty.r || 0}"/>\n`;
+  else if (u.endsWith('typed.xml')) body = bartext();
   else if (u.endsWith('say.xml')) body = '<Say>\n' + st.say.map(([n, t, c]) => c ? `<D n="${p10(n)}" i="${t}" c="${c}"/>` : `<L n="${p10(n)}" t="${t}"/>`).join('\n') + '\n</Say>\n';
   else if (/chat(all)?\.xml$/.test(u)) body = '<Chat>\n' + (st.chat || []).slice(u.includes('all') ? 0 : -40).map(([n, w, c, f, t, h = '21:07', k]) => `<L n="${n}" w="${w}" c="${c}" f="${f}" t="${t}" h="${h}"${k ? ` k="${k}"` : ''}/>`).join('\n') + '\n</Chat>\n';
   else if (u.endsWith('bar.xml')) body = '<Config>\n' + [...conf].filter(([k]) => !st.addons || !k.startsWith('Addon.') || conf.get('Addons.' + k.split('.')[1]) === '1').map(([k, v]) => `<V k="${k}" v="${v}"${titles.has(k) ? ` t="${titles.get(k)}"` : ''}/>`).join('\n') + '\n' + (st.people || '') + '</Config>\n';
@@ -41,6 +46,7 @@ const cdp = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.se
 const js = async e => (await cdp('Runtime.evaluate', { expression: e, returnByValue: true })).result.value;
 const pump = async lines => { for (const l of lines || await js('L.splice(0)') || []) { logs.push(l); const pg = l.match(/^addon (\d+) ([a-z0-9]+)$/); if (pg && !st.mute) st.page = addon.page(pg[1], pg[2], conf, st.commands?.[pg[2]]); const m = l.match(/^set (\d+) ([^=]+)=(.+)$/); if (m) { conf.set(m[2], m[3]); st.c++; }
   const hid = l.match(/^hidden \d+ (\d)$/); if (hid && !st.deaf) st.w = +hid[1] ? (st.w & 1) | 2 : st.w & 1;
+  const cl = l.match(/^chatline \d+ (\d+) (done|again)$/); if (cl) { const x = bar.out.find(o => o.i === +cl[1]); bar.out = bar.out.filter(o => o !== x); if (x) { if (cl[2] === 'again') { bar.d = x.i; st.back = x.l; } st.y++; } }
   if (st.hear && l.startsWith('CHAT ')) { st.chat.push([++st.h, 'General', 'System', '', l.slice(5)]); }
   if (/^enter \d+ now$/.test(l) && st.echo && logs.filter(x => x.startsWith('CHATINPUT')).pop() === 'CHATINPUT /padecho') await js(`p.swlfire('chat:8:')`); // the game runs our command
   if (/^enter \d+ now$/.test(l) && st.q) { const d = (logs.filter(x => x.startsWith('CHATINPUT')).pop() || '').match(/^CHATINPUT \/swlpaddirect (\d+) (.*)$/); if (d && +d[1] !== Math.floor(st.q / 10) && st.take !== 'silent') { const probe = d[2] === '/padecho', r = st.take === 'lost' && !probe ? 3 : 2; if (r === 2 && !(probe && st.take === 'noecho')) { logs.push('STRAIGHT ' + d[2]); if (probe) await js(`p.swlfire('chat:8:')`); } st.q = +d[1] * 10 + r; } } // DirectChat=1: the DLL takes a marked line

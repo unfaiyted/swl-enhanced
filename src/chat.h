@@ -12,7 +12,7 @@
 #include "history.h"
 #include "due.h"
 namespace chat {
-static history::Lines g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; /* the number of the newest line */ static volatile LONG g_changed; static void (*g_log)(const char*, ...);
+static history::Lines g_lines; /* only the writer's, below */ static volatile unsigned g_count; /* the number of the newest line */ static void (*g_log)(const char*, ...);
 static void** g_slot; typedef void (__fastcall *Handler)(void*, void*, void*, void*); static Handler g_was;
 
 // ---------- the client's objects ----------
@@ -22,9 +22,15 @@ static std::string get(const void* obj, int at) { const Str* s = (const Str*)((c
 enum { NODE_NAME = 0x30, NODE_NAME2 = 0x4C, CHANNEL_NAME = 0x1C, CHANNEL_NAME2 = 0x38, MSG_FROM = 0x24, MSG_TEXT = 0x40, SLOT_TARGET = 0x08 };
 
 using links::plain;
+// The client's thread only hangs a line onto this list and goes on: it never waits for us, whatever the writer is doing. Counting, sorting out and the files are the writer's
+struct Raw { Raw* next; std::string tab, channel, from, text, links; char at[8]; }; static void* volatile g_in; // the newest first
 static void add(const std::string& tab, const std::string& channel, const std::string& from, const std::string& text, const std::string& links = "") {
-    SYSTEMTIME c; GetLocalTime(&c); char at[8]; snprintf(at, sizeof at, "%02u:%02u", c.wHour % 100u, c.wMinute % 100u);
-    AcquireSRWLockExclusive(&g_lock); g_lines.add(tab, channel, from, text, at, links); g_count = g_lines.count; ReleaseSRWLockExclusive(&g_lock); InterlockedExchange(&g_changed, 1);
+    Raw* r = new Raw{0, tab, channel, from, text, links, ""}; SYSTEMTIME c; GetLocalTime(&c); snprintf(r->at, sizeof r->at, "%02u:%02u", c.wHour % 100u, c.wMinute % 100u);
+    void* was; do r->next = (Raw*)(was = g_in); while (InterlockedCompareExchangePointer(&g_in, r, was) != was);
+}
+static bool take() { // the writer's: what has come since, in its order
+    Raw *r = (Raw*)InterlockedExchangePointer(&g_in, 0), *first = 0; if (!r) return false; while (r) { Raw* n = r->next; r->next = first; first = r; r = n; }
+    while (first) { g_lines.add(first->tab, first->channel, first->from, first->text, first->at, first->links); Raw* n = first->next; delete first; first = n; } g_count = g_lines.count; return true;
 }
 static std::string named(const void* o, int a, int b) { std::string s = plain(get(o, a)); return s.empty() || s[0] == '#' ? [&] { std::string t = plain(get(o, b)); return t.empty() ? s : t; }() : s; }
 static void __fastcall hear(void* slot, void* edx, void* group, void* msg) { // on the client's thread, so quick
@@ -58,7 +64,7 @@ static void** findNote(HMODULE m) { // the tab's own function for a line without
 // ---------- for the UI: chat.xml has the latest lines, chatall.xml everything kept ----------
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
 static unsigned write(const char* path, bool everything) { // the number of the newest line in it; 0: not written
-    AcquireSRWLockExclusive(&g_lock); std::string t = g_lines.file(everything); unsigned n = g_lines.count; ReleaseSRWLockExclusive(&g_lock); // only copied in here: the client's thread may be waiting with the next line
+    std::string t = g_lines.file(everything); const unsigned n = g_lines.count;
     char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && (!everything || (g_lines.whole = n, true))) return n; } return 0;
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
@@ -66,18 +72,28 @@ static void recall(const char* path) { // after a reload of the core; what an ea
     FILE* f = fopen(path, "rb"); if (!f) return; static char l[16384]; while (fgets(l, sizeof l, f)) { std::string s = l; auto at = [&](const char* k) { std::string q = std::string(" ") + k + "=\""; size_t i = s.find(q); if (i == std::string::npos) return std::string(); i += q.size(); size_t e = s.find('"', i); return e == std::string::npos ? std::string() : unxml(s.substr(i, e - i)); };
         if (s.compare(0, 3, "<L ")) continue; unsigned n = strtoul(at("n").c_str(), 0, 10); if (n > g_count && s.back() == '\n') { g_count = n; g_lines.put(n, at("w"), at("c"), s); } } fclose(f);
 }
-static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static unsigned g_told; // the number the UI is given, once the file is there
+static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static volatile unsigned g_told; /* the number the UI is given, once the file is there */ static HANDLE g_wake, g_thread; static volatile bool g_end, g_native; static volatile DWORD g_owes; // when the writer has something to do again although no line has come; 0: nothing
+static void work(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
+    static DWORD nextAll; static bool clean, again; const bool fresh = take(); g_owes = 0;
+    if (g_native) { if (!clean) { DeleteFileA(g_news); DeleteFileA(g_all); g_told = 0; g_lines.whole = 0; clean = true; } return; } // the game's own controls: nobody reads the files. What was said stays in memory, for when the controller is back
+    if (!g_count) return; const bool first = !g_told, all = g_told != g_lines.whole && due::at(now, nextAll);
+    if (fresh || again || first || all) { clean = false; if (first || g_lines.piled() || all) { nextAll = due::in(now, 5000); write(g_all, true); } const unsigned n = write(g_news, false); again = !n; if (n) g_told = n; } // told is what the file really has. chat.xml comes last, so it is never behind chatall.xml
+    g_owes = again ? due::in(now, 150) : g_told != g_lines.whole ? due::stamp(nextAll) : 0;
+}
+static DWORD WINAPI writer(void*) { while (WaitForSingleObject(g_wake, INFINITE) == WAIT_OBJECT_0 && !g_end) work(GetTickCount()); return 0; }
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {
-    g_log = log; snprintf(g_news, sizeof g_news, "%s", news); snprintf(g_all, sizeof g_all, "%s", all); recall(g_all); if (g_count) g_changed = 1; else DeleteFileA(g_news);
+    g_log = log; snprintf(g_news, sizeof g_news, "%s", news); snprintf(g_all, sizeof g_all, "%s", all); recall(g_all); if (g_count) g_owes = due::stamp(GetTickCount()); else DeleteFileA(g_news);
     g_slot = find(GetModuleHandleA(0)); if (!g_slot) { log("chat: the game's chat handler was not found, so our chat window stays empty"); return; }
+    g_wake = CreateEventA(0, FALSE, FALSE, 0); g_end = false; g_thread = g_wake ? CreateThread(0, 0, writer, 0, 0, 0) : 0; if (!g_thread) { log("chat: no thread for its files, so our chat window stays empty"); g_slot = 0; return; } SetThreadPriority(g_thread, THREAD_PRIORITY_BELOW_NORMAL);
     g_was = (Handler)*g_slot; if (!poke(g_slot, (void*)hear)) { g_slot = 0; return; } log("chat: listening");
     g_noteSlot = findNote(GetModuleHandleA(0)); if (g_noteSlot) { g_noteWas = (Note)*g_noteSlot; if (!poke(g_noteSlot, (void*)note)) g_noteSlot = 0; } if (!g_noteSlot) log("chat: answers the game puts into a tab directly are not heard");
 }
-static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, true); } // lets a call in progress finish
-static void publish(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
-    static DWORD next, nextAll; if (!due::at(now, next)) return; bool fresh = g_changed != 0, all = g_told && g_told != g_lines.whole && due::at(now, nextAll); if (!fresh && !all) return;
-    next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); bool piled = g_lines.piled(); ReleaseSRWLockShared(&g_lock); if (!g_told || piled || all) { nextAll = now + 5000; write(g_all, true); }
-    if (unsigned n = write(g_news, false)) g_told = n; else InterlockedExchange(&g_changed, 1); // told is what the file really has: lines come while we write, and a UI that finds more than it was told takes that for a new start and reads everything again. chat.xml comes last, so it is never behind chatall.xml
+static bool stop() { // for another core. False: the writer still hangs in a file, so this code must not go
+    if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; // lets a call in progress finish
+    if (g_thread) { g_end = true; SetEvent(g_wake); if (WaitForSingleObject(g_thread, 5000) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); g_thread = 0; CloseHandle(g_wake); g_wake = 0; } take(); if (g_count) write(g_all, true); return true; // the next core reads it, whichever controls are on
+}
+static void publish(DWORD now, bool native) { // from the thread that reads the controller: it only wakes the writer, about six times a second while lines come
+    static DWORD next; if (!g_thread || !due::at(now, next)) return; const bool turned = native != g_native; g_native = native; const DWORD owes = g_owes; if (!turned && !g_in && !(owes && due::at(now, owes)) && !(native && g_told)) return; next = now + (native ? 1000 : 150); SetEvent(g_wake);
 }
 
 }

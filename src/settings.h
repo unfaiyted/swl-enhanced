@@ -119,6 +119,8 @@ inline bool parseType(const char* s, char* o, int cap) { if (!(s = uiCommand(s, 
 inline bool parseInsert(const char* s, char* o, int cap) { if (!(s = uiCommand(s, "insert")) || *s != '[') return false; int n = 0; for (; *s && *s != '\r' && n < cap - 1; s++) if ((unsigned char)*s >= 32) o[n++] = *s; o[n] = 0; return n > 2 && o[n - 1] == ']'; }
 // "chatfocus <n> <bits>": 1 a text field of the game has the keyboard, 2 the keys for answering and whispering are ours. "chatfocus <n> open" / "leave": the mouse is on our typing bar, or away from it.
 inline int parseChatFocus(const char* s) { if (!(s = uiCommand(s, "chatfocus"))) return -1; auto is = [&](const char* w) { size_t n = strlen(w); return !strncmp(s, w, n) && (!s[n] || s[n] == '\r'); }; return is("open") ? 4 : is("leave") ? 5 : *s >= '0' && *s <= '3' && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
+// "chatline <n> <id> done|again": what became of a line the player wrote in the typing bar. 1 done, 2 it was not sent, 0 something else
+inline int parseChatLine(const char* s, unsigned* id) { if (!(s = uiCommand(s, "chatline"))) return 0; char w[8] = "", e = 0; const int n = sscanf(s, "%10u %5[a-z]%c", id, w, &e); if (*s < '0' || *s > '9' || !(n == 2 || (n == 3 && e == '\r'))) return 0; return !strcmp(w, "done") ? 1 : !strcmp(w, "again") ? 2 : 0; }
 // "beside <n> 0|1": our map window is open beside the game, so that Escape has something to close. -1 if it is another line.
 inline int parseBeside(const char* s) { s = uiCommand(s, "beside"); return s && (*s == '0' || *s == '1') && (!s[1] || s[1] == '\r') ? *s - '0' : -1; }
 // "chatarea <n> <left> <top> <right> <bottom>": our chat window on the screen in 1/10000, all 0 while it is not shown.

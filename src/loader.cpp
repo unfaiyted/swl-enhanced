@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include "chatfiles.h"
 #include "host.h"
 #include "copies.h"
 #include "crashnote.h"
@@ -142,7 +143,7 @@ static DWORD WINAPI launcherThread(void*) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
-    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
+    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; chatfiles::gone(g_dir); } // the process ends in its own way. A crash is noted already and comes through here too
     if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
@@ -152,7 +153,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, alone ? "w" : "a"); char id[run::ID]; run::take(id); run::head(g_log, g_dir, id, "game"); // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
-    if (alone) { g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
+    if (alone) { chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
     if (hookImport("KERNEL32.dll", "SetUnhandledExceptionFilter", (void*)hSetFilter)) g_theirs = SetUnhandledExceptionFilter(hFilter); oEnd = (EndFn)hookImport("KERNEL32.dll", "TerminateProcess", (void*)hEnd);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
