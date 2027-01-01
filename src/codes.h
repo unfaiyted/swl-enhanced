@@ -7,6 +7,7 @@
     X(103, "The launcher stopped drawing or stopped answering.") \
     X(104, "Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows.") \
     X(105, "Windows has been on for more than 25 days, and versions of ours before 0.1.0-pre.12 do nothing then.") \
+    X(106, "The launcher ended badly while our part was in it.") \
     X(201, "The start stopped while a part of ours was being switched on.") \
     X(202, "The game crashed in the driver of the graphics card.") \
     X(203, "The game ended by itself, and nobody had asked it to.") \

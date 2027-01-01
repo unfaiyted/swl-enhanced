@@ -20,5 +20,6 @@ fresh; rm "$D/swlpad_core.dll"; play well; ask; case_ "a file was taken away" SW
 T=build/test; was=$D; start() { rm -rf "$T/swlpad" "$T"/swlpad*.log "$T/swlpad_launcher.dll" "$T/out.txt" "$T/mouse.txt"; mkdir -p "$T/swlpad"; cp test/test.ini "$T/swlpad.ini"; cp build/faultrep.dll build/swlpad_core.dll "$T/"; cp "$T/fakelauncher.exe" "$T/ClientPatcher.exe"; cp "$1" "$T/swlpad_launcher.dll"; cp build/swlpad_update.exe "$T/swlpad/"; echo "0 0 0" > "$T/pad.txt"; FAKE_MS=${ms:-7000} FAKE_PAD=f FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null; D=$PWD/$T; ask; D=$was; cp "$PWD/$T/said.txt" "$D/"; }
 start "$T/launcher_standin.dll"; case_ "the launcher, healthy" "nothing unusual" "closed normally"
 start "$T/xinput1_4.dll"; case_ "the launcher, our part is broken" SWL-101
+FAKE_FAULT=crash:2500 FAKE_HANDLER=report start "$T/launcher_standin.dll"; case_ "the launcher crashed in our part, and its own handler ended it" SWL-106 "in our part: reading the Flash"
 FAKE_WRONG=place ms=9000 start "$T/launcher_standin.dll"; case_ "another launcher" SWL-102
 rm -rf "$T/swlpad" "$T/ClientPatcher.exe" "$T/swlpad_launcher.dll" "$T"/swlpad*.log; [ $bad = 0 ] && echo "PASS the cause is found by itself"; exit $bad

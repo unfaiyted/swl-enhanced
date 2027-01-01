@@ -5,6 +5,7 @@
 #include <map>
 #include <unordered_map>
 #include "codes.h"
+#include "guard.h"
 namespace report {
 // ---------- what Windows has noted ----------
 struct Noted { time_t when = 0; int id = 0; DWORD pid = 0; S exe, module, code, text; };
@@ -72,7 +73,7 @@ static S placeOf(const S& note) { const size_t i = note.find("\nat "); return i 
 static void judge(const std::vector<Start>& all, About& a) { // only what follows from one fact. What needs several is for tools/diagnose
     const Start *g = 0, *before = 0, *l = 0; for (auto& s : all) { if (s.launcher) { if (!l) l = &s; } else if (!s.on) { if (!g) g = &s; else if (!before) before = &s; } } auto early = [](const Start* s) { const double d = days(s->b); const S v = s->b.version; return d > 24.8 && d < 49.8 && updates::valid(v.c_str()) && updates::compare(v.c_str(), "0.1.0-pre.12") < 0; };
     if (g) { code(a, g->code); for (WORD c : g->b.found) code(a, c); if (g->bad) { if (g->never()) { const int k = g->never()->code & steps::WHICH; if (k == steps::CORE || k == steps::ADDON || k == steps::SWITCH) code(a, 201); } const S at = placeOf(a.crash0); if (g->b.end == session::CRASHED && driver(at)) code(a, 202); if (sieve::starts(sieve::lower(at), "swlpad")) code(a, 209); } if (g->bad && before && before->bad) code(a, 208); if (!_stricmp(g->b.exe, "SecretWorldLegends.exe")) code(a, 206); if (early(g)) code(a, 105); }
-    if (l) { for (WORD c : l->b.found) code(a, c); for (auto& s : l->track) if (s.code & steps::FAILED) code(a, (s.code & steps::WHICH) == steps::PANELDLL ? 101 : (s.code & steps::WHICH) == steps::KNOWN ? 102 : 0); if (!l->on && l->never() && (l->never()->code & steps::WHICH) == steps::PANELDLL) code(a, 101); if (early(l)) code(a, 105); }
+    if (l) { for (WORD c : l->b.found) code(a, c); for (auto& s : l->track) if (s.code & steps::FAILED) code(a, (s.code & steps::WHICH) == steps::PANELDLL ? 101 : (s.code & steps::WHICH) == steps::KNOWN ? 102 : 0); if (!l->on && l->never() && (l->never()->code & steps::WHICH) == steps::PANELDLL) code(a, 101); if (!l->on && session::whole(&l->b) && guard::fell(l->b.part, l->b.end == session::CLOSED, l->b.stage)) code(a, l->b.part == session::BAD ? 103 : 106); /* what the next start will count, too */ if (early(l)) code(a, 105); }
     if (a.missing) code(a, 204); if (a.log0.find("swlpad.ini not usable") != S::npos) code(a, 403); if (a.log0.find("core: version mismatch") != S::npos) code(a, 205);
     { size_t lost = S::npos; for (P w : {"the connection broke", "cannot be reached", "is lost", "took too long", "was too slow"}) { const size_t i = a.client.rfind(w); if (i != S::npos && (lost == S::npos || i > lost)) lost = i; } const size_t again = a.client.rfind("asks for the server"); if (lost != S::npos && (again == S::npos || again < lost)) code(a, 501); }
     { const size_t i = a.log0.rfind("programs inside of this one: "); if (i != S::npos) { S n = a.log0.substr(i + 29, a.log0.find(';', i) - i - 29); if (n != "none that we know") { a.odd.push_back("hooked in: " + n); if (g && g->bad && sieve::lower(n) != "gameoverlayrenderer.dll") code(a, 601); } } }

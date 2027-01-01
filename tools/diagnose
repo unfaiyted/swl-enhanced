@@ -107,7 +107,13 @@ def panel(f):
 ANOTHER = says('another launcher, nothing is done', 'another version of the launcher', 'this launcher is not as expected')
 @rule(102, 70)
 def other_launcher(f): return f.launcher and (f.launcher.find(ANOTHER) + (['the check of the launcher failed'] if f.launcher.has('KNOWN', B.FAILED) else []))
-DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('the launcher has drawn nothing', 'the last start of the launcher with our part did not end well'), says('does not answer Windows')
+DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('the launcher has drawn nothing', 'it stood or was slow'), says('does not answer Windows')
+FELL = says('the last start of the launcher with our part did not end well')
+@rule(106, 73, 'Did you end the launcher yourself, in the Task Manager or by switching the computer off?')
+def fell(f):  # the start before, as the next one saw it, or the last one itself
+    l = f.launcher; b = (l.box if l else None) or {}; out = [x for x in l.find(FELL) if not WAITS.search(x)] if l else []
+    if l and not l.running and (b.get('part') in (1, 2) and b['stage'] or b.get('part') == 1 and b['end'] != 1): out.append('%s: %s%s' % (l.name(), B.ENDS[b['end']] if 0 <= b['end'] < len(B.ENDS) else 'ended', ', in our part: ' + B.STAGES[b['stage']] if 0 < b['stage'] < len(B.STAGES) else ''))
+    return out
 @rule(103, 72, 'Does the launcher still move at all, and does it react when our part is off (Launcher=0 in swlpad.ini)?')
 def stands(f):
     l = f.launcher; out = []

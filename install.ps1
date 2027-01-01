@@ -219,6 +219,9 @@ function Switch-File([string]$to) {
     }
 }
 
+# A folder for temporary files. If a virus scanner still holds something in it, it stays: no reason to say that the installation did not work
+function Remove-Work([string]$dir) { try { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir, $true) } } catch { } }
+
 function Remove-IfEmpty([string]$dir) {
     if ([IO.Directory]::Exists($dir) -and @([IO.Directory]::GetFileSystemEntries($dir)).Count -eq 0) { [IO.Directory]::Delete($dir) }
 }
@@ -261,10 +264,12 @@ function Install-Mod {
         [void][IO.Directory]::CreateDirectory($made)
         foreach ($f in Get-ChildItem -LiteralPath (Join-Path $mod 'ui/SwlPad') -File) { [IO.File]::Copy($f.FullName, (Join-Path $made $f.Name)) }
         $program = Join-Path $here 'tools/addgame.cs'
-        try { Add-Type -Path $program -IgnoreWarnings }
+        $kind = 'SwlPadGame' + [Guid]::NewGuid().ToString('N') # a name of its own: a window of PowerShell keeps what it has once compiled, and refuses another one of that name
+        try { Add-Type -TypeDefinition ([IO.File]::ReadAllText($program).Replace('SwlPadGame', $kind)) -IgnoreWarnings }
         catch { Stop-Here "Windows did not let PowerShell compile tools\addgame.cs, which some company or school computers forbid.`n$($_.Exception.Message)" }
-        [SwlPadGame]::AddAll($Game, $made, (Get-Sum $program))
-        foreach ($l in [SwlPadGame]::Said) { Write-Host "  $l" }
+        $kind = [type]$kind
+        $kind::AddAll($Game, $made, (Get-Sum $program))
+        foreach ($l in $kind::Said) { Write-Host "  $l" }
 
         # What has to be written: from, to. Settings that are there stay as they are.
         $todo = @()
@@ -364,7 +369,9 @@ function Install-Mod {
             } catch { }
             if (-not $there) { Write-Host 'Note: swlpad_update.exe could not be put there; a virus scanner may have taken it away. That is all right: everything else is installed. "Update now" in the launcher will not work, this installer still does.' -ForegroundColor Yellow }
         }
-    } finally { if ([IO.Directory]::Exists($work) -and -not $keepOld) { [IO.Directory]::Delete($work, $true) } }
+        # the launcher's note that our panel stays out (src/guard.h) is about files from before: who installs again wants to try again
+        try { [IO.File]::Delete((Join-Path $Game 'swlpad/logs/launcher-0.box')) } catch { }
+    } finally { if (-not $keepOld) { Remove-Work $work } }
 
     if ($env:windir) { # Steam runs Microsoft's installer for these when the game starts for the first time
         $sys = Join-Path $env:windir 'SysWOW64'
@@ -565,7 +572,7 @@ function Install-Newest {
         $here = Join-Path $out "swl-enhanced-$new" # for all that is called from here on
         $mod = Join-Path $here 'mod'
         Install-Mod
-    } finally { [IO.Directory]::Delete($down, $true) }
+    } finally { Remove-Work $down }
     Write-Host "Version $new is installed. The same line again looks for a newer one."
 }
 
@@ -758,8 +765,9 @@ $say = @(
     'in the world',
     'is not possible now',
     'is possible',
-    'it crashed or was ended from outside',
+    'it crashed',
     'it did not work \([-+0-9a-fx. ]{1,20}\), the old version stay',
+    'it ended itself after an error',
     'it is installed',
     'it is made in the background',
     'it is there and checked',
@@ -848,6 +856,7 @@ $say = @(
     'our part is too slow here, place [-+0-9a-fx. ]{1,20}: it le',
     'our part needed [-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20} ms at most for a pictu',
     'our part stays out, as Launcher=0 in swl',
+    'our part stays out, as at the start befo',
     'overlay: [-+0-9a-fx. ]{1,20}x[-+0-9a-fx. ]{1,20} ctx1=[-+0-9a-fx. ]{1,20} rtv=[-+0-9a-fx. ]{1,20}',
     'parked: could not be switched on \([-+0-9a-fx. ]{1,20}\)',
     'parked: ready',

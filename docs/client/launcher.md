@@ -58,10 +58,11 @@ If the DirectX 11 program cannot be started, it tries the other one.
 
 Our part runs in somebody else's program, and a fault of ours would come back at every start. So each start leaves a note (the box `swlpad/logs/launcher-0.box`, [logging.md](../logging.md)), and the loader decides with that of the start before (`src/guard.h`, no Windows in it, tried start by start in `test/guard_test.cpp`; with the real loader in `test/guard.sh`):
 
-| The start before, with the same `swlpad_launcher.dll` | This start |
+| The start before, with the same `swlpad_launcher.dll` in the same `ClientPatcher.exe` | This start |
 |---|---|
-| ended in its own way, or is still open | with us |
-| crashed or was ended from outside before it had run well for 20 seconds, or later while its window was in our part | without us |
+| ended in its own way | with us |
+| is still open | as there: with us, or without us if it is without |
+| ended otherwise before it had run well for 20 seconds, or at any time in our part, also if it closed in order afterwards | without us |
 | our part let go by itself, because the window stood in it or it was slow | without us |
 | was without us, after one bad start | with us again |
 | was without us, after two bad starts in a row | without us, until there is another version, or `/padlauncher` in the game |
@@ -69,7 +70,26 @@ Our part runs in somebody else's program, and a fault of ours would come back at
 - **While it runs** the controller's thread looks at the launcher's. More than 2 seconds at the same place in our part, or five pictures within 10 seconds for which our part needed more than 50 ms each, and it lets go of everything as at the end. Pictures do not count while the whole computer was late, and neither does sleep. A launcher that stands in its own code is only noted in the log: letting go would not help.
 - **Closing it is never a bad start,** however soon. Ending it with the Task Manager or switching the computer off within the first 20 seconds does look like a crash; that costs one start without our panel, and a good one clears the count.
 - **The launcher's thread never waits for us.** It writes no file and starts no program: lines of the log and the work of our buttons go into memory, and a thread of ours does them. What it holds is a lock for copying one line.
+- **The launcher's process may still be there while the game runs,** without a window. It writes its note once a second, so `/padlauncher` changes it in that program first and in the file second. A new installation takes the note away: our part gets its chance again.
 - After the second bad start the core says so once in the game, as the launcher has nothing of ours that could.
+
+How a launcher can end, and what the guard makes of it. Funcom's launcher has a crash handler of its own, so "it closed in order" proves nothing. The loader therefore watches the same places as in the game (the last exception handler, `ReportFault`, `TerminateProcess`, `ExitProcess`), from just before our part is loaded, and passes everything on unchanged. "Ours" is: the launcher's thread while it is in our part, a thread of ours, or code of ours. Each row is played in `test/guard.sh` with a stand-in that has such a handler (`test/launch/ends.h`), unless it says otherwise:
+
+| The launcher | in the first 20 seconds | later |
+|---|---|---|
+| crashes in our part; its handler ends it by `ReportFault` and `ExitProcess`, by `ExitProcess` alone, by `TerminateProcess`, or after a window of its own; or it has none | counts | counts |
+| crashes in our part, a handler in its own code catches that, and it closes in order | counts | counts |
+| crashes in a thread of ours | counts | counts |
+| `abort()` in our part | counts | counts |
+| a stack overflow in our part | counts | counts if a handler still ran; not played |
+| a fast fail in our part (Windows asks no handler) | counts | **not seen** by anybody in the process |
+| stands in our part for 2 seconds ("does not respond") | our part lets go; counts | the same |
+| crashes, or gives up, in its own code | counts: nobody can tell whose fault it is | not |
+| is ended from outside: Task Manager, "End now" of Windows, power cut | counts | not, unless it was in our part |
+| is closed, by its window, by Start, or by `ExitProcess` or `TerminateProcess` with a number that is no error | not | not |
+| updates itself and starts anew | not. Another `ClientPatcher.exe` also begins with a clean note | not |
+
+One bad start costs one start without our panel. Only two in a row keep it out.
 
 ## Steam
 

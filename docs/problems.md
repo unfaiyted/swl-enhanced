@@ -36,6 +36,7 @@ Reports name what they think they have found. A code is a hint and no proof. `re
 | SWL-103 | The launcher stopped drawing or stopped answering. | Close the launcher and open it again. If it stays, `Launcher=0` in `swlpad.ini` |
 | SWL-104 | Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows. | `Launcher=0` in `swlpad.ini`, and please a report |
 | SWL-105 | Windows has been on for more than 25 days, and versions of ours before 0.1.0-pre.12 do nothing then. | Restart Windows once ("Restart", not "Shut down"), or update: newer versions do not have this fault |
+| SWL-106 | The launcher ended badly while our part was in it. | Open the launcher again: it starts once without our panel, then with it. After two such ends in a row the panel stays away, until `/padlauncher` in the game's chat or a new installation. Please send a report. If you ended the launcher yourself within its first 20 seconds, nothing is wrong |
 | SWL-201 | The start stopped while a part of ours was being switched on. | Switch that part off in `swlpad.ini`; the report names it |
 | SWL-202 | The game crashed in the driver of the graphics card. | A newer or older driver of the graphics card |
 | SWL-203 | The game ended by itself, and nobody had asked it to. | A report with what happened before |

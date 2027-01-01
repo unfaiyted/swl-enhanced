@@ -123,6 +123,29 @@ try {
         Ok 'and the log says what is missing' ($script:notes -match 'still waiting after 10 s: the buttons in the Flash cannot be read')
     }
 
+    # the guard (src/guard.h): a launcher that ends badly within its first 20 seconds costs one start without us, two in a row keep us out; /padlauncher's work is done by the core and is not played here
+    if ($Launcher -and $Part) {
+        $own = New-Stand 'guard'; $env:FAKE_TOP = 'middle'; $env:FAKE_MAP = '1 0 1.025 0'
+        Copy-Item -LiteralPath $Launcher -Destination (Join-Path $own 'ClientPatcher.exe') -Force
+        Copy-Item -LiteralPath $Part -Destination (Join-Path $own 'swlpad_launcher.dll') -Force
+        function Guarded([string]$how) { # is our panel in it? kill: ended from outside after 5 s; else FAKE_FAULT, with a crash handler of the launcher's own
+            $env:FAKE_MS = '9000'; $env:FAKE_FAULT = $(if ($how -eq 'kill') { '' } else { $how }); $env:FAKE_HANDLER = $(if ($env:FAKE_FAULT) { 'report' } else { '' })
+            $p = Start-Process -FilePath (Join-Path $own 'ClientPatcher.exe') -WorkingDirectory $own -PassThru -RedirectStandardOutput (Join-Path $own 'out.txt') -RedirectStandardError (Join-Path $own 'err.txt')
+            $null = $p.Handle
+            if ($how -eq 'kill') { Start-Sleep -Seconds 5; $p.Kill() }
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); Say 'it had to be stopped' }; $p.WaitForExit()
+            $env:FAKE_FAULT = ''; $env:FAKE_HANDLER = ''
+            return [IO.File]::ReadAllText((Join-Path $own 'out.txt')) -match 'our panel is there'
+        }
+        foreach ($how in 'kill', 'crash:3000', 'thread:3000', 'abort:3000', 'fast:3000', 'stack:3000') {
+            $r = @((Guarded ''), (Guarded $how), (Guarded ''), (Guarded ''), (Guarded $how), (Guarded ''), (Guarded $how), (Guarded ''), (Guarded '')) -join ' '
+            # well, bad, out, well, bad, out, bad (tried again), out, out
+            Ok "the guard, with '$how': one start without us, after two in a row none with us ($r)" ($r -eq 'True True False True True False True False False')
+            [IO.File]::Delete((Join-Path $own 'swlpad\logs\launcher-0.box'))
+        }
+        $env:FAKE_TOP = ''; $env:FAKE_MAP = ''
+    }
+
     # letters this Windows has no ANSI signs for. Works if the drive keeps short names, which drives other than C: often do not; so this only informs
     $far = New-Stand (-join [char[]](0x0418, 0x0433, 0x0440, 0x044B))
     $log = Start-Stand $far 'SecretWorldLegendsDX11.exe' 6000
