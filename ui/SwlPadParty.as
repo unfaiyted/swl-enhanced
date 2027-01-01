@@ -16,7 +16,8 @@ class SwlPadParty {
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
     function shows():Boolean { return SwlPadCfg.num("Party.Show") != 0 && (trying || list.length > 1 || SwlPadCfg.num("Party.Alone") != 0); }
     function preview(v:Boolean):Void { trying = v; changed(); frame(); }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); was = ""; changed(); }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); var b:Number = SwlPadCfg.num("Party.Back"); if (b !== ground) { ground = b; was = ""; } changed(); }
+    var ground:Number; // all that its rows are made for. Each setting that changes, also that the map is open, takes all settings in again, and forty rows made anew for it are ten thousand calls in one step
 
     // ---- who ----
     static function belongs(id:ID32):Boolean { var a:Array = order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(id)) return true; return false; } // you, your group or raid
