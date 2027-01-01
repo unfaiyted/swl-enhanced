@@ -192,3 +192,7 @@ Somewhere quiet, in a group of two or more. `/pad`, Hotbar (or Hotbars, with the
 1. Member 1 to 5 and "Your friend's target": does each choose the right one? Is member 1 really you, and do 2 to 5 stand in the same order as in the list?
 2. Group search and lockouts open and close with the same slot. The weapon is drawn and put away. Walk, then run.
 3. A screenshot: does the file appear where the game puts its own? Hide the interface, then the same press again: is all of it back?
+
+## The score of a PvP match
+
+Play one match to its end with the controller. The score comes up: does one Cross close it, and do you aim again at once? The line of hints must not hide anything of it. If you are still being attacked then, D-pad left first.
