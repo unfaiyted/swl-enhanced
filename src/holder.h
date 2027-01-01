@@ -5,10 +5,10 @@
 #include "first.h"
 #include "settingsfile.h"
 namespace holder {
-inline first::Area* area(const char* dir, bool make) { // dir: the game's folder, with the \ at its end. It is there for as long as somebody holds it, and we do until the process ends
+inline first::Area* area(const char* dir, HANDLE* keeps) { // dir: the game's folder, with the \ at its end. keeps: the handle, for who plays here, and then it is made if it is not there. The name goes with the last handle, whoever still looks into it. 0: only a look
     char i[MAX_PATH + 16], n[64]; snprintf(i, sizeof i, "%sswlpad.ini", dir); snprintf(n, sizeof n, "Local\\swlpad-first-%08x", settingsfile::number(i));
-    const HANDLE m = make ? CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(first::Area), n) : OpenFileMappingA(FILE_MAP_WRITE, FALSE, n); if (!m) return 0;
-    auto* a = (first::Area*)MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, sizeof(first::Area)); CloseHandle(m); return a; // the view alone keeps it
+    const HANDLE m = keeps ? CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(first::Area), n) : OpenFileMappingA(FILE_MAP_WRITE, FALSE, n); if (!m) return 0;
+    auto* a = (first::Area*)MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, sizeof(first::Area)); if (a && keeps) *keeps = m; else CloseHandle(m); return a;
 }
 inline first::How how(uint32_t pid, uint32_t window, uint32_t quiet) { // quiet: ms since it has said that it lives
     const HANDLE h = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid); if (!h) { if (GetLastError() != ERROR_ACCESS_DENIED) return first::ENDED; }

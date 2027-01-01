@@ -25,7 +25,7 @@ enum File { BAR, SAY, ADDON, FILES };
 struct Out { std::string path, data; LONG asked = 0; DWORD failed = 0, next = 0; bool told = false; };
 static void (*say)(const char*, ...); static char g_ini[MAX_PATH + 16], g_bak[MAX_PATH + 24], g_bad[MAX_PATH + 32], g_old[MAX_PATH + 32], g_why[160];
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::vector<pad::Change> g_list; static std::string g_last; static Out g_out[FILES]; // held for moments only, long texts change hands inside without being copied, so that nobody waits who must not. g_list: what waits to be written. g_last: the text that counts
-static volatile LONG g_serial, g_ready, g_words, g_quit, g_landed[FILES], g_second; static HANDLE g_go, g_thread; static FILETIME g_seen; static DWORD g_since; static plaintext::Spell g_spell; static bool g_soon; static volatile bool g_left; // left: nobody has waited for this thread to the end, as it hung in a file. The next core has the files: when this one wakes up it touches none of them any more
+static volatile LONG g_serial, g_ready, g_words, g_quit, g_landed[FILES], g_second; static HANDLE g_go, g_thread, g_turn; static FILETIME g_seen; static DWORD g_since; static plaintext::Spell g_spell; static bool g_soon; static volatile bool g_left; // left: nobody has waited for this thread to the end, as it hung in a file. The next core has the files: when this one wakes up it touches none of them any more
 static first::Area* volatile g_place; static HWND (*g_window)(); // of the game, 0: not known yet
 static bool second() { const first::Area* p = g_place; return g_second || (p && first::who(&p->place) != GetCurrentProcessId()); } // are the files another game's? Any thread. Also true at once in a game that has hung and wakes up, before turn() has looked
 static bool shut() { return g_left || second(); }
@@ -92,11 +92,11 @@ static bool files(DWORD now) { // false: something has to be tried again
     } return all;
 }
 static void turn(DWORD now) { // is another game running from this folder, and does it live? See first.h. The name holds the number of the process, as a core that hangs may still have it when the next one comes
-    static DWORD next; if (next && !due::at(now, next)) return; next = due::in(now, first::SAYS); if (!g_place) { char d[MAX_PATH + 16]; snprintf(d, sizeof d, "%s", g_ini); if (char* e = strrchr(d, '\\')) e[1] = 0; g_place = holder::area(d, true); if (!g_place) return; }
+    static DWORD next; if (next && !due::at(now, next)) return; next = due::in(now, first::SAYS); if (!g_place) { char d[MAX_PATH + 16]; snprintf(d, sizeof d, "%s", g_ini); if (char* e = strrchr(d, '\\')) e[1] = 0; g_place = holder::area(d, &g_turn); if (!g_place) return; }
     static first::Turn t; static int said; const first::Is is = [&] { const HWND w = g_window ? g_window() : 0; return t.step(g_place, GetCurrentProcessId(), now, !w || IsWindow(w), (uint32_t)(ULONG_PTR)w, holder::how); }();
     if (is == first::MINE) { said = 0; if (InterlockedExchange(&g_second, 0)) { say("the other game has ended or does not answer: this one has the files now"); g_soon = true; InterlockedIncrement(&g_serial); } return; }
     InterlockedExchange(&g_second, 1); if (said == is + 1) return; said = is + 1;
-    if (is == first::SILENT) say("another game has the files of this folder and says nothing any more"); else if (is == first::CLOSED) say("the game before this one is still closing"); else { say("another game runs from this folder: this one saves nothing, and its interface hears nothing of us"); tell(SECOND); }
+    if (is == first::SILENT) say("another game has the files of this folder and says nothing any more"); else if (is == first::CLOSED) say("the game before this one is still closing"); else if (is == first::LEFT) say("this game is at its end, and the next one has the files now"); else { say("another game runs from this folder: this one saves nothing, and its interface hears nothing of us"); tell(SECOND); }
 }
 static void keepCopy() { // once in a game, as the file is when it starts
     static bool done; if (done || !g_ready || second() || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; const bool had = read(g_bak, &b, true) == plaintext::GOOD; if ((had && b == t) || shut()) return;
@@ -118,6 +118,6 @@ static bool start(const char* ini, void (*log)(const char*, ...)) { // from the 
     g_go = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_go ? CreateThread(0, 0, run, 0, 0, 0) : 0; return g_thread != 0;
 }
 static bool stop() { // what still waits is written first. false: it hangs in the disk, so this DLL has to stay, and with it all that the thread uses: its handles, its texts and the loader's log
-    if (!g_thread) return true; InterlockedExchange(&g_quit, 1); SetEvent(g_go); if (WaitForSingleObject(g_thread, 1500) != WAIT_OBJECT_0) { g_left = true; return false; } CloseHandle(g_thread); CloseHandle(g_go); if (void* p = (void*)g_place) { g_place = 0; UnmapViewOfFile(p); } g_thread = g_go = 0; return true;
+    if (!g_thread) return true; InterlockedExchange(&g_quit, 1); SetEvent(g_go); if (WaitForSingleObject(g_thread, 1500) != WAIT_OBJECT_0) { g_left = true; return false; } CloseHandle(g_thread); CloseHandle(g_go); if (void* p = (void*)g_place) { g_place = 0; UnmapViewOfFile(p); } if (g_turn) CloseHandle(g_turn); g_thread = g_go = g_turn = 0; return true;
 }
 }

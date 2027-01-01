@@ -209,7 +209,7 @@ int main(int c, char**) {
     RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
     printf("chat passed on %d\n", g_passed); chatEnd(); if (slow) printf("slow: heard %ld, wrong answers %ld\n", heard, wrong); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
-    if (const char* l = getenv("FAKE_LASTS")) { // it is over, but the process stays for 20 s. closes: without a window. crash: in the handler for it, with window and all threads, as with a box of Windows
-        printf("lasts\n"); if (*l == 'c' && l[1] == 'l') { DestroyWindow(h); Sleep(20000); } else { SetUnhandledExceptionFilter(itsBox); *(volatile int*)8 = 1; } }
+    if (const char* l = getenv("FAKE_LASTS")) { // it is over, but the process stays for 20 s. plays: it is not over after all. closes: without a window. crash: in the handler for it, with window and all threads, as with a box of Windows
+        printf("lasts\n"); if (*l == 'p') { for (DWORD t = GetTickCount(); GetTickCount() - t < 20000; Sleep(10)) { MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)) DispatchMessageA(&m); } } else if (*l == 'c' && l[1] == 'l') { DestroyWindow(h); Sleep(20000); } else { SetUnhandledExceptionFilter(itsBox); *(volatile int*)8 = 1; } }
     if (getenv("FAKE_QUIT")) { PostQuitMessage(0); MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE) && m.message != WM_QUIT) {} } // closed by the player, for the report (test/diagnoseplay.sh); otherwise it just ends
 }

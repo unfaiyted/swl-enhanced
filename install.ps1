@@ -950,6 +950,7 @@ $say = @(
     'the window is at [-+0-9a-fx. ]{1,20}, [-+0-9a-fx. ]{1,20}; the screen is free ',
     'there is an advertisement in the field b',
     'there is no note to change',
+    'this game is at its end, and the next on',
     'this is the game''s DirectX 9 program: no',
     'this launcher is not as expected \(',
     'this one needs the button',
