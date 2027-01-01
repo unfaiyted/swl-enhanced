@@ -10,6 +10,7 @@
 #include "../addons/perf/tour.h"
 #include "../addons/perf/heaps.h"
 #include "../addons/perf/scripts.h"
+#include "../addons/perf/awaited.h"
 typedef unsigned char B; extern "C" { void* g_f __asm__("_g_f"); B* g_s __asm__("_g_s"); }
 static unsigned ask(void* f, B* s) { g_f = f; g_s = s; __asm__ volatile("pushal; movl _g_s,%%esi; call *_g_f; popal" ::: "memory", "cc"); return *(unsigned*)(s + 0x34); } // as the client calls it: the state in esi
 extern "C" { void* g_ask[4] __asm__("_g_ask"); } __attribute__((naked)) static void noAnswer() { __asm__("ret $20"); } __attribute__((naked)) static void askCrowd() { __asm__("pushal; pushl $0; pushl $0; pushl $0xC350; pushl _g_ask+8; pushl _g_ask+4; movl _g_ask,%ecx; call *_g_ask+12; popal; ret"); } // the question as the client asks it, with the answer left as it is
@@ -65,6 +66,7 @@ static bool helperTest(const char* exe, const char* client) { // the game is kil
 #include "findarrive.h"
 #include "findphysics.h"
 #include "findreads.h"
+#include "findawaited.h"
 #include "findkeepscene.h"
 #include "findmapback.h"
 #include "findkeeppics.h"
@@ -155,6 +157,7 @@ int main(int c, char** v) {
     if (c > 2 && !strcmp(v[2], "logwait")) { bool ok = logwaitTest(b); if (!same()) { puts("FAIL logwait: the client is not as before"); ok = false; } puts(ok ? "PASS logwait" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "loadsign")) { bool ok = loadsignTest(b); if (!same()) { puts("FAIL loadsign: the client is not as before"); ok = false; } puts(ok ? "PASS loadsign" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "letgo")) { bool ok = letgoTest(b); if (!same()) { puts("FAIL letgo: the client is not as before"); ok = false; } puts(ok ? "PASS letgo" : "FAIL findperf"); return !ok; }
+    if (c > 2 && !strcmp(v[2], "awaited")) { bool ok = awaitedTest(b); if (!same()) { puts("FAIL awaited: the client is not as before"); ok = false; } puts(ok ? "PASS awaited" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "reads")) { bool ok = readsTest(b); if (!same()) { puts("FAIL reads: the client is not as before"); ok = false; } puts(ok ? "PASS reads" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "fetch")) { bool ok = fetchTest(b); if (!same()) { puts("FAIL fetch: the client is not as before"); ok = false; } puts(ok ? "PASS fetch" : "FAIL findperf"); return !ok; }
     if (c > 2 && !strcmp(v[2], "keepui")) { char b_[96]; bool ok = tweak::onesweep::can(b_, sizeof b_) && keepuiTest(b); if (!same()) { puts("FAIL keepui: the client is not as before"); ok = false; } puts(ok ? "PASS keepui" : "FAIL findperf"); return !ok; }
@@ -195,7 +198,7 @@ int main(int c, char** v) {
     // Each of these stands alone; in three heaps, as a test that failed is run once more and all together take five minutes. A new one goes to the third
     if (heap == 1) { bad |= !arriveTest(b); bad |= !physicsTest(b); bad |= !askedTest(); bad |= !shippedTest(b); bad |= !startsTest(b); bad |= !newsTest(b); bad |= !tideTest(b); bad |= !halvesTest(); bad |= !lockwaitTest(b); bad |= !turnTest(); bad |= !pointerTest(b); bad |= !heldTest(b); } // threads and clocks: a busy computer can fail them
     if (heap == 2) { bad |= !trimTest(b); bad |= !keepuiTest(b); bad |= !keepsceneTest(b); bad |= !spaceTest(b); bad |= !visibleTest(b); bad |= !seenTest(b, false); } // what is seen, and room
-    if (heap == 3) { bad |= !readsTest(b); bad |= !logwaitTest(b); bad |= !loadsignTest(b); bad |= !loadingTest(b); bad |= !fetchTest(b); bad |= !mapbackTest(b); bad |= !keeppicsTest(b); bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !treeTest(b); bad |= !onesweepTest(b); bad |= !latesweepTest(b); bad |= !lumpsTest(b); bad |= !reachTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !listsTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !memoryTest(b); bad |= !gatherTest(b); bad |= !stepsTest(b); bad |= !oddsTest(b); bad |= !diskTest(b); } // the rest
+    if (heap == 3) { bad |= !readsTest(b); bad |= !awaitedTest(b); bad |= !logwaitTest(b); bad |= !loadsignTest(b); bad |= !loadingTest(b); bad |= !fetchTest(b); bad |= !mapbackTest(b); bad |= !keeppicsTest(b); bad |= !queueTest(); bad |= !storeTest(b); bad |= !texkeepTest(b); bad |= !treeTest(b); bad |= !onesweepTest(b); bad |= !latesweepTest(b); bad |= !lumpsTest(b); bad |= !reachTest(b); bad |= !distancesTest(b, false); bad |= !mathTest(100000); bad |= !copiesTest(); bad |= !onceTest(b); bad |= !listsTest(b); bad |= !textsTest(b, v[1]); bad |= !bonesTest(b, v[1]); bad |= !memoryTest(b); bad |= !gatherTest(b); bad |= !stepsTest(b); bad |= !oddsTest(b); bad |= !diskTest(b); } // the rest
     if (!same()) { puts("FAIL one of the switches of this heap: the client is not as before"); bad = 1; }
     if (heap) { printf("%s findperf%d\n", bad ? "FAIL" : "PASS", heap); return bad; }
     { // walk: the count and the switch share one place. The hint changes nothing in a list, and what one reading takes with it and without
