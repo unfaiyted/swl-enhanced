@@ -11,12 +11,25 @@ function Ok([string]$what, [bool]$is) { if ($is) { Say "ok   $what" } else { $sc
 
 function Start-Stand([string]$dir, [string]$name, [int]$ms) { # the stand-in under this name, in a folder like the game's; returns its log
     $env:FAKE_MS = "$ms"
+    # a 32-bit program shows its 32-bit DLLs only to another one. That one is started first and says when it is ready: a slow Windows once took half a minute to start it, and the stand-in was gone by then. What it saw last stays
+    $seen = Join-Path $top 'seen.txt'; $ready = Join-Path $top 'ready.txt'; $number = Join-Path $top 'number.txt'; foreach ($f in $seen, $ready, $number) { [IO.File]::Delete($f) }
+    $look = Join-Path $top 'look.ps1'
+    [IO.File]::WriteAllText($look, @'
+param($ready, $number, $seen)
+[IO.File]::WriteAllText($ready, 'x'); for ($i = 0; $i -lt 600 -and -not (Test-Path -LiteralPath $number); $i++) { Start-Sleep -Milliseconds 100 }
+Start-Sleep -Milliseconds 200; $id = [int][IO.File]::ReadAllText($number)
+for ($i = 0; $i -lt 200; $i++) { $g = Get-Process -Id $id -ErrorAction SilentlyContinue; if (-not $g) { break }
+    $n = @($g.Modules | Where-Object { $_.ModuleName -like 'faultrep*' -or $_.ModuleName -like 'swlpad*' } | ForEach-Object { $_.FileName }); if ($n.Count) { [IO.File]::WriteAllLines($seen, [string[]]$n) }
+    if ($n -match 'perf|swlpad_launcher_') { break }; Start-Sleep -Milliseconds 300 }
+'@)
+    $w = Start-Process -FilePath "$env:windir\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -Command `"& ([scriptblock]::Create([IO.File]::ReadAllText('$look'))) '$ready' '$number' '$seen'`""
+    for ($i = 0; $i -lt 1200 -and -not (Test-Path -LiteralPath $ready); $i++) { Start-Sleep -Milliseconds 100 }
     $p = Start-Process -FilePath (Join-Path $dir $name) -WorkingDirectory $dir -PassThru -RedirectStandardOutput (Join-Path $dir 'out.txt') -RedirectStandardError (Join-Path $dir 'err.txt')
     $null = $p.Handle # or the exit code is lost
-    # a 32-bit program shows its 32-bit DLLs only to another one. What was seen last stays, also when the program has ended meanwhile: this Windows may take seconds to start the other one
-    $look = "foreach (`$i in 1..20) { `$n = @((Get-Process -Id $($p.Id) -ErrorAction SilentlyContinue).Modules | Where-Object { `$_.ModuleName -like 'faultrep*' -or `$_.ModuleName -like 'swlpad*' } | ForEach-Object { `$_.FileName }); if (`$n.Count) { `$m = `$n }; if (`$m -match 'perf|swlpad_launcher_') { break }; Start-Sleep -Milliseconds 300 }; `$m"
-    $script:loaded = @(& "$env:windir\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command $look)
+    [IO.File]::WriteAllText($number, "$($p.Id)")
     if (-not $p.WaitForExit($ms + 30000)) { $p.Kill(); Say 'it had to be stopped' }
+    if (-not $w.WaitForExit(30000)) { $w.Kill() }
+    $script:loaded = @(if (Test-Path -LiteralPath $seen) { [IO.File]::ReadAllLines($seen) })
     Say "$name ended with $($p.ExitCode), its modules of ours:"
     foreach ($m in $script:loaded) { Say "  $($m.Replace($top, '...'))" }
     $script:pid_ = $p.Id
