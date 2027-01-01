@@ -10,16 +10,10 @@
 #include "copies.h"
 #include "crashnote.h"
 #include "guard.h"
+#include "writer.h"
 
 static char g_dir[MAX_PATH];
-static FILE* g_log;
-static void logf_(const char* f, ...) {
-    if (!g_log) return;
-    SYSTEMTIME t; GetLocalTime(&t);
-    fprintf(g_log, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
-    va_list a; va_start(a, f); vfprintf(g_log, f, a); va_end(a);
-    fputc('\n', g_log); fflush(g_log);
-}
+static void logf_(const char* f, ...) { va_list a; va_start(a, f); writer::line(f, a); va_end(a); } // into memory only: writer.h
 
 static volatile DWORD g_lastRecentre; // the client re-centres the cursor while in reticle mode
 static const Core* g_core; static SRWLOCK g_lock = SRWLOCK_INIT;
@@ -39,6 +33,7 @@ typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
 static session::Box* g_box; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
+static bool carry() { return session::saver(g_box); } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
     if (g_box) { if (!g_box->picture) session::mark(g_box, steps::PICTURE); g_box->picture = (GetTickCount() - g_born) | 1; }
@@ -94,11 +89,11 @@ static void* hookImport(const char* dll, const char* fn, void* repl) {
 // ---------- when the game ends badly ----------
 // The client sets a handler of its own for crashes, which writes its files, calls ReportFault and ends the process. Ours stands before it in the same place: a note for a problem report (crashnote.h), then the client's, or Windows', goes on exactly as before. It is there from the first moment on, also while the client has none yet.
 typedef LPTOP_LEVEL_EXCEPTION_FILTER Filter; static Filter volatile g_theirs;
-static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); const Filter f = g_theirs; const LONG r = f ? f(p) : EXCEPTION_CONTINUE_SEARCH; if (r == EXCEPTION_CONTINUE_EXECUTION && g_box && g_box->end == session::CRASHED) g_box->end = session::RUNNING; return r; }
+static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); finish(); const Filter f = g_theirs; const LONG r = f ? f(p) : EXCEPTION_CONTINUE_SEARCH; if (r == EXCEPTION_CONTINUE_EXECUTION && g_box && g_box->end == session::CRASHED) { g_box->end = session::RUNNING; finish(); } return r; }
 static Filter WINAPI hSetFilter(Filter f) { return (Filter)InterlockedExchangePointer((void* volatile*)&g_theirs, (void*)f); }
 typedef BOOL (WINAPI *EndFn)(HANDLE, UINT); static EndFn oEnd;
-static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) crashnote::note(0, true, (DWORD)__builtin_return_address(0), code); return oEnd(h, code); } // a check of the client has failed, or abort()
-extern "C" DWORD WINAPI ReportFault(void* p, DWORD) { crashnote::note((EXCEPTION_POINTERS*)p); logf_("client reported a crash"); return 3; /* frrvErr */ }
+static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) crashnote::note(0, true, (DWORD)__builtin_return_address(0), code), finish(); return oEnd(h, code); } // a check of the client has failed, or abort()
+extern "C" DWORD WINAPI ReportFault(void* p, DWORD) { crashnote::note((EXCEPTION_POINTERS*)p); logf_("client reported a crash"); finish(); return 3; /* frrvErr */ }
 
 // ---------- live reload ----------
 static bool swapCore(int n) {
@@ -123,7 +118,7 @@ static DWORD WINAPI watchThread(void*) {
     for (int n = 0;; Sleep(500)) {
         WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born;
         if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a) || !CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
-        seen = a.ftLastWriteTime; const DWORD before = g_box ? g_box->cores : 0; session::mark(g_box, steps::CORE | steps::BEGINS, before); const bool ok = swapCore(n++); session::mark(g_box, ok ? steps::CORE : steps::CORE | steps::FAILED, before); if (ok) { came(session::CORE); if (g_box) g_box->cores++; }
+        seen = a.ftLastWriteTime; const DWORD before = g_box ? g_box->cores : 0; session::sure(g_box, steps::CORE | steps::BEGINS, before); const bool ok = swapCore(n++); session::sure(g_box, ok ? steps::CORE : steps::CORE | steps::FAILED, before); if (ok) { came(session::CORE); if (g_box) g_box->cores++; }
     }
 }
 
@@ -133,31 +128,32 @@ static void about() { // for whoever reads the log
 }
 // Funcom's launcher: our part there is a DLL of its own. All on a thread of ours, nothing of the launcher waits for it. Is it left out, the launcher is as without us, and swlpad_launcher.log says why; whether it may go in, after a start that ended badly, is decided in guard.h.
 static DWORD WINAPI launcherThread(void*) {
-    char p[MAX_PATH + 32], id[run::ID]; copies::sweep(g_dir); run::fresh(id); g_born = GetTickCount(); const bool alone = session::turn(g_dir, session::LAUNCHER); if (alone) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); // before our part is touched: whatever becomes of it, the box says how far it came
-    auto log = [&] { char l[MAX_PATH + 32]; snprintf(l, sizeof l, "%sswlpad_launcher.log", g_dir); g_log = fopen(l, alone ? "w" : "a"); run::head(g_log, g_dir, id, "launcher"); }; auto end = [] { if (g_log) fclose(g_log); g_log = 0; return (DWORD)0; }; // our part has not run, so the log is the loader's
+    char p[MAX_PATH + 32], id[run::ID]; copies::sweep(g_dir); run::fresh(id); g_born = GetTickCount(); const bool alone = session::turn(g_dir, session::LAUNCHER); if (alone) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); writer::start(0, carry); // before our part is touched: whatever becomes of it, the box says how far it came
+    auto log = [&] { char l[MAX_PATH + 32]; snprintf(l, sizeof l, "%sswlpad_launcher.log", g_dir); const HANDLE h = writer::open(l, alone); run::head(h, g_dir, id, "launcher"); writer::g_to = h; }; auto end = [] { writer::drain(); return (DWORD)0; }; // our part has not run, so the log is the loader's
     snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) { log(); logf_("our part stays out, as Launcher=0 in swlpad.ini says"); return end(); }
-    session::mark(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [&](DWORD why) { session::mark(g_box, steps::PANELDLL | steps::FAILED, why); session::code(g_box, 101); if (session::whole(g_box)) g_box->part = session::UNKNOWN; return end(); };
+    session::sure(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [&](DWORD why) { session::sure(g_box, steps::PANELDLL | steps::FAILED, why); session::code(g_box, 101); if (session::whole(g_box)) g_box->part = session::UNKNOWN; session::save(g_box); return end(); };
     snprintf(p, sizeof p, "%sswlpad_launcher.dll", g_dir); WIN32_FILE_ATTRIBUTE_DATA a = {}; const bool there = GetFileAttributesExA(p, GetFileExInfoStandard, &a); DWORD why = GetLastError();
     if (session::whole(g_box)) { session::Box w; const bool had = session::read(g_dir, 1, &w, session::LAUNCHER) && w.size >= sizeof w; g_box->partTime = (ULONGLONG)a.ftLastWriteTime.dwHighDateTime << 32 | a.ftLastWriteTime.dwLowDateTime; g_box->partSize = a.nFileSizeLow;
-        const guard::Before before = {had, had && w.partTime == g_box->partTime && w.partSize == g_box->partSize, had && session::running(w), w.end == session::CLOSED, w.part, w.bad, w.stage}; const guard::Now now = guard::next(before); g_box->bad = now.bad; g_box->part = now.load ? session::TRIED : session::LEFT; if (!now.load && !now.fell) g_box->asked = w.asked;
-        if (there && !now.load) { log(); if (now.fell) logf_("the last start of the launcher with our part did not end well (%s, where it was: %lu). That was number %lu in a row", w.part == session::BAD ? "it stood or was slow" : "it crashed or was ended from outside", w.stage, now.bad); logf_(now.bad < guard::TIMES ? "so our part is left out this time, and tried again at the next start" : "so our part stays out until there is another version, or /padlauncher in the game"); session::mark(g_box, steps::PANELDLL | steps::FAILED); session::code(g_box, 101); return end(); } }
+        const guard::Before before = {had, had && w.partTime == g_box->partTime && w.partSize == g_box->partSize, had && session::running(w), w.end == session::CLOSED, w.part, w.bad, w.stage}; const guard::Now now = guard::next(before); g_box->bad = now.bad; g_box->part = now.load ? session::TRIED : session::LEFT; if (!now.load && !now.fell) g_box->asked = w.asked; session::save(g_box); // in the file before anything of ours can go wrong
+        if (there && !now.load) { log(); if (now.fell) logf_("the last start of the launcher with our part did not end well (%s, where it was: %lu). That was number %lu in a row", w.part == session::BAD ? "it stood or was slow" : "it crashed or was ended from outside", w.stage, now.bad); logf_(now.bad < guard::TIMES ? "so our part is left out this time, and tried again at the next start" : "so our part stays out until there is another version, or /padlauncher in the game"); session::sure(g_box, steps::PANELDLL | steps::FAILED); session::code(g_box, 101); return end(); } }
     if (!there) { log(); logf_("our part is not loaded: swlpad_launcher.dll is not there (%lu). A virus scanner may have taken it", why); return failed(why); }
     char name[64], live[MAX_PATH + 80]; snprintf(name, sizeof name, "swlpad_launcher_%lu_%lx_0.dll", GetCurrentProcessId(), g_born);
     if (!copies::make(g_dir, p, name, live, sizeof live)) { why = GetLastError(); log(); logf_("our part is not loaded: its copy in swlpad/run could not be made (%lu)", why); return failed(why); } // a copy here, too: an update can then be put in place while the launcher is open
     SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); HMODULE m = LoadLibraryA(live); if (!m) { why = GetLastError(); DeleteFileA(live); log(); logf_("our part is not loaded: Windows refuses swlpad_launcher.dll (%lu)", why); return failed(why); } // no box from Windows about a broken file
     auto run_ = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher"); if (!run_) { why = GetLastError(); log(); logf_("our part is not loaded: swlpad_launcher.dll is another file than ours (%lu)", why); return failed(why); }
-    session::mark(g_box, steps::PANELDLL); run_(g_dir); return 0;
+    session::sure(g_box, steps::PANELDLL); run_(g_dir); return 0;
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
-    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
+    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; }
+    if (why == DLL_PROCESS_DETACH && ends) finish(true); // all other threads are gone already // the process ends in its own way. A crash is noted already and comes through here too
     if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, alone ? "w" : "a"); char id[run::ID]; run::take(id); run::head(g_log, g_dir, id, "game"); // "a": another game runs, and its log is not ours to empty
+    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
     if (alone) { g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
@@ -168,6 +164,6 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     oKey = (KeyFn)hookImport("USER32.dll", "GetKeyState", (void*)hKey);
     oKbd = (KbdFn)hookImport("USER32.dll", "GetKeyboardState", (void*)hKbd);
     oPeek = (PeekFn)hookImport("USER32.dll", "PeekMessageA", (void*)hPeek);
-    CloseHandle(CreateThread(0, 0, watchThread, 0, 0, 0));
+    writer::start(log, carry); CloseHandle(CreateThread(0, 0, watchThread, 0, 0, 0));
     return TRUE;
 }

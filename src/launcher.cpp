@@ -19,15 +19,15 @@
 #include "updater.h"
 #include "firstminute.h"
 #include "session.h"
+#include "writer.h"
 #include "due.h"
 #include "guard.h"
 
-// The launcher's own thread, which draws its window, never waits for us: it puts a line of the log or a piece of work (later, below) into memory, and a thread of ours does the writing. g_logLock is held only for a moment of copying, g_fileLock while writing, and that one never by the launcher's thread
-static FILE* g_log; static CRITICAL_SECTION g_logLock, g_fileLock; static int g_lines; static char g_out[1 << 15]; static int g_outN; static DWORD g_main; static HANDLE g_wake;
-static void flushLog() { static char b[sizeof g_out]; EnterCriticalSection(&g_fileLock); for (;;) { EnterCriticalSection(&g_logLock); const int n = g_outN; memcpy(b, g_out, n); g_outN = 0; LeaveCriticalSection(&g_logLock); if (!n) break; if (g_log) { fwrite(b, 1, n, g_log); fflush(g_log); } } LeaveCriticalSection(&g_fileLock); }
+// The launcher's own thread, which draws its window, never waits for us: a line of the log (writer.h) and a piece of work (later, below) go into memory, and threads of ours do them
+static DWORD g_main; static HANDLE g_wake;
+static CRITICAL_SECTION g_logLock; static volatile LONG g_lines;
 static void logf_(const char* f, ...) {
-    char l[1200]; SYSTEMTIME t; GetLocalTime(&t); int n = snprintf(l, 40, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds); va_list a; va_start(a, f); const int k = vsnprintf(l + n, sizeof l - n - 1, f, a); va_end(a); n += k < 0 ? 0 : k < (int)sizeof l - n - 1 ? k : (int)sizeof l - n - 2; l[n++] = '\n';
-    EnterCriticalSection(&g_logLock); if (g_lines++ < 2000 && g_outN + n <= (int)sizeof g_out) { memcpy(g_out + g_outN, l, n); g_outN += n; } LeaveCriticalSection(&g_logLock); if (g_main && GetCurrentThreadId() == g_main && g_wake) SetEvent(g_wake); else flushLog();
+    if (InterlockedIncrement(&g_lines) > 2000) return; va_list a; va_start(a, f); writer::line(f, a); va_end(a); // into memory only: writer.h
 }
 static session::Box* g_box; // how far we came, for whoever looks afterwards (session.h); also for the next start of the launcher. Written by plain stores
 static DWORD lived() { return session::whole(g_box) ? due::stamp(GetTickCount() - g_box->tick) : 0; }
@@ -199,7 +199,7 @@ static void job(int j) { switch (j) { case J_MODE: ourButton(); break; case J_AU
 static void later(int j) { if (g_jobIn - g_jobOut >= 16) return; g_jobs[g_jobIn & 15] = (BYTE)j; InterlockedIncrement(&g_jobIn); SetEvent(g_wake); } // only from the launcher's thread, so they stay in their order
 static DWORD WINAPI works(void*) {
     for (;;) { if (g_startNow) { InterlockedExchange(&g_updating, updateRuns()); InterlockedExchange(&g_gameUp, updater::gameRuns()); InterlockedExchange(&g_looked, 1); }
-        while (g_jobOut != g_jobIn) { job(g_jobs[g_jobOut & 15]); InterlockedIncrement(&g_jobOut); } flushLog(); if (g_off) return 0; WaitForSingleObject(g_wake, g_startNow ? 250 : INFINITE); } }
+        while (g_jobOut != g_jobIn) { job(g_jobs[g_jobOut & 15]); InterlockedIncrement(&g_jobOut); } if (g_off) return 0; WaitForSingleObject(g_wake, g_startNow ? 250 : INFINITE); } }
 static void answer(int a) { g_ask = 0; logf_("the question about the last game: %s", a == 1 ? "yes" : a == 2 ? "not now" : "never ask"); if (a == 1) later(J_ANSWER); if (a == 3) later(J_NEVER); }
 static void startPressed() { if (g_start) g_startNow = false; later(J_START); } // off counts at once
 static BOOL WINAPI hCursor(POINT* p) { if (p && GetCurrentThreadId() == g_main && g_fake) { g_fake = false; *p = g_fakeAt; return TRUE; } return oCursor(p); }
@@ -210,7 +210,7 @@ static_assert(sizeof(GfxValue) == 0x18, "as the launcher has it");
 typedef bool (__attribute__((thiscall)) *GetVarFn)(void*, GfxValue*, const char*);
 // Where our part of the launcher's drawing is, for witness(): on some computers our panel stays away, and nothing said why
 enum Stage { OUTSIDE, PLACE, FLASH, READING, PANEL, DRAWING /* Windows has it */, PRESSING /* the launcher has it */, MOUSE }; static bool ours(LONG s) { return s != OUTSIDE && s != DRAWING && s != PRESSING; } static volatile LONG g_steps, g_slow /* our part is too slow here */, g_late /* when the computer last kept our own thread waiting */, g_most /* the most our part has needed for a picture, in microseconds */, g_stage, g_drawn /* pictures of the launcher so far */, g_drawnAt, g_flash /* 0 not looked for, 1 the launcher has none, 2 to 4 it does not look like one, 5 found */;
-static void stage(LONG s) { g_stage = s; g_steps = g_steps + 1; if (session::whole(g_box)) g_box->stage = ours(s) ? (DWORD)s : 0; } // plain stores, and only from the launcher's thread
+static void stage(LONG s) { g_stage = s; g_steps = g_steps + 1; } // plain stores, and only from the launcher's thread
 static void* movie() { // the Flash, if it is there and looks like it
     void* m = at<void*>(g_known->movie); if (!m) { g_flash = 1; return 0; } static void* good; if (m == good) return m; if (!readable(m, 16)) { g_flash = 2; return 0; }
     void** inner = ((void***)m)[3]; if (!inner || !readable(inner, 4)) { g_flash = 3; return 0; } void** table = (void**)*inner; if (!inImage(table) || !readable(table, 0xA4) || !inImage(table[0xA0 / 4])) { g_flash = 4; return 0; } g_flash = 5; return good = m; }
@@ -350,14 +350,18 @@ static void waits(HWND w) {
     static const DWORD came = GetTickCount(); static bool told; const DWORD now = GetTickCount(); if (told || g_fit || now - came < 10000) return; told = true; const ULONGLONG up = (session::clock() - session::booted()) / 600000000;
     logf_("still waiting after 10 s: %s (the Flash was read %d times). Windows is on for %lu hours", !w ? "the launcher has drawn nothing" : g_flash == 0 ? "its Flash was not looked for" : g_flash == 1 ? "its Flash is not there" : g_flash != 5 ? "its Flash is another kind" : !g_looks ? "nothing has looked at the buttons in the Flash" : "the buttons in the Flash cannot be read", g_looks, (DWORD)(up / 60)); }
 
+static volatile LONG g_brokeAt;
 // The guard, guard.h: does the launcher stand in our part, or is our part slow? Then it lets go by itself, as at the end, and the next start goes without it. From the controller's thread, which does not depend on the launcher. A launcher that stands somewhere else is none of our doing, and letting go would not help it
+static LONG CALLBACK broke(EXCEPTION_POINTERS* e) { // something broke in the launcher's thread while it was in our part: noted at once, as the program may end with it. If somebody deals with it, watch takes the note back
+    const LONG at = g_stage; if (e->ExceptionRecord->ExceptionCode >= 0xC0000000 && GetCurrentThreadId() == g_main && ours(at) && session::whole(g_box)) g_brokeAt = g_steps, session::hold(g_box, g_box->stage, at); return EXCEPTION_CONTINUE_SEARCH; }
 static void watch(HWND w) {
+    if (session::whole(g_box) && g_box->stage && g_steps != g_brokeAt) g_box->stage = 0;
     static guard::Stuck stuck; static DWORD last = GetTickCount(), came = last; static bool good; const DWORD now = GetTickCount(), passed = now - last; last = now; if (passed > 150) g_late = (LONG)due::stamp(now); // it sleeps 58 ms at most
-    const LONG at = g_stage; const bool stands = stuck.look(ours(at), (DWORD)g_steps, passed); if (stands || g_slow) { if (session::whole(g_box)) g_box->part = session::BAD; session::code(g_box, 103); logf_(stands ? "the launcher stands in our part, place %ld: it lets go by itself" : "our part is too slow here, place %ld: it lets go by itself", at); InterlockedExchange(&g_giveUp, 1); return; }
+    const LONG at = g_stage; const bool stands = stuck.look(ours(at), (DWORD)g_steps, passed); if (stands || g_slow) { if (session::whole(g_box)) session::hold(g_box, g_box->stage, ours(at) ? at : 0), session::hold(g_box, g_box->part, session::BAD); session::code(g_box, 103); logf_(stands ? "the launcher stands in our part, place %ld: it lets go by itself" : "our part is too slow here, place %ld: it lets go by itself", at); InterlockedExchange(&g_giveUp, 1); return; }
     if (!good && g_drawn && now - came >= guard::SOUND && !IsHungAppWindow(w)) { good = true; sound(); } }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
-    InitializeCriticalSection(&g_logLock); InitializeCriticalSection(&g_fileLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ g_log = fopen(p, alone ? "w" : "a"); run::head(g_log, dir, id, "launcher"); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
+    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ const HANDLE log = writer::open(p, alone); run::head(log, dir, id, "launcher"); writer::start(log); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
     snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_auto = autoNow(); g_showNews = newsNow(); g_start = g_startNow = startNow(); g_brief = g_start && firstminute::endedEarly(dir); g_ask = GetPrivateProfileIntA("Settings", "AskReport", 1, g_ini) && session::worthAsking(dir); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN
@@ -365,12 +369,12 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
 #else
     g_known = &launcherKnown;
 #endif
-    session::mark(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
+    session::sure(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
     void **layered = 0, **cursor = 0; g_wake = CreateEventA(0, FALSE, FALSE, 0); HANDLE worker = 0; if (known() && g_wake && (worker = CreateThread(0, 0, works, 0, 0, 0))) { layered = &at<void*>(g_known->updateLayered); cursor = &at<void*>(g_known->getCursorPos); oLayered = (LayeredFn)*layered; oCursor = (CursorFn)*cursor; }
-    if (layered) canvas(); // all its words are drawn here, before the launcher's thread is with us: that takes longer than a picture may
-    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::mark(g_box, steps::KNOWN | steps::FAILED); session::code(g_box, 102); sound(); logf_("end"); if (g_log) fclose(g_log); g_log = 0; return; }
+    void* veh = layered ? AddVectoredExceptionHandler(0, broke) : 0; if (layered) canvas(); // all its words are drawn here, before the launcher's thread is with us: that takes longer than a picture may
+    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::sure(g_box, steps::KNOWN | steps::FAILED); session::code(g_box, 102); sound(); logf_("end"); return; }
     { char o[MAX_PATH + 40]; snprintf(o, sizeof o, "%sswlpad\\swlpad_update.old", g_dir); DeleteFileA(o); } // the program that updated could not take itself away while it ran
-    session::mark(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
+    session::sure(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
     for (;; Sleep(8)) { if (const DWORD t = lived()) g_box->alive = t; // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
         HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; waits(w); if (!w) { Sleep(50); continue; } witness(w); watch(w); if (g_giveUp) break;
@@ -383,7 +387,7 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
         WORD all = launch::PRESSES | 15, held = st.buttons & all, pressed = held & ~last; last = held; l1 = (st.buttons & 0x100) != 0; g_lx = st.lx; g_ly = st.ly; g_ry = st.ry; g_held = held; InterlockedExchange(&g_pad, hid.isOpen() ? 1 : 2);
         if (fg == w) InterlockedOr(&g_pressed, pressed); else box(fg, true, held, pressed);
     }
-    InterlockedExchange(&g_off, 1); hid.close(); sound(); for (int i = 0; i < 20 && ours(g_stage); i++) Sleep(10); /* out of our part, if it comes out */ if (g_hook) UnhookWindowsHookEx(g_hook); if (*layered == (void*)hLayered) setSlot(layered, (void*)oLayered); if (*cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor);
-    session::mark(g_box, steps::LETGO); SetEvent(g_wake); if (worker) { WaitForSingleObject(worker, 3000); CloseHandle(worker); } logf_("our part needed %ld.%ld ms at most for a picture, of %ld", g_most / 1000, g_most % 1000 / 100, g_drawn); logf_("the controller is let go, everything is as it was"); EnterCriticalSection(&g_fileLock); if (g_log) fclose(g_log); g_log = 0; LeaveCriticalSection(&g_fileLock);
+    InterlockedExchange(&g_off, 1); hid.close(); sound(); for (int i = 0; i < 20 && ours(g_stage); i++) Sleep(10); /* out of our part, if it comes out */ if (veh) RemoveVectoredExceptionHandler(veh); if (g_hook) UnhookWindowsHookEx(g_hook); if (*layered == (void*)hLayered) setSlot(layered, (void*)oLayered); if (*cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor);
+    session::mark(g_box, steps::LETGO); SetEvent(g_wake); if (worker) { WaitForSingleObject(worker, 3000); CloseHandle(worker); } logf_("our part needed %ld.%ld ms at most for a picture, of %ld", g_most / 1000, g_most % 1000 / 100, g_drawn); logf_("the controller is let go, everything is as it was"); writer::drain();
 }
-BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) { if (why == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(h); return TRUE; }
+BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) { if (why == DLL_PROCESS_DETACH && ends) writer::drain(true); if (why == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(h); return TRUE; }

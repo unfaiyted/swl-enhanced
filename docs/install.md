@@ -34,7 +34,7 @@ The same line again. It compares what you have with the newest version and keeps
 | Windows | `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Remove` |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s -- remove` |
 
-If you played with the controller, type `/padmode game` in the game's chat before: that puts back what the mod changed in the game's own settings. Removing deletes your settings too.
+If you played with the controller, type `/padmode game` in the game's chat before: that puts back what the mod changed in the game's own settings. Removing deletes your settings too. The mod's notes of its last starts stay in `swlpad/logs` in the game's folder, 3 MB at most, in case you take it out because something did not work and want to tell us. They are never sent. `-Remove -All`, on Linux `remove all`, deletes them as well, or delete that folder.
 
 ## Test versions
 

@@ -9,7 +9,10 @@
 - `swlpad_launcher.log` also says why our part was not loaded, and the logs of the last three updates are kept.
 - **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
 - **Windows: our files no longer go around the rule for scripts.** `WINDOWS-install`, `WINDOWS-remove` and `WINDOWS-report` in the zip started our script even where Windows lets none run, which is the usual setting. Now they look first. If scripts may not run, they say so, change nothing, and show the line to paste into PowerShell, the way we recommend anyway.
+- **After taking the mod out, the notes of its last starts stay,** in `swlpad/logs` in the game's folder, 3 MB at most: who removes it because something did not work can still make a report. They are never sent, and removing says where they are. `-Remove -All`, on Linux `remove all`, takes them as well.
+- **Our notes never hold the game up.** Each line of our log was written to the disk in the moment it was said, now and then also by the game's main thread; a slow disk or a virus scanner could make that a hitch. Now a thread of its own with low priority does it, and nobody waits for it.
 - The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
+- **`-Logs` takes out more:** what you have written yourself (marks, names of chat tabs and styles, lines of your settings), all folders but the game's own, and the names of your accounts and characters. Of files that are not ours it names only the kind.
 - Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
 - This version changes the loader, so it comes with "Update now" and not by itself.
 

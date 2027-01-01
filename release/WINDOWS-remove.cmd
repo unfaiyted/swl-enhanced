@@ -1,5 +1,5 @@
 @echo off
-rem Takes SWL Enhanced out of the game again, your settings (swlpad.ini) too: double-click this file.
+rem Takes SWL Enhanced out of the game again, your settings (swlpad.ini) too: double-click this file. The logs of the last starts stay for a report; started with -All it takes them, too.
 rem It starts install.ps1 beside it, if Windows lets scripts run here. If not, it only says so and shows the line to paste. No setting of Windows is changed.
 setlocal
 if not exist "%~dp0install.ps1" goto packed

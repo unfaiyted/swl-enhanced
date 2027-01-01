@@ -7,11 +7,11 @@ def text(name): return open(os.path.join(ROOT, 'src', name), encoding='utf-8').r
 STEPS = {int(n): (name, kind, words) for name, n, kind, words in re.findall(r'^    X\((\w+), (\d+), "([^"]*)", "([^"]*)"\)', text('steps.h'), re.M)}
 CODES = {int(n): s for n, s in re.findall(r'^    X\((\d+), "([^"]*)"\)', text('codes.h'), re.M)}
 NUMBER = {v[0]: k for k, v in STEPS.items()}; BEGINS, FAILED, FIRST, RING = 0x8000, 0x4000, 16, 48
-OLD = struct.Struct('<8sIIQQIIIIIIIi32s24sIIIIII'); NEW = struct.Struct('<II20sIIIII16HQIIII28xI'); STEP = struct.Struct('<IHHI'); WHOLE = OLD.size + NEW.size + (FIRST + RING) * STEP.size
+OLD = struct.Struct('<8sIIQQIIIIIIIi32s24sIIIIII'); NEW = struct.Struct('<II20sIIIII16HQIII4xI24xI'); STEP = struct.Struct('<IHHI'); LAST = 16; NOW = OLD.size + NEW.size + (FIRST + RING) * STEP.size; WHOLE = NOW + 4 + LAST * STEP.size + 4
 OLDS = 'size pid started boot alive picture steps end code zone cores asked exe version windows loop leaving module offset free'.split(); NEWS = 'tick who run stood stoodAt stoodZone fine wrong'.split()
 RUN = re.compile(r'\d{6}-\d{6}-\d\d'); ENDS = ['it was still running, or was ended from outside', 'closed', 'crashed', 'ended itself after an error']; PARTS = ['', 'tried', 'good', 'left out', 'let go by itself']
 STAGES = ['', 'looking at the place of the window', 'looking for the Flash', 'reading the Flash', 'painting our panel', '', '', 'taking the mouse']
-assert (OLD.size, OLD.size + NEW.size, WHOLE) == (144, 280, 1048)
+assert (OLD.size, OLD.size + NEW.size, WHOLE) == (144, 280, 1248)
 
 def name(s):  # as steps::name
     h = 5381
@@ -36,6 +36,11 @@ def read(data):  # None: not one of ours. The file is a stranger's: nothing in i
     for i in list(range(min(n, FIRST))) + list(range(max(FIRST, n - RING), n)):
         ms, code, nr, value = at(i)
         if code and nr == i & 0xFFFF: b['track'].append((i, ms, code, value))
+    m = struct.unpack_from('<I', data, NOW)[0] if whole else 0  # session::sure: what had reached the file before the rest of the box did
+    for i in range(max(0, m - LAST), m):
+        ms, code, nr, value = STEP.unpack_from(data, NOW + 4 + i % LAST * STEP.size); j = n + ((nr - n) & 0xFFFF)
+        if code and j - n < 0x8000: b['track'].append((j, ms, code, value))
+    b['track'].sort(key=lambda t: t[0])
     return b
 
 def say(code, value, known):
@@ -60,11 +65,11 @@ def show(b):
     o += ['SWL-%d: %s' % (c, CODES.get(c, 'a code of a newer version')) for c in b['found']]
     if not b['whole']: o.append('no steps: of 0.1.0-pre.11 or older')
     return o + ['%9.3f s  %s' % (ms / 1000, t) for ms, t in timeline(b)]
-def make(run='270101-120000-07', who=0, exe='SecretWorldLegendsDX11.exe', version='0.1.0-pre.12', started=0, track=(), found=(), part=0, bad=0, stage=0, count=None, **more):  # a box for tests; track: (ms, name or number, flags, value)
+def make(run='270101-120000-07', who=0, exe='SecretWorldLegendsDX11.exe', version='0.1.0-pre.12', started=0, track=(), found=(), part=0, bad=0, stage=0, count=None, sure=(), **more):  # a box for tests; track: (ms, name or number, flags, value); sure: the same with its number before it
     f = dict.fromkeys(OLDS + NEWS, 0); f.update(size=WHOLE, pid=4242, started=started, boot=max(0, started - 36000000000), exe=exe.encode(), version=version.encode(), who=who, run=run.encode(), steps=2); f.update(more)
     slots = [b'\0' * STEP.size] * (FIRST + RING)
     for i, (ms, code, flags, value) in enumerate(track): slots[i if i < FIRST else FIRST + (i - FIRST) % RING] = STEP.pack(ms, (NUMBER[code] if isinstance(code, str) else code) | flags, i & 0xFFFF, value)
-    return OLD.pack(b'SWLBOX1\0', *(f[k] for k in OLDS)) + NEW.pack(*(f[k] for k in NEWS), *(list(found) + [0] * 16)[:16], 0, 0, part, bad, stage, len(track) if count is None else count) + b''.join(slots)
+    return OLD.pack(b'SWLBOX1\0', *(f[k] for k in OLDS)) + NEW.pack(*(f[k] for k in NEWS), *(list(found) + [0] * 16)[:16], 0, 0, part, bad, stage, len(track) if count is None else count) + b''.join(slots) + struct.pack('<I', len(sure)) + b''.join(STEP.pack(ms, NUMBER[c] | f, i, v) for i, ms, c, f, v in sure).ljust(LAST * STEP.size + 4, b'\0')
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__)
     for p in sys.argv[1:]:
