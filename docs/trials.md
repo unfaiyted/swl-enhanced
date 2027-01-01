@@ -149,7 +149,7 @@ Built on 2026-12-30, not run in the game yet; what it does and what the tests sa
 
 ## Hidden displays at rest (Steam Deck first)
 
-"Let hidden displays rest" (HUD and sizes, "What the game itself shows"; `RestHidden` under `[HUD]`), off until this is done. It matters with many effects, so in fights. What it does: [uicode.md](client/uicode.md#what-the-games-own-displays-do-while-we-hide-them).
+"Let hidden displays rest" ("Our windows", "What the game itself shows"; `RestHidden` under `[HUD]`), off until this is done. It matters with many effects, so in fights. What it does: [uicode.md](client/uicode.md#what-the-games-own-displays-do-while-we-hide-them).
 
 1. `/perf record`, five minutes of fights against several enemies, `/perf record stop`. Then the setting on, and the same again in the same place, on battery or plugged in both times. `tools/recording <one> <other>` compares; what counts is "one step of all scripts" in fights and how many long frames have scripts as their cause.
 2. With it on: switch our health and our target off in the menu. The game's displays must be there at once with all effects, and the times must run. Choose another target, then switch ours on again.
