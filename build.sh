@@ -17,6 +17,8 @@ cp src/swlpad.ini build/
 for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Enhanced: addon $n"; $CXX $(map "addon-$n") -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
 if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; build/mapper_test src/swlpad.ini
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/keys_test test/keys_test.cpp; build/keys_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/pressed_test test/pressed_test.cpp; build/pressed_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; build/updates_test test/versions.txt
   clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/gameparts_test test/gameparts_test.cpp; build/gameparts_test | grep -v "^ok"
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; build/perf_test
@@ -41,9 +43,11 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; build/scenes_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test; python3 -I test/formnames.py
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; build/due_test; python3 -I test/clocks.py
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
+  $CXX -DCORE_ABI=99 -shared -o build/test/core_abi.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DSTANDIN -shared -o build/test/launcher_standin.dll src/launcher.cpp -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32

@@ -37,6 +37,9 @@ src/update.cpp: L"Downloading version " + V + L" ..."
 src/update.cpp: L"Installing version " + V + L" ..."
 src/update.cpp: L"Version " + V + L" is installed. The launcher opens again ..."
 # put together from our own words and numbers
+src/classic.h: g_lines[g_written & (WAITING - 1)]
+src/pressed.h: WHAT[k]
+ui/SwlPadDeskAway.as: e.name
 addons/looks/addon.cpp: b in "%s"
 addons/looks/addon.cpp: c in "%s"
 addons/perf/addon.cpp: b in ""
@@ -79,13 +82,13 @@ src/tell.h: l in ""
 src/update.cpp: end
 src/update.cpp: s.c_str()
 src/update.cpp: t.c_str()
-ui/SwlPadWrite.as: text
 # one of our own words from a table
 addons/follow/addon.cpp: y == follow::INPUT ? "you did something" : y == follow::GAME ? "the game ended it" : follow::WORDS[y]
 addons/looks/addon.cpp: falls::WORDS[f.why]
 addons/looks/addon.cpp: why
 addons/perf/addon.cpp: t.name
 addons/perf/addon.cpp: t.why
+addons/perf/addon.cpp: what
 addons/perf/addon.cpp: why
 addons/stage/addon.cpp: why
 addons/scenes/addon.cpp: kind(o.f.type)
@@ -93,8 +96,11 @@ addons/scenes/addon.cpp: kind(x.f.type)
 src/classic.h: what
 src/classic.h: with
 src/core.cpp: busy
-src/core.cpp: c[i].key
-src/core.cpp: c[i].sec
+src/store.h: c.key
+src/store.h: c.sec
+src/store.h: name
+src/store.h: plaintext::said(s)
+src/store.h: said
 src/core.cpp: menu.why
 src/core.cpp: pad::kGame[pad::nameOf(b) - 1].id
 src/core.cpp: typing::g_why

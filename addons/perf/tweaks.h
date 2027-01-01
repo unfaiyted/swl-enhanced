@@ -14,6 +14,7 @@ static DWORD* renderPlace() { // where the client's render thread notes its id a
     patch::U8* p = patch::only(client(), "B0 42 8D 7C 24 0C E8 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? A3 ?? ?? ?? ?? A1 ?? ?? ?? ?? 85 C0 74 09 6A FF 50"); DWORD* at = p ? *(DWORD**)(p + 18) : 0; return at && patch::inside(at) ? at : 0;
 }
 static DWORD renderThread() { DWORD* at = renderPlace(); DWORD id = at ? *at : 0; HANDLE t = id ? OpenThread(THREAD_QUERY_INFORMATION, FALSE, id) : 0; bool ours = t && GetProcessIdOfThread(t) == GetCurrentProcessId(); if (t) CloseHandle(t); return ours ? id : 0; }
+static int g_wine = -1; static bool wine() { if (g_wine < 0) g_wine = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") != 0; return g_wine; } // Linux below us, or real Windows? The tests say it themselves
 // One byte of the client's code. Processors read an instruction either as it was or as it is, never half of it.
 static bool byte(patch::U8* at, patch::U8 v) { DWORD o; if (!VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o)) return false; *(volatile patch::U8*)at = v; VirtualProtect(at, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), at, 1); return *at == v; }
 
@@ -165,7 +166,7 @@ struct Tweak {
     void (*tick)();                            // or null: about four times a second on our thread, while it is on
     int (*tell)(char* o, int size);            // or null: numbers of its own for the log, "a 1, b 2"
     bool (*soon)(char* o, int size);           // or null: too soon to compare? Then why, and what to do
-    bool on, able, tried; char why[96];        // ours
+    bool on, able, tried; char why[96]; bool said; // ours. said: that it goes in
 };
 static Tweak g_all[] = {
     // faster, looks the same
@@ -265,7 +266,7 @@ static Tweak g_all[] = {
 enum { COUNT = sizeof g_all / sizeof *g_all }; typedef perf::Bits Mask; static_assert(COUNT <= Mask::PLACES, "more switches than a Mask has places"); static Mask bit(int i) { return Mask::one(i); }
 static bool g_stuck; // something could not be put back safely: this DLL must stay
 static bool able(Tweak& t) { if (!t.tried) { t.able = t.can(t.why, sizeof t.why); t.tried = t.able || g_main; } return t.able; }
-static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; patch::g_stayed = false; bool ok = t.set(on); if (on) { t.on = ok; if (!ok && (!patch::quiet() || patch::g_stayed)) g_stuck = true; /* put back, but is nobody inside any more? */ } else { t.on = false; if (!ok) g_stuck = true; } return ok; }
+static bool turn(Tweak& t, bool on) { if (t.on == on) return true; if (on && !able(t)) return false; if (on && !t.said) { t.said = true; if (g_say) { char b[80]; snprintf(b, sizeof b, "%s: goes in now", t.name); g_say(b); } } /* before it does: a log that ends here names it. Once, not at every change of a comparison */ patch::g_stayed = false; bool ok = t.set(on); if (on) { t.on = ok; if (!ok && (!patch::quiet() || patch::g_stayed)) g_stuck = true; /* put back, but is nobody inside any more? */ } else { t.on = false; if (!ok) g_stuck = true; } return ok; }
 static void apply(Mask m) { for (int i = COUNT - 1; i >= 0; i--) if (g_all[i].kind != START && !(m & bit(i))) turn(g_all[i], false); for (int i = 0; i < COUNT; i++) if (g_all[i].kind != START && m & bit(i)) turn(g_all[i], true); } // first off, then on: two may use the same place
 static Mask now() { Mask m = 0; for (int i = 0; i < COUNT; i++) if (g_all[i].on) m |= bit(i); return m; }
 static int find(const char* name) { for (int i = 0; i < COUNT; i++) if (!_stricmp(g_all[i].name, name)) return i; return -1; }

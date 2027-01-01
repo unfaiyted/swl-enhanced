@@ -1,0 +1,32 @@
+// Short codes for what is known to go wrong, for reports and for docs/problems.md, where each has its line (test/logging.py compares). A code is a hint and no proof. Numbers are never used again for something else.
+#pragma once
+// number, one plain sentence
+#define SWL_CODES(X) \
+    X(101, "Our part for the launcher is missing or was not loaded.") \
+    X(102, "This is another version of the launcher than the one we know, so our part does nothing there.") \
+    X(103, "The launcher stopped drawing or stopped answering.") \
+    X(104, "Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows.") \
+    X(201, "The start stopped while a part of ours was being switched on.") \
+    X(202, "The game crashed in the driver of the graphics card.") \
+    X(203, "The game ended by itself, and nobody had asked it to.") \
+    X(204, "A file of ours is gone, and a virus scanner has probably taken it.") \
+    X(205, "The files of ours are not all of the same version.") \
+    X(206, "The game runs with DirectX 9, where nothing of ours can be drawn.") \
+    X(301, "No controller was found.") \
+    X(302, "The same controller comes twice, probably through Steam Input and directly.") \
+    X(303, "A controller is there, but none of its buttons has done anything.") \
+    X(304, "The game was not the window in front, so the controller was not used.") \
+    X(401, "Our interface did not answer.") \
+    X(402, "Another change of the game's windows may be in the way of ours.") \
+    X(403, "The settings file is damaged or cannot be read.") \
+    X(501, "The connection to the game's server was lost or did not come about.") \
+    X(502, "Reading from the disk took most of the loading time.") \
+    X(503, "The game had hardly any memory left.") \
+    X(504, "Making shaders took most of the time.") \
+    X(601, "Another program is hooked into the game, such as an overlay or a recorder.") \
+    X(701, "This is another version of the game than the one we know, so some parts stay off.")
+namespace codes { inline const char* words(int code) { switch (code) {
+#define X(number, sentence) case number: return sentence;
+    SWL_CODES(X)
+#undef X
+    } return 0; } }

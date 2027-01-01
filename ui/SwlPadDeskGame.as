@@ -17,7 +17,7 @@ class SwlPadDeskGame {
         ["Toggle_LockoutWindow", "SHIFT+L", "", "the lockouts"], ["Toggle_Browser", "B", "", "the browser"], ["ToggleVanityMode", "V", "", "the camera from the front"], ["Toggle_GUI", "CTRL+Z", "", "hiding the whole interface"], ["Toggle_Options", "F10", "", "the options"], ["SendReport", "CTRL+R", "", "the mission report"],
         ["SendBugReport", "CTRL+B", "", "a report to the makers"], ["CopyActiveTextRegion", "CTRL+C", "", "copying a text"], ["TakeScreenShot", "F11", "", "a screenshot"], ["TakeScreenShotJpeg", "CTRL+F11", "", "a small screenshot"], ["Debug_PosToChat", "F9", "", "your place, in the chat"], ["Chat_FastReply", "R", "", "answering in the chat"],
         ["Chat_FastTell", "CTRL+T", "", "whispering"], ["ActivateCommandInput", "NUMDIV", "SLASH", "a chat command"]];
-    static var KEYED:Array = ["optionpanel_window", "mainmenu_window", "web_browser", "petition_browser", "leaderboards_browser", "facebook_browser", "itemshop_window"]; static var MORE:Array = ["computer", "keypad"]; // windows that want keys for themselves without a text field we could see; and those that are clips of their own
+    static var KEYED:Array = ["optionpanel_window", "mainmenu_window", "web_browser", "petition_browser", "leaderboards_browser", "facebook_browser", "itemshop_window"]; static var MORE:Array = ["computer", "keypad"]; static var world:MovieClip; static var last:String; // windows that want keys for themselves without a text field we could see; and those that are clips of their own. world: the one that is open, for SwlPadDeskAway
     var host:SwlPadDesk; var due:Number; var tries:Number; static var field:TextField;
     function SwlPadDeskGame(h:SwlPadDesk) { host = h; due = tries = 0; Shortcut.SignalHotkeyChanged.Connect(changed, this); }
     function stop():Void { Shortcut.SignalHotkeyChanged.Disconnect(changed, this); }
@@ -48,6 +48,8 @@ class SwlPadDeskGame {
     }
     static function keyed():Boolean { // is a window open that wants keys for itself?
         var i:Number; for (i = 0; i < KEYED.length; i++) if (com.GameInterface.DistributedValue.GetDValue(KEYED[i]) == true) return true; var C:Object = _global.GUIFramework.SFClipLoader; var now:Number = getTimer(); if (C.m_NextClipID != made || C.s_TopLevelClips.length != many || !(now - walked < 500)) { made = C.m_NextClipID; many = C.s_TopLevelClips.length; walked = now; clips = []; for (var k:String in _root) { var s:String = k.toLowerCase(); for (i = 0; i < MORE.length; i++) if (s.indexOf(MORE[i]) == 0 && typeof(_root[k]) == "movieclip") clips.push(_root[k]); } }
-        for (i = 0; i < clips.length; i++) if (clips[i]._visible) return true; return false; }
+        for (i = 0; i < clips.length; i++) if (clips[i]._visible) { world = clips[i]; return true; } return false; }
     static var clips:Array; static var made:Number; static var many:Number; static var walked:Number; // what the walk through all windows of the game found, and when: again when the game has loaded or closed one, else twice a second. Whether one is to be seen is asked every time
+    static function typed(path:String):Void { // a text field has the keyboard. If it stands in such a window, that is known without a look at all clips
+        if (path == last) return; last = path; var n:String = path.split(".")[1]; if (n == undefined) return; for (var i:Number = 0; i < MORE.length; i++) if (n.toLowerCase().indexOf(MORE[i]) == 0) world = _root[n]; }
 }

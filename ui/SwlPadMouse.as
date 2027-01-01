@@ -33,7 +33,7 @@ class SwlPadMouse {
     }
     function ours(z:Object):Object { return {kind:"spot", i:z.key, box:z.box, spot:z}; } // {key, box or rect, left, right, wheel, drag, name}: what a window says of a place
     function press(px:Number, py:Number, right:Boolean):Void {
-        var self:SwlPadMouse = this; if (host.shown > 0) spots.look(); var u:Object = under(px, py); var L:SwlPadLog = host.log; if (L.typing && !(u.kind == "chat")) SwlPadLog.line("chatfocus", "leave"); if (u == undefined) { L.shut(); return; } if (u.kind != "chat") L.shut();
+        var self:SwlPadMouse = this; if (host.shown > 0) spots.look(); var u:Object = under(px, py); var L:SwlPadLog = host.log; if (L.typing && !(u.kind == "chat")) SwlPadLog.say("chatfocus", "leave"); if (u == undefined) { L.shut(); return; } if (u.kind != "chat") L.shut();
         if (u.kind == "spot") { spots.click(u.spot, right, function() { if (!right && u.spot.drag != undefined) self.hold = u.spot; }); return; }
         if (right) { if (u.kind == "party") person(host.party.list[u.i].id); return; }
         if (u.kind == "chat") L.down(u.x, u.y); else if (u.kind == "slot") slot(host.slots[u.i]); else if (u.kind == "page") act("PAGE" + (u.i + 1)); else if (u.kind == "party") host.target.choose(host.party.list[u.i].id); else if (u.kind == "me") host.target.choose(Character.GetClientCharID()); else if (u.kind == "quest") host.tracker.click(u.i);

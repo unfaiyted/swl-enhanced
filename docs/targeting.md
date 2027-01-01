@@ -52,13 +52,26 @@ Beside our hotbars only (`Mode=1`, [styles.md](styles.md)). With the game's own 
 | `ViewButton` | 0 | the pointer is always there, the right button held turns the view, the game hears no click (`mouse.h`) |
 
 - **Tab** goes through the enemies on the screen from left to right, up to 40 m, and round. Without a target it begins with the one ahead. Held it is still one step. A slot whose key is Tab comes before it; with Alt, while somebody types and while the game shows its pointer Tab is the game's. The potion is on 9
-- **People, too, with the mouse as in The Secret World** (`ClassicMouse`): while you do not fight, and not in PvP, Tab goes on after the last enemy to people of the game and players on the screen, up to 30 m, from left to right, the eight nearest of them, and then round to the first enemy. No pets. Without a target an enemy still comes first. In a fight only enemies, as ever. The game keeps an enemy and a friend at the same time; the one chosen last is where Tab goes on. In the log: `people 5`, and `crowd 3` for those left out. Without this mode nothing has changed
+- **People, too, with the mouse as in The Secret World** (`ClassicMouse`): while you do not fight, and not in PvP, Tab goes on after the last enemy to people of the game and players on the screen, up to 30 m, from left to right, the eight nearest of them, and then round to the first enemy. No pets. Without a target an enemy still comes first. In a fight only enemies, as ever. The game keeps an enemy and a friend at the same time; the one chosen last is where Tab goes on, also if it was a click that has chosen (then the DLL does it, and the UI sees only the new target). Somebody who is your friendly target only because the pointer lies on the list of the group does not count. In the log: `people 5`, and `crowd 3` for those left out. Without this mode nothing has changed
 - **Who is under the pointer** is judged by the screen: from the place of the name (141) down to the feet, about a third of that to each side. Of several the one whose middle is nearest, and rather a near one. Enemies, people of the game and players, not pets and not yourself. The client's own test looks only along the reticle. A wall between is not known to us
 - **A click with our pointer** (`ViewButton`) comes with `f` in `state.xml`. A click on nobody leaves the target as it is
 - **A click with the game's pointer** (Alt) goes to the game as ever, and Flash is not told of clicks on the world. So the DLL counts it when the button is let go (within 0.4 s, not moved; the pointer has to be there when it goes down, as the client hides it while it is held) and sends the number 12. The client may take somebody by itself then; so we wait 0.12 s, and if it has, that one counts
 - What the interface lies over is not clicked: `Mouse.getTopMostEntity(x, y, false)`, the question the client asks itself. A click with the game's pointer that has closed a window chooses nobody behind it
+- **Two quick presses are two.** The UI looks into `state.xml` every other frame, so both can come in between. `v="a b c"` there holds the three before the last, oldest first, 0 for none; the UI carries out those it has missed, in order. Without `v` (an older DLL) only the last counts, as before
+- **Tab and an ability right after it:** Tab goes through the UI (`state.xml`, its answer, `SetTarget`), the ability straight to the game. The DLL keeps the ability back until the new target is there, for a few frames at most
 - A dead target, or one more than 45 m away, is let go of. One that never became the target is left out by Tab for 10 s
 - The log says `target: ...`; a player is "a player" there
+
+## Healing by pointing
+
+`[Style1] PointHeal=1`, in the game "Point at somebody of your group to heal them" (`/pad`, Hotbars, "Your group"). Off at first, and there in every way of playing with mouse and keyboard.
+
+- **The game does it, not we.** Its list of the group (`GUI/Team/TeamGUI.as`, `TeamMember.as`) reads the value `MouseOverTargeting`: 0 nothing, 1 whoever the pointer is on becomes the friendly target, 2 the same, and when the pointer leaves, the one before is back. Funcom has only taken the option out of the menu (it stands there as a comment). We set 2. Who is under the pointer is your choice, and every heal is your own press
+- Your enemy is another target to the client and stays. If you had no friend chosen before, the last one pointed at stays, as the game does it
+- With Tab, clicks and the camera: the list reacts only to a free pointer that comes onto it. While a button turns the camera there is none. A window of ours that lies over the list takes the pointer, as for everything below it
+- `ui/SwlPadSmallPoint.as` sets the value once, and only if it was 0. What was there is noted with the game's own settings for the character (`SwlPadKept`), and put back when you switch it off, change to the controller, or the interface is unloaded, also at the end of the game. If you have set a value yourself, it stays yours
+- After a crash the 2 stays until the next start, when our note is read. If the mod is removed in between: `/setoption MouseOverTargeting 0`
+- It costs nothing while you play: nothing of ours runs for it
 
 To be seen in the game: whether Tab holds against the reticle in a crowd, whether the places of name and feet fit large and small enemies, and whether the game takes somebody by itself on a click with Alt, and whether Shift+Tab also dodges, as Shift alone is the game's dodge.
 

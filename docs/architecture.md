@@ -17,13 +17,14 @@ SwlPadMove.swf    beside SwlPadSmall, only while somebody moves things on the sc
 
 ## Loader and core (`src/`)
 
-The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in; a broken build is refused and the current one keeps running. Everything the core puts into the client counts the threads that are inside it: the core is only unloaded once nobody is, and stays loaded otherwise. A core that cannot start takes all of it out again first. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
+The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in, and if it cannot be read it is tried again for 5 seconds; a broken build is refused and the current one keeps running. Everything the core puts into the client counts the threads that are inside it: the core is only unloaded once nobody is, and stays loaded otherwise. A core that cannot start takes all of it out again first. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
 
 | File | Job |
 |---|---|
 | `hidpad.h`, `dualsense.h` | read the DualSense directly, since Steam creates no virtual pad for this game |
 | `mapper.h` | parses `swlpad.ini`; turns buttons into actions: layers, tap/hold, `[Cursor]` |
 | `settings.h` | menu state, ini writing, both halves of the bridge |
+| `store.h`, `plaintext.h` | `swlpad.ini` and the files for the UI are read and written here, on a thread of its own ([below](#the-settings-file)) |
 | `pointer.h` | reads and resizes the game's cursor, draws it |
 | `copies.h` | where the copies of our DLLs that run lie (`<game>/swlpad/run`), and clearing away what earlier games left |
 | `session.h`, `crashnote.h` | how the last games ended and the logs of the last five; a note about a crash ([report.md](report.md)) |
@@ -48,7 +49,7 @@ Special bindings: `MENU`, `BAGS`, `MAINMENU`, `QUESTS`, `TRACKER`, `TELEPORT` op
 
 Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
-**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `s` in front goes up with every writing, so that the UI (`SwlPadState`) can leave the rest alone while it stays the same, `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 32, the addons, 34, the hotbar, and 35, the controller, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id (1 to 9 are actions such as targeting and following, 40 to 46 our own commands on a slot, see `ui/SwlPadOwn.as`), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `d` the same number for the menu for a person beside the game (0 otherwise), `e` 1 while the developer's stage is on 2 if it also hides names, 3 while the player plays for a film and only names are hidden, `b` the buttons to draw (1 PlayStation, 2 Xbox) ([stage.md](stage.md), [showcase.md](showcase.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
+**DLL to UI.** `bar.xml` holds all settings. `state.xml` is polled every frame: `s` in front goes up with every writing, so that the UI (`SwlPadState`) can leave the rest alone while it stays the same, `t` held trigger, `m` screen (0 none, 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 keyboard, 15 chat; the later ones up to 32, the addons, 34, the hotbar, and 35, the controller, stand in `SwlPadBar.start`), `c` settings version, `n` number of presses, `k` the last 8 buttons, `u`/`i` item-use counter and item id, `v` the three ids before that one, oldest first, 0 for none or older than a second, since two can come between two looks of the UI (1 to 9 are actions such as targeting and following, 40 to 46 our own commands on a slot, see `ui/SwlPadOwn.as`), `o` newest addon line in `say.xml`, `h` newest chat line in `chat.xml`, `p` presses on the cross hotbar (a count times 16 plus the place), `y` changes of the typing bar, `w` 1 while it is open plus 2 while the game's chat window is hidden, plus 4 while the keyboard or mouse was used last, `g` the number of this opening while a screen has the whole pad (0 otherwise), `d` the same number for the menu for a person beside the game (0 otherwise), `e` 1 while the developer's stage is on 2 if it also hides names, 3 while the player plays for a film and only names are hidden, `b` the buttons to draw (1 PlayStation, 2 Xbox) ([stage.md](stage.md), [showcase.md](showcase.md)). It has a fixed length and is overwritten in place, so a half-written read cannot be misparsed.
 
 **UI to DLL.** The UI logs through the game's logger; the DLL reads new lines of `ClientLog.txt`:
 
@@ -58,6 +59,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `addon <n> <name>` asks for the page of an addon; the DLL writes it to `addon.xml` with the same number `n`: settings, groups and texts
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
+- `chatline <n> <number> done|again` says what became of a finished line of the typing bar: it went to the game, or it was not sent and waits in the bar
 - `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
@@ -72,9 +74,22 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 
 `swlpad.ini` is the only place settings are stored.
 
+## The settings file
+
+`store.h` has a thread of its own for it, with low priority. The controller's thread also turns the keys of the hotbars, so it reads and writes none of these files: it hands over what is to be saved (`want`), and looks in each round whether there is a new text (`news`). `number` gives one setting as it is now, also while it still waits to be written.
+
+- The file is looked at twice a second. It is opened in such a way that nobody can be writing it meanwhile. Saved as Unicode it is understood, and the next change writes UTF-8.
+- A change is written to `swlpad.ini.new`, which then takes the place of the old file. If that does not work it is tried every 50 ms for 2 seconds. Then the player is told (`troubles` in `core.cpp`), whatever `Notices` says, and the UI gets the values of the file again.
+- Empty or damaged for a second: the text that was read last goes back, what was there is kept as `swlpad.ini.damaged`. Taken away while the game runs, it stays away.
+- `swlpad.ini.bak` is the file as it was when the game was started. It is made once in a game, never from a damaged file or one that has become less than half as long, and it is what counts if the file is damaged or missing at the next start. By hand: close the game, delete `swlpad.ini`, rename the copy.
+- `bar.xml`, `say.xml` and `addon.xml` are written by the same thread. `c` and `o` in `state.xml` go up only when the file they speak of is there.
+- Of two games from one folder only the first writes: both interfaces read the same `state.xml`. The name of a piece of shared memory says who was first.
+
+What is saved while somebody plays is not flushed to the disk, as that can hold up the whole disk. Only the copy is, at the start.
+
 ## The chat
 
-`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. Each tab keeps its latest 120 lines (`history.h`), of which those of a fight go first. All of them go to `chatall.xml`, and what came since that was written, but at least the latest 40, to `chat.xml`, both only on this computer. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
+`chat.h` puts itself in front of the handler each tab of the game's chat window has for new messages. It finds that handler by the class name the compiler left in the program, checks that it looks as expected, and passes every message on. If it finds nothing, our window stays empty and the game's stays visible. Each tab keeps its latest 120 lines (`history.h`), of which those of a fight go first. All of them go to `chatall.xml`, and what came since that was written, but at least the latest 40, to `chat.xml`, both only on this computer. The client's thread hangs a line onto a list and never waits; a thread of ours with lower priority sorts the lines in and writes the files, and the one that reads the controller only wakes it ([why](performance.md#the-chats-files-2027-01-01)). `chatfiles.h` takes the files away when the game ends or starts and when the launcher starts ([what is there how long](problems.md#is-my-chat-kept-on-the-disk)); a new core still finds them. The log gets names of tabs and channels, never messages. A line said in the fraction of a second in which the core is being replaced is missed.
 
 **Links** (`links.h`): items and shared builds in a line go to the UI as numbers with their place in the text, everything else is plain text; see [chat-links.md](chat-links.md). `insert <n> [Name]` puts the name of an item into the typing bar. A link the game itself makes while its window is hidden (`share.h`) goes there as well; the UI hears of it in `typed.xml`: `m` is the name, `k` a count and the numbers as in `chat.xml`.
 
@@ -122,6 +137,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadLeave.as` | leaving the game with one question instead of two ([menus.md](menus.md)) |
 | `SwlPadCfg.as` | list of settings, defaults and actions; sends changes |
 | `SwlPadAddons.as`, `SwlPadAddonData.as` | the window of the addons: list, page and card; and the page as the DLL sends it, or from `bar.xml` if it does not answer |
+| `SwlPadTo.as` | where a line of the chat goes, fixed when it is chosen ([chat-input.md](chat-input.md#where-a-line-goes)) |
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
 | `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
@@ -142,6 +158,8 @@ A screen has `show(bool)`, `press(button)`, `frame()` and `stop()` (disconnect g
 **Escape on the keyboard.** While anything of ours is open, `typing.h` keeps that press from the game, down and up. The DLL closes the screen, however deep, and pushes the button 99, which no screen gets: `SwlPadBar.escaped` then closes what waited under a question of the game, with the game's window behind it, and the map beside the game. Each goes through its `show(false)`, the same way out as Circle on its first page, so a question is never answered with yes. Typing comes first: in our typing bar, the on-screen keyboard and a text field of the game beside ours, Escape only leaves that. The controller's own Escape carries our mark and is not touched. `test/escape.sh`, scene `escape`.
 
 **Buttons.** Everywhere in the code, in texts and in `btn` for the mouse, a button has its PlayStation name. Whether Xbox pictures are drawn is decided by the DLL (`pad::pictures` in `mapper.h`, from `ButtonPictures` and the kind of controller) and told in `b` of `state.xml`; only `SwlPadHint` knows it. For pictures use `SwlPadHint`, `SwlPadArt.key` or `SwlPadArt.glyph` (in a clip of its own): these remember what they show, and `SwlPadHint.repaint` draws them again when it changes. In a line of help a shape in the middle of a sentence is written `{Cross}`. In a plain text field that is the name instead, through `SwlPadHint.words` where the text is made, or `SwlPadArt.named` for a label that is written only once.
+
+**Options, and Circle held,** close a screen however deep as well, and push the button 98 for the same reason. The map beside the game stays.
 
 **Circle.** A screen with inner steps (a question, a sub-page, a small menu, something being carried) also has `deep()`, true while there is a step to go back from, and `back()`, which leaves exactly one and draws the screen again. `SwlPadBar` asks `deep()` every frame and tells the DLL when it changes. While it is true the DLL hands Circle to the UI, which calls `back()` and answers; otherwise Circle closes the screen without asking. Nobody can be trapped: Options closes at once, holding Circle for 0.7 seconds closes, and so does a Circle that gets no answer within half a second (the log says which). The lines carry the number of the opening from `state.xml`, so a late one about an earlier screen changes nothing; the flag is also forgotten when a screen opens or closes and when the UI starts anew. Screens beside the game (`askLight`) keep the old rule, Circle closes them.
 

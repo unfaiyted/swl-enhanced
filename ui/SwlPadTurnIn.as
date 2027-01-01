@@ -22,7 +22,7 @@ class SwlPadTurnIn {
         QuestsBase.AcceptQuestReward(r.m_QuestTaskID, undefined); // no choice: there is none. Never MissionReportWindowOpened() here: all it does is end aiming
     }
     static function tick():Void { // a few times a second. One after the other, and not in the first seconds, when the client is still being told what you have
-        if (!itself() || getTimer() - started < 8000 || !(SwlPadQuestData.waiting() > 0)) return; var B:SwlPadBar = SwlPadBar.inst; if (B.shown == 4) return; /* there you are reading them */ if (room >= 0) { if (filled() == room) return; room = -1; tries = {}; }
+        if (!itself() || getTimer() - started < 8000 || !(SwlPadQuestData.waiting() > 0)) return; var B:SwlPadBar = SwlPadBar.inst; if (B.shown == 4) return; /* there you are reading them */ if (B.character.IsInCombat()) return; /* nothing by itself in a fight */ if (room >= 0) { if (filled() == room) return; room = -1; tries = {}; }
         for (var k:String in sent) if (getTimer() - sent[k] < WAIT && now != undefined) return; var a:Array = open_();
         for (var i:Number = 0; i < a.length; i++) { var id:String = "r" + a[i].m_QuestTaskID; if (tries[id] > 2) continue; tries[id] = tries[id] == undefined ? 1 : tries[id] + 1; SwlPadBar.say("quests: a report is handed in by itself" + (tries[id] > 1 ? ", try " + tries[id] : "")); send(a[i]); return; } // what the server does not answer three times stays in the list, for you
     }

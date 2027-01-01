@@ -10,9 +10,9 @@ class SwlPadLogLines {
     static var PEOPLE:Array = [0xE8C99A, 0x8FE0A0, 0x9CCBFF, 0xFFA3B1, 0xCDB6FF, 0x7FE3DC, 0xFFBC8C, 0xD6E685]; // everybody speaks under a colour of their own, the same one every time; the channel has its colour on the sign in front
     static function hue(who:String):Number { var n:Number = 0; for (var i:Number = 0; i < who.length; i++) n = (n * 31 + who.charCodeAt(i)) % 9973; return PEOPLE[n % PEOPLE.length]; }
     static var QUIET:Number = 0xC3CBD6; static var FIGHTS:Array = ["incoming", "outgoing", "combat", "damage", "kills"]; static var blows_:Object = {}; static var kinds_:Object = {}; // what is known of a channel: the game has a few dozen
-    var log:SwlPadLog; var tabs:Array; var kept:Array; var blows:Array; var wait:Array; var next:Number; var owing:Object; // kept: the lines of each tab; blows: how many of them are blows; wait, from next on: not yet taken in; owing: how many of these each tab has
+    var log:SwlPadLog; var tabs:Array; var kept:Array; var blows:Array; var wait:Array; var next:Number; var owing:Object; var tell:Object; /* the newest whisper of somebody else, {who, n} */ // kept: the lines of each tab; blows: how many of them are blows; wait, from next on: not yet taken in; owing: how many of these each tab has
     function SwlPadLogLines(l:SwlPadLog) { log = l; tabs = []; kept = []; clear(); }
-    function clear():Void { kept = []; blows = []; wait = []; next = 0; owing = {}; rest = undefined; for (var i:Number = 0; i < tabs.length; i++) { kept.push([]); blows.push(0); } }
+    function clear():Void { tell = undefined; kept = []; blows = []; wait = []; next = 0; owing = {}; rest = undefined; for (var i:Number = 0; i < tabs.length; i++) { kept.push([]); blows.push(0); } }
     function anew():Void { for (var i:Number = 0; i < kept.length; i++) for (var j:Number = 0; j < kept[i].length; j++) kept[i][j].s = kept[i][j].h = undefined; } // another size: they are measured again
     static var ONCE:Number = 40; var rest:XMLNode; var after:Number; var news:Boolean; // ONCE: lines of a file looked at in one step, as chatall.xml has up to 600. rest: where to go on, undefined when all is done; after: only what is newer; news: it is not the first file of all
     function take(c:XMLNode, last:Number):Number { // the lines after this number; gives back the newest one
@@ -28,7 +28,7 @@ class SwlPadLogLines {
     }
     function add(place:String, channel:String, who:String, text:String, clock:String, k:String, n:Number):Void { // in the order of their numbers
         var i:Number; var at:Number = -1; for (i = 0; i < tabs.length; i++) if (tabs[i] == place) at = i; if (at < 0) { at = tabs.length; tabs.push(place); kept.push([]); blows.push(0); }
-        var f:Boolean = blow(channel); var l:Object = {w:place, c:channel, f:who, t:text, at:clock == undefined ? "" : clock, k:k, n:n, blow:f}; var a:Array = kept[at]; i = a.length; while (i > 0 && a[i - 1].n > n) i--; if (i == a.length) a.push(l); else a.splice(i, 0, l); if (f) blows[at]++;
+        var f:Boolean = blow(channel); var l:Object = {w:place, c:channel, f:who, t:text, at:clock == undefined ? "" : clock, k:k, n:n, blow:f}; var a:Array = kept[at]; i = a.length; while (i > 0 && a[i - 1].n > n) i--; if (i == a.length) a.push(l); else a.splice(i, 0, l); if (f) blows[at]++; else if (kind(channel)[1] == "Whisper" && !(n < tell.n) && who != SwlPadTarget.named(log.host.me)) tell = {who:who == "" ? undefined : who, n:n};
         if (a.length > KEEP) { i = 0; if (blows[at] > FIGHT) while (!a[i].blow) i++; if (a[i].blow) blows[at]--; if (i) a.splice(i, 1); else a.shift(); } log.came(at, l);
     }
     static function ready(l:Object):Void { var o:Object = sort(l.c, l.f, l.t); for (var k:String in o) l[k] = o[k]; l.links = SwlPadLinks.read(l.k, l.text); } // who speaks, and its links: found out when it is measured, as most lines of a fight are never seen

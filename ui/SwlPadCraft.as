@@ -65,7 +65,7 @@ class SwlPadCraft {
     }
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) { made = true; view = new SwlPadCraftView(mc, this); } open = v; mc._visible = v; ask = done = undefined; said = news = ""; view.hideTip(); view.pick.hide(); view.buy.hide();
-        if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = false; side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } view.settle(); SwlPadArt.appear(mc); view.redraw(); return; }
+        if (v) { shownAt = n = getTimer(); wait = undefined; emptying = parked = given = false; at = n; /* opened again after R3: ours once more, and the game's two windows go */ side = 1; spot = sel = top = still = 0; if (win() == undefined || !wanted()) { opening = n; DistributedValue.SetDValue(VAR, true); } view.settle(); SwlPadArt.appear(mc); view.redraw(); return; }
         homes = []; if (given) return; if (win() == undefined || !wanted()) { opening = 0; want = undefined; DistributedValue.SetDValue(VAR, false); return; } if (host.next == 10) { parked = true; return; } want = undefined; emptying = true; emptyAt = n; failed = {};
     }
     function stop():Void { view.hideTip(); view.buy.stop(); SwlPadRota.end(this); if (linked) CI().SignalCraftingResultFeedback.Disconnect(onResult, this); if (!given && ours() && seen) DistributedValue.SetDValue(VAR, false); inst = undefined; } // closing it is what brings the things back

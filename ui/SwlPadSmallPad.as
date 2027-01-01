@@ -14,7 +14,7 @@ class SwlPadSmallPad {
     function heard(a:Object):Void { // state.xml
         sticks = a.z; var m:Number = parseInt(a.m, 10); var n:Number = parseInt(a.n, 10); opening = parseInt(a.g, 10); var from:Number = presses; presses = n; if (win == undefined) return;
         if (m == SCREEN) mine = true; else if (mine) { win.shut(); return; } // Circle, Options or Escape
-        if (mine && from != undefined && n > from) for (var i:Number = 8 - Math.min(8, n - from); i < 8 && win != undefined; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k == 99) continue; used = true; if (k == CIRCLE) { if (win.deep()) win.back(); SwlPadSmall.send("back", opening + " " + (n - 7 + i)); } else win.press(k); }
+        if (mine && from != undefined && n > from) for (var i:Number = 8 - Math.min(8, n - from); i < 8 && win != undefined; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k > 97) continue; /* Escape, Options: no buttons */ used = true; if (k == CIRCLE) { if (win.deep()) win.back(); SwlPadSmall.send("back", opening + " " + (n - 7 + i)); } else win.press(k); }
         if (mine && win != undefined && win.deep() != told) { told = !told; SwlPadSmall.send("deep", opening + " " + (told ? 1 : 0)); }
     }
     function frame(tick:Number):Void { if (win != undefined && tick % 30 == 0 && CharacterBase.IsInReticuleMode()) win.shut(); } // aiming again: nobody can click any more

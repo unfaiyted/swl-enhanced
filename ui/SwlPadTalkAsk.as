@@ -3,19 +3,20 @@ import com.GameInterface.DialogIF;
 import com.GameInterface.Game.CharacterBase;
 class SwlPadTalkAsk {
     var host:SwlPadBar; var wait:Array; var now:Object; var n:Number; var at:Number; var sel:Number; var count:Number; var mark:MovieClip; var drawn:String;
-    function SwlPadTalkAsk(b:SwlPadBar) { host = b; wait = []; n = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
+    function SwlPadTalkAsk(b:SwlPadBar) { host = b; wait = []; n = getTimer(); quiet = 0; DialogIF.SignalShowDialog.Connect(onAsk, this); }
     function onAsk(d:DialogIF):Void { if (SwlPadRest.asked) return; SwlPadRota.wake(); wait.push({d:d, seen:false, tries:0, at:getTimer()}); if (wait.length > 10) wait.shift(); } // the game's window queues them too and shows one at a time
     static function alive(d:Object):Boolean { return d.m_Window != undefined && d.m_Window._parent != undefined; } // a removed clip keeps its reference but loses its parent
     function current():Object { // the one the game shows right now
-        for (var i:Number = 0; i < wait.length; i++) { var r:Object = wait[i]; if (alive(r.d)) { r.seen = true; return r; } if (r.seen) wait.splice(i--, 1); } return undefined;
+        for (var i:Number = 0; i < wait.length; i++) { var r:Object = wait[i]; if (alive(r.d)) { r.seen = true; quiet = n; return r; } if (r.seen || n - Math.max(r.at, quiet) > NEVER) wait.splice(i--, 1); } return undefined;
     }
+    var quiet:Number; static var NEVER:Number = 60000; // when one was up last; a question whose window has not come so long after that never will
     function tick(open:Boolean, talk:SwlPadTalk):Void {
-        n = getTimer(); var r:Object = SwlPadCfg.num("Settings.OurPrompts") == 0 ? undefined : current(); if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); if (r != undefined && beside()) host.screens[12].leave("the game asks something"); } if (r == undefined) return;
+        n = getTimer(); var r:Object; if (SwlPadCfg.num("Settings.OurPrompts") != 0) r = current(); else if (wait.length) wait = []; /* the game's own business */ if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); if (r != undefined && beside()) host.screens[12].leave("the game asks something"); } if (r == undefined) return;
         var w:MovieClip = r.d.m_Window; if (open) { redraw(); return; }
-        // only when the game itself has let go of the controls: an invitation must not take the pad away in a fight
-        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && ((host.shown > 0 && !beside()) || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = beside() ? 0 : host.shown; talk.beside = host.opening == 0; host.request(10); }
+        // only when the game itself has let go of the controls, or a window of ours has the whole pad: an invitation must not take it away in a fight, also not with the quest list, the chat or the like open beside it
+        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && ((host.shown > 0 && host.opening != 0) || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = beside() ? 0 : host.shown; talk.beside = host.opening == 0; host.request(10); }
     }
-    function beside():Boolean { return host.shown == 12 && host.opening == 0; } // the menu for a person, while the player goes on: that is no reason to take the pad
+    function beside():Boolean { return host.shown == 12 && host.opening == 0; } // the menu for a person, while the player goes on: it goes when a question takes the pad
     function begin():Void { // two answers start on the safe one
         var b:Object = _global.Enums.StandardButtons; var k:Number = now.d.m_Buttons; count = k == b.e_ButtonsOk || k == b.e_ButtonsCancel ? 1 : 2; sel = count - 1; at = n; drawn = ""; redraw();
     }

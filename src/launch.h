@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "due.h"
 namespace launch {
 enum { W = 792, H = 692, NAME = 160 }; // the window, and the stage Patcher.swf was drawn for
 enum { UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, START = 0x10, A = 0x1000, B = 0x2000, X = 0x4000, PRESSES = A | B | X | START };
@@ -124,7 +125,7 @@ public:
     bool step(const View& v, uint32_t now, bool down, Out& o) { // true: this picture was used, the controller waits. down: the player holds the mouse button
         if (want < 0) return false; const bool ready = v.laid && v.screen == MAIN && v.on[C_NOTES];
         if (!poke.down()) {
-            if ((int32_t)(now - until) >= 0) { snprintf(o.note, sizeof o.note, "the page with the news stays as it is"); want = -1; poke.stop(); return false; }
+            if (due::reached(now, until)) { snprintf(o.note, sizeof o.note, "the page with the news stays as it is"); want = -1; poke.stop(); return false; }
             if (!ready || down || (wait && !v.notes)) { poke.stop(); if (!wait && v.screen != MAIN) want = -1; return false; }
             if (v.notes == (want == 1)) { want = -1; poke.stop(); return false; } }
         const Poke::Is is = poke.step(v, C_NOTES, ready, o); if (is == Poke::DONE || is == Poke::DROPPED) snprintf(o.note, sizeof o.note, is == Poke::DROPPED ? "the page with the news: the press was dropped" : want ? "the page with the news is opened" : "the page with the news is closed"); if (is == Poke::AWAY) want = -1;
@@ -159,7 +160,7 @@ class Starter {
 public:
     enum Is { OFF, WAITS, KEEP, COUNTS, STAYS, BRIEF }; Is is = OFF; int left = 0; // what the panel says. KEEP: it is being held, but not yet long enough; STAYS: held off; BRIEF: not again right after a game that ended at once
     bool step(const View& v, uint32_t now, const Ready& r, Out& o) { // true: this picture was used, the controller waits
-        auto say = [&](const char* t) { snprintf(o.note, sizeof o.note, "start by itself: %s", t); }; const bool stood = now - last > LOST; last = now;
+        auto say = [&](const char* t) { snprintf(o.note, sizeof o.note, "start by itself: %s", t); }; const bool stood = due::since(now, last) > LOST; last = due::stamp(now);
         const bool may = r.want && !over && !r.brief && r.hold == Hold::NO && r.seen && r.clear && !r.touched && v.laid && v.pointer && v.screen == MAIN && v.on[C_START] && v.dx11;
         if (poke.down()) { const Poke::Is p = poke.step(v, C_START, may && !stood, o); if (p == Poke::DONE) say("Start is pressed"); if (p == Poke::DROPPED) say("the press was dropped"); if (p != Poke::GOING) over = true, is = OFF; return true; } // once in a run, whatever came of it
         if (!r.want || over) { counting = false; poke.stop(); is = OFF; return false; }
@@ -217,7 +218,7 @@ private:
     void learn(const View& v, const In& in, bool gap, Out& o) {
         armed = false; dir = 0; if (!in.front || !in.pad || !v.screen || in.mouse || gap) { spot = 0; pics = -1; return; }
         if (!shown) { if (!(in.pressed || in.held || fabsf(in.lx) > .6f || fabsf(in.ly) > .6f || fabsf(in.ry) > .6f)) return; shown = true; } // the mouse was used last: it is left alone until the controller is
-        if ((int32_t)(in.now - again) < 0) return;
+        if (!due::at(in.now, again)) return;
         auto go = [&] { pics = 0; o.add(Act::MOVE, spots[spot][0], spots[spot][1]); }; if (pics < 0) { spot = 0; return go(); } if (++pics < 2) return; // the next picture may still be one of before
         got[spot][0] = v.pointer ? v.mx : NAN; got[spot][1] = v.pointer ? v.my : NAN; if (++spot < 3) return go();
         spot = 0; pics = -1; Map m; const float dx = got[1][0] - got[0][0], dy = got[1][1] - got[0][1]; bool ok = fabsf(dx) > 1 && fabsf(dy) > 1;
@@ -261,10 +262,10 @@ private:
         if (!in.front || !in.pad || !v.screen) return;
         if (phase) press(v, o); else control(v, in, o);
         if (!phase && v.screen == LIST && choice >= ROW && !rowSeen(v, choice - ROW)) { // a long list
-            if (scrollTries > 60) { choice = ROW + v.scroll; scrollTries = 0; } else if ((int32_t)(in.now - nextWheel) >= 0) { nextWheel = in.now + 60; scrollTries++; float y = v.listY + v.pitch * v.shownRows / 2; o.add(Act::MOVE, v.listX, y); o.add(Act::WHEEL, v.listX, y, choice - ROW < v.scroll ? 120 : -120); }
+            if (scrollTries > 60) { choice = ROW + v.scroll; scrollTries = 0; } else if (due::at(in.now, nextWheel)) { nextWheel = in.now + 60; scrollTries++; float y = v.listY + v.pitch * v.shownRows / 2; o.add(Act::MOVE, v.listX, y); o.add(Act::WHEEL, v.listX, y, choice - ROW < v.scroll ? 120 : -120); }
         } else if (!phase && shown && !scrolling && choice >= 0) { // the launcher's own look of a button under the mouse
             float x, y; aim(v, choice, &x, &y); const bool off = fabsf(v.mx - x) > 2 || fabsf(v.my - y) > 2 || (choice == YES && !v.yes) || (choice == NO && v.yes == 1);
-            if (hover > 0) { hover--; o.add(Act::MOVE, x, y); } else if (off && (int32_t)(in.now - nextHover) >= 0) { nextHover = in.now + 200; o.add(Act::MOVE, x, y); } }
+            if (hover > 0) { hover--; o.add(Act::MOVE, x, y); } else if (off && due::at(in.now, nextHover)) { nextHover = in.now + 200; o.add(Act::MOVE, x, y); } }
         o.show = shown && can(v, choice) && (choice < ROW || rowSeen(v, choice - ROW)); if (o.show) o.frame = box(v, choice);
         const bool panel = v.screen == PANEL; if (!shown) return;
         o.hints = (o.show ? H_CHOOSE : 0) | (v.screen == LIST || (panel && v.on[C_OPTIONS]) ? H_BACK : 0) | (v.screen == QUESTION && !v.single ? H_NO : 0) | (v.screen == MAIN && v.on[C_OPTIONS] ? H_OPTIONS : 0) | (reads(v) ? H_SCROLL : 0) | (choice < 0 && v.screen == TERMS ? H_PICK : 0) | ((v.screen == MAIN || v.screen == TERMS) && v.on[C_QUIT] ? H_QUIT : 0);
@@ -277,7 +278,7 @@ private:
         int d = in.held & UP ? UP : in.held & DOWN ? DOWN : in.held & LEFT ? LEFT : in.held & RIGHT ? RIGHT : 0; const float ax = fabsf(in.lx), ay = fabsf(in.ly), need = dir ? .4f : .6f;
         if (!d && (ax > need || ay > need)) d = ax > ay ? (in.lx > 0 ? RIGHT : LEFT) : in.ly > 0 ? UP : DOWN;
         if (!d) d = in.pressed & UP ? UP : in.pressed & DOWN ? DOWN : in.pressed & LEFT ? LEFT : in.pressed & RIGHT ? RIGHT : 0; // a tap between two pictures
-        bool step = false; if (d != dir) { step = d; nextDir = in.now + 400; } else if (d && (int32_t)(in.now - nextDir) >= 0) { step = true; nextDir = in.now + 110; } dir = d;
+        bool step = false; if (d != dir) { step = d; nextDir = in.now + 400; } else if (d && due::reached(in.now, nextDir)) { step = true; nextDir = in.now + 110; } dir = d;
         const bool settled = in.now - since >= SETTLE;
         if (step && armed) { hover = 2; scrollTries = 0;
             if (!shown) { shown = true; return; } // first show where it is
@@ -290,7 +291,7 @@ private:
             if (v.screen == PANEL) saved = choice;
             return; }
         // the text of the news and of the licence
-        const bool text = reads(v); if (text && armed && fabsf(in.ry) > .35f) { shown = true; if ((int32_t)(in.now - nextWheel) >= 0) { nextWheel = in.now + (uint32_t)(150 - 100 * fabsf(in.ry)); o.add(Act::MOVE, notesText.cx(), 250); o.add(Act::WHEEL, notesText.cx(), 250, in.ry > 0 ? 120 : -120); } scrolling = true; } else if (scrolling) { scrolling = false; hover = 2; }
+        const bool text = reads(v); if (text && armed && fabsf(in.ry) > .35f) { shown = true; if (due::at(in.now, nextWheel)) { nextWheel = in.now + (uint32_t)(150 - 100 * fabsf(in.ry)); o.add(Act::MOVE, notesText.cx(), 250); o.add(Act::WHEEL, notesText.cx(), 250, in.ry > 0 ? 120 : -120); } scrolling = true; } else if (scrolling) { scrolling = false; hover = 2; }
         const uint16_t p = in.pressed & PRESSES; if (!p || !armed) return;
         if (!shown) { shown = true; hover = 2; armed = false; return; } // after the mouse was used the first press only shows what is chosen
         if (!settled) { armed = false; return; }                        // meant for what was here before

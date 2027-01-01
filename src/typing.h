@@ -1,16 +1,17 @@
 // The typing bar of our chat window. While it is open the keyboard writes here and the game sees none of it; the pad goes on as before.
 // The client takes keys from PeekMessage and asks three functions which are down, so those four are wrapped. A hook on its message queue covers whoever else
 // fetches messages for it, such as the browser it has built in. Its hotkeys also act on letting go, so a key taken here stays taken until it is up again. The text goes to the UI in typed.xml, and the
-// UI hands a finished line to the game's own chat input. Nothing typed is logged or kept longer than the session.
+// UI hands a finished line to the game's own chat input. Every line has a number, so that the UI knows where each one goes (ui/SwlPadTo.as) and says what became of it: only then it leaves the file. Nothing typed is logged or kept longer than the session.
 #pragma once
 #include "mouse.h"
+#include "pressed.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string>
 #include <vector>
 namespace typing {
-enum { MOST = 240, PAST = 30 };
-static SRWLOCK g_lock = SRWLOCK_INIT; static std::wstring g_text, g_line; static size_t g_at; static std::vector<std::wstring> g_past; static size_t g_back; // everything here under the lock
+enum { MOST = 240, PAST = 30, WAITING = 8 };
+static SRWLOCK g_lock = SRWLOCK_INIT; static std::wstring g_text; static size_t g_at; static std::vector<std::wstring> g_past; static size_t g_back; // everything here under the lock
 static unsigned g_rev = 1, g_tabs, g_sent; static volatile LONG g_on, g_inside; static volatile bool g_eaten[256]; // keys whose press the game did not see, until they are let go
 static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game's window; the game shows its pointer; R and Ctrl+T are ours
 static volatile int g_reply = 'R', g_tell = 'T' | 0x200; // the game's keys for answering and whispering, 0x100 Shift, 0x200 Ctrl. 0: it has none, so nothing is taken from the keyboard
@@ -19,22 +20,24 @@ static volatile int g_field = -1; // from the UI: 1 while a text field of the ga
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
 static volatile int g_window; static volatile bool g_escape; // something of ours is open: 1 beside the game, 2 with the whole pad; and Escape has been pressed to close it
 static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
-static std::wstring g_draft; static char g_how; static int g_pages; static const char* volatile g_why = ""; // left unfinished; r or t: opened to answer or to whisper to the target; Page Up / Down
+struct Line { unsigned id; char how; std::wstring text; unsigned sent, tabs; }; static Line g_draft; /* left unfinished */ static std::vector<Line> g_out; /* finished, the UI has not said yet what became of them */ static unsigned g_ids, g_id; /* the newest number, and that of the line in the bar */ static char g_how; static int g_pages; static const char* volatile g_why = ""; // r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
 static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_clicked)(MSG*); /* and the buttons of the mouse */ static bool (*g_holds)(int); static volatile bool g_veil; static volatile int g_worn; /* the client works on a key that a hotbar has sent: Shift, Ctrl and Alt of the player do not belong to it. g_worn: WORN and those that do, 1 2 4, though no such key is down; 0: another key of ours, with the modifiers we have sent */ static volatile bool g_mods[3]; /* those that we have sent ourselves, as the client gets to know of them */ static volatile bool g_down[256], g_touched[256]; static volatile DWORD g_downAt[256], g_sentAt[256]; static unsigned char g_code[512]; /* the real keys that are down, as their messages say; those that we have sent ourselves meanwhile, so what Windows says of them no longer counts; and which key each place on the keyboard was when it went down */ enum { WORN = 0x80, REPEATS = 1100 }; static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
 static void open(const wchar_t* s, char how = 0, const char* why = "key") {
-    AcquireSRWLockExclusive(&g_lock); g_text = !*s && !how ? g_draft : s; g_draft.clear(); g_at = g_text.size(); g_back = g_past.size(); g_how = how; g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
+    AcquireSRWLockExclusive(&g_lock); if (!*s && !how && !g_draft.text.empty()) { g_text = g_draft.text; g_id = g_draft.id; g_how = g_draft.how; g_draft = {}; } else { g_text = s; g_id = ++g_ids; g_how = how; } g_at = g_text.size(); g_back = g_past.size(); g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
 static void begin(const wchar_t* s) { // a command from the UI. What has been typed meanwhile goes behind it
     if (!g_on) { open(s, 0, "command"); return; } AcquireSRWLockExclusive(&g_lock); if (g_text.empty() || g_text[0] != L'/') { g_text = s + g_text; g_at += wcslen(s); } else { g_text = s; g_at = g_text.size(); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
 static bool (*g_own)(const std::wstring& line); // a command that is for us and not for the game: true, then nobody else gets it
 static void close(bool send) {
     std::wstring mine; if (send && g_own) { AcquireSRWLockShared(&g_lock); const size_t a = g_text.find_first_not_of(L' '); if (a != std::wstring::npos) mine = g_text.substr(a); ReleaseSRWLockShared(&g_lock); if (!mine.empty() && g_own(mine)) send = false; }
     AcquireSRWLockExclusive(&g_lock); size_t a = g_text.find_first_not_of(L' '), b = g_text.find_last_not_of(L' ');
-    if (send && a != std::wstring::npos) { g_line = g_text.substr(a, b - a + 1); g_sent++; if (g_past.empty() || g_past.back() != g_line) g_past.push_back(g_line); if (g_past.size() > PAST) g_past.erase(g_past.begin()); }
+    if (send && a != std::wstring::npos) { const std::wstring l = g_text.substr(a, b - a + 1); g_out.push_back({g_id, g_how, l, ++g_sent, g_tabs}); if (g_out.size() > WAITING) g_out.erase(g_out.begin()); if (g_past.empty() || g_past.back() != l) g_past.push_back(l); if (g_past.size() > PAST) g_past.erase(g_past.begin()); }
     g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock);
 }
-static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (g_how) g_text.clear(); g_draft = g_text; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
+static void leave() { if (!g_on) return; AcquireSRWLockExclusive(&g_lock); if (!g_text.empty()) g_draft = {g_id, g_how, g_text}; g_text.clear(); g_at = 0; g_rev++; g_on = 0; ReleaseSRWLockExclusive(&g_lock); } // clicked elsewhere: the line waits for the next time
+static void answer(unsigned id, bool again) { // the UI about a finished line. again: it was not sent, so it waits for the next time; if something else is there already, the key Up brings it
+    AcquireSRWLockExclusive(&g_lock); for (size_t i = 0; i < g_out.size(); i++) if (g_out[i].id == id) { const Line l = g_out[i]; g_out.erase(g_out.begin() + i); g_rev++; if (!again) break; if (g_on && g_text.empty()) { g_text = l.text; g_id = l.id; g_how = l.how; g_at = g_text.size(); } else if (g_draft.text.empty()) g_draft = {l.id, l.how, l.text}; break; } ReleaseSRWLockExclusive(&g_lock); }
 static void put(const wchar_t* s, size_t n) { for (size_t i = 0; i < n && g_text.size() < MOST; i++) if (s[i] >= 32 && s[i] != 127) g_text.insert(g_at++, 1, s[i]); }
 static void insert(const wchar_t* s) { // the name of something, from the UI: where the player is writing, or behind the line left unfinished. The rest is up to them
     if (!g_on) open(L"", 0, "a link"); AcquireSRWLockExclusive(&g_lock); size_t n = wcslen(s); if (n && g_text.size() + n + 2 <= MOST) { if (g_at && g_text[g_at - 1] != L' ') put(L" ", 1); put(s, n); put(L" ", 1); } g_rev++; ReleaseSRWLockExclusive(&g_lock); }
@@ -104,7 +107,12 @@ static bool same(MSG* m, bool down) { // a real key, while the hotbars have the 
     if (g_down[vk] && g_touched[vk] && m->time - g_downAt[vk] < REPEATS) m->lParam |= 1 << 30; else if (!(m->lParam >> 30 & 1)) g_touched[vk] = false; // what we have sent has made Windows believe that it was up, so its next repeat looks like a press
     if (!g_down[vk] && m->lParam >> 30 & 1 && (g_holds(vk) || GetTickCount() - g_sentAt[vk] < 500)) m->lParam &= ~(1 << 30); // and the other way round: a press, though Windows has the key down already, by us. Slot 3 is held (its 1), and 1 is pressed
     g_down[vk] = true; g_downAt[vk] = m->time; g_code[at] = (unsigned char)vk; return false; }
+static bool pressing(UINT e) { return e == WM_KEYDOWN || e == WM_KEYUP || e == WM_SYSKEYDOWN || e == WM_SYSKEYUP || (e >= WM_LBUTTONDOWN && e <= WM_XBUTTONDBLCLK && e != WM_MOUSEWHEEL); }
+static void note(const MSG* m) { // a real press, or its end, for pressed.h
+    const UINT e = m->message; const bool key = e < WM_MOUSEFIRST, up = key ? e == WM_KEYUP || e == WM_SYSKEYUP : e == WM_LBUTTONUP || e == WM_RBUTTONUP || e == WM_MBUTTONUP || e == WM_XBUTTONUP;
+    const int vk = key ? (int)m->wParam & 255 : e <= WM_LBUTTONDBLCLK ? VK_LBUTTON : e <= WM_RBUTTONDBLCLK ? VK_RBUTTON : e <= WM_MBUTTONDBLCLK ? VK_MBUTTON : VK_XBUTTON1; if (up) realpress::g_book.up(vk, GetTickCount()); else if (!key || !(m->lParam >> 30 & 1)) realpress::g_book.down(vk, m->time, GetTickCount()); }
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
+    if (taken && pressing(m->message) && (ULONG_PTR)GetMessageExtraInfo() != g_tag) note(m);
     const auto turn = g_turn; const auto clicked = g_clicked; /* the other thread may take them away meanwhile */
     if (taken && clicked && m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && (ULONG_PTR)GetMessageExtraInfo() != g_tag && clicked(m)) { g_hand = true; m->message = WM_NULL; return; }
     mouse::see(m, taken); if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
@@ -124,7 +132,6 @@ static void* volatile g_later[4]; static volatile DWORD g_laterFor; static bool 
 static bool later(void (*f)(), HWND w) { // the same without waiting for it, for two askers (marks.h, wells.h): f says itself when it is done. Called only by the thread of the controller
     if (!comes(w)) return false; for (auto& l : g_later) if (l == (void*)f) return true; for (auto& l : g_later) if (!l) { InterlockedExchangePointer(&l, (void*)f); return true; } return false; }
 static volatile LONG g_mine; static LONG g_seen; static void (*volatile g_due)(LONG); // keys and buttons we have sent, and those of them that the client has taken: what goes to it without a key keeps its place between them (order.h)
-static bool pressing(UINT e) { return e == WM_KEYDOWN || e == WM_KEYUP || e == WM_SYSKEYDOWN || e == WM_SYSKEYUP || (e >= WM_LBUTTONDOWN && e <= WM_XBUTTONDBLCLK && e != WM_MOUSEWHEEL); }
 static void between(LONG out, bool got, bool all, const MSG* m) { // after each look into the queue. out: g_mine from before it. got: a message was taken. all: the whole queue was looked at. If it is empty, all of ours are through, also those that went to another window
     const auto due = g_due; if (!due || GetCurrentThreadId() != g_laterFor) return; if (!got) { if (all) { g_seen = out; due(out); } return; } const LPARAM e = GetMessageExtraInfo(); if ((ULONG_PTR)e != g_tag || !pressing(m->message)) return;
     const bool veil = g_veil; const int worn = g_worn; g_veil = false; due(g_seen); g_seen++; g_veil = veil; g_worn = worn; SetMessageExtraInfo(e); } // what came before this key goes before it
@@ -137,7 +144,7 @@ static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int 
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
 static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {
-    snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }
+    snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); g_ids = GetTickCount() / 100; /* after a new core the numbers go on above the old ones */ g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }
     for (auto& h : HOOKS) { *h.was = *h.slot; poke(h.slot, h.ours); } g_ready = true;
 }
 static void watch(HWND w, void (*log)(const char*, ...)) { // from the thread that also ends it
@@ -148,8 +155,9 @@ static bool stop(void (*poke)(void**, void*)) { if (g_hook) UnhookWindowsHookEx(
 // ---------- for the UI ----------
 static std::string xml(const std::wstring& s) { std::string o; int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), 0, 0, 0, 0); std::string u(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &u[0], n, 0, 0); for (char c : u) o += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '"' ? "&quot;" : std::string(1, c); return o; }
 static unsigned publish() { // the number the UI is given, once the file is there
-    static unsigned told; AcquireSRWLockShared(&g_lock); unsigned r = g_rev; char n[96], e[48]; snprintf(e, sizeof e, "\" o=\"%c\" r=\"%d\"/>\n", g_how ? g_how : '-', g_pages); snprintf(n, sizeof n, "<T n=\"%u\" v=\"%d\" c=\"%u\" s=\"%u\" a=\"", r, (int)g_on, g_tabs, g_sent);
-    std::string t; if (r != told) t = n + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" l=\"" + xml(g_line) + (g_gifts ? "\" m=\"" + xml(g_given) + "\" k=\"" + std::to_string(g_gifts) + ";" + g_what : "") + e; ReleaseSRWLockShared(&g_lock); if (r == told) return told;
+    static unsigned told; AcquireSRWLockShared(&g_lock); const unsigned r = g_rev; if (r == told) { ReleaseSRWLockShared(&g_lock); return told; } const bool draft = !g_draft.text.empty(); auto n = [](unsigned v) { return std::to_string(v); };
+    std::string t = "<T n=\"" + n(r) + "\" v=\"" + n((unsigned)g_on) + "\" c=\"" + n(g_tabs) + "\" s=\"" + n(g_sent) + "\" a=\"" + xml(g_text.substr(0, g_at)) + "\" b=\"" + xml(g_text.substr(g_at)) + "\" i=\"" + n(g_id) + (draft ? "\" d=\"" + n(g_draft.id) : "") + (g_gifts && (g_on || draft || !g_out.empty()) ? "\" m=\"" + xml(g_given) + "\" k=\"" + n(g_gifts) + ";" + g_what : "") + "\" o=\"" + (g_how ? g_how : '-') + "\" r=\"" + std::to_string(g_pages) + "\">\n";
+    for (auto& l : g_out) t += "<S n=\"" + n(l.sent) + "\" i=\"" + n(l.id) + "\" h=\"" + (l.how ? l.how : '-') + "\" e=\"" + n(l.tabs) + "\" l=\"" + xml(l.text) + "\"/>\n"; t += "</T>\n"; ReleaseSRWLockShared(&g_lock);
     char tmp[MAX_PATH + 72]; snprintf(tmp, sizeof tmp, "%s.new", g_file); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && MoveFileExA(tmp, g_file, MOVEFILE_REPLACE_EXISTING)) told = r; } return told;
 }
 }

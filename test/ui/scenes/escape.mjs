@@ -13,5 +13,6 @@ export default async ({ st, conf, logs, press, run, check, saw, fire, entry, esc
   st.u++; await run(700); await press('triangle'); await run(400); await shot('401-escape-large-map'); await escape(); await run(600); check('escape: the large map too', st.m === 0 && !await map());
   await fire('boxes:map', 400); check('the DLL knows of the map beside the game', st.beside === true && st.m === 0 && await map()); st.m = 2; await run(400); await escape(); await run(500); check('escape: bags and map in one press', st.m === 0 && !await map() && st.beside === false);
   await fire('boxes:map', 400); check('escape: only the map is open', await escape()); await run(500); check('escape: closes it', !await map() && st.beside === false); check('escape: the next one is the game\'s', !await escape());
+  st.m = 2; await run(400); { const was = logs.length; st.k = [...st.k.slice(1), 98]; st.n++; st.m = 3; await run(400); check('closed with Options and another screen open at the next look: that one hears nothing of it', st.m === 3 && !logs.slice(was).some(l => /^(press|set|back|stage) /.test(l))); st.m = 0; await run(400); }
   const n = count('beside '); await run(900); check('said once, not again and again', count('beside ') === n); check('no action for the number of Escape', !saw('99 '));
 };

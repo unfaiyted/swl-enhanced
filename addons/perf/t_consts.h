@@ -120,7 +120,7 @@ HOOK_ATTR static void WINAPI onSwap(Ctx1* c, ID3DDeviceContextState* to, ID3DDev
 }
 
 // ---------- on and off ----------
-static bool slot(void** at, void* to, void* was) { DWORD o; if (!VirtualProtect(at, 4, PAGE_READWRITE, &o)) return false; bool ok = InterlockedCompareExchangePointer(at, to, was) == was; VirtualProtect(at, 4, o, &o); return ok; }
+static bool slot(void** at, void* to, void* was) { DWORD o; if (!VirtualProtect(at, 4, PAGE_EXECUTE_READWRITE, &o)) return false; /* with the right to run: such a table of Windows or a driver may share its page with code another thread is in */ bool ok = InterlockedCompareExchangePointer(at, to, was) == was; VirtualProtect(at, 4, o, &o); return ok; }
 static void hooks() { int n = 0; auto h = [&](int i, void* f) { g_hook[n++] = {i, f, 0}; }; h(MAP, (void*)onMap); h(UNMAP, (void*)onUnmap); h(COPYPART, (void*)onCopyPart); h(COPY, (void*)onCopy); h(UPDATE, (void*)onUpdate); h(RUNLIST, (void*)onList); h(CLEAR, (void*)onClear); h(COPYPART1, (void*)onCopyPart1); h(UPDATE1, (void*)onUpdate1); h(DISCARD, (void*)onDiscard); h(SWAP, (void*)onSwap);
     void* s[] = {(void*)onSet<0>, (void*)onSet<1>, (void*)onSet<2>, (void*)onSet<3>, (void*)onSet<4>, (void*)onSet<5>, (void*)onGet<0>, (void*)onGet<1>, (void*)onGet<2>, (void*)onGet<3>, (void*)onGet<4>, (void*)onGet<5>}; void* one[] = {(void*)onSet1<0>, (void*)onSet1<1>, (void*)onSet1<2>, (void*)onSet1<3>, (void*)onSet1<4>, (void*)onSet1<5>, (void*)onGet1<0>, (void*)onGet1<1>, (void*)onGet1<2>, (void*)onGet1<3>, (void*)onGet1<4>, (void*)onGet1<5>};
     for (int i = 0; i < STAGES; i++) h(SET[i], s[i]), h(GET[i], s[STAGES + i]), h(SET1[i], one[i]), h(GET1[i], one[STAGES + i]); static_assert(HOOKS == 11 + 4 * STAGES, "every hook"); }
