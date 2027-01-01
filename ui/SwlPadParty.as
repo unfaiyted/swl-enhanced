@@ -16,7 +16,7 @@ class SwlPadParty {
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
     function shows():Boolean { return SwlPadCfg.num("Party.Show") != 0 && (trying || list.length > 1 || SwlPadCfg.num("Party.Alone") != 0); }
     function preview(v:Boolean):Void { trying = v; changed(); frame(); }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); var b:Number = SwlPadCfg.num("Party.Back"); if (b !== ground) { ground = b; was = ""; } changed(); }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); var b:Number = SwlPadCfg.num("Party.Back"); if (b !== ground) { ground = b; was = ""; } due = 0; } // who is in the group is no setting, so the list is not made for it
     var ground:Number; // all that its rows are made for. Each setting that changes, also that the map is open, takes all settings in again, and forty rows made anew for it are ten thousand calls in one step
 
     // ---- who ----
@@ -132,10 +132,12 @@ class SwlPadParty {
         var k:Number = mc._xscale / 100; var small:Boolean = list.length > 5; var wide:Number = small ? Math.ceil(list.length / COLUMN) * (SMALL_W + 6) : W + 5 + ICONS * 23; var high:Number = HEAD + (small ? Math.min(COLUMN, list.length) * (SMALL_H + 3) : list.length * (H + 2)); return {xMin:mc._x, yMin:mc._y, xMax:mc._x + wide * k, yMax:mc._y + high * k};
     }
     var listed:Boolean; // made anew since its rows were last compared with it
+    var next:Array; // the new list, for one step: making it and drawing it are two steps, and so is the look into the bags (SwlPadGains.at). In a raid the three came together now and then, which was the largest step of a fight
     function frame():Void {
         game(!(active && SwlPadCfg.num("Party.HideGame") != 0)); // every frame, as the game shows them again whenever it arranges them
-        if (host.shown != seen) { seen = host.shown; due = 0; } var n:Number = getTimer(); if (n < due) return; due = n + (n < fast ? 60 : 200); var i:Number;
-        if (n >= counted) { counted = n + 1000; list = order(); listed = true; if (trying && list.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; list.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } }
+        var turned:Boolean = host.shown != seen; if (turned) { seen = host.shown; due = 0; } else if (host.gains.at == host.tick && !trying) return; var n:Number = getTimer(); if (n < due) return; var i:Number; // a window that opens or shuts is answered at once, and makes no list in the same step
+        if (n >= counted && (!turned || trying)) { counted = n + 1000; next = order(); if (trying && next.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; next.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } if (!trying) { due = 0; return; } }
+        due = n + (n < fast ? 60 : 200); if (next != undefined) { list = next; next = undefined; listed = true; }
         active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; var many:Number = active ? list.length : 0; if (many != room) { room = many; host.map.settle(); } if (!v) return; // an open map makes room
         var small:Boolean = list.length > 5; var sign:String; if (listed || was == "") { listed = false; sign = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; } if (sign != undefined && sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
         var now:ID32 = host.target.current(); var friend:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); var parts:Number = Math.ceil(list.length / COLUMN); if (turn >= 0) turn = (turn + 1) % parts;
