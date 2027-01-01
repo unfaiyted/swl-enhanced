@@ -62,10 +62,14 @@ private:
 // May the keys belong to the hotbars now? NO: somebody may be typing, or the UI of this style is not there, so nothing at all is held back. REST: only the keys of the game's own bar are. YES: all of it. Enter and / may open the game's chat line before the
 // UI can say so, so for a moment after them nothing is turned. With a pointer on the screen the keys go on: the UI also says that somebody types while a window is open that wants keys for itself.
 struct KeyGate {
-    enum { WAIT = 400, SETTLE = 300 }; uint32_t openedAt = 0, frontAt = 0; bool opened = false, front = false;
-    void chat(uint32_t t) { openedAt = t; opened = true; }
-    int may(bool style, bool inFront, bool world, int field, bool typing, bool window, uint32_t t) { // field: 0 no text field of the game has the keyboard, 1 one has, -1 nobody has said. window: one of ours that a controller works in
-        if (inFront != front) { front = inFront; frontAt = t; } if (opened && t - openedAt >= WAIT) opened = false; if (!style || !front || !world || field != 0 || typing || opened) return KeyMap::NO; return window || t - frontAt < SETTLE ? KeyMap::REST : KeyMap::YES;
+    enum { WAIT = 400, PAUSE = 1000, CLICKED = 200, SETTLE = 300 }; enum { UNKNOWN = -1, NOBODY, CLIENT, FLASH }; uint32_t openedAt = 0, frontAt = 0, flashAt = 0; bool opened = false, front = false, flash = false;
+    // own: who in the client has the keyboard (focus.h). CLIENT: its chat line or another window that our UI cannot see. FLASH: for a moment after the keyboard has gone there the UI cannot have said yet whether it is a text. UNKNOWN: then
+    // writing is over with Enter, Escape, a click, or when no key has come for PAUSE, as nobody tells us
+    void pressed(uint32_t t, bool opens, bool enter, bool escape, int own, int field) { // a key that the game gets. opens: it may open the chat line
+        if (own == CLIENT || field == 1) return; /* it is written, or ends the line: from then on the client says so at once */ if (own == UNKNOWN && opened && t - openedAt < PAUSE) { if (enter || escape) opened = false; else openedAt = t; return; } if (opens) { openedAt = t; opened = true; } }
+    void clicked() { opened = false; }
+    int may(bool style, bool inFront, bool world, int field, bool typing, bool window, uint32_t t, int own = NOBODY) { // field: 0 no text field of the game has the keyboard, 1 one has, -1 nobody has said. window: one of ours that a controller works in
+        if (inFront != front) { front = inFront; frontAt = t; } if (own != FLASH) flash = false; else if (!flash) { flash = true; flashAt = t; } if (own == CLIENT || (opened && t - openedAt >= (own == UNKNOWN ? PAUSE : WAIT))) opened = false; if (own == CLIENT || (flash && t - flashAt < CLICKED)) return KeyMap::NO; if (!style || !front || !world || field != 0 || typing || opened) return KeyMap::NO; return window || t - frontAt < SETTLE ? KeyMap::REST : KeyMap::YES;
     }
 };
 // What a slot may ask of the core when it is clicked: keys of the game, items, mounts, pets, emotes and the dodge. Never Enter or Escape, nor a window of the controller's UI.

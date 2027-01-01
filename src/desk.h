@@ -9,13 +9,13 @@
 namespace bars {
 static SRWLOCK g_lock = SRWLOCK_INIT; static pad::KeyMap g_keys; static pad::KeyGate g_gate; static volatile bool g_on, g_world, g_window, g_asks, g_through, g_heard; static volatile int g_asked; static pad::GameKeys g_theirs; static pad::KeyNames g_names; static pad::Desk g_desk; // g_window: a window of ours is open for a controller; g_asks: the window of the hotbars waits for a key, g_asked: and this button of the mouse was pressed; g_through: a click can be given an ability (noattack.h); g_heard: the UI has told the keys of the game, g_theirs
 static bool front() { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); return p == GetCurrentProcessId(); }
-static int may(DWORD t) { return g_gate.may(g_on, front(), g_world, typing::g_field, typing::g_on, g_window, t); } // with the lock held
+static int may(DWORD t) { return g_gate.may(g_on, front(), g_world, typing::g_field, typing::g_on, g_window, t, focus::now()); } // with the lock held
 static bool writes(int vk, bool shift, bool ctrl, bool alt) { static const int chat[] = {pad::gameKey("Chat_FastReply"), pad::gameKey("Chat_FastTell"), pad::gameKey("ActivateCommandInput")}; int i = g_theirs.what(vk, shift, ctrl, alt); for (int c : chat) if (i >= 0 && i == c) return true; return false; } // the game opens its chat line with it
 static bool turn(int vk, bool down, bool again) { // a real key, on the thread of the client. true: the game must not see it
     if (!g_on) return false; AcquireSRWLockExclusive(&g_lock); bool eat;
     if (!down) eat = g_keys.up(vk) == pad::KeyMap::EAT;
     else { DWORD t = GetTickCount(); bool shift = typing::real(VK_SHIFT), ctrl = typing::real(VK_CONTROL), alt = typing::real(VK_MENU);
-        eat = g_keys.down(vk, shift, ctrl, alt, again, may(t)) == pad::KeyMap::EAT; if (!eat && !again && (vk == VK_RETURN || typing::slash(vk, shift) || writes(vk, shift, ctrl, alt))) g_gate.chat(t); /* only if the game gets it: a slot may have / */ if (!eat && g_keys.turned(VK_MENU)) typing::g_eaten[VK_MENU] = false; } // Alt with a key that is not ours: the client may see Alt after all, as for Alt+Enter
+        eat = g_keys.down(vk, shift, ctrl, alt, again, may(t)) == pad::KeyMap::EAT; static int last; static DWORD when; const bool twice = vk == last && typing::g_when == when; last = vk; when = typing::g_when; /* the same message, by the other way */ if (!eat && !again && !twice) g_gate.pressed(t, vk == VK_RETURN || typing::slash(vk, shift) || writes(vk, shift, ctrl, alt), vk == VK_RETURN, vk == VK_ESCAPE, focus::now(), typing::g_field); /* only if the game gets it: a slot may have / */ if (!eat && g_keys.turned(VK_MENU)) typing::g_eaten[VK_MENU] = false; } // Alt with a key that is not ours: the client may see Alt after all, as for Alt+Enter
     ReleaseSRWLockExclusive(&g_lock); return eat;
 }
 static bool buttonOf(UINT e, WPARAM w, int* vk, bool* down) { // which button of the mouse a message is about
@@ -26,7 +26,7 @@ static bool click(MSG* m) { // a real button of the mouse, on the thread of the 
     static bool answer[8]; if (down) answer[vk] = false; else if (answer[vk]) { answer[vk] = mouse::g_ate[vk] = false; return true; } if (g_asks && vk != VK_LBUTTON && down && front()) { g_asks = false; /* one answer for one question: if the window is gone, the button is not */ g_asked = vk; answer[vk] = mouse::g_ate[vk] = true; return true; } AcquireSRWLockExclusive(&g_lock); int r = pad::KeyMap::PASS; const int side = vk == VK_LBUTTON ? 0 : vk == VK_RBUTTON ? 1 : -1;
     if (!down) { r = g_keys.up(vk); if (mouse::g_ate[vk] && side < 0) { mouse::g_ate[vk] = false; r = pad::KeyMap::EAT; } }
     else if (!(side >= 0 && (cursor::shown() || classic::g_on || mouse::g_row || mouse::g_circle || mouse::g_stay))) r = g_keys.down(vk, typing::real(VK_SHIFT), typing::real(VK_CONTROL), typing::real(VK_MENU), false, may(GetTickCount())); // with a pointer the left and the right button are for windows; an ability with a circle is set down by them; and with ViewButton or as in The Secret World they turn the view and choose
-    if (side >= 0) { if (down) { int n = r == pad::KeyMap::THROUGH ? g_keys.ability(vk) : 0; noattack::g_now[side] = n ? noattack::FIRST + n - 1 : 0; } if (r == pad::KeyMap::EAT) mouse::g_ate[vk] = down; }
+    if (down) g_gate.clicked(); if (side >= 0) { if (down) { int n = r == pad::KeyMap::THROUGH ? g_keys.ability(vk) : 0; noattack::g_now[side] = n ? noattack::FIRST + n - 1 : 0; } if (r == pad::KeyMap::EAT) mouse::g_ate[vk] = down; }
     else if (down) mouse::g_ate[vk] = r == pad::KeyMap::EAT; ReleaseSRWLockExclusive(&g_lock); return r == pad::KeyMap::EAT;
 }
 static void again() { g_keys.through = g_through; g_keys.set(g_desk, g_theirs); } // with the lock held
