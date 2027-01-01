@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # A made-up game's folder for test/report.sh, full of made-up private things in every place and encoding we could think of, and the look at what came out. usage: report.py make|giant <folder> | look <zip> <more private words ...>
-import os, struct, sys, time, zipfile, random
+import os, re, struct, sys, time, zipfile, random
 SECRET = ['Mirabeth', 'Quastel', 'mirabethq', 'Zephyrine', 'Grimwald', 'Brakkenfell', 'Crooked Moon', '9f86d081884c7d65', 'hunter2horse', '192.168.178.23', 'quastel.example', 'fe80::', 'QUASTEL-PC', 'meet me at the', 'Kiesweg', 'J\u00f6rgen', '\u041c\u0438\u0440', 'authkey', 'DEADBEEFCAFE', '41424344', 'LoginFromCrash', 'universe01']
 def private(): return ['Zephyrine', '/tell Zephyrine meet me at the door', '[Zephyrine]: my password is hunter2horse', 'C:\\Users\\mirabethq\\Documents\\Kiesweg 7.txt', '/home/mirabethq/.steam/steam', 'login key 9f86d081884c7d659a2feaa0c55ad015', '-authkey 9f86d081884c7d659a2feaa0c55ad015', 'server 192.168.178.23:7010', 'mirabeth@quastel.example', 'QUASTEL-PC', 'Crooked Moon (cabal)', 'J\u00f6rgen', '\u041c\u0438\u0440', 'fe80::1c2b:3a4d:5e6f:7a8b', 'universe01.example:7000 LoginFromCrash', 'Grimwald the Brakkenfell']
 def put(root, name, data):
@@ -24,7 +24,7 @@ def make(root):
     out = os.popen('cd "%s" && find . -type f ! -path "./swlpad/reports/*" ! -name "*.exe" | LC_ALL=C sort | xargs -d "\\n" sha1sum' % root).read(); open(os.path.join(root, '../../..', 'before.txt'), 'w').write(out)
 def giant(root):
     r = random.Random(4); noise = bytes(r.randrange(256) for _ in range(1 << 20)); put(root, 'swlpad.log', b'12:34:56.789 game focus: 1\r\n' * 900000); put(root, 'ClientLog.txt', noise * 40); put(root, 'swlpad/logs/1.log', b'a' * 30000000); put(root, 'swlpad/logs/0.box', noise[:128]); put(root, 'swlpad/logs/0.crash.txt', noise); put(root, 'CrashLog.txt', b'\0' * 5000000); put(root, 'swlpad/addons/perf/frames.csv', b'time,ms\n' + b','.join([b'1'] * 9) * 3000000); put(root, 'swlpad/addons/perf/spikes.csv', b'time,ms\n' + b'1234.5,33.25,12\n' * 2000000); put(root, 'swlpad.ini', noise); put(root, 'swlpad/reports/said.txt', noise)
-def look(path, more):
+def look(path, more, only=False): # only: nothing but the private things, for test/logs.sh
     bad = 0; z = zipfile.ZipFile(path); assert z.testzip() is None; files = {n.split('/', 1)[1]: z.read(n) for n in z.namelist()}
     def ck(what, ok):
         nonlocal bad; print(('ok   ' if ok else 'FAIL ') + what); bad |= not ok
@@ -33,9 +33,11 @@ def look(path, more):
             t = b.decode(enc, 'replace').lower()
             for s in SECRET + [m for m in more if len(m) > 3]:
                 if s.lower() in t: ck('%s: "%s" is in it' % (n, s if s in SECRET else 'a name of this computer'), False)
+    if only: ck('nothing private in %d files' % len(files), not bad); return bad
     ck('nothing private in %d files' % len(files), not bad); t = files['report.txt'].decode(); has = lambda n, s: s.encode() in files.get(n, b'')
+    ck('the summary is on top, before all else', 0 < t.find('== Summary') < t.find('== What happened') and 'last game: crashed' in t and 'SWL-' in t.split('== What happened')[0]); ck('the timeline, and the boxes as they are', has('timeline.txt', 'crashed') and files.get('boxes/0.box', b'')[:7] == b'SWLBOX1'); ck('sums of the programs', re.search(r'swlpad_update\.exe: \d+ bytes.*[0-9a-f]{16}', t))
     ck('how the games ended', 'crashed, after 123 s, last picture at 120 s, zone 3030, came to: loaded graphics picture core world, code c0000005' in t and '1: ' in t and 'closed normally' in t); ck('the sentence, without the names', 'It broke when I opened the map with <name>' in t and '<mail>' in t); ck('this computer', all(s in t for s in ('processor: ', 'memory: ', 'disk of the game: ', 'Wine ')))
     ck('other DLLs', 'dxgi.dll' in t and 'physx' not in t.lower().split('== other dlls')[1].split('==')[0] and '1 with an unusual name' in t); ck('our log, in every encoding', all(has('logs/%d.log' % i, 'client reported a crash') and has('logs/%d.log' % i, 'config loaded: 3 layers') and has('logs/%d.log' % i, 'hooked') for i in range(4))); ck('the crash', has('crash/0.txt', 'at SecretWorldLegendsDX11.exe+5f070') and has('crash/0.txt', 'nvwgf2um.dll') and has('crash/0.txt', 'that is all of it'))
     ck("the client's own report", has('crash/CrashLog.txt', 'EIP:0045F070') and has('crash/CrashLog.txt', 'Access Violation (0xC0000005) in <folder>/SecretWorldLegendsDX11.exe') and has('crash/CrashLog.txt', 'NtWaitForSingleObject + 0xC')); ck('our lines of its log', has('client.txt', 'ui: started, potion icon 1') and b'data' not in files['client.txt'])
     ck('tables of Perf', has('perf/spikes.csv', '1.5,120.2,3030,') and has('perf/spikes.csv', '2.5,99,3030,text') and files['perf/frames.csv'].startswith(b'time,ms\n') and has('perf/frames.csv', '399999,')); ck('where it stood still', has('perf/hang.txt', 'ntdll+2f3c0(NtWaitForSingleObject)')); ck('settings', has('settings/swlpad.ini', 'Mode=1') and has('settings/swlpad.ini', 'AutoUpdate=0') and has('settings/perf-addon.ini', 'cores=1') and b'Name=' not in files['settings/swlpad.ini']); return bad
-if __name__ == '__main__': sys.exit({'make': lambda: make(sys.argv[2]), 'giant': lambda: giant(sys.argv[2]), 'look': lambda: look(sys.argv[2], sys.argv[3:])}[sys.argv[1]]())
+if __name__ == '__main__': sys.exit({'make': lambda: make(sys.argv[2]), 'giant': lambda: giant(sys.argv[2]), 'look': lambda: look(sys.argv[2], sys.argv[3:]), 'private': lambda: look(sys.argv[2], sys.argv[3:], True)}[sys.argv[1]]())

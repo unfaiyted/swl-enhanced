@@ -10,6 +10,7 @@
 #include "copies.h"
 #include "crashnote.h"
 #include "writer.h"
+#include "guests.h"
 
 static char g_dir[MAX_PATH];
 static void logf_(const char* f, ...) { va_list a; va_start(a, f); writer::line(f, a); va_end(a); } // into memory only: writer.h
@@ -32,7 +33,8 @@ typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
 static session::Box* g_box; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
-static bool carry() { return session::saver(g_box); } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
+static volatile DWORD g_first; // ms since the start, at the first picture
+static bool carry() { const bool soon = session::saver(g_box); if (writer::g_to && g_box && g_box->picture) { const DWORD now = GetTickCount() - g_born; if (!g_first) g_first = now | 1; guests::watch(g_dir, now - g_first, logf_); } return soon; } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
     if (g_box) { if (!g_box->picture) session::mark(g_box, steps::PICTURE); g_box->picture = (GetTickCount() - g_born) | 1; }

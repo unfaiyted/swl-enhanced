@@ -20,6 +20,7 @@
 #include "firstminute.h"
 #include "session.h"
 #include "writer.h"
+#include "guests.h"
 
 static CRITICAL_SECTION g_logLock; static volatile LONG g_lines;
 static void logf_(const char* f, ...) {
@@ -230,7 +231,7 @@ static bool fits(void* m) {
     if (g_fit) return g_fit > 0; static DWORD next, begun; DWORD now = GetTickCount(); if (!begun) begun = now; if ((LONG)(now - next) < 0) return false; next = now + 250;
     char kind[launch::PLACES]; double v[launch::PLACES]; char n[launch::NAME]; float want; int bad; for (int i = 0; i < launch::PLACES; i++) { launch::placeOf(i, n, sizeof n, &want); kind[i] = ask(m, n, &v[i]); }
     int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; session::mark(g_box, steps::FLASH); logf_("the launcher is as expected"); return true; }
-    static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("%s is at %.2f and not at %.2f: another launcher, nothing is done here", n, v[bad], want); g_fit = -1; InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
+    static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("another launcher, nothing is done here: %s is at %.2f and not at %.2f", n, v[bad], want); g_fit = -1; InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
     static bool told; if (!r && !told && now - begun > 30000) { told = true; logf_("the launcher's buttons cannot be read yet"); } return false;
 }
 static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
@@ -312,6 +313,7 @@ static void box(HWND fg, bool pad, WORD held, WORD pressed) {
     WORD key = pressed & launch::A ? VK_RETURN : pressed & launch::B ? VK_ESCAPE : pressed & (launch::LEFT | launch::UP) ? VK_LEFT : pressed & (launch::RIGHT | launch::DOWN) ? VK_RIGHT : 0; if (!key) return;
     GUITHREADINFO g = {}; g.cbSize = sizeof g; HWND to = GetGUIThreadInfo(GetWindowThreadProcessId(fg, 0), &g) && g.hwndFocus && (g.hwndFocus == fg || IsChild(fg, g.hwndFocus)) ? g.hwndFocus : fg; PostMessageW(to, WM_KEYDOWN, key, 1); PostMessageW(to, WM_KEYUP, key, 0xC0000001); logf_("message box: %s", key == VK_RETURN ? "confirmed" : key == VK_ESCAPE ? "Escape" : "the other button");
 }
+static bool others() { static DWORD first; const DWORD now = GetTickCount(); if (!first && g_drawn) first = now | 1; if (first) guests::watch(g_dir, now - first, logf_); return false; } // the writer's thread, every time round: programs of others in the launcher
 
 // Said by the controller's thread 5, 20 and 60 s after the window has come, and once more when the launcher has drawn nothing for 10 s: does it still draw, where does it stand, has our part found its Flash, is our panel there?
 static void witness(HWND w) {
@@ -321,7 +323,7 @@ static void witness(HWND w) {
     logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", IsHungAppWindow(w) ? "does not answer Windows" : "answers Windows"); }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
-    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ const HANDLE log = writer::open(p, alone); run::head(log, dir, id, "launcher"); writer::start(log); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
+    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ const HANDLE log = writer::open(p, alone); run::head(log, dir, id, "launcher"); writer::start(log, others); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
     snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_auto = autoNow(); g_showNews = newsNow(); g_start = g_startNow = startNow(); g_brief = g_start && firstminute::endedEarly(dir); g_ask = GetPrivateProfileIntA("Settings", "AskReport", 1, g_ini) && session::worthAsking(dir); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN

@@ -15,7 +15,7 @@ The installation itself fails: run it again with `-Report` on Windows, see [inst
 
 ## Codes
 
-Reports name what they think they have found. A code is a hint and no proof. Not every one is given yet; [logging.md](logging.md) says which. The list is the one in `src/codes.h`.
+Reports name what they think they have found. A code is a hint and no proof. `report.txt` has them in its summary, and `tools/diagnose` gives them when we read a report. The list is the one in `src/codes.h`.
 
 | Code | What it means | What helps |
 |---|---|---|
@@ -23,12 +23,16 @@ Reports name what they think they have found. A code is a hint and no proof. Not
 | SWL-102 | This is another version of the launcher than the one we know, so our part does nothing there. | Nothing to do: it comes back with a version of ours that knows this launcher |
 | SWL-103 | The launcher stopped drawing or stopped answering. | Close the launcher and open it again. If it stays, `Launcher=0` in `swlpad.ini` |
 | SWL-104 | Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows. | `Launcher=0` in `swlpad.ini`, and please a report |
+| SWL-105 | Windows has been on for more than 25 days, and versions of ours before 0.1.0-pre.12 do nothing then. | Restart Windows once ("Restart", not "Shut down"), or update: newer versions do not have this fault |
 | SWL-201 | The start stopped while a part of ours was being switched on. | Switch that part off in `swlpad.ini`; the report names it |
 | SWL-202 | The game crashed in the driver of the graphics card. | A newer or older driver of the graphics card |
 | SWL-203 | The game ended by itself, and nobody had asked it to. | A report with what happened before |
 | SWL-204 | A file of ours is gone, and a virus scanner has probably taken it. | Look into the history of the virus scanner, then install again |
 | SWL-205 | The files of ours are not all of the same version. | Install again with the same line, with the game closed |
 | SWL-206 | The game runs with DirectX 9, where nothing of ours can be drawn. | Choose DirectX 11 in the options of the launcher |
+| SWL-207 | A part of ours could not put everything back in time when it was switched off or replaced. | Restart the game once. If it comes again, please a report |
+| SWL-208 | Several starts in a row ended badly. | Start once without the mod (`-Remove`, your logs stay for a report), or go back to the version that worked: [install.md](install.md) |
+| SWL-209 | The game crashed in a part of ours. | Our fault: please a report. Until it is repaired, the version before |
 | SWL-301 | No controller was found. | See "The controller does nothing" above |
 | SWL-302 | The same controller comes twice, probably through Steam Input and directly. | Steam Input off for the game, or on and nothing else |
 | SWL-303 | A controller is there, but none of its buttons has done anything. | Another layout in Steam, or Steam Input off |
@@ -40,9 +44,11 @@ Reports name what they think they have found. A code is a hint and no proof. Not
 | SWL-502 | Reading from the disk took most of the loading time. | Close what else reads from that disk |
 | SWL-503 | The game had hardly any memory left. | Close other programs; lower the textures |
 | SWL-504 | Making shaders took most of the time. | The first visit to a place makes them; later ones do not |
+| SWL-505 | The game has used up most of the addresses a 32-bit program can have. | Restart the game when it suits you, after some hours or many zones |
+| SWL-506 | Shaders could not be made beforehand, so the first visit to a place can stutter. | The log says why: a full disk, a second game from the same folder, or a virus scanner. The next start tries again |
 | SWL-601 | Another program is hooked into the game, such as an overlay or a recorder. | Close that program for a try |
 | SWL-701 | This is another version of the game than the one we know, so some parts stay off. | Nothing to do: wait for a version of ours that knows this game |
 
 ## Nothing helps, or it crashed
 
-Press "Report a problem" in our panel in the game's launcher, or type `/padreport` and what happened in the game's chat. It makes one zip on your computer: on the desktop on Windows, in the game's folder under `swlpad/reports` on Linux. Nothing is sent. Look inside, and if you like, open an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose) and drag it in; everybody can read it there. Chat, account, characters and memory of the game are left out ([how](report.md)).
+Press "Report a problem" in our panel in the game's launcher, or type `/padreport` and what happened in the game's chat. It makes one zip on your computer: on the desktop on Windows, in the game's folder under `swlpad/reports` on Linux. Nothing is sent. Look inside, and if you like, open an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose) and drag it in; everybody can read it there. Chat, account, characters and memory of the game are left out ([how](report.md)). If neither the launcher nor the game can be used: [one line](install.md#logs-when-nothing-starts) for Windows, Linux or the Steam Deck.

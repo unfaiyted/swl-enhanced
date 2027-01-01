@@ -11,6 +11,7 @@
 #include <unordered_set>
 #include <vector>
 #include "forms.h"
+#include "phrases.h"
 namespace sieve {
 typedef std::string S; typedef const char* P;
 inline bool dig(char c) { return c >= '0' && c <= '9'; } inline bool let(char c) { return (c | 32) >= 'a' && (c | 32) <= 'z'; } inline bool hexd(char c) { return dig(c) || ((c | 32) >= 'a' && (c | 32) <= 'f'); } inline bool wordy(char c) { return dig(c) || let(c) || c == '_'; }
@@ -79,9 +80,17 @@ inline bool lineHead(const S& l) { // the first line of each log, exactly as run
 inline bool lineLog(S& s) { // swlpad.log and swlpad_launcher.log: the time, and then a form of ours. Perf puts its lines together from pieces, so there it is each word
     if (lineHead(s)) return true; if (!clock(s)) return false; const S at = s.substr(0, 13); S r = s.substr(13); if (open(r)) { s = at + r; return true; } size_t e; if (r[0] == '[' && (e = r.find("] ")) != S::npos) { const S who = r.substr(1, e - 1); S t = r.substr(e + 2); bool one = false; for (P a : kAddons) one = one || who == a; if (!one) return form(r); /* somebody else's addon can say anything */ if (open(t)) { s = at + "[" + who + "] " + t; return true; } return form(t) || form(r) || (who == "perf" && said(t)); } return form(r); }
 inline bool lineUpdate(S& s) { return lineHead(s) || open(s) || form(s) || (starts(s, "  ") && said(s)); } // swlpad\update.log
-inline bool lineClient(S& s) { // ClientLog.txt: only what our own interface has written, and of that nothing it hands to the DLL (settings, names, words of the player)
+inline S clockOf(const S& s) { S t = s.size() > 21 ? s.substr(12, 8) : ""; for (size_t i = 0; i < t.size(); i++) if (i == 2 || i == 5 ? t[i] != ':' : !dig(t[i])) return ""; return t.empty() || (s[20] != 'Z' && s[20] != ' ') ? "" : t + (s[20] == 'Z' ? "Z " : " "); } // "[2026-12-31 12:34:56Z #1] [ID:0] ...": the time of day, Z: of Greenwich
+inline S phrase(const S& text, const phrases::Phrase* p) { for (; p->has; p++) if (starts(text, p->has)) { S r = p->says; if (p->number) { const S t = text.substr(strlen(p->has)); size_t n = 0; while (n < t.size() && n < 9 && dig(t[n])) n++; r += " " + (n ? t.substr(0, n) : S("not known")); } return r; } return ""; } // somebody else's line becomes a sentence of ours, and nothing of it stays but a number
+inline bool lineNet(S& s) { // ClientLog.txt: what the client says about its connection, without the names and addresses of servers
+    const size_t e = s.find("] [ID:"); if (s[0] != '[' || e == S::npos || e > 40) return false; const size_t from = s.find("] ", e + 2), at = s.find(" - ", e); if (from == S::npos || at == S::npos || at - from > 60) return false; const S who = s.substr(from + 2, at - from - 2); bool level = false; for (P l : {"ERROR: ", "IMPORTANT: ", "WARNING: ", "FATAL: ", "INFO: "}) if (starts(who, l)) { level = true; for (size_t i = strlen(l); i < who.size(); i++) if (!wordy(who[i]) && who[i] != '.') return false; } if (!level) return false; // chat has another head
+    const S r = phrase(s.substr(at + 3), phrases::CLIENT); if (r.empty()) return false; s = clockOf(s) + "net: " + r; return true; }
+inline bool lineFuncom(S& s) { // Patcher.log of Funcom's launcher: did it reach its servers? Only the sentences of phrases.h
+    const size_t e = s.find("] [ID:"), at = s.find("] [", e == S::npos ? 0 : e + 2); if (s[0] != '[' || e == S::npos || e > 40 || at == S::npos) return false; const size_t to = s.find("] ", at + 3); if (to == S::npos || to - at > 40) return false; S t = s.substr(to + 2); if (starts(t, ": ")) t = t.substr(2); const S r = phrase(t, phrases::LAUNCHER); if (r.empty()) return false; s = clockOf(s) + "launcher: " + r; return true; }
+inline bool lineClient(S& s) { // ClientLog.txt: only what our own interface has written, and of that nothing it hands to the DLL (settings, names, words of the player), and what the client says about its connection
+    if (lineNet(s)) return true;
     size_t e = s.find("] [ID:"), k = e; if (s[0] != '[' || e == S::npos || e > 40) return false; for (k += 6; k < s.size() && dig(s[k]);) k++; static const char pre[] = "] WARNING: Scaleform.SwlPad - "; if (s.compare(k, sizeof pre - 1, pre)) return false; S t = s.substr(k + sizeof pre - 1);
-    if (open(t, true)) { s = "ui: " + t; return true; } for (P f : kForms) if (!strncmp(f, "UI ", 3) && starts(t, f + 3) && said(t.substr(strlen(f + 3)))) { s = "ui: " + t; return true; } return false; }
+    if (open(t, true)) { s = clockOf(s) + "ui: " + t; return true; } for (P f : kForms) if (!strncmp(f, "UI ", 3) && starts(t, f + 3) && said(t.substr(strlen(f + 3)))) { s = clockOf(s) + "ui: " + t; return true; } return false; }
 inline bool place(const S& t) { // where code stands: 45f070, ?1a20000+30, ntdll+2f3c0 or ntdll+2f3c0(NtWait...)
     size_t i = 0; const size_t plus = t.find('+'); if (t[0] == '?') i = 1; auto hex = [&](size_t a, size_t b) { if (b <= a || b - a > 8) return false; for (; a < b; a++) if (!hexd(t[a])) return false; return true; }; if (plus == S::npos) return hex(i, t.size());
     size_t end = t.find('('); if (end != S::npos) { if (t.back() != ')' || t.size() - end > 60) return false; for (size_t k = end + 1; k + 1 < t.size(); k++) if (!wordy(t[k]) && !strchr("@?$", t[k])) return false; } else end = t.size();
