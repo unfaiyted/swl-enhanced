@@ -54,3 +54,19 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 - Seen on 2026-12-31: "Press O to open the Emote Window, and click "Spit" to spit into the pool!" stands there unchanged, only Circle "close" is ours.
 - Wanted: our button instead of the key (Options + D-pad left opens the emotes, see controls.md) and "choose" instead of "click". Better still, one button in the hint itself that opens the emotes.
 - Find out why this one was missed, and go through all hints of the game that name a key or a click, not only this one. The game may put in the key itself from the player's settings, so a changed key has to be recognised too.
+
+## When the game's servers are back: a README for every kind of player
+
+Asked for on 2026-12-31, after feedback from a reader: too much detail, and it looks like a mod for controllers only. Most players will
+probably use mouse and keyboard, and for them the speed, the looks and the addons are the main thing.
+
+- **New order at the top:** faster and smoother first, then the addons (Perf, Looks and the others), then the ways to play, with the
+  controller as one of them: the game's own controls, our hotbars with mouse and keyboard, the mouse as in The Secret World, a controller.
+- **Stays:** the numbers for speed and the pictures we have.
+- **Moves to files in `docs/`,** with one link each: what the install line does, test versions, installing by hand, when it asks GitHub,
+  building it yourself, most of the table of problems. In the README stay the install line, how to take it out, and the first steps.
+- **New pictures and clips without a controller,** taken in the game: the addons window with Perf and Looks, the question "How do you want
+  to play?", our hotbars and the page for their keys, the extra hotbars beside the game's own bar, moving things on the screen with the
+  mouse, the launcher panel. No names of characters, no chat.
+- **The stage and the director** ([showcase.md](showcase.md)) know only scenes for the controller: add scenes for the other ways to play.
+- **Every clip says which way to play it shows,** so that nobody takes the cross hotbar for the only one.

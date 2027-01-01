@@ -11,7 +11,7 @@
 | Steam as a Flatpak, on other systems | Its two usual folders are looked at. Not tried |
 | Updating | The button in the launcher and "Update automatically" need no terminal, so they should work in the gaming mode. Not tried. The line to paste, shown if an update fails, needs the desktop mode |
 | The built-in controls | See below. The most uncertain part |
-| Buttons in our pictures | PlayStation shapes. On the Deck: Cross is A, Circle is B, Square is X, Triangle is Y, L1/R1 and L2/R2 have the same names |
+| Buttons in our pictures | By themselves they fit the controller, so A, B, X and Y are expected on the Deck; not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`. PlayStation shapes there mean that the mod does not see the Deck as an Xbox-style controller |
 | Speed | The switches in Perf were measured on a desktop computer only |
 
 ## Steam Input: on, for the built-in controls
