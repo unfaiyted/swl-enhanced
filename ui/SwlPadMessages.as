@@ -31,7 +31,7 @@ class SwlPadMessages {
     static function place(c:MovieClip, x:Number, y:Number, k:Number, at:Object):Void {
         if (c._parent == undefined) return; var o:Object = c.swlmoved; if (o == undefined) { if (x == 0 && y == 0 && k == 1) return; o = {}; c.swlmoved = o; }
         if (o.x == undefined || Math.abs(c._x - o.x) > .2) o.bx = c._x; if (o.y == undefined || Math.abs(c._y - o.y) > .2) o.by = c._y; if (o.s == undefined || Math.abs(c._xscale - o.s) > .2) o.bs = c._xscale; // the game has put it somewhere anew
-        var f:Number = o.bs / 100; c._xscale = c._yscale = o.bs * k; c._x = o.bx + x + at.x * f * (1 - k); c._y = o.by + y + at.y * f * (1 - k); o.x = c._x; o.y = c._y; o.s = c._xscale;
+        var f:Number = o.bs / 100; var s:Number = o.bs * k; var tx:Number = o.bx + x + at.x * f * (1 - k); var ty:Number = o.by + y + at.y * f * (1 - k); if (Math.abs(c._xscale - s) > .05) c._xscale = c._yscale = s; if (Math.abs(c._x - tx) > .06) c._x = tx; if (Math.abs(c._y - ty) > .06) c._y = ty; o.x = c._x; o.y = c._y; o.s = c._xscale; // what stands right is not set again: the client would draw it anew each time
     }
 
     // ---- subtitles: ProjectUtils.Show2DText of the game makes a clip Layer2DText_<number> for each, at the bottom of the screen ----

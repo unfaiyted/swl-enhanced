@@ -54,7 +54,7 @@ class SwlPadFrames {
     // ---- how they are ----
     function read(f:Object):Void {
         f.fresh = false; reads++; var c:Object = f.who; var S:Object = _global.Enums.Stat; var most:Number = c.GetStat(S.e_Life, 2); var some:Boolean = c != undefined && (most > 0 || f.n == 1); if (trying && !some) { sample(f); return; } f.fake = false; f.shown = some; if (!some) return;
-        if (f.n && (f.anew || host.tick % RESCAN == 4 || host.tick - f.titled >= RESCAN || host.tick < f.titled)) { f.titled = host.tick; title(f, c); f.anew = f.called == "???" && host.tick - f.from < RESCAN; } /* the slow look always, and while the client has no name yet whatever it says in the first moment */ if (!(most > 0)) { life(f, -1, 0, 0, false); shields(f, 0, 0, 0); return; } // somebody without health, such as a shopkeeper
+        if (f.n && (f.anew || host.tick % RESCAN == 12 || host.tick - f.titled >= RESCAN || host.tick < f.titled)) { f.titled = host.tick; title(f, c); f.anew = f.called == "???" && host.tick - f.from < RESCAN; } /* the slow look always, and while the client has no name yet whatever it says in the first moment */ if (!(most > 0)) { life(f, -1, 0, 0, false); shields(f, 0, 0, 0); return; } // somebody without health, such as a shopkeeper
         var hp:Number = Math.max(0, c.GetStat(S.e_Health, 2)); if (isNaN(hp)) hp = 0; var more:Number = c.GetStat(S.e_BarrierHealthPool, 2); if (!(more > 0)) more = 0; life(f, hp, most, more, f.n ? c.IsDead() == true : SwlPadParty.dead(c));
         if (f.n == 0 || f.id.length && f.key.IsPlayer()) { var kind:Number = c.GetStat(S.e_PlayerAegisShieldType, 2); var A:Object = _global.Enums.AegisTypes; var top:Number = c.GetStat(S.e_PlayerAegisShieldStrengthMax, 2); var left:Number = c.GetStat(S.e_PlayerAegisShieldStrength, 2); shields(f, kind > 0 && top > 0 && left > 0 ? Math.min(1, left / top) : 0, kind == A.e_AegisPink ? 1 : kind == A.e_AegisBlue ? 2 : 4, 0); return; }
         var on1:Number = c.GetStat(S.e_CurrentPinkShield, 2); var on2:Number = c.GetStat(S.e_CurrentBlueShield, 2); var on3:Number = c.GetStat(S.e_CurrentRedShield, 2); if (!(on1 > 0 || on2 > 0 || on3 > 0)) { shields(f, 0, 0, 0); return; } // an enemy may carry three, one after the other
@@ -140,13 +140,13 @@ class SwlPadFrames {
     function below():Void { points.seat(line._x, line._y + (points.how != SwlPadPoints.LINES ? 0 : ratio >= 0 ? SwlPadPoints.DOWN : -1), line._xscale / 100); }
 
     function always():Void { // every frame
-        game(false); if (looking || host.tick % 6 == 1) whom(); if (host.tick % RESCAN == 4) me.fresh = foe.fresh = true; if (points.due || (!known && used[2] && host.tick % RESCAN == 4)) xp(); if (host.tick % 60 == 9) me.turned = foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
+        game(false); if (looking || host.tick % 6 == 1) whom(); var t:Number = host.tick; if (t % RESCAN == 4) me.fresh = true; else if (t % RESCAN == 12) foe.fresh = true; /* never both in one step */ if (points.due || (!known && used[2] && host.tick % RESCAN == 4)) xp(); if (t % 60 == 9) me.turned = true; else if (t % 60 == 39) foe.turned = true; frame_(); // the slow looks are for whatever the game does not announce
         if (host.tick % 6 == 3) { if (me.mc._visible) times(me); if (foe.mc._visible) times(foe); }
     }
     function under(f:Object):Boolean { // one of our windows lies over it: it would shine through
         if (trying || open || !SwlPadTrack.covered(host.shown)) return false; var w:Object = host.screens[host.shown].mc.getBounds(_root); var x:Number = f.mc._x; var y:Number = f.mc._y; var h:Number = W / 2 * f.mc._xscale / 100; return x - h < w.xMax && x + h > w.xMin && y < w.yMax && y + H * f.mc._yscale / 100 > w.yMin;
     }
     function frame_():Void {
-        for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; if (!used[i]) { if (f.mc._visible) f.mc._visible = false; f.shown = false; continue; } if (f.fresh) read(f); if (f.turned) gather(f); var see:Boolean = f.shown && !under(f); if (f.mc._visible != see) f.mc._visible = see; if (f.ghost > f.part) { f.ghost = Math.max(f.part, f.ghost - Math.max(.004, (f.ghost - f.part) * .1)); f.trail._xscale = 100 * f.ghost; } } // what was just lost fades away
+        for (var i:Number = 0; i < 2; i++) { var f:Object = all[i]; if (!used[i]) { if (f.mc._visible) f.mc._visible = false; f.shown = false; continue; } if (f.fresh) read(f); if (f.turned) gather(f); var see:Boolean = f.shown && (host.shown == 0 || !under(f)); if (f.mc._visible != see) f.mc._visible = see; if (f.ghost > f.part) { f.ghost = Math.max(f.part, f.ghost - Math.max(.004, (f.ghost - f.part) * .1)); f.trail._xscale = 100 * f.ghost; } } // what was just lost fades away
     }
 }

@@ -18,9 +18,9 @@ class SwlPadPopup {
     static function message(s:String):Void { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit(s, 0); }
 
     function tick():Void {
-        SwlPadLeave.look(host); n = getTimer(); // the window itself ends aiming, so remember how it was just before
+        if (SwlPadLeave.until != 0) SwlPadLeave.look(host); n = getTimer(); // the window itself ends aiming, so remember how it was just before
         var was:Object = now; if (now != undefined && !now.alive()) { if (back > 0 && toldAt == 0) SwlPadBar.say("popup: the window closed " + (n - back) + " ms after going back to aiming, aiming " + CharacterBase.IsInReticuleMode()); now.end(false); now = undefined; }
-        if (now == undefined) { if (host.tick % SwlPadRota.often(6) == 0 && prompt.find()) now = prompt; else if (loot.find()) now = prompt.find() ? prompt : loot; else if (host.tick % 30 == 0 && again.find()) now = again; else if (host.tick % 30 == 0 && sizes.find()) now = sizes; if (now != undefined) start(); } // loot is waited for with a button in hand, the others can take a tenth of a second
+        if (now == undefined) { var t:Number = host.tick; if (t % (SwlPadRota.fight ? 12 : 6) == 1 && prompt.find()) now = prompt; /* at steps of their own, none together with what the hotbar holds */ else if (_root["lootcontroller"]["m_LootBags"].length > 0 ? loot.find() : (loot.told = false)) now = prompt.find() ? prompt : loot; else if (t % 30 == 10 && again.find()) now = again; else if (t % 30 == 20 && sizes.find()) now = sizes; if (now != undefined) start(); } // loot is waited for with a button in hand, the others can take a tenth of a second
         else if ((now == again || now == sizes) && (prompt.find() || loot.find())) { if (open) leave(); now.end(false); now = prompt.find() ? prompt : loot; start(); } // the game comes first, ours asks again afterwards
         else if (now == prompt && !open && (later || !now.ready()) && loot.find()) { now.end(false); now = loot; start(); } // loot does not wait for a window that is waiting itself
         if (now == undefined) { if (was == undefined) remind(); else { plate._visible = small._visible = false; if (open) leave(); else if (was.ours()) aim(); } return; }
@@ -50,7 +50,7 @@ class SwlPadPopup {
     }
     function asks():Boolean { var a:Object = host.screens[10].ask; return a.now != undefined && a.now.d.m_Window._visible == true; } // yes / no questions wait while you aim
     function remind():Void {
-        if (host.shown != 0 || !CharacterBase.IsInReticuleMode() || !asks()) { if (plate._visible) plate._visible = false; return; } var was:Object = now; now = waiting; draw(); now = was;
+        if (host.shown != 0 || !SwlPadRota.aims || !asks()) { if (plate._visible) plate._visible = false; return; } var was:Object = now; now = waiting; draw(); now = was;
     }
     function press(b:Number):Void { if (now != undefined) now.press(b); if (open && now != undefined) draw(); }
     function beside():Void { // for windows whose tooltips would cover a line below: a small column at the left, or at the right if there is no room

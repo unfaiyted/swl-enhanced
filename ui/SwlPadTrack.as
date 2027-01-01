@@ -50,8 +50,9 @@ class SwlPadTrack {
     // For whatever the game does not announce there is a slow look, one small piece at a time: first which quests there are, then the goals of one after the other. Distance and time go on as ever.
     static var SETTLE:Number = 2500; static var REST:Number = 4000; static var USED:Array = ["Show", "Sort", "Others", "Steps", "Max", "Distance", "HandIn"];
     function onQuests():Void { stale = true; calm = getTimer() + SETTLE; SwlPadQuestData.rev++; }
+    var setOf:Object; var set_:String;
     function around():String { // everything else the list depends on, all of it cheap
-        var s:String = SwlPadQuestData.tracked() + "|" + (covered(host.shown) && trying != true) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
+        var s:String = SwlPadQuestData.tracked() + "|" + (covered(host.shown) && trying != true) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; if (setOf !== SwlPadCfg.nums) { setOf = SwlPadCfg.nums; set_ = ""; for (i = 0; i < USED.length; i++) set_ += "|" + SwlPadCfg.num("Quests." + USED[i]); } s += set_; // read again when a setting has changed
         var a:Array = SwlPadPost.rows().concat(SwlPadFound.rows()); for (i = 0; i < a.length; i++) s += "|" + a[i].id + a[i].name; var n:Number = SwlPadQuestData.waiting(); if (n > 0) { var r:Object = SwlPadTurnIn.row(); s += "|" + n + SwlPadTurnIn.busy + r.name + r.turn + r.pay; } return s;
     }
     function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
