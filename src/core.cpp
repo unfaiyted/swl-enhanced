@@ -229,7 +229,7 @@ static void sendState(int side, const pad::Menu& menu) { // written only when so
     g_screen = menu.light ? 0 : menu.open;
     static unsigned told, given; static LONG ticket; unsigned line = addons::g_line; if (line != given) { // first the lines, then the number that makes the UI read them
         static char xml[8192]; char p[MAX_PATH + 64]; int len = addons::lines(xml, sizeof xml); uiFile(p, "say.xml"); given = line; ticket = store::file(store::SAY, p, xml, len); }
-    if (told != given && store::landed(store::SAY, ticket)) told = given; barThere(); if (store::g_second) return; // state.xml belongs to the other game
+    if (told != given && store::landed(store::SAY, ticket)) told = given; barThere(); if (store::second()) return; // state.xml belongs to the other game
     g_sendNow = false; static char was[460]; char s[460]; int n; pad::writeState(s, sizeof s, side, menu, g_cfgId, g_used.count, g_used.last(), told, chat::g_told, typing::state(), typing::publish(), g_hit, g_link, direct::report(), g_page, place::g_who.up, mouse::told(GetTickCount()), hand::g_stage.live, early::shaders(GetTickCount()), pad::pictures(g_cfg.pictures, g_kind), g_pick.told(g_connected)); if (!strcmp(s, was)) return;
     char path[MAX_PATH + 64]; uiFile(path, "state.xml");
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_ALWAYS, 0, 0);
@@ -690,7 +690,7 @@ extern "C" { extern __declspec(dllexport) const int swlpad_abi = CORE_ABI; } // 
 extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     if (h->abi != SWLPAD_ABI) return 0;
     g_host = h; logf_ = h->log; snprintf(g_ini, sizeof g_ini, "%sswlpad.ini", h->dir); g_started = GetTickCount();
-    if (!store::start(g_ini, logf_)) { logf_("core: could not start (%lu)", GetLastError()); return 0; }
+    store::g_lives = [] { const HWND w = g_picWnd; return !w || IsWindow(w); }; if (!store::start(g_ini, logf_)) { logf_("core: could not start (%lu)", GetLastError()); return 0; }
     addons::g_live = live; hand::g_order = toSmall; dev::start(devFacts, coreHolds, devMode, devReload); padreport::start(h->dir); outside::start(h->dir); addons::start(h->dir, logf_); freshStart(); cursor::start(importSlot, pokeSlot, [] { return g_ptr != PTR_GAME && !(g_cfg.showMouse && mouse::away()); }, [] { return (g_cfg.showMouse || g_desk || g_deskOn) && mouse::wanted(g_focused); }, logf_); noattack::start(TAG, logf_); classic::start(logf_); mouse::start(importSlot, pokeSlot, h->lastRecentre, TAG, logf_); { char a[MAX_PATH + 64], b[MAX_PATH + 64]; uiFile(a, "chat.xml"); uiFile(b, "chatall.xml"); chat::start(a, b, logf_); uiFile(a, "wells.xml"); wells::start(a, logf_); uiFile(a, "marks.xml"); marks::start(a, logf_); sweep::start(logf_); uiFile(a, "typed.xml"); typing::start(a, importSlot, pokeSlot, coreHolds, TAG, logf_); typing::g_due = order::run; } early::start(logf_); veil::start(logf_); share::start(logf_); direct::start(logf_); zoom::start(logf_); keep::start(logf_); gone::start(logf_); parked::start(logf_); legacy::start(logf_); roll::start(logf_); level::start(logf_); dress::start(logf_); place::start(logf_); loot::start(logf_);
 #ifndef CORE_FAILS // for test/reload.sh
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
