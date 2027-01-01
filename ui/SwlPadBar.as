@@ -147,7 +147,7 @@ class SwlPadBar {
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); SwlPadState.hear(this, a); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
-        SwlPadState.used(this, a, u);
+        if (u != uses) SwlPadState.used(this, a, u);
         var end:String = presses != undefined && n > presses ? a.k.substr(14, 2) : ""; var esc:Boolean = end == "99" || end == "98"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
             if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
