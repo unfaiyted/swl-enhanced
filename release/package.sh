@@ -8,7 +8,7 @@ SWL_VERSION="$V" ./build.sh; rm -rf build/bare; ui/bare.sh build/bare; rm -rf "$
 cp build/faultrep.dll build/swlpad_core.dll build/swlpad_launcher.dll build/swlpad_update.exe build/swlpad.ini build/swlpad.version "$P/mod/"; cp -r build/bare "$P/mod/ui/SwlPad"
 mkdir "$P/mod/addons"; for a in addons/*/; do case $a in addons/stage/|addons/scenes/) continue;; esac; cp -r "build/addons/$(basename "$a")" "$P/mod/addons/"; done
 cp install.sh keys.sh where.sh release/directx.sh ui/addgame.sh ui/addgame.cs ui/addfonts.py ui/addicons.py ui/addmapicons.py ui/addmaps.py "$P/tools/"
-cp release/install.sh install.ps1 release/remove.ps1 release/WINDOWS-*.cmd CHANGELOG.md "$P/"; sed "s/@VERSION@/$V/" release/README.txt > "$P/README.txt"; cp build/swlpad.version "$P/VERSION"
+cp release/install.sh install.ps1 release/remove.ps1 CHANGELOG.md "$P/"; python3 -I release/line.py "$P" "$V"; sed "s/@VERSION@/$V/" release/README.txt > "$P/README.txt"; cp build/swlpad.version "$P/VERSION"
 cp release/licences/*.txt "$P/licences/"; cp LICENSE "$P/licences/swlpad.txt"; sed -n '/^\* Copyright (C)/,/SOFTWARE\.$/s/^\* \{0,1\}//p' third_party/lua/LICENSE > "$P/licences/lua.txt"
 (cd "$P" && find . -type f ! -name SHA256SUMS | sed 's#^\./##' | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS)
 python3 -I release/check.py "$P"

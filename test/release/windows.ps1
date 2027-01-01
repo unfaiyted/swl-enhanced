@@ -240,10 +240,31 @@ try {
         Ok 'and all is as before' (Get-State $game) $with
     }
 
-    if ($windows) { # a double click, on files marked as downloaded, with the rule for scripts that Windows comes with
+    if ($windows) { # a double click. First on files marked as downloaded, and with the rule for scripts that Windows comes with: nothing may start
         Get-ChildItem -LiteralPath $Package -Recurse -File | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream 'Zone.Identifier' -Value "[ZoneTransfer]`r`nZoneId=3" }
         $rule = $env:PSExecutionPolicyPreference
-        $env:PSExecutionPolicyPreference = 'Restricted'
+        $closed = Get-State $game
+        foreach ($r in 'Restricted', 'AllSigned', 'RemoteSigned') {
+            $env:PSExecutionPolicyPreference = $r
+            foreach ($n in @(@('install', $(if ([IO.File]::ReadAllText((Join-Path $Package 'VERSION')).Contains('-')) { '-Pre' } else { 'iex' })), @('remove', '-Remove'), @('report', '-Report'))) {
+                Ok "${r}: WINDOWS-$($n[0]) does not start the script" (Run-Cmd (Join-Path $Package "WINDOWS-$($n[0]).cmd") "-Quiet -Native -Game `"$game`"") 1
+                Ok 'says so, and that nothing was changed' ([bool]("$($script:out)" -match 'Windows does not let this script run on this computer.+Nothing was changed')) $true
+                $line = @($script:out | Where-Object { $_ -match '^(irm |& \(\[scriptblock\])' })
+                Ok 'shows one line to paste, whole' ($line.Count -eq 1 -and $line[0].Contains('https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1') -and $line[0].EndsWith($n[1])) $true
+                $wrong = $null
+                [void][Management.Automation.Language.Parser]::ParseInput("$line", [ref]$null, [ref]$wrong)
+                Ok 'which PowerShell can read' (@($wrong).Count) 0
+            }
+        }
+        Ok 'nothing was changed' (Get-State $game) $closed
+        Ok 'no report was written' ([IO.File]::Exists((Join-Path $Package 'swlpad-report.txt'))) $false
+        Ok 'the mark of the script is left alone' ([bool](Get-Item -LiteralPath (Join-Path $Package 'install.ps1') -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue)) $true
+
+        # Where scripts from this computer may run, and the script came without the mark, as some programs unpack it
+        $text = [IO.File]::ReadAllBytes((Join-Path $Package 'install.ps1'))
+        [IO.File]::Delete((Join-Path $Package 'install.ps1'))
+        [IO.File]::WriteAllBytes((Join-Path $Package 'install.ps1'), $text)
+        $env:PSExecutionPolicyPreference = 'RemoteSigned'
         Ok 'WINDOWS-install installs, also without the helper' (Run-Cmd (Join-Path $Package 'WINDOWS-install.cmd') "-Quiet -Native -Game `"$game`"") 0
         Ok 'says how to reach the settings' ([bool]("$($script:out)" -match '/pad in the chat')) $true
         $marked = @(Get-ChildItem -LiteralPath $game -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue })
@@ -254,6 +275,7 @@ try {
         Ok 'WINDOWS-remove removes' (Run-Cmd (Join-Path $Package 'WINDOWS-remove.cmd') "-Quiet -Game `"$game`"") 0
         Ok 'and all is as before' (Get-State $game) $with
         Ok 'WINDOWS-install fails when that is not the game' (Run-Cmd (Join-Path $Package 'WINDOWS-install.cmd') "-Quiet -Game `"$top`"") 1
+        Ok 'and does not say that it was the rule for scripts' ([bool]("$($script:out)" -match 'does not let this script run')) $false
         $env:PSExecutionPolicyPreference = $rule
         $alone = Join-Path $top 'started inside the zip'
         [void](New-Item -ItemType Directory -Path $alone)

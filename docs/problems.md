@@ -11,6 +11,8 @@
 | One of our windows misbehaves | Most can be switched off one by one in the settings; the game's own window then opens again |
 | The game's ability bar or chat stays hidden after removing | `/setoption ability_bar_visibility true` and `/setoption chat_group_windows_force_off false` in the chat |
 
+`WINDOWS-install` says that Windows does not let the script run: that is the usual setting. Leave it as it is, and paste the line that it shows into PowerShell.
+
 The installation itself fails: run it again with `-Report` on Windows, see [install.md](install.md#test-versions). What Windows may say about our files: [README.txt of the download](../release/README.txt).
 
 ## Nothing helps, or it crashed

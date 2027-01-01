@@ -16,7 +16,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
       -Helper            also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
       -Game "D:\Games\Secret World Legends"
 
-  In an unpacked download: double-click WINDOWS-install.cmd, or .\install.ps1 with the same words behind it.
+  In an unpacked download, if Windows lets scripts run: double-click WINDOWS-install.cmd, or .\install.ps1 with the same words behind it.
 
 It needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else, and changes no settings of Windows.
 What it downloads is one file of a release and its checksum, both from GitHub; nothing about you, the computer or the game is sent.
