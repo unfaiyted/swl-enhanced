@@ -19,6 +19,10 @@
 
 The installation itself fails: run it again with `-Report` on Windows, see [install.md](install.md#test-versions). What Windows may say about our files: [README.txt of the download](../release/README.txt).
 
+## In the game: "If something is wrong"
+
+A page of the settings with the controller ("Something wrong"), and the last lines of the settings with mouse and keyboard. It has the report, the address of this page, and "Back to the usual settings": every setting and button as it was at first. You are asked before. With the controller you can take it back while you stay on that line. Your hotbars, the addons and the places of things on the screen stay as they are. `/padhelp` names the address, too.
+
 ## Codes
 
 Reports name what they think they have found. A code is a hint and no proof. Not every one is given yet; [logging.md](logging.md) says which. The list is the one in `src/codes.h`.

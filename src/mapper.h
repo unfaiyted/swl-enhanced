@@ -84,6 +84,7 @@ inline int vkFromName(const char* s) {
     return 0;
 }
 inline bool parseBind(const char* in, Bind* out) {
+    for (auto& w : kWords) if (ieq(in, w.word)) { const int i = gameKey(w.id); parseBind(kGame[i].key, out); out->as = (unsigned char)(NAMED | (i + 1)); return true; }
     Bind b = {}; char s[64]; snprintf(s, sizeof s, "%s", in); char* key = s;
     for (char* p; (p = strchr(key, '+')) && p[1]; key = p + 1) {
         *p = 0;
@@ -179,7 +180,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
             if (!*v) continue;
             Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
-            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
+            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE || k.as)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
             if (sec >= PAGES) { if (hold || !slot(b)) log("config: %s does not belong on a page of the hotbar", s); else c->page[(sec - PAGES) / 2][(sec - PAGES) % 2][b] = k; continue; }
             Layer& L = sec == FRONT ? c->front : c->layer[sec]; (hold ? L.hold : L.tap)[b] = k;
         }
