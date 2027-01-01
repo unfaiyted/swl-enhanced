@@ -43,7 +43,7 @@ class SwlPadFrames {
     // ---- whom ----
     function follow(f:Object, c:Object, id:String, key:ID32):Void {
         var o:Object = f.who; if (o != undefined) { o.SignalStatChanged.Disconnect(f.stat, f); o.SignalBuffAdded.Disconnect(f.buff, f); o.SignalBuffUpdated.Disconnect(f.buff, f); o.SignalBuffRemoved.Disconnect(f.buff, f); if (f == me) { o.SignalOffensiveTargetChanged.Disconnect(f.aim, f); o.SignalDefensiveTargetChanged.Disconnect(f.aim, f); } }
-        f.who = c; f.id = id; f.key = key; f.snap = true; f.first = 0; f.fresh = f.turned = true; if (f == me) points.due = true; if (c == undefined) return; var self:SwlPadFrames = this; if (f.stat == undefined) { f.stat = function(which) { f.fresh = true; if (f.n == 0) self.points.heard(which); }; f.buff = function() { f.turned = true; }; f.aim = function() { self.looking = true; }; }
+        f.who = c; f.id = id; f.key = key; f.snap = f.anew = true; f.first = 0; f.fresh = f.turned = true; if (f == me) points.due = true; if (c == undefined) return; var self:SwlPadFrames = this; if (f.stat == undefined) { f.stat = function(which) { f.fresh = true; if (f.n == 0) self.points.heard(which); }; f.buff = function() { f.turned = true; }; f.aim = function() { self.looking = true; }; }
         c.SignalStatChanged.Connect(f.stat, f); c.SignalBuffAdded.Connect(f.buff, f); c.SignalBuffUpdated.Connect(f.buff, f); c.SignalBuffRemoved.Connect(f.buff, f); if (f == me) { c.SignalOffensiveTargetChanged.Connect(f.aim, f); c.SignalDefensiveTargetChanged.Connect(f.aim, f); }
     }
     function whom():Void {
@@ -54,7 +54,7 @@ class SwlPadFrames {
     // ---- how they are ----
     function read(f:Object):Void {
         f.fresh = false; reads++; var c:Object = f.who; var S:Object = _global.Enums.Stat; var most:Number = c.GetStat(S.e_Life, 2); var some:Boolean = c != undefined && (most > 0 || f.n == 1); if (trying && !some) { sample(f); return; } f.fake = false; f.shown = some; if (!some) return;
-        if (f.n) title(f, c); if (!(most > 0)) { life(f, -1, 0, 0, false); shields(f, 0, 0, 0); return; } // somebody without health, such as a shopkeeper
+        if (f.n && (f.anew || host.tick - f.titled >= RESCAN || host.tick < f.titled)) { f.anew = false; f.titled = host.tick; title(f, c); } if (!(most > 0)) { life(f, -1, 0, 0, false); shields(f, 0, 0, 0); return; } // somebody without health, such as a shopkeeper
         var hp:Number = Math.max(0, c.GetStat(S.e_Health, 2)); if (isNaN(hp)) hp = 0; var more:Number = c.GetStat(S.e_BarrierHealthPool, 2); if (!(more > 0)) more = 0; life(f, hp, most, more, f.n ? c.IsDead() == true : SwlPadParty.dead(c));
         if (f.n == 0 || f.id.length && f.key.IsPlayer()) { var kind:Number = c.GetStat(S.e_PlayerAegisShieldType, 2); var A:Object = _global.Enums.AegisTypes; var top:Number = c.GetStat(S.e_PlayerAegisShieldStrengthMax, 2); var left:Number = c.GetStat(S.e_PlayerAegisShieldStrength, 2); shields(f, kind > 0 && top > 0 && left > 0 ? Math.min(1, left / top) : 0, kind == A.e_AegisPink ? 1 : kind == A.e_AegisBlue ? 2 : 4, 0); return; }
         var on1:Number = c.GetStat(S.e_CurrentPinkShield, 2); var on2:Number = c.GetStat(S.e_CurrentBlueShield, 2); var on3:Number = c.GetStat(S.e_CurrentRedShield, 2); if (!(on1 > 0 || on2 > 0 || on3 > 0)) { shields(f, 0, 0, 0); return; } // an enemy may carry three, one after the other
@@ -71,7 +71,7 @@ class SwlPadFrames {
         if (part == f.sPart && which == f.sWhich && next == f.sNext) return; draws++; f.sPart = part; f.shield._visible = part > 0; f.shield._xscale = 100 * part; if (which != f.sWhich && part > 0) dye(f.shield, SHIELDS[which >> 1]); f.sWhich = which;
         if (next != f.sNext) { SwlPadArt.wipe(f.dots); var x:Number = W / 2 - 9; for (var i:Number = 2; i > 0; i--) if (next & (1 << i)) { SwlPadArt.box(f.dots, x, -4, 7, 7, 1.5, SwlPadArt.GROUND, 100); SwlPadArt.box(f.dots, x + 1, -3, 5, 5, 1, SHIELDS[i], 100); x -= 9; } } f.sNext = next;
     }
-    function title(f:Object, c:Object):Void { // name, rank and sign as the game gives them
+    function title(f:Object, c:Object):Void { // name, rank and sign as the game gives them: some twenty questions, so for somebody new at once, and then only RESCAN steps after the last time, not with every hit
         var player:Boolean = f.key.IsPlayer() == true; var N:Object = _global.com.GameInterface.Nametags; var T:Object = _global.Enums.Standing; var way:Number = N.GetAggroStanding(f.key); var kind:Number = c.IsEnemy() == true ? (T != undefined && way != undefined && way == T.e_StandingNeutral ? 1 : 2) : player ? 3 : 0; f.friendly = kind == 0 || kind == 3;
         var S:Object = _global.Enums.Stat; var npc:Boolean = c.IsNPC() == true; var rank:Number = npc ? (f.friendly ? 0 : c.GetStat(S.e_Band)) : c.GetStat(S.e_Level, 2); if (!(rank > 0)) rank = 0; var sign:String = ""; var size:Number = 0; var tint:Number = NAMES[kind]; if (npc && !f.friendly) {
             var grade:Number = c.GetStat(S.e_GradeType); sign = c.IsBoss() == true ? (c.IsRare() == true ? "MT_RareBoss" : "MT_Boss") : c.IsQuestTarget() == true ? "MT_Lieutenant" : grade == 2 ? "MT_Elite" : grade == 1 ? "MT_Swarm" : ""; var E:Object = _global.Enums.EncounterType; var e:Number = c.GetStat(S.e_EncounterType); size = E == undefined ? 0 : e == E.e_EncounterType_SmallGroup ? 1 : e == E.e_EncounterType_Group ? 2 : e == E.e_EncounterType_Raid ? 3 : 0; tint = danger(rank - me.who.GetStat(S.e_PowerRank)); }
@@ -84,7 +84,7 @@ class SwlPadFrames {
         var x:Number = -W / 2 + 6; if (sign != f.signed || tint != f.tint) { f.signed = sign; f.tint = tint; f.wide = SwlPadIcon.put(f.sign, "p", sign, 0, 0, 16); if (f.wide > 0) dye(f.sign.p, tint); } if (f.wide > 0) { var g:MovieClip = f.sign.p.i.m_GroupSize; g.m_Top._visible = (size & 1) > 0; g.m_Bottom._visible = (size & 2) > 0; f.sign._x = x; f.sign._y = -TITLE + 4; x += f.wide + 4; }
         f.rank.text = rank > 0 ? String(rank) : ""; f.rank._x = x - 2; if (rank > 0) x += f.rank.textWidth + 6; f.state.text = night ? "Nightmare" : taken ? "Taken" : ""; f.state.textColor = night ? 0xD9A8FF : SwlPadArt.SOFT; f.name._x = x - 2; f.name.textColor = NAMES[kind]; SwlPadParty.fit(f.name, who, W / 2 - 6 - x - (f.state.text == "" ? 0 : f.state.textWidth + 8));
     }
-    function sample(f:Object):Void { f.fake = f.shown = true; if (f.n) { name_(f, "Your target", 2, 50, "MT_Elite", 0, 0xFFFFFF, false, false); life(f, 6200, 10000, 0, false); } else life(f, 8000, 9000, 1200, false); shields(f, 0, 0, 0); }
+    function sample(f:Object):Void { f.fake = f.shown = f.anew = true; if (f.n) { name_(f, "Your target", 2, 50, "MT_Elite", 0, 0xFFFFFF, false, false); life(f, 6200, 10000, 0, false); } else life(f, 8000, 9000, 1200, false); shields(f, 0, 0, 0); }
     function preview(v:Boolean):Void { trying = v; me.fresh = foe.fresh = me.snap = foe.snap = true; frame_(); }
 
     // ---- effects ----
