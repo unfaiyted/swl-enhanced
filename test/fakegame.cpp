@@ -146,6 +146,7 @@ int main(int c, char**) {
         MSG m; static unsigned turn; while (++turn % 3 ? PeekMessageA(&m, 0, 0, 0, PM_REMOVE) : PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) // now and then by another way, like the browser in the real game
         { TranslateMessage(&m); DispatchMessageA(&m); }
         if (is("FAKE_DO", "login")) { static char session[0x1B0]; static int at = -1; if (frames % 5 == 0) if (FILE* q = fopen("login.txt", "rb")) { int v; if (fscanf(q, "%d", &v) == 1 && v != at) { at = v; *(int*)(session + 0x24) = v; fk_session = session; printf("state %d: list %d, logon %d, another %d, the game's %d\n", v, asks("SwlPadLogin", true), asks("SwlPadLogon", true), asks("SwlPadOther", true), asks("SwlPadLogin", false)); } fclose(q); } }
+        if (is("FAKE_DO", "keys") && n > 3000 && n % 1000 < 20) keybd_event('W', 0x11, 0, 0); // somebody, or Steam, holds a key
         if (GetAsyncKeyState('W') & 0x8000) async++;
         BYTE kb[256]; GetKeyboardState(kb); if (kb['W'] & 0x80) kbs++; if (GetKeyState('W') & 0x8000) ks++;
         if (is("FAKE_DO", "perf") && (int)n / 5000 > step) { step = (int)n / 5000; Sleep(70); } // a long frame now and then, for the counter "watch"

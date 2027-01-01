@@ -77,6 +77,7 @@ static void judge(const std::vector<Start>& all, About& a) { // only what follow
     if (a.missing) code(a, 204); if (a.log0.find("swlpad.ini not usable") != S::npos) code(a, 403); if (a.log0.find("core: version mismatch") != S::npos) code(a, 205);
     // "the connection broke" alone is not enough: that line can also come when the player logs out. tools/diagnose names it as possible
     { size_t lost = S::npos; for (P w : {"cannot be reached", "is lost", "took too long", "was too slow"}) { const size_t i = a.client.rfind(w); if (i != S::npos && (lost == S::npos || i > lost)) lost = i; } const size_t again = a.client.rfind("asks for the server"); if (lost != S::npos && (again == S::npos || again < lost)) code(a, 501); }
+    if (g && !(g->b.fine >> parts::USED & 1) && !(g->b.wrong >> parts::USED & 1) && a.log0.find("the controller has said nothing yet") != S::npos) a.odd.push_back("the controller has said nothing yet"); // no fault for who plays without it
     { const size_t i = a.log0.rfind("programs inside of this one: "); if (i != S::npos) { S n = a.log0.substr(i + 29, a.log0.find(';', i) - i - 29); if (n != "none that we know") { a.odd.push_back("hooked in: " + n); if (g && g->bad && sieve::lower(n) != "gameoverlayrenderer.dll") code(a, 601); } } }
 }
 static S summary(const std::vector<Start>& all, About& a, S& plain) { // 15 lines at most; plain: the same for the player, a few sentences

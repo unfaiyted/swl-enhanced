@@ -27,7 +27,8 @@ loading() {
 }
 pads() {
   game 66000 FAKE_PAD=none; wait $H; ask; case_ "7 no controller" SWL-301 "none was seen"
-  game 130000 FAKE_PAD=front; say "data 5 zoneid=3030"; wait $H; ask; case_ "7 a controller that Steam keeps for itself: it is there, and nothing comes from it" SWL-303 "no line about any use of it"
+  game 130000 FAKE_PAD=front FAKE_DO=keys; say "data 5 zoneid=3030"; wait $H; ask; case_ "7 a controller lies there, and somebody plays with the keyboard" "nothing unusual" "The controller has said nothing yet.*were down for [0-9]{2,3} s"; ck "  and no code" '! grep -q SWL-303 "$T/said.txt"'
+  game 130000 FAKE_PAD=front FAKE_DO=keys SteamDeck=1; say "data 5 zoneid=3030"; wait $H; ask; case_ "7 the same on a Steam Deck, where only the controller makes keys" SWL-303 "were down for [0-9]{2,3} s"
   game 76000 FAKE_PAD=front; wait $H; ask; case_ "an interface that never answers, only the login did" SWL-401 "code SWL-401: "
   game 20000 FAKE_PAD=front FAKE_PADS=2; wait $H; ask; case_ "7 two controllers" SWL-302 "controller 1 is there, too, and not used"
 }

@@ -911,6 +911,7 @@ $say = @(
     'the UI''s memory: this client is not as e',
     'the buttons in the Flash cannot be read',
     'the client stood still for [-+0-9a-fx. ]{1,20} ms, [-+0-9a-fx. ]{1,20} s after',
+    'the controller has said nothing yet, in ',
     'the controller is let go, everything is ',
     'the game''s cursor',
     'the game''s own controls are set: no cont',
