@@ -34,7 +34,7 @@ typedef HRESULT (WINAPI *CreateFacFn)(REFIID, void**);
 typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
-static session::Box* g_box; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
+static session::Box* g_box; static bool g_game; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
 static bool carry() { return session::saver(g_box); } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
@@ -158,7 +158,7 @@ static DWORD WINAPI launcherThread(void*) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
-    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; chatfiles::gone(g_dir); } // the process ends in its own way. A crash is noted already and comes through here too
+    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; if (g_game) chatfiles::gone(g_dir); /* not when the launcher closes: a game may be running, and it is its chat */ } // the process ends in its own way. A crash is noted already and comes through here too
     if (why == DLL_PROCESS_DETACH && ends) finish(true); // last, so that the end is in the file; all other threads are gone already
     if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
     if (why != DLL_PROCESS_ATTACH) return TRUE;
@@ -169,7 +169,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
-    if (alone) { chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
+    if (alone) { g_game = true; chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
     if (hookImport("KERNEL32.dll", "SetUnhandledExceptionFilter", (void*)hSetFilter)) g_theirs = SetUnhandledExceptionFilter(hFilter); oEnd = (EndFn)hookImport("KERNEL32.dll", "TerminateProcess", (void*)hEnd);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
