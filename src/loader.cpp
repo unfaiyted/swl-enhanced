@@ -34,7 +34,7 @@ typedef HRESULT (WINAPI *CreateFacFn)(REFIID, void**);
 typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
-static session::Box* g_box; static bool g_game; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
+static session::Box* g_box; static bool g_game /* this game has the box */, g_plays /* it is a game, not the launcher */; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
 static bool carry() { return session::saver(g_box); } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
@@ -154,7 +154,7 @@ static void about() { // for whoever reads the log
 }
 // Funcom's launcher: our part there is a DLL of its own. All on a thread of ours, nothing of the launcher waits for it. Is it left out, the launcher is as without us, and swlpad_launcher.log says why; whether it may go in, after a start that ended badly, is decided in guard.h.
 static DWORD WINAPI launcherThread(void*) {
-    char p[MAX_PATH + 32], id[run::ID]; copies::sweep(g_dir); if (!updater::gameRuns()) chatfiles::gone(g_dir); /* what a game that crashed has left of its chat; here, so that it goes also when our part stays out */ run::fresh(id); g_born = GetTickCount(); const bool alone = session::turn(g_dir, session::LAUNCHER); if (alone) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); writer::start(0, carry); // before our part is touched: whatever becomes of it, the box says how far it came
+    char p[MAX_PATH + 32], id[run::ID]; copies::sweep(g_dir); if (!updater::gameRuns() || chatfiles::whose(g_dir) == chatfiles::SILENT) chatfiles::gone(g_dir); /* what a game that crashed, or hangs, has left of its chat; here, so that it goes also when our part stays out */ run::fresh(id); g_born = GetTickCount(); const bool alone = session::turn(g_dir, session::LAUNCHER); if (alone) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); writer::start(0, carry); // before our part is touched: whatever becomes of it, the box says how far it came
     auto log = [&] { char l[MAX_PATH + 32]; snprintf(l, sizeof l, "%sswlpad_launcher.log", g_dir); const HANDLE h = writer::open(l, alone); run::head(h, g_dir, id, "launcher"); writer::g_to = h; }; auto end = [] { writer::drain(); return (DWORD)0; }; // our part has not run, so the log is the loader's
     snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) { log(); logf_("our part stays out, as Launcher=0 in swlpad.ini says"); return end(); }
     session::sure(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [&](DWORD why) { session::sure(g_box, steps::PANELDLL | steps::FAILED, why); session::code(g_box, 101); if (session::whole(g_box)) g_box->part = session::UNKNOWN; session::save(g_box); return end(); };
@@ -172,7 +172,8 @@ static DWORD WINAPI launcherThread(void*) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
-    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; if (!g_game) closes(); else { g_box->end = session::CLOSED; chatfiles::gone(g_dir); } /* not when the launcher closes: a game may be running, and it is its chat */ } // the process ends in its own way. A crash is noted already and comes through here too
+    if (why == DLL_PROCESS_DETACH && ends && g_plays && (!g_box || g_box->end == session::RUNNING)) { const chatfiles::Has has = chatfiles::whose(g_dir); if (has == chatfiles::OURS || has == chatfiles::SILENT || (has == chatfiles::NOBODY && g_game)) chatfiles::gone(g_dir); } // the game closes. Not by who came first: a game that took over from one that hung has no box, and one that woke up again has nothing to take away. Not when the launcher closes: a game may be running, and it is its chat
+    if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; if (!g_game) closes(); else g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
     if (why == DLL_PROCESS_DETACH && ends) finish(true); // last, so that the end is in the file; all other threads are gone already
     if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
     if (why != DLL_PROCESS_ATTACH) return TRUE;
@@ -180,10 +181,10 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
+    g_plays = true; g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
-    if (alone) { g_game = true; chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
+    if (alone) { g_game = true; chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } else if (chatfiles::whose(g_dir) == chatfiles::SILENT) chatfiles::gone(g_dir); // two games at once: the first one keeps its files, as long as it lives
     if (hookImport("KERNEL32.dll", "SetUnhandledExceptionFilter", (void*)hSetFilter)) g_theirs = SetUnhandledExceptionFilter(hFilter); oEnd = (EndFn)hookImport("KERNEL32.dll", "TerminateProcess", (void*)hEnd);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);
