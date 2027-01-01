@@ -112,6 +112,9 @@ the same number of lines, and not higher than its `room`. Write into a field wit
 greys above (`SwlPadArt.OLD`), and a wide box in one of the two old selection blues becomes the chosen row. Only a direct
 `field.textColor = 0x...` slips through. New code uses the names; once no screen has the numbers any more, the table can go.
 
+**One thing, one target.** What looks like one thing takes the mouse all over: the whole card, a tick together with its words, the whole row, the slot even when empty. Draw `SwlPadArt.target` into the clip with the handlers, first of all; boxes in clips inside it do not count in the client (see "Mouse" in [chat-input.md](chat-input.md)).
+What is under the pointer is lit. A row whose button goes only one way does the same on its words; numbers and what is asked twice need their own button.
+
 **All of it on one sheet:** `test/ui.sh style` draws every part (`test/ui/Gallery.as`), picture `build/uitest/240-style.png`. `SIZES=150,125 test/ui.sh shop` runs a scene at
 menus 150 % and text 125 %, and prints every text of ours that is cut or leaves its window with each picture. The scene `sizes` does this for all windows on three screens.
 

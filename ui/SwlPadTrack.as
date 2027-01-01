@@ -122,7 +122,7 @@ class SwlPadTrack {
             if (open && n == sel) { SwlPadArt.box(marks, -10, from - 3, W + 18, y - from + 6, 3, SwlPadArt.GROUND, 85); SwlPadArt.box(marks, -10, from - 3, 3, y - from + 6, 0, SwlPadArt.GOLD, 100); } // dark, as the scenery may be bright
             spans.push({n:n, y0:from, y1:y}); y += main || q.full ? 10 : 4;
         }
-        var hit:MovieClip = body.hit; SwlPadArt.wipe(hit); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.box(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0, 0, 0, 0); // only the quests themselves: beside them a click still reaches the world
+        var hit:MovieClip = body.hit; SwlPadArt.wipe(hit); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.target(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
         if (open) y = hint("help", y + 4, host.help(!rows.length ? [] : rows[sel].turn != undefined ? ["Cross: hand it in", "Triangle: read it first"] : rows[sel].id < 0 ? ["Cross: open"] : [canTrack(rows[sel]) ? "Cross: track" : "Cross: open", rows[sel].map ? "Square: map" : "", canTrack(rows[sel]) ? "Triangle: open" : pic_(rows[sel]) != undefined ? "Triangle: " + pic_(rows[sel]).label.toLowerCase() : ""]));
         for (var k:String in kept) if (kept[k].round != round) drop(k); for (var c:String in shown) if (shown[c].round != round) { pics[c].removeMovieClip(); delete shown[c]; }
