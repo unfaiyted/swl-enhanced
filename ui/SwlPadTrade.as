@@ -174,7 +174,7 @@ class SwlPadTrade {
         o.sort(function(x:Object, y:Object):Number { return x.sent > y.sent ? -1 : x.sent < y.sent ? 1 : x.id < y.id ? -1 : 1; }); return o;
     }
     function openMail():Void {
-        var e:Object = letters.current(); if (e == undefined) return; var m:Object = e.mail; if (!m.m_IsRead) { m.m_IsRead = true; SwlPadTradeData.api().MarkAsRead(m.m_MailId); return; } // the server sends no word of it, so the game's window marks it by itself too
+        var e:Object = letters.current(); if (e == undefined) return; var m:Object = e.mail; if (!m.m_IsRead) { m.m_IsRead = true; SwlPadTradeData.api().MarkAsRead(m.m_MailId); SwlPadTop.mail.other(); return; } // the server sends no word of it, so the game's window marks it by itself too
         if (!SwlPadTradeData.full(m)) { remark("There is nothing in this letter to take."); return; } if (busy()) return; var c:Number = SwlPadTradeData.holds(m); var room:Number = host.bag.GetMaxItems() - SwlPadTradeData.used(host.bag); if (c > room) { say(room > 0 ? "Your bags have room for " + room + ", this letter holds " + c + ". Make room first." : "Your bags are full.", true); return; }
         begin("gift", {key:e.key}); SwlPadTradeData.api().GetMailItems(m.m_MailId);
     }

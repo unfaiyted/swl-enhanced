@@ -1,9 +1,9 @@
 // "Top menu" and "Compass" with the controller (docs/hud.md): the game's menu line hides while you play and comes with our main menu and with the pointer, the compass has a switch of its own, and a file from before keeps what it meant.
-export default async ({ st, conf, logs, press, run, shot, check, fire, size, setting }) => {
+export default async ({ st, conf, logs, press, run, shot, check, fire, size, setting, mouse }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', top = async () => { await fire('top:tell', 60); return last('TOP ').slice(4).split(' ').slice(0, 2).join(' '); }, menu = async v => { st.m = v; await run(700); };
   const set = async o => { for (const k in o) o[k] == null ? conf.delete(k) : conf.set(k, o[k]); st.c++; await run(1500); }, sets = n => logs.slice(n).filter(l => l.startsWith('set ')).map(l => l.replace(/^set \d+ /, '')).sort().join();
   const at = (n, what) => { const l = logs.slice(n).filter(x => x.startsWith('TOPAT ' + what + ' ')).pop(); return l ? +l.split(' ')[3] : NaN; }, turns = n => logs.slice(n).filter(x => x.startsWith('TOPAT bar ')).length, pointer = v => fire('mode:pointer:' + v, 900);
-  await size(1280, 800); await fire('mode:pointer:0', 60); await fire('top:start', 300); await fire('near'); let n = logs.length;
+  await size(1280, 800); await fire('mode:pointer:0', 60); await fire('hud'); await fire('chatwindow'); await fire('top:start', 300); await fire('near'); let n = logs.length;
   check('topmenu: both are there as they come', await top() === '1 1' && !logs.some(l => l.startsWith('dv main_menu')));
 
   // only in menus
@@ -25,6 +25,22 @@ export default async ({ st, conf, logs, press, run, shot, check, fire, size, set
   // never, and the compass alone
   await set({ 'HUD.TopMenu': '2' }); await menu(3); check('topmenu: never is never, also with the main menu', await top() === '0 1'); await menu(0); await pointer(1); check('topmenu: nor with the pointer', await top() === '0 1'); await pointer(0); await fire('mode:edit:1', 300); check('topmenu: but to move the minimap', await top() === '1 1'); await fire('mode:edit:0', 600);
   await set({ 'HUD.TopMenu': '1', 'HUD.Compass': '0' }); check('topmenu: the compass alone', await top() === '1 0'); await shot('T14-compass'); await fire('top:again', 300); check('topmenu: also when it is loaded anew', await top() === '1 0'); await set({ 'HUD.Compass': '1' }); check('topmenu: and both again', await top() === '1 1');
+
+  // unread mail: a letter of ours while the menu line with the game's is away
+  const sign = async () => { await fire('top:sign', 60); const [on, asked, ...a] = last('SIGNMAIL ').split(' ').slice(1).map(Number); return { on: !!on, asked, a }; }; let s;
+  await set({ 'HUD.TopMenu': '0' }); await fire('top:mailbox:0', 300); s = await sign(); check('topmenu, mail: none, no sign', !s.on); const asked = s.asked; await fire('top:mail:1', 300); s = await sign(); check('topmenu, mail: new while the menu line is hidden: ' + s.a, s.on && await top() === '0 1'); await shot('T18-mail');
+  check('topmenu, mail: top right, clear of minimap, compass and quest list', s.a[0] > 820 && s.a[2] < 1280 - 215 && s.a[1] >= 0 && s.a[3] <= 30); await run(3000); check('topmenu, mail: the game was not asked for it', (await sign()).asked === asked);
+  await menu(3); check('topmenu, mail: never two: gone with the menu line there', await top() === '1 1' && !(await sign()).on); await shot('T19-mail-menu'); await menu(0); check('topmenu, mail: back without it', (await sign()).on);
+  st.with = 'cross'; await fire('use', 1500); check('topmenu, mail: not in a talk', st.m === 10 && !(await sign()).on); await menu(0); await fire('aim', 900); check('topmenu, mail: after it again', (await sign()).on);
+  await fire('top:mail:0', 300); check('topmenu, mail: read, so it is gone', !(await sign()).on); await fire('top:mail:1', 300); await fire('top:mail:0:quiet', 300); s = await sign(); check('topmenu, mail: the last one deleted unread: asked once: ' + (s.asked - asked), !s.on && s.asked === asked + 1);
+  await fire('top:mailbox:1', 300); check('topmenu, mail: there from before', (await sign()).on); const press_ = () => logs.slice(n).some(l => /^press .*\bH$/.test(l));
+  n = logs.length; await menu(5); await press('touch'); await run(500); check('topmenu, mail: going through the HUD stops at it', / 76$/.test(last('now ')) && (await sign()).on); await shot('T20-mail-stop'); await press('cross'); await run(500); check('topmenu, mail: Cross opens the mail', last('notes: opens') === 'notes: opens mail' && press_()); await menu(0);
+  await set({ 'HUD.TopMenu': '2' }); await pointer(1); s = await sign(); check('topmenu, mail: never: it stays with the pointer', s.on); n = logs.length; await mouse((s.a[0] + s.a[2]) / 2, (s.a[1] + s.a[3]) / 2, 'click'); await run(500); check('topmenu, mail: and a click opens the mail', press_()); await pointer(0); await fire('top:mail:0', 300); await set({ 'HUD.TopMenu': '0' });
+  // arranging the screen: the minimap up into the free line, and the letter, though there is no mail
+  const dv = k => (logs.filter(l => l.startsWith('dv ' + k + '=')).pop() || '').split('=')[1]; await fire('mode:set:MinimapTopOffset:25', 60); await menu(13); await press(...Array(6).fill('l1')); await press('up', 'up', 'up', 'up', 'up'); await run(300); await shot('T21-minimap'); check('topmenu: the minimap goes up to the edge: ' + dv('MinimapTopOffset'), dv('MinimapTopOffset') === '0'); n = logs.length;
+  await press('r2', 'l1'); await run(300); const was = (await sign()); check('topmenu, mail: an example to move, without mail', was.on); await press('left', 'left', 'down', 'triangle'); await run(600); s = await sign(); check(`topmenu, mail: moved and sized: ${was.a} to ${s.a}`, conf.get('Moved.MailX') === '-16' && conf.get('Moved.MailY') === '8' && conf.get('Moved.MailScale') === '105' && Math.abs(s.a[0] - was.a[0] + 17) <= 2); await shot('T22-mail-move'); await menu(0); check('topmenu, mail: the example is gone with it', !(await sign()).on);
+  await menu(3); check('topmenu: the minimap stays up under the menu line', await top() === '1 1' && dv('MinimapTopOffset') === '0' && !logs.slice(n).some(l => l.startsWith('dv MinimapTopOffset'))); await menu(0); await fire('top:mail:1', 300); check('topmenu, mail: a new one stands at the chosen place', (await sign()).a.every((v, i) => Math.abs(v - s.a[i]) <= 1)); await fire('top:mail:0', 300); for (const k of ['X', 'Y', 'Scale']) conf.delete('Moved.Mail' + k);
+  await set({ 'HUD.TopMenu': '1' });
 
   // a file from before: one setting for both, and the client's variable switched off by us
   await fire('mode:set:main_menu:false', 60); n = logs.length; await set({ 'HUD.TopMenu': '0', 'HUD.Compass': null }); check('topmenu: off before: only in menus now, the compass stays away', await top() === '0 0' && logs.slice(n).includes('dv main_menu=true')); await shot('T15-carried');

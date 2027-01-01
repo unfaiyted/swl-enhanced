@@ -50,13 +50,26 @@ It leaves 0.3 s after the last of these. It stays away in a conversation and whi
 
 | In the bar | Elsewhere in our interface |
 |---|---|
-| Unread mail | The game's sound; "Unread mail" when you go through the HUD, and Cross there opens our mail |
+| Unread mail | The game's sound, and a small letter of ours, see below |
 | Agents are back | The game's sound; the entry Agents of the main menu, and the addon Reminder |
 | Money | Main menu, Currencies |
 | Ability and skill points | The line of experience (`Xp.Points`), the window Abilities |
 | Clock, latency, files still to be loaded, signs of the shop and of membership | Nowhere: open the main menu or take the pointer |
 
-The signs for group search, lore and messages are not in the bar. They stay.
+The signs for group search, lore and messages are not in the bar. They stay. The bar does not come up by itself for news.
+
+### The sign for new mail
+
+While the bar is hidden by us ("only in menus" or "never") and there is unread mail, a small letter of ours stands at the top right (`SwlPadMail`): left of the minimap, above the counters of missions. It goes in the same step in which the bar with its own letter comes, when all mail is read, and in conversations and cutscenes.
+
+- Going through the HUD with the touchpad stops at it, and Cross opens our mail. With "never", where it is still there when the pointer is free, a click does the same; with mouse and keyboard it opens the game's window, as its own sign does
+- It is moved and sized with the messages of the game, as "Sign for new mail": second group of the HUD layout, and "Move things on the screen". There it stands as an example, also without mail. `[Moved] MailX`, `MailY`, `MailScale`; the same place counts in both
+- The client is not asked for it all the time. It says by itself when mail comes (`SignalNewMailNotification`) and when all is read (`SignalAllMailRead`), as it does for the bar. `HasUnreadMail()` is asked at the start, when the character is there, and once after a letter was changed, deleted, or read in our own window
+- With the controller it is the game's own picture, if that is at hand; otherwise it is drawn
+
+### The minimap in the free line
+
+The minimap does not move by itself. In the HUD layout and in "Move things on the screen" it can go up to the edge of the screen (`MinimapTopOffset` 25 to 0), and stays there when the bar comes back over it. Nothing we found stops it: the game's own edit mode lets it go to 0 as well, and where the client builds the minimap it keeps the number as a margin, without a limit (read at 0x10C0552 and 0xB34E00 in the program file of the DX11 client). Not read: what `MoveMinimap` itself does while it is moved, and which of the two lies on top. The game's own "default positions" puts it back to 25.
 
 ## What it costs
 The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second health and shields are read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.

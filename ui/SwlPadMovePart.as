@@ -9,7 +9,7 @@ class SwlPadMovePart {
     static function all(h:Object):Array { // what there is, ours first
         var o:Array = []; var t:SwlPadMovePart; var i:Number; var D:Object = h.desk() ? desk() : undefined; for (i = 0; i < D.rows.length; i++) if (D.rows[i] != undefined) { t = new SwlPadMovePart(h, "bar", "Hotbar " + (i + 1)); t.n = i; o.push(t); }
         o.push(new SwlPadMovePart(h, "dodge", "Dodge"), new SwlPadMovePart(h, "button", "Small button")); for (i = 0; i < SwlPadPlaces.PARTS.length; i++) { var p:Array = SwlPadPlaces.PARTS[i]; if (p[1] == "UltimateAbility" && SwlPadPlaces.module(p[1]) == undefined) continue; /* the game has switched that one off for everybody: it is on the ability bar */ t = new SwlPadMovePart(h, p[1] == "" ? "map" : "game", plain(p[0])); t.p = p; o.push(t); }
-        for (i = 0; i < 7; i++) { var q:Array = h.texts.parts()[i]; if (q == undefined) break; t = new SwlPadMovePart(h, "text", q[1]); t.q = q; o.push(t); } return o; // the game's messages, see SwlPadMessages
+        for (i = 0; i < 8; i++) { var q:Array = h.texts.parts()[i]; if (q == undefined) break; t = new SwlPadMovePart(h, "text", q[1]); t.q = q; o.push(t); } return o; // the game's messages, see SwlPadMessages
     }
     static function plain(s:String):String { if (s.substr(0, 11) == "The game's ") s = s.substr(11); return s.charAt(0).toUpperCase() + s.substr(1); } // here nothing of ours has the same name
     static function desk():Object { return _global.SwlPadDesk.inst; } // the clip of the hotbars. All clips share one space for class names

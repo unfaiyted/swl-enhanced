@@ -3,13 +3,13 @@ import com.GameInterface.DistributedValue;
 class SwlPadTop {
     static var PAGES:Object = {n1:1, n2:1, n3:1, n4:1, n6:1, n7:1, n8:1, n13:1, n19:1, n20:1, n22:1, n23:1, n24:1, n25:1, n26:1, n27:1, n29:1, n32:1, n34:1, n35:1, n36:1}; // the main menu and what it opens, as SwlPadHub.ITEMS; without chat (15) and map (18), which are there while you play
     static var HAND:Number = 100; static var PAD:Number = 200; // ms the pointer has to be free: with the mouse, and with the controller
-    static var host:SwlPadBar; static var clips:SwlPadTopClips; static var seen:Object; static var lent:Boolean = false; static var bit:Boolean = false; // seen: the settings that were applied; lent: HUD.Compass is not in the file, bit: nor is the bit in Settings.SmallOwn
+    static var host:SwlPadBar; static var clips:SwlPadTopClips; static var mail:SwlPadMail; static var seen:Object; static var lent:Boolean = false; static var bit:Boolean = false; // seen: the settings that were applied; lent: HUD.Compass is not in the file, bit: nor is the bit in Settings.SmallOwn
 
-    static function start(b:SwlPadBar):Void { stop(); host = b; seen = undefined; clips = new SwlPadTopClips(); SwlPadRota.add(b, "top", {tick:function() { SwlPadTop.step(); }}, true, "tick", true); }
-    static function stop():Void { clips.hear(false); clips = undefined; } // what is hidden stays so: see SwlPadFrames.stop
+    static function start(b:SwlPadBar):Void { stop(); host = b; seen = undefined; clips = new SwlPadTopClips(); mail = new SwlPadMail(b.root.createEmptyMovieClip("mailsign", 15), b.moved, function() { SwlPadNotes.mail(b); }); SwlPadRota.add(b, "top", {tick:function() { SwlPadTop.step(); }}, true, "tick", true); }
+    static function stop():Void { clips.hear(false); clips = undefined; mail.stop(); mail = undefined; } // what is hidden stays so: see SwlPadFrames.stop
     static function back():Void { clips.back(); }
     static function step():Void {
-        if (SwlPadCfg.nums !== seen) { if (SwlPadCfg.values["Settings.Mode"] == undefined) return; apply(); } if (SwlPadStage.live || clips.still()) return; clips.step(clips.how == SwlPadTopClips.IN_MENUS && wants());
+        if (SwlPadCfg.nums !== seen) { if (SwlPadCfg.values["Settings.Mode"] == undefined) return; apply(); } if (SwlPadStage.live) return; if (!clips.still()) clips.step(clips.how == SwlPadTopClips.IN_MENUS && wants()); mail.step(clips, host.shown == 10, host.screens[13].open);
     }
     static function apply():Void { // main_menu unloads both, so it is on as soon as the file says anything of ours. An earlier version has switched it off; what the player himself has chosen in the game stays while ours is untouched
         seen = SwlPadCfg.nums; clips.set(SwlPadCfg.num("HUD.TopMenu"), SwlPadCfg.num("HUD.Compass") != 0); if ((SwlPadSizes.raw["HUD.TopMenu"] != undefined || SwlPadCfg.values["HUD.Compass"] != undefined) && !Boolean(DistributedValue.GetDValue("main_menu", true))) SwlPadKept.put("main_menu", true);

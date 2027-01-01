@@ -1,4 +1,4 @@
-// The small signs the game puts on the screen when something waits for you: the envelope and what stands above it, the signs for being in a queue, and the letter in the top bar. A stop of the touchpad while there is one. See docs/hud.md.
+// The small signs the game puts on the screen when something waits for you: the envelope and what stands above it, the signs for being in a queue, and the letter in the top bar, or ours while that is hidden (SwlPadMail). A stop of the touchpad while there is one. See docs/hud.md.
 // Cross does what a click on the sign does, by asking the sign itself, or opens our own window where we have one. Which signs are there is read from the game's clips, so one that the game takes away is gone here too.
 import com.GameInterface.DistributedValue;
 class SwlPadNotes {
@@ -21,7 +21,7 @@ class SwlPadNotes {
             for (i = 0; i < NAMES.length; i++) { var c:MovieClip = w[NAMES[i][0]]; if (up(c)) o.push({key:NAMES[i][0], name:NAMES[i][1] + (badge(c) ? ": " + badge(c) : ""), clip:c, kind:"click"}); }
         }
         var s:MovieClip = SwlPadPlaces.module("SignUpNotifications"); if (up(s) && s["m_EditModeMask"]._visible != true) for (i = 0; i < QUEUES.length; i++) if (up(s[QUEUES[i][0]])) o.push({key:QUEUES[i][0], name:QUEUES[i][1], clip:s[QUEUES[i][0]], kind:"queue"});
-        var T:Object = _global.com.GameInterface.Tradepost; if (T.HasUnreadMail != undefined && T.HasUnreadMail() == true) { var b:MovieClip = _root["mainmenuwindow"]; o.push({key:"mail", name:"Unread mail", clip:up(b) ? b["m_MailIconContainer"] : undefined, kind:"mail"}); }
+        var T:Object = _global.com.GameInterface.Tradepost; if (T.HasUnreadMail != undefined && T.HasUnreadMail() == true) { var b:MovieClip = _root["mainmenuwindow"]; o.push({key:"mail", name:"Unread mail", clip:up(b) ? b["m_MailIconContainer"] : SwlPadTop.mail.seen ? SwlPadTop.mail.mc : undefined, kind:"mail"}); }
         return o;
     }
     // A place of the game's settings may lie off the screen: chosen on a larger one, or pushed out with our own layout before it kept them in. Then a sign would wait unseen, so it is shown at the edge. The setting stays, until the player moves it.
@@ -48,9 +48,10 @@ class SwlPadNotes {
     function press(b:Number):Void {
         var n:Number = list.length; if (!n) return; if (b == SwlPadMenu.UP || b == SwlPadMenu.RIGHT) sel = (sel + 1) % n; else if (b == SwlPadMenu.DOWN || b == SwlPadMenu.LEFT) sel = (sel + n - 1) % n; else { if (b == SwlPadMenu.CROSS) take(list[sel]); return; } draw(); mark();
     }
+    static function mail(b:SwlPadBar):Void { b.screens[24].entry = SwlPadTrade.MAIL; SwlPadCfg.tap("H"); } // also for a click on our own sign
     function take(e:Object):Void {
         SwlPadBar.say("notes: opens " + e.key); if (e.kind == "post") { SwlPadPost.read(e.post, undefined); return; } if (e.kind == "queue") { host.showScreen(27); return; }
-        host.showScreen(0); if (e.kind == "mail") { host.screens[24].entry = SwlPadTrade.MAIL; SwlPadCfg.tap("H"); return; } SwlPadCfg.tap("NONE"); if (up(e.clip) && typeof(e.clip.onPress) == "function") e.clip.onPress(); // the game's own click: it opens the window and takes the sign away
+        host.showScreen(0); if (e.kind == "mail") { mail(host); return; } SwlPadCfg.tap("NONE"); if (up(e.clip) && typeof(e.clip.onPress) == "function") e.clip.onPress(); // the game's own click: it opens the window and takes the sign away
     }
     function frame():Void { // signs come and go: stay with the one that was chosen
         if (host.tick % 12 != 5) return; var was:Object = list[sel]; list = gather(); if (!list.length) { host.showScreen(0); SwlPadCfg.tap("NONE"); return; } var at:Number = Math.min(sel, list.length - 1); for (var i:Number = 0; i < list.length; i++) if (list[i].key == was.key) at = i; sel = at; draw(); mark();

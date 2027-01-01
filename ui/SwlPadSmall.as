@@ -24,7 +24,7 @@ class SwlPadSmall {
 
     function SwlPadSmall(mc:MovieClip) { root = mc; tick = busy = waits = again = 0; cfg = ""; values = {}; addons = []; list = []; last = {}; }
     function start():Void {
-        SwlPadSmallStage.begin(); front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); top = new SwlPadSmallTop(this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this); texts = new SwlPadSmallTexts(this);
+        SwlPadSmallStage.begin(); front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this); texts = new SwlPadSmallTexts(this); top = new SwlPadSmallTop(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
     function stop():Void { SwlPadSmallPoint.want(false); SwlPadSmallStage.told(this, 0); SwlPadFinds.want(false); SwlPadRecord.stop(); front(3); sprint.rest(); sprint = undefined; trail.stop(); pick.rest(); sizeGone(); unwish(); move.shut(); texts.stop(); top.stop(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
