@@ -71,7 +71,7 @@ class SwlPadSmallSetup {
     function perf():Boolean { return !brief && host.page.addon("perf") != undefined; }
     function other():Number { return perf() && better && data.ready ? data.wanted().length : 0; } // settings of Perf that are not as recommended. Our defaults are, so the player has changed them: nothing here touches them without being told to
     function show(only:Boolean):Void { // only: the cards alone, for somebody who has answered the rest long ago
-        if (open) return; if (!made) make(); open = true; asked = true; touched = !fresh(); brief = only == true && !fresh(); choice = host.trial() ? BARS : OWN; more = host.extra(); mouse = host.num("Style1.ClassicMouse", 0) != 0; step = 0; better = host.num("Addons.perf", fresh() ? 1 : 0) != 0; advised = false; if (perf()) data.open("perf"); mc._visible = true; SwlPadArt.place(mc, W, H); host.pad.take(this); redraw();
+        if (open) return; if (!made) make(); open = true; asked = true; touched = !fresh(); brief = only == true && !fresh(); choice = host.trial() ? BARS : OWN; more = host.extra(); mouse = host.num("Style1.ClassicMouse", 0) != 0; step = 0; better = host.num("Addons.perf", fresh() ? 1 : 0) != 0; advised = false; if (perf()) data.open("perf"); mc._visible = true; SwlPadArt.place(mc, W, H, true); host.pad.take(this); redraw();
     }
     function shut():Void { if (!open) return; open = false; mc._visible = false; data.waits = false; over = -1; near(); host.pad.let(this); } // without a choice: at the next start of the game it asks again
     function rest():Void { if (!open) return; shut(); asked = undefined; since = undefined; } // a cutscene came: it asks again afterwards

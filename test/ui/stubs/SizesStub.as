@@ -1,7 +1,7 @@
 // Looks through everything of ours that is on the screen: windows that stick out, texts that are cut off or lie over each other. fire("sizes:look") logs "SIZES [...]", one line for each fault.
 class SizesStub {
   static var boxes:Array; static var texts:Array; static var out:Array;
-  static function init():Void { var A:Object = SwlPadArt; if (A.fitted != undefined) return; A.fitted = A.fit; A.fit = function(m, w, h) { m.boxed = {w:w, h:h}; A.fitted(m, w, h); }; }
+  static function init():Void { var A:Object = SwlPadArt; if (A.fitted != undefined) return; A.fitted = A.fit; A.fit = function(m, w, h, large) { m.boxed = {w:w, h:h}; A.fitted(m, w, h, large); }; }
   static function fault(kind:String, path:String, s:String):Void { out.push(HubStub.text(kind + " " + path + " \"" + s.split("\n").join(" ").split("\r").join(" ").split("\t").join(" ").substr(0, 60) + "\"")); }
   static function walk(m:MovieClip, path:String, win:MovieClip):Void {
     if (!m._visible || m._alpha < 1) return; if (m.window != undefined) m.boxed = m.window; if (m.boxed != undefined) win = m;

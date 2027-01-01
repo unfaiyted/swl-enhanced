@@ -30,6 +30,7 @@
 - **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
 - **With mouse and keyboard you can move the messages of the game, too:** subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are in "Move things on the screen"; the places count with the controller as well. Nothing is done for it while you have moved none.
 - **The letters and signs of the small map have a size of their own:** "Size of its letters and signs", in the settings of the map. They also follow "Size of everything on the screen" now; the window stays as large as you made it.
+- "How do you want to play?" is as large as a small screen allows.
 
 ## 0.1.0-pre.11, 2027-01-01
 

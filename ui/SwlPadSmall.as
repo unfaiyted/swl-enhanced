@@ -43,7 +43,7 @@ class SwlPadSmall {
     var sized:String; function sizes():Void { // "Size of all menus" and "Text size in menus", for everything of ours but the parts of the screen, which have sizes of their own
         var m:Number = Math.max(70, Math.min(170, num("HUD.MenuSize", 100))); var t:Number = Math.max(90, Math.min(125, num("HUD.TextSize", 100))); var s:String = m + " " + t; if (s == sized) return; sized = s; SwlPadArt.menus = m; if (SwlPadArt.grow(root, t / 100)) SwlPadArt.work(true); if (button.held == undefined) button.place(); fits();
     }
-    function fits():Void { page.fits(); if (setup.open) SwlPadArt.fit(setup.mc, SwlPadSmallSetup.W, SwlPadSmallSetup.H); } // the open window, in another size or on another screen
+    function fits():Void { page.fits(); if (setup.open) SwlPadArt.fit(setup.mc, SwlPadSmallSetup.W, SwlPadSmallSetup.H, true); } // the open window, in another size or on another screen
     function turnOn(key:String):Void { for (var i:Number = 0; i < addons.length; i++) if (addons[i].key == key) addons[i].runs = 1; change(key, "1"); } // kept off by the DLL, and wanted all the same
     // How somebody plays (docs/styles.md), as Settings.Mode has it: 0 controller, 1 our hotbars instead of the game's bar, 2 the game's own; and there [Style1] Extra: hotbars beside the game's bar. Both are on trial, so they also need Settings.HotbarTrial, which is set when they are chosen.
     // The hotbars are a clip of their own beside this one, SwlPadDesk, only there while they are wanted
