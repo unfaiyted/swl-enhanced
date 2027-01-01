@@ -2,7 +2,8 @@
 // The DLL decides whether a press counts (Pause in src/mapper.h) and says what it was: 9 follow my target, 40 to 42 marks and measurements, 43 and 44 sprint by itself is on or off now, 45 follow somebody, 46 following has ended.
 class SwlPadOwn {
     static var sprint:SwlPadSprint; static var host:SwlPadBar;
-    static function start(b:SwlPadBar):Void { stop(); host = b; SwlPadRota.add(b, "sprint", {tick:function() { SwlPadOwn.tick(); }, rests:function() { return true; }}); }
+    // While the addon is on and there is no fight, the clock comes in every step and not four times a second: the time is set in tenths of a second. look() itself lets most of them pass
+    static function start(b:SwlPadBar):Void { stop(); host = b; SwlPadRota.add(b, "sprint", {tick:function() { SwlPadOwn.tick(); }, rests:function() { return SwlPadOwn.sprint == undefined || SwlPadOwn.sprint.still; }}); }
     static function stop():Void { sprint.rest(); sprint = undefined; }
     static function on_():Boolean { return SwlPadCfg.num("Addons.sprint") != 0; }
     static function tick():Void {
