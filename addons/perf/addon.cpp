@@ -253,6 +253,7 @@ static void report() {
     if (tweak::sunglow::g_users == tweak::sunglow::COUNTS) { char b[300]; tweak::sunglow::tell(b, sizeof b); g_host->log(g_host, "sunglow is off: %s", b); } // to compare with
     if (tweak::logwait::g_users == tweak::logwait::COUNTS) { char b[400]; tweak::logwait::tell(b, sizeof b); g_host->log(g_host, "logwait is off: %s", b); }
     if (tweak::loadsign::g_users == tweak::loadsign::COUNTS) { char b[400]; tweak::loadsign::tell(b, sizeof b); g_host->log(g_host, "loadsign is off: %s", b); }
+    if (tweak::netlock::g_users) { char b[900]; tweak::netlock::tell(b, sizeof b); tell("  %s.", b); } // chat and log
     { char b[400]; depth::say(b, sizeof b); tell("  %s.", b); g_host->log(g_host, "%s", b); }
     if (Watch) { char b[400]; watch::say(b, sizeof b); tell("Perf: %s.", b); }
     { char b[300]; if (halves::say(b, sizeof b)) tell("%s", b); }
