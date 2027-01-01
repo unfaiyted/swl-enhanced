@@ -24,7 +24,7 @@ WINDOWS 10 AND 11
   "Look for a newer version at every start" in the settings switches it off.
   Removing: double-click WINDOWS-remove.
   The game crashed or something looks wrong: "Report a problem" in our panel in the launcher, or /padreport in the game. It makes a file on your computer and sends nothing.
-  Nothing works any more: this line in PowerShell puts one zip with the report and our logs on your desktop, without names, accounts or chat, and sends nothing:
+  Nothing works any more: this line in PowerShell puts one zip with the report and our logs on your desktop (swl-report-<date>.zip), without names, accounts or chat, and sends nothing:
     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Logs
   The installation does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
 
@@ -57,6 +57,8 @@ LINUX (Steam with Proton)
       ./install.sh directx                                      if the game stutters badly: fetches Microsoft's shader compiler
       ./install.sh remove                                       takes it out again
   It needs python3.
+  Nothing works any more: this line puts one zip for a report on your desktop and sends nothing:
+      curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- logs
 
 
 WITH A CONTROLLER

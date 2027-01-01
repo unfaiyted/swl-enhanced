@@ -91,16 +91,21 @@ The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts an
 
 ## Logs when nothing starts
 
-On Windows, for when neither "Report a problem" in the launcher nor `/padreport` in the game can be reached:
+For when neither "Report a problem" in the launcher nor `/padreport` in the game can be reached. How to send us something:
+
+1. Do this right after it went wrong, before you start the game again.
+2. Windows: open PowerShell (Windows key, type `powershell`, Enter), paste the first line below and press Enter. Linux and Steam Deck: the second one, in a terminal (Konsole in the desktop mode).
+3. One file is on your desktop then: `swl-report-<date>.zip`. Nothing was changed and nothing was sent.
+4. Look inside if you like; `report.txt` begins with what was found.
+5. Drag it into an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose), where everybody can read it, or give it to the one who helps you. Write what you saw, and when.
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Logs
 ```
+```bash
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- logs
+```
 
-It changes nothing and sends nothing. It puts `swl-logs-<date>.zip` on the desktop, and you decide who gets it. In it are:
+It also works after the mod was taken out, as the notes of the last starts stay. It is the same zip that "Report a problem" makes, on Windows by the same program. If that one cannot run, the script collects by itself, with a little less in it, and says so at the end of `report.txt`.
 
-- our own logs of the last starts of the game, of the launcher part and of updates, and notes about crashes
-- from the logs of the game and its launcher only the kinds of lines we know and need: errors, connection states, and what our windows wrote there, for the last five games. These logs outlive taking the mod out
-- our settings, the list of our files with their checksums, Windows, processor, graphics card, screens, and what Windows noted about crashes of the game
-
-Chat, names of characters, accounts, command lines and memory dumps are left out. Look inside before you pass it on.
+What is in it, and what never is (chat, accounts, names of characters, command lines, memory): [report.md](report.md#what-is-in-it).

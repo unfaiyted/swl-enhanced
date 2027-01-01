@@ -16,7 +16,7 @@ body:
     id: file
     attributes:
       label: The report
-      description: The file swl-report-....zip. Drag it into this box. In the launcher or in the game, "Report a problem" makes it. You can look inside first. It is fine to leave this empty.
+      description: The file swl-report-....zip. Drag it into this box. In the launcher or in the game, "Report a problem" makes it; if neither works: https://github.com/unfaiyted/swl-enhanced/blob/main/docs/install.md#logs-when-nothing-starts. You can look inside first. It is fine to leave this empty.
   - type: input
     id: version
     attributes:
