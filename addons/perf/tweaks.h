@@ -112,6 +112,7 @@ static int tell(char* o, int size) { LONG n = InterlockedExchange(&g_frames, 0),
 #include "t_unpack.h"
 #include "t_shipped.h"
 #include "t_onesweep.h"
+#include "t_latesweep.h"
 #include "t_keepui.h"
 #include "t_keepscene.h"
 #include "t_mapback.h"
@@ -188,6 +189,7 @@ static Tweak g_all[] = {
     {"lumps", "Lumps", "things in the picture change their detail over several frames, not all in one", ACTION, lumped::can, lumped::set, 0, lumped::tell},
     {"unpack", "Unpack", "large pictures are unpacked by two threads of our own, not by the one that draws", ACTION, unpacking::can, unpacking::set, 0, unpacking::tell},
     {"onesweep", "OneSweep", "when many windows close at once, Flash looks through its memory once, not for each of them", HOLD, onesweep::can, onesweep::set, 0, onesweep::tell}, // by name until it has run in the game
+    {"latesweep", "LateSweep", "Flash looks through its memory some frames after a window has closed, once for several, and not for a file that came too late", HOLD, latesweep::can, latesweep::set, 0, latesweep::tell}, // by name until it has run in the game
     {"keepui", "KeepUi", "at a teleport within the zone the windows that show only yourself stay open", HOLD, keepui::can, keepui::set, 0, keepui::tell}, // by name until it has run in the game
     {"keepscene", "KeepScene", "during a cutscene a few windows are hidden, not thrown away and made again", HOLD, keepscene::can, keepscene::set, 0, keepscene::tell}, // by name until it has run in the game
     {"keeppics", "KeepPics", "pictures of the game's own windows stay once they are loaded, so that a window opens sooner the next time", HOLD, keeppics::can, keeppics::set, keeppics::tick, keeppics::tell}, // by name until it has run in the game
