@@ -5,6 +5,7 @@
 #pragma once
 #include "mouse.h"
 #include "pressed.h"
+#include "focus.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string>
@@ -17,12 +18,13 @@ static volatile bool g_ours, g_pointer, g_replies; // the UI has hidden the game
 static volatile int g_reply = 'R', g_tell = 'T' | 0x200; // the game's keys for answering and whispering, 0x100 Shift, 0x200 Ctrl. 0: it has none, so nothing is taken from the keyboard
 static volatile bool g_hand; // the keyboard or the mouse was used last, not the pad: the UI then names keys instead of buttons
 static volatile int g_field = -1; // from the UI: 1 while a text field of the game has the keyboard. -1: an older UI, which does not say
+static bool writes() { return g_field == 1 || (!g_ours && focus::now() == focus::CLIENT); } // in any text of the game. With our chat the client's own line only has the keyboard for the moment in which we send a line with it, and then the pad goes on
 static volatile bool g_screen, g_leave; // the controller is in our chat window; and a key here has just taken it out of there
 static volatile int g_window; static volatile bool g_escape; // something of ours is open: 1 beside the game, 2 with the whole pad; and Escape has been pressed to close it
 static std::wstring g_given; static std::string g_what; static unsigned g_gifts; // a link that comes from the game itself (src/share.h): its name in the bar, and for the UI what it stands for
 struct Line { unsigned id; char how; std::wstring text; unsigned sent, tabs, enters = 0; }; static Line g_draft; /* left unfinished */ static std::vector<Line> g_out; /* finished, the UI has not said yet what became of them */ static unsigned g_ids, g_id; /* the newest number, and that of the line in the bar */ static char g_how; static int g_pages; static const char* volatile g_why = ""; // r or t: opened to answer or to whisper to the target; Page Up / Down
 static volatile LONG g_area[4]; // our window in the game's: left, top, right, bottom in 1/10000
-static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static bool (*g_clicked)(MSG*); /* and the buttons of the mouse */ static bool (*g_holds)(int); static volatile bool g_veil; static volatile int g_worn; /* the client works on a key that a hotbar has sent: Shift, Ctrl and Alt of the player do not belong to it. g_worn: WORN and those that do, 1 2 4, though no such key is down; 0: another key of ours, with the modifiers we have sent */ static volatile bool g_mods[3]; /* those that we have sent ourselves, as the client gets to know of them */ static volatile bool g_down[256], g_touched[256]; static volatile DWORD g_downAt[256], g_sentAt[256]; static unsigned char g_code[512]; /* the real keys that are down, as their messages say; those that we have sent ourselves meanwhile, so what Windows says of them no longer counts; and which key each place on the keyboard was when it went down */ enum { WORN = 0x80, REPEATS = 1100 }; static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
+static bool (*g_turn)(int vk, bool down, bool again); /* the keys of our hotbars for mouse and keyboard, see desk.h. 0: there are none */ static volatile DWORD g_when; /* the time of the message that g_turn is asked about */ static bool (*g_clicked)(MSG*); /* and the buttons of the mouse */ static bool (*g_holds)(int); static volatile bool g_veil; static volatile int g_worn; /* the client works on a key that a hotbar has sent: Shift, Ctrl and Alt of the player do not belong to it. g_worn: WORN and those that do, 1 2 4, though no such key is down; 0: another key of ours, with the modifiers we have sent */ static volatile bool g_mods[3]; /* those that we have sent ourselves, as the client gets to know of them */ static volatile bool g_down[256], g_touched[256]; static volatile DWORD g_downAt[256], g_sentAt[256]; static unsigned char g_code[512]; /* the real keys that are down, as their messages say; those that we have sent ourselves meanwhile, so what Windows says of them no longer counts; and which key each place on the keyboard was when it went down */ enum { WORN = 0x80, REPEATS = 1100 }; static ULONG_PTR g_tag; static char g_file[MAX_PATH + 64];
 
 static void open(const wchar_t* s, char how = 0, const char* why = "key") {
     AcquireSRWLockExclusive(&g_lock); if (!*s && !how && !g_draft.text.empty()) { g_text = g_draft.text; g_id = g_draft.id; g_how = g_draft.how; g_draft = {}; } else { g_text = s; g_id = ++g_ids; g_how = how; } g_at = g_text.size(); g_back = g_past.size(); g_why = why; g_rev++; g_on = 1; ReleaseSRWLockExclusive(&g_lock); }
@@ -56,7 +58,7 @@ static bool slash(int vk, bool shift) { // the key the game binds, and wherever 
     if (!shift && (vk == VK_OEM_2 || vk == VK_DIVIDE)) return true; SHORT k = VkKeyScanExW(L'/', GetKeyboardLayout(0)); return k != -1 && (k & 0xFF) == vk && (k >> 8 & 7) == (shift ? 1 : 0);
 }
 static bool never(int vk) { return vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT || vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_CAPITAL || vk == VK_NUMLOCK; } // screenshots, and keys that do nothing alone
-static bool closes(int vk) { return vk == VK_ESCAPE && g_window > (g_field == 1); } // beside the game, a text field of the game's comes first
+static bool closes(int vk) { return vk == VK_ESCAPE && g_window > writes(); } // beside the game, a text field of the game's comes first
 static bool key(int vk, LPARAM l) { // a key went down. true: the game must not see it
     bool again = l >> 30 & 1; if (again && g_eaten[vk & 255]) { if (!g_on) return true; } else if (again && g_on) return true; // held since before the bar opened
     if (!g_on) {
@@ -122,7 +124,7 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
     int vk = (int)m->wParam & 255; if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) { if (turn && taken) { if (vk >= VK_SHIFT && vk <= VK_MENU) g_mods[vk - VK_SHIFT] = down; g_veil = true; g_worn = m->lParam >> 16 & WORN ? m->lParam >> 16 & (WORN | 7) : 0; if (m->message >= WM_SYSKEYDOWN && vk != VK_MENU && !(g_worn ? g_worn & 4 : g_mods[2])) { m->message -= WM_SYSKEYDOWN - WM_KEYDOWN; m->lParam &= ~(1 << 29); } } return; } // the pad, or a hotbar: that key alone, whatever else the player holds. The client asks for Shift, Ctrl and Alt while it works on the message (0x8d9800)
     if (down) g_hand = true; if (turn && taken && same(m, down)) { m->message = WM_NULL; return; }
     if (up) { if (taken && turn) turn(vk, false, false); if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
-    if (taken && turn && !g_on && turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
+    if (taken) g_when = m->time; if (taken && turn && !g_on && turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
     if (m->message == WM_SYSKEYDOWN && (!g_on || vk == VK_F4 || vk == VK_TAB)) return;
     if (!taken) { if (g_on) m->message = WM_NULL; return; } // only a look; it comes again
     if (key(vk, m->lParam)) { g_eaten[vk] = true; m->message = WM_NULL; } else g_eaten[vk] = false;

@@ -34,6 +34,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/ui.sh deskextra` | extra hotbars beside the game's bar: empty and without keys at first, the game's bar never hidden, both ways keep their own, changing over and switching off |
 | `test/ui.sh sprint`, `test/ui.sh smallsprint` | sprint by itself: when it asks the game and when not, once, the pauses after a refusal; its slot and those to follow. With the controller, and with mouse and keyboard in both ways |
 | `test/bars.sh` | `Mode=1`: keys of our hotbars become the game's own, once, and never while somebody types, with a pointer, or in another style |
+| `test/typing.sh` | the keys of our hotbars while somebody writes into the game's own chat line: fast, slowly, with ten pictures a second, a line that opens late, and a client that looks different; and that they are the hotbar's again at once |
 | `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |
 | `test/classicmouse.sh` | the mouse as in The Secret World with real buttons, on and off, against a stand-in for the client's modes of the mouse |
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
