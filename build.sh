@@ -17,6 +17,8 @@ cp src/swlpad.ini build/
 for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Enhanced: addon $n"; $CXX $(map "addon-$n") -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
 if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; build/mapper_test src/swlpad.ini
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/keys_test test/keys_test.cpp; build/keys_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/pressed_test test/pressed_test.cpp; build/pressed_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; build/updates_test test/versions.txt
   clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/gameparts_test test/gameparts_test.cpp; build/gameparts_test | grep -v "^ok"
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; build/perf_test

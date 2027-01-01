@@ -37,6 +37,9 @@ src/update.cpp: L"Downloading version " + V + L" ..."
 src/update.cpp: L"Installing version " + V + L" ..."
 src/update.cpp: L"Version " + V + L" is installed. The launcher opens again ..."
 # put together from our own words and numbers
+src/classic.h: g_lines[g_written & (WAITING - 1)]
+src/pressed.h: WHAT[k]
+ui/SwlPadDeskAway.as: e.name
 addons/looks/addon.cpp: b in "%s"
 addons/looks/addon.cpp: c in "%s"
 addons/perf/addon.cpp: b in ""

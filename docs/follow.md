@@ -26,8 +26,9 @@ Settings: how near you stop (3 to 4.5 m; the game by itself stops at 2.5), and a
 |---|---|
 | a key to walk, or autorun | any other button, key or mouse button |
 | they are 25 m away | a fight begins; you or they die |
-| they are not there any more | a window of ours opens, or the game shows its pointer |
+| they are not there any more | a window of ours opens, or the game shows its pointer. Not with the mouse as in The Secret World ([classic.md](classic.md)): there the pointer is always up, and a window of the game does not end it. The key or click that opens one does |
 | | the game is not in front; a loading screen; a jump of more than 8 m |
+| | our interface has not said for 30 s whether you are in a fight, as it does every 20 s: it is being loaded again, or has died |
 | | nothing asks after us for 1.5 s; no half metre of progress in 3 s while they are further than 5.5 m away |
 | | the time is up; the addon or the core is replaced or switched off |
 

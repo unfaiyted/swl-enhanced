@@ -4,6 +4,7 @@
 // UI hands a finished line to the game's own chat input. Every line has a number, so that the UI knows where each one goes (ui/SwlPadTo.as) and says what became of it: only then it leaves the file. Nothing typed is logged or kept longer than the session.
 #pragma once
 #include "mouse.h"
+#include "pressed.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string>
@@ -106,7 +107,12 @@ static bool same(MSG* m, bool down) { // a real key, while the hotbars have the 
     if (g_down[vk] && g_touched[vk] && m->time - g_downAt[vk] < REPEATS) m->lParam |= 1 << 30; else if (!(m->lParam >> 30 & 1)) g_touched[vk] = false; // what we have sent has made Windows believe that it was up, so its next repeat looks like a press
     if (!g_down[vk] && m->lParam >> 30 & 1 && (g_holds(vk) || GetTickCount() - g_sentAt[vk] < 500)) m->lParam &= ~(1 << 30); // and the other way round: a press, though Windows has the key down already, by us. Slot 3 is held (its 1), and 1 is pressed
     g_down[vk] = true; g_downAt[vk] = m->time; g_code[at] = (unsigned char)vk; return false; }
+static bool pressing(UINT e) { return e == WM_KEYDOWN || e == WM_KEYUP || e == WM_SYSKEYDOWN || e == WM_SYSKEYUP || (e >= WM_LBUTTONDOWN && e <= WM_XBUTTONDBLCLK && e != WM_MOUSEWHEEL); }
+static void note(const MSG* m) { // a real press, or its end, for pressed.h
+    const UINT e = m->message; const bool key = e < WM_MOUSEFIRST, up = key ? e == WM_KEYUP || e == WM_SYSKEYUP : e == WM_LBUTTONUP || e == WM_RBUTTONUP || e == WM_MBUTTONUP || e == WM_XBUTTONUP;
+    const int vk = key ? (int)m->wParam & 255 : e <= WM_LBUTTONDBLCLK ? VK_LBUTTON : e <= WM_RBUTTONDBLCLK ? VK_RBUTTON : e <= WM_MBUTTONDBLCLK ? VK_MBUTTON : VK_XBUTTON1; if (up) realpress::g_book.up(vk, GetTickCount()); else if (!key || !(m->lParam >> 30 & 1)) realpress::g_book.down(vk, m->time, GetTickCount()); }
 static void sift(MSG* m, bool taken) { // may see the same message twice, once from each hook. taken: it leaves the queue now
+    if (taken && pressing(m->message) && (ULONG_PTR)GetMessageExtraInfo() != g_tag) note(m);
     const auto turn = g_turn; const auto clicked = g_clicked; /* the other thread may take them away meanwhile */
     if (taken && clicked && m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && (ULONG_PTR)GetMessageExtraInfo() != g_tag && clicked(m)) { g_hand = true; m->message = WM_NULL; return; }
     mouse::see(m, taken); if (m->message >= WM_LBUTTONDOWN && m->message <= WM_XBUTTONDBLCLK && m->message != WM_MOUSEWHEEL) { click(m, taken); return; }
@@ -126,7 +132,6 @@ static void* volatile g_later[4]; static volatile DWORD g_laterFor; static bool 
 static bool later(void (*f)(), HWND w) { // the same without waiting for it, for two askers (marks.h, wells.h): f says itself when it is done. Called only by the thread of the controller
     if (!comes(w)) return false; for (auto& l : g_later) if (l == (void*)f) return true; for (auto& l : g_later) if (!l) { InterlockedExchangePointer(&l, (void*)f); return true; } return false; }
 static volatile LONG g_mine; static LONG g_seen; static void (*volatile g_due)(LONG); // keys and buttons we have sent, and those of them that the client has taken: what goes to it without a key keeps its place between them (order.h)
-static bool pressing(UINT e) { return e == WM_KEYDOWN || e == WM_KEYUP || e == WM_SYSKEYDOWN || e == WM_SYSKEYUP || (e >= WM_LBUTTONDOWN && e <= WM_XBUTTONDBLCLK && e != WM_MOUSEWHEEL); }
 static void between(LONG out, bool got, bool all, const MSG* m) { // after each look into the queue. out: g_mine from before it. got: a message was taken. all: the whole queue was looked at. If it is empty, all of ours are through, also those that went to another window
     const auto due = g_due; if (!due || GetCurrentThreadId() != g_laterFor) return; if (!got) { if (all) { g_seen = out; due(out); } return; } const LPARAM e = GetMessageExtraInfo(); if ((ULONG_PTR)e != g_tag || !pressing(m->message)) return;
     const bool veil = g_veil; const int worn = g_worn; g_veil = false; due(g_seen); g_seen++; g_veil = veil; g_worn = worn; SetMessageExtraInfo(e); } // what came before this key goes before it
