@@ -12,5 +12,7 @@ int main() {
     ok("a key of a slot is ours, with its repeats", dn('1', YES) == E && dn('1', YES, true) == E && events() == 1); m.forget();
     ok("held over another window: its repeats are not the game's", dn('1', YES, true) == E && dn('1', REST, true) == E); ok("and press nothing", !events() && !m.turned('1')); ok("let go and pressed again it counts, once", m.up('1') == P && dn('1', YES) == E && events() == 1); m.up('1'); events();
     dn(9, YES); m.forget(); ok("Tab the same", dn(9, YES, true) == E); m.up(9); events(); ok("with Shift beside it, too", dn('1', YES, true, true) == E); ok("a letter that is on no slot goes on as ever: you walk", dn('W', YES) == P && dn('W', YES, true) == P && dn('W', REST, true) == P);
-    ok("in a text field all of them repeat", dn('1', NO, true) == P && dn(9, NO, true) == P); Desk none; m.set(none, G); ok("without our hotbars, too", dn('5', YES, true) == P && dn(9, YES, true) == P); return bad;
+    ok("in a text field all of them repeat", dn('1', NO, true) == P && dn(9, NO, true) == P); m.forget();
+    ok("begun in a text field it is a letter, and its repeats are, too, when the field is gone meanwhile", dn('1', NO) == P && dn('1', NO, true) == P && dn('1', YES, true) == P && dn('1', REST, true) == P && !events()); ok("until it is let go", m.up('1') == P && dn('1', YES) == E && events() == 1);
+    ok("and begun for a slot it stays ours when a text field comes", dn('1', NO, true) == E && m.up('1') == E && events() == 1); ok("nor is a letter of then remembered after another window was in front", dn('1', NO) == P && (m.forget(), dn('1', YES, true) == E)); m.up('1'); events(); Desk none; m.set(none, G); ok("without our hotbars, too", dn('5', YES, true) == P && dn(9, YES, true) == P); return bad;
 }

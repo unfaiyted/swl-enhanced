@@ -60,7 +60,7 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - `command <n> <number> words` passes on a chat command of an addon (see addons.md)
 - `hidden <n> 0|1|2|3` says whether the game's chat window is hidden: 2 if our typing bar stands in for it, 3 while it is open for a moment to send a line, which `veil.h` keeps from being seen
 - `chatline <n> <number> done|again` says what became of a finished line of the typing bar: it went to the game, or it was not sent and waits in the bar
-- `enter <n> now` sends the line the UI has put into the game's chat input. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
+- `enter <n> now` sends the line the UI has put into the game's chat input. `en` in `state.xml` is that number times ten, plus 1 if Enter was pressed and 2 if not; only then the UI says `chatline`. A line in `typed.xml` is proof enough that somebody wrote it, for three Enters and for as long as it is there; otherwise a press of the last 10 seconds is needed (`pressed.h`). `probe <n> now` goes before the Enter with which the UI tries the way, so that it uses up no press. With `DirectChat=1` (`direct.h`) such a line is marked and goes to the client without its chat window; `q` in `state.xml` says what became of it, see chat-input.md
 - `type <n> /tell Somebody ` opens the typing bar with this in it
 - `look <n> <dx> <dy>` turns the view a little towards the chosen person, `look <n> use` then presses the use key; only with tab targeting on and no screen open
 - `deep <n> <opening> 0..3` says whether the open screen has a step to go back from (1), and whether it wants the left stick itself in `z` instead of as a D-pad (2, a screen with `analog()`; the right stick is in `z` for every full window, where `SwlPadScroll` passes it on to the screen's `roll(lines)`); `back <n> <opening> <press>` that the UI has dealt with Circle, which was that press
@@ -81,9 +81,10 @@ Flash mods cannot see our DLL, and injected F13/F14 keys never reach Flash. So:
 - The file is looked at twice a second. It is opened in such a way that nobody can be writing it meanwhile. Saved as Unicode it is understood, and the next change writes UTF-8.
 - A change is written to `swlpad.ini.new`, which then takes the place of the old file. If that does not work it is tried every 50 ms for 2 seconds. Then the player is told (`troubles` in `core.cpp`), whatever `Notices` says, and the UI gets the values of the file again.
 - Empty or damaged for a second: the text that was read last goes back, what was there is kept as `swlpad.ini.damaged`. Taken away while the game runs, it stays away.
-- `swlpad.ini.bak` is the file as it was when the game was started. It is made once in a game, never from a damaged file or one that has become less than half as long, and it is what counts if the file is damaged or missing at the next start. By hand: close the game, delete `swlpad.ini`, rename the copy.
+- `swlpad.ini.bak` is the file as it was when the game was started. It is made once in a game, never from a damaged file, and it is what counts if the file is damaged or missing at the next start. If the file has become less than half as long, somebody has shortened it or it was cut off; nobody can tell, so what was in the copy goes to `swlpad.ini.older` first. By hand: close the game, delete `swlpad.ini`, rename the copy.
 - `bar.xml`, `say.xml` and `addon.xml` are written by the same thread. `c` and `o` in `state.xml` go up only when the file they speak of is there.
-- Of two games from one folder only the first writes: both interfaces read the same `state.xml`. The name of a piece of shared memory says who was first.
+- Of two games from one folder only the first writes: both interfaces read the same `state.xml`. So do the files for what is typed and said, the wells and the marks. A place in shared memory says who has them and when that one last said that it lives, which it does twice a second while its window is there (`first.h`). After 15 seconds of silence, and 3 more to be sure, the other takes over: a game that hung when it was closed can lie there for hours. If it wakes up after all it is the second.
+- If a file hangs while the core is replaced, its hooks and its addons go all the same, and only its code stays loaded. Its thread writes nothing any more when it wakes up. The addons get 35 seconds to go, as Perf needs up to 30 to put everything back; the loader's thread waits for that, none of the game's.
 
 What is saved while somebody plays is not flushed to the disk, as that can hold up the whole disk. Only the copy is, at the start.
 
@@ -139,7 +140,7 @@ ActionScript 2, drawn entirely in code.
 | `SwlPadAddons.as`, `SwlPadAddonData.as` | the window of the addons: list, page and card; and the page as the DLL sends it, or from `bar.xml` if it does not answer |
 | `SwlPadTo.as` | where a line of the chat goes, fixed when it is chosen ([chat-input.md](chat-input.md#where-a-line-goes)) |
 | `SwlPadWrite.as`, `SwlPadChat.as` | chat keyboard; chat commands, and lines of addons for the chat window (`say.xml`) |
-| `SwlPadLog.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, cast bars, whether your dodge is ready |
+| `SwlPadLog.as`, `SwlPadSend.as`, `SwlPadCast.as`, `SwlPadDodge.as` | chat window, how a finished line gets to the game, cast bars, whether your dodge is ready |
 | `SwlPadMouse.as` | clicks of the real mouse on our displays, see [movement.md](movement.md) |
 | `SwlPadSpot.as`, `SwlPadSpots.as`, `SwlPadSpots2.as`, `SwlPadSpots3.as` | the real mouse in our windows: rows, grids, tabs and drawn buttons of any window; and what single screens have besides |
 | `SwlPadMapMouse.as`, `SwlPadMiniMouse.as`, `SwlPadMouseTag.as` | the mouse on our map and on the game's minimap, and the name beside it, see [map.md](map.md) |

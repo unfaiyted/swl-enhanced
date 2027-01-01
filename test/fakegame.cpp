@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <tlhelp32.h>
+#include "../src/first.h"
 extern "C" __declspec(dllimport) DWORD WINAPI ReportFault(void*, DWORD);
 #include "fakeplace.h"
 #include "fakewells.h"
@@ -75,12 +77,17 @@ static int asks(const char* name, bool added) { static char m[0x130]; memset(m, 
 static DWORD WINAPI holder(void*) { // hold.txt: "<ms> <file>", and that file is held as another program would, nobody else may open it. settings.sh, retry.sh
     for (;; Sleep(5)) { char b[300] = ""; int ms = 0, at = 0; FILE* f = fopen("hold.txt", "rb"); if (!f) continue; fgets(b, sizeof b, f); fclose(f); b[strcspn(b, "\r\n")] = 0; if (sscanf(b, "%d %n", &ms, &at) < 1 || !at) continue;
         HANDLE h = CreateFileA(b + at, GENERIC_READ, 0, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue; remove("hold.txt"); Sleep(ms); CloseHandle(h); printf("held %d\n", ms); } }
-static HANDLE otherGame() { // as if another game ran from this folder, see turn() in src/store.h
-    char d[MAX_PATH + 16], n[64]; GetModuleFileNameA(0, d, MAX_PATH); strcpy(strrchr(d, '\\') + 1, "swlpad.ini"); unsigned h = 2166136261u; for (char* p = d; *p; p++) h = (h ^ (unsigned char)(*p >= 'A' && *p <= 'Z' ? *p + 32 : *p)) * 16777619u; snprintf(n, sizeof n, "Local\\swlpad-folder-%08x", h);
-    HANDLE m = CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(LONG), n); if (m) if (LONG* who = (LONG*)MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, sizeof(LONG))) { *who = 4; UnmapViewOfFile(who); } return m; }
+static first::Place* g_otherAt; static DWORD g_other, g_otherBorn; static first::Turn g_otherTurn;
+static DWORD WINAPI otherLives(void*) { const DWORD ms = atoi(getenv("FAKE_OTHER")); bool woke = false; for (;; Sleep(100)) { if (!woke && GetFileAttributesA("other.txt") != INVALID_FILE_ATTRIBUTES) woke = true; if (GetTickCount() - g_otherBorn > ms && !woke) continue; const bool mine = g_otherTurn.step(g_otherAt, g_other, GetTickCount(), true, [](uint32_t) { return true; }) == first::MINE; static int was = -1; if (mine != was) printf("other game: %s\n", mine ? "first" : "second"); was = mine; } }
+static void otherGame() { // as if another game ran from this folder, see src/first.h. FAKE_OTHER: how many ms it lives. Its process stays there (it is one of Wine's); other.txt makes it wake up again
+    char d[MAX_PATH + 16], n[64]; GetModuleFileNameA(0, d, MAX_PATH); strcpy(strrchr(d, '\\') + 1, "swlpad.ini"); unsigned h = 2166136261u; for (char* p = d; *p; p++) h = (h ^ (unsigned char)(*p >= 'A' && *p <= 'Z' ? *p + 32 : *p)) * 16777619u; snprintf(n, sizeof n, "Local\\swlpad-first-%08x", h);
+    auto& p = g_otherAt; auto& other = g_other; auto& born = g_otherBorn; auto& t = g_otherTurn; born = GetTickCount(); if (HANDLE m = CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(first::Place), n)) p = (first::Place*)MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, sizeof(first::Place)); if (!p) return;
+    PROCESSENTRY32 e = {sizeof e}; HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); for (BOOL is = Process32First(all, &e); is && !other; is = Process32Next(all, &e)) if (e.th32ProcessID != GetCurrentProcessId()) if (HANDLE q = OpenProcess(SYNCHRONIZE, FALSE, e.th32ProcessID)) { other = e.th32ProcessID; CloseHandle(q); } CloseHandle(all); if (!other) return; t.step(p, other, born, true, [](uint32_t) { return true; });
+    if (getenv("FAKE_THEIRS")) for (const char* f : {"typed", "chat", "chatall", "marks", "wells"}) { char x[96]; snprintf(x, sizeof x, "Data\\Gui\\Custom\\Flash\\SwlPad\\%s.xml", f); if (FILE* h = fopen(x, "wb")) { fputs("theirs\n", h); fclose(h); } } // its files. Only now: a real first game also holds swlpad.log, and by that our loader sees that it must not take them away at its start. Here it thinks it is alone. The core starts after this
+    CreateThread(0, 0, otherLives, 0, 0, 0); }
 int main(int c, char**) {
     setvbuf(stdout, 0, _IONBF, 0); // tests look while it runs
-    if (getenv("FAKE_HOLDER")) CreateThread(0, 0, holder, 0, 0, 0); HANDLE another = getenv("FAKE_OTHER") ? otherGame() : 0;
+    if (getenv("FAKE_HOLDER")) CreateThread(0, 0, holder, 0, 0, 0); if (getenv("FAKE_OTHER")) otherGame();
     if (getenv("FAKE_NOSHOW")) { // a client that hides its pointer in a way we do not know
         BYTE* b = (BYTE*)GetModuleHandleA(0); auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + ((IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.DataDirectory[1].VirtualAddress);
         for (; d->Name; d++) for (auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk); n->u1.AddressOfData; n++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal)) if (char* s = (char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name; !strcmp(s, "ShowCursor")) { DWORD o; VirtualProtect(s, 1, PAGE_READWRITE, &o); *s = '-'; } }
@@ -133,7 +140,6 @@ int main(int c, char**) {
     for (DWORD t = GetTickCount(), n; (n = GetTickCount() - t) < ms; frames++) {
         if (g_hid) {} else if (!once || !frames) SetCursor(arrow);
         if (g_follows) { followFrame(h, n); if (fkf_done) break; }
-        if (another && n > 6000) { CloseHandle(another); another = 0; printf("the other game ends\n"); }
         if (frames % 16 == 0 && GetFileAttributesA("end.txt") != INVALID_FILE_ATTRIBUTES) break; // a test that has seen all it wants
         if (is("FAKE_DO", "class")) { SendMessageA(h, WM_SETCURSOR, (WPARAM)h, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE)); }
         { static int was = -1, now = -1; static DWORD at; if (int h = hooks(); h != now) { now = h; at = n; } if (now != was && n - at > 350) printf("hooks %d\n", was = now); } // once it has settled

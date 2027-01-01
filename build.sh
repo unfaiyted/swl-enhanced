@@ -15,41 +15,44 @@ $CXX $NAMED $(map swlpad_launcher) -shared -o build/swlpad_launcher.dll src/laun
 UPDATE="-municode -mwindows -std=c++17 -Ibuild/gen -lwinhttp -lbcrypt -lcomctl32 -luser32 -lgdi32 -lhid -lsetupapi -ladvapi32 -lshell32 -lole32"; MANIFEST=-DMANIFEST; res build/res/update.o swlpad_update.exe "SWL Enhanced: update, and problem report"; MANIFEST=; $CXX $(map swlpad_update) -o build/swlpad_update.exe src/update.cpp build/res/update.o $UPDATE
 cp src/swlpad.ini build/
 for a in addons/*/; do n=$(basename "$a"); mkdir -p "build/addons/$n"; if [ -f "$a"addon.cpp ]; then res build/res/$n.o addon.dll "SWL Enhanced: addon $n"; $CXX $(map "addon-$n") -shared -o "build/addons/$n/addon.dll" "$a"addon.cpp build/res/$n.o -Isrc -luser32; [ ! -f "$a"helper.cpp ] || $CXX -mwindows -o "build/addons/$n/swlpad_shaders.exe" "$a"helper.cpp build/res/helper.o; else cp "$a"*.lua "build/addons/$n/"; fi; cp "$a"*.ini "build/addons/$n/"; done
+ends() { timeout -k 5 "${LIMIT:-300}" "$@" || { r=$?; [ $r != 124 ] || echo "FAIL $1: it does not come to an end"; return $r; }; } # a test that waits for ever fails, instead of holding up the build
 if [ "$1" = test ]; then
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; build/mapper_test src/swlpad.ini
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/keys_test test/keys_test.cpp; build/keys_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/pressed_test test/pressed_test.cpp; build/pressed_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; build/updates_test test/versions.txt
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/gameparts_test test/gameparts_test.cpp; build/gameparts_test | grep -v "^ok"
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; build/perf_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/loads_test test/loads_test.cpp; build/loads_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/foresee_test test/foresee_test.cpp; build/foresee_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/threads_test test/threads_test.cpp; build/threads_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/stutter_test test/stutter_test.cpp; build/stutter_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/rec_test test/rec_test.cpp; build/rec_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/history_test test/history_test.cpp; build/history_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/draw_test test/draw_test.cpp; build/draw_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shade_test test/shade_test.cpp; build/shade_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/sparks_test test/sparks_test.cpp; build/sparks_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ahead_test test/ahead_test.cpp; build/ahead_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/news_test test/news_test.cpp; build/news_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/keep_test test/keep_test.cpp; build/keep_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/unpack_test test/unpack_test.cpp; build/unpack_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shipped_test test/shipped_test.cpp; build/shipped_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ready_test test/ready_test.cpp; build/ready_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/quick_test test/quick_test.cpp; build/quick_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/variants_test test/variants_test.cpp; build/variants_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; build/standin_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; build/scenes_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; build/due_test; python3 -I test/clocks.py
-  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/guard_test test/guard_test.cpp; build/guard_test
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/mapper_test test/mapper_test.cpp; ends build/mapper_test src/swlpad.ini
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/keys_test test/keys_test.cpp; ends build/keys_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Isrc -o build/pressed_test test/pressed_test.cpp; ends build/pressed_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/updates_test test/updates_test.cpp; ends build/updates_test test/versions.txt
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/gameparts_test test/gameparts_test.cpp; ends build/gameparts_test | grep -v "^ok"
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/perf_test test/perf_test.cpp; ends build/perf_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/loads_test test/loads_test.cpp; ends build/loads_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/foresee_test test/foresee_test.cpp; ends build/foresee_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/threads_test test/threads_test.cpp; ends build/threads_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/stutter_test test/stutter_test.cpp; ends build/stutter_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/rec_test test/rec_test.cpp; ends build/rec_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/history_test test/history_test.cpp; ends build/history_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/draw_test test/draw_test.cpp; ends build/draw_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shade_test test/shade_test.cpp; ends build/shade_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -fno-sanitize=alignment -Wall -o build/sparks_test test/sparks_test.cpp; ends build/sparks_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ahead_test test/ahead_test.cpp; ends build/ahead_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/news_test test/news_test.cpp; ends build/news_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/keep_test test/keep_test.cpp; ends build/keep_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/unpack_test test/unpack_test.cpp; ends build/unpack_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/shipped_test test/shipped_test.cpp; ends build/shipped_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/ready_test test/ready_test.cpp; ends build/ready_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/quick_test test/quick_test.cpp; ends build/quick_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/variants_test test/variants_test.cpp; ends build/variants_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/standin_test test/standin_test.cpp; ends build/standin_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; ends build/looks_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; ends build/scenes_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; ends build/launch_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; ends build/due_test; python3 -I test/clocks.py
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/guard_test test/guard_test.cpp; ends build/guard_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -pthread -o build/first_test test/first_test.cpp; ends build/first_test
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; ends build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
   python3 -I test/defaults.py; python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_ABI=99 -shared -o build/test/core_abi.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
+  $CXX -DCORE_HANGS=9000 -shared -o build/test/core_hangs.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null
   $CXX -DSTANDIN -shared -o build/test/launcher_standin.dll src/launcher.cpp -luser32 -lgdi32 -lshell32 -lole32 -lhid -lsetupapi
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
