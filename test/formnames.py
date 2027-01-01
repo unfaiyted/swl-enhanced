@@ -85,6 +85,7 @@ addons/perf/addon.cpp: t.why
 addons/perf/addon.cpp: why
 addons/stage/addon.cpp: why
 src/classic.h: what
+src/classic.h: with
 src/core.cpp: busy
 src/core.cpp: c[i].key
 src/core.cpp: c[i].sec
