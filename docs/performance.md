@@ -573,3 +573,56 @@ Nothing grew worse than in proportion, but single steps were long, and **lines w
 - **Where links stand** is looked for only when a pointer or the cursor can reach them.
 
 How many lines are taken in, measured and painted in one step is counted in the test, so it fails on any computer if this comes back.
+
+## Our interface in a raid (2027-01-01)
+
+`makes` and `chatload` never played a fight as it is: no cooldowns, energy, range, effects, loot or other people. The scenes `raid` (controller) and `raiddesk` (five hotbars for mouse and keyboard, 60 slots) do. In a second come 6 cooldowns, 14 times "enough energy", 10 times "near enough", 3 abilities used, 60 hits on the target, 15 or 45 changes of the 40 effects on it, now and then another target; the boss falls with 40 lines of loot and three things for you, all in one step. **How often each comes is a guess**, apart from the chat and the hits. The tests' player makes 30 steps a second; the game makes more, so what is done in every step counts more there.
+
+A question is a call into the client (not `ID32`, which is ActionScript there, too). Before is pre.11.
+
+| A second of it | questions, before | after | things made, before | after | of them functions |
+|---|---|---|---|---|---|
+| fight of 10 | 2,589 | 1,587 | 858 | 786 | 33, now 0 |
+| the same, small map open, on the move | 2,698 | 1,603 | 1,002 | 870 | 36, now 0 |
+| fight of 40 | 3,358 | 1,699 | 1,518 | 1,442 | 33, now 0 |
+| the same, small map open, on the move | 3,393 | 1,724 | 1,583 | 1,451 | 35, now 0 |
+| the boss of 40 falls (3 s) | 5,730 | 1,757 | 2,494 | 1,528 | 73, now 0.3 |
+| hotbars of mouse and keyboard, a fight | 1,456 | 1,279 | 972 | 762 | 33, now 0 |
+| the same, nothing happens | 400 | 371 | 160 | 130 | 0 |
+
+| The largest single step | questions, before | after | calls of our functions, before | after | things made, before | after |
+|---|---|---|---|---|---|---|
+| fight of 10 | 396 | 223 | 453 | 431 | 94 | 88 |
+| fight of 40 | 398 | 348 | 542 | 531 | 116 | 113 |
+| map open and shut, 40 | 396 | 497 | 812 | 527 | 111 | 112 |
+| the boss of 10 falls | 1,795 | 353 | 2,975 | 1,393 | 552 | 245 |
+| the boss of 40 falls | 6,834 | 377 | 11,411 | 1,244 | 1,979 | 228 |
+| hotbars of mouse and keyboard, a fight | 120 | 105 | 654 | 667 | 164 | 147 |
+
+The 497 with the map is no new work: the list of 40 people is made anew once a second, and there it fell into the same step as the look into the bags.
+
+Time of a whole step in the tests' player, in ms, the interface and the player's own work together (the least of three runs for each step, before and after in turn, on a busy computer; only to be compared with each other, not with the game):
+
+| | median, before | after | 95 of 100 steps below, before | after | longest, before | after |
+|---|---|---|---|---|---|---|
+| fight of 10 | 14.2 | 12.4 | 21.3 | 18.1 | 155 | 96 |
+| fight of 40 | 17.5 | 15.2 | 26.8 | 20.7 | 93 | 92 |
+| map open and shut, 40 | 22.4 | 19.9 | 31.2 | 26.3 | 109 | 105 |
+| the boss of 10 falls | 14.4 | 10.9 | 20.6 | 17.1 | 104 | 77 |
+| **the boss of 40 falls** | 24.6 | 19.4 | 34.6 | 27.4 | **304** | **105** |
+| hotbars of mouse and keyboard, a fight | 12.8 | 12.4 | 20.9 | 19.2 | 28 | 24 |
+| the same, nothing happens | 7.9 | 8.1 | 12.4 | 12.1 | 16 | 16 |
+
+Each stretch has two to four steps of 60 ms and more, before and after, also where our code does no more than in the step next to it. They are LIKELY the player's own clean-up of memory, so "longest" says something only where it is far above them, as in the one of 304 ms.
+
+What was done:
+
+- **Loot:** each line of it asked the client for the whole raid, to see whether somebody else got the thing. It now looks into the party list, which is made anew every second anyway.
+- **The party list was made anew with every setting that changed,** and opening or closing the map, or its zoom, is one. With 40 people these were ten thousand calls in one step. Now only for its own setting.
+- **The four signals of the hotbars** made a function each, which only the large clean-up of the Flash engine can free. Nothing is made now.
+- **Name and rank of the target** (some twenty questions) were asked for with every hit, now for a new target at once and then twice a second at 30 steps, four times at 60. **Effects:** whether one is only a mark of the game is asked once for each, not for all forty with every new one.
+- **Quick items** made an object for the bag 30 times a second with nothing going on, 177 times in a fight. Now there is one for each bag.
+- **The open map** took its file with all markers apart every two seconds (5 times in 10 s, now 2), and looked for pieces of the picture in every step on the move.
+- Smaller: the bags in a fight every 4 s without a signal, the cast bar, the friend in the party list, the order of the colours on the map, the chat's question for the mouse, the walk through the game's windows with a pointer (twice a second, was 15 times).
+
+What is left is mostly `SwlPadFrames.gather`: one object for each effect with every change of one (1,180 of the 1,442 things a second with 40 effects). They are let go at once.

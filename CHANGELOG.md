@@ -1,5 +1,11 @@
 # Changelog
 
+## Not released
+
+- **Our interface does less in a fight, above all in a raid.** When a boss falls and many lines of loot come at once, the game is no longer asked for the whole raid with each line. The name and rank of your target, its effects and the bags are asked about only as often as needed. The hotbars leave nothing behind for the Flash engine to clean up when a cooldown begins or an ability lights up. This also holds for the hotbars for mouse and keyboard. What you see is the same, with two exceptions: in a fight, something that gets into your bags without the game saying so is listed after up to 4 seconds instead of 1.5, and a marker that changes by itself while our map has been open for a while, such as a champion, shows up after up to 10 seconds instead of 2. After news of a quest it is as quick as before.
+- **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was.
+- **The large map of a place without a picture** opens with the signs spread out, not all on one spot. If the picture of a place cannot be loaded, the map now says so, also when other pictures were loaded before.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.
