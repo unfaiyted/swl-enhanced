@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **Our notes never hold the game up.** Each line of our log was written to the disk in the moment it was said, now and then also by the game's main thread; a slow disk or a virus scanner could make that a hitch. Now a thread of its own with low priority does it, and nobody waits for it.
 - The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
 - Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
 - This version changes the loader, so it comes with "Update now" and not by itself.

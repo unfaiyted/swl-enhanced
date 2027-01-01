@@ -19,10 +19,11 @@
 #include "updater.h"
 #include "firstminute.h"
 #include "session.h"
+#include "writer.h"
 
-static FILE* g_log; static CRITICAL_SECTION g_logLock; static int g_lines;
+static CRITICAL_SECTION g_logLock; static volatile LONG g_lines;
 static void logf_(const char* f, ...) {
-    EnterCriticalSection(&g_logLock); if (g_log && g_lines++ < 2000) { SYSTEMTIME t; GetLocalTime(&t); fprintf(g_log, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds); va_list a; va_start(a, f); vfprintf(g_log, f, a); va_end(a); fputc('\n', g_log); fflush(g_log); } LeaveCriticalSection(&g_logLock);
+    if (InterlockedIncrement(&g_lines) > 2000) return; va_list a; va_start(a, f); writer::line(f, a); va_end(a); // into memory only: writer.h
 }
 static session::Box* g_box; // how far we came, for whoever looks afterwards (session.h); also for the next start of the launcher. Written by plain stores
 static DWORD lived() { return session::whole(g_box) ? (GetTickCount() - g_box->tick) | 1 : 0; }
@@ -320,7 +321,7 @@ static void witness(HWND w) {
     logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", IsHungAppWindow(w) ? "does not answer Windows" : "answers Windows"); }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
-    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ g_log = fopen(p, alone ? "w" : "a"); run::head(g_log, dir, id, "launcher"); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
+    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ const HANDLE log = writer::open(p, alone); run::head(log, dir, id, "launcher"); writer::start(log); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
     snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_auto = autoNow(); g_showNews = newsNow(); g_start = g_startNow = startNow(); g_brief = g_start && firstminute::endedEarly(dir); g_ask = GetPrivateProfileIntA("Settings", "AskReport", 1, g_ini) && session::worthAsking(dir); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN
@@ -328,11 +329,11 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
 #else
     g_known = &launcherKnown;
 #endif
-    session::mark(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
+    session::sure(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
     void **layered = 0, **cursor = 0; if (known()) { layered = &at<void*>(g_known->updateLayered); cursor = &at<void*>(g_known->getCursorPos); oLayered = (LayeredFn)*layered; oCursor = (CursorFn)*cursor; }
-    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::mark(g_box, steps::KNOWN | steps::FAILED); logf_("end"); if (g_log) fclose(g_log); g_log = 0; return; }
+    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::sure(g_box, steps::KNOWN | steps::FAILED); logf_("end"); return; }
     { char o[MAX_PATH + 40]; snprintf(o, sizeof o, "%sswlpad\\swlpad_update.old", g_dir); DeleteFileA(o); } // the program that updated could not take itself away while it ran
-    session::mark(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
+    session::sure(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
     for (;; Sleep(8)) { if (const DWORD t = lived()) g_box->alive = t; // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
         HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; if (!w) { Sleep(50); continue; } witness(w);
@@ -346,6 +347,6 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
         if (fg == w) InterlockedOr(&g_pressed, pressed); else box(fg, true, held, pressed);
     }
     InterlockedExchange(&g_off, 1); hid.close(); if (g_hook) UnhookWindowsHookEx(g_hook); if (*layered == (void*)hLayered) setSlot(layered, (void*)oLayered); if (*cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor);
-    session::mark(g_box, steps::LETGO); logf_("the controller is let go, everything is as it was"); EnterCriticalSection(&g_logLock); if (g_log) fclose(g_log); g_log = 0; LeaveCriticalSection(&g_logLock);
+    session::mark(g_box, steps::LETGO); logf_("the controller is let go, everything is as it was"); writer::drain();
 }
-BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) { if (why == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(h); return TRUE; }
+BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) { if (why == DLL_PROCESS_DETACH && ends) writer::drain(true); if (why == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(h); return TRUE; }
