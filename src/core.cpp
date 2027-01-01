@@ -484,7 +484,7 @@ static DWORD WINAPI padThread(void*) {
             if (!due::at(tick, nextScan)) continue;
             nextScan = tick + 1000;
             if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; asleep.all(); g_kind = pad::SHAPES; if (native) menu.prev = ~0u; sendState(0, menu); continue; } // the button that woke it chooses nothing
-            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; asleep.all(); g_kind = pad::LETTERS; if (native) menu.prev = ~0u; logf_("controller %d connected", i); sendState(0, menu); break; }
+            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; asleep.all(); g_kind = pad::LETTERS; if (native) menu.prev = ~0u; logf_("controller %d connected", i); for (int k = i + 1; k < 4; k++) if (XINPUT_STATE o; get(k, &o) == ERROR_SUCCESS) logf_("controller %d is there, too, and not used", k); /* asked only now, when nothing can be pressed yet */ sendState(0, menu); break; }
             if (slot < 0) continue;
         }
         g_pad = s.Gamepad;
@@ -694,5 +694,5 @@ extern "C" __declspec(dllexport) const Core* swlpad_start(const Host* h) {
     g_thread = CreateThread(0, 0, padThread, 0, 0, 0);
 #endif
     if (g_thread) return &g_core; logf_("core: could not start (%lu), everything is put back", GetLastError()); // the loader lets go of us now
-    if (HMODULE m; !store::stop() | !unhook()) GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCSTR)&g_core, &m); return 0;
+    if (HMODULE m; !(store::stop() & unhook())) GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCSTR)&g_core, &m); return 0;
 }

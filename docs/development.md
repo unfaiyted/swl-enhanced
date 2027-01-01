@@ -33,6 +33,8 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |
 | `test/classicmouse.sh` | the mouse as in The Secret World with real buttons, on and off, against a stand-in for the client's modes of the mouse |
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
+| `test/retry.sh` | the core and an addon whose file cannot be read for a moment, or never: tried again, said once, and no frame waits |
+| `test/settings.sh` | `swlpad.ini` held, write protected, saved as Unicode, empty, full of zeros, taken away or missing, and two games from one folder |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |

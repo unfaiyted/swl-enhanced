@@ -11,6 +11,7 @@ say "chatfocus 0"; sleep .5; key 31; ck "1 is the first ability: the game's Q on
 key 231 1; ck "held: one press, and one end" '[ $(n "key 51") = 2 ] && [ $(n "up 51") = 2 ] && [ $(n "key 31") = 1 ]'
 key 33; ck "3 is the game's 1, which is not taken for ours again" '[ $(n "key 31") = 2 ] && [ $(n "key 33") = 0 ] && [ $(n "key 51") = 2 ]'
 c=$(n "click [0-9,]*"); key 32; ck "2 is one left click" '[ $(n "click [0-9,]*") = $((c+1)) ] && [ $(n "key 32") = 0 ]'
+u=$(at u); key "4031 4032 4031"; ck "two uses, one right after the other: the UI can see both" '[ $(at u) = $((u+2)) ] && grep -q " v=\"[0-9]* [0-9]* 0007000001\"" $S'; sleep 1; u=$(at u); key 4031; ck "and nothing of them a second later" '[ $(at u) = $((u+1)) ] && grep -q " v=\"0000000000 0000000000 0000000000\"" $S'
 u=$(at u); key 4031; ck "Alt and 1: the item of the second hotbar, once, and no key" '[ $(at u) = $((u+1)) ] && [ $(at i) = 7000001 ] && [ $(n "key 31") = 2 ]'; key 4032; ck "Alt and 2: the game's E" '[ $(n "key 45") = 1 ] || out | grep -q "^up 45"'
 u=$(at u); key 09; ck "Tab is the next enemy for the UI, once, and the game hears nothing of it" '[ $(at u) = $((u+1)) ] && [ $(at i) = 3 ] && [ $(n "key 09") = 0 ]'; key 39; ck "9 is the potion: the game's Tab, and no enemy" '[ $(n "key 09") = 1 ] && [ $(at u) = $((u+1)) ]'
 key "51 45 5A 43 151 805"; ck "Q, E, Z, C, Shift and Q and the fourth button, all keys of the game's own bar, do nothing by themselves" '[ $(n "key 51") = 2 ] && [ $(n "key 5A") = 0 ] && [ $(n "key 43") = 0 ] && [ $(n "key 31") = 2 ] && [ $(n xbutton) = 0 ]'

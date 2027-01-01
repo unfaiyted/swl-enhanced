@@ -100,7 +100,7 @@ static void turn(DWORD now) { // is another game running from this folder? The n
     g_turn = m; if (InterlockedExchange(&g_second, 0)) { say("the other game has ended: this one has the files now"); g_soon = true; InterlockedIncrement(&g_serial); }
 }
 static void keepCopy() { // once in a game, as the file is when it starts
-    static bool done; if (done || !g_ready || g_second || g_spell.is != plaintext::GOOD) return; done = true; std::string t, b; if (read(g_ini, &t, false) == plaintext::GOOD && (read(g_bak, &b, true) != plaintext::GOOD || b != t)) inifile::keep(g_ini, t);
+    static bool done; if (done || !g_ready || g_second || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; if ((read(g_bak, &b, true) != plaintext::GOOD || b != t)) inifile::keep(g_ini, t);
 }
 static DWORD WINAPI run(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); DWORD at = 0;

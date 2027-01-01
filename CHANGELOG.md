@@ -3,6 +3,15 @@
 ## Not released
 
 - **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
+- **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
+- **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
+- **Two presses in a very short time both count.** An item and a target change within the same picture of the game were one, and the first was lost.
+- **Tab, then an ability:** our interface hears of the Tab up to a fiftieth of a second sooner, so the ability more often finds the new target.
+- **Coming back to the game with a button held, or connecting the controller that way, presses nothing.** Let go and press again.
+- **A DualSense over Bluetooth that runs empty or is carried away** lets go of everything after half a second. Before, a stick pushed forward went on until the system noticed.
+- **Mouse buttons exchanged in Windows:** the mouse as in The Secret World now knows which one is which.
+- With that mouse, a short click with the right button keeps your target also when a picture of the game takes long just then, and it talks only to what was really under the pointer.
+- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
 
 ## 0.1.0-pre.11, 2027-01-01
 
