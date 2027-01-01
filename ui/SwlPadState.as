@@ -6,6 +6,10 @@ class SwlPadState {
         if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
         chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
     }
+    // Slots of the hotbar that the UI works for: u counts their presses, i is the latest. We look only every other frame, so there may have been more than one since: v has up to three before it, oldest first, 0 for none. Each is done once, in order. A DLL without v: only the latest, as ever
+    static function used(b:SwlPadBar, a:Object, u:Number):Void {
+        var was:Number = b.uses; b.uses = u; if (was == undefined || !(u > was)) return; var l:Array = u - was > 1 && a.v != undefined ? a.v.split(" ") : []; l.push(a.i); for (var i:Number = Math.max(0, l.length - (u - was)); i < l.length; i++) { var id:Number = parseInt(l[i], 10); if (id > 0) b.useItem(id); }
+    }
     static var INSIDE:Array = ["loot", "prompt", "game", "scene", "swap", "ask"]; // parts of our screens that put a mark into a window of the game
     static function pictures(b:SwlPadBar):Void { // another kind of controller, or the setting: all buttons on the screen are drawn anew, at once
         SwlPadBar.say("buttons: " + (SwlPadHint.xbox ? "Xbox" : "PlayStation")); SwlPadHint.repaint(b.root); b.keys.drop(undefined, 0); var S:Array = b.screens; for (var i:Number = 1; i < S.length; i++) { away(S[i]); for (var k:Number = 0; k < INSIDE.length; k++) away(S[i][INSIDE[k]]); }
