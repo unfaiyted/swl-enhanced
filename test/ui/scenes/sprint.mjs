@@ -26,7 +26,7 @@ export default async ({ st, conf, logs, run, shot, check, saw, fire }) => {
   { await fire('pets:off', 600); await stand(); conf.delete('Addon.sprint.After'); st.c++; await run(1200); n = asked(); await walk(1.6, 6000); check('sprint: walking does not start it', asked() === n); await walk(5, 1300); check('sprint: nor does it count as running', asked() === n); await walk(5, 900); check('sprint: two seconds if nothing is set', asked() === n + 1); await stand(); await fire('pets:off', 600); await stand(); conf.set('Addon.sprint.After', '2'); st.c++; await run(1200); }
 
   // another place, a window of ours
-  await stand(); await fire('pets:off', 600); await stand(); n = asked(); await walk(5, 1200); await fire('map:at:900:900'); await walk(5, 1500); check('sprint: after a jump to another place you have to run anew', asked() === n); await walk(5, 1500); check('sprint: and then it starts', asked() === n + 1);
+  await stand(); await fire('pets:off', 600); await stand(); n = asked(); await walk(5, 1200); await fire('map:at:900:900'); await walk(5, 1000); /* 1.6 s after the jump, as no wait is shorter than nine steps: clearly less than the two seconds, and without the jump they were long over */ check('sprint: after a jump to another place you have to run anew', asked() === n); await walk(5, 1500); check('sprint: and then it starts', asked() === n + 1);
 
   // the slots
   const was = ['HoldLT.DpadLeft', 'HoldLT.DpadRight'].map(k => [k, conf.get(k)]), ui = async f => { await fire('ui:slots.' + f, 60); return last('UI ').slice(3); }; conf.set('HoldLT.DpadLeft', 'CMDSPRINT'); conf.set('HoldLT.DpadRight', 'CMDFOLLOW'); st.c++; await run(1200);
