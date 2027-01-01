@@ -25,7 +25,7 @@ class SwlPadRota {
         if (spare.is() && host.shown == 0) return; step++; var n:Number = getTimer(); var S:Object = _global.GUIFramework.SFClipLoader; var a:Number = S.m_NextClipID; var b:Number = S.s_TopLevelClips.length; if (a !== made || b !== many) { made = a; many = b; var w:String = windows(S.s_TopLevelClips); if (w !== there) { there = w; wake(); } }
         aims = CharacterBase.IsInReticuleMode() == true; if (aims) aimAt = n; if (step % 15 == 0) fight = host.character.IsInCombat() == true; all = n < until; var every:Number = a > 0 && b > 0 ? fight ? FIGHT : REST : BLIND; var i:Number;
         if (all) { for (i = 0; i < L.length; i++) turn(L[i]); return; } if (hot == undefined) { hot = []; for (i = 0; i < L.length; i++) if (L[i].always || L[i].busy) hot.push(L[i]); }
-        var H:Array = hot; for (i = 0; i < H.length; i++) if (!H[i].off) turn(H[i]); for (i = (every - step % every) % every; i < L.length; i += every) if (!L[i].always && !L[i].busy) turn(L[i]); // of those at rest only the one or two whose step it is are looked at, not all of them
+        var H:Array = hot; for (i = 0; i < H.length; i++) { var e:Object = H[i]; if (e.off) continue; if (e.always) e.o[e.what](); else turn(e); } for (i = (every - step % every) % every; i < L.length; i += every) if (!L[i].always && !L[i].busy) turn(L[i]); // of those at rest only the one or two whose step it is are looked at, not all of them
     }
     static function turn(e:Object):Void { if (e.always) { e.o[e.what](); return; } if (!e.safe && host.gone()) return; /* worked out once a step */ e.o[e.what](); var b:Boolean = !e.o.rests(); if (b != e.busy) { e.busy = b; hot = undefined; } }
 }

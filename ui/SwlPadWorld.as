@@ -13,10 +13,10 @@ class SwlPadWorld {
 
     // ---- which window is up. The client loads them under names of its own, so they are known by what they are made of ----
     static function up(c:Object):Boolean { return c != undefined && c._parent != undefined; }
-    var born:Object; var wholeAt:Number; var whole_:Number; // when each clip of the client was first seen: new ones are looked at each time, the others every two seconds
+    var born:Object; var wholeAt:Number; var whole_:Number; var part:Number; // when each clip of the client was first seen: new ones are looked at each time, the others every two seconds, a quarter of them at a time
     function find():Object {
-        if (born == undefined || whole_++ > 500) { born = {}; whole_ = wholeAt = 0; }         for (var o:String in odd) if (!up(_root[o])) delete odd[o]; // the names are made by the client and never come again
-        var whole:Boolean = n - wholeAt > 2000; if (whole) wholeAt = n; for (var k:String in _root) { if (born[k] == undefined) born[k] = n; else if (!whole && n - born[k] > 5000) continue; var c:Object = _root[k]; if (typeof(c) != "movieclip" || c == host.root || c._parent != _root) continue;
+        if (born == undefined || whole_++ > 500) { born = {}; whole_ = wholeAt = part = 0; }         for (var o:String in odd) if (!up(_root[o])) delete odd[o]; // the names are made by the client and never come again
+        var whole:Boolean = n - wholeAt > 450; if (whole) { wholeAt = n; part = (part + 1) % 4; } var j:Number = 0; for (var k:String in _root) { j++; if (born[k] == undefined) born[k] = n; else if (!(whole && j % 4 == part) && n - born[k] > 5000) continue; var c:Object = _root[k]; if (typeof(c) != "movieclip" || c == host.root || c._parent != _root) continue;
             for (var i:Number = 0; i < kinds.length; i++) if (kinds[i].like(c)) { if (kinds[i].fits(c)) return {kind:kinds[i], c:c}; strange(kinds[i].kind, c); } }
         return undefined;
     }

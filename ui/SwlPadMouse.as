@@ -15,7 +15,7 @@ class SwlPadMouse {
         if (live || shown == 18 || !(shown > 0) && over == "" || !SwlPadLog.pointer()) return; var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (nx == px && ny == py) return; px = x = nx; py = y = ny; if (hold != undefined) hold.drag(x, y); hover();
     }
     function told(f:String):Void {
-        if (host.shown != shown) window(); pointer(); mini.pointer(); if (f == said) return; var a:Array = f == undefined ? [] : f.split(","); if (f == undefined || a.length != 8) { said = ""; if (live) { live = false; let(); hover(); } return; }
+        if (host.shown != shown) window(); if (!SwlPadRota.aims) { pointer(); mini.pointer(); } if (f == said) return; var a:Array = f == undefined ? [] : f.split(","); if (f == undefined || a.length != 8) { said = ""; if (live) { live = false; let(); hover(); } return; }
         said = f; for (var i:Number = 0; i < 8; i++) a[i] = parseInt(a[i], 10); var v:Object = Stage["visibleRect"]; live = true; x = v.x + v.width * a[0] / 10000; y = v.y + v.height * a[1] / 10000;
         var l:Boolean = lefts != undefined && a[3] != lefts && a[3] > 0; var r:Boolean = rights != undefined && a[4] != rights && a[4] > 0; var w:Number = notches == undefined ? 0 : a[5] - notches; lefts = a[3]; rights = a[4]; notches = a[5]; // the first sight of a counter only sets the baseline
         if (l || r) { var nx:Number = x; var ny:Number = y; x = v.x + v.width * a[6] / 10000; y = v.y + v.height * a[7] / 10000; press(x, y, r && !l); x = nx; y = ny; } if (w) turn(w); var h:Boolean = a[2] == 1; if (hold != undefined && h) hold.drag(x, y); if (held && !h || l && !h) let(); held = h; hover();
