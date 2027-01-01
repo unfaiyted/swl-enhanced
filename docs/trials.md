@@ -196,3 +196,7 @@ Somewhere quiet, in a group of two or more. `/pad`, Hotbar (or Hotbars, with the
 ## The score of a PvP match
 
 Play one match to its end with the controller. The score comes up: does one Cross close it, and do you aim again at once? The line of hints must not hide anything of it. If you are still being attacked then, D-pad left first.
+
+## Timers and counters of missions at a place of your own
+
+Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere else and make it larger. Then a mission with a timer, or a scenario: does it stand there, in that size? Open "Move the HUD" while it runs: is the frame around the real one? The same for the score of PvP in a match.

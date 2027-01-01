@@ -35,7 +35,7 @@ Written 2026-12-31, after the first evening with pre.7: hotbars and first start 
 ## 4. Moving everything with the mouse
 
 - The HUD layout of the controller for mouse and keyboard: "Move things on the screen" in the settings and behind the small button. Every part gets a frame with its name; drag moves it, the wheel or a corner changes its size, a right click puts it back; Done, Undo, all back
-- Moves the **game's own** displays (health, target, cast bars, compass, weapons, ability bar, ultimate, missions, notices, minimap, PvP score), through the same settings as the game's own layout, and of ours the hotbars, the dodge bar and the small button
+- Moves the **game's own** displays (health, target, cast bars, compass, weapons, ability bar, ultimate, missions, notices, minimap, PvP score, timers and counters of missions), through the same settings as the game's own layout, and of ours the hotbars, the dodge bar and the small button
 - It takes the place of "Move the hotbars", so there is one way to move things
 - Loaded only when it is opened, as the small interface has to stay small
 
