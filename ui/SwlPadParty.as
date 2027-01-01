@@ -56,9 +56,12 @@ class SwlPadParty {
         return o;
     }
     static function thousands(n:Number):String { return SwlPadQuestData.number(n); }
+    static var tokens:Object = {}; static function token(id:Number):Boolean { // is this effect only a mark of the game? That is so or not for good, and forty effects are gone through with every new one, so each is asked about once
+        var v = tokens[id]; if (v == undefined) v = tokens[id] = SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(id) == true; return v;
+    }
     function buffs(r:Object):Array { // debuffs first; the game's own marks for states and roles are not buffs to a player
         var how:Number = SwlPadCfg.num("Party.Buffs"); if (how == 0 || r.who == undefined || r.small) return []; var B:Object = _global.Enums.BuffType; var bad:Array = []; var good:Array = []; var all:Object = r.who.m_BuffList;
-        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3] || SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(b.m_BuffId)) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if (evil) bad.push(b); else if (how == 2) good.push(b); }
+        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3]) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if ((!evil && how != 2) || token(b.m_BuffId)) continue; if (evil) bad.push(b); else good.push(b); }
         bad.sortOn("m_BuffId", Array.NUMERIC); good.sortOn("m_BuffId", Array.NUMERIC); var o:Array = []; var i:Number; for (i = 0; i < bad.length + good.length && i < ICONS; i++) { var x:Object = i < bad.length ? bad[i] : good[i - bad.length]; o.push({icon:SwlPadBar.path(x.m_Icon), bad:i < bad.length, n:x.m_Count > 1 ? x.m_Count : 0}); } return o;
     }
 
