@@ -55,9 +55,10 @@ LINUX (Steam with Proton)
       SWL_DIR="/path/to/Secret World Legends" ./install.sh      if it does not find the game
       ./install.sh native                                       for mouse and keyboard, without the question in the game
       SWL_MODE=controller ./install.sh                          for a controller, without the question in the game
-      ./install.sh directx                                      if the game stutters badly: fetches Microsoft's shader compiler
+      ./install.sh directx                                      only Microsoft's three DirectX files, if installing could not add them
       ./install.sh remove                                       takes it out again
-  It needs python3.
+  It needs python3. It also adds three DirectX files of Microsoft that the game needs there, from Steam's own
+  package on your disk or else from Microsoft (96 MB); to unpack them it needs bsdtar, 7z or cabextract.
   Nothing works any more: this line puts one zip for a report on your desktop and sends nothing:
       curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- logs
 

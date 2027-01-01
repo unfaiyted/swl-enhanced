@@ -66,7 +66,7 @@ static S ourFiles(int& swf) { // what lies in our folders and where the game tak
     walk("swlpad", 0); walk("Data/Gui/Custom", 0); for (auto& o : others) r += o.first + form(", %d\n", o.second); return r; }
 
 // ---------- the summary ----------
-struct About { S run, version, system, mode, client, launcher0, log0, crash0; int scaling = 0, swf = 0, screens = 0; double up = 0; std::vector<int> codes; std::vector<S> odd; bool missing = false; };
+struct About { S run, version, system, mode, client, launcher0, log0, crash0; int scaling = 0, swf = 0, screens = 0; int pictures = 0; /* that the client could not make from their files, in its last log */ double up = 0; std::vector<int> codes; std::vector<S> odd; bool missing = false; };
 static void code(About& a, int n) { if (n && codes::words(n) && std::find(a.codes.begin(), a.codes.end(), n) == a.codes.end()) a.codes.push_back(n); }
 static bool driver(const S& module) { const S l = sieve::lower(module); for (P d : {"nvwgf2um", "nvd3dum", "nvldumd", "nvoglv", "atidxx", "atiumd", "aticfx", "amdxx", "amdxc", "amdvlk", "igd", "igc32", "iglhxg"}) if (sieve::starts(l, d)) return true; return false; }
 static S placeOf(const S& note) { const size_t i = note.find("\nat "); return i == S::npos ? "" : note.substr(i + 4, note.find_first_of("\r\n", i + 4) - i - 4); } // of our note about a crash: DLL+place
@@ -78,6 +78,7 @@ static void judge(const std::vector<Start>& all, About& a) { // only what follow
     // "the connection broke" alone is not enough: that line can also come when the player logs out. tools/diagnose names it as possible
     { size_t lost = S::npos; for (P w : {"cannot be reached", "is lost", "took too long", "was too slow"}) { const size_t i = a.client.rfind(w); if (i != S::npos && (lost == S::npos || i > lost)) lost = i; } const size_t again = a.client.rfind("asks for the server"); if (lost != S::npos && (again == S::npos || again < lost)) code(a, 501); }
     if (g && !(g->b.fine >> parts::USED & 1) && !(g->b.wrong >> parts::USED & 1) && a.log0.find("the controller has said nothing yet") != S::npos) a.odd.push_back("the controller has said nothing yet"); // no fault for who plays without it
+    if (a.pictures >= 20) a.odd.push_back(form("%d pictures of the game could not be loaded", a.pictures)); // menus that stay white: dxfiles.h
     { const size_t i = a.log0.rfind("programs inside of this one: "); if (i != S::npos) { S n = a.log0.substr(i + 29, a.log0.find(';', i) - i - 29); if (n != "none that we know") { a.odd.push_back("hooked in: " + n); if (g && g->bad && sieve::lower(n) != "gameoverlayrenderer.dll") code(a, 601); } } }
 }
 static S summary(const std::vector<Start>& all, About& a, S& plain) { // 15 lines at most; plain: the same for the player, a few sentences

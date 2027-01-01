@@ -32,7 +32,7 @@ Actions > Release > Run workflow does everything except the release, good after 
 
 `.github/workflows/release.yml`. Only the last job may write to the repository. The actions are pinned to commit hashes. What `setup.sh` downloads is cached, and checked by hash again each time.
 
-- **Build and package** (Linux): `setup.sh build`, `build.sh test`, `release/package.sh`, then `test/release/linux.sh` and `test/release/online.sh`.
+- **Build and package** (Linux): `setup.sh build`, `build.sh test`, `release/package.sh`, then `test/release/linux.sh`, `test/release/directx.sh` and `test/release/online.sh`.
 - **Windows**: `test/release/windows.ps1` and `test/release/online.ps1`, each in Windows PowerShell 5.1 and in PowerShell 7, then `test/release/loader.ps1`. The answer of that last one is in the summary of the run.
 
 ## The one line
@@ -105,7 +105,7 @@ test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an 
 | `tools/` | the steps the installers use. `addgame.sh` with the four `.py` files, and `addgame.cs`, which does the same on Windows |
 | `licences/` | our own (MIT), Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
 
-`release/check.py` looks through it each time and refuses anything that is not on its list. A `.swf` may only hold code, and only classes named `SwlPad...`: no fonts, pictures, shapes or sounds. The declarations of the game's API (`ui/api`) are only read by the compiler and leave nothing in the result. Microsoft's DLLs are not in the package either; on Linux `./install.sh directx` fetches them from Microsoft, on Windows the game brings its own installer for them.
+`release/check.py` looks through it each time and refuses anything that is not on its list. A `.swf` may only hold code, and only classes named `SwlPad...`: no fonts, pictures, shapes or sounds. The declarations of the game's API (`ui/api`) are only read by the compiler and leave nothing in the result. Microsoft's DLLs are not in the package either; on Linux the installer takes them from Steam's package on the player's disk or fetches them from Microsoft (`release/directx.sh`), on Windows the game brings its own installer for them.
 
 **Never publish** `build/ui` or anything out of a game folder. After the second step the UI contains the game's fonts and pictures.
 

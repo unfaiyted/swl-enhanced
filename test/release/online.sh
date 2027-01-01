@@ -5,7 +5,7 @@ ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1"; diff <(echo
 state() { (cd "$G" && find . -type d | LC_ALL=C sort && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) | sha256sum; }
 publish() { python3 -I test/release/again.py "$Z" "$1" "$T/at" "$2"; }; said() { grep -c "$1" "$T/out.txt"; }; has() { cat "$G/swlpad.version" 2> /dev/null; }
 python3 -I test/release/server.py "$T/at" "$T/log" & S=$!; trap 'kill $S $P 2> /dev/null' EXIT; for i in {1..50}; do [ -s "$T/log" ] && break; sleep .1; done; U="http://127.0.0.1:$(head -1 "$T/log")"; cp get.sh "$T/at/"
-G="$T/Secret World [Legends] ü"; cp -r build/release-test/game "$G"; export SWL_DIR="$G" SWL_SOURCE="$U"; before=$(state)
+G="$T/Secret World [Legends] ü"; game() { cp -r build/release-test/game "$1"; for n in d3dcompiler_43 d3dx11_43 d3dx9_43; do echo "stands in for Microsoft's" > "$1/$n.dll"; done; }; game "$G"; export SWL_DIR="$G" SWL_SOURCE="$U"; before=$(state)
 line() { curl -fsSL "$U/get.sh" | bash -s -- "$@" > "$T/out.txt" 2>&1; echo $?; }
 
 ok "nothing published: ends" "$(line; said 'no finished version yet')" "1
@@ -16,6 +16,9 @@ ok "with pre it is" "$(line pre; has; grep -c '^TestVersions=1' "$G/swlpad.ini")
 1"; with=$(state); ok "again: nothing to do" "$(line; said 'Nothing to do'; state)" "0
 1
 $with"
+mkdir "$T/few"; ln -s /usr/bin/* "$T/few/" 2> /dev/null; rm -f "$T/few/"{bsdtar,7z,7zz,7za,cabextract}; mv "$G/d3dx9_43.dll" "$T/"; ok "the newest one, but a DirectX file is missing: goes on with that alone" "$(PATH="$T/few" line; said 'Only the DirectX files'; said 'install one of these: bsdtar')" "1
+1
+1"; mv "$T/d3dx9_43.dll" "$G/"; ok "and nothing else was touched" "$(state)" "$with"
 echo "; mine" >> "$G/swlpad.ini"; echo x > "$G/swlpad/addons/perf/shaders.bin"; keep=$(cat "$G/swlpad.ini" "$G/swlpad/addons/perf/shaders.bin"); publish 0.0.1-pre.2 two
 ok "a newer one: the short line updates and keeps the settings" "$(line; has; tail -c3 "$G/swlpad_core.dll"; echo; cat "$G/swlpad.ini" "$G/swlpad/addons/perf/shaders.bin")" "0
 0.0.1-pre.2
@@ -40,10 +43,10 @@ cp "$(command -v python3)" "$T/swlpad_update.exe"; (cd "$G" && exec "$T/swlpad_u
 ok "removes" "$(line remove; state)" "0
 $before"; ok "no folder is left behind" "$(command ls "$T/tmp" | wc -l)" 0; ok "nothing but the name of the mod was sent" "$(sed 1d "$T/log" | grep -E '^/(releases|files)' | cut -d'|' -f2- | sort -u)" " swl-enhanced | "
 # where the game may be, with an invented home: in Steam's list, on a memory card Steam's list does not name (Steam Deck), as a Flatpak. Both searches, get.sh and where.sh, are the same
-found() { rm -rf "$T/home" "$T/media"; mkdir -p "$T/home/$1/steamapps" "$T/media" "$2/steamapps/common"; [ -z "$3" ] || printf '"libraryfolders"\n{\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$3" > "$T/home/$1/steamapps/libraryfolders.vdf"; cp -r build/release-test/game "$2/steamapps/common/Secret World Legends"
+found() { rm -rf "$T/home" "$T/media"; mkdir -p "$T/home/$1/steamapps" "$T/media" "$2/steamapps/common"; [ -z "$3" ] || printf '"libraryfolders"\n{\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$3" > "$T/home/$1/steamapps/libraryfolders.vdf"; game "$2/steamapps/common/Secret World Legends"
   ( unset SWL_DIR; export HOME="$T/home" SWL_MEDIA="$T/media" SWL_OS="$T/os"; echo ID=steamos > "$T/os"; . ./where.sh; echo "$G"; line; cat "$2/steamapps/common/Secret World Legends/swlpad.version" ); }
 want() { printf '%s\n0\n%s' "$1/steamapps/common/Secret World Legends" "$V"; }; V=$(cd "$T/at" && sed -n 's/.*swl-enhanced-\(.*\)\.zip$/\1/p' */SHA256SUMS | grep -v pre | sort -V | tail -1)
 L="$T/other drive"; ok "finds the game in a library of Steam's list" "$(found .local/share/Steam "$L" "$L")" "$(want "$L")"
-L="$T/media/deck/my card"; ok "on a memory card that is mounted elsewhere than Steam's list says" "$(found .local/share/Steam "$L" /run/media/gone)" "$(want "$L")"; ok "on SteamOS it says to leave Steam Input on" "$(said 'leave Steam Input on')" 1; ok "and the line for the shader DLLs is one without the folder" "$(said 'get.sh | bash -s -- directx')" 1
+L="$T/media/deck/my card"; ok "on a memory card that is mounted elsewhere than Steam's list says" "$(found .local/share/Steam "$L" /run/media/gone)" "$(want "$L")"; ok "on SteamOS it says to leave Steam Input on" "$(said 'leave Steam Input on')" 1
 L="$T/home/.var/app/com.valvesoftware.Steam/data/Steam"; ok "with Steam as a Flatpak" "$(found .var/app/com.valvesoftware.Steam/data/Steam "$L")" "$(want "$L")"
 [ $bad = 0 ] && echo "PASS one line, Linux"; exit $bad

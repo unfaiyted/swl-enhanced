@@ -62,7 +62,7 @@ def settings(): # the names of our settings and their sections, without a number
     for f in sorted(glob.glob('addons/*/*.ini')) + ['src/swlpad.ini']:
         for k in re.findall(r'^\s*;?\s*\[?([A-Za-z][A-Za-z0-9]{1,30})(?=\]|\s*=)', open(f, encoding='utf-8', errors='replace').read(), re.M): out.add(re.sub(r'\d+$', '', k))
     return '|'.join(sorted(out))
-KEPT = ['#.log', '#.box', '#.crash.txt', 'launcher-#.log', 'launcher-#.box', 'update-#.log', 'update.log', 'starting', 'modules.xml', 'modules.bxml', 'charprefs.xml', 'charprefs.bxml', 'plan', 'main.lua'] # names that are put together where texts() does not see it
+KEPT = ['#.log', '#.box', '#.crash.txt', 'launcher-#.log', 'launcher-#.box', 'update-#.log', 'update.log', 'starting', 'modules.xml', 'modules.bxml', 'charprefs.xml', 'charprefs.bxml', 'plan', 'main.lua', 'directx'] # names that are put together where texts() does not see it
 def files(): # the names of all files that are ours in our folders, in small letters, from the sources: # stands for a number, ~ for one in hex. A report names these and no others, as a player can lay a file of his own there (test/report.py). Behind each may stand one of ENDS
     out = set(KEPT) | {os.path.basename(f).lower() for f in glob.glob('addons/*/*.ini')} | {os.path.basename(f).lower()[:-3] + '.swf' for f in glob.glob('ui/SwlPad*.as') if re.search(r'static function main\(', open(f, encoding='utf-8').read())}
     for f in sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp') + glob.glob('addons/*/*.h') + glob.glob('addons/*/*.cpp') + glob.glob('ui/*.as')):

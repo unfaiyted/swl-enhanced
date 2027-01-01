@@ -91,6 +91,7 @@ static void otherGame() { // as if another game ran from this folder, see src/fi
     CreateThread(0, 0, otherLives, 0, 0, 0); }
 int main(int c, char**) {
     setvbuf(stdout, 0, _IONBF, 0); // tests look while it runs
+    if (getenv("FAKE_DX")) for (const char* n : {"d3dcompiler_43.dll", "d3dx11_43.dll", "d3dx9_43.dll"}) printf("%s: %s\n", n, LoadLibraryA(n) ? "there" : "NOT there"); // the client imports them
     if (getenv("FAKE_HOLDER")) CreateThread(0, 0, holder, 0, 0, 0); if (getenv("FAKE_OTHER")) otherGame();
     if (getenv("FAKE_NOSHOW")) { // a client that hides its pointer in a way we do not know
         BYTE* b = (BYTE*)GetModuleHandleA(0); auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + ((IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.DataDirectory[1].VirtualAddress);
