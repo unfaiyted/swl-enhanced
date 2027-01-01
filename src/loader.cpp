@@ -38,9 +38,9 @@ typedef BOOL (WINAPI *SetCurFn)(int, int);
 static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
 static session::Box* g_box; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
-static void came(session::Step s) { if (g_box) g_box->steps |= 1u << s; }
+static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
-    if (g_box) g_box->picture = (GetTickCount() - g_born) | 1;
+    if (g_box) { if (!g_box->picture) session::mark(g_box, steps::PICTURE); g_box->picture = (GetTickCount() - g_born) | 1; }
     if (!(fl & DXGI_PRESENT_TEST)) { Use u; if (u.c) u.c->present(sc); }
     return oPresent(sc, i, fl);
 }
@@ -65,7 +65,7 @@ static BOOL WINAPI hKbd(PBYTE k) { BOOL r = oKbd(k); if (r) for (int i = 0; i < 
 typedef BOOL (WINAPI *PeekFn)(LPMSG, HWND, UINT, UINT, UINT);
 static PeekFn oPeek;
 static BOOL WINAPI hPeek(LPMSG m, HWND h, UINT a, UINT b, UINT f) {
-    BOOL r = oPeek(m, h, a, b, f); if (g_box) { g_box->loop = GetTickCount() - g_born; if (r && m->message == WM_QUIT) g_box->leaving = 1; } // it draws no pictures in a small window, but it looks for messages; and what breaks after this one broke while closing
+    BOOL r = oPeek(m, h, a, b, f); if (g_box) { g_box->loop = GetTickCount() - g_born; if (r && m->message == WM_QUIT) { if (!g_box->leaving) session::mark(g_box, steps::QUIT); g_box->leaving = 1; } } // it draws no pictures in a small window, but it looks for messages; and what breaks after this one broke while closing
     if (r && (f & PM_REMOVE) && (m->message == WM_KEYUP || m->message == WM_SYSKEYUP)) {
         Use u; if (u.c && u.c->holds((int)m->wParam) && (ULONG_PTR)GetMessageExtraInfo() != u.c->tag) m->message = WM_NULL;
     }
@@ -122,7 +122,7 @@ static DWORD WINAPI watchThread(void*) {
     for (int n = 0;; Sleep(500)) {
         WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born;
         if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a) || !CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
-        seen = a.ftLastWriteTime; if (swapCore(n++)) { came(session::CORE); if (g_box) g_box->cores++; }
+        seen = a.ftLastWriteTime; const DWORD before = g_box ? g_box->cores : 0; session::mark(g_box, steps::CORE | steps::BEGINS, before); const bool ok = swapCore(n++); session::mark(g_box, ok ? steps::CORE : steps::CORE | steps::FAILED, before); if (ok) { came(session::CORE); if (g_box) g_box->cores++; }
     }
 }
 
@@ -134,9 +134,11 @@ static void about() { // for whoever reads the log
 static DWORD WINAPI launcherThread(void*) {
     char p[MAX_PATH + 32]; snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) return 0;
     copies::sweep(g_dir); snprintf(p, sizeof p, "%sswlpad_launcher.dll", g_dir); if (GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES) return 0;
-    char name[64], live[MAX_PATH + 80]; snprintf(name, sizeof name, "swlpad_launcher_%lu_%lx_0.dll", GetCurrentProcessId(), GetTickCount()); if (!copies::make(g_dir, p, name, live, sizeof live)) return 0; // a copy here, too: an update can then be put in place while the launcher is open
-    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); HMODULE m = LoadLibraryA(live); if (!m) { DeleteFileA(live); return 0; } // no box from Windows about a broken file
-    if (auto run = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher")) run(g_dir); return 0;
+    char name[64], live[MAX_PATH + 80]; snprintf(name, sizeof name, "swlpad_launcher_%lu_%lx_0.dll", GetCurrentProcessId(), GetTickCount()); char id[run::ID]; run::fresh(id); g_born = GetTickCount(); if (session::turn(g_dir, session::LAUNCHER)) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); // before our part is touched: whatever becomes of it, the box says how far it came
+    session::mark(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [](DWORD why) { session::mark(g_box, steps::PANELDLL | steps::FAILED, why); return (DWORD)0; };
+    if (!copies::make(g_dir, p, name, live, sizeof live)) return failed(GetLastError()); // a copy here, too: an update can then be put in place while the launcher is open
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); HMODULE m = LoadLibraryA(live); if (!m) { const DWORD why = GetLastError(); DeleteFileA(live); return failed(why); } // no box from Windows about a broken file
+    if (auto run = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher")) { session::mark(g_box, steps::PANELDLL); run(g_dir); } else return failed(GetLastError()); return 0;
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
@@ -147,10 +149,10 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, "w");
+    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); g_log = fopen(p, alone ? "w" : "a"); char id[run::ID]; run::take(id); run::head(g_log, g_dir, id, "game"); // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher");
-    if (alone) { g_box = session::begin(g_dir, own ? own + 1 : exe); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
+    if (alone) { g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files
     if (hookImport("KERNEL32.dll", "SetUnhandledExceptionFilter", (void*)hSetFilter)) g_theirs = SetUnhandledExceptionFilter(hFilter); oEnd = (EndFn)hookImport("KERNEL32.dll", "TerminateProcess", (void*)hEnd);
     oCreateFac = (CreateFacFn)hookImport("dxgi.dll", "CreateDXGIFactory", (void*)hCreateFac);
     oSetCur = (SetCurFn)hookImport("USER32.dll", "SetCursorPos", (void*)hSetCur);

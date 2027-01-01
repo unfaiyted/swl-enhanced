@@ -6,6 +6,9 @@
 - **The launcher keeps its mouse until we are sure of it.** As long as our part has not recognized the launcher's window, it does not touch a single click. If that takes longer than 10 seconds, `swlpad_launcher.log` says what is missing.
 - **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
 - **Windows: our files no longer go around the rule for scripts.** `WINDOWS-install`, `WINDOWS-remove` and `WINDOWS-report` in the zip started our script even where Windows lets none run, which is the usual setting. Now they look first. If scripts may not run, they say so, change nothing, and show the line to paste into PowerShell, the way we recommend anyway.
+- The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
+- Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
+- This version changes the loader, so it comes with "Update now" and not by itself.
 
 ## 0.1.0-pre.11, 2027-01-01
 

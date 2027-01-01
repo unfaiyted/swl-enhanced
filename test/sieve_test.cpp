@@ -1,6 +1,9 @@
 // What may go into a problem report (src/sieve.h) and the zip around it (src/pack.h). Everybody and everything private in here is made up.
 #include <stdio.h>
 #include "../src/sieve.h"
+#include "../src/steps.h"
+#include "../src/codes.h"
+#include <thread>
 #include "../src/pack.h"
 #include "../src/unzip.h"
 #include "../addons/perf/loads.h"
@@ -63,5 +66,12 @@ int main(int c, char** v) {
     // ---- the zip, read by our own reader and by python
     { std::vector<pack::File> f = {{"report.txt", "hello\n"}, {"empty.txt", ""}, {"logs/a.log", ""}, {"noise.bin", ""}, {"zeros.txt", S(400000, '0')}}; unsigned x = 1; for (int i = 0; i < 20000; i++) f[2].data += "12:34:56.789 game focus: " + std::to_string(i % 97) + "\n"; for (int i = 0; i < 70000; i++) { x = x * 1103515245 + 12345; f[3].data += (char)(x >> 16); }
       const S z = pack::zip(f, "swl-report", 0x5D9F6000); const auto back = unzip::files(Bytes(z.begin(), z.end()), "swl-report"); bool same = back.size() == f.size(); for (auto& e : f) same = same && back.count(e.name) && S(back.at(e.name).begin(), back.at(e.name).end()) == e.data; ck("the zip comes back as it was", same); ck("and is small", z.size() < 200000); FILE* o = fopen("build/sieve_test.zip", "wb"); if (o) { fwrite(z.data(), 1, z.size(), o); fclose(o); } }
+    // ---- the first line of a log, and the steps (src/run.h, src/steps.h)
+    for (const char* l : {"== run 270101-194136-07, game, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days", "== run 270101-194136-07, launcher, version 1.0.0, 2027-01-01 13:41:36, UTC+05:30, Wine as Windows 10.0.19045, up 0.0 days", "== run 270101-194136-07, update, version own build, 2027-01-01 13:41:36, UTC+00:00, Windows 6.1.7601, up 3.1 days"}) ck("the first line", keeps(lineLog, l) && keeps(lineUpdate, l));
+    for (const char* l : {"== run Zephyrine", "== run 270101-194136-07, Zephyrine, version 1.0.0, 2027-01-01 13:41:36, UTC+05:30, Windows 10.0.19045, up 0.0 days", "== run 270101-194136-07, game, version Zephyrine, 2027-01-01 13:41:36, UTC+05:30, Windows 10.0.19045, up 0.0 days", "== run 270101-194136-07, game, version 1.0.0, 2027-01-01 13:41:36, UTC+05:30, Windows 10.0.19045, up 0.0 days Zephyrine"}) ck("not one of ours", !keeps(lineLog, l) && !keeps(lineUpdate, l));
+    { static steps::Track t; steps::Step o[steps::ALL]; ck("no steps yet", steps::list(t, o) == 0); steps::add(t, steps::CORE | steps::BEGINS, 0, 7); ck("one step", steps::list(t, o) == 1 && o[0].code == (steps::CORE | steps::BEGINS) && o[0].ms == 7);
+      t = {}; for (unsigned i = 0; i < 100; i++) steps::add(t, steps::WORLD, 1000 + i, 10 * i); const int k = steps::list(t, o); ck("the first 16 and the last 48", k == 64 && o[15].value == 1015 && o[16].value == 1052 && o[63].value == 1099); if (c > 1) if (FILE* f = fopen(v[1], "wb")) { fwrite(&t, sizeof t, 1, f); fclose(f); }
+      t = {}; auto many = [] { for (unsigned i = 0; i < 20000; i++) steps::add(t, steps::WORLD, i, i); }; { std::thread a(many), b(many); a.join(); b.join(); } bool good = t.count == 40000; for (int i = 0, m = steps::list(t, o); i < m; i++) good = good && o[i].code == steps::WORLD; ck("two threads at once", good);
+      ck("names", steps::name("Perf") == steps::name("perf") && steps::name("perf") != steps::name("cores")); ck("words", steps::words(steps::WORLD | steps::BEGINS) && !steps::words(9999) && codes::words(203) && !codes::words(1)); }
     printf(bad ? "FAIL %d of %d\n" : "PASS %d checks of the report's sieve\n", bad ? bad : n, n); return bad != 0;
 }

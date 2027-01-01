@@ -16,6 +16,8 @@ fresh; head -c 60000 "$T/launcher_standin.dll" > "$LD"; run; ck "half a DLL" "$n
 fresh; echo "not a program" > "$LD"; run; ck "something else under its name" "$nothing"
 fresh; cp "$T/xinput1_4.dll" "$LD"; run; ck "another DLL under its name" "$nothing"
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^\[Settings\]/[Settings]\nLauncher=0/' "$T/swlpad.ini"; run; ck "Launcher=0" "$nothing && [ ! -e \$LL ]"
+fresh; cp "$T/launcher_standin.dll" "$LD"; run; L=$T/swlpad/logs; tools/swlbox.py $L/launcher-0.box > $T/box.txt; ck "a box of its own, closed, with the steps, and none of the game's" '[ ! -e $L/0.box ] && grep -q "^closed," $T/box.txt && grep -q "our part for the launcher" $T/box.txt && grep -q "buttons were found" $T/box.txt && head -1 $LL | grep -qE "^== run $(sed -n "1s/.*start \([0-9-]*\),.*/\1/p" $T/box.txt), launcher, version .* days"'
+run; ck "the next start keeps the log and the box of this one" '[ -s $L/launcher-1.box ] && grep -q "^== run .*, launcher," $L/launcher-1.log && [ "$(head -1 $L/launcher-1.log)" != "$(head -1 $LL)" ]'
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^Mode=.*//; s/^\[Settings\]/[Settings]\nMode=2/' "$T/swlpad.ini"; echo "1000 0 0" > "$T/pad.txt"; run; ck "the game's own controls: our panel, but no controller" "$whole && ! grep -qE 'click|frame around' \$O && grep -q 'our panel is there' \$O && grep -q 'no controller is read' \$LL && ! grep -q 'controller:' \$LL"
 fresh; cp build/swlpad_launcher.dll "$LD"; run; ck "the real one in a program it does not know" "$nothing && grep -q 'another version' \$LL"
 fresh; cp "$T/launcher_standin.dll" "$LD"; FAKE_WRONG=code run; ck "other code" "$nothing && grep -q 'not as expected (a piece of code)' \$LL"

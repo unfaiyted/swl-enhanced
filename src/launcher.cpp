@@ -25,6 +25,8 @@ static FILE* g_log; static CRITICAL_SECTION g_logLock; static int g_lines;
 static void logf_(const char* f, ...) {
     EnterCriticalSection(&g_logLock); if (g_log && g_lines++ < 2000) { SYSTEMTIME t; GetLocalTime(&t); fprintf(g_log, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds); va_list a; va_start(a, f); vfprintf(g_log, f, a); va_end(a); fputc('\n', g_log); fflush(g_log); } LeaveCriticalSection(&g_logLock);
 }
+static session::Box* g_box; // how far we came, for whoever looks afterwards (session.h); also for the next start of the launcher. Written by plain stores
+static DWORD lived() { return session::whole(g_box) ? due::stamp(GetTickCount() - g_box->tick) : 0; }
 static BYTE* g_base; static const LauncherKnown* g_known;
 template <class T> static T& at(DWORD rva) { return *(T*)(g_base + rva); }
 
@@ -227,7 +229,7 @@ static int g_fit, g_looks; // fit: 1, the Flash is the one we know. looks: how o
 static bool fits(void* m) {
     if (g_fit) return g_fit > 0; static DWORD next; const DWORD now = GetTickCount(); if (!due::at(now, next)) return false; next = now + 250; g_looks++;
     char kind[launch::PLACES]; double v[launch::PLACES]; char n[launch::NAME]; float want; int bad; for (int i = 0; i < launch::PLACES; i++) { launch::placeOf(i, n, sizeof n, &want); kind[i] = ask(m, n, &v[i]); }
-    int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; logf_("the launcher is as expected"); return true; }
+    int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; session::mark(g_box, steps::FLASH); logf_("the launcher is as expected"); return true; }
     static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("%s is at %.2f and not at %.2f: another launcher, nothing is done here", n, v[bad], want); g_fit = -1; InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
     return false;
 }
@@ -265,8 +267,8 @@ static void unheard(HWND h) {
 static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, POINT* src, COLORREF key, BLENDFUNCTION* blend, DWORD flags) {
     static bool inside; if (inside || g_off || g_giveUp || !size || size->cx != launch::W || size->cy != launch::H || (src && (src->x || src->y))) return oLayered(h, to, pos, size, from, src, key, blend, flags);
     BYTE* gui = at<BYTE*>(g_known->gui); if (!gui || *(HWND*)(gui + 0x110) != h) return oLayered(h, to, pos, size, from, src, key, blend, flags);
-    if (!g_wnd) { g_main = GetCurrentThreadId(); g_wnd = h; logf_("the launcher's window is there"); g_hook = SetWindowsHookExA(WH_GETMESSAGE, onMessage, 0, g_main); if (!g_hook) logf_("no panel: the mouse cannot be kept off the field below it (%lu)", GetLastError()); }
-    inside = true; InterlockedIncrement(&g_drawn); g_drawnAt = (LONG)GetTickCount(); g_stage = PLACE; lift(h); unheard(h); launch::Out o; LONG pad = g_pad;
+    if (!g_wnd) { g_main = GetCurrentThreadId(); g_wnd = h; session::mark(g_box, steps::WINDOW); logf_("the launcher's window is there"); g_hook = SetWindowsHookExA(WH_GETMESSAGE, onMessage, 0, g_main); if (!g_hook) logf_("no panel: the mouse cannot be kept off the field below it (%lu)", GetLastError()); }
+    inside = true; if (InterlockedIncrement(&g_drawn) == 1) session::mark(g_box, steps::PICTURE); g_drawnAt = (LONG)GetTickCount(); if (const DWORD t = lived()) g_box->picture = t; g_stage = PLACE; lift(h); unheard(h); launch::Out o; LONG pad = g_pad;
 #ifdef STANDIN
     if (pad && GetEnvironmentVariableA("FAKE_SHAPES", 0, 0)) pad = 1;
 #endif
@@ -294,7 +296,7 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
         if (typedef launch::Starter S; g_starter.is != S::OFF && !g_unsaved && !dx9) { const S::Is is = g_starter.is; p.state = is == S::COUNTS ? launch::T_IN0 - g_starter.left : is == S::KEEP ? launch::T_KEEP : is == S::STAYS ? launch::T_STAYS : is == S::BRIEF ? launch::T_BRIEF : launch::T_WAITS; if (is == S::COUNTS || is == S::WAITS) p.hold = pad ? 2 : 1; } p.only = g_only = g_installing == 1 || g_installing == 2; p.news = !inked ? 0 : g_busy && !g_installing ? launch::T_BUSY : g_page == 1 ? launch::T_OPENED : g_page == 2 ? launch::T_NOWEB : launch::T_NEWS;
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
         if (!any || !(p == painted)) { painted = p; any = true; launch::paint(g_layer, p, g_mask); }
-        launch::lay(g_px, g_layer, p); if (o.show && !(p.slim && g_brain.chosen() >= launch::OURS && g_brain.chosen() <= launch::LASTOURS)) launch::frame(g_px, o.frame); g_map = p.map; g_ground = launch::groundOf(p); g_panel = !p.slim; g_news = g_panel && p.news && !p.asks; g_asks = g_panel && p.asks == 1; if (static int had; had != (g_news | g_asks << 1 | g_only << 2)) { had = g_news | g_asks << 1 | g_only << 2; g_changed = now; } if (static bool shown; g_asks && !shown) { shown = true; g_askAt = now; session::asked(g_dir); logf_("the last game did not close properly: asked, once"); } drawn = true; }
+        launch::lay(g_px, g_layer, p); if (o.show && !(p.slim && g_brain.chosen() >= launch::OURS && g_brain.chosen() <= launch::LASTOURS)) launch::frame(g_px, o.frame); g_map = p.map; g_ground = launch::groundOf(p); g_panel = !p.slim; g_news = g_panel && p.news && !p.asks; g_asks = g_panel && p.asks == 1; if (static int had; had != (g_news | g_asks << 1 | g_only << 2)) { had = g_news | g_asks << 1 | g_only << 2; g_changed = now; } { static bool first; if (g_panel && !first) { first = true; session::mark(g_box, steps::PANEL); } } if (static bool shown; g_asks && !shown) { shown = true; g_askAt = now; session::asked(g_dir); logf_("the last game did not close properly: asked, once"); } drawn = true; }
     g_stage = DRAWING; r = oLayered(h, to, pos, size, drawn ? g_dc : from, src, key, blend, flags); g_stage = PRESSING; // the launcher's own picture is never written to
     for (int i = 0; i < o.n; i++) { auto& a = o.acts[i]; switch (a.t) { case launch::Act::MOVE: say(WM_MOUSEMOVE, 0, a.x, a.y); break; case launch::Act::PRESS: say(WM_LBUTTONDOWN, MK_LBUTTON, a.x, a.y); break; case launch::Act::RELEASE: say(WM_LBUTTONUP, 0, a.x, a.y); break; case launch::Act::WHEEL: say(WM_MOUSEWHEEL, MAKEWPARAM(0, a.wheel), a.x, a.y); break; } }
     g_stage = OUTSIDE; inside = false; return r;
@@ -324,7 +326,7 @@ static void waits(HWND w) {
     logf_("still waiting after 10 s: %s (the Flash was read %d times). Windows is on for %lu hours", !w ? "the launcher has drawn nothing" : g_flash == 0 ? "its Flash was not looked for" : g_flash == 1 ? "its Flash is not there" : g_flash != 5 ? "its Flash is another kind" : !g_looks ? "nothing has looked at the buttons in the Flash" : "the buttons in the Flash cannot be read", g_looks, (DWORD)(up / 60)); }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
-    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
+    InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_box = session::find(); { char id[run::ID]; bool alone = true; if (session::whole(g_box)) lstrcpynA(id, g_box->run, sizeof id); else { alone = session::turn(dir, session::LAUNCHER); run::fresh(id); } /* a loader from before 0.1.0-pre.12 does not do it */ g_log = fopen(p, alone ? "w" : "a"); run::head(g_log, dir, id, "launcher"); session::trim(dir, session::LAUNCHER); } logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
     snprintf(p, sizeof p, "%sswlpad.ini", dir); strcpy(g_ini, p); snprintf(g_dir, sizeof g_dir, "%s", dir); g_mode = modeNow(); g_auto = autoNow(); g_showNews = newsNow(); g_start = g_startNow = startNow(); g_brief = g_start && firstminute::endedEarly(dir); g_ask = GetPrivateProfileIntA("Settings", "AskReport", 1, g_ini) && session::worthAsking(dir); g_pictures = GetPrivateProfileIntA("Settings", "ButtonPictures", 0, g_ini); const bool native = g_mode == 2; if (native) logf_("the game's own controls are set: no controller is read"); GetPrivateProfileStringA("Settings", "Source", "auto", s, sizeof s, p);
     g_base = (BYTE*)GetModuleHandleA(0);
 #ifdef STANDIN
@@ -332,13 +334,13 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
 #else
     g_known = &launcherKnown;
 #endif
-    for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
+    session::mark(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
     void **layered = 0, **cursor = 0; if (known()) { layered = &at<void*>(g_known->updateLayered); cursor = &at<void*>(g_known->getCursorPos); oLayered = (LayeredFn)*layered; oCursor = (CursorFn)*cursor; }
-    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); logf_("end"); if (g_log) fclose(g_log); g_log = 0; return; }
+    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::mark(g_box, steps::KNOWN | steps::FAILED); logf_("end"); if (g_log) fclose(g_log); g_log = 0; return; }
     { char o[MAX_PATH + 40]; snprintf(o, sizeof o, "%sswlpad\\swlpad_update.old", g_dir); DeleteFileA(o); } // the program that updated could not take itself away while it ran
-    logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
+    session::mark(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
-    for (;; Sleep(8)) { // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
+    for (;; Sleep(8)) { if (const DWORD t = lived()) g_box->alive = t; // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
         HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; waits(w); if (!w) { Sleep(50); continue; } witness(w);
         HWND fg = GetForegroundWindow(); DWORD now = GetTickCount(), who = 0; if (fg) GetWindowThreadProcessId(fg, &who); if (who == GetCurrentProcessId()) front = now; if (native && g_mode == 2) front = 0; // switched over in here it goes on until the launcher is closed, so that it can be switched back
         if (!front || now - front > 2000) { if (hid.isOpen()) hid.close(); slot = -1; g_pad = g_held = g_pressed = 0; last = 0; Sleep(50); continue; }
@@ -350,6 +352,6 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
         if (fg == w) InterlockedOr(&g_pressed, pressed); else box(fg, true, held, pressed);
     }
     InterlockedExchange(&g_off, 1); hid.close(); if (g_hook) UnhookWindowsHookEx(g_hook); if (*layered == (void*)hLayered) setSlot(layered, (void*)oLayered); if (*cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor);
-    logf_("the controller is let go, everything is as it was"); EnterCriticalSection(&g_logLock); if (g_log) fclose(g_log); g_log = 0; LeaveCriticalSection(&g_logLock);
+    session::mark(g_box, steps::LETGO); logf_("the controller is let go, everything is as it was"); EnterCriticalSection(&g_logLock); if (g_log) fclose(g_log); g_log = 0; LeaveCriticalSection(&g_logLock);
 }
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) { if (why == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(h); return TRUE; }
