@@ -76,7 +76,7 @@ static void recall(const char* path) { // after a reload of the core; what an ea
 }
 static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static volatile unsigned g_told; /* the number the UI is given, once the file is there */ static HANDLE g_wake, g_thread; static volatile bool g_end, g_native; static volatile DWORD g_owes; // when the writer has something to do again although no line has come; 0: nothing
 static void work(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
-    static DWORD nextAll; static bool clean, again; const bool fresh = take(); g_owes = 0; if (g_hush) { g_told = 0; g_lines.whole = 0; g_owes = due::in(now, 500); return; }
+    static DWORD nextAll; static bool clean, again; const bool fresh = take(); g_owes = 0; if (g_hush) { clean = false; g_told = 0; g_lines.whole = 0; g_owes = due::in(now, 500); return; }
     if (g_native) { if (!clean) { DeleteFileA(g_news); DeleteFileA(g_all); g_told = 0; g_lines.whole = 0; clean = true; } return; } // the game's own controls: nobody reads the files. What was said stays in memory, for when the controller is back
     if (!g_count) return; const bool first = !g_told, all = g_told != g_lines.whole && due::at(now, nextAll);
     if (fresh || again || first || all) { clean = false; if (g_left) return; if (first || g_lines.piled() || all) { nextAll = due::in(now, 5000); write(g_all, true); } if (g_left) return; const unsigned n = write(g_news, false); again = !n; if (n) g_told = n; } // told is what the file really has. chat.xml comes last, so it is never behind chatall.xml
