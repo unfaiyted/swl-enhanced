@@ -1,7 +1,7 @@
 # Our DLLs on real Windows, with a stand-in for the game: does a program that imports faultrep.dll get ours from its own folder, or the one Windows has in SysWOW64? Do the core and Perf start in it, the way they are after an
 # installation for mouse and keyboard? And does the switch "consts", which stands in the device of Direct3D, draw the same with Microsoft's own?
-# usage: loader.ps1 -Package <unpacked package> -Program <build/test/fakegame.exe> [-Consts <consts.exe>]      only on Windows; needs a desktop, so better on GitHub's than on yours
-param([Parameter(Mandatory = $true)][string]$Package, [Parameter(Mandatory = $true)][string]$Program, [string]$Consts = '')
+# usage: loader.ps1 -Package <unpacked package> -Program <build/test/fakegame.exe> [-Consts <consts.exe>] [-Launcher <fakelauncher.exe> -Part <launcher_standin.dll>]      only on Windows; needs a desktop, so better on GitHub's than on yours
+param([Parameter(Mandatory = $true)][string]$Package, [Parameter(Mandatory = $true)][string]$Program, [string]$Consts = '', [string]$Launcher = '', [string]$Part = '')
 $ErrorActionPreference = 'Stop'
 $top = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-loader-' + [Guid]::NewGuid().ToString('N'))
 $script:bad = 0
@@ -78,6 +78,31 @@ try {
     [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Mode=2', 'Mode=0'))
     $null = Start-Stand $dir 'ClientPatcher.exe' 4000
     Ok 'with a controller it leaves a launcher alone that it does not know' ([IO.File]::ReadAllText($its) -match 'another version')
+
+    # our panel in a stand-in for the launcher, in the middle of the screen as the real one stands, and the computer's own mouse on "Start by itself": does Windows give the click to the window, and is the row above the taskbar?
+    if ($Launcher -and $Part) {
+        $own = New-Stand 'launcher'
+        Copy-Item -LiteralPath $Launcher -Destination (Join-Path $own 'ClientPatcher.exe') -Force
+        Copy-Item -LiteralPath $Part -Destination (Join-Path $own 'swlpad_launcher.dll') -Force
+        $set = Join-Path $own 'swlpad.ini'
+        [IO.File]::WriteAllText($set, ([IO.File]::ReadAllText($set) -replace '(?m)^LauncherNews=0', 'LauncherNews=1')) # or the page with the news is closed first, by a press of ours
+        $env:FAKE_MS = '9000'; $env:FAKE_TOP = 'middle'; $env:FAKE_MAP = '1 0 1.025 0'
+        $out = Join-Path $own 'out.txt'
+        $p = Start-Process -FilePath (Join-Path $own 'ClientPatcher.exe') -WorkingDirectory $own -PassThru -RedirectStandardOutput $out -RedirectStandardError (Join-Path $own 'err.txt')
+        $null = $p.Handle
+        Start-Sleep -Seconds 4
+        [IO.File]::WriteAllText((Join-Path $own 'mouse.new'), 'real 420 655')
+        Move-Item -LiteralPath (Join-Path $own 'mouse.new') -Destination (Join-Path $own 'mouse.txt')
+        if (-not $p.WaitForExit(40000)) { $p.Kill(); Say 'it had to be stopped' }
+        $env:FAKE_TOP = ''; $env:FAKE_MAP = ''
+        $said = [IO.File]::ReadAllText($out)
+        $notes = [IO.File]::ReadAllText((Join-Path $own 'swlpad_launcher.log'))
+        Ok 'our panel is in the launcher' ($said -match 'our panel is there')
+        Ok 'its lowest row is on the window and under nothing' ($said -match 'mouse real 420 655, on the window')
+        Ok 'a click on "Start by itself" is in the file' ([IO.File]::ReadAllText($set) -match '(?m)^AutoStart=1')
+        Ok 'and the launcher hears nothing of it' ($said -notmatch 'told of a press|ADVERT')
+        foreach ($l in ($notes -split "\r?\n")) { if ($l) { Say "  $l" } }
+    }
 
     # letters this Windows has no ANSI signs for. Works if the drive keeps short names, which drives other than C: often do not; so this only informs
     $far = New-Stand (-join [char[]](0x0418, 0x0433, 0x0440, 0x044B))
