@@ -1,6 +1,6 @@
 // Moving and resizing the HUD with the d-pad: our own parts through swlpad.ini, the game's through the settings its own edit mode uses (SwlPadPlaces).
 class SwlPadLayout {
-    static var PARTS:Array = [["Cross hotbar", "", "Bar"], ["Quest list", "", "Quests"], ["Chat", "", "Chat"], ["Map window", "", "Map"], ["Your casts", "", "Cast"], ["Your target's casts", "", "CastTarget"], ["Party list", "", "Party"], ["Your health", "", "Health"], ["Your target", "", "Target"], ["Your dodge", "", "Dodge"], ["Loot list", "", "Loot"]]; // name, nothing, prefix of its settings. The game's own come after them
+    static var PARTS:Array = [["Hotbar", "", "Bar"], ["Quest list", "", "Quests"], ["Chat", "", "Chat"], ["Map window", "", "Map"], ["Your casts", "", "Cast"], ["Your target's casts", "", "CastTarget"], ["Party list", "", "Party"], ["Your health", "", "Health"], ["Your target", "", "Target"], ["Your dodge", "", "Dodge"], ["Loot list", "", "Loot"]]; // name, nothing, prefix of its settings. The game's own come after them
     static var GROUPS:Array = ["Displays", "Messages"]; // the second: what the game shows now and then, see SwlPadMoved. All of it is always listed, with an example in its place
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var sel:Number; var parts:Array; var group:Number; var kept:Number; var tab:TextField; var example:MovieClip; var frame_:MovieClip; var box:MovieClip; var head:TextField; var sub:SwlPadHint;
     function SwlPadLayout(m:MovieClip, b:SwlPadBar) {

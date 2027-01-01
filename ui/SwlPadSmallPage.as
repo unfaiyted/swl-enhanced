@@ -42,7 +42,7 @@ class SwlPadSmallPage {
         if (e.short_ != undefined && e.short_ != "") o.push(["\nShort name: ", SwlPadArt.FAINT], [e.short_, SwlPadArt.SOFT], ["     In addon.ini: ", SwlPadArt.FAINT], [e.key.substr(e.key.lastIndexOf(".") + 1), SwlPadArt.SOFT]); tell(e.name, o);
     }
     function tell(title:String, parts:Array):Void { // writes it, if it is not there yet. Then it begins at the top
-        var s:String = ""; for (var i:Number = 0; i < parts.length; i++) s += parts[i][0]; if (title + s == shown_) return; shown_ = title + s; name_.text = title; var y:Number = 9 + name_.textHeight + 9; var tall:Number = IH - y - 8; body._y = y; body._height = tall; body.text = s; body.scroll = 1;
+        var s:String = ""; for (var i:Number = 0; i < parts.length; i++) s += parts[i][0] = SwlPadHint.words(parts[i][0]); if (title + s == shown_) return; shown_ = title + s; name_.text = title; var y:Number = 9 + name_.textHeight + 9; var tall:Number = IH - y - 8; body._y = y; body._height = tall; body.text = s; body.scroll = 1;
         var f:TextFormat = new TextFormat(); var from:Number = 0; for (var k:Number = 0; k < parts.length; k++) { var to:Number = from + parts[k][0].length; if (to > from) { f.color = parts[k][1]; body.setTextFormat(from, to, f); } from = to; }
         if (body.maxscroll > 1) { var one:Number = body.textHeight / (body.maxscroll + body.bottomScroll - body.scroll); body._height = Math.floor((tall - 4) / one) * one + 5; } slide._y = y; mark(); // no half lines at the end
     }
@@ -82,7 +82,7 @@ class SwlPadSmallPage {
     function at(i:Number):Void { if (i != over) said = ""; over = i; var e:Object = rows()[top + i]; for (var k:Number = 0; k < ROWS; k++) lines[k].hot._visible = k == i && e != undefined && e.head == undefined; card(e); say(e); }
     function say(e:Object):Void { // the line below: what was done, or what is asked
         var ask:Boolean = said == "" && e != undefined && sure == e.key && sure != ""; var n:Number = ask && e.kind == "do" ? data.wanted().length : 0; note.textColor = said != "" ? SwlPadArt.GOOD : ask ? SwlPadArt.COIN : SwlPadArt.SOFT;
-        SwlPadArt.label(note, said != "" ? said : ask ? (host.pad.used ? "Press Cross again: " : "Click \"Again: yes\": ") + (n ? "changes " + n + (n == 1 ? " setting" : " settings") : e.name) : over < 0 ? "Point at a line: the right side says what it does." + (view == "addons" ? "" : " A click on the words of an On or Off changes it, too.") : view == "addon" && host.num("Addons." + data.id, 0) == 0 ? nameOf(addon(data.id).title) + " is switched off, so its settings do nothing yet." : "");
+        SwlPadArt.label(note, said != "" ? said : ask ? (host.pad.used ? SwlPadHint.words("Press {Cross} again: ") : "Click \"Again: yes\": ") + (n ? "changes " + n + (n == 1 ? " setting" : " settings") : e.name) : over < 0 ? "Point at a line: the right side says what it does." + (view == "addons" ? "" : " A click on the words of an On or Off changes it, too.") : view == "addon" && host.num("Addons." + data.id, 0) == 0 ? nameOf(addon(data.id).title) + " is switched off, so its settings do nothing yet." : "");
     }
     function roll(d:Number):Void { var n:Number = Math.max(0, Math.min(rows().length - ROWS, top + d)); if (n != top) { top = n; said = ""; redraw(); } }
     function press(b:Number):Void { // of a controller, as in the large UI

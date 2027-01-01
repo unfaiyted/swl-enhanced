@@ -23,6 +23,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/clock.sh` | the game, the launcher and the updater on computers that seem to have been on for 30 and 47 days, and while the clock turns around (`test/uptime.sh` runs any command that way). Times are only compared through `src/due.h`, and `test/clocks.py` looks that nobody does it by hand |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
+| `test/ui.sh xbox` | with an Xbox controller: no text of ours calls a button as on a PlayStation. `XBOX=1 test/ui.sh <scene>` looks for it in any other scene |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
 | `test/ui.sh cards` | the mouse takes all of a card, a tick with its words, a row: grids of clicks on three screens. That nothing of ours has places deaf to the client is checked in every scene (`test/ui/Strict.as`) |
 | `test/ui.sh desk` | our hotbars for mouse and keyboard, on trial: one to five in every shape, clicks, dragging, filling, keys, moving them, and that nothing is left of them afterwards |
