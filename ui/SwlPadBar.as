@@ -67,7 +67,7 @@ class SwlPadBar {
     function mine():Void { gadgets = acts.gadgets; bag = acts.bag; quest = acts.quest; character = acts.character; me = acts.me; } // our windows ask here
     function alive():Void { acts.alive(); character = acts.character; }
     function stop():Void {
-        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); mouse.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         acts.hear(false); acts.belongings(false); acts.potions(false);
     }
@@ -104,7 +104,7 @@ class SwlPadBar {
     function applyConfig():Void {
         if (SwlPadMode.leaves(this)) return;
         var v:Object = Stage["visibleRect"];
-        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
+        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar"); SwlPadPlaces.inside(bar, -WIDE / 2, -TALL / 2, WIDE, TALL);
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
         wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i)); drawPages();
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it

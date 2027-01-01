@@ -13,9 +13,9 @@ import com.Utils.ID32;
 class SwlPadAction {
     static var SIZE:Number = 42; static var POTION:Number = 9269472;
     var host:Object; var slots:Array; var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array; var builds:SwlPadSetKey;
+    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array; var pockets:Object; var builds:SwlPadSetKey;
 
-    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; bagNews = true; signals = []; builds = new SwlPadSetKey(this); }
+    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; pockets = {}; bagNews = true; signals = []; builds = new SwlPadSetKey(this); }
     function first():Void { // where the places of the ability bar begin, and whose bags they are
         spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
@@ -29,7 +29,7 @@ class SwlPadAction {
 
     // ---- the character's things ----
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
-        var q:Number; if (!v) { builds.stop();
+        var q:Number; pockets = {}; if (!v) { builds.stop();
             gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this); quest.SignalItemCooldown.Disconnect(onQuestCd, this);
             for (q = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this); signals = []; return;
         }
@@ -88,7 +88,7 @@ class SwlPadAction {
         if (d.kind == "spell" || d.kind == "pocket") {
             var s:ShortcutData = Shortcut.m_ShortcutList[d.pos]; if (s == undefined) return r;
             r.icon = s.m_Icon; r.name = s.m_Name;
-            if (d.kind == "pocket") { var inv:Inventory = new Inventory(s.m_InventoryId); it = inv.GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
+            if (d.kind == "pocket") { it = pocket(s.m_InventoryId).GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
         } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
         else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
         else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
@@ -96,6 +96,7 @@ class SwlPadAction {
         else if (d.kind == "tag") { var g:Object = host.tag(d.id); r.icon = g.icon; r.name = g.name; r.caption = g.caption; }
         return r;
     }
+    function pocket(id:ID32):Inventory { var n:String = id.GetType() + "_" + id.GetInstance(); var v:Inventory = pockets[n]; if (v == undefined) v = pockets[n] = new Inventory(id); return v; } // what a quick item points into: one for each bag, until the character is another one
     function title(key:String):String {
         var a:Array = host.named(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
         var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
@@ -127,12 +128,11 @@ class SwlPadAction {
     static function shade(s:Object):Void { s.dim._visible = !(s.ena && s.range); }
     function onBag():Void { bagNews = true; }
     static function set_(s:Object, field:String, v:String):Void { if (s["is" + field] === v) return; s["is" + field] = v; s[field].text = v; } // setting a text costs, even the same one
-    function find(pos:Number, f:Function):Void { for (var i:Number = 0; i < slots.length; i++) if (slots[i].pos == pos) f(slots[i]); } // the same ability may sit in two slots
     function flash(s:Object):Void { s.flash._alpha = s.glow = 70; host.awake = true; }
-    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { host.awake = true; find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
-    function onEnabled(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.ena = v; SwlPadAction.shade(s); }); }
-    function onRange(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.range = v; SwlPadAction.shade(s); }); }
-    function onUsed(pos:Number):Void { host.awake = true; find(pos, function(s:Object) { s.flash._alpha = s.glow = 70; }); }
+    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { host.awake = true; for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos != pos) continue; if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; } } // these four come many times a second in a fight, so nothing is made here, no function either. The same ability may sit in two slots
+    function onEnabled(pos:Number, v:Boolean):Void { for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos == pos && s.ena !== v) { s.ena = v; shade(s); } } }
+    function onRange(pos:Number, v:Boolean):Void { for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos == pos && s.range !== v) { s.range = v; shade(s); } } }
+    function onUsed(pos:Number):Void { host.awake = true; for (var i:Number = 0; i < slots.length; i++) if (slots[i].pos == pos) slots[i].flash._alpha = slots[i].glow = 70; }
     function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; host.awake = true; }
     function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
     function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
