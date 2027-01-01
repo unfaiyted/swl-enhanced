@@ -14,6 +14,20 @@ Addresses are those of the DX11 client installed in December 2026. Nothing here 
   written into unseen, so all of them open our bar instead. Two things in the game's own windows write there too, links of items and of builds: `share.h` leads them into our bar, see [chat-links.md](chat-links.md).
 - The middle and the two side mouse buttons are hotkeys to the client.
 
+## Where a line goes
+
+Until 0.1.0-pre.11 the way ("Say", "Whisper") was looked at again with every key, and the receiver of a whisper was the target at the moment of sending. Without a target the way became Say, and the next press said the whisper in public. The rule since then: **what is in the line never changes its way or its receiver by itself.**
+
+- Each unfinished line has a `SwlPadTo` of its own: the way, for whispers and answers the name, for group, raid and cabal which one it was. All of it is settled when the way is chosen, and shown. The line on the screen's keyboard and the ones in the typing bar do not share one.
+- If the receiver is gone (no group, another raid, nobody has whispered), `lost` says so in words. Nothing is sent, the line stays, and only choosing (L1 / R1, Tab, a click) ends that. Nothing falls back to Say. Ways that lead nowhere now are left out when choosing.
+- **Answers go to a name.** The game's `/reply` means whoever has whispered last, and that can change while you write. So an answer is sent as a whisper to the name that stood in our window when the line was begun. If the game names nobody, `/reply` is used, and not once another whisper has come.
+- **The keyboard's lines have numbers** (`i` in `typed.xml`), as the UI may look late: a line that was begun with the answer key, written and sent during one standstill is still an answer. Each press of Tab belongs to the line in which it was pressed (`e`).
+- **A finished line stays with the DLL** (`<S>` in `typed.xml`) until the UI says `chatline <n> <number> done` or `again`. `again` puts it back as an unfinished line. Just before a line goes to the game its receiver is looked at once more, as it may have waited behind a question.
+- **A new UI** (change of area, `/reloadui`) finds where the lines went in `_global`, if that is still there. Otherwise a line from before has no receiver until the player chooses. Lines the old UI had not answered for come back instead of being sent, as they may have gone out already. The way chosen last is kept in `SwlPadChatTo`, as a number without a name.
+- Names of receivers are in no log and in no line to the DLL, except for "Whisper to ..." in a menu, which writes `/tell <name>` into the bar as before.
+
+`test/ui/scenes/chatto.mjs` has all of it. Looked at as well, and nothing to repair: the small UI writes nothing of the player's, only `/follow` and the beginning of `/padreport`, into the game's own line; "Show in chat" adds a name to the line that is there; the menus for a player and the cabal write the name out at once. With the game's own chat window shown, writing is the game's.
+
 ## Mouse
 
 - The client asks the UI whether a clip *with mouse handlers* is under the pointer (`CustomHitTest`, `Mouse.getTopMostEntity(x, y, false)`). If so, the click or turn of the wheel goes to Flash

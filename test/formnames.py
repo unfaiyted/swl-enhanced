@@ -79,7 +79,6 @@ src/tell.h: l in ""
 src/update.cpp: end
 src/update.cpp: s.c_str()
 src/update.cpp: t.c_str()
-ui/SwlPadWrite.as: text
 # one of our own words from a table
 addons/follow/addon.cpp: y == follow::INPUT ? "you did something" : y == follow::GAME ? "the game ended it" : follow::WORDS[y]
 addons/looks/addon.cpp: falls::WORDS[f.why]

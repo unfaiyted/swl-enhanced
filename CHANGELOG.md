@@ -3,6 +3,7 @@
 ## Not released
 
 - **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
+- **A whisper never goes out as public chat, or to somebody else.** In our chat with the controller, and with a real keyboard there too, a whisper was sent to whoever was your target when you pressed send. If you had lost the target, the line was said to everybody near. Now the name is fixed when you choose Whisper, it stands above the line, and only you can change it. The same for answers: they go to the one who had whispered when you began, also if somebody else whispers meanwhile. If your group, raid or cabal is gone or is another one, nothing is sent: your line stays, the window says why, and you choose anew where it goes (L1 / R1, or Tab). A line left unfinished keeps its receiver; after a reload of the interface it asks you. All earlier versions have this fault.
 
 ## 0.1.0-pre.11, 2027-01-01
 

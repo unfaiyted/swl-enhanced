@@ -2,7 +2,7 @@
 export default async ({ st, conf, logs, run, check, saw, press, fire, shot }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop(), count = s => logs.filter(l => l.startsWith(s)).length; const key = async n => { st.k = [...st.k.slice(1), n]; st.n++; await run(130); };
   const open = async () => { st.m = 14; await run(400); }, L2 = 16, R2 = 17, L3 = 6;
-  await run(400); await fire('chatwindow'); await open(); await shot('110-write'); await key(R2); check('write: an empty line is not sent', !saw('CHATINPUT') && st.m === 14);
+  await run(400); await fire('chatwindow'); await fire('team'); await open(); await shot('110-write'); await key(R2); check('write: an empty line is not sent', !saw('CHATINPUT') && st.m === 14);
   await key(L2); await press('down', 'right', 'right', 'cross'); await press('left', 'left', 'up', 'cross', 'triangle'); await press('down', 'cross', 'cross', 'square'); await shot('111-write-text'); await key(R2); await run(300);
   check('write: shift, letters, space, delete, send', last('CHATINPUT') === 'CHATINPUT /say Dq a'); check('write: one Enter, and closed', count('press ') === 1 && / NONE$/.test(last('press ')) && count('enter ') === 1 && st.m === 0);
   await open(); await key(L3); await press('r1'); await key(R2); await run(700); check('write: ready-made line to the group', last('CHATINPUT') === 'CHATINPUT /group Hello!');
