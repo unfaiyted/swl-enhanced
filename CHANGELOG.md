@@ -1,11 +1,13 @@
 # Changelog
 
-## Not released yet
-
-- The launcher can be used with the mouse again. Since 0.1.0-pre.9 it was told of every click 29 pixels too high, as its window has a frame that nobody sees: Start and our own buttons did not answer. The controller was not affected.
-
 ## Not released
 
+
+## 0.1.0-pre.10, 2026-12-31
+
+- The launcher can be used with the mouse again. Since 0.1.0-pre.9 it was told of every click 29 pixels too high, as its window has a frame that nobody sees: Start and our own buttons did not answer. The controller was not affected.
+- The log of the launcher part says after 5, 20 and 60 seconds whether the launcher draws, where our part stands and whether it has found what it looks for: on one computer our panel stays away, and nothing said why.
+- The install line with `-Logs` puts one zip on the desktop with the report and our logs of the last starts, for when neither the launcher nor the game can be used. Chat, names of characters, accounts and command lines are left out, and nothing is sent.
 
 ## 0.1.0-pre.9, 2026-12-31
 
