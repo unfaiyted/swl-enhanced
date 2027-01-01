@@ -139,6 +139,7 @@ static void ownCommands() { // numbers below 100 are carried out by the UI, see 
     if (h != INVALID_HANDLE_VALUE) { do { snprintf(p, sizeof p, "%s%s", g_scripts, d.cFileName); if (!(d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ours(p)) DeleteFileA(p); } while (FindNextFileA(h, &d)); FindClose(h); }
     static const char* const own[][2] = {{"pad", "the controller menu"}, {"padsettings", "the settings"}, {"padhud", "move and resize the HUD"}, {"padaddons", "switch addons on and off"}, {"padtarget", "tab targeting on or off"}, {"padhelp", "this list"}, {"padchat", "go through the chat with the controller"}, {"padecho", ""}, {"padmode", "the controller, or the game's own controls"}, {"padsetup", "how do you want to play?"}};
     int i = 0; for (auto& c : own) if (!addCommand(0, ++i, c[0], c[1], 0)) say("chat command /%s is not available", c[0]);
+    if (!addCommand(0, 12, "padsprint", "sprint by itself outside fights: on or off", 0)) say("chat command /%s is not available", "padsprint"); // 11 is taken: /pad cost in SwlPadChat.as
     if (g_report && !addCommand(0, 99, "padreport", "report a problem; behind it, if you like, what happened. Makes a file and sends nothing", g_report)) say("chat command /%s is not available", "padreport");
 }
 static bool stamp(const char* f, FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; *t = {}; if (!GetFileAttributesExA(f, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }

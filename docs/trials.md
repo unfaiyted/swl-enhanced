@@ -168,3 +168,15 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there? A short right click must not set it down
 10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?
 11. `/padmode mouse`, one step: is everything as Legends has it?
+
+## Sprint by itself, and the slots to follow
+
+What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak enemy near; for the last point a friend in your group. `swlpad.log` has a line beginning with `sprint:` for everything it does.
+
+1. Addons, "Sprint" on. Run: does the sprint start after about 2 seconds, and only once? Does it stay on? Then lower "Starts after running for" step by step, to 0.5 or less: which value feels right, without a few steps starting it? That one becomes the default.
+2. End it with your own key while you run: does it stay off? Stand still, run again: does it come back?
+3. Fight while sprinting. Is it quiet in the fight, and back about 5 seconds after it while you run?
+4. Use an ability that takes time to cast outside a fight, talk to somebody, go through a loading screen, ride a lift. Does it start at a wrong moment?
+5. Somewhere the game forbids sprinting (indoors): how many `sprint: refused` lines come in two minutes? More than 3 would be too many
+6. Walk, do not run (the game's key for walking). Does it start? It should not; if it does, the log line and your speed help
+7. The slots "Sprint by itself" and "Follow: on / off": is the lit edge easy to see in a fight, and does the slot rest after a press? With a friend: does a press on "Follow: on / off" while following end it and not begin anew?

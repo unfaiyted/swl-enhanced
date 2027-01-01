@@ -15,6 +15,9 @@ class SwlPadFollow {
         if (me.IsInCombat()) { no("You cannot follow in a fight"); return; } var c:Object = Character.GetCharacter(who); if (c == undefined || c.GetDistanceToPlayer() > REACH) { no("They are too far away to follow"); return; } if (me.IsDead() || c.IsDead()) { no("Not now"); return; }
         wish = who; step = 1; at = getTimer(); if (SwlPadTarget.real(me.GetOffensiveTarget())) host.target.choose(new ID32(0, 0)); if (!chosen()) host.target.choose(who); // the game's command takes an enemy first, if there is one
     }
+    function near():Void { // the slot "Follow: on / off": the friend you have chosen if they may be followed, otherwise whoever of your group is nearest
+        var who:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); if (ready() && !may(who)) { who = undefined; var a:Array = SwlPadParty.order(); var d:Number = REACH; for (var i:Number = 0; i < a.length; i++) { var c:Object = a[i].me ? undefined : Character.GetCharacter(a[i].id); var m:Number = c == undefined || c.IsDead() ? NaN : Number(c.GetDistanceToPlayer()); if (m <= d) { d = m; who = a[i].id; } } if (who == undefined) { no("Nobody of your group is near enough to follow"); return; } } start(who);
+    }
     function chosen():Boolean { var me:Character = Character.GetClientCharacter(); var f:ID32 = me.GetDefensiveTarget(); return !SwlPadTarget.real(me.GetOffensiveTarget()) && SwlPadTarget.real(f) && f.Equal(wish); }
     static function heard(s:String):Boolean { if (s.substr(0, 9) != "[follow] ") return false; SwlPadBar.inst.trail.told(s.substr(9).split(" ")); return true; } // a line of the addon, not for the chat
     function told(a:Array):Void {

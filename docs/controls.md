@@ -204,7 +204,7 @@ Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / 
 
 ## Chat commands
 
-`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included. `/padsetup` asks how you want to play (only with the game's own controls); `/padmode` switches to the game's own controls and back, see [native.md](native.md).
+`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included. `/padsprint` switches sprinting by itself on or off, if you play with or without a controller ([pets.md](pets.md#sprint-by-itself)). `/padsetup` asks how you want to play (only with the game's own controls); `/padmode` switches to the game's own controls and back, see [native.md](native.md).
 
 ## Bank
 
@@ -219,7 +219,7 @@ Opens with the game's bank window. Left / Right goes across the middle.
 
 ## Following
 
-Switch on the addon "Follow" first. Put "Follow somebody of your group" on the hotbar, or choose "Follow" in the menu for a player, or type `/padfollow`: you walk after that member of your group, and a sign above the hotbar says so. Circle ends it, as does walking or any other button; a fight, a window, a loading screen and a time limit end it too. Details: [follow.md](follow.md).
+Switch on the addon "Follow" first. Put "Follow: on / off" or "Follow my target" on the hotbar, or choose "Follow" in the menu for a player, or type `/padfollow`: you walk after that member of your group, and a sign above the hotbar says so. Circle ends it, as does walking or any other button; a fight, a window, a loading screen and a time limit end it too. Details: [follow.md](follow.md).
 
 ## The menu for a player
 

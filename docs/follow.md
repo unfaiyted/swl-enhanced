@@ -6,7 +6,7 @@ The game can do this itself, it just does not say so anywhere: the chat command 
 
 Switch on "Follow" in the main menu under Addons. Then, with a member of your group or raid near you:
 
-- **on the hotbar:** choose the action "Follow somebody of your group" (Targets) for a slot. It follows the friend you have targeted
+- **on the hotbar:** two actions for a slot, under "Pages, commands"; for our hotbars with mouse and keyboard under "Our commands". "Follow: on / off" follows the friend you have chosen, or the nearest of your group if you have chosen nobody. "Follow my target" wants a target. The slot has a lit edge while you follow. Pressed again, either ends it at once; to begin again it rests for 2 seconds
 - **in the menu for a player:** "Follow" (Square on them, their name in the chat, or a friend). For somebody who is not in your group it is grey and says why. In the game's own menu (`OurPerson=0`, or "The game's own menu" at the end of ours): Square
 - **in the chat:** `/padfollow`, or the game's own `/follow`. `/padfollow stop` ends it. There is no `/follow stop`: the game would only begin again
 

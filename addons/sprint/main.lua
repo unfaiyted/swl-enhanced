@@ -1,0 +1,2 @@
+-- Sprint by itself. The work is done by our interface (ui/SwlPadSprint.as), which alone can ask the game for the sprint and sees whether it is on.
+-- This file is here so that it is an addon like the others: a line in the list, a switch, a page with a setting. It draws nothing and costs nothing.
