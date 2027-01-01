@@ -1,6 +1,7 @@
 // Button mapping: config parsing, layers, tap/hold. No Windows calls, so it can be unit-tested natively.
 #pragma once
 #include "gamekeys.h"
+#include "due.h"
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
@@ -205,7 +206,7 @@ public:
     bool canRun(const Config& c, uint32_t down, uint32_t now) const { return c.autoRun && alone(down, now); } // the same with the left stick
     bool alone(uint32_t down, uint32_t now) const { // L1 is held, and nothing else has used it
         const Btn& b = st[LB]; if (front || cursor || !(down >> LB & 1) || down & (1u << LT | 1u << RT)) return false;
-        return b.used || b.phase == PENDING || (int32_t)(now - b.at) >= 250;
+        return b.used || b.phase == PENDING || due::age(now, b.at) >= 250;
     }
     uint32_t gap = 0; int dodges = 0, late = 0; // for the log: ms between the two presses, dodges, pairs that came too slowly
     void zoomed() { Btn& b = st[LB]; if (b.phase == HELD) key(b.active, false); b.phase = PENDING; b.used = true; } // so letting go does not dodge
@@ -220,11 +221,11 @@ public:
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < NBTN; i++) {
             uint32_t bit = 1u << i; if (((c.layerKeys & bit) != 0) != (pass == 0)) continue;
             Btn& b = st[i]; bool d = down & bit, was = prev & bit;
-            if (b.phase == PULSE && (int32_t)(now - b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
+            if (b.phase == PULSE && due::age(now, b.at) >= c.tapMs) { key(b.active, false); b.phase = IDLE; }
             if (d && !was) press(c, i, down, now);
-            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && (int32_t)(now - b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
+            else if (d && b.phase == PENDING) { if (b.hold.vk && !b.used && due::age(now, b.at) >= c.holdMs) start(b, b.hold, HELD, now); }
             else if (!d && was) release(c, b, now);
-            if (b.phase == HELD && isWheel(b.active) && (int32_t)(now - b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
+            if (b.phase == HELD && isWheel(b.active) && due::age(now, b.at) >= c.wheelMs) { key(b.active, true); b.at = now; }
         }
         prev = down;
     }
@@ -274,7 +275,7 @@ private:
         }
         if (i == BACK && !b.tap.vk && !b.hold.vk && !((down | also) & ~(1u << BACK))) if (b.tap = touch(c); b.tap.vk) { b.lent = true; b.phase = PENDING; return; } // a button of its own for Create, or NONE, comes first
         b.waits = i == LB && (c.zoomStick || c.autoRun) && !cursor && !others && b.tap.vk && !b.hold.vk && !(c.layerKeys >> i & 1);
-        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && (int32_t)(now - r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
+        if (Btn& r = st[RB]; c.pageKey && i != RB && r.phase == PENDING && !r.first && !r.used && !r.hold.vk && r.tap.vk && !(b.tap.vk >= PAGE1 && b.tap.vk <= PAGE4) && due::age(now, r.at) < c.holdMs) start(r, r.tap, HELD, now); // R1 and then something else: that was the dodge
         if (i == RB) {
             bool second = tapped && now - tapAt < TWICE; uint32_t apart = now - tapAt; if (tapped && !second && apart < 1000) { gap = apart; late++; } tapped = false;
             if (c.dodgeTwice && c.pageKey && own && b.tap.vk && !b.hold.vk) { if (second) { gap = apart; dodges++; start(b, b.tap, PULSE, now); } else { b.first = true; b.phase = PENDING; } return; } // also with a trigger held: one rule
@@ -286,8 +287,8 @@ private:
     void release(const Config& c, Btn& b, uint32_t now) {
         if (b.phase == HELD) { key(b.active, false); b.phase = IDLE; }
         else if (b.phase == PENDING) {
-            if (b.first) { tapped = !b.used && (int32_t)(now - b.at) < c.holdMs; tapAt = b.at; b.phase = IDLE; }
-            else if (!b.used && b.tap.vk && (int32_t)(now - b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
+            if (b.first) { tapped = !b.used && due::age(now, b.at) < c.holdMs; tapAt = b.at; b.phase = IDLE; }
+            else if (!b.used && b.tap.vk && due::age(now, b.at) < c.holdMs) start(b, b.tap, PULSE, now); else b.phase = IDLE;
         }
     }
 };

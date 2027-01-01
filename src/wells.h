@@ -4,6 +4,7 @@
 #pragma once
 #include <stdio.h>
 #include "patch.h"
+#include "due.h"
 namespace wells {
 enum { FROM = 0x390, TO = 0x394, TRAVEL = 0x448, CAN = 0x16C, STEP = 0x28, POS = 0x10, NUMBER = 0x1C, RED = 0x25, KIND = 7, MOST = 60, ANSWER = 2500, SOON = 1000 }; // RED: only for those who have killed players. ANSWER: how long the game's thread may take for the list, the UI waits 3 seconds; SOON: and for travelling, as nobody wants to be asked long after the press
 struct Id { int kind; unsigned number; }; struct Well { unsigned id; float x, z; bool red; };
@@ -42,7 +43,7 @@ static void travel(unsigned id) { // "travel <n> <well>". One at a time, and the
     DWORD now = GetTickCount(); if (g_wants || (g_state != NONE && g_travels) || (g_gone && g_lastId == id && now - g_lastAt < SOON)) return; g_wants = true; g_wantId = id; g_wantAt = now;
 }
 static void step(DWORD tick, bool may, bool (*later)(void (*)(), HWND), HWND w) { // every time round, and never waits. may: the client is in the world and not loading a place
-    if (g_state == WAITS && (!may || (LONG)(tick - g_since) >= (g_travels ? SOON : ANSWER)) && InterlockedCompareExchange(&g_state, NONE, WAITS) == WAITS) { if (g_travels) g_log("wells: the game's thread did not answer, so no travelling"); else tell(g_num, g_pf, false); }
+    if (g_state == WAITS && (!may || due::age(tick, g_since) >= (g_travels ? SOON : ANSWER)) && InterlockedCompareExchange(&g_state, NONE, WAITS) == WAITS) { if (g_travels) g_log("wells: the game's thread did not answer, so no travelling"); else tell(g_num, g_pf, false); }
     if (g_state == DONE) { if (!g_travels) tell(g_num, g_pf, true); else { if (g_result == 2) { g_gone = true; g_lastId = g_to; g_lastAt = tick; } g_log(g_result == 2 ? "wells: handed to the game, which asks before it goes" : g_result ? "wells: the game does not allow travelling now" : "wells: that one is not in the client's list"); } InterlockedExchange(&g_state, NONE); }
     if (g_state != NONE || !(g_wants || g_asks)) return; if (!may) { g_wants = g_asks = false; return; } if (!ready()) { if (g_asks) tell(g_askNum, g_askPf, false); g_wants = g_asks = false; return; }
     if (g_wants) { g_wants = false; g_travels = true; g_to = g_wantId; g_result = 0; g_since = g_wantAt; } else { g_asks = false; g_travels = false; g_num = g_askNum; g_pf = g_askPf; g_since = g_askAt; }

@@ -13,7 +13,7 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 
 ## Noticing a bad end
 
-`src/session.h`: the loader keeps a file of 144 bytes, `swlpad/logs/0.box`, mapped into memory while the game runs. In it are the start, the last sign of life, the last picture, how far the start came (loaded, graphics, picture, core, world), the zone, and how it ended. These are plain stores into memory, so they cost nothing, and Windows writes them to the disk whatever becomes of the game. It is there from the first moment, before our core and before the game's window.
+`src/session.h`: the loader keeps a file of about 1 KB, `swlpad/logs/0.box`, mapped into memory while the game runs. In it are the start, the last sign of life, the last picture, how far the start came (loaded, graphics, picture, core, world), the zone, and how it ended. These are plain stores into memory, so they cost nothing, and Windows writes them to the disk whatever becomes of the game. It is there from the first moment, before our core and before the game's window.
 
 | It says | When |
 |---|---|
@@ -27,7 +27,7 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 
 The question holds "Start by itself" up for ten seconds and no longer, and comes once for a game. Nobody is asked about a game that broke while it was closing: the loader sees the message with which the client ends itself (`WM_QUIT`). And a crash in the same place, with the same version of ours, is asked about once; the place is in the box, and the boxes of the last five starts are compared. "Stood still" needs both: no picture and no look for messages for eight seconds, as the client draws nothing in a small window.
 
-**Logs:** `swlpad.log` begins anew with every start, so the loader moves the last one to `swlpad/logs/0.log`, that one to `1.log`, and so on; five are kept, each at most 300 KB (its beginning and its end), with its `.box` and `.crash.txt`.
+**Logs:** `swlpad.log` begins anew with every start, so the loader moves the last one to `swlpad/logs/0.log`, that one to `1.log`, and so on; five are kept, each at most 300 KB (its beginning and its end), with its `.box` and `.crash.txt`. The same for the launcher since 0.1.0-pre.12: `launcher-1.log` and so on, with `launcher-1.box`. What the files are made of, and what other parts may rely on: [logging.md](logging.md).
 
 ## The note about a crash
 
@@ -75,6 +75,7 @@ The zip comes from strangers. It is read in memory, with limits; nothing is unpa
 | Command | Checks |
 |---|---|
 | `./build.sh test` (`test/sieve_test.cpp`) | the sieve, with thousands of lines full of private words in every place and encoding |
+| `test/logging.py` (part of it) | steps, codes and [problems.md](problems.md#codes) agree; old and damaged boxes |
 | `test/formnames.py` (part of it) | every line our sources write to a log: can a name or a person's words be in it? |
 | `test/crash.sh` | what the launcher asks about and what not, in some twenty cases; a program that really crashes: while it closes, when it has no threads any more, null pointer, in another thread, with the heap or the loader locked, six threads at once, before it begins, `abort`, ended from outside, standing still; the last five logs; a folder for reading only, a full disk |
 | `test/report.sh` | the program given to players in a made-up game's folder full of private words; giant and damaged logs, a full disk, a folder for reading only, no desktop; then `tools/report`, also with damaged and hostile zips |

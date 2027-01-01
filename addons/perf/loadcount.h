@@ -2,9 +2,10 @@
 #pragma once
 #include <d3d11.h>
 #include "tweaks.h"
+#include "../../src/due.h"
 namespace loading {
 using patch::U8; using tweak::disk::Span; enum { STILL = 100 }; static volatile LONG g_on, g_stood, g_stoodMost; static void** g_table; // on: a loading screen is being looked at. stood: ms without a new picture, in pauses of STILL and more. table: the functions of the Direct3D device
-static void frame(DWORD was, DWORD now) { LONG gap = (LONG)(now - was); if (!g_on || !was || gap < STILL) return; InterlockedExchangeAdd(&g_stood, gap); if (gap > g_stoodMost) g_stoodMost = gap; } // on the drawing thread
+static void frame(DWORD was, DWORD now) { const LONG gap = due::age(now, was); if (!g_on || !was || gap < STILL) return; InterlockedExchangeAdd(&g_stood, gap); if (gap > g_stoodMost) g_stoodMost = gap; } // on the drawing thread
 // ---------- the client's own numbers of its downloads ----------
 static const volatile int *g_ordered, *g_finished, *g_failed, *g_ends[4], *g_more[2]; static const volatile unsigned* g_bytes; // ends: two lists, where each ends and begins
 static bool downloads() {

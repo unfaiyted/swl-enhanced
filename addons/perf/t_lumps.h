@@ -7,6 +7,7 @@
 #pragma once
 #include "lumps.h"
 #include "t_reach.h"
+#include "../../src/due.h"
 namespace tweak { namespace lumped {
 using patch::U8; typedef __attribute__((stdcall, regparm(1))) void (*Look)(char* thing, float dist, float size); typedef __attribute__((thiscall)) bool (*Order)(void* who, int step); // the thing comes in eax
 enum { SHOWN = 0x29, HAD = 0x2A, WHO = 0x2C }; // of a thing: the step in the picture, the step asked for last, who orders its meshes
@@ -14,7 +15,7 @@ static patch::Call g_call[3]; static Look g_look; static void (*g_all_)(); stati
 static volatile unsigned g_new, g_changed, g_gone, g_late, g_frames, g_most, g_lump, g_back, g_again; static volatile double g_long;
 // Two counts for docs/client/models.md. Does a thing go back to the step it had less than 10 s before? Then a margin between coming and going would spare both ways. And what are the rare long looks made of: how many things, what they asked for, and was a zone just arriving?
 struct Past { char* thing; void* model; int step; DWORD at; }; static Past g_past[1 << 14]; static DWORD g_tick; // the step before the last change. Two things at one place of the table: the later counts, so rather too few are found
-struct Looked { unsigned looked, came, changed, went; double ms, order; int zone; }; static Looked g_now, g_worst; static volatile unsigned g_slow; static long long g_order; static volatile DWORD g_zoneAt; static void zone() { g_zoneAt = GetTickCount() | 1; } // order: the time for ordering the meshes alone. zone: seconds since the addon saw another zone, -1: never. It looks every few seconds, so a frame can be a little before that
+struct Looked { unsigned looked, came, changed, went; double ms, order; int zone; }; static Looked g_now, g_worst; static volatile unsigned g_slow; static long long g_order; static volatile DWORD g_zoneAt; static void zone() { g_zoneAt = due::stamp(GetTickCount()); } // order: the time for ordering the meshes alone. zone: seconds since the addon saw another zone, -1: never. It looks every few seconds, so a frame can be a little before that
 static void remember(char* t, int step, int had) { auto& p = g_past[(unsigned)t / 16 * 2654435761u >> 18]; void* model = *(void**)t; if (p.thing == t && p.model == model && p.step == step && g_tick - p.at < 10000) { if (step >= 0 && had >= 0) g_back = g_back + 1; else g_again = g_again + 1; } p = {t, model, had, g_tick}; }
 static float g_limit; static reaching::Known g_eye; static float g_wasEye[3]; static bool g_hadEye; static int g_through; static volatile unsigned g_leaps; /* where the camera was when last known; looks left after a leap; leaps */ static volatile unsigned g_close, g_looks, g_blind; static volatile float g_told; // the limit of this look, below 0: not known. Changes within it; looks, and those without a limit; the last limit
 static bool away(const char* t, float dist) { // is its near edge beyond the limit? By the client's own sum, and by the place of the camera as well, should the client have gone by another viewer
@@ -30,7 +31,7 @@ static __attribute__((stdcall, regparm(1))) void onOne(char* t, float dist, floa
 }
 static void onAll() {
     patch::In in; LARGE_INTEGER a, b, f; QueryPerformanceCounter(&a); g_tick = GetTickCount(); g_now = {}; g_order = 0; if (g_fresh) { g_fresh = false; g_s = {}; g_through = 0; g_hadEye = false; } if (g_through) g_through--; g_limit = reaching::now(g_eye) ? ::reach::limit(g_eye.camera, g_eye.aim) : -1; if (g_limit > 0) { if (g_hadEye && ::reach::leap(g_wasEye, g_eye.eye)) { g_through = ::reach::AGAIN; g_leaps = g_leaps + 1; } memcpy(g_wasEye, g_eye.eye, sizeof g_wasEye); g_hadEye = true; } g_looks = g_looks + 1; if (g_limit > 0) g_told = g_limit; else g_blind = g_blind + 1; g_in = true; g_all_(); g_in = false; QueryPerformanceCounter(&b); QueryPerformanceFrequency(&f); double ms = (b.QuadPart - a.QuadPart) * 1e3 / f.QuadPart; if (ms > g_long) g_long = ms;
-    if (ms > 5) { g_slow = g_slow + 1; if (ms > g_worst.ms) { g_now.ms = ms; g_now.order = g_order * 1e3 / f.QuadPart; DWORD z = g_zoneAt; g_now.zone = z ? (int)(g_tick - z) / 1000 : -1; g_worst = g_now; } }
+    if (ms > 5) { g_slow = g_slow + 1; if (ms > g_worst.ms) { g_now.ms = ms; g_now.order = g_order * 1e3 / f.QuadPart; DWORD z = g_zoneAt; g_now.zone = z ? due::age(g_tick, z) / 1000 : -1; g_worst = g_now; } }
     unsigned left = g_s.left, took = g_s.took; if (left) { g_late = g_late + left; g_frames = g_frames + 1; if (left > g_most) g_most = left; } if (took > g_lump) g_lump = took; g_s.end();
 }
 static bool can(char* why, int size) {

@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include "patterns.h"
+#include "../../src/due.h"
 namespace feel {
 // What the UI reports (ui/SwlPadFeel.as), -1 if not known yet. n...: a number that is another one for each new event.
 struct Seen { int nHit = -1, share = 0, life = -1, fight = -1, alive = -1, nDodge = -1, dodge = 0, nLoot = -1, nReward = -1, cast = -1; }; // share: of all your health, in thousandths. life: percent. dodge: 1 used, 2 ready again. cast: 0 none, 1 to 4 how far one of yours is
@@ -23,7 +24,7 @@ public:
         was = s;
         bool is = o.low && s.life > 0 && s.life <= o.lowAt && s.fight == 1 && s.alive != 0; if (!is) { low = false; return n; }
         if (!low) { low = true; since = beat = now; }
-        if (now - since < TIRED && (int32_t)(now - beat) >= 0 && n < MOST) { out[n++] = {HEART, 100}; beat = now + 700 + 500 * s.life / (o.lowAt > 0 ? o.lowAt : 1); } // quicker the less is left
+        if (now - since < TIRED && due::at(now, beat) && n < MOST) { out[n++] = {HEART, 100}; beat = now + 700 + 500 * s.life / (o.lowAt > 0 ? o.lowAt : 1); } // quicker the less is left
         return n;
     }
 };

@@ -5,6 +5,7 @@
 #pragma once
 #include "patch.h"
 #include "chat.h"
+#include "due.h"
 namespace direct {
 enum { OFF, READY, SENT, LOST }; enum { PATIENCE = 1500, LONGEST = 1200, MOST = 8 }; static const char MARK[] = "/swlpaddirect ", ECHO[] = "/padecho"; // the second one is ours, does nothing, and tells the UI that this way works
 static void (*g_log)(const char*, ...); static bool g_found, g_tried; static volatile bool g_on; static patch::Call g_calls[2]; static int g_lines;
@@ -23,11 +24,11 @@ static bool stage(const char* s, unsigned len) { // "/swlpaddirect 12 /say Hello
     if (!ok) { done(LOST); g_held = 0; return true; } memcpy(g_line, s, len); g_line[len] = 0; g_len = len; g_at = GetTickCount(); InterlockedExchange(&g_held, 1); return true;
 }
 static void __fastcall onSet(void* ctl, void* edx, const chat::Str* s, int more) {
-    patch::In in; if (g_on && chat::readable(s, sizeof *s) && s->size <= s->cap && s->size <= LONGEST + 40) { g_ctl = ctl; if (stage(s->cap < 16 ? s->in : s->out, s->size)) { g_eat = g_held == 1 ? 0 : GetTickCount() | 1; return; } } g_setWas(ctl, edx, s, more);
+    patch::In in; if (g_on && chat::readable(s, sizeof *s) && s->size <= s->cap && s->size <= LONGEST + 40) { g_ctl = ctl; if (stage(s->cap < 16 ? s->in : s->out, s->size)) { g_eat = g_held == 1 ? 0 : due::stamp(GetTickCount()); return; } } g_setWas(ctl, edx, s, more);
 }
 __attribute__((naked)) static void __cdecl release(void*) { __asm__("pushl %edi; movl 8(%esp),%edi; call *_swlpad_release; popl %edi; ret"); }
 extern "C" bool __cdecl swlpad_enter(int key) { // true: that Enter was for our line
-    if (key != VK_RETURN || !g_on) return false; patch::In in; if (DWORD e = g_eat) { g_eat = 0; if (g_held != 1) return (LONG)(GetTickCount() - e) < PATIENCE; }
+    if (key != VK_RETURN || !g_on) return false; patch::In in; if (DWORD e = g_eat) { g_eat = 0; if (g_held != 1) return due::age(GetTickCount(), e) < PATIENCE; }
     if (!take()) return false; if (GetTickCount() - g_at > PATIENCE) { done(LOST); g_held = 0; return true; }
     void *node = 0, *ctl = g_ctl; g_active(ctl, &node); if (!node) g_first(ctl, &node); // the tab in use; behind a hidden window perhaps none is
     if (!node || *(void***)node != g_node) { if (node) release(node); done(LOST); g_held = 0; return true; }

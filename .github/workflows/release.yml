@@ -72,6 +72,8 @@ jobs:
             build/release-test/ui
             build/release-test/Hotkeys.xml
             build/test/fakegame.exe
+            build/test/fakelauncher.exe
+            build/test/launcher_standin.dll
             build/test/consts.exe
             build/test/update_standin.exe
             build/test/fakeprogram.exe
@@ -130,7 +132,7 @@ jobs:
       - name: Our DLLs in a stand-in for the game
         if: ${{ !cancelled() }}
         shell: powershell
-        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe -Consts made\test\consts.exe
+        run: .\test\release\loader.ps1 -Package $env:UNPACKED -Program made\test\fakegame.exe -Consts made\test\consts.exe -Launcher made\test\fakelauncher.exe -Part made\test\launcher_standin.dll
       # Ways to crash that Wine does not have, Windows' own records, and the report made of it
       - name: Report a problem
         if: ${{ !cancelled() }}

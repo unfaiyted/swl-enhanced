@@ -62,6 +62,7 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
    - that the shader DLLs are there: Steam runs the game's own `dxwebsetup.exe` at the first start, so our installer only points to it if they are missing
    - what virus scanners and SmartScreen say
    - Funcom's own installation, without Steam: the installer looks for it, but nobody has tried
+5. **Updates with a signature, in a later version.** The checksum comes from the same place as the zip, so it finds a damaged download but not a forged one; a signature made with a key that is not on GitHub would find that too
 
 ## Steam Deck (wanted)
 

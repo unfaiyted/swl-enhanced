@@ -11,7 +11,39 @@
 | One of our windows misbehaves | Most can be switched off one by one in the settings; the game's own window then opens again |
 | The game's ability bar or chat stays hidden after removing | `/setoption ability_bar_visibility true` and `/setoption chat_group_windows_force_off false` in the chat |
 
+`WINDOWS-install` says that Windows does not let the script run: that is the usual setting. Leave it as it is, and paste the line that it shows into PowerShell.
+
 The installation itself fails: run it again with `-Report` on Windows, see [install.md](install.md#test-versions). What Windows may say about our files: [README.txt of the download](../release/README.txt).
+
+## Codes
+
+Reports name what they think they have found. A code is a hint and no proof. Not every one is given yet; [logging.md](logging.md) says which. The list is the one in `src/codes.h`.
+
+| Code | What it means | What helps |
+|---|---|---|
+| SWL-101 | Our part for the launcher is missing or was not loaded. | Install again with the same line. If a virus scanner has taken the file, its history says so |
+| SWL-102 | This is another version of the launcher than the one we know, so our part does nothing there. | Nothing to do: it comes back with a version of ours that knows this launcher |
+| SWL-103 | The launcher stopped drawing or stopped answering. | Close the launcher and open it again. If it stays, `Launcher=0` in `swlpad.ini` |
+| SWL-104 | Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows. | `Launcher=0` in `swlpad.ini`, and please a report |
+| SWL-201 | The start stopped while a part of ours was being switched on. | Switch that part off in `swlpad.ini`; the report names it |
+| SWL-202 | The game crashed in the driver of the graphics card. | A newer or older driver of the graphics card |
+| SWL-203 | The game ended by itself, and nobody had asked it to. | A report with what happened before |
+| SWL-204 | A file of ours is gone, and a virus scanner has probably taken it. | Look into the history of the virus scanner, then install again |
+| SWL-205 | The files of ours are not all of the same version. | Install again with the same line, with the game closed |
+| SWL-206 | The game runs with DirectX 9, where nothing of ours can be drawn. | Choose DirectX 11 in the options of the launcher |
+| SWL-301 | No controller was found. | See "The controller does nothing" above |
+| SWL-302 | The same controller comes twice, probably through Steam Input and directly. | Steam Input off for the game, or on and nothing else |
+| SWL-303 | A controller is there, but none of its buttons has done anything. | Another layout in Steam, or Steam Input off |
+| SWL-304 | The game was not the window in front, so the controller was not used. | Click into the game once |
+| SWL-401 | Our interface did not answer. | Restart the game completely once |
+| SWL-402 | Another change of the game's windows may be in the way of ours. | Take the other change out for a try |
+| SWL-403 | The settings file is damaged or cannot be read. | Move `swlpad.ini` away and install again: a fresh one is made |
+| SWL-501 | The connection to the game's server was lost or did not come about. | Nothing of ours: wait, or look at the connection |
+| SWL-502 | Reading from the disk took most of the loading time. | Close what else reads from that disk |
+| SWL-503 | The game had hardly any memory left. | Close other programs; lower the textures |
+| SWL-504 | Making shaders took most of the time. | The first visit to a place makes them; later ones do not |
+| SWL-601 | Another program is hooked into the game, such as an overlay or a recorder. | Close that program for a try |
+| SWL-701 | This is another version of the game than the one we know, so some parts stay off. | Nothing to do: wait for a version of ours that knows this game |
 
 ## Nothing helps, or it crashed
 

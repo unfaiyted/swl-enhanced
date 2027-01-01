@@ -3,6 +3,7 @@
 #pragma once
 #include "addons.h"
 #include "dev.h"
+#include "due.h"
 namespace dev {
 static void (*g_facts)(Facts*); static bool (*g_ours)(int vk); static bool (*g_setMode)(int); static void (*g_reload)(bool); // of the core: how things are; is this key down because we hold it; writes Mode into swlpad.ini; the interface starts anew at the next calm moment, or (false) not after all
 static SRWLOCK g_do = SRWLOCK_INIT, g_jobLock = SRWLOCK_INIT; static Job g_job; static volatile LONG g_waits; // g_do: one at a time, never taken by who writes a line. g_waits: g_job wants lines
@@ -44,8 +45,8 @@ static bool putBack(bool* clean) { // writes only what is different. False: it c
     if (mode >= 0 && mode != facts().mode && g_setMode) { *clean = false; ok &= g_setMode(mode); } return ok;
 }
 static void back() { // until all is as it was, and has stayed so for a moment: Perf writes a configuration on a thread of its own
-    if (!g_back || g_seq || (LONG)(GetTickCount() - g_backNext) < 0) return; Facts f = facts(); if (!f.login && uncalm(f)) return; g_backNext = GetTickCount() + 1000; bool clean; if (!putBack(&clean)) { g_backNext += 4000; return; } if (!clean) { g_cleanAt = 0; return; }
-    if (!g_cleanAt) { g_cleanAt = GetTickCount() | 1; return; } if (GetTickCount() - g_cleanAt < STILL) return; char p[MAX_PATH + 80]; keptFile(p, ""); DeleteFileA(p); g_back = false; addons::say("dev: everything is as it was before the sequence");
+    if (!g_back || g_seq || !due::at(GetTickCount(), g_backNext)) return; Facts f = facts(); if (!f.login && uncalm(f)) return; g_backNext = GetTickCount() + 1000; bool clean; if (!putBack(&clean)) { g_backNext += 4000; return; } if (!clean) { g_cleanAt = 0; return; }
+    if (!g_cleanAt) { g_cleanAt = due::stamp(GetTickCount()); return; } if (GetTickCount() - g_cleanAt < STILL) return; char p[MAX_PATH + 80]; keptFile(p, ""); DeleteFileA(p); g_back = false; addons::say("dev: everything is as it was before the sequence");
 }
 static void give(const char* why) { // ends what is under way
     AcquireSRWLockExclusive(&g_jobLock); Job j = g_job; g_job.end(why); g_waits = 0; ReleaseSRWLockExclusive(&g_jobLock);
@@ -80,7 +81,7 @@ static bool order(const char* s, bool seq, std::string* o) {
 }
 static std::string state() {
     DWORD t = GetTickCount(); if (!g_watch) { g_watch = true; g_watchFrom = t; g_askedAt = t; } g_askedAt = t; watch(); Facts f = facts(); char b[700], id[16] = "", zone[128] = ""; addons::hData(0, "zoneid", id, sizeof id); addons::hData(0, "zone", zone, sizeof zone); for (char* c = zone; *c; c++) if ((BYTE)*c < 32) *c = ' ';
-    DWORD seen = t - g_watchFrom, last = g_touchAt && (LONG)(g_touchAt - g_watchFrom) >= 0 ? t - g_touchAt : seen; if (f.padUsed && t - f.padAt < last) last = t - f.padAt; bool still = !uncalm(f) && !f.moving && !f.typing && !covered(f) && !f.screen && seen >= STILL && last >= STILL;
+    DWORD seen = t - g_watchFrom, last = g_touchAt && due::reached(g_touchAt, g_watchFrom) ? t - g_touchAt : seen; if (f.padUsed && t - f.padAt < last) last = t - f.padAt; bool still = !uncalm(f) && !f.moving && !f.typing && !covered(f) && !f.screen && seen >= STILL && last >= STILL;
     AcquireSRWLockShared(&g_jobLock); std::string of = g_job.on ? g_job.line : ""; ReleaseSRWLockShared(&g_jobLock); auto n = stage::screen(f.screen); // names only of zones
     snprintf(b, sizeof b, "world=%s\nfront=%d\nzoneid=%s\nzone=%s\nmode=%s\nfight=%s\nmoving=%d\nwindow=%s\ntyping=%d\nuntouched=%lu\nstill=%d\nwaits=%s\nseq=%d\nback=%d\nstopped=%d\n", f.world ? "yes" : f.login ? "login" : "no", f.front, f.world ? id : "", f.world ? zone : "", f.mode ? "game" : "controller", f.fight < 0 || !f.front ? "unknown" : f.fight ? "yes" : "no", f.moving, n ? n->name : f.screen ? "other" : f.window > 0 ? "game" : covered(f) ? "pointer" : "none", f.typing, last / 1000, still, of.c_str(), g_seq, g_back, g_blocked); return b;
 }

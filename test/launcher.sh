@@ -16,6 +16,8 @@ fresh; head -c 60000 "$T/launcher_standin.dll" > "$LD"; run; ck "half a DLL" "$n
 fresh; echo "not a program" > "$LD"; run; ck "something else under its name" "$nothing"
 fresh; cp "$T/xinput1_4.dll" "$LD"; run; ck "another DLL under its name" "$nothing"
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^\[Settings\]/[Settings]\nLauncher=0/' "$T/swlpad.ini"; run; ck "Launcher=0" "$nothing && [ ! -e \$LL ]"
+fresh; cp "$T/launcher_standin.dll" "$LD"; run; L=$T/swlpad/logs; tools/swlbox.py $L/launcher-0.box > $T/box.txt; ck "a box of its own, closed, with the steps, and none of the game's" '[ ! -e $L/0.box ] && grep -q "^closed," $T/box.txt && grep -q "our part for the launcher" $T/box.txt && grep -q "buttons were found" $T/box.txt && head -1 $LL | grep -qE "^== run $(sed -n "1s/.*start \([0-9-]*\),.*/\1/p" $T/box.txt), launcher, version .* days"'
+run; ck "the next start keeps the log and the box of this one" '[ -s $L/launcher-1.box ] && grep -q "^== run .*, launcher," $L/launcher-1.log && [ "$(head -1 $L/launcher-1.log)" != "$(head -1 $LL)" ]'
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^Mode=.*//; s/^\[Settings\]/[Settings]\nMode=2/' "$T/swlpad.ini"; echo "1000 0 0" > "$T/pad.txt"; run; ck "the game's own controls: our panel, but no controller" "$whole && ! grep -qE 'click|frame around' \$O && grep -q 'our panel is there' \$O && grep -q 'no controller is read' \$LL && ! grep -q 'controller:' \$LL"
 fresh; cp build/swlpad_launcher.dll "$LD"; run; ck "the real one in a program it does not know" "$nothing && grep -q 'another version' \$LL"
 fresh; cp "$T/launcher_standin.dll" "$LD"; FAKE_WRONG=code run; ck "other code" "$nothing && grep -q 'not as expected (a piece of code)' \$LL"
@@ -43,6 +45,9 @@ begin; placed; sleep .8; tap 1000 1; wait $H; ck "Start: the game starts once" '
 }
 for m in "1 0 1 0" "1 0 1.025 0" "0.97 9 1.06 -11"; do echo "--- the Flash in the window: $m"; export FAKE_MAP=$m; cases; done
 FAKE_MAP="1 0 1.6 0" ms=16000 begin; for i in {1..14}; do tap 1000 .8; done; wait $H; ck "far too large: nothing is drawn or pressed, both entries are back, the log says why" '! grep -qE "click|something" $O && grep -q "cannot be told" $LL && grep -q "entries as before: yes" $O'; unset FAKE_MAP
+# as long as the Flash is not known for sure, the launcher has its mouse for itself, and the log says what is being waited for
+for w in "blind:the buttons in the Flash cannot be read" "empty:its Flash is not there"; do fresh; cp "$T/launcher_standin.dll" "$LD"; FAKE_WRONG=${w%%:*} FAKE_MS=13000 FAKE_MAX=40 FAKE_PAD=n FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null & H=$!; sees "entries taken"; sleep 2; click 600 598; click 680 527 .8; hand move 300 300; wait $H
+ck "${w%%:*}: the launcher hears of every click, also where our panel would be, and where it was" 'grep -q "told of a press at 600 598" $O && grep -q "told of a press at 680 527" $O && clicks | grep -q m_OptionsButton && ! grep -q "something is drawn" $O'; ck "${w%%:*}: after 10 s the log says why, once" '[ "$(grep -c "still waiting after 10 s: ${w#*:}" $LL)" = 1 ]'; done
 # a first installation: the game's own controls, and the question is still open. begin() makes the file anew, so it is changed between
 FIRST=1 ms=12000 begin; sleep .5; hand move 300 300; sleep 1; click 600 598 .8; ck "chosen in the launcher at a first installation: the controller, and the game does not ask any more" 'grep -q "^Mode=0" $T/swlpad.ini && grep -q "^Setup=0" $T/swlpad.ini && [ "$(grep -c "^Setup=" $T/swlpad.ini)" = 1 ]'; wait $H
 # is there a newer version? A server on this computer stands in for GitHub, see test/release/server.py

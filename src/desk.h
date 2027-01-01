@@ -5,6 +5,7 @@
 #include "keynames.h"
 #include "typing.h"
 #include "classic.h"
+#include "due.h"
 namespace bars {
 static SRWLOCK g_lock = SRWLOCK_INIT; static pad::KeyMap g_keys; static pad::KeyGate g_gate; static volatile bool g_on, g_world, g_window, g_asks, g_through, g_heard; static volatile int g_asked; static pad::GameKeys g_theirs; static pad::KeyNames g_names; static pad::Desk g_desk; // g_window: a window of ours is open for a controller; g_asks: the window of the hotbars waits for a key, g_asked: and this button of the mouse was pressed; g_through: a click can be given an ability (noattack.h); g_heard: the UI has told the keys of the game, g_theirs
 static bool front() { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); return p == GetCurrentProcessId(); }
@@ -39,7 +40,7 @@ static int told(const char* line, HWND w) { // the keys of the game, from our UI
 static bool take(pad::KeyMap::Event& e) { return g_keys.take(e); } // from the controller thread, and from no other
 static void forget() { AcquireSRWLockExclusive(&g_lock); g_keys.forget(); for (pad::KeyMap::Event e; g_keys.take(e);) {} ReleaseSRWLockExclusive(&g_lock); typing::g_eaten[VK_MENU] = false; g_asks = false; g_asked = 0; for (auto& m : typing::g_mods) m = false; for (auto& d : typing::g_down) d = false; }
 static void check(DWORD t, bool (*held)(int)) { // a key whose end nobody has told us, as it went to another window: what we hold for it must not stay down. From the controller thread, now and then
-    static DWORD next; static unsigned char up[256]; if ((LONG)(t - next) < 0) return; next = t + 50; const bool swap = GetSystemMetrics(SM_SWAPBUTTON);
+    static DWORD next; static unsigned char up[256]; if (!due::at(t, next)) return; next = t + 50; const bool swap = GetSystemMetrics(SM_SWAPBUTTON);
     for (int vk = 1; vk < 256; vk++) { if (!g_keys.turned(vk)) { up[vk] = 0; continue; } int is = swap && vk < 3 ? 3 - vk : vk; if (typing::g_touched[vk] || held(vk) || GetAsyncKeyState(is) < 0) { up[vk] = 0; continue; } if (++up[vk] < 4) continue; up[vk] = 0; AcquireSRWLockExclusive(&g_lock); g_keys.lost(vk); ReleaseSRWLockExclusive(&g_lock); } }
 static void look(bool world, bool window, DWORD t) { g_world = world; g_window = window; AcquireSRWLockExclusive(&g_lock); may(t); ReleaseSRWLockExclusive(&g_lock); } // the gate has to know since when the game is in front
 static bool ours(POINT p) { HWND w = WindowFromPoint(p); DWORD id = 0; if (w) GetWindowThreadProcessId(w, &id); return id == GetCurrentProcessId(); } // a click that we send goes to whatever is under the real mouse

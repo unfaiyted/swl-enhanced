@@ -7,6 +7,7 @@
 #include "feel.h"
 #include "blows.h"
 #include "site.h"
+#include "../../src/due.h"
 
 static const AddonHost* g_host; static feel::Options o; static feel::Feel g_feel; static feel::Blows g_blows; static int g_strength[feel::GROUPS]; // in percent
 static int g_test[feel::PATTERNS], g_tests, g_next; static DWORD g_at; static bool g_say; // the patterns to try, one after the other
@@ -15,7 +16,7 @@ static int num(const char* key, const char* otherwise) { char b[16]; g_host->set
 static bool play(int which, int percent) { AddonRumble s[6]; const feel::Pattern& p = feel::TABLE[which]; int n = feel::scale(p, percent * g_strength[p.group] / 100, s); return g_host->rumble(g_host, s, n); }
 static void pair(const char* key, int* n, int* v) { char b[32]; if (g_host->data(g_host, key, b, sizeof b) <= 0) return; char* e; int k = (int)strtol(b, &e, 10); if (e == b) return; *n = k; if (v) *v = atoi(e); }
 static void test(DWORD now) { // the name first, so that it can be read before it is felt
-    if ((LONG)(now - g_at) < 0) return; if (g_next == g_tests) { if (g_tests > 1) g_host->print(g_host, "Rumble: that was all of them."); g_tests = 0; return; }
+    if (!due::at(now, g_at)) return; if (g_next == g_tests) { if (g_tests > 1) g_host->print(g_host, "Rumble: that was all of them."); g_tests = 0; return; }
     const feel::Pattern& p = feel::TABLE[g_test[g_next]]; if (g_say) { char b[120]; snprintf(b, sizeof b, "Rumble %d of %d, \"%s\": %s", g_next + 1, g_tests, p.name, p.says); g_host->print(g_host, b); g_say = false; g_at = now + 900; return; }
     if (!play(g_test[g_next], 100)) { g_host->print(g_host, "Rumble: there is no controller that can."); g_tests = 0; return; } g_at = now + feel::length(p) + 900; g_next++; g_say = true;
 }
