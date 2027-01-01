@@ -106,7 +106,7 @@ static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about t
 }
 // Is an update under way in a window of its own, or stopped half way? The launcher can be opened by hand meanwhile, or by that program itself, which then stays for two more seconds. The game must not start while files change places. Looked at four times a second, and only while a start by itself is still to come
 static bool updateRuns() {
-    static DWORD looked; static bool is, any; const DWORD now = GetTickCount(); if (any && now - looked < 250) return is; any = true; looked = now; if (HANDLE busy = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy")) { CloseHandle(busy); return is = true; }
+    static DWORD looked; static bool is, any; const DWORD now = GetTickCount(); if (any && now - looked < 250) return is; any = true; looked = now; if (updater::runs()) return is = true;
     char p[MAX_PATH + 40]; snprintf(p, sizeof p, "%sswlpad\\updating\\plan", g_dir); return is = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
 }
 // "Update automatically". The same program as for the button, without a window and with the launcher left open: Start is never held up, and if it is pressed first, nothing is changed and it is tried the next time.
@@ -129,7 +129,7 @@ static void lookUp_() {
 #ifdef STANDIN
       if (GetEnvironmentVariableA("FAKE_BUSY", 0, 0)) CreateMutexA(0, FALSE, "Local\\swlpad-update-busy");
 #endif
-      HANDLE busy = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy"); if (busy) { CloseHandle(busy); logf_("an update is running"); } // its window says how it went
+      if (updater::runs()) logf_("an update is running"); // its window says how it went
       else if (e && GetFileAttributesW(o) != INVALID_FILE_ATTRIBUTES) { snprintf(v, sizeof v, "%s", SWLPAD_VERSION); EnterCriticalSection(&g_logLock); g_unfinished = true; strcpy(g_newer, updates::valid(v) ? v : ""); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("an update was not finished"); return; } } // said also with Updates=0, and nobody is asked; which version is here nobody can say
     { char v[updates::TEXT]; GetPrivateProfileStringA("Settings", "PretendUpdate", "", v, sizeof v, g_ini); if (updates::valid(v)) { g_pretended = true; EnterCriticalSection(&g_logLock); strcpy(g_newer, v); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("version %s is pretended (PretendUpdate in swlpad.ini), GitHub is not asked", v); return; } } // to see the notice where there is no newer version, docs/release.md
     static char mine[updates::TEXT]; snprintf(mine, sizeof mine, "%s", SWLPAD_VERSION);

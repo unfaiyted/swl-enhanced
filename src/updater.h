@@ -12,6 +12,7 @@ inline bool gameRuns() { // by the names of programs, nothing else of them is re
     HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); if (s == INVALID_HANDLE_VALUE) return false; PROCESSENTRY32W e; e.dwSize = sizeof e; bool found = false;
     for (BOOL ok = Process32FirstW(s, &e); ok && !found; ok = Process32NextW(s, &e)) found = !_wcsicmp(e.szExeFile, L"SecretWorldLegendsDX11.exe") || !_wcsicmp(e.szExeFile, L"SecretWorldLegends.exe"); CloseHandle(s); return found;
 }
+inline bool runs() { if (HANDLE h = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy")) { CloseHandle(h); return true; } return GetLastError() == ERROR_ACCESS_DENIED; } // the program that updates. Refused: it is there, as administrator
 inline bool copyText(const wchar_t* t) {
     const size_t n = (wcslen(t) + 1) * 2; HGLOBAL m = GlobalAlloc(GMEM_MOVEABLE, n); if (!m) return false; memcpy(GlobalLock(m), t, n); GlobalUnlock(m);
     bool open = false; for (int i = 0; i < 10 && !(open = OpenClipboard(0)); i++) Sleep(30); if (!open) { GlobalFree(m); return false; } EmptyClipboard(); const bool ok = SetClipboardData(CF_UNICODETEXT, m) != 0; CloseClipboard(); if (!ok) GlobalFree(m); return ok;
