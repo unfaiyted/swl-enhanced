@@ -3,14 +3,12 @@
 #pragma once
 #include <windows.h>
 #include <stdio.h>
-#include "copies.h"
-#include "first.h"
-#include "settingsfile.h"
+#include "holder.h"
 namespace chatfiles {
 enum Has { NOBODY, OURS, THEIRS, SILENT }; // whose are they? Of two games from one folder one has the files (first.h, store.h). SILENT: that one hangs or is gone, so nobody reads them
 inline Has whose(const char* dir) {
-    char i[MAX_PATH + 16], n[64]; snprintf(i, sizeof i, "%sswlpad.ini", dir); snprintf(n, sizeof n, "Local\\swlpad-first-%08x", settingsfile::number(i)); const HANDLE m = OpenFileMappingA(FILE_MAP_WRITE, FALSE, n); if (!m) return NOBODY; auto* p = (first::Place*)MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, sizeof(first::Place)); CloseHandle(m); if (!p) return NOBODY;
-    const uint64_t is = first::read(p); UnmapViewOfFile(p); const uint32_t has = (uint32_t)(is >> 32); return !has ? NOBODY : has == GetCurrentProcessId() ? OURS : !copies::runs(has) || due::age(GetTickCount(), (uint32_t)is) >= first::GONE ? SILENT : THEIRS;
+    auto* a = holder::area(dir, false); if (!a) return NOBODY; const uint64_t is = first::read(&a->place); const uint32_t has = (uint32_t)(is >> 32), now = GetTickCount();
+    const Has r = !has ? NOBODY : has == GetCurrentProcessId() ? OURS : first::how(a, is, now, holder::how) == first::ENDED || due::age(now, (uint32_t)is) >= first::GONE ? SILENT : THEIRS; UnmapViewOfFile(a); return r;
 }
 inline void gone(const char* dir) { static const char* const names[] = {"chat.xml", "chatall.xml", "typed.xml"}; for (const char* n : names) for (int i = 0; i < 2; i++) { char p[MAX_PATH + 72]; snprintf(p, sizeof p, "%sData\\Gui\\Custom\\Flash\\SwlPad\\%s%s", dir, n, i ? ".new" : ""); DeleteFileA(p); } } // dir: the game's folder, with the \ at its end
 }

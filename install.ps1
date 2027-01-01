@@ -916,6 +916,7 @@ $say = @(
     'the client stood still for [-+0-9a-fx. ]{1,20} ms, [-+0-9a-fx. ]{1,20} s after',
     'the controller has said nothing yet, in ',
     'the controller is let go, everything is ',
+    'the game before this one is still closin',
     'the game takes the graphics driver for ',
     'the game''s cursor',
     'the game''s own controls are set: no cont',
