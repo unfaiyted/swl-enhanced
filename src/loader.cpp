@@ -38,7 +38,7 @@ typedef HRESULT (WINAPI *CreateFacFn)(REFIID, void**);
 typedef BOOL (WINAPI *SetCurFn)(int, int);
 static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
-static session::Box* g_box; static bool g_game /* this game has the box */, g_plays /* it is a game, not the launcher */; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
+static session::Box* g_box; static bool g_game /* this game has the box */, g_plays /* it is a game, not the launcher */; static DWORD g_born; static first::Area* g_place; static HANDLE g_keeps; static void over(bool is = true) { if (auto* a = g_place) { const DWORD me = GetCurrentProcessId(); if (is) a->over = me; else if (a->over == me) a->over = 0; } } /* this game is at its end: the next one need not wait for it. One store, so also in the middle of a crash */ // the few numbers from which can be told later how this game ended: session.h
 static bool g_nine; static volatile DWORD g_first; // ms since the start, at the first picture
 static void give(int n, int part = parts::NOBODY) { session::give(g_box, logf_, n, part); }
 static void found(int programs) { if (programs < 0) return; if (programs) { session::mark(g_box, steps::HOOKED, programs); give(601, parts::ALONE); } else session::fine(g_box, parts::ALONE); }
@@ -123,10 +123,10 @@ static void* hookImport(const char* dll, const char* fn, void* repl) {
 // ---------- when the game ends badly ----------
 // The client sets a handler of its own for crashes, which writes its files, calls ReportFault and ends the process. Ours stands before it in the same place: a note for a problem report (crashnote.h), then the client's, or Windows', goes on exactly as before. It is there from the first moment on, also while the client has none yet.
 typedef LPTOP_LEVEL_EXCEPTION_FILTER Filter; static Filter volatile g_theirs;
-static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); finish(); const Filter f = g_theirs; const LONG r = f ? f(p) : EXCEPTION_CONTINUE_SEARCH; if (r == EXCEPTION_CONTINUE_EXECUTION && g_box && g_box->end == session::CRASHED) { g_box->end = session::RUNNING; finish(); } return r; }
+static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); over(); crashnote::note(p); finish(); const Filter f = g_theirs; const LONG r = f ? f(p) : EXCEPTION_CONTINUE_SEARCH; if (r == EXCEPTION_CONTINUE_EXECUTION) over(false); if (r == EXCEPTION_CONTINUE_EXECUTION && g_box && g_box->end == session::CRASHED) { g_box->end = session::RUNNING; finish(); } return r; }
 static Filter WINAPI hSetFilter(Filter f) { return (Filter)InterlockedExchangePointer((void* volatile*)&g_theirs, (void*)f); }
 typedef BOOL (WINAPI *EndFn)(HANDLE, UINT); static EndFn oEnd;
-static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) crashnote::note(0, true, (DWORD)__builtin_return_address(0), code), finish(); return oEnd(h, code); } // a check of the client has failed, or abort()
+static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) over(), crashnote::note(0, true, (DWORD)__builtin_return_address(0), code), finish(); return oEnd(h, code); } // a check of the client has failed, or abort()
 // Funcom's launcher has its own ways to deal with a crash, too, and may end in good order after one. So that the guard (guard.h) still hears of it, the same places are watched there, from the moment on that our part goes in. Nothing is changed in what happens: only the box gets what it was, and whether it was in our part: the launcher's thread while it was there, a thread of ours, or code of ours.
 static bool g_patcher; static HMODULE g_part; typedef void (WINAPI *ExitFn)(UINT); static ExitFn oExit;
 static bool inOurs(DWORD a) { MEMORY_BASIC_INFORMATION r; HMODULE me = 0; GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&inOurs, &me); return a && VirtualQuery((void*)a, &r, sizeof r) && r.Type == MEM_IMAGE && r.AllocationBase && (r.AllocationBase == me || r.AllocationBase == g_part); }
@@ -204,7 +204,7 @@ static DWORD WINAPI launcherThread(void*) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
-    if (why == DLL_PROCESS_DETACH && ends && g_plays && (!g_box || g_box->end == session::RUNNING)) { const chatfiles::Has has = chatfiles::whose(g_dir); if (has == chatfiles::OURS || has == chatfiles::SILENT || (has == chatfiles::NOBODY && g_game)) chatfiles::gone(g_dir); } // the game closes. Not by who came first: a game that took over from one that hung has no box, and one that woke up again has nothing to take away. Not when the launcher closes: a game may be running, and it is its chat
+    if (why == DLL_PROCESS_DETACH && ends && g_plays && (!g_box || g_box->end == session::RUNNING)) { const chatfiles::Has has = chatfiles::whose(g_dir); if (has == chatfiles::OURS || has == chatfiles::SILENT || (has == chatfiles::NOBODY && g_game)) chatfiles::gone(g_dir); } if (why == DLL_PROCESS_DETACH && ends) over(); // the game closes. Not by who came first: a game that took over from one that hung has no box, and one that woke up again has nothing to take away. Not when the launcher closes: a game may be running, and it is its chat
     if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; if (!g_game) closes(); else g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
     if (why == DLL_PROCESS_DETACH && ends) finish(true); // last, so that the end is in the file; all other threads are gone already
     if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
@@ -213,7 +213,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    g_plays = true; g_born = GetTickCount(); g_main = (const NT_TIB*)NtCurrentTeb(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
+    g_plays = true; g_born = GetTickCount(); g_place = holder::area(g_dir, &g_keeps); over(false); /* an earlier game may have had the same number */ g_main = (const NT_TIB*)NtCurrentTeb(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher"), g_nine = true;
     if (alone) { g_game = true; chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } else if (chatfiles::whose(g_dir) == chatfiles::SILENT) chatfiles::gone(g_dir); // two games at once: the first one keeps its files, as long as it lives

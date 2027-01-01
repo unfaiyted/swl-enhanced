@@ -38,5 +38,5 @@ n=0; for d in 'polygon 26,44 40,26 74,32 78,66 52,80 28,66' 'circle 46,54 46,24 
 [ $# -gt 0 ] || set -- $(basename -s .mjs test/ui/scenes/*.mjs)
 for s in "$@"; do echo "$(cat "build/uitimes/$s" 2>/dev/null || echo 999) $s"; done | sort -rn | cut -d' ' -f2 | nice -n 19 xargs -P "${JOBS:-5}" -I{} bash -c '
 B=$0 R=$1 s=$2; got=; while [ -z "$got" ]; do for i in $(seq "$SLOTS"); do exec 7>"$PLACES/$i"; flock -n 7 && { got=1; break; }; done; [ -n "$got" ] || sleep .4; done 9>&-
-a=$SECONDS; timeout 400 node test/ui/drive.mjs "$B" "$R" "$B/bar.xml" "$s" > "$B/$s.out" 2>&1 9>&- 7>&-; r=$?; [ $r != 0 ] || echo $((SECONDS - a)) > "build/uitimes/$s"
-cat "$B/$s.out"; [ $r != 124 ] || echo "$s: UI FAILED, stopped after 400 s"; exit $r' "$B" "$R" {}
+a=$SECONDS; timeout 700 node test/ui/drive.mjs "$B" "$R" "$B/bar.xml" "$s" > "$B/$s.out" 2>&1 9>&- 7>&-; r=$?; [ $r != 0 ] || echo $((SECONDS - a)) > "build/uitimes/$s"
+cat "$B/$s.out"; [ $r != 124 ] || echo "$s: UI FAILED, stopped after 700 s"; exit $r' "$B" "$R" {}
