@@ -658,6 +658,14 @@ function Write-Logs {
         Save 'update.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad/update.log')); if ($l.Count) { Select-Lines $l '.' 300 } }
         Save 'launcher-funcom.txt' { $l = @(Read-Shared (Join-Path $Game 'Patcher.log')); if ($l.Count) { Select-Lines $l '\[(Main|Patcher|HTTPManager|RDBManager|ResourceManager|LocalRDBSource|BugReport)\]' 400 } }
         Save 'game-errors.txt' { $l = @(Read-Shared (Join-Path $Game 'ClientLog.txt')); if ($l.Count) { Select-Lines $l '(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*|ResourceManager|Render\w*|Direct\w*|DX\w*|GUI\w*) ' 400 } }
+        $said = 'SwlPad\w* - (started, |small: |login screens: |controller link|the interface was built|the parts of the windows|mode: |screen \d|window \d+ was closed|front \d|set \d+ Settings\.(Mode|Setup)=|press \d+ |watch: our screen|data \d+ (uistart|zoneid|level)=)|(ERROR|WARNING|IMPORTANT): (?!.*SwlPad\w* - ).*(SwlPad|Modules\.b?xml|\.swf)|FlowControl - |(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*) '
+        for ($i = 0; $i -lt 5; $i++) { # the game's own log outlives taking the mod out, and our windows write into it: 0 is the last game, 1 the one before it
+            $n = $i
+            Save "game-ui-$n.txt" {
+                $all = @(Get-ChildItem -LiteralPath $Game -Filter 'ClientLog.txt' -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath (Join-Path $Game 'OldLogs') -Filter 'ClientLog*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+                if ($n -lt $all.Count) { "ended $($all[$n].LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')), $($all[$n].Length) bytes"; Select-Lines (Read-Shared $all[$n].FullName) $said 700 }
+            }
+        }
         Save 'settings.txt' { Read-Shared (Join-Path $Game 'swlpad.ini') | Where-Object { $_ -match '^(\[\w+\]|\w+=-?[\d.]+)\s*$' } }
         Save 'files.txt' {
             foreach ($f in 'ClientPatcher.exe', 'SecretWorldLegends.exe', 'SecretWorldLegendsDX11.exe', 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad/swlpad_update.exe') {
