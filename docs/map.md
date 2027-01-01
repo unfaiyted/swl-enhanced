@@ -25,7 +25,7 @@ The pictures are put in small .swf files as they are, because the client's Flash
 
 ### Two sets of pictures
 
-The player chooses which set lies under our map: `Map.Style` for the small one, `Map.BigStyle` for the large one, 0 painted, 1 the minimap's. L3 on the map changes that of the map that is open; for the mouse it is in the line of help, and in the head of the small map while the controller is elsewhere. `SwlPadMapLook` does all of it.
+The player chooses which set lies under our map: `Map.Style` for the small one, `Map.BigStyle` for the large one, 0 painted, 1 the minimap's. Until the player chooses, the small map has the minimap's and the large one is painted. L3 on the map changes that of the map that is open; for the mouse it is the folded map in the head of the small map, and in the line of buttons of the large one. `SwlPadMapLook` does all of it.
 
 What the game's own maps show, read from the installed program file (DX11 client, base 0x400000):
 
@@ -162,6 +162,16 @@ The window looks where you are every third frame, and every frame while somethin
 
 The cursor is four golden corners with an open middle, there only while the map has the pad.
 
+## The line of buttons
+
+`SwlPadMapHelp` writes the line at the lower edge. All buttons always work; this is only about what is shown.
+
+- **Small map, at rest:** one line with Cross (only with a marker under the cursor, and what it does to it), Square, Triangle and Circle, and at the right end L1 "more". A name has a line above it only while the cursor is on something. The dark ground is as high as its lines and lies over the map, which does not move.
+- **While L1 is held** for more than 150 ms the line shows the others: zoom, the other map, back to you, next marker, and the floor where there are several. The DLL takes L1 for the filter only if it was let go within `HoldTime` (300 ms) and no other button was pressed meanwhile, so looking does not change the filter.
+- **With the mouse** (the keyboard or a mouse button was used last, or the mouse was moved over the window after the last press of the controller) the line has words to click: Large map, Next floor, Back to you, Play on. The other map and the cross are in the head, zooming is the wheel, a click on the map is Cross, a right click goes back to you.
+- **Room:** `fit` takes the first way of saying it that fits: shorter words, then pictures without words. Words are never cut. With L1 two lines are allowed. At the smallest size (260 x 180) Cross keeps its word and the other buttons are pictures. Larger letters are used as far as they need no more lines, as in all our lines of help.
+- **Large map:** the same with all its buttons, in one line where the screen is wide enough.
+
 ## The mouse
 
 `SwlPadMapMouse.as` for our window, `SwlPadMiniMouse.as` for the game's minimap, `SwlPadMouseTag.as` for the words beside the pointer. `SwlPadMouse` asks both by `spot(px, py)` (in `_root`), which says what is there: `{key, box or rect, left, right, wheel, drag, name}`. With a pointer of the game, Flash handlers on our window ask the same `spot()`.
@@ -178,7 +188,7 @@ Not seen in the game yet, only against a stand-in (`MiniStub.as`): whether Actio
 
 ## Controls and the DLL
 
-While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, right y as 00 to 20 (10 is the middle), then 1 while L1 is held. The left stick belongs to the character: as soon as it is pushed, the DLL gives the pad back, the last digit becomes 2, and the window stays open without the pad (`Menu.sticks`). It is open for at least 150 ms first, so that the UI has seen it. L1 counts when it is let go, unless it was used to zoom. The camera does not see any of it.
+While screen 18 has the pad, `state.xml` carries `z`: left x, left y, right x, right y as 00 to 20 (10 is the middle), then 1 while L1 is held. The left stick belongs to the character: as soon as it is pushed, the DLL gives the pad back, the last digit becomes 2, and the window stays open without the pad (`Menu.sticks`). It is open for at least 150 ms first, so that the UI has seen it. L1 counts when it is let go, unless it was used to zoom, was held for longer than `HoldTime`, or another button was pressed meanwhile. The camera does not see any of it.
 
 `screen <n> 18` is accepted while another screen is open, so any screen can hand over to the map. `MAPWINDOW` can be put on a button.
 

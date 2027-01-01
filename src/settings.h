@@ -155,7 +155,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 struct Menu {
     // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily, 34 the hotbar, 35 the controller (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
-    enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false, walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want), for others only the right one: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
+    enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false; uint32_t l1At = 0; bool walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want), for others only the right one: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }
     // Circle goes back one step while the UI says that there is one, and closes otherwise. Nobody is trapped: Options closes always, so does holding Circle, and so does a Circle the UI does not answer.
     enum { ANSWER = 500, HOLD = 700 }; unsigned id = 0; bool deep = false, held = false, want = false; unsigned asked = 0; uint32_t askedAt = 0, heldAt = 0, seen = 0; const char* why = ""; // asked: the number of the press the UI has not answered yet. want: the screen moves something with the left stick, which then is no d-pad there
@@ -223,7 +223,7 @@ struct Menu {
        
         if (open != MAP && !want && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
-        if (open == MAP) { if (hit >> LB & 1) l1Used = false; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used) { push(LB); feel(2); } } // there L1 is also half of the zoom, so on its own it counts when it is let go
+        if (open == MAP) { if (hit >> LB & 1) { l1Used = false; l1At = now; } else if (down >> LB & 1 && hit) l1Used = true; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used && (int32_t)(now - l1At) < holdMs) { push(LB); feel(2); } } // there L1 is also half of the zoom, and shows what the other buttons do, so on its own it counts when it is let go within holdMs and nothing else was pressed meanwhile
         hit &= ~(1u << BACK); if (pad) { push(TOUCH); feel(kind(TOUCH)); newsAt = now; }
         if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
