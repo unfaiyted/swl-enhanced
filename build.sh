@@ -58,6 +58,7 @@ if [ "$1" = test ]; then
   $CXX -o build/test/fakeupdate.exe test/fakeupdate.cpp; $CXX -DSTANDIN -o build/test/update_standin.exe src/update.cpp build/res/update.o $UPDATE; $CXX -municode -mwindows -o build/test/fakeprogram.exe test/fakeprogram.cpp -luser32
   $CXX -std=c++17 -o build/test/fakelauncher.exe test/fakelauncher.cpp build/faultrep.dll -luser32 -lgdi32
   $CXX -o build/test/crashgame.exe test/crashgame.cpp build/faultrep.dll -luser32; $CXX -o build/test/logcost.exe test/logcost.cpp; $CXX -shared -o build/test/latecrash.dll test/latecrash.cpp build/faultrep.dll
+  $CXX -DDXGI -shared -Wl,--kill-at -o build/test/twohooks_dxgi.dll test/twohooks.cpp; $CXX -DCORE -shared -o build/test/twohooks_core.dll test/twohooks.cpp; $CXX -o build/test/twohooks.exe test/twohooks.cpp build/faultrep.dll -ldxgi
   $CXX -shared -o build/test/xinput1_4.dll test/fakexinput.cpp test/xinput.def
   $CXX -o build/test/fakegame.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32
   $CXX -DFAKE_CLASSIC -o build/test/fakeclassic.exe test/fakegame.cpp build/faultrep.dll -ld3d11 -ldxgi -luser32 -lgdi32

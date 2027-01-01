@@ -2,7 +2,7 @@
 // and hot-swaps swlpad_core.dll whenever the file changes. Keep this small: changing it needs a game restart.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <dxgi.h>
+#include <dxgi1_2.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -34,7 +34,7 @@ typedef HRESULT (STDMETHODCALLTYPE *PresentFn)(IDXGISwapChain*, UINT, UINT);
 typedef HRESULT (STDMETHODCALLTYPE *CreateSCFn)(IDXGIFactory*, IUnknown*, DXGI_SWAP_CHAIN_DESC*, IDXGISwapChain**);
 typedef HRESULT (WINAPI *CreateFacFn)(REFIID, void**);
 typedef BOOL (WINAPI *SetCurFn)(int, int);
-static PresentFn oPresent; static CreateSCFn oCreateSC; static CreateFacFn oCreateFac; static SetCurFn oSetCur;
+static CreateFacFn oCreateFac; static SetCurFn oSetCur;
 
 static session::Box* g_box; static bool g_game; static DWORD g_born; // the few numbers from which can be told later how this game ended: session.h
 static bool g_nine; static volatile DWORD g_first; // ms since the start, at the first picture
@@ -45,22 +45,40 @@ static void strange(const char* b, DWORD n) { // what goes into the log goes pas
 static void still() { // twice a second, on a thread of ours: how long the client has neither drawn nor looked for messages. Loading screens, too: the steps around it tell
     enum { LONG_ = 3000 }; static DWORD from, zone; static int told; if (!session::whole(g_box) || !g_box->picture || g_box->leaving) return; const DWORD now = g_box->alive, last = g_box->loop > g_box->picture ? g_box->loop : g_box->picture; if (!from) { if (now <= last || now - last < LONG_) return; from = last; zone = g_box->zone; }
     const bool over = last > from; const DWORD ms = (over ? last : now) - from; if (ms > g_box->stood) { g_box->stood = ms; g_box->stoodAt = from; g_box->stoodZone = zone; } if (!over) return; session::mark(g_box, steps::STOOD, ms); if (told++ < 50) logf_("the client stood still for %lu ms, %lu s after the start, zone %lu", ms, from / 1000, zone); from = 0; }
-static bool carry() { const bool soon = session::saver(g_box); if (writer::g_to && g_box && g_box->picture) { const DWORD now = GetTickCount() - g_born; if (!g_first) g_first = due::stamp(now); found(guests::watch(g_dir, now - g_first, logf_)); } return soon; } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
+static const NT_TIB* g_main; static void depth() { // once, half a minute after the first picture, on a thread of ours: how much of its stack the client's main thread has ever used. What lies above its mark may be read; Wine's mark is always the lowest, so there the zeros below are left out
+    static bool told; if (told || !g_main || !g_box || !g_box->picture || !g_first || GetTickCount() - g_born - g_first < 30000) return; told = true; const DWORD top = (DWORD)g_main->StackBase, low = *(const DWORD*)((const char*)g_main + crashnote::BOTTOM); DWORD at = (DWORD)g_main->StackLimit; if (at < low || at >= top || top - low > 64u << 20) return;
+    static DWORD page[1024]; for (bool any = false; at < top && !any; any ? 0 : at += 4096) { if (!crashnote::get(at, page, sizeof page)) return; for (DWORD x : page) if (x) { any = true; break; } } logf_("the main thread has used %lu of the %lu KB of its stack at most", (top - at) >> 10, (top - low) >> 10); }
+static bool carry() { const bool soon = session::saver(g_box); if (writer::g_to && g_box && g_box->picture) { const DWORD now = GetTickCount() - g_born; if (!g_first) g_first = due::stamp(now); found(guests::watch(g_dir, now - g_first, logf_)); depth(); } return soon; } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
+// Our entry in a table of functions that belongs to dxgi and not to one object. Overlays look into the same table: Steam's writes its jump over the beginning of whatever stands there whenever a swap chain is made, and keeps ONE way to the real function for all. If it finds ours there with the second swap chain, each picture goes round between it and us until the stack is full (docs/architecture.md). So ours is not in the table while one is being made: it finds dxgi's own again, which it has already.
+struct Entry { void* ours; void** slot; void* volatile real;
+    bool aside() { if (!slot || *slot != ours) return false; return patchPtr(slot, real) != 0; } // false: not there yet, or somebody stands over us, whose way down is ours: then nothing may move
+    bool put(void** s, bool was) { if (!was && s == slot) return false; void* o = *s; if (o == ours) return false; real = o; if (!patchPtr(s, ours)) return false; slot = s; return true; } };
+static void** table(void* object, int n) { return &(*(void***)object)[n]; }
+static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain*, UINT, UINT); static HRESULT STDMETHODCALLTYPE hCreateSC(IDXGIFactory*, IUnknown*, DXGI_SWAP_CHAIN_DESC*, IDXGISwapChain**);
+static Entry g_present = {(void*)hPresent}, g_create = {(void*)hCreateSC};
+static struct { volatile DWORD thread; IDXGISwapChain* volatile sc; } g_in; // who is below us now. With two threads that draw one can take the other's place here; then a circle is seen one round later
+static HRESULT circle(IDXGISwapChain* sc, UINT i, UINT fl) { // the same picture comes to us a second time, out of itself: there is no way down to dxgi's Present any more. Its younger sister is another function with another way, so the picture goes there
+    static bool told; IDXGISwapChain1* s = 0; HRESULT h = sc->QueryInterface(__uuidof(IDXGISwapChain1), (void**)&s); const bool ok = SUCCEEDED(h) && s;
+    if (!told) { told = true; logf_(ok ? "Present leads back to us: another program has hooked us as well. Pictures go another way" : "Present leads back to us, and there is no other way for the pictures: nothing can be seen. Switch overlays off"); }
+    if (!ok) return S_OK; DXGI_PRESENT_PARAMETERS p = {}; h = s->Present1(i, fl, &p); s->Release(); return h; }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
+    const DWORD me = __readfsdword(0x24); if (g_in.thread == me && g_in.sc == sc) return circle(sc, i, fl);
     if (g_box) { if (!g_box->picture) session::mark(g_box, steps::PICTURE); g_box->picture = (GetTickCount() - g_born) | 1; }
     if (!(fl & DXGI_PRESENT_TEST)) { Use u; if (u.c) u.c->present(sc); }
-    return oPresent(sc, i, fl);
+    g_in.sc = sc; g_in.thread = me; const HRESULT h = ((PresentFn)g_present.real)(sc, i, fl); g_in.thread = 0; return h;
 }
 static HRESULT STDMETHODCALLTYPE hCreateSC(IDXGIFactory* f, IUnknown* d, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out) {
-    HRESULT h = oCreateSC(f, d, desc, out);
-    if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[8], (void*)hPresent)) { oPresent = (PresentFn)o; logf_("Present hooked"); came(session::GRAPHICS); }
+    const bool had = g_present.slot, was = g_present.aside();
+    HRESULT h = ((CreateSCFn)g_create.real)(f, d, desc, out); const bool ok = SUCCEEDED(h) && out && *out;
+    if (ok && g_present.put(table(*out, 8), was)) { if (had) logf_("Present hooked again, for another swap chain (%lx)", h); else logf_("Present hooked"); came(session::GRAPHICS); }
+    else if (was) g_present.put(g_present.slot, true);
     return h;
 }
 static HRESULT WINAPI hCreateFac(REFIID r, void** out) {
     session::fine(g_box, parts::GRAPHICS);
-    HRESULT h = oCreateFac(r, out);
-    if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[10], (void*)hCreateSC)) { oCreateSC = (CreateSCFn)o; logf_("DXGI factory hooked"); }
+    const bool had = g_create.slot, was = g_create.aside(); HRESULT h = oCreateFac(r, out);
+    if (SUCCEEDED(h) && out && *out && g_create.put(table(*out, 10), was)) { if (!had) logf_("DXGI factory hooked"); } else if (was) g_create.put(g_create.slot, true);
     return h;
 }
 typedef SHORT (WINAPI *KeyFn)(int); typedef BOOL (WINAPI *KbdFn)(PBYTE);
@@ -177,7 +195,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
     copies::folder(h, g_dir);
     if (!lstrcmpiA(own ? own + 1 : exe, "ClientPatcher.exe")) { if (HANDLE t = CreateThread(0, 0, launcherThread, 0, 0, 0)) CloseHandle(t); return TRUE; } // Funcom's launcher asks for this DLL too. No core and no addons there: they would start, read the controller and end without a picture, which looked like a start that failed
-    g_born = GetTickCount(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
+    g_born = GetTickCount(); g_main = (const NT_TIB*)NtCurrentTeb(); const bool alone = session::turn(g_dir); char p[MAX_PATH + 16]; snprintf(p, sizeof p, "%sswlpad.log", g_dir); const HANDLE log = writer::open(p, alone); char id[run::ID]; run::take(id); run::head(log, g_dir, id, "game"); writer::g_to = log; // "a": another game runs, and its log is not ours to empty
     logf_("swlpad loaded in %s", exe); about();
     if (!lstrcmpiA(own ? own + 1 : exe, "SecretWorldLegends.exe")) logf_("this is the game's DirectX 9 program: nothing of ours can be drawn in it, and Perf has nothing to do. Choose DirectX 11 in the options of the launcher"), g_nine = true;
     if (alone) { g_game = true; chatfiles::gone(g_dir); g_box = session::begin(g_dir, own ? own + 1 : exe, id); crashnote::prepare(g_dir, g_box); } // two games at once: the first one keeps its files

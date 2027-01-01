@@ -19,6 +19,12 @@ SwlPadMove.swf    beside SwlPadSmall, only while somebody moves things on the sc
 
 The game imports one function from `faultrep.dll`, so a DLL of that name in its folder is loaded in its place. `loader.cpp` does that, installs the hooks (D3D11 Present, key state, message queue, cursor) and loads `swlpad_core.dll`. When that file changes, it swaps the new core in, and if it cannot be read it is tried again for 5 seconds; a broken build is refused and the current one keeps running. Everything the core puts into the client counts the threads that are inside it: the core is only unloaded once nobody is, and stays loaded otherwise. A core that cannot start takes all of it out again first. `host.h` is the contract between the two. **Changing `loader.cpp` or `host.h` needs a game restart.**
 
+**Present and overlays.** Our entry for Present stands in the table that dxgi has for all swap chains. Steam's overlay hooks another way: after each `CreateSwapChain` it writes a jump over the beginning of the function that stands in that table, unless it has done so there already, and keeps one way to the real function for all (read in its 32-bit DLL of 2026-12-21). When the client made a second swap chain, it found our function in the table and hooked that as well. From then on its "real" Present was ours, ours led to dxgi's, and that one to the overlay: the first picture went round until the stack was full, SWL-210, on Windows only. A second one comes when the client applies other graphics settings, and also when the first came with a success that is not plain 0: then 0xC740D4 tries again ("Trying to find a fallback mode"). So:
+
+- our entries for `CreateSwapChain` and `Present` are out of their tables while a factory or a swap chain is made, and go back in afterwards. If somebody else stands over us in the table, nothing is moved
+- should a picture still come back to us out of itself, it goes on through `Present1`, which is another function with a way of its own. The log says so once ("Present leads back to us"), and "Present hooked again" when there was a second swap chain
+- `test/twohooks.sh` has an overlay that hooks in the same way. The cost of a picture in the loader is the same as before
+
 | File | Job |
 |---|---|
 | `hidpad.h`, `dualsense.h` | read the DualSense directly, since Steam creates no virtual pad for this game |
