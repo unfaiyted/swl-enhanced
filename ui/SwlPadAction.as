@@ -127,12 +127,11 @@ class SwlPadAction {
     static function shade(s:Object):Void { s.dim._visible = !(s.ena && s.range); }
     function onBag():Void { bagNews = true; }
     static function set_(s:Object, field:String, v:String):Void { if (s["is" + field] === v) return; s["is" + field] = v; s[field].text = v; } // setting a text costs, even the same one
-    function find(pos:Number, f:Function):Void { for (var i:Number = 0; i < slots.length; i++) if (slots[i].pos == pos) f(slots[i]); } // the same ability may sit in two slots
     function flash(s:Object):Void { s.flash._alpha = s.glow = 70; host.awake = true; }
-    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { host.awake = true; find(pos, function(s:Object) { if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; }); }
-    function onEnabled(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.ena = v; SwlPadAction.shade(s); }); }
-    function onRange(pos:Number, v:Boolean):Void { find(pos, function(s:Object) { s.range = v; SwlPadAction.shade(s); }); }
-    function onUsed(pos:Number):Void { host.awake = true; find(pos, function(s:Object) { s.flash._alpha = s.glow = 70; }); }
+    function onCooldown(pos:Number, a:Number, b:Number, flags:Number):Void { host.awake = true; for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos != pos) continue; if (flags > 0 && b > a) { s.t0 = a; s.t1 = b; } else if (flags == 0 && b <= a) s.t0 = s.t1 = 0; } } // these four come many times a second in a fight, so nothing is made here, no function either. The same ability may sit in two slots
+    function onEnabled(pos:Number, v:Boolean):Void { for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos == pos && s.ena !== v) { s.ena = v; shade(s); } } }
+    function onRange(pos:Number, v:Boolean):Void { for (var i:Number = 0; i < slots.length; i++) { var s:Object = slots[i]; if (s.pos == pos && s.range !== v) { s.range = v; shade(s); } } }
+    function onUsed(pos:Number):Void { host.awake = true; for (var i:Number = 0; i < slots.length; i++) if (slots[i].pos == pos) slots[i].flash._alpha = slots[i].glow = 70; }
     function cool(k:String, sec:Number):Void { var n:Number = Utils.GetGameTime(); cds[k] = {a:n, b:n + sec}; host.awake = true; }
     function onGadgetCd(inv:ID32, pos:Number, sec:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", sec); }
     function onGadgetCdEnd(inv:ID32, pos:Number):Void { if (pos == _global.Enums.ItemEquipLocation.e_Aegis_Talisman_1) cool("gadget", 0); }
