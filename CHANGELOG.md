@@ -16,7 +16,8 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 - **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. If you change something in the launcher while the game runs, neither undoes what the other has just saved. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
 - **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
-- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
+- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first. If a game hangs when it is closed, the next one does not wait for it: after about 20 seconds it has the files.
+- **An update while the game runs, on a slow disk:** the parts of the old version always go before the new ones come. They could stay beside each other until the next start of the game.
 
 **Controller and hotbars**
 

@@ -144,7 +144,7 @@ static BOOL WINAPI hBoard(PBYTE k) { In in; BOOL r = oBoard(k); if (r) for (int 
 static struct Hook { const char* name; void* ours; void** was; void** slot; } HOOKS[] = {{"PeekMessageA", (void*)hPeek, (void**)&oPeek, 0}, {"GetAsyncKeyState", (void*)hAsync, (void**)&oAsync, 0}, {"GetKeyState", (void*)hKey, (void**)&oKey, 0}, {"GetKeyboardState", (void*)hBoard, (void**)&oBoard, 0}};
 static int state() { return g_on | (g_ours ? 2 : 0) | (g_hand ? 4 : 0); } // w in state.xml
 static void start(const char* file, void** (*slot)(const char*), void (*poke)(void**, void*), bool (*holds)(int), ULONG_PTR tag, void (*log)(const char*, ...)) {
-    snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); g_ids = GetTickCount() / 100; /* after a new core the numbers go on above the old ones */ g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }
+    snprintf(g_file, sizeof g_file, "%s", file); g_ids = GetTickCount() / 100; /* after a new core the numbers go on above the old ones */ g_holds = holds; g_tag = tag; for (auto& h : HOOKS) if (!(h.slot = slot(h.name))) { log("typing: %s not found, the game's chat line stays in use", h.name); return; }
     for (auto& h : HOOKS) { *h.was = *h.slot; poke(h.slot, h.ours); } g_ready = true;
 }
 static void watch(HWND w, void (*log)(const char*, ...)) { // from the thread that also ends it

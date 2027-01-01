@@ -1,6 +1,6 @@
 // swlpad.ini, read and written on a thread of its own with low priority, and the files that the core writes for the UI. A virus scanner, an editor or a slow disk may make this thread wait; the game never waits for it, and neither does the controller's thread, which also turns the keys of the hotbars. That one only hands over what is to be written and looks at a few numbers.
 // - A change that cannot be written at once is tried again for two seconds. What comes meanwhile for the same setting replaces it. After that the player is told, and the settings go back to what the file says.
-// - swlpad.ini.bak is the file as it was when the game was started: written once in a game, never from a file that is damaged or has become much shorter (inifile.h, as with addon.ini).
+// - swlpad.ini.bak is the file as it was when the game was started: written once in a game, never from a file that is damaged (inifile.h, as with addon.ini). If the file has become much shorter, what was in the copy goes to swlpad.ini.older.
 // - A file that is empty or damaged for a second, or is not there at the start, gets its last good text back. What was in it is kept as swlpad.ini.damaged. Taken away while the game runs it stays away: somebody may just be removing the mod.
 // - Our part of the launcher changes the same file: settingsfile.h. Its turn is never waited for, only tried again like a file that is held.
 // - Of two games from one folder only the first writes: they would answer each other's presses, as the UI of both reads the same files. One that hangs or has lost its window is not the first any more: first.h.
@@ -23,7 +23,7 @@ enum { LOOK = 500, TROUBLE = 50, TRIES_FOR = 2000, SETTLES = 1000 }; // ms: how 
 enum Word { SAVED_NOT = 1, HEALED = 2, NOTHING = 4, UNREADABLE = 8, SECOND = 16 }; // what the player has to hear, see words()
 enum File { BAR, SAY, ADDON, FILES };
 struct Out { std::string path, data; LONG asked = 0; DWORD failed = 0, next = 0; bool told = false; };
-static void (*say)(const char*, ...); static char g_ini[MAX_PATH + 16], g_bak[MAX_PATH + 24], g_bad[MAX_PATH + 32], g_why[160];
+static void (*say)(const char*, ...); static char g_ini[MAX_PATH + 16], g_bak[MAX_PATH + 24], g_bad[MAX_PATH + 32], g_old[MAX_PATH + 32], g_why[160];
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::vector<pad::Change> g_list; static std::string g_last; static Out g_out[FILES]; // held for moments only, long texts change hands inside without being copied, so that nobody waits who must not. g_list: what waits to be written. g_last: the text that counts
 static volatile LONG g_serial, g_ready, g_words, g_quit, g_landed[FILES], g_second; static HANDLE g_go, g_thread, g_turn; static FILETIME g_seen; static DWORD g_since; static plaintext::Spell g_spell; static bool g_soon; static volatile bool g_left; // left: nobody has waited for this thread to the end, as it hung in a file. The next core has the files: when this one wakes up it touches none of them any more
 static first::Place* volatile g_place; static bool (*g_lives)(); // lives: is the window of the game still there?
@@ -99,7 +99,10 @@ static void turn(DWORD now) { // is another game running from this folder, and d
     if (is == first::SILENT) say("another game has the files of this folder and says nothing any more"); else { say("another game runs from this folder: this one saves nothing, and its interface hears nothing of us"); tell(SECOND); }
 }
 static void keepCopy() { // once in a game, as the file is when it starts
-    static bool done; if (done || !g_ready || second() || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; if ((read(g_bak, &b, true) != plaintext::GOOD || b != t) && !shut()) inifile::keep(g_ini, t);
+    static bool done; if (done || !g_ready || second() || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; const bool had = read(g_bak, &b, true) == plaintext::GOOD; if ((had && b == t) || shut()) return;
+    if (had && t.size() * 2 < b.size() && !inifile::ofThisGame(g_bak)) { // shortened by hand, or cut off: nobody can tell, so both are kept. Without this the copy stayed what it was years ago, and the player got those settings if the file was ever damaged
+        const std::string n = std::string(g_bak) + ".new"; if (CopyFileA(g_bak, g_old, FALSE) && inifile::write(n.c_str(), t, true) && !shut() && MoveFileExA(n.c_str(), g_bak, MOVEFILE_REPLACE_EXISTING)) say("settings: swlpad.ini is much shorter than its copy. What was in the copy is in swlpad.ini.older now"); return; }
+    inifile::keep(g_ini, t);
 }
 static DWORD WINAPI run(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); DWORD at = 0;
@@ -111,7 +114,7 @@ static DWORD WINAPI run(void*) {
         WaitForSingleObject(g_go, waits ? TROUBLE : LOOK); }
 }
 static bool start(const char* ini, void (*log)(const char*, ...)) { // from the loader's thread. The file is read once here, so that as a rule everything that starts after this has the settings; if that fails our thread goes on trying, and nobody waits
-    say = log; snprintf(g_ini, sizeof g_ini, "%s", ini); snprintf(g_bak, sizeof g_bak, "%s.bak", ini); snprintf(g_bad, sizeof g_bad, "%s.damaged", ini); std::string t; FILETIME f; g_soon = true; if (stamp(&f) && read(g_ini, &t, false) == plaintext::GOOD) { g_seen = f; g_soon = false; counts(t); } turn(GetTickCount());
+    say = log; snprintf(g_ini, sizeof g_ini, "%s", ini); snprintf(g_bak, sizeof g_bak, "%s.bak", ini); snprintf(g_bad, sizeof g_bad, "%s.damaged", ini); snprintf(g_old, sizeof g_old, "%s.older", ini); std::string t; FILETIME f; g_soon = true; if (stamp(&f) && read(g_ini, &t, false) == plaintext::GOOD) { g_seen = f; g_soon = false; counts(t); } turn(GetTickCount());
     g_go = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_go ? CreateThread(0, 0, run, 0, 0, 0) : 0; return g_thread != 0;
 }
 static bool stop() { // what still waits is written first. false: it hangs in the disk, so this DLL has to stay, and with it all that the thread uses: its handles, its texts and the loader's log

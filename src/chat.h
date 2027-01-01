@@ -63,10 +63,11 @@ static void** findNote(HMODULE m) { // the tab's own function for a line without
 
 // ---------- for the UI: chat.xml has the latest lines, chatall.xml everything kept ----------
 static std::string unxml(std::string s) { static const char* E[][2] = {{"&lt;", "<"}, {"&quot;", "\""}, {"&amp;", "&"}}; for (auto& e : E) for (size_t i = 0; (i = s.find(e[0], i)) != std::string::npos; i++) s.replace(i, strlen(e[0]), e[1]); return s; }
+static volatile bool g_hush; // another game has the files of this folder (store::second): its interface would show our lines. They wait here until we have the files
 static volatile bool g_left; // as in store.h: the writer hung, and the files are the next core's
 static unsigned write(const char* path, bool everything) { // the number of the newest line in it; 0: not written
     std::string t = g_lines.file(everything); const unsigned n = g_lines.count;
-    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && !g_left && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && (!everything || (g_lines.whole = n, true))) return n; } return 0;
+    char tmp[MAX_PATH + 80]; snprintf(tmp, sizeof tmp, "%s.new", path); if (FILE* f = fopen(tmp, "wb")) { bool ok = fwrite(t.data(), 1, t.size(), f) == t.size(); if (!fclose(f) && ok && !g_left && !g_hush && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) && (!everything || (g_lines.whole = n, true))) return n; } return 0;
 }
 static void recall(const char* path) { // after a reload of the core; what an earlier run of the game left is dropped
     WIN32_FILE_ATTRIBUTE_DATA a; FILETIME born, x, y, z; if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a)) return; if (!GetProcessTimes(GetCurrentProcess(), &born, &x, &y, &z) || CompareFileTime(&a.ftLastWriteTime, &born) < 0) { DeleteFileA(path); return; }
@@ -75,7 +76,7 @@ static void recall(const char* path) { // after a reload of the core; what an ea
 }
 static char g_news[MAX_PATH + 64], g_all[MAX_PATH + 64]; static volatile unsigned g_told; /* the number the UI is given, once the file is there */ static HANDLE g_wake, g_thread; static volatile bool g_end, g_native; static volatile DWORD g_owes; // when the writer has something to do again although no line has come; 0: nothing
 static void work(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
-    static DWORD nextAll; static bool clean, again; const bool fresh = take(); g_owes = 0;
+    static DWORD nextAll; static bool clean, again; const bool fresh = take(); g_owes = 0; if (g_hush) { g_told = 0; g_lines.whole = 0; g_owes = due::in(now, 500); return; }
     if (g_native) { if (!clean) { DeleteFileA(g_news); DeleteFileA(g_all); g_told = 0; g_lines.whole = 0; clean = true; } return; } // the game's own controls: nobody reads the files. What was said stays in memory, for when the controller is back
     if (!g_count) return; const bool first = !g_told, all = g_told != g_lines.whole && due::at(now, nextAll);
     if (fresh || again || first || all) { clean = false; if (g_left) return; if (first || g_lines.piled() || all) { nextAll = due::in(now, 5000); write(g_all, true); } if (g_left) return; const unsigned n = write(g_news, false); again = !n; if (n) g_told = n; } // told is what the file really has. chat.xml comes last, so it is never behind chatall.xml
@@ -87,7 +88,7 @@ static DWORD WINAPI writer(void*) { while (WaitForSingleObject(g_wake, INFINITE)
 #endif
     return 0; }
 static void start(const char* news, const char* all, void (*log)(const char*, ...)) {
-    g_log = log; snprintf(g_news, sizeof g_news, "%s", news); snprintf(g_all, sizeof g_all, "%s", all); recall(g_all); if (g_count) g_owes = due::stamp(GetTickCount()); else DeleteFileA(g_news);
+    g_log = log; snprintf(g_news, sizeof g_news, "%s", news); snprintf(g_all, sizeof g_all, "%s", all); if (!g_hush) { recall(g_all); if (!g_count) DeleteFileA(g_news); } if (g_count || g_hush) g_owes = due::stamp(GetTickCount());
     g_slot = find(GetModuleHandleA(0)); if (!g_slot) { log("chat: the game's chat handler was not found, so our chat window stays empty"); return; }
     g_wake = CreateEventA(0, FALSE, FALSE, 0); g_end = false; g_thread = g_wake ? CreateThread(0, 0, writer, 0, 0, 0) : 0; if (!g_thread) { log("chat: no thread for its files, so our chat window stays empty"); g_slot = 0; return; } SetThreadPriority(g_thread, THREAD_PRIORITY_BELOW_NORMAL);
     g_was = (Handler)*g_slot; if (!poke(g_slot, (void*)hear)) { g_slot = 0; return; } log("chat: listening");
