@@ -13,9 +13,9 @@ import com.Utils.ID32;
 class SwlPadAction {
     static var SIZE:Number = 42; static var POTION:Number = 9269472;
     var host:Object; var slots:Array; var spellBase:Number; var pocketBase:Number; var ultBase:Number; var loader:MovieClipLoader; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
-    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array; var builds:SwlPadSetKey;
+    var cds:Object; var items:Object; var potionIcon:ID32; var bagNews:Boolean; var signals:Array; var pockets:Object; var builds:SwlPadSetKey;
 
-    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; bagNews = true; signals = []; builds = new SwlPadSetKey(this); }
+    function SwlPadAction(h:Object) { host = h; slots = h.slots; cds = {}; items = {}; pockets = {}; bagNews = true; signals = []; builds = new SwlPadSetKey(this); }
     function first():Void { // where the places of the ability bar begin, and whose bags they are
         spellBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotSpells"); pocketBase = ProjectUtils.GetUint32TweakValue("PlayerStartSlotPocket");
         ultBase = _global.Enums.UltimateAbilityShortcutSlots.e_UltimateShortcutBarFirstSlot;
@@ -29,7 +29,7 @@ class SwlPadAction {
 
     // ---- the character's things ----
     function belongings(v:Boolean):Void { // the character's bags and slots, and what we want to hear of them
-        var q:Number; if (!v) { builds.stop();
+        var q:Number; pockets = {}; if (!v) { builds.stop();
             gadgets.SignalItemCooldown.Disconnect(onGadgetCd, this); gadgets.SignalItemCooldownRemoved.Disconnect(onGadgetCdEnd, this); bag.SignalItemCooldown.Disconnect(onBagCd, this); quest.SignalItemCooldown.Disconnect(onQuestCd, this);
             for (q = 0; q < signals.length; q++) signals[q].Disconnect(onBag, this); signals = []; return;
         }
@@ -88,7 +88,7 @@ class SwlPadAction {
         if (d.kind == "spell" || d.kind == "pocket") {
             var s:ShortcutData = Shortcut.m_ShortcutList[d.pos]; if (s == undefined) return r;
             r.icon = s.m_Icon; r.name = s.m_Name;
-            if (d.kind == "pocket") { var inv:Inventory = new Inventory(s.m_InventoryId); it = inv.GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
+            if (d.kind == "pocket") { var n:String = s.m_InventoryId.GetType() + "_" + s.m_InventoryId.GetInstance(); var inv:Inventory = pockets[n]; /* one for each bag, until the character is another one */ if (inv == undefined) inv = pockets[n] = new Inventory(s.m_InventoryId); it = inv.GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
         } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
         else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
         else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
