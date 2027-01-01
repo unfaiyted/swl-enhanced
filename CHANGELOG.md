@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- The install line with `-Logs` puts one zip on the desktop with the report and our logs of the last starts, for when neither the launcher nor the game can be used. Chat, names of characters, accounts and command lines are left out, and nothing is sent.
+
 ## Not released
 
 

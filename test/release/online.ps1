@@ -169,6 +169,25 @@ try {
     Ok 'open, and without our strictness' (Said 'still here, Continue, $') $true
     Ok 'took the new one meanwhile' (Read-Game 'swlpad.version').Trim() '0.0.3'
     Ok 'a report, into the folder one is in' (Enter-Line (With '-Report -Quiet')) 0
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "12:00:00.000 swlpad loaded in X`r`n12:00:01.000 [chat] Somebody: private words`r`n12:00:02.000 login: for name=Somebody`r`n")
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), "12:00:00.000 ready`r`n")
+    [IO.File]::WriteAllText((Join-Path $game 'Patcher.log'), "[x] [Patcher] fine`r`n[x] [Patcher/Auth] private words`r`n[x] [Patcher] session=private words`r`n")
+    $desk = [Environment]::GetFolderPath('Desktop'); if (-not $desk -or -not (Test-Path -LiteralPath $desk)) { $desk = $work }
+    $had = @(Get-ChildItem -LiteralPath $desk -Filter 'swl-logs-*.zip' | ForEach-Object { $_.FullName })
+    Ok 'all logs as one zip' (Enter-Line (With '-Logs -Quiet')) 0
+    $zips = @(Get-ChildItem -LiteralPath $desk -Filter 'swl-logs-*.zip' | Where-Object { $had -notcontains $_.FullName })
+    Ok 'it lies on the desktop' $zips.Count 1
+    if ($zips.Count) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $open = Join-Path $top 'logs'; [IO.Compression.ZipFile]::ExtractToDirectory($zips[0].FullName, $open)
+        $all = (Get-ChildItem -LiteralPath $open -File | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
+        Ok 'with the report, our logs, the settings and the files' (@('swlpad-report.txt', 'swlpad.log', 'swlpad_launcher.log', 'launcher-funcom.txt', 'settings.txt', 'files.txt' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $open $_)) }) -join ' ') ''
+        Ok 'what is about the program is in it' ($all -match 'swlpad loaded in X' -and $all -match '\[Patcher\] fine') 'True'
+        Ok 'chat, names and accounts are not' ($all -match 'private words|Somebody') 'False'
+        if ($windows) { Ok 'the screen is in it' (Test-Path -LiteralPath (Join-Path $open 'screen.txt')) 'True' }
+        Remove-Item -LiteralPath $zips[0].FullName
+    }
+    foreach ($n in 'swlpad.log', 'swlpad_launcher.log', 'Patcher.log') { Remove-Item -LiteralPath (Join-Path $game $n) }
     Ok 'with the version' ([IO.File]::ReadAllText((Join-Path $work 'swlpad-report.txt')).Contains('installed: 0.0.3')) $true
 
     # looked at first, then run as a file

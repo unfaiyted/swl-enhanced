@@ -11,6 +11,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
       -Version 0.1.0     this version, also an older one
       -Remove            takes everything out again, your settings too. Downloads nothing
       -Report            writes swlpad-report.txt into the folder you are in, to send to us
+      -Logs              when nothing works any more: that report and the logs of the last starts as one zip on the desktop, to send to us
       -Native            the first time: the game's own controls, without the question in the game. /padmode switches
       -Helper            also the small program that makes shaders beforehand, for the switch "ready" of Perf, which is off at first
       -Game "D:\Games\Secret World Legends"
@@ -20,7 +21,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
 It needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else, and changes no settings of Windows.
 What it downloads is one file of a release and its checksum, both from GitHub; nothing about you, the computer or the game is sent.
 #>
-param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Quiet, [switch]$Pre, [switch]$Stable, [string]$Version, [string]$Source = $env:SWL_SOURCE)
+param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Logs, [switch]$Quiet, [switch]$Pre, [switch]$Stable, [string]$Version, [string]$Source = $env:SWL_SOURCE)
 & { # nothing in here stays in the window it was typed into
 $self = $PSCommandPath # empty when the text itself was run, as the one line does
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
@@ -59,6 +60,7 @@ function Get-Sum([string]$file) {
 
 function Test-Game([string]$dir) {
     if (-not $dir) { return $false }
+    if ($Logs) { return (Test-Path -LiteralPath (Join-Path $dir 'ClientPatcher.exe')) -or (Test-Path -LiteralPath (Join-Path $dir 'SecretWorldLegendsDX11.exe')) } # also of a game that is not whole
     $exe = (Test-Path -LiteralPath (Join-Path $dir 'SecretWorldLegendsDX11.exe')) -or (Test-Path -LiteralPath (Join-Path $dir 'SecretWorldLegends.exe'))
     return $exe -and (Test-Path -LiteralPath (Join-Path $dir 'Data/Gui/Default/Flash/gfxfontlib.swf')) -and (Test-Path -LiteralPath (Join-Path $dir 'RDB/le.idx'))
 }
@@ -545,7 +547,7 @@ function Select-Log([string[]]$lines) {
     return $left + "($out lines of other kinds are left out)"
 }
 
-function Write-Report {
+function Write-Report([string]$into) {
     $text = New-Object System.Collections.Generic.List[string]
     function Add([string]$s) { $text.Add((Hide-Names $s)) }
     function Part([string]$title, [scriptblock]$what) { $text.Add(''); $text.Add("== $title"); try { & $what } catch { Add "not known: $($_.Exception.Message)" } }
@@ -610,11 +612,99 @@ function Write-Report {
             Add "$($ev.Count + $det.Count) found"
         }
     }
+    if ($into) { [IO.File]::WriteAllLines((Join-Path $into 'swlpad-report.txt'), $text, (New-Object System.Text.UTF8Encoding $true)); return }
     $to = Join-Path $(if ($online) { (Get-Location -PSProvider FileSystem).ProviderPath } else { $here }) 'swlpad-report.txt'
     [IO.File]::WriteAllLines($to, $text, (New-Object System.Text.UTF8Encoding $true))
     Write-Host "Written: $to"
     Write-Host 'Read it through, then send it. Nothing was sent by itself.'
     if ($env:windir -and -not $Quiet) { Start-Process notepad.exe -ArgumentList "`"$to`"" }
+}
+
+# Everything that can help when neither the launcher nor the game can be used: one zip on the desktop. Of each log only kinds of lines that are about the program: such a file is passed around.
+# Never in it: passwords, accounts, chat, names of characters, command lines, pictures of memory (MiniDump.dmp)
+function Read-Shared([string]$f) { # also while the game or the launcher writes it
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    $s = New-Object IO.StreamReader (New-Object IO.FileStream $f, 'Open', 'Read', 'ReadWrite, Delete')
+    try { return @($s.ReadToEnd() -split "\r?\n" | Where-Object { $_ }) } finally { $s.Close() }
+}
+function Select-Lines([string[]]$lines, [string]$good, [int]$most) {
+    $private = '(?i)name\s*=|user|account|passw|session|token|cookie|ticket|command ?line|argument|chat|whisper|@'
+    $left = @($lines | Where-Object { $_ -match $good -and $_ -notmatch $private } | ForEach-Object { [regex]::Replace((Hide-Names $_ $true), '(?<![\w.])(\d{7,}|[0-9a-fA-F]{16,})(?![\w.])', '(number)') })
+    $all = $left.Count
+    if ($all -gt $most) { $head = [int]($most / 4); $left = @($left[0..($head - 1)]) + "... $($all - $most) lines ..." + @($left[($all - $most + $head)..($all - 1)]) }
+    return $left + "($(@($lines).Count - $all) lines of other kinds are left out)"
+}
+function Write-Logs {
+    Write-Host 'Collecting, this takes a few seconds ...'
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-logs-' + [Guid]::NewGuid().ToString('N'))
+    $utf = New-Object System.Text.UTF8Encoding $true
+    $missed = New-Object System.Collections.Generic.List[string]
+    function Save([string]$name, [scriptblock]$what) { try { $l = @(& $what | ForEach-Object { "$_" }); if ($l.Count) { [IO.File]::WriteAllLines((Join-Path $dir $name), [string[]]$l, $utf) } else { $missed.Add("${name}: nothing there") } } catch { $missed.Add((Hide-Names "${name}: $($_.Exception.Message)")) } }
+    [void][IO.Directory]::CreateDirectory($dir)
+    try {
+        try { Write-Report $dir } catch { $missed.Add((Hide-Names "swlpad-report.txt: $($_.Exception.Message)")) }
+        $time = '^\d\d:\d\d:\d\d\.\d{3} '
+        $ours = $time + '(swlpad loaded|Windows \d|Wine \d|this is the game''s DirectX 9|import |DXGI factory|Present hooked|overlay: |client reported a crash|core: |config loaded|game focus: |pointer: |using |no XInput|addons: \d|addon [a-z0-9]+: |menu: |bar\.xml |addon\.xml |new UI: |typing: |own controls|the game''s own controls|login |login: |before the world|mouse: |look: |gone: |parked: |classic: |move: |notes: |DualSense|controller|no controller|the UI|clean-up of the UI|\[perf\] |\[looks\] (falls|names))'
+        $old = Join-Path $Game 'swlpad/logs'
+        Save 'swlpad.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad.log')); if ($l.Count) { Select-Lines $l $ours 1500 } }
+        for ($i = 0; $i -le 5; $i++) {
+            $n = $i
+            Save "before-$n.log" { $l = @(Read-Shared (Join-Path $old "$n.log")); if ($l.Count) { Select-Lines $l $ours 800 } }
+            Save "crash-$n.txt" { Read-Shared (Join-Path $old "$n.crash.txt") }
+            $box = Join-Path $old "$n.box"
+            if (Test-Path -LiteralPath $box) { try { [IO.File]::Copy($box, (Join-Path $dir "end-$n.box")) } catch { $missed.Add("end-$n.box: in use") } }
+        }
+        Save 'swlpad_launcher.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad_launcher.log')); if ($l.Count) { Select-Lines $l $time 800 } }
+        Save 'update.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad/update.log')); if ($l.Count) { Select-Lines $l '.' 300 } }
+        Save 'launcher-funcom.txt' { $l = @(Read-Shared (Join-Path $Game 'Patcher.log')); if ($l.Count) { Select-Lines $l '\[(Main|Patcher|HTTPManager|RDBManager|ResourceManager|LocalRDBSource|BugReport)\]' 400 } }
+        Save 'game-errors.txt' { $l = @(Read-Shared (Join-Path $Game 'ClientLog.txt')); if ($l.Count) { Select-Lines $l '(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*|ResourceManager|Render\w*|Direct\w*|DX\w*|GUI\w*) ' 400 } }
+        Save 'settings.txt' { Read-Shared (Join-Path $Game 'swlpad.ini') | Where-Object { $_ -match '^(\[\w+\]|\w+=-?[\d.]+)\s*$' } }
+        Save 'files.txt' {
+            foreach ($f in 'ClientPatcher.exe', 'SecretWorldLegends.exe', 'SecretWorldLegendsDX11.exe', 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad/swlpad_update.exe') {
+                $p = Join-Path $Game $f
+                if (Test-Path -LiteralPath $p) { $i = Get-Item -LiteralPath $p -Force; "$f  $($i.Length) bytes  $($i.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))  $(Get-Sum $p)" } else { "${f}: not there" }
+            }
+            foreach ($d in 'swlpad', 'Data/Gui/Custom') { # other changes of the game's windows too: names of files only
+                $p = Join-Path $Game $d
+                if (Test-Path -LiteralPath $p) { Get-ChildItem -LiteralPath $p -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.FullName -notmatch '[\\/](maps|Sources|reports)[\\/]' } | Select-Object -First 600 | ForEach-Object { Hide-Names "$($_.FullName.Substring($Game.Length))  $($_.Length)  $($_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))" } }
+            }
+        }
+        if ($env:windir) {
+            Save 'screen.txt' {
+                $v = Get-Entry 'HKCU:\Control Panel\Desktop\WindowMetrics' 'AppliedDPI'
+                if ($v) { "scaling: $([Math]::Round([int]$v / 0.96)) %" } else { 'scaling: not known' }
+                Add-Type -AssemblyName System.Windows.Forms
+                foreach ($x in [Windows.Forms.Screen]::AllScreens) { "screen $($x.Bounds.Width) x $($x.Bounds.Height) at $($x.Bounds.X), $($x.Bounds.Y), free $($x.WorkingArea.Width) x $($x.WorkingArea.Height), main: $($x.Primary)" }
+                foreach ($k in 'HKCU:', 'HKLM:') { # "compatibility" set by hand for the game or its launcher
+                    $e = Get-ItemProperty -LiteralPath "$k\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" -ErrorAction SilentlyContinue
+                    if ($e) { foreach ($q in $e.PSObject.Properties) { if ($q.Name -match '[\\/](ClientPatcher|SecretWorldLegends\w*)\.exe$') { "compatibility of $(Split-Path -Leaf $q.Name): $($q.Value)" } } }
+                }
+            }
+            Save 'windows-errors.txt' {
+                foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Properties.Count -gt 7 -and "$($_.Properties[0].Value)" -match '^(SecretWorldLegends|ClientPatcher|swlpad)' } | Select-Object -First 40)) {
+                    $w = "$($e.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss')) $($e.Properties[0].Value)"
+                    if ($e.Id -eq 1002) { "$w did not answer any more" } else { "$w crashed in $(Split-Path -Leaf "$($e.Properties[3].Value)"), code $($e.Properties[6].Value), at $($e.Properties[7].Value)" }
+                }
+            }
+        }
+        if ($missed.Count) { [IO.File]::WriteAllLines((Join-Path $dir 'not-there.txt'), $missed, $utf) }
+        $desk = [Environment]::GetFolderPath('Desktop')
+        if (-not $desk -or -not (Test-Path -LiteralPath $desk)) { $desk = (Get-Location -PSProvider FileSystem).ProviderPath }
+        $to = Join-Path $desk "swl-logs-$([DateTime]::Now.ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)).zip"
+        Add-Type -AssemblyName System.IO.Compression
+        $zip = New-Object IO.Compression.ZipArchive ([IO.File]::Create($to)), ([IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($f in [IO.Directory]::GetFiles($dir)) {
+                $b = [IO.File]::ReadAllBytes($f)
+                $o = $zip.CreateEntry([IO.Path]::GetFileName($f)).Open()
+                try { $o.Write($b, 0, $b.Length) } finally { $o.Close() }
+            }
+        } finally { $zip.Dispose() }
+    } finally { [IO.Directory]::Delete($dir, $true) }
+    Write-Host ''
+    Write-Host "Done: $to" -ForegroundColor Green
+    Write-Host 'Nothing was sent. Send this file to whoever helps you. Passwords, accounts and chat are not in it.'
+    if ($env:windir -and -not $Quiet) { Start-Process explorer.exe -ArgumentList "/select,`"$to`"" }
 }
 
 $code = 0
@@ -624,8 +714,8 @@ try {
         if (-not (Test-Game $Game)) { Stop-Here "This is not the folder of Secret World Legends, or the game is not downloaded completely: $Game" }
     } else { $Game = Select-Game }
     Write-Host "game: $Game"
-    if ($Report) { Write-Report } elseif ($Remove) { Remove-Mod } elseif ($online) { Install-Newest } else { Install-Mod }
-    if (-not $Report -and -not $Remove) { Set-Channel }
+    if ($Logs) { Write-Logs } elseif ($Report) { Write-Report } elseif ($Remove) { Remove-Mod } elseif ($online) { Install-Newest } else { Install-Mod }
+    if (-not $Report -and -not $Logs -and -not $Remove) { Set-Channel }
 } catch {
     $code = 1
     Write-Host ''
