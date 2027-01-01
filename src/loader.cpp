@@ -65,7 +65,7 @@ static BOOL WINAPI hKbd(PBYTE k) { BOOL r = oKbd(k); if (r) for (int i = 0; i < 
 typedef BOOL (WINAPI *PeekFn)(LPMSG, HWND, UINT, UINT, UINT);
 static PeekFn oPeek;
 static BOOL WINAPI hPeek(LPMSG m, HWND h, UINT a, UINT b, UINT f) {
-    BOOL r = oPeek(m, h, a, b, f);
+    BOOL r = oPeek(m, h, a, b, f); if (g_box) { g_box->loop = GetTickCount() - g_born; if (r && m->message == WM_QUIT) g_box->leaving = 1; } // it draws no pictures in a small window, but it looks for messages; and what breaks after this one broke while closing
     if (r && (f & PM_REMOVE) && (m->message == WM_KEYUP || m->message == WM_SYSKEYUP)) {
         Use u; if (u.c && u.c->holds((int)m->wParam) && (ULONG_PTR)GetMessageExtraInfo() != u.c->tag) m->message = WM_NULL;
     }
@@ -93,7 +93,7 @@ static void* hookImport(const char* dll, const char* fn, void* repl) {
 // ---------- when the game ends badly ----------
 // The client sets a handler of its own for crashes, which writes its files, calls ReportFault and ends the process. Ours stands before it in the same place: a note for a problem report (crashnote.h), then the client's, or Windows', goes on exactly as before. It is there from the first moment on, also while the client has none yet.
 typedef LPTOP_LEVEL_EXCEPTION_FILTER Filter; static Filter volatile g_theirs;
-static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); const Filter f = g_theirs; return f ? f(p) : EXCEPTION_CONTINUE_SEARCH; }
+static LONG WINAPI hFilter(EXCEPTION_POINTERS* p) { crashnote::leave(); crashnote::note(p); const Filter f = g_theirs; const LONG r = f ? f(p) : EXCEPTION_CONTINUE_SEARCH; if (r == EXCEPTION_CONTINUE_EXECUTION && g_box && g_box->end == session::CRASHED) g_box->end = session::RUNNING; return r; }
 static Filter WINAPI hSetFilter(Filter f) { return (Filter)InterlockedExchangePointer((void* volatile*)&g_theirs, (void*)f); }
 typedef BOOL (WINAPI *EndFn)(HANDLE, UINT); static EndFn oEnd;
 static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) crashnote::note(0, true, (DWORD)__builtin_return_address(0), code); return oEnd(h, code); } // a check of the client has failed, or abort()
@@ -141,6 +141,7 @@ static DWORD WINAPI launcherThread(void*) {
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {
     if (why == DLL_PROCESS_DETACH && ends && g_box && g_box->end == session::RUNNING) { g_box->alive = GetTickCount() - g_born; g_box->end = session::CLOSED; } // the process ends in its own way. A crash is noted already and comes through here too
+    if (why == DLL_PROCESS_DETACH) crashnote::g_over = true; // what other DLLs do after us is not the game's end any more
     if (why != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(h);
     char exe[MAX_PATH] = ""; GetModuleFileNameA(0, exe, MAX_PATH); const char* own = strrchr(exe, '\\');
