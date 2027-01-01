@@ -396,7 +396,7 @@ Because 1 comes before 2, a second change also needs the names, though it writes
 |---|---|---|
 | First change of character | 5 of 5 went well, each with the report | 5 of 5 froze, each without it |
 
-**How it was found.** All switches of Perf were tried in groups, each with two changes of character. The groups without `symbols` went well, those with it froze, and `store`, suspected first, was not needed for it. The client's own log then showed the difference: the report about the shadows stands in each good session and in no frozen one. The counter-check: everything on except `symbols`, `stacks` and `jobstacks`, two changes, both good. The same set with `symbols` and without `store` had frozen at the first.
+**How it was found.** All switches of Perf were tried in groups, each with two changes of character. The groups without `symbols` went well, those with it froze, and `store`, suspected first, was not needed for it. The client's own log then showed the difference: the report about the shadows stands in each good session and in no frozen one. The counter-check: everything on except `symbols`, `stacks` and `jobstacks`, two changes, both good. The same set with `symbols` and without `store` had frozen at the first. (`stacks` and `jobstacks` are on for everybody under Linux all the same; two changes of character with them on are still owed, see [trials.md](../trials.md).)
 
 **Not known:** how exactly the thread ends while it reads the names. A program of its own, with 75 DLLs and 1 MB of stack, read them without trouble and used about 10 KB of stack (`test/findspace.h` does it as well). So there is no way known to be safe to let go of the names, and with the first report the memory would be taken again anyway.
 

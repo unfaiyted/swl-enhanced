@@ -24,6 +24,9 @@
 - **`/padsetup` leaves your settings of Perf alone.** Whoever opened "How do you want to play?" again and went through to Done had every switch of Perf set back to what we recommend, without a word. Now they stay. If some are not as recommended, the window says how many, and a tick there changes them. The same holds for the first start: whoever closed the question, changed something in Perf and was asked again the next day keeps it, and Perf itself stays off if it was switched off.
 - "Decide later" in that window is now called "Keep it as it is", as that is what it does.
 - **With mouse and keyboard our windows and their letters can be made larger, too:** "Size of all menus" and "Text size in menus" in the settings (`/pad`). Before, both only counted with the controller, also if they stood in `swlpad.ini`. The hotbars keep their own sizes.
+- **The cards of Perf say what was measured.** Nine settings said "not measured in the game" although we had numbers; now they are there, also where they are small. `stacks` says that one trial of it is still to come.
+- **The displays of the addons no longer lie over each other** at their usual places: the list of Notes begins further down, below the fps of Perf. If you have moved it, it stays where you put it.
+- New in Perf, For testing: "Count driver work while loading". Nothing changes unless you look for the reason of a long loading screen.
 
 ## 0.1.0-pre.11, 2027-01-01
 
