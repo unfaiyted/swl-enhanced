@@ -1,6 +1,6 @@
 # Playing with the mouse as in The Secret World
 
-A way to use the mouse, only with our hotbars in place of the game's bar (`Mode=1`). Off until somebody switches it on. First tried in the game on 2026-12-31: pointer, camera and running worked, but the character did not turn with the right button. That is repaired and not tried again yet; what only the game can show is listed under "Open" and in [trials.md](trials.md).
+A way to use the mouse, only with our hotbars in place of the game's bar (`Mode=1`). Off until somebody switches it on. First tried in the game on 2026-12-31: pointer, camera and running worked, but the character did not turn with the right button. Later that day running, turning and the key F worked, but no click found anybody, a talk stayed open when you walked away, and Tab reached enemies only. Those three are repaired and not tried again yet; what only the game can show is listed under "Open" and in [trials.md](trials.md).
 
 PROVEN: run as the client's own code in a copy of the client, or by our tests. LIKELY: read in the client's program, not seen running. OPEN: not known. Addresses are of SecretWorldLegendsDX11.exe.
 
@@ -11,17 +11,26 @@ PROVEN: run as the client's own code in a copy of the client, or by our tests. L
 - A click on somebody chooses them. A click without a drag also talks, opens and picks up, if it is near enough. That part is ours: the game itself only chooses with its pointer up, see "Using what is clicked". A short right click does the same (`ClassicTap`)
 - Abilities and the dodge work without the reticle, and go to the chosen target. An enemy behind you stays chosen but is not hit, see below
 - A and D turn you, and step aside while the right button is held (`ClassicTurn`)
+- Tab goes through the enemies and then, while you do not fight, through people and players near you, see [targeting.md](targeting.md)
+- A talk ends when you walk away from where you stood (0.7 m), as in the game
 - Back: the same switch, `/padmode mouse` (hotbars stay), or `/padmode game` (everything). The next step, or Alt, then brings the reticle back
 
 | `[Style1]` | At first | |
 |---|---|---|
 | `ClassicMouse` | 0 | all of it |
+| `ClassicClick` | 1 | a click reaches people and things in the world, past a check of the game, see "What the game allows". 0: that check stands |
 | `ClassicTurn` | 1 | A and D turn; 0: they always step aside, as in Legends |
 | `ClassicTap` | 1 | a short right click does what a left click does |
 | `ClassicDrop` | 1 | a click on nothing lets the target go; 0: it stays |
 | `ClassicCast` | 1 | abilities and dodge without the reticle. Only in the file: with 0 the client refuses every ability while its pointer is up |
 
-While it is on, `ViewButton`, `LeftClick`, `RightClick` and `ClickTarget` do not count. Tab is as ever.
+While it is on, `ViewButton`, `LeftClick`, `RightClick` and `ClickTarget` do not count. Tab is as ever, but for the people after the enemies.
+
+### What the game allows
+
+The game itself lets only its game masters click in the world. With `ClassicClick` on, our mod skips that check, on your own computer. Your character gets no rights by it, and a click only does what F and the reticle can do as well. Funcom has not approved it. Whoever does not want that switches it off: "Hotbars and keys", page "Mouse, on trial", "Click on people and things in the world". It counts at once.
+
+Off, the client's own answer stands, which is no for every player: a click finds nobody, as in the game without us, and lets the target go like any click on nothing (`ClassicDrop`). Turning, running, F, Tab and the end of a talk stay as they are. How it is done: "Who is under the pointer".
 
 ## How The Secret World did it
 
@@ -44,7 +53,7 @@ Sources: the [manual of 2012](https://eaassets-a.akamaihd.net/eahelp/manuals/the
 
 The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the mode at +0x18): 0 pointer, 1 camera, 2 camera and character, 3 the making of a character, 4 a circle on the ground, 5 aiming. The first three are The Secret World's own, still there and still in use while the pointer is up with Alt. In the program they are called Default, CameraLook, CharacterLook, CharCreationRotate, GroundTargetting and Targeting.
 
-- LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1; let go without a move, it only stays chosen: the function that would do something is empty, see "Using what is clicked". The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
+- LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1. **Only for the people who make the game**, see "Who is under the pointer"; let go without a move, it only stays chosen: the function that would do something is empty, see "Using what is clicked". The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
 - **Mode 2 does not turn the character any more, in spite of its name.** That was the fault of the first trial. PROVEN with the client's own code: with the same camera the character follows in mode 5 and stays as it is in mode 2. Read in the program: the mouse turns only the camera, in mode 1 (0xAB60D0) as in mode 2 (0xAB6600, through 0x9C54C0; the call to the character in there, +0x1C0, only asks for its target, and the answer is thrown away). The character follows in the movement code (0xA2E830), if a mark there says so (local 0x23, set at 0xA2E9CE). It is set in mode 5, or if the character has a certain state of its own (0xD7), and nowhere is mode 2 asked for
 - With the mark, walking: the character turns to the camera at once (0xA2F750) and the camera's own angle becomes 0, so the view stands still. Standing: only from an angle on that the game calls `CameraRMBStartRotationAngle`, or if a turn is marked as not finished (0x2564FE1; the client does that when an ability starts), at the character's own speed (+0x184), and never more than a quarter turn behind
 - That angle becomes 0 only if the byte +0x52 of the mode's object is 0. Alt makes it 1, every way into aiming makes it 0
@@ -77,7 +86,7 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 
 ## How it is built
 
-`src/classic.h` leads 42 single calls through itself and puts them back when it is switched off; the rules without the game are in `src/classicrules.h`. If one of the places is not as expected, nothing is touched and the log says which.
+`src/classic.h` leads 45 single calls through itself and puts them back when it is switched off; the rules without the game are in `src/classicrules.h`. If one of the places is not as expected, nothing is touched and the log says which.
 
 - Ways into aiming are refused, with the closing of windows before them. From the circle on the ground they lead to the pointer
 - Both buttons, and A and D, are answers to the client's own question which walking keys are down. No key is sent, so nothing can stay pressed or land in the chat
@@ -106,7 +115,7 @@ In the first trial a click on a door did nothing. Why:
 - PROVEN, run in a copy of the client: at the end of a click without a move (0xAB6250) the client works out what the click should do and hands it to a function that does nothing (0xAAF740). All five modes looked at have that empty one. So in Legends nothing is ever used with the pointer up
 - PROVEN in its code: only the click while aiming (0xAB2500) and the key F (`ActionModeTargeting_Use`, connected only while aiming) use something, both through 0xAB33C0
 
-What we do: at the end of a click without a move we call 0xAB33C0 for what was under the pointer when the button went down, as the client itself picks it (0x532950). Before that, in this order: you are alive, it is no player, its default action is no attack, the client's rules allow the use (0x55F6B0), and it is near enough.
+What we do: at the end of a click without a move we call 0xAB33C0 for what was under the pointer when the button went down, as the client itself picks it (0x532950, see the next part). Before that, in this order: you are alive, it is no player, its default action is no attack, the client's rules allow the use (0x55F6B0), and it is near enough.
 
 - The distance is the client's own (0x5F9EE0): 4 m for most things, 3 m for some, 5 m for somebody with a mission. Further away nothing is sent, and "This is too far away" is on the screen
 - PROVEN with the client's own functions, with things made up by us: a door, a person, a bag of loot and somebody with a mission are used once; an enemy, a player, something far away, a drag, and a click while dead use nothing
@@ -114,9 +123,45 @@ What we do: at the end of a click without a move we call 0xAB33C0 for what was u
 - What is in the way is only known from the camera: what the pointer cannot reach is not picked. OPEN: whether the server refuses more. It has the last word
 - The client takes the smallest movement for a drag. For the left button we allow as much as for a short right click
 - F asks the client's own finder (0xAB0880), once for a press, with the key the game has for it
-- PROVEN in its code: over something usable the client already changes its pointer, with another one for too far away (0xA712B0). OPEN: whether that is seen in this mode. Nothing was added
-- `swlpad.log` has a line for each of the first 20 clicks and uses of a start: `classic: left click, kind 51320, 2.3 m away: used`. Kinds: 50000 somebody, 51320 an object, 51322 loot. "used" means that the client was asked to; not that the server agreed
-- If one of these places is not found in the client, a click only chooses, the log says so, and the rest still works
+- LIKELY: over something usable the client changes its pointer, with another one for too far away (0xA712B0). That hangs on the same pick, so players never saw it. It should come now. OPEN: whether it does
+- `swlpad.log` has a line for each of the first 40 clicks of a start, and for 40 uses of the key F: `classic: left click, kind 51320, 2.3 m away: used`. Kinds: 50000 somebody, 51320 an object, 51322 loot. "used" means that the client was asked to; not that the server agreed
+- If one of these places is not found in the client, a click does less or nothing, the log says so, and the rest still works
+
+## Who is under the pointer
+
+In the second trial all 20 clicks of the log said "nothing under the pointer", on doors, people and enemies alike. Why:
+
+- PROVEN in its code: whenever the client looks under its pointer (button down 0xAAF0FF, button up 0xAB600D, twice a second for pointer and glow 0x5409E9) it first asks 0x532750, and that ends with the stat 0xD7 of your own character: 0 is no. 0xD7 is `e_GmLevel`, by the client's own list of names (0xFCBE51). For a player it is 0, so the answer is always "nobody", wherever the pointer is and however large the screen
+- The reticle has a function of its own (0x532A00) that goes on without this question while aiming. So in Legends nobody missed it
+- Before the level it asks: is there a picture over the whole screen (0x20 of 0x4AA650), is there a ray, is the camera the usual one, are you there. OPEN: whether the camera is the usual one in this mode. That one is only written into the log and refuses nothing
+- **Why no test saw it:** both stand-ins answered in place of 0x532950 itself and never asked. Now `findchat` runs the client's own 0x532950 and 0x532750 with the level of a player, and only the search in the world behind them is made up; and the stand-in game says no to every click, as the client does
+
+What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If it says no and `ClassicClick` is on, we ask the same things again without the level. The level itself is not touched, and the other place that asks (0x532A48, the reticle) is left alone. Then the client's own search runs, with its own ray and its own test for walls.
+
+- **Why this would have worked with what the log shows:** the 20 lines come from the end of a click. They say that the button went down and up in the world, without a move, in mode 1, and that the client's pick had given nothing. With the level 0 it can give nothing else. Everything in those lines fits this and none of it needs another cause. But they do not show that nothing else was missing, too, and that is why each click now writes down all of it
+- LIKELY: the ray is there. It is made in every frame from the pointer and the camera (0x532620, 0x533790), without the question for the level, and rests while a button is held
+- LIKELY: the size of the screen does not matter. Pointer and size come from the same object of the interface ([0x26C2084], +0x58 and +0xE8) and only their relation counts. OPEN: whether that holds with a scale of 1.6 and our drawn pointer
+- Only somebody is given back to the client as a target. For a door it would tell the server a target that no player ever has, and for a bag of loot its function at this place has a special way (0xAAF112). Both are remembered and used at the end of the click, once
+- Choosing is the client's own (0x6223F0), the function that `TargetingInterface.SetTarget` ends in, too. It is called from where the game calls it for such a click. OPEN: what its second value means, 1 here and 0 from `SetTarget`; whatever it is, it is the game's own for a click. Looking sends nothing: who listens to the pick at 0x532840 only draws
+- `swlpad.log` has a line for each of the first 30 clicks, also for a short one that moved, but not for turning the camera: `classic: pressed at 1400,620 of 2880x1800, for the game 875,387 of 1800x1125, its picture 2880x1800; ray 0.10 -0.05 0.99; camera 1, usually 1; missing:; 14 things in the list, the person nearest to the ray 0.8 degrees off, 9.3 m from the camera; picked: kind 50000`. How to read it:
+
+| In the line | Means |
+|---|---|
+| after `missing:` a picture, no ray, no character | that one refused the search, not the level |
+| the level, as clicks in the world are switched off | `ClassicClick` is 0 |
+| `(another camera)` | the camera is not the usual one here; the search ran all the same |
+| the place in the window and the one for the game are not the same part of their sizes | the pointer is handed over wrongly |
+| 0 things in the list | the search ran and the client has nothing to choose from |
+| things in the list, nearest person under 2 degrees, picked kind 0 | the ray is right; a wall, or the shape of the body, or the range |
+| things in the list, nearest person far off although you clicked on them | the ray is wrong |
+| no such line, but `classic: left click: nothing under the pointer` | the press did not come by 0xAAF0FF |
+
+## Talking and walking away
+
+- PROVEN in the game's own scripts: F opens the talk and locks the window (`DialogueController.SlotOpenMissionWindow`). It closes with the signal `SignalCharacterEnteredReticuleMode` (`DialogueWindow.SlotEnteredReticuleMode`). The character is never held. LIKELY: the signal comes because each newly pressed walking key aims again (0xA2EB69). Here nothing aims, so it never came
+- `ui/SwlPadDeskTalk.as` hears of a talk, and once you have walked 0.7 m from where you stood it calls that function of that window. If you were still running when it opened: 4 m. Turning or jumping does not end it. Nothing is sent by it that the game does not send itself
+- `swlpad.log`: `talk: you walked away (0.8m), so the game's window is closed`
+- The same signal closes the window for loot, keypads, puzzles of a computer, the museum, and looking at somebody. Those still stay open here; they have their own button to close
 
 ## Open
 
@@ -125,6 +170,6 @@ What we do: at the end of a click without a move we call 0xAB33C0 for what was u
 - How fast you turn while standing, and whether it looks right to others
 - Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`), which turns the character only where the client does, and with the client's own code for turning (`test/wine.sh findchat`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
-- Conversations, loot, keypads: the game closes them when it aims again, which never happens here. Do they close when you walk away?
+- Loot, keypads, computers: the game closes them when it aims again, which never happens here. Should they close when you walk away, as a talk does?
 - Mounts and vehicles, cutscenes, two screens: nothing was changed for them
 - A left click may now move as far as a short right click. Is that enough, and does it ever use something at the end of a small turn of the camera?

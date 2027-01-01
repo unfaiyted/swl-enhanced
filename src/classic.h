@@ -6,9 +6,9 @@
 #include "patch.h"
 #include "classicrules.h"
 #include "steer.h"
-extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicTurns, swlpad_classicLooks; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho; } // Skip: a click on nothing keeps the target. Turns: how many points it has turned, Looks: how often it began to turn camera and character
+extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicTurns, swlpad_classicLooks; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho, *swlpad_classicPick, *swlpad_classicGate; } // Skip: a click on nothing keeps the target. Turns: how many points it has turned, Looks: how often it began to turn camera and character
 namespace classic {
-using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 4 };
+using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, PICKS = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 4 + PICKS };
 static void (*g_log)(const char*, ...); static bool g_found, g_tried; static volatile bool g_on; static patch::Call g_calls[MANY]; static int g_many;
 static volatile bool g_both, g_left, g_right, g_turns, g_cast; // both buttons are down, and each of them; A and D turn unless the right button is held; abilities and the dodge without the reticle
 static volatile int& g_mode = swlpad_classicMode; static char** g_ctrl; static void *g_enter, *g_ask, *g_get; static U8* g_side[SIDES]; static void *g_behind, *g_mounted; static float* g_pan; static volatile int* g_hold; static volatile unsigned char* g_unfinished; static float* g_view; static char* g_nobody; static int g_fake[16] = {0, 0, 0, 0, 0, 0, AIM}; static int* const g_pretend = g_fake;
@@ -33,7 +33,7 @@ static int now() { char* c = g_ctrl ? *g_ctrl : 0; return c ? *(int*)(c + 0x18) 
 // So at the end of such a click we call that very function, 0xAB33C0, for what the client itself took for the thing under the pointer when the button went down (0x532950). It opens the window of a mission or asks the thing or the person to be used, which sends one request, as for F.
 // Before it we ask what the client asks before it does so while aiming: may this be used at all, is it no player, and is it near enough, by the client's own limits for each kind of use. An enemy may not be used, and attacking is never asked for.
 struct Who { int type, id; char* body; int count; }; // the client's shared reference to somebody or something
-enum { BUTTON = 13, EMPTY = 21, PERSON = 0xC350, USE = 0x94, MOST = 20 }; // places in the table of a mode; the type of everybody alive, of the game or not; the number of its key ActionModeTargeting_Use; lines in the log
+enum { BUTTON = 13, EMPTY = 21, PERSON = 0xC350, USE = 0x94, MOST = 40 }; // places in the table of a mode; the type of everybody alive, of the game or not; the number of its key ActionModeTargeting_Use; lines in the log
 typedef void (__attribute__((thiscall)) *Button)(char*, int, int); typedef void (__attribute__((thiscall)) *Empty)(char*, char*, Who*, int); typedef int (__attribute__((thiscall)) *Asks)(void*, void*);
 static bool g_uses; static void** g_table; static Button g_button; static Empty g_empty; static void *g_useIt, *g_pick, *g_tracker, *g_rules, *g_finder, *g_mission, *g_first; static void*** g_app; static Who* g_under; static bool g_handed; static DWORD g_pressedAt; static volatile LONG g_far; // handed: the click comes from a short one with the right button. far: how often something was too far away, for the UI
 static char* me() { void** a = g_app ? *g_app : 0; return a ? ((char*(__attribute__((thiscall))*)(void*))(*(void***)a)[4])(a) : 0; }
@@ -49,18 +49,41 @@ static const char* useOne(Who* w, float& far_) { // what became of it
     if (mission ? far_ >= 5 : !(method<int (__attribute__((thiscall))*)(void*, int, void*)>(i, 0xD4)(i, act, it) & 0xFF)) { InterlockedIncrement(&g_far); return "too far away"; }
     static char as[0x160]; *(char**)(as + 0x148) = it; *(Who**)(as + 0x14C) = w; ((void(__attribute__((thiscall))*)(void*))g_useIt)(as); return mission ? "its mission opened" : "used"; // as: what it reads of the mode for aiming, which is only whom it is about
 }
-static void tell(const char* what, const char* with, Who* w) { // one line for a click. Kinds are numbers of the client, never names
-    static int lines; float far_; const int type = w ? w->type : 0; if (w) what = useOne(w, far_); if (lines++ >= MOST) return; if (w) g_log("classic: %s, kind %d, %.1f m away: %s", with, type, far_, what); else g_log("classic: %s: %s", with, what);
+static void tell(const char* what, const char* with, Who* w, bool key = false) { // one line for a click. Kinds are numbers of the client, never names
+    static int counts[2]; int& lines = counts[key]; /* clicks must not use up the lines of the key */ float far_; const int type = w ? w->type : 0; if (w) what = useOne(w, far_); if (lines++ >= MOST) return; if (w) g_log("classic: %s, kind %d, %.1f m away: %s", with, type, far_, what); else g_log("classic: %s: %s", with, what);
 }
-extern "C" __attribute__((force_align_arg_pointer)) void __cdecl swlpad_classicPress(int from) { // the left button goes down on the world, and the client has just chosen what is there
-    patch::In in; if (!g_uses) return; letGo(g_under); g_pressedAt = GetTickCount(); if (from != POINTER) return; char* it; int c, d; __asm__ volatile("call *%3" : "=a"(it), "=c"(c), "=d"(d) : "r"(g_pick), "a"(g_tracker) : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
-    if (it && (g_under = *(Who**)(it + 0x60))) g_under->count++; // everything in the world knows its own reference
+extern "C" __attribute__((force_align_arg_pointer)) void __cdecl swlpad_classicPress(int from) { patch::In in; g_pressedAt = GetTickCount(); if (from != POINTER) letGo(g_under); } // the camera begins to turn. Only from the pointer it was a press on something, which swlpad_classicPicked has just heard of
+// ---- who is under the pointer ----
+// The client looks for that by itself, when the left button goes down (0xAAF0FF), when it is let go (0xAB600D) and twice a second for its pointer and its glow (0x5409E9): a ray from the camera through the pointer, kept up to date in every frame (0x532620, 0x533790).
+// But all three ask 0x532750 first, and that says no to everybody whose stat 0xD7 is 0. That is e_GmLevel: in Legends the pointer picks only for the people who make the game. So every click of a player was one on nothing, whatever was there.
+// The reticle has the same search without that question (0x532A00). Here the question is asked as ever, and if it says no, asked again without the level, unless the player has switched that off. Everything after it is the client's own: the search, the choosing (0x6223F0, as for TargetingInterface.SetTarget), the glow. Nothing is sent by looking.
+enum { SPLASH = 1, NORAY = 2, NOBODY = 4, OTHERCAM = 8, ASKED = 16, LIST = 0x10, RAY = 0x34, PRESSES = 30 }; // why not; places in what the client keeps of its search: who was near the ray's way, and the ray
+static volatile bool g_clicks = true; /* [Style1] ClassicClick: 0 leaves the answer to the client, whatever it is */ static bool g_picks, g_fresh; static int g_why; static void* g_flags; static int *g_camNow, *g_camUsual, *g_wide; static float* g_eye; static char** g_ui;
+static int missing(int flags, const float* ray, bool you, bool camera) { const float l = ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]; return (flags & 0x20 ? SPLASH : 0) | (l > .5f && l < 2 ? 0 : NORAY) | (you ? 0 : NOBODY) | (camera ? 0 : OTHERCAM); } // 0x20: a picture over the whole screen, then the ray is not kept up to date
+extern "C" __attribute__((force_align_arg_pointer)) int __cdecl swlpad_classicMay(char* t) { // the client has said no. Another camera than the usual one is only written down: the ray is from whatever camera there is
+    patch::In in; if (!g_on || (unsigned)now() > CHARACTER) return 0; if (!g_clicks) { g_why = ASKED; return 0; } g_why = missing(((int (*)())g_flags)(), (float*)(t + RAY), me() != 0, *g_camNow == *g_camUsual); if (g_why & ~OTHERCAM) return 0;
+    *(char**)(t + LIST + 4) = *(char**)(t + LIST); g_fresh = true; return 1; // the search empties its list, too, but not if it finds no world: then the log below would read an old one
 }
+__attribute__((naked)) static void onGate() { __asm__("call *_swlpad_classicGate; testb %al,%al; jne 1f; cmpl $0,_swlpad_classicOn; je 1f; pushl %esi; call _swlpad_classicMay; addl $4,%esp; 1: ret"); } // esi: what the client keeps of its search
+static char g_where[640]; static int g_told; // what the last press was made with, and how many of them are in the log
+static void where(char* it, bool fresh) { // for the log: all that the search was made with. Numbers only, no names. Written down at the press, told at the end of a click: a hand that only turns the camera would use up the lines
+    g_where[0] = 0; if (g_told >= PRESSES) return; char* t = (char*)g_tracker; const float* ray = (float*)(t + RAY); POINT p = {}; RECT r = {}; HWND w = GetActiveWindow(); GetCursorPos(&p); if (w) { ScreenToClient(w, &p); GetClientRect(w, &r); } char* ui = *g_ui; const float* at = ui ? (float*)(ui + (ui[0x68] ? 0x60 : 0x58)) : 0;
+    int n = 0, kind = 0; float off = -1, far_ = 0; if (fresh) for (char **e = *(char***)(t + LIST), **end = *(char***)(t + LIST + 4); e < end && n < 4096; e += 2) { // pairs: somebody or something, and how far
+        n++; char* o = *e; if (!o || o == me() || *(int*)(o + 4) != PERSON || !*(float**)(o + 0x20)) continue; const float *q = *(float**)(o + 0x20) + 14, x = q[0] - g_eye[0], y = q[1] + 1 - g_eye[1], z = q[2] - g_eye[2], l = sqrtf(x * x + y * y + z * z); if (l < .1f) continue;
+        const float c = (x * ray[0] + y * ray[1] + z * ray[2]) / l, a = acosf(c < -1 ? -1 : c > 1 ? 1 : c) * 180 / steer::PI; if (off < 0 || a < off) { off = a; far_ = l; } }
+    if (it) kind = *(int*)(it + 4); snprintf(g_where, sizeof g_where, "classic: pressed at %ld,%ld of %ldx%ld, for the game %.0f,%.0f of %.0fx%.0f, its picture %dx%d; ray %.2f %.2f %.2f; camera %d, usually %d; missing:%s%s%s%s%s; %d things in the list, the person nearest to the ray %.1f degrees off, %.1f m from the camera; picked: kind %d", p.x, p.y, r.right, r.bottom, at ? at[0] : -1, at ? at[1] : -1, ui ? *(float*)(ui + 0xE8) + 1 : -1, ui ? *(float*)(ui + 0xEC) + 1 : -1, g_wide[0], g_wide[1],
+        ray[0], ray[1], ray[2], *g_camNow, *g_camUsual, g_why & SPLASH ? " a picture is up" : "", g_why & NORAY ? " no ray" : "", g_why & NOBODY ? " no character" : "", g_why & OTHERCAM ? " (another camera)" : "", g_why & ASKED ? " the level, as clicks in the world are switched off" : "", n, off, far_, kind);
+}
+extern "C" __attribute__((force_align_arg_pointer)) char* __cdecl swlpad_classicPicked(char* it) { // the left button goes down on the world, and the client has just looked what is there. What we give back it chooses
+    patch::In in; if (!g_on) return it; const bool fresh = g_fresh; g_fresh = false; letGo(g_under); if (it && g_uses && (g_under = *(Who**)(it + 0x60))) g_under->count++; /* everything in the world knows its own reference */ where(it, fresh);
+    return it && *(int*)(it + 4) == PERSON ? it : 0; // only somebody can be a target. A door would be told to the server as one, and for a bag the client has a window of its own here, besides what the end of the click does
+}
+__attribute__((naked)) static void onPick() { __asm__("call *_swlpad_classicPick; pushl %eax; call _swlpad_classicPicked; addl $4,%esp; ret"); } // eax: what the client keeps of its search
 __attribute__((thiscall, force_align_arg_pointer)) static void onButton(char* mode, int button, int down) { // in mode 1. The client's own follows in any case
-    patch::In in; if (g_on && button == 1 && !(down & 0xFF)) { const char* with = g_handed ? "right click" : "left click"; if (!mode[0x138]) tell("nothing under the pointer", with, g_under); else if (g_under && GetTickCount() - g_pressedAt < Tap::LONG_) tell("the mouse was moved, so it only chose", with, 0); letGo(g_under); } g_button(mode, button, down);
+    patch::In in; if (g_on && button == 1 && !(down & 0xFF)) { const char* with = g_handed ? "right click" : "left click"; if (g_where[0] && (!mode[0x138] || GetTickCount() - g_pressedAt < Tap::LONG_)) { g_told++; g_log("%s", g_where); } g_where[0] = 0; if (!mode[0x138]) tell("nothing under the pointer", with, g_under); else if (g_under && GetTickCount() - g_pressedAt < Tap::LONG_) tell("the mouse was moved, so it only chose", with, 0); letGo(g_under); } g_button(mode, button, down);
 }
 static void useKey(bool down) { // the key F, or what the player has for it: what the client would take while aiming, in front of the camera and near you. One press, one use
-    static bool was; const bool now_ = down && !was; was = down; if (!now_ || !g_uses || (unsigned)now() > CHARACTER) return; static char as[0x160]; void* out[2] = {}; ((void(__stdcall*)(void*, void**, int))g_finder)(as, out, 0); Who* w = (Who*)out[1]; tell("nothing near in front", "use key", out[0] ? w : 0); letGo(w);
+    static bool was; const bool now_ = down && !was; was = down; if (!now_ || !g_uses || (unsigned)now() > CHARACTER) return; static char as[0x160]; void* out[2] = {}; ((void(__stdcall*)(void*, void**, int))g_finder)(as, out, 0); Who* w = (Who*)out[1]; tell("nothing near in front", "use key", out[0] ? w : 0, true); letGo(w);
 }
 extern "C" __attribute__((force_align_arg_pointer)) int __stdcall swlpad_classicKey(void* input, int cmd) {
     patch::In in; auto ask = [&](int c) { return (((int(__stdcall*)(void*, int))g_ask)(input, c) & 0xFF) != 0; }; if (!g_on) return ask(cmd); int m = g_mode = now(); if (cmd == FORWARD) useKey(ask(USE)); return key(cmd, m, g_both, g_turns, ask);
@@ -109,6 +132,14 @@ static void see(UINT e, POINT p, DWORD t, HWND w, bool circle) { // from mouse.h
 
 // ---- finding the places ----
 template <class F> static void calls(HMODULE m, U8* to, F f) { patch::Text t[8]; int n = patch::texts(m, t, 8); for (int i = 0; i < n; i++) for (U8 *p = t[i].at, *e = p + t[i].len - 5; p < e && (p = (U8*)memchr(p, 0xE8, e - p)); p++) if (p + 5 + *(int*)(p + 1) == to) f(p); }
+static bool findPick(HMODULE m) { // the search under the pointer and the question before it. Sure only if all of it is as read, also that the level is what it asks for last
+    using namespace patch; U8* gate = only(m, "55 8B EC 83 E4 F8 51 53 E8 ?? ?? ?? ?? 83 E0 20 33 D2 0B C2 0F 85 CB 00 00 00 F3 0F 10 4E 34"); if (!gate || !inside(gate, 0x1C0) || !same(gate + 0x83, "A1 ?? ?? ?? ?? 3B 05 ?? ?? ?? ?? 74 21") || !same(gate + 0xC2, "8B 90 04 01 00 00 8D 88 04 01 00 00 8B 42 08 6A 00 68 D7 00 00 00 FF D0 85 C0 74 07")) return false;
+    U8 *hover = gate + 0xF0, *pick = gate + 0x200; if (!same(hover, "53 8B DC 83 EC 08") || !same(hover + 0x1B, "8B F8 8B F7 E8") || target(hover + 0x1F) != gate || !same(pick, "53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55") || !same(pick + 0x1A, "8B F0 E8") || target(pick + 0x1C) != gate || !same(pick + 0x6A, "F3 0F 10 05 ?? ?? ?? ?? B9 ?? ?? ?? ?? 0F 16 01")) return false;
+    U8 *press = 0, *leave = 0; int n = 0; calls(m, pick, [&](U8* p) { n++; if (same(p - 5, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B F0 89 74 24 1C 85 F6")) press = p; else if (same(p - 5, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0 75")) leave = p; }); if (n != 2 || !press || !leave) return false;
+    if (pick != g_pick) return false; void* t = *(void**)(press - 4); U8* ray = only(m, "55 8B EC 83 EC 14 80 BE 99 00 00 00 00 57 0F 84 ?? ?? ?? ?? A1"); U8* turn = ray ? target(ray + 0x11F) : 0; if (*(void**)(leave - 4) != t || !inside(t, 0x100) || !turn || !same(turn + 0x4F, "DB 05 ?? ?? ?? ?? A1")) return false;
+    g_flags = target(gate + 8); g_camNow = *(int**)(gate + 0x84); g_camUsual = *(int**)(gate + 0x8A); g_eye = *(float**)(pick + 0x73); g_ui = *(char***)(ray + 0x15); g_wide = *(int**)(turn + 0x51); for (void* p : {(void*)g_camNow, (void*)g_camUsual, (void*)g_ui}) if (!inside(p)) return false; if (!g_flags || !inside(g_eye, 12) || !inside(g_wide, 8) || !g_app) return false;
+    g_tracker = t; swlpad_classicPick = pick; swlpad_classicGate = gate; g_calls[g_many++] = {press, (void*)onPick, pick}; g_calls[g_many++] = {pick + 0x1C, (void*)onGate, gate}; g_calls[g_many++] = {hover + 0x1F, (void*)onGate, gate}; return true;
+}
 static bool findUse(HMODULE m) { // what a click and the key F need. Without it everything else still works
     using namespace patch; void **cam = vtable(m, ".?AVActionModeCameraLook_c@@"), **aim = vtable(m, ".?AVActionModeTargeting@@"), **who = vtable(m, ".?AVSimpleChar_t@@"); if (!cam || !aim || !who) return false; U8 *up = (U8*)cam[BUTTON], *none = (U8*)cam[EMPTY], *end = (U8*)cam[10], *shot = (U8*)aim[BUTTON], *range = (U8*)who[0xD4 / 4], *act = (U8*)who[0x2EC / 4];
     for (U8* p : {up, none, end, shot, range, act}) if (!inside(p, 0x400)) return false; if (!same(up, "55 8B EC 83 E4 F8 83 EC 0C A1") || !same(up + 0xAB, "80 BF 38 01 00 00 00") || !same(none, "55 8B EC 8B 45 0C 85 C0 74 12 FF 48 0C 83 78 0C 00") || !same(none + 0x1D, "C2 0C 00")) return false;
@@ -146,15 +177,16 @@ static bool find(HMODULE m) {
     U8 *pick = only(m, "50 6A 00 83 EC 08 54 8B C7 8B CE E8 ?? ?? ?? ?? 8B 46 40 8B 4C 24 20 8B 53 14 50 FF D2"), *who = pick ? target(pick + 11) : 0, *none = who ? who + 0x12A : 0; if (!who || !same(who, "55 8B EC 83 EC 20 53 8B 5D 08 56 8B F0 8B 01 8B 50 30 57 6A 7E") || !same(none, "F6 05 ?? ?? ?? ?? 01 C7 03 00 00 00 00 75 19") || !same(none + 0x28, "C7 43 04 ?? ?? ?? ?? FF 05")) return miss("the target of an ability");
     g_nobody = *(char**)(none + 0x2B); if (!inside(g_nobody, 16) || *(char**)(none + 0x31) != g_nobody + 12) return miss("nobody"); add(pick + 11, (void*)onWho, who); swlpad_classicWho = who;
     U8* back = only(m, "8B 4C 24 10 8B 7B 34 51 E8 ?? ?? ?? ?? 83 C4 04 C6 44 24 1B 01 84 C0 75 05"); g_behind = back ? target(back + 8) : 0; if (!g_behind || !same((U8*)g_behind, "55 8B EC 83 E4 F0 83 EC 28 53 8B 5D 08 56 85 DB 0F 84 ?? ?? ?? ?? 85 FF 0F 84")) return miss("who is behind you");
-    g_uses = findUse(m); if (!g_uses) g_log("classic: not found as expected: how something is used, so a click only chooses"); swlpad_classicSet = set; swlpad_classicShut = shut; swlpad_classicOver = sign; if (g_many != MANY) return miss("the number of places"); return true;
+    g_uses = findUse(m); if (!g_uses) g_log("classic: not found as expected: how something is used, so a click only chooses"); swlpad_classicSet = set; swlpad_classicShut = shut; swlpad_classicOver = sign; g_picks = g_many == MANY - PICKS && findPick(m); if (!g_picks) { g_uses = false; g_log("classic: not found as expected: who is under the pointer, so a click does nothing"); }
+    if (g_many != (g_picks ? MANY : MANY - PICKS)) return miss("the number of places"); return true;
 }
 
 // ---- from the controller thread, every time round ----
 static bool lead() { for (int i = 0; i < g_many; i++) if (!patch::lead(g_calls[i])) { while (i--) patch::undo(g_calls[i]); return false; } return true; }
-static void update(bool on, bool turns, bool drops, bool cast) { g_turns = turns; g_cast = cast; swlpad_classicSkip = !drops;
+static void update(bool on, bool turns, bool drops, bool cast, bool clicks) { if (clicks != g_clicks) { g_clicks = clicks; if (g_on) g_log("classic: clicks in the world are %s", clicks ? "on" : "off, as the game has it"); } g_turns = turns; g_cast = cast; swlpad_classicSkip = !drops;
     if (on && !g_tried) { g_tried = true; g_found = find(GetModuleHandleA(0)); if (!g_found) g_log("classic: this client is not as expected, so the mouse stays as the game has it"); } if (on == g_on || !g_found) return;
     if (on) { if (!lead()) { g_found = false; g_log("classic: could not be switched on (%lu)", GetLastError()); return; } g_mode = -1; g_on = true; swlpad_classicOn = 1; if (g_uses && !lay((void*)g_button, (void*)onButton)) { g_uses = false; g_log("classic: a click only chooses, its place could not be changed (%lu)", GetLastError()); } } else { g_on = false; swlpad_classicOn = 0; if (g_uses && !lay((void*)onButton, (void*)g_button)) patch::g_led = true; g_both = g_left = g_right = false; for (int i = 0; i < g_many; i++) patch::undo(g_calls[i]); }
-    g_log(on ? "classic: on, the pointer stays%s" : "classic: off, the next step aims again", cast ? ", abilities without the reticle" : "");
+    g_log(on ? "classic: on, the pointer stays%s%s" : "classic: off, the next step aims again", cast ? ", abilities without the reticle" : "", clicks ? "" : ", no clicks in the world");
 }
 static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), HWND), HWND w, DWORD t) { // left, right: the real buttons. true: a short click with the right one on the world, which shall do what a click with the left one does
     static DWORD next, tapAt; static LONG taps; static bool waits; static Lost lost; if (!g_on) { g_both = g_left = g_right = waits = false; taps = g_taps; next = lost.since = t; return false; } g_left = front && left; g_right = front && right; g_both = g_left && g_right;
@@ -163,5 +195,5 @@ static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), H
     if (LONG n = g_taps; n != taps) { taps = n; tapAt = t; waits = true; } if (!waits) return false; if (swlpad_classicLooks != g_tapLooks) { waits = false; return front; } if (right || t - tapAt > 100) waits = false; return false; // on a window it never turns the view
 }
 static void start(void (*log)(const char*, ...)) { g_log = log; }
-static void stop() { update(false, false, true, false); }
+static void stop() { update(false, false, true, false, g_clicks); }
 }

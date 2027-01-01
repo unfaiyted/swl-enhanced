@@ -361,3 +361,18 @@ Section 7 leaves 158 MB that grew in "else", and section "The table" 383 as a re
 - How much sound a long session holds.
 - How many workers have something to do at the same time.
 - What "else" in section 7 consists of: `/perf heaps` before and after the trips.
+
+## Who is under the pointer (`src/classic.h`, [classic.md](../classic.md))
+
+Read in the program; the ones led through us are checked by their bytes, and run in `test/findchat.cpp`.
+
+| Address | What |
+|---|---|
+| 0x532950 | who or what is under the pointer. In: eax, the object at 0x3589EA8. Called at 0xAAF0FF (button down) and 0xAB600D (button up) |
+| 0x532840 | the same twice a second (0x5409E9), for pointer, glow and tooltip |
+| 0x532A00 | the same for the reticle; while aiming it does not need the next one |
+| 0x532750 | the question before it: no picture over the screen, a ray, the usual camera (0x270CEE8 and 0x270C9B4), you, and your stat 0xD7 not 0 |
+| 0xFCBE51 | where the client gives the stat 0xD7 its name, `e_GmLevel` |
+| 0x532B80 | the search itself; who was near the ray is in the list at +0x10 and +0x14 of 0x3589EA8, in pairs of somebody and a distance |
+| 0x532620, 0x533790 | the ray, in every frame, at +0x34 of 0x3589EA8, from the pointer of [0x26C2084], the picture's size at 0x26C47C0 and the camera at 0x270CEF0 |
+| 0x6223F0 | makes somebody the target |
