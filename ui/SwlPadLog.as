@@ -27,10 +27,11 @@ class SwlPadLog {
 
     // ---- lines ----
     function news(h:Number, w:Number):Void { // from state.xml: the newest line, and whether somebody is writing (1) and whether the DLL knows the game's window is hidden (2)
-        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); if (ours && (w & 2) == 0) asked = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h >= last) less = undefined; if (h == last || busy) return;
+        if (isNaN(h)) return; typing = (w & 1) == 1; if (typing) fresh = getTimer(); if (ours && (w & 2) == 0) asked = getTimer(); ours = (w & 2) == 2; if (last == undefined) { last = 0; apply(); } if (h >= last) less = undefined; if (h == last || busy || store.rest != undefined) return;
         if (h < last) { if (less == undefined) less = getTimer(); return; } load(last == 0); // state.xml may be a moment older than the lines we have. Only if it stays so has the DLL begun anew: always()
     }
-    function load(whole:Boolean):Void { busy = true; var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild, whole); }; x.load(whole ? "SwlPad/chatall.xml" : "SwlPad/chat.xml"); }
+    var file:XML; var all_:Boolean; // one object for all files, as in SwlPadBar.poll: a new one each time is a ring that only the engine's big clean-up frees, and in a fight there are six a second. all_: the large file is being read
+    function load(whole:Boolean):Void { busy = true; all_ = whole; if (file == undefined) { var self:SwlPadLog = this; var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { self.busy = false; if (ok) self.take(x.firstChild, self.all_); }; file = x; } file.load(whole ? "SwlPad/chatall.xml" : "SwlPad/chat.xml"); }
     function take(r:XMLNode, whole:Boolean):Void {
         var c:XMLNode = r.firstChild; if (last > 0 && !whole) { var gap:Number = Number(r.attributes.a); if (isNaN(gap)) gap = parseInt(c.attributes.n, 10) - 1; if (gap > last) { load(true); return; } } // we have fallen behind: src/history.h
         last = store.take(c, last); if (tabs.length != marked && mc._visible) marks();
@@ -204,7 +205,7 @@ class SwlPadLog {
     }
     function frame():Void {}
     function always():Void { // every frame, open or not
-        var n:Number = getTimer(); if (less != undefined && n - less > 2000 && !busy) { less = undefined; store.clear(); last = 0; load(true); } if (store.wait.length) { store.catchUp(); if (tabs.length != marked && mc._visible) marks(); } if (due && !(n - drawnAt < CALM)) redraw(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
+        var n:Number = getTimer(); if (less != undefined && n - less > 2000 && !busy) { less = undefined; store.clear(); last = 0; load(true); } if (store.rest != undefined) store.more(); if (store.wait.length) { store.catchUp(); if (tabs.length != marked && mc._visible) marks(); } if (due && !(n - drawnAt < CALM)) redraw(); if (undone) { undone = false; if (n - burstAt > 1000) { burstAt = n; burst = 0; } if (++burst < 10) { cover(); if (burst == 1) SwlPadBar.say("chat: the game brought its window back, hidden again"); } }
         work(); if (last == undefined) { if (hidden && n - born > 6000) hide(false); return; } if (host.tick % 10 == 4) { guard(); cover(); report(); }
         var up_:Boolean = mc._visible && pointer(); if (up_ != hit._visible) hit._visible = up_; var free:Boolean = up_ || (mc._visible && (host.mouse.live || pop != undefined)); if (free != near_) { near_ = free; if (free) redraw(); else { dragging = false; shut(); links.hover(undefined); SwlPadArt.wipe(hover); under = undefined; } } if (!mc._visible) { links.want(undefined); return; } links.always(); var p:Object = host.mouse.at(mc); var over:Boolean = free && p.x >= 0 && p.x < W && p.y >= 0 && p.y < H; if (free && (over || dragging || under != "")) point();
         var lively:Boolean = open || typing || over || off > 0 || n - fresh < 12000; var to:Number = lively ? 100 : SwlPadCfg.num("Chat.Idle"); if (fade != to) fade = Math.abs(to - fade) < 1 ? to : fade + (to - fade) * .15;
