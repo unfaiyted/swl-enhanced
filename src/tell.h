@@ -30,5 +30,5 @@ static void update(bool world) { // twice a second
 #ifdef SWLPAD_VERSION
     lstrcpynA(b->version, SWLPAD_VERSION, sizeof b->version);
 #endif
-    if (!world) return; b->steps |= 1u << session::WORLD; char z[16] = ""; addons::hData(0, "zoneid", z, sizeof z); if (*z) b->zone = strtoul(z, 0, 10); }
+    if (!world) return; b->steps |= 1u << session::WORLD; char z[16] = ""; addons::hData(0, "zoneid", z, sizeof z); const DWORD zone = strtoul(z, 0, 10); static bool in; if (!in || (*z && zone != b->zone)) session::mark(b, steps::WORLD, zone); in = true; if (*z) b->zone = zone; }
 }

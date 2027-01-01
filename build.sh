@@ -41,7 +41,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; build/scenes_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; build/launch_test
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test; python3 -I test/formnames.py
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
   python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_FAILS -shared -o build/test/core_fails.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null

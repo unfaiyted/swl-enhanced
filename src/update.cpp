@@ -205,7 +205,7 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
     { fs::path old = g_self; old.replace_extension(".old"); DeleteFileW(old.c_str()); }
     if (g_now || g_auto) { HANDLE began = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-began"); g_ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-ready"); g_go_ = g_auto ? OpenEventA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-go") : 0; if (!began || !g_ready || (g_auto && !g_go_)) return 1; /* the launcher has given up waiting and said so */ g_launcher = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)_wtoi(args + (g_auto ? 5 : 4))); if (g_auto && !g_launcher) return 1; SetEvent(began); CloseHandle(began); }
     if (g_auto) SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
-    if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w");
+    if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w"); { char id[run::ID]; run::take(id); run::head(g_log, (g_game / "swlpad.version").c_str(), id, "update"); }
 #ifdef STANDIN
     { char r[32]; if (GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r)) gameparts::room = atoll(r); }
 #endif
