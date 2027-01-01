@@ -56,7 +56,7 @@ P
   SWL_LINE=1 bash "$T/unpacked/$N/install.sh" $do < /dev/null   # with bash before it: also where nothing may be started from the folder for temporary files
   [ "$do" != directx ] || exit 0
   rm -rf "$G/swlpad/updating"   # versions up to 0.1.0-pre.3 do not know this and the next line's files
-  [ "$do" != remove ] || { rm -f "$G/swlpad/"{update.log,swlpad_update.exe,swlpad_update.old}; rmdir "$G/swlpad" 2> /dev/null || :; local u="$G/Data/Gui/Custom/Flash/SwlPad"; rm -f "$u/"{SwlPadDesk,SwlPadMove}.swf; rmdir "$u" 2> /dev/null || :; } # and what a newer version had brought before somebody went back to one that does not know it
+  [ "$do" != remove ] || { rm -f "$G/swlpad/"{update.log,swlpad_update.exe,swlpad_update.old}; rmdir "$G/swlpad" 2> /dev/null || :; local u="$G/Data/Gui/Custom/Flash/SwlPad"; rm -f "$u/"{SwlPadDesk,SwlPadMove}.swf; rmdir "$u" 2> /dev/null || :; rm -rf "$G/swlpad/addons/sprint"; rmdir "$G/swlpad/addons" "$G/swlpad" 2> /dev/null || :; } # and what a newer version had brought before somebody went back to one that does not know it
   [ "$do" != remove ] || exit 0
   channel "$said"; echo "Version $v is installed. The same line again looks for a newer one."
 }
