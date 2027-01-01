@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- The launcher can be used with the mouse again. Since 0.1.0-pre.9 it was told of every click 29 pixels too high, as its window has a frame that nobody sees: Start and our own buttons did not answer. The controller was not affected.
+
 ## Not released
 
 
