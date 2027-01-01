@@ -23,7 +23,7 @@ rm -f build/all/*.txt; echo "to run: $(grep -cvxFf "$P" <<< "$ALL") of $(wc -l <
 if [ -n "$(left wine)" ] && ! test/built.sh check > /dev/null; then echo "build/ is not from these sources: building"; ./build.sh test > build/all/build.txt 2>&1 || { tail -5 build/all/build.txt; echo "FAILED: does not build"; exit 1; }; fi
 ui $(left ui) & wine $(left wine); wait
 again="$(left ui | sed 's/^/ui /') $(left wine | sed 's/^/wine /')"; again=$(echo $again)
-if [ -n "$again" ]; then echo "second try, alone: $again"; grep -h FAIL build/all/*.txt | sort -u | head -20 | cut -c1-200
+if [ -n "$again" ]; then rm -rf build/first; cp -r build/all build/first; for t in $(left wine); do cp "build/$t.out" build/first/ 2>/dev/null || true; done; echo "second try, alone: $again (what the first one said: build/first)"; grep -h FAIL build/all/*.txt | sort -u | head -20 | cut -c1-200
   wine $(left wine); JOBS=3 ui $(left ui); fi
 bad="$(left ui) $(left wine)"; bad=$(echo $bad)
 [ -z "$bad" ] || { echo "FAILED twice: $bad"; exit 1; }; echo "all $(wc -l <<< "$ALL") passed${again:+, after a second try: $again}, $((SECONDS - start)) s"
